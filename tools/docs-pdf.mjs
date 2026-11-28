@@ -1,0 +1,177 @@
+#!/usr/bin/env node
+// Builds the product PDFs in docs/product/pdf/ from the Markdown docs, so the PDFs never drift from the pages.
+//
+//   node tools/docs-pdf.mjs            build every PDF in BOOKS
+//   node tools/docs-pdf.mjs --html     write the HTML only (open it in a browser to check the diagrams)
+//
+// No npm packages: each book becomes one HTML page that draws the Markdown with marked and the diagrams with Mermaid (both
+// pinned, from jsDelivr), and Chrome or Edge, headless, prints it. Set CHROME to the browser's path if it is not found.
+
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { execFileSync } from "node:child_process";
+import { dirname, join, relative, resolve } from "node:path";
+import { tmpdir } from "node:os";
+import { fileURLToPath, pathToFileURL } from "node:url";
+
+const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
+const out = join(root, "docs/product/pdf");
+
+const BOOKS = [
+  {
+    file: "caller-whale-overview.pdf",
+    title: "Caller Whale: overview",
+    onePage: true,
+    parts: ["docs/product/pdf/overview.md"],
+  },
+  {
+    file: "caller-whale-product-guide.pdf",
+    title: "Caller Whale: product guide",
+    parts: [
+      "docs/product/what-is-caller-whale.md",
+      "docs/product/who-it-is-for.md",
+      "docs/product/how-it-works.md",
+      "docs/product/main-service.md",
+      "docs/product/other-features.md",
+      "docs/product/in-detail/lists-and-importing.md",
+      "docs/product/in-detail/skip-tracing.md",
+      "docs/product/in-detail/dialer-and-sms.md",
+      "docs/product/in-detail/crm.md",
+      "docs/product/in-detail/team-chat-and-inbox.md",
+      "docs/product/in-detail/leads-map.md",
+      "docs/product/in-detail/ai.md",
+      "docs/product/in-detail/exports-backup-restore.md",
+      "docs/product/in-detail/accounts-security-billing.md",
+      "docs/product/in-detail/the-apps.md",
+      "docs/product/roles.md",
+      "docs/product/status.md",
+      "docs/product/glossary.md",
+      "docs/flow-charts/lead-journey.md",
+      "docs/flow-charts/list-import.md",
+      "docs/flow-charts/skip-tracing.md",
+      "docs/flow-charts/a-call.md",
+      "docs/flow-charts/a-text.md",
+      "docs/flow-charts/a-handoff.md",
+      "docs/flow-charts/sign-in.md",
+      "docs/flow-charts/system-map.md",
+    ],
+  },
+];
+
+const MARKED = "https://cdn.jsdelivr.net/npm/marked@15.0.12/marked.min.js";
+const MERMAID = "https://cdn.jsdelivr.net/npm/mermaid@11.6.0/dist/mermaid.min.js";
+
+function browser() {
+  const candidates = [
+    process.env.CHROME,
+    "C:/Program Files/Google/Chrome/Application/chrome.exe",
+    "C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe",
+    "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
+    "/usr/bin/google-chrome",
+    "/usr/bin/chromium",
+  ].filter(Boolean);
+  const found = candidates.find(path => existsSync(path));
+  if (!found) throw new Error("No Chrome or Edge found. Set CHROME to its path.");
+  return found;
+}
+
+const css = `
+  @page { size: A4; margin: 16mm 15mm; }
+  * { box-sizing: border-box; }
+  body { font: 10.5pt/1.45 "Segoe UI", system-ui, -apple-system, sans-serif; color: #121212; margin: 0; }
+  h1 { font-size: 20pt; margin: 0 0 6pt; line-height: 1.15; }
+  h2 { font-size: 13.5pt; margin: 16pt 0 5pt; border-bottom: 1px solid #ddd; padding-bottom: 3pt; }
+  h3 { font-size: 11.5pt; margin: 12pt 0 4pt; }
+  p, ul, ol { margin: 0 0 7pt; }
+  li { margin: 1.5pt 0; }
+  table { border-collapse: collapse; width: 100%; margin: 4pt 0 9pt; font-size: 9.5pt; page-break-inside: auto; }
+  tr { page-break-inside: avoid; }
+  th, td { border: 1px solid #d6d6d6; padding: 3.5pt 5pt; text-align: left; vertical-align: top; }
+  th { background: #f3efe9; }
+  code { font: 9pt Consolas, monospace; background: #f3f3f3; padding: 0 2pt; border-radius: 2pt; }
+  blockquote { margin: 6pt 0; padding: 5pt 9pt; border-left: 3pt solid #ecc394; background: #fbf6ef; }
+  blockquote p { margin: 0; }
+  a { color: inherit; text-decoration: none; }
+  a.external { text-decoration: underline; }
+  .mermaid { text-align: center; margin: 8pt 0 10pt; page-break-inside: avoid; }
+  .mermaid svg { max-width: 100%; height: auto; max-height: 165mm; }
+  h1, h2, h3 { break-after: avoid; page-break-after: avoid; }
+  .part { page-break-before: always; }
+  .cover { height: 250mm; display: flex; flex-direction: column; justify-content: center; }
+  .cover h1 { font-size: 34pt; }
+  .cover .line { font-size: 14pt; max-width: 135mm; margin-top: 10pt; }
+  .cover .meta { margin-top: 30pt; color: #555; }
+  .toc { page-break-before: always; }
+  .toc ol { columns: 2; column-gap: 12mm; padding-left: 16pt; }
+  .one-page body, .one-page { font-size: 9.6pt; }
+  .one-page h1 { font-size: 19pt; }
+  .one-page h2 { font-size: 11.5pt; margin-top: 9pt; }
+  .one-page table { font-size: 8.8pt; margin-bottom: 5pt; }
+  .one-page th, .one-page td { padding: 2.5pt 4pt; }
+  .one-page .mermaid svg { max-height: 40mm; }
+`;
+
+function page(book, parts, today) {
+  const data = JSON.stringify(parts).replace(/</g, "\\u003c");
+  const cover = book.onePage
+    ? ""
+    : `<section class="cover"><h1>${book.title}</h1>
+       <div class="line">A place for real-estate and calling teams, with a dialer built in and the easiest workflow, so a team gets the most done.</div>
+       <div class="meta">Built from docs/product and docs/flow-charts on ${today}. The Markdown is the source; this file is made from it.</div></section>
+       <section class="toc"><h2>Contents</h2><ol id="toc"></ol></section>`;
+  return `<!doctype html><html lang="en" class="${book.onePage ? "one-page" : ""}"><head><meta charset="utf-8">
+<title>${book.title}</title><style>${css}</style>
+<script src="${MARKED}"></script><script src="${MERMAID}"></script></head>
+<body>${cover}<main id="book"></main>
+<script>
+const parts = ${data};
+const book = document.getElementById("book");
+const toc = document.getElementById("toc");
+const renderer = new marked.Renderer();
+renderer.code = ({ text, lang }) => lang === "mermaid"
+  ? '<pre class="mermaid">' + text.replace(/&/g, "&amp;").replace(/</g, "&lt;") + "</pre>"
+  : "<pre><code>" + text.replace(/&/g, "&amp;").replace(/</g, "&lt;") + "</code></pre>";
+renderer.link = function ({ href, tokens }) {
+  const inner = this.parser.parseInline(tokens);
+  return /^https?:/.test(href) ? '<a class="external" href="' + href + '">' + inner + "</a>" : inner;
+};
+for (const [i, part] of parts.entries()) {
+  const section = document.createElement("section");
+  section.className = "part";
+  section.innerHTML = marked.parse(part.text, { renderer });
+  book.appendChild(section);
+  const h1 = section.querySelector("h1");
+  if (toc && h1) { const li = document.createElement("li"); li.textContent = h1.textContent; toc.appendChild(li); }
+}
+mermaid.initialize({ startOnLoad: false, theme: "neutral", securityLevel: "strict", flowchart: { htmlLabels: true } });
+mermaid.run({ querySelector: ".mermaid" })
+  .then(() => { document.body.dataset.ready = "yes"; })
+  .catch(error => { document.body.dataset.ready = "error"; document.title = "MERMAID ERROR: " + error.message; console.error(error); });
+</script></body></html>`;
+}
+
+const htmlOnly = process.argv.includes("--html");
+const today = new Date().toLocaleDateString("sv-SE"); // YYYY-MM-DD, local
+const work = join(tmpdir(), "callerwhale-docs-pdf");
+mkdirSync(work, { recursive: true });
+mkdirSync(out, { recursive: true });
+
+for (const book of BOOKS) {
+  const parts = book.parts.map(path => ({ path, text: readFileSync(join(root, path), "utf8") }));
+  const html = join(work, book.file.replace(/\.pdf$/, ".html"));
+  writeFileSync(html, page(book, parts, today));
+  if (htmlOnly) {
+    console.log(`html ${html}`);
+    continue;
+  }
+  const pdf = join(out, book.file);
+  execFileSync(browser(), [
+    "--headless=new",
+    "--disable-gpu",
+    "--no-pdf-header-footer",
+    "--virtual-time-budget=30000",
+    "--run-all-compositor-stages-before-draw",
+    `--print-to-pdf=${pdf}`,
+    pathToFileURL(html).href,
+  ], { stdio: "ignore", timeout: 180_000 });
+  console.log(`pdf  ${relative(root, pdf)}`);
+}

@@ -1,0 +1,27 @@
+# Product PDFs
+
+The product docs as PDFs, to print, attach or send to someone who will not open GitHub.
+
+| File | What it is | Pages |
+| --- | --- | --- |
+| [caller-whale-overview.pdf](caller-whale-overview.pdf) | Caller Whale on one page: the idea, the path of a lead, what a team gets, who it is for, and the state of each part. Its source is [overview.md](overview.md). | 1 |
+| [caller-whale-product-guide.pdf](caller-whale-product-guide.pdf) | The whole product guide: the simple pages, every detailed page, a day with each role, what works today, the words we use, and every flow chart. | about 50 |
+
+## They are made from the Markdown
+
+Never edit a PDF by hand. Change the Markdown, then build them again from the repository root:
+
+```sh
+node tools/docs-pdf.mjs
+```
+
+It needs Chrome or Edge (set `CHROME` to its path if it is not found) and an internet connection: the page loads `marked` and
+Mermaid, pinned, from jsDelivr. `node tools/docs-pdf.mjs --html` writes only the HTML pages, to check in a browser first.
+
+Rebuild the PDFs in the same pull request as any change to the pages they hold. The guide's parts and their order are the `BOOKS`
+list at the top of [tools/docs-pdf.mjs](../../../tools/docs-pdf.mjs); a new product page or flow chart goes in there too.
+
+## Before sending one outside
+
+The PDFs say what is built and what is planned, honestly, as of the date on the cover. Before one goes to a customer or partner,
+check [what works today](../status.md) is still true, and remember that prices are drafts and are deliberately left out.
