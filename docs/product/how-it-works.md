@@ -9,16 +9,16 @@ which.
 ## The path of a lead
 
 ```mermaid
-flowchart LR
-    A["1. Bring in a list"] --> B["2. Clean it and<br/>check the numbers"]
-    B --> C["3. Share out<br/>the leads"]
-    C --> D["4. Call or text"]
-    D --> E["5. Write down<br/>what happened"]
+flowchart TD
+    A["Step 1: Bring in a list"] --> B["Step 2: Clean it and<br/>check the numbers"]
+    B --> C["Step 3: Share out<br/>the leads"]
+    C --> D["Step 4: Call or text"]
+    D --> E["Step 5: Write down<br/>what happened"]
     E --> F{"What next?"}
     F -->|"Call back later"| D
-    F -->|"Ready for a closer"| G["6. Hand off<br/>or book a meeting"]
+    F -->|"Ready for a closer"| G["Step 6: Hand off<br/>or book a meeting"]
     F -->|"Not interested /<br/>do not call"| H["Closed"]
-    G --> I["7. Deal"]
+    G --> I["Step 7: Deal"]
     I -->|"Won or lost"| H
 ```
 

@@ -1,0 +1,87 @@
+# The system map
+
+Every part of Caller Whale and how they connect. Each part is its own container, so one failing does not take the others down.
+Ports and jobs are in [the service registry](../../contracts/services.md).
+
+**State (2026-11-29):** everything drawn is built, except the mobile app (dashed: planned). The scaffolds are listed below the
+map.
+
+## Layers
+
+```mermaid
+flowchart TB
+    subgraph L1["The apps people use"]
+        direction LR
+        Desk["Desktop app<br/>(+ skip tracing engine)"]
+        Web["Web app<br/>app.callerwhale.com"]
+        Site["Website<br/>callerwhale.com"]
+        AIA["AI assistants<br/>via mcp"]
+        Mob["Mobile app"]:::later
+    end
+
+    GW["The gateway: the one door<br/>tokens, rate limits, robot check"]
+
+    subgraph L3["The services behind it (private network)"]
+        direction LR
+        Auth["auth + authz<br/>who someone is,<br/>what they may do"]
+        CRM["crm-core<br/>+ crm-merge, crm-outbox<br/>the CRM"]
+        Imp["importing-lists<br/>+ importing-worker<br/>lists"]
+        Tel["dialer-sms<br/>calls and texts"]
+        Chat["messaging + live<br/>team chat"]
+        More["notifications, billing,<br/>assistant, learning"]
+    end
+
+    subgraph L4["Outside providers"]
+        direction LR
+        Telnyx["Telnyx<br/>phone carrier"]
+        Firebase["Firebase<br/>passwords"]
+        SES["Amazon SES<br/>email to leads"]
+        SMTP["Mail server<br/>Caller Whale's emails"]
+        Paddle["Paddle<br/>payments"]
+    end
+
+    Desk & Web & Site & AIA --> GW
+    GW --> Auth & CRM & Imp & Tel & Chat & More
+    Tel --> Telnyx
+    Auth --> Firebase
+    CRM --> SES
+    More --> SMTP
+    More --> Paddle
+
+    classDef later stroke-dasharray: 5 5
+```
+
+Paddle also sends billing signed messages about payments, through the gateway.
+
+## Who talks to whom inside
+
+```mermaid
+flowchart LR
+    Imp["importing-lists"] --> Wk["importing-worker"] --> Core["crm-core"]
+    Tel["dialer-sms"] -->|"may they call? log the call"| Core
+    Tel -->|"minutes and texts"| Bill["billing"]
+    Core -->|"what may they do?"| Authz["authz"]
+    Auth["auth"] --> Authz
+    Bill --> Authz
+    Core -->|"emails, reports"| Notif["notifications"]
+    Auth -->|"codes, invitations"| Notif
+    Core --> Learn["learning"]
+    Msg["messaging"] --> Live["live"]
+```
+
+## Not drawn above
+
+| Part | What it is | State |
+| --- | --- | --- |
+| ai-campaigns, exports, backup-restore, leads-map, skip-tracing (server) | Future services in `scaffolds/` | Scaffolds, never deployed |
+| Grafana, Prometheus, Loki, grafana-proxy, alert-relay | Watching the system run; staff only, behind their own sign-in check | Built |
+
+## The rules the map follows
+
+1. **One door.** Only the gateway has a public address. Everything else is on the private network.
+2. **Each part owns its data.** Its own database or schema, and its own login. No part reads another's tables.
+3. **Tokens, not calls.** Every part checks a person's token with auth's public keys, instead of asking auth each time.
+4. **One sender of Caller Whale's emails.** Only notifications holds a mail login.
+5. **Money never passes through.** Paddle takes payments; billing records what Paddle's signed messages say.
+6. **Separate on purpose.** Calls and texts each get their own containers when the split is finished, so a burst of texts never
+   delays a call.
