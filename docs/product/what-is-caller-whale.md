@@ -18,13 +18,14 @@ down what happened, and every lead keeps an owner and a next step.
 
 ## The apps
 
-| App | Who uses it most |
-| --- | --- |
-| **Desktop app** (Windows, Mac later) | Callers working a full day of calls. |
-| **Web app** (app.callerwhale.com) | Anyone, from any computer, without installing anything. |
-| **Mobile app** (iOS and Android) | Calls, texts and follow-ups away from the desk. |
+| App | Who uses it most | State (2026-11-29) |
+| --- | --- | --- |
+| **Desktop app** (Windows, Mac later) | Callers working a full day of calls. | Built. |
+| **Web app** (app.callerwhale.com) | Anyone, from any computer, without installing anything. | Built. The same screens as the desktop app. |
+| **Mobile app** (iOS and Android) | Calls, texts and follow-ups away from the desk. | Planned. Not started. |
 
-All three use the same account and the same leads.
+All of them use the same account and the same leads. The website, callerwhale.com, is where people learn about Caller Whale,
+sign in and manage their account. More in [The apps](in-detail/the-apps.md).
 
 ## The name
 
