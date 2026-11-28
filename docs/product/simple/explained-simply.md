@@ -5,7 +5,7 @@ looks, and what is ready today. No technical words; where one cannot be avoided,
 [the words we use](#words-we-use) at the end.
 
 **State (2026-11-29):** describes Caller Whale as it is built and planned on this date. Every part says whether it is ready;
-[what is ready today](#what-is-ready-today) has them all in one table. The detailed pages are in [in detail](README.md#in-detail).
+[what is ready today](#what-is-ready-today) has them all in one table. The detailed pages are in [detailed](../detailed/README.md).
 
 ---
 
@@ -396,7 +396,7 @@ arrives by email.
 | Safety and sign-in | Yes |
 | Plans and payment | Built, not open yet |
 
-The full, detailed version is [what works today](status.md).
+The full, detailed version is [what works today](../detailed/status.md).
 
 ---
 
@@ -423,7 +423,7 @@ The full, detailed version is [what works today](status.md).
 | **Simulator** | A pretend phone company, used to test calls and texts before real lines. |
 | **Client** | Someone the agency calls for, who sees only what is shared with them. |
 
-More words are in the [full word list](glossary.md).
+More words are in the [full word list](../detailed/glossary.md).
 
 ---
 

@@ -1,7 +1,7 @@
 # How a number is checked
 
 What skip tracing does with each phone number of a lead. The product side is in
-[skip tracing](../product/in-detail/skip-tracing.md).
+[skip tracing](../product/detailed/skip-tracing.md).
 
 **State (2026-11-29):** works in the desktop app (`engines/skip-engine`).
 

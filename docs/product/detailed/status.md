@@ -1,11 +1,11 @@
 # What works today
 
 Every part of Caller Whale and its state, in one table. The words are explained in
-[the product README](README.md#the-words-for-a-parts-state). Checked against the code on **2026-11-29**. Update this page when a
+[the product README](../README.md#the-words-for-a-parts-state). Checked against the code on **2026-11-29**. Update this page when a
 part changes state.
 
 > This page says what is **built**. Whether each server is running on the live server right now is in
-> [operations](../operations/README.md).
+> [operations](../../operations/README.md).
 
 ## The apps
 

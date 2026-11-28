@@ -1,7 +1,7 @@
 # A list import
 
 What happens between "upload" and "the leads are ready", and which part of Caller Whale does each step. The product side is in
-[lists and importing](../product/in-detail/lists-and-importing.md).
+[lists and importing](../product/detailed/lists-and-importing.md).
 
 **State (2026-11-29):** works.
 
