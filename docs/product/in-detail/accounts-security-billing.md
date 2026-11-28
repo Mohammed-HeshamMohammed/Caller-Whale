@@ -1,0 +1,47 @@
+# Accounts, security and billing
+
+Who someone is, what they may do, how the leads are kept safe, and how an agency pays.
+
+## Accounts and sign-in
+
+**State (2026-11-29):** works. Code: `services/auth` (who someone is), `services/authz` (what they may do), `services/gateway`
+(the one door to every server).
+
+- **Sign in** with email and password, or with Google. The desktop app signs in through the person's own browser, never inside
+  its window.
+- **Sign-up is by invitation** for now. An invitation is tied to one email address and lasts an hour.
+- **A second step:** an authenticator app, a code by email or Telegram, or approval on another device. Recovery codes for a lost
+  phone. Owners, admins, team leads and staff give it again every 7 days. The owner can require it of everyone.
+- **Sessions** last 30 days, or 12 hours on a shared computer. The owner sets an idle limit (8 hours by default). A caller on a
+  call is never signed out.
+- **Signing out of the website** signs the CRM out too.
+- **One person, several agencies:** a person can belong to more than one agency and pick which one to work in.
+- **Ownership** can be handed to another member, who must accept.
+- **Support access:** Caller Whale's support can only look into an agency the owner opened to them, for the hours the owner chose.
+
+## Protecting the leads
+
+| Protection | What it does | State |
+| --- | --- | --- |
+| **Each agency sees only its own data** | Enforced by the database itself on every request, not only by the screens. | Works |
+| **Each role sees only its leads** | A caller sees their leads; a team lead their teams'. | Works |
+| **Masked numbers** | Anyone below team lead sees "••• 1234". The dialer still calls the real number. The owner can show a team full numbers. | Works |
+| **Who opened what** | Opening a lead and every export are recorded, kept 90 days by default. | Works |
+| **Unusual access** | Someone opening far more leads than usual raises an alert for the owner and is slowed down. Nothing is blocked. | Works |
+| **Bot protection** | The gateway checks for robots on sign-up and sign-in, rate-limits everyone, and pauses addresses that probe for things that are not there. | Works |
+| **Virus scan on files** | Every file on a lead is scanned before anyone can open it. | Works |
+
+## Billing
+
+**State (2026-11-29):** built (`services/billing`) and parked until the main steps are done. Checkout is not open.
+
+- **Money never passes through Caller Whale.** The payment provider (Paddle) takes it; Caller Whale records what the provider says.
+- **Plans** are planned as Solo, Duo, Team and Pro, with a trial for a new agency. Prices are drafts: see
+  [pricing and market](../../pricing-and-market/README.md).
+- **Call minutes, texts and AI use** are counted against the plan and against monthly budgets per team, person or client.
+- **Seats:** when a smaller plan leaves more people than seats, the owner picks who stays.
+- **Closing an agency** (by the owner) can be undone within 30 days.
+
+## Diagram
+
+[Signing in](../../flow-charts/sign-in.md).
