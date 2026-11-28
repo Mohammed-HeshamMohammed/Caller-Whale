@@ -25,7 +25,7 @@ down what happened, and every lead keeps an owner and a next step.
 | **Mobile app** (iOS and Android) | Calls, texts and follow-ups away from the desk. | Planned. Not started. |
 
 All of them use the same account and the same leads. The website, callerwhale.com, is where people learn about Caller Whale,
-sign in and manage their account. More in [The apps](in-detail/the-apps.md).
+sign in and manage their account. More in [The apps](../detailed/the-apps.md).
 
 ## The name
 

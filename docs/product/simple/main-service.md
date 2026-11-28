@@ -29,4 +29,4 @@ Calling rules are part of the product, not left to the caller:
 - **The lead's own time zone and state rules**, checked before each call: planned.
 
 **State (2026-11-29):** built and tested against a simulator of Telnyx. Not live with real calls yet. The details and what is
-left are in [Dialer and SMS](in-detail/dialer-and-sms.md).
+left are in [Dialer and SMS](../detailed/dialer-and-sms.md).

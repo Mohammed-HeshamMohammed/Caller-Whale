@@ -11,6 +11,8 @@ and how the live system is run. Code-level notes stay next to the code (each app
 ```
 docs/
 ├── product/              what Caller Whale is and who it is for
+│   ├── simple/           for anyone: pictures first, few words
+│   └── detailed/         every part in full, checked against the code
 ├── ideas/                ideas that are not plans yet
 ├── research/             notes and sources behind a decision
 ├── plans/                work being built or about to be

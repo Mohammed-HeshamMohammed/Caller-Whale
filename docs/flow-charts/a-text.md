@@ -1,7 +1,7 @@
 # A text
 
 Sending a text to a lead, and what happens when the lead replies. The product side is in
-[dialer and SMS](../product/in-detail/dialer-and-sms.md).
+[dialer and SMS](../product/detailed/dialer-and-sms.md).
 
 **State (2026-11-29):** built and tried with the simulator.
 

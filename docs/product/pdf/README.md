@@ -4,9 +4,9 @@ The product docs as PDFs, to print, attach or send to someone who will not open 
 
 | File | What it is | Pages |
 | --- | --- | --- |
-| [caller-whale-overview.pdf](caller-whale-overview.pdf) | Caller Whale on one page: the idea, the path of a lead, what a team gets, who it is for, and the state of each part. Its source is [overview.md](overview.md). | 1 |
-| [caller-whale-explained-simply.pdf](caller-whale-explained-simply.pdf) | Everything in plain words, for anyone: every part, a day with it, what is ready, the words we use and common questions. Its source is [explained-simply.md](../explained-simply.md). | 12 |
-| [caller-whale-product-guide.pdf](caller-whale-product-guide.pdf) | The whole product guide: the simple pages, every detailed page, a day with each role, what works today, the words we use, and every flow chart. | about 50 |
+| [caller-whale-overview.pdf](caller-whale-overview.pdf) | Caller Whale on one page: the idea, the path of a lead, what a team gets, who it is for, and the state of each part. Its source is [one-page-overview.md](../simple/one-page-overview.md). | 1 |
+| [caller-whale-explained-simply.pdf](caller-whale-explained-simply.pdf) | Everything in plain words, for anyone: every part, a day with it, what is ready, the words we use and common questions. Its source is [explained-simply.md](../simple/explained-simply.md). | 12 |
+| [caller-whale-product-guide.pdf](caller-whale-product-guide.pdf) | The whole product guide: the simple pages, every detailed page, a day with each role, what works today, the words we use, and every flow chart. | 45 |
 
 ## They are made from the Markdown
 
@@ -25,4 +25,4 @@ list at the top of [tools/docs-pdf.mjs](../../../tools/docs-pdf.mjs); a new prod
 ## Before sending one outside
 
 The PDFs say what is built and what is planned, honestly, as of the date on the cover. Before one goes to a customer or partner,
-check [what works today](../status.md) is still true, and remember that prices are drafts and are deliberately left out.
+check [what works today](../detailed/status.md) is still true, and remember that prices are drafts and are deliberately left out.
