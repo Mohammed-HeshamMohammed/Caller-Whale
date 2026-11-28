@@ -1,0 +1,461 @@
+# Caller Whale, explained simply
+
+Everything about Caller Whale in plain words, in one place: what it is, who it is for, every part of it, how a day with it
+looks, and what is ready today. No technical words; where one cannot be avoided, it is explained, and all of them are in
+[the words we use](#words-we-use) at the end.
+
+**State (2026-11-29):** describes Caller Whale as it is built and planned on this date. Every part says whether it is ready;
+[what is ready today](#what-is-ready-today) has them all in one table. The detailed pages are in [in detail](README.md#in-detail).
+
+---
+
+## Caller Whale in one minute
+
+**Caller Whale is a place for real-estate and calling teams, with a dialer built in and the easiest workflow, so a team gets the
+most done.**
+
+A calling team spends its day phoning people from lists: usually property owners, to ask whether they would sell. To do that,
+most teams juggle five or six tools: a spreadsheet for the list, a dialer to make the calls, a CRM to remember what happened, a
+texting app, a calendar, and a group chat for the team.
+
+Caller Whale puts all of it in one app:
+
+- **Bring in a list** of people to call, and Caller Whale cleans it up.
+- **Call and text** them from inside the app, one after another, with as few clicks as possible.
+- **Write down what happened** in one click, and set the next step with a date.
+- **Pass good leads on** to the person who closes the deal.
+- **See how the team is doing**, live.
+
+Every person on the list always has an owner and a next step, so nobody is forgotten and no callback is missed.
+
+---
+
+## The problem it solves
+
+| Without Caller Whale | With Caller Whale |
+| --- | --- |
+| The list is in a spreadsheet, the calls in a dialer, the notes somewhere else. | The list, the calls, the texts and the notes are on the same screen. |
+| Callers copy numbers between tools and lose time between calls. | The next call starts by itself when the last one is wrapped up. |
+| "Who called this person last, and what did they say?" | Every call, text and note is on the person's page, in order. |
+| Callbacks live in someone's head or a sticky note. | A callback becomes a task with a date, and comes back on time. |
+| The manager asks around to know how the day is going. | The manager sees who is calling, who is on a break, and today's numbers. |
+| Nobody is sure which numbers may legally be called or texted. | Do-not-call numbers are blocked for everyone, and texts need consent first. |
+| Lists bought twice, people called twice by two callers. | Repeats are found and merged; every person has one owner. |
+
+---
+
+## Who uses it
+
+Caller Whale is built first for **calling teams and agencies**: a group of people whose job is to call leads. Inside a team,
+people have different jobs, and Caller Whale gives each one what they need:
+
+```mermaid
+flowchart LR
+    R["Researcher<br/>brings lists in<br/>and checks them"] --> M["Team lead<br/>shares the leads out"]
+    M --> C["Caller<br/>calls and texts,<br/>writes down results"]
+    C --> CL["Closer<br/>takes ready leads<br/>to a deal"]
+    O["Owner<br/>runs the whole agency"] -.-> M
+    CL -.->|"shares chosen work"| CLI["Client<br/>sees only what<br/>is shared"]
+```
+
+| Person | Their job | What Caller Whale gives them |
+| --- | --- | --- |
+| **Caller** | Phones leads all day. | Fast calling, the lead's history on screen during the call, the result in one click. |
+| **Researcher** | Prepares the lists. | Bringing lists in, cleaning them, finding the best number to call. |
+| **Closer** | Turns an interested lead into a deal. | Ready leads with everything said before, booked meetings, the deal's progress. |
+| **Team lead** (manager) | Runs a team of callers. | Sharing leads out, seeing who does what, listening in on calls, the team's numbers. |
+| **Owner** | Runs the agency. | Everything above for every team, plus people, settings, clients and the plan. |
+| **Solo operator** | Does all of it alone. | The same tools, on a screen made for one person. |
+| **Client** | Someone the agency calls for, like an investor. | A view of only the leads, calls and deals the agency chooses to share. |
+
+Others use it too: real-estate investors and wholesalers calling their own lists, realtors looking for sellers, and any call
+center that calls people from lists.
+
+---
+
+## The apps
+
+One account works everywhere, and everyone sees the same leads.
+
+| App | Best for | Ready? |
+| --- | --- | --- |
+| **Desktop app** (Windows; Mac later) | A full day of calling. It also checks lists' phone numbers on the computer. | Yes |
+| **Web app** at app.callerwhale.com | Working from any computer, with nothing to install. Same screens as the desktop app. | Yes |
+| **Website** at callerwhale.com | Learning about Caller Whale, signing in, managing your account. | Yes |
+| **Mobile app** (iPhone and Android) | Calls, texts and follow-ups away from the desk. | Planned |
+
+---
+
+## How it works: the path of a lead
+
+A **lead** is one person to call about one property. Every lead follows the same path:
+
+```mermaid
+flowchart TD
+    A["Bring in a list"] --> B["Clean it and<br/>check the numbers"]
+    B --> C["Share out the leads"]
+    C --> D["Call or text"]
+    D --> E["Write down<br/>what happened"]
+    E --> F{"What next?"}
+    F -->|"Call back later"| D
+    F -->|"Interested"| G["Hand off to a closer<br/>or book a meeting"]
+    F -->|"Not interested /<br/>do not call"| H["Closed"]
+    G --> I["Deal"]
+    I -->|"Won or lost"| H
+```
+
+The rest of this page goes through each step, and then the parts that keep the steps working.
+
+---
+
+## Step by step
+
+### Bringing in a list
+
+Teams get lists from many places: county records, data companies like PropStream, other dialers, their own spreadsheets.
+Caller Whale takes any of them, as a CSV or Excel file.
+
+1. **Upload the file.** Big files are sent in small pieces, so a bad connection does not mean starting again.
+2. **Say what each column is.** Caller Whale shows each column with a few examples and makes a guess (owner name, mobile,
+   landline, email, property address...). You confirm or correct it. Empty columns are skipped.
+3. **Caller Whale tidies it.** Fake numbers and area codes that do not exist are dropped. Each lead's best number is put
+   first: a mobile before a landline before an internet phone line.
+4. **Repeats are found.** If the same owner of the same property appears twice, the rows become one lead. If two rows only
+   *might* be the same, Caller Whale shows them side by side and you decide.
+5. **The leads are ready**, waiting in the team to be shared out.
+
+**Safe by design:** the original file is never changed and is kept for 30 days. A fresh import nobody has worked yet can be
+undone within 24 hours. Columns you did not keep are never stored.
+
+**Ready?** Yes.
+
+### Checking the numbers (skip tracing)
+
+Not every number on a list is worth calling. Before calling, Caller Whale checks the numbers a list already has:
+
+- **Is it a real number?** Made-up numbers and impossible area codes are marked bad.
+- **Is it on a do-not-call list?** The national Do Not Call Registry (which the agency downloads) and the agency's own list.
+  A number on either is **always** blocked.
+- **What happened last time?** Earlier calls from Caller Whale or from another dialer count: a wrong number or a
+  disconnected line counts against it; a person who answered counts for it.
+- **Any warning signs?** A number on many unrelated rows, or in a block of numbers nobody uses, is marked suspicious.
+
+Every number gets a verdict and a reason, and each lead's best number goes first. The original list is never changed: you save a
+checked copy.
+
+> **What it does not do:** it does not find *new* numbers for an owner. It only checks the numbers you already have.
+
+**Ready?** Yes, in the desktop app.
+
+### Sharing out the leads
+
+Every lead has **one owner**: the person who works it. The team lead either:
+
+- **gives leads** to callers, or
+- **opens the team's pool** so callers can claim leads themselves, up to a limit each.
+
+The team lead decides whether callers can see each other's numbers, and whether they can look at (but not change) the rest of
+the team's leads.
+
+**Ready?** Yes.
+
+### Calling
+
+Calling is the heart of Caller Whale: the part people pay for.
+
+- **Click to call.** Click a lead and talk through the computer. No phone needed.
+- **Auto dialing.** When you finish a call, the next lead is called by itself.
+- **The lead on screen.** While it rings, you see the lead's details, every earlier call and note, and the script.
+- **Answering machines.** Caller Whale notices a machine and either hangs up or leaves your recorded voicemail for you, so you
+  only talk to people.
+- **Recording.** The owner can record calls for training; a short notice plays first.
+- **Help from the team lead.** A team lead can listen in, whisper advice only you hear, or take over the call.
+- **Transfer.** Pass an interested person straight to a closer while they are on the line.
+- **Callbacks.** When a lead calls back, it rings their caller first, then other free callers, then the team lead.
+- **Local numbers.** Each team can call from its own local number, so people see a number from their area.
+
+```mermaid
+flowchart LR
+    A["Click Call"] --> B["Caller Whale checks:<br/>allowed? not blocked?<br/>right hours?"]
+    B --> C["It rings"]
+    C --> D{"Who answers?"}
+    D -->|"A person"| E["Talk"]
+    D -->|"A machine"| F["Voicemail left<br/>for you"]
+    D -->|"Nobody"| G["Marked no answer"]
+    E --> H["Pick the result,<br/>set the next step"]
+    F --> H
+    G --> H
+    H --> I["Next call starts"]
+```
+
+**Ready?** Built and tested end to end with a *simulator* (a pretend phone company), not with real phone lines yet. The calling
+screen is being connected next. Dialing **several lines at once** (calling a few leads together and connecting you to the first
+who answers) is planned.
+
+### Writing down what happened
+
+After each call, one click says how it went: reached, no answer, voicemail, call back, not interested, do not call, or
+transferred. Add a note and the next step with a date. Then Caller Whale does the rest:
+
+- "Call back Thursday" becomes a **task** that comes back on Thursday.
+- "Do not call" **blocks the number for the whole agency**, so nobody calls it again.
+- The lead's **stage** moves on (New, Contacted, Interested, Qualified, Closed).
+- The **team's numbers** update.
+
+**Ready?** Yes.
+
+### Texting
+
+- **One conversation per lead**, next to their calls and notes.
+- **One person sends**: the lead's caller, unless the team lead takes over the conversation.
+- **Notes inside the conversation** that the lead never sees.
+- **Templates** with the lead's name filled in, **scheduled texts**, and **one text to many leads** (team leads and up).
+- **A reply nobody answers** within 15 minutes alerts the team lead.
+- **"STOP"** or "leave me alone" blocks texting at once. If "stop" is only part of a sentence, a person decides.
+
+**Ready?** Built and tested with the simulator, like calling.
+
+### Handing off and booking meetings
+
+When a lead is interested, the caller passes it on in one of two ways:
+
+- **Handoff:** the caller asks to pass the lead to a closer. The lead moves only when the closer **accepts**. Until then it stays
+  with the caller, so it is never lost in between.
+- **Booking:** the caller picks a free time in a closer's calendar. Closers set their own hours; if they connect Google
+  Calendar, their busy times are left out automatically. Caller Whale never reads their other events.
+
+**Ready?** Yes. (Google Calendar needs to be switched on by Caller Whale first.)
+
+### Deals
+
+The closer works the deal through its stages: Qualified, Appointment, Offer preparation, Offer sent, Negotiation, Under
+contract, and finally **Closed won** or **Closed lost**. An agency, or a client, can use its own stages.
+
+When a deal is won, **both the closer and the caller who booked it get the credit**. If the owner switches commissions on,
+Caller Whale also counts what each person earned (an amount per meeting and a share of each deal). It counts; it never pays
+anyone.
+
+**Ready?** Yes.
+
+---
+
+## The parts that keep it working
+
+### Calling rules, built in
+
+Calling and texting people is regulated. Caller Whale does not leave the rules to each caller:
+
+| Rule | What Caller Whale does | Ready? |
+| --- | --- | --- |
+| **Do-not-call** | A blocked number is never called or texted, by anyone in the agency. | Yes |
+| **Consent to text** | No text goes out unless the person texted first, agreed on a call or a form, or the agency has consent for the list. | Built |
+| **Calling hours** | Calls and texts only between 8:00 and 21:00 in the agency's time zone. | Built |
+| **Carrier registration** | US phone companies require every business that texts to register. Each agency registers once, through Caller Whale. | Built |
+| **Good standing** | Too many opt-outs or complaints first warn the agency, then limit it, then stop its texting. | Built |
+| **The lead's own time zone and state rules** | Checked before every call. | Planned |
+
+### Team chat
+
+Chats between two people and groups for the team, with replies, mentions, reactions, polls and unread counts. New messages arrive
+straight away. The team talks right next to the leads.
+
+**Ready?** Yes. Announcements, search and attachments are planned.
+
+### Email with leads
+
+Write to a lead from the agency's own email address. Every email ends with the agency's address and an unsubscribe link, as the
+law requires. Replies land on the lead's page. Caller Whale counts link clicks but never tracks whether an email was opened.
+
+**Ready?** Built; it needs the email service switched on.
+
+### The manager's view
+
+- **"Needs you today":** overdue callbacks, leads waiting to be shared out, emails and texts waiting for an answer.
+- **Live team:** who is calling, who is on a break.
+- **Call reviews:** score a call against the agency's checklist and leave a comment.
+- **Scripts:** one per client, which callers read but cannot change.
+- **Reports by email** every week or month: calls, people reached, meetings, deals won.
+- **Training material** given to people with a due date.
+
+**Ready?** Yes.
+
+### Clients
+
+Many agencies call on behalf of someone else, such as an investor or a brokerage. Each one is a **client** in Caller Whale. The
+agency chooses exactly what each client sees: some leads, a call, a deal, a file. A client can ask to **approve a list before
+anyone calls it**.
+
+**Ready?** Yes.
+
+### The leads map
+
+Every lead as a pin on a map, with the list of what is in view beside it, like a property search website. Close pins are grouped
+when you zoom out. Pick a pin to see the lead.
+
+**Ready?** Yes.
+
+### AI helpers
+
+AI helps people; it never acts on a lead by itself, and it never spends money.
+
+- **Live captions:** the call written out as it happens.
+- **Suggestions:** what to say next, during the call. The owner decides whether to use them.
+- **Summaries:** a lead's history in a few lines.
+- **Drafts:** a text or email written for you to check and send.
+- **AI assistants:** connect Claude, ChatGPT or Gemini to Caller Whale, with only the permissions you allow.
+- **The website helper:** the chat button on callerwhale.com that answers common questions.
+
+The AI is never sent a lead's phone number, email or address.
+
+**Ready?** Built. AI campaigns (the AI writing and sending a series of messages to many leads) are planned.
+
+### Getting leads in from elsewhere
+
+- **Website forms:** put a Caller Whale form on the agency's own website; every answer becomes a lead.
+- **Other tools:** connect another tool so it can add leads. A connection can never call, text or spend money.
+- **Sending a lead to another agency:** with the person's agreement, pass a lead to another Caller Whale agency.
+
+**Ready?** Yes.
+
+### Getting data out, and getting it back
+
+- **Export leads** to a spreadsheet (the owner decides who may).
+- **Archived leads** come back with one click; a merge of two leads can be undone for 7 days.
+- **Caller Whale backs up everything**, and can restore an agency if something goes badly wrong.
+- **A person's data request:** if someone asks what an agency holds about them, or asks to be deleted, the owner finds and
+  exports or deletes it all, and their number stays blocked.
+
+**Ready?** Yes. A recycle bin for deleted lists, and call lists and reports as PDF, are planned.
+
+### Keeping it safe
+
+| Protection | In plain words |
+| --- | --- |
+| **Second step at sign-in** | After the password, a code from an app, an email or Telegram, or a tap on another device. The owner can require it of everyone. |
+| **Each agency sees only its own data** | Enforced by the database itself, not only by the screens. |
+| **Each person sees only their leads** | A caller sees their leads; a team lead their teams'. |
+| **Hidden numbers** | Callers see "••• 1234" instead of the full number; the dialer still calls the real one. |
+| **Who opened what** | Every opened lead and every export is recorded for the owner. |
+| **Unusual activity** | Someone opening far more leads than usual raises an alert and is slowed down. |
+| **Virus check** | Every file added to a lead is scanned before anyone can open it. |
+| **Robot protection** | Sign-in and sign-up are protected against automated attacks. |
+
+**Ready?** Yes.
+
+### Plans and payment
+
+Plans are planned as **Solo, Duo, Team and Pro**, with a free trial for a new agency. Calling minutes, texts and AI use are
+counted against the plan, and the owner can set monthly limits per team or person. Payments go through a payment company
+(Paddle); money never passes through Caller Whale itself.
+
+**Ready?** Built, and waiting: payments are not open yet, and prices are not final.
+
+---
+
+## A day with Caller Whale
+
+**08:30, the researcher** uploads a fresh county list, confirms the columns, decides on a few possible repeats, and checks the
+numbers. By 09:00 the clean leads are in the team's pool.
+
+**09:00, the team lead** shares the new leads out to five callers and checks "needs you today": two overdue callbacks and a text
+nobody answered.
+
+**09:15, a caller** starts the dialer. A machine: the voicemail is left automatically. No answer: next. A person: they talk, with
+the lead's history on screen. "Call me back Thursday": one click, and Thursday's task is set.
+
+**11:00, the team lead** listens in on a new caller's call, whispers a tip, then scores the call.
+
+**14:00, the caller** reaches an interested owner and books a meeting in a closer's free slot.
+
+**15:30, the closer** opens today's meetings, accepts two handoffs, and moves a deal to "Offer sent".
+
+**17:00, the owner** looks at the day: calls made, people reached, meetings booked, one deal won. On Monday, the weekly report
+arrives by email.
+
+---
+
+## What is ready today
+
+| Part | Ready? |
+| --- | --- |
+| Desktop app, web app, website | Yes |
+| Mobile app | Planned |
+| Bringing in lists | Yes |
+| Checking numbers (skip tracing) | Yes, in the desktop app |
+| Finding new numbers for an owner | Planned |
+| Leads, tasks, notes, handoffs, booking, deals | Yes |
+| Calling and texting | Built and tested with a simulator; real phone lines next |
+| Dialing several lines at once | Planned |
+| Calling rules | Do-not-call yes; the rest built |
+| Team chat | Yes |
+| Email with leads | Built, needs switching on |
+| Manager's view, reports, clients, map | Yes |
+| AI helpers | Built |
+| AI campaigns | Planned |
+| Exports, restore, data requests | Yes |
+| Safety and sign-in | Yes |
+| Plans and payment | Built, not open yet |
+
+The full, detailed version is [what works today](status.md).
+
+---
+
+## Words we use
+
+| Word | Means |
+| --- | --- |
+| **Agency** | One customer of Caller Whale: a team or company, with its people, leads and plan. |
+| **Lead** | One person to call, about one property. |
+| **List** | A file of leads brought into Caller Whale. |
+| **Owner (of a lead)** | The person who works that lead. Every lead has exactly one. |
+| **Pool** | A team's leads that nobody owns yet. |
+| **Next step** | What happens next with a lead, and when. |
+| **Callback** | A promise to call again at a time; it becomes a task. |
+| **Handoff** | Passing a lead to someone else; it moves only when they accept. |
+| **Deal** | What a closer works towards, until it is won or lost. |
+| **Dialer** | The part of Caller Whale that makes the calls. |
+| **Auto dialing** | Calling the next lead automatically when the last call ends. |
+| **Skip tracing** | Here: checking and ranking the phone numbers a lead already has. |
+| **Do-not-call (DNC)** | A number that must not be called or texted. |
+| **Consent to text** | Proof a person agreed to get texts. |
+| **Voicemail drop** | A recorded message left on a machine in one click. |
+| **Second step** | The extra check after the password when signing in. |
+| **Simulator** | A pretend phone company, used to test calls and texts before real lines. |
+| **Client** | Someone the agency calls for, who sees only what is shared with them. |
+
+More words are in the [full word list](glossary.md).
+
+---
+
+## Questions people ask
+
+**Do I need a phone?**
+No. You call through the computer, with a headset.
+
+**Can I use my own lists?**
+Yes. Any CSV or Excel file, from anywhere.
+
+**Will Caller Whale find phone numbers for my list?**
+Not yet. It checks and ranks the numbers your list already has. Finding new numbers is planned.
+
+**Can two callers end up calling the same person?**
+No. Every lead has one owner, and repeats are merged when a list comes in.
+
+**What if someone says "don't call me again"?**
+The caller picks "Do not call", and the number is blocked for the whole agency at once.
+
+**Can my client see everything?**
+No. A client sees only what you choose to share.
+
+**Can my callers copy my leads?**
+Callers see hidden numbers unless you allow full ones, they cannot export, and every lead they open is recorded.
+
+**Does it work on a Mac or a phone?**
+The web app works in any browser, including on a Mac. The Mac desktop app and the mobile app are planned.
+
+**Is it live?**
+The apps, lists, CRM, team chat and safety features are ready. Real phone calls and texts are next: they are built and tested
+with a simulator, and are being connected to real phone lines. Payments are not open yet.
+
+**How do I join?**
+For now, by invitation. Visit callerwhale.com.
