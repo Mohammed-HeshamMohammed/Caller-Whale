@@ -7,7 +7,11 @@ team gets the most done.
 
 ## Start here (simple)
 
-Read these in order. Together they take about ten minutes.
+**[Caller Whale, explained simply](explained-simply.md)** is everything in plain words on one page: every part, a day with it,
+what is ready, the words we use and common questions. It is also a PDF:
+[caller-whale-explained-simply.pdf](pdf/caller-whale-explained-simply.pdf).
+
+Or read the short pages in order. Together they take about ten minutes.
 
 | Read | To learn |
 | --- | --- |

@@ -24,6 +24,11 @@ const BOOKS = [
     parts: ["docs/product/pdf/overview.md"],
   },
   {
+    file: "caller-whale-explained-simply.pdf",
+    title: "Caller Whale, explained simply",
+    parts: ["docs/product/explained-simply.md"],
+  },
+  {
     file: "caller-whale-product-guide.pdf",
     title: "Caller Whale: product guide",
     parts: [
@@ -139,8 +144,18 @@ for (const [i, part] of parts.entries()) {
   section.className = "part";
   section.innerHTML = marked.parse(part.text, { renderer });
   book.appendChild(section);
-  const h1 = section.querySelector("h1");
-  if (toc && h1) { const li = document.createElement("li"); li.textContent = h1.textContent; toc.appendChild(li); }
+  // One part: its sections are the contents. Several: each part's title.
+  const headings = parts.length === 1 ? section.querySelectorAll("h2") : section.querySelectorAll("h1");
+  for (const heading of toc ? headings : []) {
+    const li = document.createElement("li");
+    li.textContent = heading.textContent;
+    toc.appendChild(li);
+  }
+}
+// In a one-part book the first heading repeats the cover's title, and section rules (---) only matter on screen.
+if (parts.length === 1 && toc) {
+  book.querySelector("h1")?.remove();
+  book.querySelectorAll("hr").forEach(rule => rule.remove());
 }
 mermaid.initialize({ startOnLoad: false, theme: "neutral", securityLevel: "strict", flowchart: { htmlLabels: true } });
 mermaid.run({ querySelector: ".mermaid" })
