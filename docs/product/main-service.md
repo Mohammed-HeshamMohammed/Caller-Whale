@@ -25,7 +25,8 @@ Calling rules are part of the product, not left to the caller:
 
 - **Do-not-call:** a number marked do-not-call is blocked for the whole agency, and the dialer will not call it. Works.
 - **Consent to text:** a list or a website form must carry the lead's consent before texts go out. Works.
-- **Calling hours** in the lead's own time zone and state rules before each call: planned.
+- **Contact hours:** calls and texts only between 8:00 and 21:00 in the agency's time zone. Built.
+- **The lead's own time zone and state rules**, checked before each call: planned.
 
 **State (2026-11-29):** built and tested against a simulator of Telnyx. Not live with real calls yet. The details and what is
 left are in [Dialer and SMS](in-detail/dialer-and-sms.md).

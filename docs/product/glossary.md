@@ -1,0 +1,43 @@
+# Words we use
+
+The words Caller Whale uses, in its screens and its docs. Use these words, and use them this way.
+
+| Word | Means |
+| --- | --- |
+| **Agency** | One customer of Caller Whale: a calling team or company, with its owner, people, teams, leads and plan. In the code: *workspace* or *org*. |
+| **Owner** | The one person who owns an agency. |
+| **Team** | A group of people inside an agency, with its own team lead, leads and settings. |
+| **Team lead** | The manager of a team. A **deputy** helps them. |
+| **Caller** | Someone who calls and texts leads. In the code: *agent*. |
+| **Closer** | Someone who takes a ready lead forward to a deal. |
+| **Researcher** | Someone who brings lists in and checks them. |
+| **Client** | Someone the agency calls for (an investor, a brokerage), who sees only what the agency shares. |
+| **Lead** | An owner and a property: the person to call, about one property. One owner with three properties is three leads. |
+| **List** | A file of leads brought into Caller Whale. In the screens: *source list*. In the code: *project* or *import*. |
+| **Import** | Bringing a list in: upload, column mapping, tidying and repeats. |
+| **Repeat** | Two rows or leads that are the same owner and property. In the code: *duplicate*. |
+| **Pool** | A team's unassigned leads, which callers may claim when the team allows it. |
+| **Stage** | Where a lead is: New, Contacted, Interested, Qualified, Closed. A deal has its own stages (see *pipeline*). |
+| **Next step** | What happens next with a lead, and when. Every open lead has one. |
+| **Callback** | A promise to call a lead again at a time; it becomes a task. |
+| **Handoff** | Passing a lead to someone else. It moves only when they accept. |
+| **Appointment** | A meeting booked in a closer's free time. A call logged "Transfer" also counts as one. |
+| **Deal** | What a closer works towards, through the pipeline's stages to "Closed won" or "Closed lost". |
+| **Pipeline** | The stages a deal goes through. By default: Qualified, Appointment, Offer preparation, Offer sent, Negotiation, Under contract, then Closed won or Closed lost. The agency or a client can set their own. |
+| **Skip tracing** | In Caller Whale: checking and ranking the phone numbers a lead already has. Not finding new numbers. |
+| **Best number** | The phone Caller Whale puts first for a lead: a good mobile before a landline before VoIP. |
+| **Do-not-call (DNC)** | A number that must not be called (or texted). From the national registry, the agency's own block list, or Caller Whale's shared list. |
+| **Block** | A do-not-call mark on one number, for calls, texts or both. |
+| **Consent to text** | Proof that a lead agreed to get texts. Needed before any text goes. |
+| **10DLC** | The US carriers' registration for texting from ordinary ten-digit numbers. Every agency registers its own brand. |
+| **Auto dialing** | Calling the next lead as soon as the last call is wrapped up. |
+| **Several lines at once** | Dialing a few leads together and connecting to the first who answers. In the industry: *power* or *parallel dialing*. |
+| **Wrap-up** | The moment after a call when the caller picks the result and the next step. |
+| **Result** | What happened on a call: reached, no answer, voicemail, not interested, callback, do not call, transfer... In the code: *disposition* or *outcome*. |
+| **Voicemail drop** | A recorded message left on an answering machine in one click. |
+| **Masked number** | A phone shown as "••• 1234" to people who should not see it whole. |
+| **Second step** | The extra sign-in check after the password: an authenticator code, a code by email or Telegram, or approval on another device. In the code: *MFA*. |
+| **Simulator** | A pretend Telnyx inside Caller Whale, used to try calls and texts end to end without real phone lines. |
+| **Telnyx** | The phone carrier Caller Whale's calls and texts go through. |
+| **Scaffold** | A part of the code that exists as an empty service, with nothing it should do built yet. |
+| **Caller Whale** | Always two words, capital C and W. **Turf** is the old project name and stays inside the code only. |
