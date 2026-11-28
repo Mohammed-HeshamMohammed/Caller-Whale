@@ -1,0 +1,43 @@
+# Caller Whale
+
+**A place for real-estate and calling teams, with a dialer built in and the easiest workflow, so a team gets the most done.**
+
+A calling team usually works across a spreadsheet, a dialer, a CRM, a texting app and a team chat. Caller Whale puts all of it in
+one place: bring in a list, call and text the leads from inside the app, write down what happened, and every lead keeps an owner
+and a next step.
+
+```mermaid
+flowchart LR
+    A["Bring in<br/>a list"] --> B["Clean it, check<br/>the numbers"] --> C["Share out<br/>the leads"] --> D["Call<br/>or text"]
+    D --> E["Write down<br/>what happened"] --> F["Hand off or<br/>book a meeting"] --> G["Deal"]
+    E -->|"Call back"| D
+```
+
+## What the team gets
+
+| The promise | How |
+| --- | --- |
+| **More calls per hour** | Click to call and auto dialing, with as few clicks as possible between calls. |
+| **Nothing falls through** | Every lead has an owner and a dated next step. Callbacks come back on time. |
+| **The manager sees everything** | Who is calling now, what happened on each call, the team's numbers, weekly reports. |
+| **All in one place** | Lists, dialer, texts, CRM and team chat together. |
+| **Calling rules built in** | Do-not-call, consent to text, contact hours and carrier registration, enforced by the product. |
+| **Leads kept safe** | Two-step sign-in, roles, masked numbers, and a record of who opened what. |
+
+## Who it is for
+
+Calling teams and agencies first: **callers**, **researchers** who prepare lists, **closers** who take a ready lead forward and
+**managers** who run the team. Also real-estate investors and wholesalers, solo operators, realtors, other call centers, and the
+**clients** a team calls for, who see only what the team shares.
+
+## The parts
+
+| Part | What it does | State |
+| --- | --- | --- |
+| Importing lists | Any CSV or Excel; columns mapped, repeats merged, the original kept. | Works |
+| Skip tracing | Checks and ranks the numbers a list has; blocks do-not-call. | Works (desktop) |
+| CRM | Leads, tasks, handoffs, booking, deals, clients, reports. | Works |
+| Dialer and texts | Click to call, auto dialing, voicemail drops, recording, texts. | Tried with a simulator |
+| Team chat, email | Chats and groups; email with leads from the agency's own domain. | Chat works; email built |
+| AI | Live captions, suggestions, summaries, drafts; AI assistants. | Built |
+| Apps | Desktop (Windows), web (app.callerwhale.com); mobile planned. | Works |
