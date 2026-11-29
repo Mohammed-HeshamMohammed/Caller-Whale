@@ -5,7 +5,7 @@ import { ApiError, needsSecondStep, useSecondStep } from "./SecondStep.tsx";
 import { noteAccepted, openedInvitationLink, takeAccepted } from "./invitation-link.ts";
 
 type Invitation = { id: string; scope: string; org_id: string; email: string; role: string; team_id?: string; expires_at: number; created_at?: number; delivery_state: string; org_name?: string; owner_name?: string; inviter_name?: string; status?: string; status_reason?: string; resends_left?: number; extends_left?: number; next_resend_at?: number;
-  agency_name?: string; agency_roles?: string[]; own_agency?: AgencyGift | null };
+  agency_name?: string; agency_roles?: string[]; own_agency?: AgencyGift | null; open_link?: boolean; claimed_at?: number };
 /** The agency of their own a management invitation gives. */
 type AgencyGift = { plan: string; payment: string; role: string; days?: number; months?: number };
 const staffRoleLabel = (role: string) => PLATFORM_ROLES.find(entry => entry.key === role)?.name || prettyRole(role);
@@ -27,7 +27,7 @@ const statusWords = (item: Invitation) => {
   }
 };
 /** How an invitation's email went: sent, failed (tried and refused), or not set up (email is switched off on this server). */
-const deliveryWords = (state: string) => state === "sent" ? "Emailed" : state === "failed" ? "Email failed" : "Not emailed (email is off)";
+const deliveryWords = (state: string) => state === "link" ? "Open link" : state === "sent" ? "Emailed" : state === "failed" ? "Email failed" : "Not emailed (email is off)";
 type Member = { user_id: string; email?: string; name?: string; roles: string[]; team_ids?: string[]; suspended_at?: number; suspended_reason?: string };
 type Team = { team_id: string; name: string; manager_id: string; manager_ids?: string[]; deputy_ids?: string[] };
 /** A team's leads: several under the new team rules, the one manager from an older server. */
@@ -91,7 +91,7 @@ export function InviteManager({ auth, authBase, scope, orgId = "", founder = fal
         setEmail(""); setLeadTeams([]); await load();
         if (scope === "platform") {
           // The link is the invitation: shown to copy and send any way, and emailed too when email is on.
-          setMessage(result.delivery_state === "sent" ? "Invitation saved and emailed. You can also copy its link and send it yourself:" : "Invitation saved. Copy its link and send it to the person (email is not sending it):");
+          setMessage(!invited ? "Open link made. Send it to the person you are inviting: the first person to open it and sign in or sign up gets the access, once. It works for 24 hours. Opening it yourself does not use it." : result.delivery_state === "sent" ? "Invitation saved and emailed. You can also copy its link and send it yourself:" : "Invitation saved. Copy its link and send it to the person (email is not sending it):");
           setHandout(result.link || "");
         } else if (result.delivery_state === "sent") setMessage("Invitation emailed.");
         else {
@@ -130,7 +130,7 @@ export function InviteManager({ auth, authBase, scope, orgId = "", founder = fal
     setBusy(false);
   };
   const revoke = (item: Invitation) => {
-    if (!confirm(`Withdraw the invitation for ${item.email}?`)) return Promise.resolve();
+    if (!confirm(item.email ? `Withdraw the invitation for ${item.email}?` : "Withdraw this open link? Nobody will be able to use it.")) return Promise.resolve();
     return second.guard(async () => {
       setBusy(true); setMessage("");
       try { await call(auth, authBase, "DELETE", `/v1/invitations/${item.id}`); await load(); setMessage("Invitation withdrawn."); }
@@ -142,12 +142,12 @@ export function InviteManager({ auth, authBase, scope, orgId = "", founder = fal
     });
   };
   return <section className="admin-manage card" aria-label={`${scope} invitations`}>
-    <div><span className="eyebrow">Invitation</span><h2>Invite {scope === "platform" ? "someone to the management" : "workspace members"}</h2><p className="muted">Access starts as soon as they open the link and sign in, or sign up, with this email. {scope === "platform" ? `You get a link to send them any way you like; it works only for this email address, once, for 7 days.${founder ? "" : " System admins invite testers."}` : <>Invitations last <select aria-label="How long invitations last" value={validDays} disabled={busy} onChange={event => void saveDays(Number(event.target.value))}>{[1, 2, 3, 5, 7, 10, 14, 21, 30].map(days => <option key={days} value={days}>{days} {days === 1 ? "day" : "days"}</option>)}</select>. Each can be resent three times (once an hour) and extended twice.</>}</p></div>
-    {second.prompt}<form className="staff-form" onSubmit={invite}><div className="staff-fields"><label>Email address<input type="email" required value={email} onChange={event => setEmail(event.target.value)} placeholder="person@example.com" /></label><label>{scope === "platform" ? "Management role" : "Role"}<select value={role} onChange={event => setRole(event.target.value)}>{roles.map(value => <option key={value} value={value}>{scope === "platform" ? (value ? staffRoleLabel(value) : "No staff role") : roleLabel(value)}</option>)}</select></label>{needsTeam && <label>Team<select required value={teamId} onChange={event => setTeamId(event.target.value)}><option value="">Choose a team</option>{teams.map(team => <option key={team.team_id} value={team.team_id}>{team.name}</option>)}</select></label>}<button className="button primary" disabled={busy || (needsTeam && !teamId) || (scope === "platform" && !extras.ready(role))}>{busy ? "Saving…" : scope === "platform" ? "Create invitation link" : "Send invitation"}</button></div>{scope === "platform" && founder && extras.fields}{scope === "workspace" && role === "manager" && teams.length > 0 && <label>Teams they will lead (optional)<select multiple size={Math.min(4, Math.max(2, teams.length))} value={leadTeams} onChange={event => setLeadTeams(picked(event.currentTarget))}>{teams.map(team => <option key={team.team_id} value={team.team_id}>{team.name}</option>)}</select></label>}{needsTeam && teams.length === 0 && <p className="muted">Callers, closers and researchers join a team. Create a team in Teams and members first.</p>}</form>
+    <div><span className="eyebrow">Invitation</span><h2>Invite {scope === "platform" ? "someone to the management" : "workspace members"}</h2><p className="muted">{scope === "platform" ? `You get a link to send any way you like, and access starts as soon as they open it and sign in or sign up. With an email address, it works only for that address, once, for 7 days. Without one, it is an open link: the first person to use it gets it, once, within 24 hours (a new account confirms its email first).${founder ? "" : " System admins invite testers."}` : <>Access starts as soon as they open the link and sign in, or sign up, with this email. Invitations last <select aria-label="How long invitations last" value={validDays} disabled={busy} onChange={event => void saveDays(Number(event.target.value))}>{[1, 2, 3, 5, 7, 10, 14, 21, 30].map(days => <option key={days} value={days}>{days} {days === 1 ? "day" : "days"}</option>)}</select>. Each can be resent three times (once an hour) and extended twice.</>}</p></div>
+    {second.prompt}<form className="staff-form" onSubmit={invite}><div className="staff-fields"><label>Email address{scope === "platform" && <small className="muted"> (optional)</small>}<input type="email" required={scope !== "platform"} value={email} onChange={event => setEmail(event.target.value)} placeholder={scope === "platform" ? "Leave empty for an open link" : "person@example.com"} /></label><label>{scope === "platform" ? "Management role" : "Role"}<select value={role} onChange={event => setRole(event.target.value)}>{roles.map(value => <option key={value} value={value}>{scope === "platform" ? (value ? staffRoleLabel(value) : "No staff role") : roleLabel(value)}</option>)}</select></label>{needsTeam && <label>Team<select required value={teamId} onChange={event => setTeamId(event.target.value)}><option value="">Choose a team</option>{teams.map(team => <option key={team.team_id} value={team.team_id}>{team.name}</option>)}</select></label>}<button className="button primary" disabled={busy || (needsTeam && !teamId) || (scope === "platform" && !extras.ready(role))}>{busy ? "Saving…" : scope === "platform" ? "Create invitation link" : "Send invitation"}</button></div>{scope === "platform" && founder && extras.fields}{scope === "workspace" && role === "manager" && teams.length > 0 && <label>Teams they will lead (optional)<select multiple size={Math.min(4, Math.max(2, teams.length))} value={leadTeams} onChange={event => setLeadTeams(picked(event.currentTarget))}>{teams.map(team => <option key={team.team_id} value={team.team_id}>{team.name}</option>)}</select></label>}{needsTeam && teams.length === 0 && <p className="muted">Callers, closers and researchers join a team. Create a team in Teams and members first.</p>}</form>
     {seatAsks.length > 0 && <div className="notice" role="note"><p><strong>Team leads asked for more seats.</strong> Every seat was taken when they tried to invite. Nothing is charged until you add seats.</p><ul>{seatAsks.map(ask => <li key={ask.id}>{ask.name || "A team lead"} wanted to invite {ask.for_email} ({new Date(ask.created_at * 1000).toLocaleDateString()}) <button type="button" className="staff-text-button" onClick={() => { void call(auth, authBase, "DELETE", `/v1/orgs/${orgId}/seat-requests/${ask.id}`).then(loadAsks, loadAsks); }}>Done</button></li>)}</ul></div>}
     {message && <p className="notice" role="status">{message}</p>}
     {handout && <div className="notice" role="note">{scope === "platform" ? <input className="invite-link" readOnly aria-label="Invitation link" value={handout} onFocus={event => event.currentTarget.select()} /> : <p>{handout}</p>}<button type="button" className="staff-text-button" onClick={() => { void navigator.clipboard?.writeText(handout).then(() => setCopied(true), () => setCopied(false)); }}>{copied ? "Copied" : scope === "platform" ? "Copy link" : "Copy these words"}</button></div>}
-    <div><h3>Pending invitations</h3>{state === "loading" ? <p className="muted" role="status">Loading invitations…</p> : state === "error" ? <p role="alert">Invitations are unavailable. <button type="button" className="staff-text-button" onClick={() => void load()}>Retry</button></p> : items.length === 0 ? <p className="muted">No pending invitations.</p> : <div className="admin-table-wrap"><table className="admin-table"><thead><tr><th>Email</th><th>{scope === "platform" ? "Gives" : "Role"}</th><th>Status</th><th>Delivery</th><th>Expires</th><th><span className="sr-only">Action</span></th></tr></thead><tbody>{items.map(item => { const open = !item.status || item.status === "pending" || item.status === "blocked" || item.status === "expired"; return <tr key={item.id}><td>{item.email}</td><td>{scope === "platform" ? givesWords(item) : roleLabel(item.role)}{item.team_id && teams.find(team => team.team_id === item.team_id) ? ` · ${teams.find(team => team.team_id === item.team_id)?.name}` : ""}</td><td>{statusWords(item)}</td><td>{deliveryWords(item.delivery_state)}</td><td>{new Date(item.expires_at * 1000).toLocaleString()}</td><td>{open && <>{item.status !== "expired" && (item.resends_left ?? 0) > 0 && <button type="button" className="staff-text-button" disabled={busy || (item.next_resend_at ?? 0) * 1000 > Date.now()} title={(item.next_resend_at ?? 0) * 1000 > Date.now() ? `Can be resent after ${new Date((item.next_resend_at ?? 0) * 1000).toLocaleTimeString()}` : `${item.resends_left} resends left`} onClick={() => void again(item, "resend")}>Resend</button>}{(item.extends_left ?? 0) > 0 && <button type="button" className="staff-text-button" disabled={busy} title={`${item.extends_left} extensions left`} onClick={() => void again(item, "extend")}>Extend</button>}<button type="button" className="staff-text-button" disabled={busy} onClick={() => void revoke(item)}>Withdraw</button></>}</td></tr>; })}</tbody></table></div>}</div>
+    <div><h3>Pending invitations</h3>{state === "loading" ? <p className="muted" role="status">Loading invitations…</p> : state === "error" ? <p role="alert">Invitations are unavailable. <button type="button" className="staff-text-button" onClick={() => void load()}>Retry</button></p> : items.length === 0 ? <p className="muted">No pending invitations.</p> : <div className="admin-table-wrap"><table className="admin-table"><thead><tr><th>Email</th><th>{scope === "platform" ? "Gives" : "Role"}</th><th>Status</th><th>Delivery</th><th>Expires</th><th><span className="sr-only">Action</span></th></tr></thead><tbody>{items.map(item => { const open = !item.status || item.status === "pending" || item.status === "blocked" || item.status === "expired"; return <tr key={item.id}><td>{item.email ? <>{item.email}{item.open_link && <small className="muted"> (claimed the open link)</small>}</> : <span className="muted">Open link, not used yet</span>}</td><td>{scope === "platform" ? givesWords(item) : roleLabel(item.role)}{item.team_id && teams.find(team => team.team_id === item.team_id) ? ` · ${teams.find(team => team.team_id === item.team_id)?.name}` : ""}</td><td>{statusWords(item)}</td><td>{deliveryWords(item.delivery_state)}</td><td>{new Date(item.expires_at * 1000).toLocaleString()}</td><td>{open && <>{item.status !== "expired" && (item.resends_left ?? 0) > 0 && <button type="button" className="staff-text-button" disabled={busy || (item.next_resend_at ?? 0) * 1000 > Date.now()} title={(item.next_resend_at ?? 0) * 1000 > Date.now() ? `Can be resent after ${new Date((item.next_resend_at ?? 0) * 1000).toLocaleTimeString()}` : `${item.resends_left} resends left`} onClick={() => void again(item, "resend")}>Resend</button>}{(item.extends_left ?? 0) > 0 && <button type="button" className="staff-text-button" disabled={busy} title={`${item.extends_left} extensions left`} onClick={() => void again(item, "extend")}>Extend</button>}<button type="button" className="staff-text-button" disabled={busy} onClick={() => void revoke(item)}>Withdraw</button></>}</td></tr>; })}</tbody></table></div>}</div>
   </section>;
 }
 
@@ -213,11 +213,18 @@ export function PendingInvitations({ auth, authBase }: { auth: Auth; authBase: s
   const linked = query.get("invitation") || "";
   const direct = Boolean(linked) && (query.has("key") || openedInvitationLink(linked));
   const tried = useRef("");
-  useEffect(() => { call(auth, authBase, "GET", "/v1/me/invitations").then(result => { setItems(result.invitations); setWaiting(Boolean(result.waiting) && result.email_verified === false); }, () => setError("Invitations could not be loaded.")); }, [auth, authBase]);
+  useEffect(() => { call(auth, authBase, "GET", "/v1/me/invitations").then(result => {
+    setItems(result.invitations); setWaiting(Boolean(result.waiting) && result.email_verified === false);
+    // An open link this account claimed is accepted by itself once its address is confirmed (it may be confirmed in another tab).
+    const claimedLink = (result.invitations as Invitation[]).find(item => item.open_link && item.claimed_at && !settled.includes(item.status || "") && item.id !== linked);
+    if (claimedLink && !tried.current) { tried.current = claimedLink.id; void accept(claimedLink); }
+  }, () => setError("Invitations could not be loaded.")); }, [auth, authBase]);
   useEffect(() => {
     if (!linked || tried.current === linked) return; // once, also when React runs effects twice
     tried.current = linked;
-    call(auth, authBase, "GET", `/v1/me/invitations/${encodeURIComponent(linked)}`).then(async result => {
+    // The link's key claims an open link (made without an address) for this account; any other invitation is left as it is.
+    const claimed = query.has("key") ? call(auth, authBase, "POST", `/v1/me/invitations/${encodeURIComponent(linked)}/claim`, { key: query.get("key") }) : Promise.resolve();
+    claimed.then(() => call(auth, authBase, "GET", `/v1/me/invitations/${encodeURIComponent(linked)}`)).then(async result => {
       const item: Invitation = result.invitation;
       if (!direct || settled.includes(item.status || "")) return;
       setBusy(true);
@@ -226,6 +233,7 @@ export function PendingInvitations({ auth, authBase }: { auth: Auth; authBase: s
     }, cause => {
       setError(cause instanceof Error ? cause.message : "This invitation cannot be opened.");
       setOtherAddress(cause instanceof ApiError && cause.code === "other_address");
+      if (cause instanceof ApiError && cause.code === "email_unverified") setError("Confirm your email address (we sent you a link), then come back: the access is given as soon as it is confirmed.");
     });
   }, [auth, authBase, linked, direct]);
   // Signed in as someone else: sign out and open the link again, which then asks for the invited address.
@@ -235,12 +243,12 @@ export function PendingInvitations({ auth, authBase }: { auth: Auth; authBase: s
     await auth.signOut();
     location.replace(query.has("key") ? window.location.href : "/signin");
   };
-  if (!items.length && !error && !waiting && !joined) return null;
-  const accept = async (item: Invitation) => {
+  async function accept(item: Invitation) {
     setBusy(true); setError("");
     try { await call(auth, authBase, "POST", `/v1/me/invitations/${item.id}/accept`); noteAccepted(joinedWords(item)); location.replace(`${window.location.pathname}`); }
     catch (cause) { setError(cause instanceof Error ? cause.message : "Could not accept the invitation."); setBusy(false); }
-  };
+  }
+  if (!items.length && !error && !waiting && !joined) return null;
   const report = async (item: Invitation) => {
     const reason = prompt("Tell Caller Whale what looks wrong with this invitation (optional):");
     if (reason === null) return;

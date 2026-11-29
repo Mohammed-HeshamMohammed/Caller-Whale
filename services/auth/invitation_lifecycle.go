@@ -201,10 +201,11 @@ func (s *server) resendInvitation(w http.ResponseWriter, r *http.Request) error 
 	if item.resent >= maxResends {
 		return newError(http.StatusConflict, "resend_limit", "This invitation was resent three times already. Withdraw it and send a new one.")
 	}
-	if wait := item.lastSentAt + resendSpacing - now(); wait > 0 {
+	if wait := item.lastSentAt + resendSpacing - now(); wait > 0 && !(item.OpenLink && item.Email == "") {
 		return newError(http.StatusTooManyRequests, "resend_wait", fmt.Sprintf("It was sent less than an hour ago. Resend it in %d minutes.", (wait+59)/60))
 	}
-	if s.mail == nil {
+	unclaimed := item.OpenLink && item.Email == ""
+	if s.mail == nil && !unclaimed {
 		return newError(http.StatusConflict, "email_off", "Email sending is not set up yet, so it cannot be resent. Send the person its link another way.")
 	}
 	settings, err := s.invitationSettings(r.Context(), item.OrgID)
@@ -225,8 +226,13 @@ func (s *server) resendInvitation(w http.ResponseWriter, r *http.Request) error 
 			return err
 		}
 	}
-	state, err := s.emailInvitation(r.Context(), item.ID, item.InvitedBy, item.Email, item.OrgName, item.Role, item.Scope, settings.ValidDays, managementPlanOf(item).words(item.Role), link)
-	if err != nil {
+	// An open link nobody has claimed has no address to email: its sender just gets a new link, and the old one stops working.
+	state := "link"
+	if !unclaimed {
+		if state, err = s.emailInvitation(r.Context(), item.ID, item.InvitedBy, item.Email, item.OrgName, item.Role, item.Scope, settings.ValidDays, managementPlanOf(item).words(item.Role), link); err != nil {
+			return err
+		}
+	} else if _, err := s.db.Exec(r.Context(), "UPDATE access_invitations SET last_sent_at=$1 WHERE id=$2", now(), item.ID); err != nil {
 		return err
 	}
 	answer := map[string]any{"ok": true, "delivery_state": state, "resends_left": maxResends - item.resent - 1}
@@ -251,6 +257,9 @@ func (s *server) extendInvitation(w http.ResponseWriter, r *http.Request) error 
 		return err
 	}
 	expires := invitationDeadline(item.Scope, now(), settings.ValidDays)
+	if item.OpenLink && item.Email == "" {
+		expires = now() + openLinkSeconds // an open link nobody has claimed stays short: anyone holding it can use it
+	}
 	tag, err := s.db.Exec(r.Context(), "UPDATE access_invitations SET expires_at=$1, extended_count=extended_count+1 WHERE id=$2 AND extended_count=$3 AND revoked_at IS NULL AND accepted_at IS NULL", expires, item.ID, item.extended)
 	if err != nil {
 		return err

@@ -346,6 +346,11 @@ paths:
       summary: Accept a pending invitation after verified-email sign-in; Authz checks the inviter's current authority
       security: [{ bearer: [] }]
       responses: { "200": { description: "Membership applied; org_id is the agency joined" }, "403": { description: "Wrong address (masked), unverified email, or inviter lost authority" }, "409": { description: Already accepted, or a role or membership exists }, "410": { description: Cancelled or expired } }
+  /v1/me/invitations/{id}/claim:
+    post:
+      summary: "The invitation link was opened while signed in: an open link (made without an address) nobody has claimed becomes this account's, once; other invitations are left as they are"
+      security: [{ bearer: [] }]
+      responses: { "200": { description: "claimed: whether it is this account's open link" }, "403": { description: The key does not match, or the link ended }, "409": { description: "own_link (its sender or a founder opened it; it is not used), or they already have the role or agency it gives" }, "410": { description: "used: someone else claimed it" } }
   /v1/me/invitations/{id}/report:
     post:
       summary: Report an invitation sent to the signed-in address to Caller Whale staff

@@ -50,6 +50,9 @@ type invitation struct {
 	AgencyRoles   []string    `json:"agency_roles"`
 	AgencyTeamIDs []string    `json:"agency_team_ids"`
 	OwnAgency     *agencyGift `json:"own_agency"`
+	// An open link was made without an email address: whoever opens it first claims it (open_links.go). Email is '' until then.
+	OpenLink  bool  `json:"open_link"`
+	ClaimedAt int64 `json:"claimed_at,omitempty"`
 
 	revokedReason   string
 	resent          int
@@ -63,14 +66,14 @@ type invitation struct {
 // invitationColumns are read for every invitation shown; scanInvitation fills them in the same order.
 const invitationColumns = `i.id,i.scope,i.org_id,i.email,i.role,i.team_id,i.invited_by,i.expires_at,i.created_at,i.delivery_state,i.org_name,i.owner_name,coalesce(u.display_name,''),` +
 	`i.revoked_reason,i.resent_count,i.extended_count,coalesce(i.last_sent_at,i.created_at),i.accepted_at,i.revoked_at,coalesce(u.disabled_at IS NOT NULL,false),` +
-	`i.roles,i.team_ids,i.lead_team_ids,i.join_org_id,i.join_org_name,i.join_roles,i.join_team_ids,i.give_agency`
+	`i.roles,i.team_ids,i.lead_team_ids,i.join_org_id,i.join_org_name,i.join_roles,i.join_team_ids,i.give_agency,i.open_link,coalesce(i.claimed_at,0)`
 const invitationFrom = ` FROM access_invitations i LEFT JOIN users u ON u.id = i.invited_by `
 
 func scanInvitation(row pgx.Row) (invitation, error) {
 	var item invitation
 	err := row.Scan(&item.ID, &item.Scope, &item.OrgID, &item.Email, &item.Role, &item.TeamID, &item.InvitedBy, &item.ExpiresAt, &item.CreatedAt, &item.DeliveryState, &item.OrgName, &item.OwnerName, &item.InviterName,
 		&item.revokedReason, &item.resent, &item.extended, &item.lastSentAt, &item.acceptedAt, &item.revokedAt, &item.inviterDisabled,
-		&item.Roles, &item.TeamIDs, &item.LeadTeamIDs, &item.AgencyOrgID, &item.AgencyName, &item.AgencyRoles, &item.AgencyTeamIDs, &item.OwnAgency)
+		&item.Roles, &item.TeamIDs, &item.LeadTeamIDs, &item.AgencyOrgID, &item.AgencyName, &item.AgencyRoles, &item.AgencyTeamIDs, &item.OwnAgency, &item.OpenLink, &item.ClaimedAt)
 	if err == nil {
 		// Written before invitations carried lists: the one role and team. A management invitation may give no staff role.
 		if len(item.Roles) == 0 && item.Role != "" {
@@ -299,9 +302,14 @@ func (s *server) createInvitation(w http.ResponseWriter, r *http.Request, scope,
 			return bad("Choose teams of this workspace.")
 		}
 	}
-	email, err := normalEmail(body.Email)
-	if err != nil {
-		return err
+	// A management invitation without an email address is an open link: whoever opens it first claims it (open_links.go).
+	open := scope == "platform" && strings.TrimSpace(body.Email) == ""
+	email := ""
+	var err error
+	if !open {
+		if email, err = normalEmail(body.Email); err != nil {
+			return err
+		}
 	}
 	settings := invitationSettings{ValidDays: managementValidDays, DailyCap: managementDailyCap}
 	if scope == "platform" {
@@ -354,9 +362,11 @@ func (s *server) createInvitation(w http.ResponseWriter, r *http.Request, scope,
 		return err
 	}
 	var existing string
-	err = s.db.QueryRow(r.Context(), "SELECT id FROM users WHERE email=$1 AND disabled_at IS NULL", email).Scan(&existing)
-	if err != nil && !errors.Is(err, pgx.ErrNoRows) {
-		return err
+	if !open {
+		err = s.db.QueryRow(r.Context(), "SELECT id FROM users WHERE email=$1 AND disabled_at IS NULL", email).Scan(&existing)
+		if err != nil && !errors.Is(err, pgx.ErrNoRows) {
+			return err
+		}
 	}
 	if existing == c.Sub {
 		return bad("You cannot invite yourself.")
@@ -413,13 +423,15 @@ func (s *server) createInvitation(w http.ResponseWriter, r *http.Request, scope,
 	id := uuid.NewString()
 	createdAt := now()
 	expires := invitationDeadline(scope, createdAt, settings.ValidDays)
-	if _, err := s.db.Exec(r.Context(), "UPDATE access_invitations SET revoked_at=$1, revoked_reason='replaced' WHERE scope=$2 AND org_id=$3 AND email=$4 AND accepted_at IS NULL AND revoked_at IS NULL AND expires_at<=$1", now(), scope, org, email); err != nil {
+	if open {
+		expires = createdAt + openLinkSeconds
+	} else if _, err := s.db.Exec(r.Context(), "UPDATE access_invitations SET revoked_at=$1, revoked_reason='replaced' WHERE scope=$2 AND org_id=$3 AND email=$4 AND accepted_at IS NULL AND revoked_at IS NULL AND expires_at<=$1", now(), scope, org, email); err != nil {
 		return err
 	}
 	_, err = s.db.Exec(r.Context(), `INSERT INTO access_invitations (id,scope,org_id,email,role,team_id,invited_by,created_at,expires_at,org_name,owner_name,last_sent_at,roles,team_ids,lead_team_ids,
-		join_org_id,join_org_name,join_roles,join_team_ids,give_agency)
-		VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$8,$12,$13,$14,$15,$16,$17,$18,$19)`, id, scope, org, email, role, teamID, c.Sub, createdAt, expires, orgName, ownerName, nonNilStrings(body.Roles), nonNilStrings(body.TeamIDs), body.LeadTeamIDs,
-		extras.orgID, extras.orgName, nonNilStrings(extras.roles), nonNilStrings(extras.teamIDs), extras.gift)
+		join_org_id,join_org_name,join_roles,join_team_ids,give_agency,open_link)
+		VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$8,$12,$13,$14,$15,$16,$17,$18,$19,$20)`, id, scope, org, email, role, teamID, c.Sub, createdAt, expires, orgName, ownerName, nonNilStrings(body.Roles), nonNilStrings(body.TeamIDs), body.LeadTeamIDs,
+		extras.orgID, extras.orgName, nonNilStrings(extras.roles), nonNilStrings(extras.teamIDs), extras.gift, open)
 	if err != nil {
 		if strings.Contains(err.Error(), "access_invitations_open") {
 			return conflict("An invitation is already pending for this email.")
@@ -435,8 +447,12 @@ func (s *server) createInvitation(w http.ResponseWriter, r *http.Request, scope,
 		}
 		emailed = link
 	}
-	state, err := s.emailInvitation(r.Context(), id, c.Sub, email, orgName, role, scope, settings.ValidDays, extras.words(role), emailed)
-	if err != nil {
+	state := "link"
+	if !open {
+		if state, err = s.emailInvitation(r.Context(), id, c.Sub, email, orgName, role, scope, settings.ValidDays, extras.words(role), emailed); err != nil {
+			return err
+		}
+	} else if _, err := s.db.Exec(r.Context(), "UPDATE access_invitations SET delivery_state='link' WHERE id=$1", id); err != nil {
 		return err
 	}
 	writeJSON(w, http.StatusCreated, map[string]any{"id": id, "delivery_state": state, "expires_at": expires, "link": link})

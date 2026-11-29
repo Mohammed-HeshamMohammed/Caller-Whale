@@ -129,6 +129,7 @@ func (s *server) handler() http.Handler {
 	mux.Handle("DELETE /v1/invitations/{id}", serve(s.revokeInvitation))
 	mux.Handle("GET /v1/me/invitations", serve(s.myInvitations))
 	mux.Handle("POST /v1/me/invitations/{id}/accept", serve(s.acceptInvitation))
+	mux.Handle("POST /v1/me/invitations/{id}/claim", serve(s.claimInvitation))
 	mux.Handle("GET /v1/me/invitations/{id}", serve(s.myInvitation))
 	mux.Handle("POST /v1/me/invitations/{id}/report", serve(s.reportInvitation))
 	mux.Handle("GET /v1/admin/invitation-reports", serve(s.invitationReports))
@@ -233,7 +234,7 @@ func (s *server) signUp(w http.ResponseWriter, r *http.Request) error {
 		if invited == nil {
 			return forbidden("This invitation link has ended or was already used. Ask for a new invitation.")
 		}
-		if invited.email != email {
+		if invited.email != "" && invited.email != email {
 			return forbidden("Sign up with the address the invitation was sent to.")
 		}
 	}
@@ -285,7 +286,13 @@ func (s *server) signUp(w http.ResponseWriter, r *http.Request) error {
 			return err
 		}
 	}
-	if invited != nil {
+	if invited != nil && invited.email == "" {
+		// An open link: the new account claims it. It does not prove the address, so the confirmation email still goes out, and
+		// the access is given once the address is confirmed.
+		if err := s.claimOpenLink(ctx, body.InvitationID, u.id, u.email); err != nil {
+			log.Printf("WARN open invitation %s was not claimed at sign-up: %v", body.InvitationID, err)
+		}
+	} else if invited != nil {
 		// Opening the emailed link proved the address. The link has done its work: its key is used up (the invitation itself stays,
 		// for the person to accept).
 		if _, err := s.db.Exec(ctx, "UPDATE users SET email_verified_at = COALESCE(email_verified_at, $1) WHERE id = $2", now(), u.id); err != nil {
