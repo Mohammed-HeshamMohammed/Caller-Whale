@@ -1,0 +1,121 @@
+# Legal and compliance, simply
+
+**22 left, 0 done.** **Nothing is finished yet.** A done task is one piece that is built and tested; the part it belongs to can still be in progress.
+
+## Left and done
+
+```mermaid
+%%{init: {'themeVariables': {'pie1': '#2563EB', 'pie2': '#16A34A'}}}%%
+pie showData
+    title Legal and compliance
+    "Left" : 22
+    "Done" : 0
+```
+
+## Left (1 of 3)
+
+```mermaid
+mindmap
+  root((Left))
+    LAW-01 Shortlist US lawyers who know TCPA
+    LAW-02 Send the lawyer the question list
+    LAW-03 Terms of service and privacy policy
+    LAW-04 The data processing agreement owners...
+    LAW-05 The separate agreement and notice for...
+    LAW-06 Recording and joining-a-call notices
+    LAW-07 Consent line on website forms
+    LAW-08 Consent before passing a lead to...
+    LAW-09 The opt-out word list for texts
+    LAW-10 10DLC campaign wording
+```
+
+## Left (2 of 3)
+
+```mermaid
+mindmap
+  root((Left))
+    LAW-11 What is sent to a person who asks for...
+    LAW-12 Retention periods
+    LAW-13 A client leaving an agency
+    LAW-14 Registry checks
+    LAW-15 The breach procedure: the lawyer's part
+    LAW-16 Name the server's country in the terms
+    LAW-17 The learning store's switch-on checklist
+    LAW-18 Campaigns email and text
+    LAW-19 An end-user licence agreement
+    LAW-20 Strengthen section 6 of the terms
+```
+
+## Left (3 of 3)
+
+```mermaid
+mindmap
+  root((Left))
+    LAW-21 Register the Caller Whale name and logo...
+    LAW-22 Everyone on the team signs an agreement...
+```
+
+## What has to come first
+
+An arrow means the first task must be done before the next.
+
+```mermaid
+flowchart LR
+    LAW_01["LAW-01<br/>Shortlist US lawyers who..."]
+    LAW_02["LAW-02<br/>Send the lawyer the..."]
+    LAW_03["LAW-03<br/>Terms of service and..."]
+    LAW_04["LAW-04<br/>The data processing..."]
+    LAW_05["LAW-05<br/>The separate agreement..."]
+    LAW_06["LAW-06<br/>Recording and..."]
+    LAW_07["LAW-07<br/>Consent line on website..."]
+    LAW_08["LAW-08<br/>Consent before passing a..."]
+    LAW_09["LAW-09<br/>The opt-out word list for..."]
+    LAW_10["LAW-10<br/>10DLC campaign wording"]
+    LAW_11["LAW-11<br/>What is sent to a person..."]
+    LAW_01 --> LAW_02
+    LAW_02 --> LAW_03
+    LAW_02 --> LAW_04
+    LAW_02 --> LAW_05
+    LAW_02 --> LAW_06
+    LAW_02 --> LAW_07
+    LAW_02 --> LAW_08
+    LAW_02 --> LAW_09
+    LAW_02 --> LAW_10
+    LAW_02 --> LAW_11
+    classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
+    classDef good fill:#DCFCE7,stroke:#16A34A,color:#14532D
+    classDef wait fill:#FEF3C7,stroke:#D97706,color:#78350F
+```
+
+```mermaid
+flowchart LR
+    LAW_02["LAW-02<br/>Send the lawyer the..."]
+    LAW_12["LAW-12<br/>Retention periods"]
+    LAW_13["LAW-13<br/>A client leaving an agency"]
+    LAW_14["LAW-14<br/>Registry checks"]
+    LAW_15["LAW-15<br/>The breach procedure"]
+    LAW_03["LAW-03<br/>Terms of service and..."]
+    LAW_16["LAW-16<br/>Name the server's country..."]
+    LAW_05["LAW-05<br/>The separate agreement..."]
+    LAW_17["LAW-17<br/>The learning store's..."]
+    LAW_19["LAW-19<br/>An end-user licence..."]
+    LAW_20["LAW-20<br/>Strengthen section 6 of..."]
+    LAW_01["LAW-01<br/>Shortlist US lawyers who..."]
+    LAW_21["LAW-21<br/>Register the Caller Whale..."]
+    LAW_22["LAW-22<br/>Everyone on the team..."]
+    LAW_02 --> LAW_12
+    LAW_02 --> LAW_13
+    LAW_02 --> LAW_14
+    LAW_02 --> LAW_15
+    LAW_03 --> LAW_16
+    LAW_05 --> LAW_17
+    LAW_02 --> LAW_19
+    LAW_02 --> LAW_20
+    LAW_01 --> LAW_21
+    LAW_01 --> LAW_22
+    classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
+    classDef good fill:#DCFCE7,stroke:#16A34A,color:#14532D
+    classDef wait fill:#FEF3C7,stroke:#D97706,color:#78350F
+```
+
+Every task with its details and who has it: [Legal and compliance](../detailed/legal.md).

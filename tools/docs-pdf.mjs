@@ -32,13 +32,14 @@ const detailed = ([name, title]) => ({
 const FLOW_SIMPLE = ["lead-journey", "a-list-comes-in", "checking-numbers", "a-call", "a-lead-calls-back", "a-text", "stopping-texts", "ready-to-text", "budgets", "passing-a-lead-on", "a-deal", "an-email", "team-chat", "signing-in", "keeping-leads-safe", "exporting", "getting-things-back", "a-data-request", "leads-from-outside", "ai-help", "the-map", "a-client-approves", "the-system"];
 const FLOW_DETAILED = ["lead-journey", "list-import", "skip-tracing", "a-call", "incoming-call", "a-text", "a-text-thread", "stopping-texts-and-calls", "carrier-registration", "budgets", "a-handoff", "a-deal", "an-email", "team-chat", "sign-in", "exports", "getting-things-back", "a-data-request", "leads-from-outside", "ai-help", "merge-and-archive", "the-map", "client-approval", "system-map"];
 const titleOf = path => readFileSync(join(root, path), "utf8").split(String.fromCharCode(10))[0].replace(/^# /, "").trim();
-const flowBooks = (folder, names, title, all) => [
-  { dir: `docs/flow-charts/${folder}/pdf`, file: `${all}.pdf`, title, allInOne: `docs/flow-charts/${folder}/all-in-one.md`, parts: names.map(n => `docs/flow-charts/${folder}/${n}.md`) },
-  ...names.map(n => ({
-    dir: `docs/flow-charts/${folder}/pdf`, file: `${n}.pdf`, short: true,
-    title: titleOf(`docs/flow-charts/${folder}/${n}.md`), parts: [`docs/flow-charts/${folder}/${n}.md`],
-  })),
+// A folder of pages: one PDF and one all-in-one page with all of them, and a short PDF of each.
+const folderBooks = (base, names, title, all, first = []) => [
+  { dir: `${base}/pdf`, file: `${all}.pdf`, title, allInOne: `${base}/all-in-one.md`, parts: [...first, ...names].map(n => `${base}/${n}.md`) },
+  ...names.map(n => ({ dir: `${base}/pdf`, file: `${n}.pdf`, short: true, title: titleOf(`${base}/${n}.md`), parts: [`${base}/${n}.md`] })),
 ];
+const flowBooks = (folder, names, title, all) => folderBooks(`docs/flow-charts/${folder}`, names, title, all);
+const TASK_AREAS = ["crm-backend", "calls-and-texts", "web-frontend", "data", "ai-and-connections", "security", "infrastructure",
+  "mobile-and-desktop", "testing", "product-specs", "legal", "business", "docs"];
 const BOOKS = [
   {
     dir: SIMPLE,
@@ -83,6 +84,8 @@ const BOOKS = [
   ...DETAILED_PAGES.map(detailed),
   ...flowBooks("simple", FLOW_SIMPLE, "Caller Whale: flow charts, simply", "caller-whale-flow-charts-simply"),
   ...flowBooks("detailed", FLOW_DETAILED, "Caller Whale: flow charts in detail", "caller-whale-flow-charts-in-detail"),
+  ...folderBooks("docs/tasks/simple", ["overview", ...TASK_AREAS], "Caller Whale: tasks, simply", "caller-whale-tasks-simply"),
+  ...folderBooks("docs/tasks/detailed", TASK_AREAS, "Caller Whale: tasks in detail", "caller-whale-tasks-in-detail", ["README"]),
   {
     dir: "docs/product/pdf",
     file: "caller-whale-product-guide.pdf",

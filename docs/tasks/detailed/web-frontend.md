@@ -1,8 +1,8 @@
 # Web screens
 
 `apps/crm` (the CRM web app at app.callerwhale.com) and `apps/website` (callerwhale.com and its Dashboard). Most steps of the
-[people, teams, chats and clients plan](../history/old-docs/plans/people-teams-chats-clients/README.md#build-order) have their server side built
-and are waiting for these screens. The website's own rebuild is the [web rebuild plan](../history/old-docs/plans/web-rebuild/README.md).
+[people, teams, chats and clients plan](../../history/old-docs/plans/people-teams-chats-clients/README.md#build-order) have their server side built
+and are waiting for these screens. The website's own rebuild is the [web rebuild plan](../../history/old-docs/plans/web-rebuild/README.md).
 
 | ID | Task | Needs | Source | Taken by | Status |
 | --- | --- | --- | --- | --- | --- |
@@ -34,8 +34,8 @@ and are waiting for these screens. The website's own rebuild is the [web rebuild
 | WEB-26 | Web rebuild: baseline inventory of every page, section and route (keep, improve or remake) | — | Web rebuild W01 | | open |
 | WEB-27 | Web rebuild: full home, sign-in and Dashboard layouts in both themes and sizes | WEB-26 | Web rebuild W03 | | open |
 | WEB-28 | Web rebuild: public pages, account pages, Dashboard pages, in the plan's order | WEB-27 | Web rebuild W08-W10 | | open |
-| WEB-33 | Chat search, attachments and announcements in the Inbox | CRM-01 | [Team chat and inbox](../product/detailed/team-chat-and-inbox.md) |  | open |
-| WEB-34 | Drawing an area on the map and turning it into a call list | DAT-12 | [Leads map](../product/detailed/leads-map.md) |  | open |
+| WEB-33 | Chat search, attachments and announcements in the Inbox | CRM-01 | [Team chat and inbox](../../product/detailed/team-chat-and-inbox.md) |  | open |
+| WEB-34 | Drawing an area on the map and turning it into a call list | DAT-12 | [Leads map](../../product/detailed/leads-map.md) |  | open |
 
 ## Done
 
@@ -43,7 +43,7 @@ Built and tested. A done task is one piece of work; the part it belongs to may s
 
 | ID | Task | Needs | Source | Taken by | Status |
 | --- | --- | --- | --- | --- | --- |
-| WEB-29 | The CRM's screens, the same in the desktop and web apps: Overview, Leads, Deals, Handoffs, Tasks, Calendar, Inbox, Mail, Source lists, Skip Tracing, Team, Reports | — | [The apps](../product/detailed/the-apps.md) |  | done |
-| WEB-30 | The website: home and product pages, sign-in, account page, Dashboard, staff dashboard | — | [The apps](../product/detailed/the-apps.md) |  | done |
-| WEB-31 | The leads map in the apps, with pins, the list in view and grouping | — | [The map](../flow-charts/detailed/the-map.md) |  | done |
-| WEB-32 | The sample workspace: the desktop app with made-up leads and no server, for demos | — | [The apps](../product/detailed/the-apps.md) |  | done |
+| WEB-29 | The CRM's screens, the same in the desktop and web apps: Overview, Leads, Deals, Handoffs, Tasks, Calendar, Inbox, Mail, Source lists, Skip Tracing, Team, Reports | — | [The apps](../../product/detailed/the-apps.md) |  | done |
+| WEB-30 | The website: home and product pages, sign-in, account page, Dashboard, staff dashboard | — | [The apps](../../product/detailed/the-apps.md) |  | done |
+| WEB-31 | The leads map in the apps, with pins, the list in view and grouping | — | [The map](../../flow-charts/detailed/the-map.md) |  | done |
+| WEB-32 | The sample workspace: the desktop app with made-up leads and no server, for demos | — | [The apps](../../product/detailed/the-apps.md) |  | done |

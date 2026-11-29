@@ -1,0 +1,88 @@
+# Security, simply
+
+**12 left, 2 done.** **Nothing is finished yet.** A done task is one piece that is built and tested; the part it belongs to can still be in progress.
+
+## Left and done
+
+```mermaid
+%%{init: {'themeVariables': {'pie1': '#2563EB', 'pie2': '#16A34A'}}}%%
+pie showData
+    title Security
+    "Left" : 12
+    "Done" : 2
+```
+
+## Done
+
+```mermaid
+mindmap
+  root((Done))
+    SEC-13 The gateway's shield
+    SEC-14 Each agency sees only its own data
+```
+
+## Left (1 of 2)
+
+```mermaid
+mindmap
+  root((Left))
+    SEC-01 Read the security setup
+    SEC-02 Dismiss the withdrawn advisory on GitHub
+    SEC-03 Review the dialer before it leaves...
+    SEC-04 The monthly update review
+    SEC-05 The yearly secret change
+    SEC-06 Choose and book the outside security...
+    SEC-07 The breach procedure walked through...
+    SEC-08 The glib fix with the desktop upgrade
+    SEC-09 The web apps ship no source maps in...
+    SEC-10 Limits against scraping
+```
+
+## Left (2 of 2)
+
+```mermaid
+mindmap
+  root((Left))
+    SEC-11 The desktop app
+    SEC-12 Who can read the repository
+```
+
+## What has to come first
+
+An arrow means the first task must be done before the next.
+
+```mermaid
+flowchart LR
+    SEC_01["SEC-01<br/>Read the security setup"]
+    SEC_03["SEC-03<br/>Review the dialer before..."]
+    SEC_06["SEC-06<br/>Choose and book the..."]
+    SEC_10["SEC-10<br/>Limits against scraping"]
+    SEC_01 --> SEC_03
+    SEC_01 --> SEC_06
+    SEC_01 --> SEC_10
+    classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
+    classDef good fill:#DCFCE7,stroke:#16A34A,color:#14532D
+    classDef wait fill:#FEF3C7,stroke:#D97706,color:#78350F
+```
+
+```mermaid
+flowchart LR
+    LAW_15["LAW-15<br/>The breach procedure"]
+    SEC_07["SEC-07<br/>The breach procedure..."]
+    LAW_15 --> SEC_07
+    classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
+    classDef good fill:#DCFCE7,stroke:#16A34A,color:#14532D
+    classDef wait fill:#FEF3C7,stroke:#D97706,color:#78350F
+```
+
+```mermaid
+flowchart LR
+    LAW_19["LAW-19<br/>An end-user licence..."]
+    SEC_11["SEC-11<br/>The desktop app"]
+    LAW_19 --> SEC_11
+    classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
+    classDef good fill:#DCFCE7,stroke:#16A34A,color:#14532D
+    classDef wait fill:#FEF3C7,stroke:#D97706,color:#78350F
+```
+
+Every task with its details and who has it: [Security](../detailed/security.md).
