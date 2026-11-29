@@ -33,3 +33,7 @@ export function noteAccepted(words: string) { read(toAccept, true); write(accept
 
 /** What the invitation just accepted gave, in words, once; empty when none was. */
 export function takeAccepted(): string { return read(accepted, true); }
+
+/** A link name as the server makes it (link_names.go): letters and digits, words joined by dashes, at most 40 characters
+ * ("Rana the smartest" is rana-the-smartest). */
+export const linkSlug = (typed: string) => typed.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 40).replace(/-+$/, "");

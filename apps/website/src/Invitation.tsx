@@ -9,8 +9,8 @@ import { rememberInvitationLink } from "./invitation-link.ts";
 // invitation is from and what it gives, shows the steps (an account, a confirmed email, the access), and does each one it can:
 // signed in with the right account, the invitation is claimed (an open link) and accepted at once.
 
-type Preview = { email: string; org_name: string; owner_name: string; inviter_name: string; account_exists: boolean; scope: string; gives: string; open: boolean; expires_at?: number };
-type About = { from: string; inviter: string; gives: string[]; expiresAt: number; email: string; open: boolean; accountExists: boolean };
+type Preview = { id: string; named?: boolean; email: string; org_name: string; owner_name: string; inviter_name: string; account_exists: boolean; scope: string; gives: string; open: boolean; expires_at?: number };
+type About = { from: string; inviter: string; gives: string[]; expiresAt: number; email: string; open: boolean; accountExists: boolean; named?: boolean };
 type Phase =
   | { kind: "loading" }
   | { kind: "signed-out" }
@@ -43,8 +43,12 @@ function untilWords(at: number) {
 
 export function InvitationPage({ me, auth, authBase }: { me: Me | null; auth: Auth; authBase: string }) {
   const query = new URLSearchParams(window.location.search);
-  const id = query.get("invitation") || "";
-  const key = query.get("key") || "";
+  const raw = query.get("invitation") || "";
+  // A named link (callerwhale.com/dashboard?invitation=rana-the-smartest) carries its name in place of the id, and the name is its key;
+  // the preview says which invitation it is.
+  const named = raw !== "" && !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(raw);
+  const key = named ? raw.toLowerCase() : query.get("key") || "";
+  const [id, setId] = useState(named ? "" : raw);
   const [about, setAbout] = useState<About | null>(null);
   const [phase, setPhase] = useState<Phase>({ kind: "loading" });
   const [busy, setBusy] = useState(false);
@@ -55,20 +59,21 @@ export function InvitationPage({ me, auth, authBase }: { me: Me | null; auth: Au
   // What the link says, before anyone is signed in (the key proves the link; it is used up once the invitation is claimed or used).
   useEffect(() => {
     if (!key) { if (!me) setPhase({ kind: "signed-out" }); return; }
-    fetch(`${authBase}/v1/invitations/${encodeURIComponent(id)}/preview?key=${encodeURIComponent(key)}`)
+    fetch(`${authBase}/v1/invitations/${encodeURIComponent(named ? key : raw)}/preview?key=${encodeURIComponent(key)}`)
       .then(async response => {
         const body: Preview = await response.json().catch(() => ({}));
-        if (!response.ok) { if (!me) setPhase({ kind: "ended", message: (body as { error?: string }).error || "This invitation link has ended or was already used." }); return; }
-        setAbout({ from: fromOf(body.scope, body.org_name), inviter: body.inviter_name || body.owner_name, gives: splitGives(body.gives || ""), expiresAt: body.expires_at || 0, email: body.email, open: body.open, accountExists: Boolean(body.account_exists) });
+        if (!response.ok) { if (!me || named) setPhase({ kind: "ended", message: (body as { error?: string }).error || "This invitation link has ended or was already used." }); return; }
+        setAbout({ from: fromOf(body.scope, body.org_name), inviter: body.inviter_name || body.owner_name, gives: splitGives(body.gives || ""), expiresAt: body.expires_at || 0, email: body.email, open: body.open, accountExists: Boolean(body.account_exists), named: Boolean(body.named) });
+        if (body.id) setId(body.id);
         if (!me) {
           // Signing in or up comes back here, with the key for an open link (it is claimed with it).
-          rememberInvitationLink(id);
-          try { window.sessionStorage.setItem("cw-after-signin", `/dashboard?invitation=${encodeURIComponent(id)}${body.open ? `&key=${encodeURIComponent(key)}` : ""}`); } catch { /* signing in then opens the dashboard */ }
+          rememberInvitationLink(body.id || raw);
+          try { window.sessionStorage.setItem("cw-after-signin", `/dashboard?invitation=${encodeURIComponent(body.id || raw)}${body.open ? `&key=${encodeURIComponent(key)}` : ""}`); } catch { /* signing in then opens the dashboard */ }
           setPhase({ kind: "signed-out" });
         }
       })
-      .catch(() => { if (!me) setPhase({ kind: "offline" }); });
-  }, [authBase, id, key, me]);
+      .catch(() => { if (!me || named) setPhase({ kind: "offline" }); });
+  }, [authBase, raw, key, me, named]);
 
   // Signed in: claim an open link, then accept. Each answer the server gives becomes a step the person can act on.
   const run = async () => {
@@ -93,7 +98,7 @@ export function InvitationPage({ me, auth, authBase }: { me: Me | null; auth: Au
       else setPhase({ kind: "ended", message });
     } finally { setBusy(false); }
   };
-  useEffect(() => { if (me && !started.current) { started.current = true; void run(); } }, [me]);
+  useEffect(() => { if (me && id && !started.current) { started.current = true; void run(); } }, [me, id]);
 
   const resend = async () => {
     setBusy(true); setNote("");
@@ -111,7 +116,7 @@ export function InvitationPage({ me, auth, authBase }: { me: Me | null; auth: Au
   const copy = async () => { try { await navigator.clipboard.writeText(window.location.href); setCopied(true); } catch { setCopied(false); } };
 
   // The steps: an account, a confirmed email (an open link's new account), the access.
-  const confirmStep = phase.kind === "confirm" || Boolean(about?.open);
+  const confirmStep = phase.kind === "confirm" || Boolean(about?.open) || Boolean(about?.named && !about.accountExists);
   const at = phase.kind === "done" ? 3 : phase.kind === "confirm" ? 2 : me ? (confirmStep ? 2 : 3) : 1;
   const steps = [
     { n: 1, label: me ? "Signed in" : about?.accountExists ? "Sign in" : "Your account" },
@@ -155,7 +160,7 @@ export function InvitationPage({ me, auth, authBase }: { me: Me | null; auth: Au
             <p className="invite-small muted">A new account confirms its email first: we send you a link.</p>
           </>
           : <>
-            <p>It works only for <strong>{about.email}</strong>{about.expiresAt ? `, ${untilWords(about.expiresAt)}` : ""}. {about.accountExists ? "Sign in with that address" : "Create your account with that address"} and the access is given straight away.</p>
+            <p>It works only for <strong>{about.email}</strong>{about.expiresAt ? `, ${untilWords(about.expiresAt)}` : ""}. {about.accountExists ? "Sign in with that address and the access is given straight away." : about.named ? "Create your account with that address, then confirm your email: the access is given right after." : "Create your account with that address and the access is given straight away."}</p>
             <div className="invite-actions">{about.accountExists ? <Link className="button primary" to={signInTo}>Sign in as {about.email}</Link> : <Link className="button primary" to={signUpTo}>Create my account</Link>}</div>
           </>)}
 

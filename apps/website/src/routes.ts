@@ -2,7 +2,10 @@
 // Pages that belong to a signed-in person or are only a form are not indexed and not in the sitemap.
 import { features } from "./content/features.ts";
 
-export const routes = [
+/** A page: its address, title and description, whether search engines see it, and (optionally) its own link preview. */
+export type Route = { path: string; key: string; title: string; description: string; indexable: boolean; sitemap: boolean; ogTitle?: string; ogDescription?: string; ogImage?: string };
+
+export const routes: Route[] = [
   {
     path: "/",
     key: "home",
@@ -39,10 +42,13 @@ export const routes = [
   { path: "/account", key: "account", title: "Settings · Caller Whale", description: "Your Caller Whale settings.", indexable: false, sitemap: false },
   { path: "/profile", key: "profile", title: "Profile · Caller Whale", description: "Your Caller Whale profile.", indexable: false, sitemap: false },
   { path: "/connect", key: "connect", title: "Connect an assistant · Caller Whale", description: "Allow an AI assistant to use your Caller Whale account.", indexable: false, sitemap: false },
-  { path: "/dashboard", key: "dashboard", title: "Dashboard · Caller Whale", description: "Your Caller Whale membership and platform access.", indexable: false, sitemap: false },
+  // Invitation links open /dashboard, so its link preview (WhatsApp, Telegram, Slack…) is an invitation card. A named link's name goes
+  // into the preview's title when the page is sent (nginx.conf).
+  { path: "/dashboard", key: "dashboard", title: "Dashboard · Caller Whale", description: "Your Caller Whale membership and platform access.", indexable: false, sitemap: false,
+    ogTitle: "You're invited to Caller Whale", ogDescription: "Open the link to see who invited you and what you get. It works once.", ogImage: "/invite-card.png" },
 ];
 
-export const notFoundRoute = {
+export const notFoundRoute: Route = {
   path: "/404",
   key: "notfound",
   title: "Page not found · Caller Whale",

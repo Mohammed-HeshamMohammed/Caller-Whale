@@ -53,6 +53,8 @@ type invitation struct {
 	// An open link was made without an email address: whoever opens it first claims it (open_links.go). Email is '' until then.
 	OpenLink  bool  `json:"open_link"`
 	ClaimedAt int64 `json:"claimed_at,omitempty"`
+	// The name its sender chose for its link (link_names.go), or ''.
+	LinkName string `json:"link_name,omitempty"`
 
 	revokedReason   string
 	resent          int
@@ -66,14 +68,14 @@ type invitation struct {
 // invitationColumns are read for every invitation shown; scanInvitation fills them in the same order.
 const invitationColumns = `i.id,i.scope,i.org_id,i.email,i.role,i.team_id,i.invited_by,i.expires_at,i.created_at,i.delivery_state,i.org_name,i.owner_name,coalesce(u.display_name,''),` +
 	`i.revoked_reason,i.resent_count,i.extended_count,coalesce(i.last_sent_at,i.created_at),i.accepted_at,i.revoked_at,coalesce(u.disabled_at IS NOT NULL,false),` +
-	`i.roles,i.team_ids,i.lead_team_ids,i.join_org_id,i.join_org_name,i.join_roles,i.join_team_ids,i.give_agency,i.open_link,coalesce(i.claimed_at,0)`
+	`i.roles,i.team_ids,i.lead_team_ids,i.join_org_id,i.join_org_name,i.join_roles,i.join_team_ids,i.give_agency,i.open_link,coalesce(i.claimed_at,0),coalesce(i.link_name,'')`
 const invitationFrom = ` FROM access_invitations i LEFT JOIN users u ON u.id = i.invited_by `
 
 func scanInvitation(row pgx.Row) (invitation, error) {
 	var item invitation
 	err := row.Scan(&item.ID, &item.Scope, &item.OrgID, &item.Email, &item.Role, &item.TeamID, &item.InvitedBy, &item.ExpiresAt, &item.CreatedAt, &item.DeliveryState, &item.OrgName, &item.OwnerName, &item.InviterName,
 		&item.revokedReason, &item.resent, &item.extended, &item.lastSentAt, &item.acceptedAt, &item.revokedAt, &item.inviterDisabled,
-		&item.Roles, &item.TeamIDs, &item.LeadTeamIDs, &item.AgencyOrgID, &item.AgencyName, &item.AgencyRoles, &item.AgencyTeamIDs, &item.OwnAgency, &item.OpenLink, &item.ClaimedAt)
+		&item.Roles, &item.TeamIDs, &item.LeadTeamIDs, &item.AgencyOrgID, &item.AgencyName, &item.AgencyRoles, &item.AgencyTeamIDs, &item.OwnAgency, &item.OpenLink, &item.ClaimedAt, &item.LinkName)
 	if err == nil {
 		// Written before invitations carried lists: the one role and team. A management invitation may give no staff role.
 		if len(item.Roles) == 0 && item.Role != "" {
@@ -280,6 +282,8 @@ func (s *server) createInvitation(w http.ResponseWriter, r *http.Request, scope,
 		Roles       []string `json:"roles"`
 		TeamIDs     []string `json:"team_ids"`
 		LeadTeamIDs []string `json:"lead_team_ids"`
+		// A name for the link instead of the random one (link_names.go); management invitations only.
+		LinkName string `json:"link_name"`
 		managementExtras
 	}
 	if err := readJSON(w, r, &body); err != nil {
@@ -310,6 +314,20 @@ func (s *server) createInvitation(w http.ResponseWriter, r *http.Request, scope,
 		if email, err = normalEmail(body.Email); err != nil {
 			return err
 		}
+	}
+	var linkName *string
+	if strings.TrimSpace(body.LinkName) != "" {
+		if scope != "platform" {
+			return bad("Only management invitations have a link name.")
+		}
+		name, err := linkNameOf(body.LinkName)
+		if err != nil {
+			return err
+		}
+		if open {
+			name += "." + openLinkSuffix() // anyone holding an open link can use it, so it must not be guessable
+		}
+		linkName = &name
 	}
 	settings := invitationSettings{ValidDays: managementValidDays, DailyCap: managementDailyCap}
 	if scope == "platform" {
@@ -428,13 +446,22 @@ func (s *server) createInvitation(w http.ResponseWriter, r *http.Request, scope,
 	} else if _, err := s.db.Exec(r.Context(), "UPDATE access_invitations SET revoked_at=$1, revoked_reason='replaced' WHERE scope=$2 AND org_id=$3 AND email=$4 AND accepted_at IS NULL AND revoked_at IS NULL AND expires_at<=$1", now(), scope, org, email); err != nil {
 		return err
 	}
+	if linkName != nil {
+		// A name held by an invitation that has ended is free again.
+		if _, err := s.db.Exec(r.Context(), "UPDATE access_invitations SET link_name=NULL WHERE link_name=$1 AND accepted_at IS NULL AND revoked_at IS NULL AND expires_at<=$2", *linkName, now()); err != nil {
+			return err
+		}
+	}
 	_, err = s.db.Exec(r.Context(), `INSERT INTO access_invitations (id,scope,org_id,email,role,team_id,invited_by,created_at,expires_at,org_name,owner_name,last_sent_at,roles,team_ids,lead_team_ids,
-		join_org_id,join_org_name,join_roles,join_team_ids,give_agency,open_link)
-		VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$8,$12,$13,$14,$15,$16,$17,$18,$19,$20)`, id, scope, org, email, role, teamID, c.Sub, createdAt, expires, orgName, ownerName, nonNilStrings(body.Roles), nonNilStrings(body.TeamIDs), body.LeadTeamIDs,
-		extras.orgID, extras.orgName, nonNilStrings(extras.roles), nonNilStrings(extras.teamIDs), extras.gift, open)
+		join_org_id,join_org_name,join_roles,join_team_ids,give_agency,open_link,link_name)
+		VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$8,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21)`, id, scope, org, email, role, teamID, c.Sub, createdAt, expires, orgName, ownerName, nonNilStrings(body.Roles), nonNilStrings(body.TeamIDs), body.LeadTeamIDs,
+		extras.orgID, extras.orgName, nonNilStrings(extras.roles), nonNilStrings(extras.teamIDs), extras.gift, open, linkName)
 	if err != nil {
 		if strings.Contains(err.Error(), "access_invitations_open") {
 			return conflict("An invitation is already pending for this email.")
+		}
+		if strings.Contains(err.Error(), "access_invitations_link_name") {
+			return conflict("That link name is used by another waiting invitation. Choose another.")
 		}
 		return err
 	}

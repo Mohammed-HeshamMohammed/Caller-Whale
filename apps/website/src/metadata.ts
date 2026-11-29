@@ -24,7 +24,8 @@ export function metadataFor(key: string, { origin = site.origin, indexable = tru
     description: route.description,
     canonical: url,
     robots: index ? "index, follow" : "noindex, nofollow",
-    openGraph: { type: "website", site_name: site.name, title: route.title, description: route.description, url },
+    openGraph: { type: "website", site_name: site.name, title: route.ogTitle || route.title, description: route.ogDescription || route.description, url,
+      ...(route.ogImage ? { image: base + route.ogImage, "image:width": "1200", "image:height": "630", "image:alt": route.ogTitle || route.title } : {}) },
     jsonLd: null,
   };
   if (route.indexable) {
@@ -55,7 +56,7 @@ export function renderMetadata(meta: Metadata) {
     `<meta name="robots" content="${meta.robots}" />`,
     `<link rel="canonical" href="${escape(meta.canonical)}" />`,
     ...og,
-    '<meta name="twitter:card" content="summary" />',
+    `<meta name="twitter:card" content="${meta.openGraph.image ? "summary_large_image" : "summary"}" />`,
     // Data inside a JSON script cannot close the tag: "<" is escaped.
     ...(meta.jsonLd ? [`<script type="application/ld+json">${JSON.stringify(meta.jsonLd).replace(/</g, "\\u003c")}</script>`] : []),
   ].join("\n    ");

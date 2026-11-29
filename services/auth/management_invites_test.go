@@ -328,3 +328,64 @@ func TestAnOpenLinkIsClaimedOnceByWhoeverOpensItFirst(t *testing.T) {
 		t.Fatalf("an open link after a day: %d", p.status)
 	}
 }
+
+// A link can carry a name its sender chose instead of the random one. An open link's name ends in four random characters; signing
+// up inside a named link does not confirm the address (a name can be guessed). One waiting invitation per name.
+func TestANamedLinkCarriesItsName(t *testing.T) {
+	fake := &mgmtAuthz{platform: map[string]string{}, owns: map[string]string{}, members: map[string]map[string][]string{mgmtOrg: {}}, teams: map[string][]string{}}
+	authz := httptest.NewServer(http.HandlerFunc(fake.serve))
+	t.Cleanup(authz.Close)
+	w := newWorld(t, func(c *config) { c.authzURL = authz.URL; c.authzToken = "token" })
+	owner := w.stepped("owner@example.com").access()
+	w.s.cfg.publicSignup = false
+	fake.mu.Lock()
+	fake.platform[w.idOf("owner@example.com")] = "owner"
+	fake.mu.Unlock()
+
+	if a := w.call("POST", "/v1/admin/invitations", map[string]any{"email": "x@example.com", "role": "tester", "link_name": "ab"}, owner); a.status != 400 {
+		t.Fatalf("a name too short: %d %v", a.status, a.body)
+	}
+	sent := w.call("POST", "/v1/admin/invitations", map[string]any{"email": "rana@example.com", "role": "tester", "link_name": "Rana the Smartest!"}, owner)
+	if sent.status != 201 || !strings.HasSuffix(sent.str("link"), "/dashboard?invitation=rana-the-smartest") {
+		t.Fatalf("a named link: %d %v", sent.status, sent.body)
+	}
+	if w.lastLink() != sent.str("link") {
+		t.Fatalf("the email carries the named link: %s", w.lastLink())
+	}
+	if a := w.call("POST", "/v1/admin/invitations", map[string]any{"email": "other@example.com", "role": "tester", "link_name": "rana the smartest"}, owner); a.status != 409 {
+		t.Fatalf("the same name twice: %d %v", a.status, a.body)
+	}
+	p := w.call("GET", "/v1/invitations/rana-the-smartest/preview?key=rana-the-smartest", nil, "")
+	if p.status != 200 || p.str("id") != sent.str("id") || p.body["named"] != true || p.str("email") != "rana@example.com" {
+		t.Fatalf("preview by name: %d %v", p.status, p.body)
+	}
+	if a := w.call("GET", "/v1/invitations/rana-the-smartest/preview?key=wrong", nil, ""); a.status != 403 {
+		t.Fatalf("the name is the key: %d", a.status)
+	}
+	made := w.call("POST", "/v1/accounts", map[string]any{"name": "Rana", "email": "rana@example.com", "password": goodPassword, "birth_date": "1990-01-01",
+		"terms_version": termsVersion, "invitation_id": sent.str("id"), "invitation_key": "rana-the-smartest"}, "")
+	if made.status != 201 {
+		t.Fatalf("sign up inside the named link: %d %v", made.status, made.body)
+	}
+	if n := w.count("SELECT count(*) FROM users WHERE email='rana@example.com' AND email_verified_at IS NULL"); n != 1 {
+		t.Fatal("a named link does not confirm the address")
+	}
+
+	// An open link's name cannot be guessed; withdrawing an invitation frees its name.
+	open := w.call("POST", "/v1/admin/invitations", map[string]any{"role": "tester", "link_name": "team tester"}, owner)
+	link, _ := url.Parse(open.str("link"))
+	name := link.Query().Get("invitation")
+	if open.status != 201 || !strings.HasPrefix(name, "team-tester.") || len(name) != len("team-tester.")+4 {
+		t.Fatalf("an open named link: %d %v", open.status, open.body)
+	}
+	if p := w.call("GET", "/v1/invitations/"+url.QueryEscape(name)+"/preview?key="+url.QueryEscape(name), nil, ""); p.status != 200 || p.body["open"] != true {
+		t.Fatalf("preview of the open named link: %d %v", p.status, p.body)
+	}
+	pending := w.call("POST", "/v1/admin/invitations", map[string]any{"email": "sam@example.com", "role": "tester", "link_name": "sam"}, owner)
+	if a := w.call("DELETE", "/v1/invitations/"+pending.str("id"), nil, owner); a.status != 200 {
+		t.Fatalf("withdraw: %d %v", a.status, a.body)
+	}
+	if a := w.call("POST", "/v1/admin/invitations", map[string]any{"email": "sam2@example.com", "role": "tester", "link_name": "sam"}, owner); a.status != 201 {
+		t.Fatalf("a freed name: %d %v", a.status, a.body)
+	}
+}
