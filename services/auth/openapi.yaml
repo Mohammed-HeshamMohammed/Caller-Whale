@@ -182,10 +182,10 @@ paths:
       security: [{ bearer: [] }]
       responses: { "200": { description: Pending invitations }, "403": { description: Staff access required } }
     post:
-      summary: Invite a system admin or tester by verified email; owner or cofounder only
+      summary: "Invite someone into the management with one link, bound to their email and lasting seven days: a staff role (system admin, tester or none), and from the owner or cofounder also a place in their own agency and an agency of their own (trial or free). A system admin invites testers only. Needs a second step from the last five minutes"
       security: [{ bearer: [] }]
-      requestBody: { content: { application/json: { schema: { type: object, required: [email, role], properties: { email: { type: string, format: email }, role: { type: string, enum: [system_admin, tester] } } } } } }
-      responses: { "201": { description: Invitation saved, with delivery_state sent, failed, or not_configured }, "403": { description: Founder with second step required }, "409": { description: Duplicate invitation or existing staff role } }
+      requestBody: { content: { application/json: { schema: { type: object, required: [email], properties: { email: { type: string, format: email }, role: { type: string, enum: ["", system_admin, tester] }, agency_roles: { type: array, items: { type: string } }, agency_team_ids: { type: array, items: { type: string } }, own_agency: { type: object, properties: { plan: { type: string }, payment: { type: string, enum: [trial, free] }, role: { type: string, enum: [owner, solo] }, days: { type: integer }, months: { type: integer } } } } } } } }
+      responses: { "201": { description: "Invitation saved: id, expires_at, delivery_state (sent, failed, or not_configured) and link, the keyed link to copy" }, "400": { description: Nothing to give, or a role, team or plan that cannot be given }, "403": { description: Founder (or a system admin for testers) with a fresh second step required }, "409": { description: Duplicate invitation, existing staff role, already in the agency, or already runs an agency }, "429": { description: Daily limit reached } }
   /v1/me/currency:
     post:
       summary: Set the signed-in person's main currency (an ISO code), or clear it with an empty value to go back to automatic

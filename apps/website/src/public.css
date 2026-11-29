@@ -141,6 +141,12 @@
 .staff-form { display: grid; gap: 14px; padding-top: 18px; border-top: 1px solid var(--line); }
 .staff-fields { display: flex; flex-wrap: wrap; align-items: end; gap: 12px; }
 .staff-fields label { display: grid; flex: 1 1 220px; gap: 6px; font-weight: 550; }
+/* A management invitation's optional parts, and its link to copy. */
+.invite-extras { display: grid; gap: 10px; margin: 14px 0 0; padding: 12px 14px; border: 1px solid var(--line); border-radius: 9px; }
+.invite-extras legend { padding: 0 6px; font-weight: 650; }
+.invite-extras .check { display: flex; align-items: center; gap: 8px; font-weight: 550; }
+.invite-extras .check input { width: 18px; height: 18px; }
+.invite-link { width: 100%; min-height: 44px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 9px; background: var(--raised); color: var(--ink); font: inherit; margin-bottom: 8px; }
 .staff-fields label:nth-child(2) { flex: 0 1 190px; }
 .staff-fields .button { min-height: 44px; }
 .admin-account { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; }
