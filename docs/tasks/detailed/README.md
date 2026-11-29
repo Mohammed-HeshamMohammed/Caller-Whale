@@ -48,6 +48,6 @@ done tasks can move to a `done.md` beside it.
 
 ## Where tasks come from
 
-Most of the engineering tasks are what the [people, teams, chats and clients plan](../../plans/detailed/people-teams-chats-clients/README.md)
+Most of the engineering tasks are what the [people, teams, chats and clients plan](../../plans/text/detailed/people-teams-chats-clients/README.md)
 lists as **Left** for each step: the server side of most steps is built, and their screens and outside setup are not. The rest
-come from the other [open plans](../../plans/detailed/README.md) and from what the company needs before the first customer.
+come from the other [open plans](../../plans/text/detailed/README.md) and from what the company needs before the first customer.

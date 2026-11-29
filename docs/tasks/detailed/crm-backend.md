@@ -1,7 +1,7 @@
 # CRM backend (Go)
 
 `crm-core`, `crm-merge`, `crm-outbox`, `messaging`, `auth`, `authz`, `notifications`. Step numbers are from the
-[people, teams, chats and clients plan](../../plans/detailed/people-teams-chats-clients/README.md#build-order).
+[people, teams, chats and clients plan](../../plans/text/detailed/people-teams-chats-clients/README.md#build-order).
 
 | ID | Task | Needs | Source | Taken by | Status |
 | --- | --- | --- | --- | --- | --- |

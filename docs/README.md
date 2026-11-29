@@ -15,7 +15,7 @@ docs/
 │   └── detailed/         every part in full, checked against the code
 ├── ideas/                ideas that are not plans yet
 ├── research/             notes and sources behind a decision
-├── plans/                work being built or about to be, each also a PDF
+├── plans/                work being built or about to be: text/ (each plan written out) and project-management/ (phases, Gantt, risks), each also a PDF
 │   ├── simple/           each plan in pictures
 │   └── detailed/         every plan in full
 ├── tasks/                a task for every part, done or not, each also a PDF
@@ -40,7 +40,7 @@ docs/
 | [product](product/README.md) | The product as a whole: what it is, who it is for, its goals. Start here if you are new. | Identity and goals, who the customer is |
 | [ideas](ideas/README.md) | Ideas nobody has picked yet. Short is fine. | "Parallel dialing", "AI call summaries" |
 | [research](research/README.md) | What we looked up before deciding: sources, comparisons, notes. Legal, market, carriers, tools. | Calling laws by state, Telnyx vs other carriers |
-| [plans](plans/README.md) | A picked piece of work: what, why, the steps, the decisions and what is left. Simple and detailed, each also a PDF. | The messaging and SMS plan, a service's plan |
+| [plans](plans/README.md) | A picked piece of work: what, why, the steps, the decisions and what is left, in text/ (simple and detailed); and the whole as a project in project-management/ (charter, phases, time plan and Gantt chart, milestones, RACI, risks). Each also a PDF. | The messaging and SMS plan, a service's plan |
 | [tasks](tasks/README.md) | A task for every part, done or not: simple and detailed, each also a PDF. | Calls and texts, security, testing, web frontend |
 | [team](team/README.md) | People, roles, what each person owns and decides, how work moves between people. | Org chart, who decides what |
 | [flow-charts](flow-charts/README.md) | Diagrams of how something works, end to end: simple and detailed, each also a PDF. | A call, a text, a list import, a deal |
