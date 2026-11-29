@@ -225,9 +225,13 @@ const css = `
   li { margin: 1.5pt 0; }
   table { border-collapse: collapse; width: 100%; margin: 4pt 0 9pt; font-size: 9.5pt; page-break-inside: auto; }
   tr { page-break-inside: avoid; }
-  th, td { border: 1px solid #d6d6d6; padding: 3.5pt 5pt; text-align: left; vertical-align: top; }
+  th, td { border: 1px solid #d6d6d6; padding: 3.5pt 5pt; text-align: left; vertical-align: top; overflow-wrap: break-word; }
+  td code, td a, th code { overflow-wrap: anywhere; }
   th { background: #f3efe9; }
-  code { font: 9pt Consolas, monospace; background: #f3f3f3; padding: 0 2pt; border-radius: 2pt; }
+  code { font: 9pt Consolas, monospace; background: #f3f3f3; padding: 0 2pt; border-radius: 2pt; overflow-wrap: anywhere; }
+  pre, pre code { white-space: pre-wrap; overflow-wrap: anywhere; }
+  /* Nothing may be wider than the page: Chrome would print every page of the book smaller to make it fit. */
+  p, li, a { overflow-wrap: break-word; }
   blockquote { margin: 6pt 0; padding: 5pt 9pt; border-left: 3pt solid #ecc394; background: #fbf6ef; }
   blockquote p { margin: 0; }
   a { color: #1D4ED8; text-decoration: underline; }
@@ -251,6 +255,9 @@ const css = `
   .one-page h2 { font-size: 11.5pt; margin-top: 9pt; }
   .one-page table { font-size: 8.8pt; margin-bottom: 5pt; }
   .one-page th, .one-page td { padding: 2.5pt 4pt; }
+  .mark { display: block; height: 0; margin: 0; }
+  .marks { position: absolute; top: 0; left: 0; width: 1px; height: 1px; overflow: hidden; opacity: 0; }
+  @media screen { body { width: 180mm; } }
 `;
 
 function page(book, parts, keys) {
@@ -268,6 +275,7 @@ function page(book, parts, keys) {
 const parts = ${data};
 const ONE_PAGE = ${Boolean(book.onePage)};
 const SHORT = ${Boolean(book.short)};
+const FIX = ${JSON.stringify(book.fix || {})};
 const book = document.getElementById("book");
 const toc = document.getElementById("toc");
 const renderer = new marked.Renderer();
@@ -291,6 +299,13 @@ for (const [i, part] of parts.entries()) {
     li.textContent = heading.textContent;
     toc.appendChild(li);
   }
+}
+// Words joined by / or _ in a table may break after those marks, so a table is never wider than the page. Links and code
+// are left as they are, so they copy cleanly; they may break anywhere instead.
+const ZWSP = String.fromCharCode(8203);
+for (const cell of book.querySelectorAll("td, th")) {
+  const walker = document.createTreeWalker(cell, NodeFilter.SHOW_TEXT);
+  for (let node = walker.nextNode(); node; node = walker.nextNode()) if (!node.parentElement.closest("a, code")) node.data = node.data.split("/").join("/" + ZWSP).split("_").join("_" + ZWSP);
 }
 // In a one-part book the first heading repeats the cover's title, and section rules (---) only matter on screen.
 // A PDF says once, under its first title, that nothing is finished; one without a cover gives its colour key there too.
@@ -364,8 +379,146 @@ const LAND = { width: Math.round(267 * MM), height: Math.round(178 * MM) - 40 };
 const GROW = 1.35;
 const flip = text => text.trimStart().replace(/^((?:flowchart|graph) +)(LR|RL|TB|TD|BT)(?![A-Z])/, (all, head, dir) =>
   head + (dir === "LR" || dir === "RL" ? "TB" : "LR"));
+const STRUCTURE = "pre, .mermaid, pre.mermaid, .chart-title"; // what short text gathered onto a diagram's page never takes
 const pages = document.createElement("style");
 document.head.appendChild(pages);
+// No page is left holding only a line or two. Once every diagram has its place, the pages are counted by Chrome itself: a run
+// of pages is laid out for a moment in columns as tall as a page, which Chrome breaks by the same rules it breaks pages by. A
+// short part then shares a page with the part before or after it when it fits there, and a run of pages whose last page would
+// hold only a little is printed on pages a little taller, so that last bit moves up. These PDFs are read on a screen, so a
+// page can be any size.
+const PH = Math.round(265 * MM); // the A4 text height
+const ROOM = PH - 64; // counted a little short: the printer and the columns differ by a line or so
+const lab = document.createElement("div");
+lab.style.cssText = "position: absolute; left: 0; top: 0; width: 180mm; column-width: 180mm; column-gap: 0; column-fill: auto;";
+const count = (els, height) => {
+  if (!els.length) return { pages: 0, fill: 0, least: 0 };
+  document.body.appendChild(lab);
+  lab.style.height = height + "px";
+  const spots = els.map(el => {
+    const spot = document.createComment("");
+    el.before(spot);
+    return spot;
+  });
+  lab.append(...els);
+  const box = lab.getBoundingClientRect();
+  const fills = [];
+  for (const el of lab.querySelectorAll("*:not(svg *)")) {
+    for (const r of el.getClientRects()) {
+      if (!r.height) continue;
+      const column = Math.max(0, Math.floor((r.left - box.left + 1) / box.width));
+      fills[column] = Math.max(fills[column] || 0, r.bottom - box.top);
+    }
+  }
+  // The printer repeats a table's header row on each page the table runs onto; the columns do not, so that is added here.
+  let heads = 0;
+  for (const table of lab.querySelectorAll("table")) {
+    const parts = table.getClientRects().length;
+    if (parts > 1 && table.tHead) heads += (parts - 1) * table.tHead.getBoundingClientRect().height;
+  }
+  spots.forEach((spot, i) => spot.replaceWith(els[i]));
+  lab.remove();
+  const used = fills.map(f => f || 0);
+  let last = used[used.length - 1] + heads;
+  if (last > height) {
+    used.push(last - height);
+    last -= height;
+  }
+  used[used.length - 1] = last;
+  return { pages: used.length, fill: last, least: used.length > 1 ? Math.min(...used.slice(0, -1)) : Infinity };
+};
+const own = el => el.classList.contains("own-page");
+const OWN = {}; // the size of each page a diagram has to itself
+function settle() {
+  // A short table is kept on one page.
+  for (const table of book.querySelectorAll("table")) if (table.offsetHeight < 0.45 * PH) table.style.breakInside = "avoid";
+  const sections = [...book.children];
+  const joined = new Set();
+  // A short part that fits on the last page of the part before, or on the first page of the part after, goes there.
+  for (const [i, section] of sections.entries()) {
+    const els = [...section.children];
+    if (i === 0 || joined.has(section) || !els.length || els.some(own)) continue;
+    const alone = count(els, ROOM);
+    if (alone.pages !== 1 || alone.fill > 0.45 * PH) continue;
+    const prev = sections[i - 1];
+    const prevEls = [...prev.children];
+    const prevTail = prevEls.slice(prevEls.findLastIndex(own) + 1);
+    if (prevTail.length && !joined.has(prev) && count(prevTail.concat(els), ROOM).pages === count(prevTail, ROOM).pages) {
+      section.style.breakBefore = "auto";
+      joined.add(section);
+      continue;
+    }
+    const next = sections[i + 1];
+    if (!next) continue;
+    const nextEls = [...next.children];
+    const cut = nextEls.findIndex(own);
+    const nextHead = cut < 0 ? nextEls : nextEls.slice(0, cut);
+    if (nextHead.length && count(els.concat(nextHead), ROOM).pages === count(nextHead, ROOM).pages) {
+      next.style.breakBefore = "auto";
+      joined.add(next);
+    }
+  }
+  // Runs of pages: each starts with a part (one that did not join the part before) or after a diagram on its own page.
+  const runs = [];
+  let run = null;
+  for (const section of sections) {
+    if (!joined.has(section) || !run) runs.push(run = []);
+    for (const el of section.children) {
+      if (own(el)) {
+        run.next = el;
+        runs.push(run = []);
+        run.prev = el;
+      } else run.push(el);
+    }
+  }
+  // A page or less of text beside a diagram on a page of its own goes on the diagram's page, which grows to hold it.
+  for (const els of runs) {
+    if (!els.length || count(els, ROOM).pages !== 1 || count(els, ROOM).fill > 0.3 * PH) continue;
+    const box = [els.prev, els.next].find(b => b && b.closest("section") === els[0].closest("section") && b.closest("section") === els[els.length - 1].closest("section"));
+    if (!box) continue;
+    const high = els[els.length - 1].getBoundingClientRect().bottom - els[0].getBoundingClientRect().top;
+    const [w, h] = OWN[box.style.page].split(" ").map(v => v.endsWith("mm") ? parseFloat(v) * MM : parseFloat(v));
+    OWN[box.style.page] = Math.ceil(w) + "px " + Math.ceil(h + high + 24) + "px";
+    pages.textContent += "@page " + box.style.page + " { size: " + OWN[box.style.page] + "; margin: 16mm 15mm; } ";
+    const holder = document.createElement("div");
+    holder.className = "lead";
+    holder.append(...els);
+    if (box === els.prev) box.append(holder);
+    else box.prepend(holder);
+    els.length = 0;
+  }
+  let fitted = 0;
+  const marks = document.createElement("div");
+  marks.className = "marks";
+  document.body.appendChild(marks);
+  for (const [k, els] of runs.filter(r => r.length).entries()) {
+    const now = count(els, ROOM);
+    // A page is too empty when its text stops in the top third: the last page, or one before a diagram too big to follow.
+    const empty = c => c.pages > 1 && Math.min(c.fill, c.least) < 0.3 * PH;
+    let extra = 0;
+    if (empty(now) || empty(count(els, PH))) {
+      for (let add = 8; add <= 0.45 * PH; add += 8) {
+        const then = count(els, ROOM + add);
+        if (then.pages < now.pages && !empty(then)) { extra = add; break; }
+      }
+    }
+    // The build reads from the printed PDF where each run starts and ends (two marks, and hidden links to them so that Chrome
+    // records where they land). A run whose last page still came out nearly empty is printed again with taller pages.
+    extra += FIX[k] || 0;
+    const start = document.createElement("i");
+    const end = document.createElement("i");
+    start.className = end.className = "mark";
+    start.id = "cw-run-" + k + "-start";
+    end.id = "cw-run-" + k + "-end";
+    els[0].before(start);
+    els[els.length - 1].after(end);
+    marks.insertAdjacentHTML("beforeend", '<a href="#' + start.id + '">.</a><a href="#' + end.id + '">.</a>');
+    const name = extra ? "fit" + fitted++ : null;
+    if (name) pages.textContent += "@page " + name + " { size: 210mm " + Math.ceil(PH + extra + 32 * MM) + "px; margin: 16mm 15mm; } ";
+    for (const el of [start, ...els, end]) if (name) el.style.page = name;
+    if (!name && els[0].style.page) start.style.page = end.style.page = els[0].style.page;
+  }
+}
 (async () => {
   let n = 0;
   let named = 0;
@@ -407,6 +560,23 @@ document.head.appendChild(pages);
     lead.className = "lead";
     let chars = 0;
     let prev = box.previousElementSibling;
+    // A diagram on a page of its own takes all the short text back to the start of its part, headings too, when there is little
+    // of it: otherwise that text would print alone on the page before.
+    const earlier = [];
+    for (let p = prev; p && !p.matches(STRUCTURE); p = p.previousElementSibling) earlier.unshift(p);
+    const textOf = list => list.reduce((sum, p) => sum + p.textContent.length, 0);
+    if (own && !ONE_PAGE && !(earlier[0] ?? box).previousElementSibling && textOf(earlier) < 900) {
+      lead.append(...earlier);
+      prev = null;
+      // A short part just before, with no diagram or table of its own, joins this page too, so it is not a page by itself.
+      const part = box.closest("section").previousElementSibling;
+      const its = part ? [...part.children] : [];
+      if (part && part.id !== "part-0" && its.length && !its.some(e => e.matches("table, " + STRUCTURE)) && textOf(its) + textOf(earlier) < 900) {
+        lead.prepend(...its);
+        lead.id = part.id;
+        part.remove();
+      }
+    }
     while (!ONE_PAGE && prev && !prev.classList.contains("mermaid") && !prev.matches("table, ul, ol, pre, blockquote, section") && chars + prev.textContent.length < 700) {
       chars += prev.textContent.length;
       const before = prev.previousElementSibling;
@@ -454,6 +624,13 @@ document.head.appendChild(pages);
       tail.className = "lead";
       chars = 0;
       let next = box.nextElementSibling;
+      // When all that is left of the part is a little text, headings included, it all goes on this page.
+      const rest = [];
+      for (let p = next; p && !p.matches(STRUCTURE); p = p.nextElementSibling) rest.push(p);
+      if (rest.length && !rest[rest.length - 1].nextElementSibling && rest.reduce((sum, p) => sum + p.textContent.length, 0) < 700) {
+        tail.append(...rest);
+        next = null;
+      }
       while (next && !next.matches("h1, h2, h3, table, ul, ol, pre, blockquote, .mermaid, .chart-title, pre.mermaid") && chars + next.textContent.length < 500) {
         chars += next.textContent.length;
         const after = next.nextElementSibling;
@@ -461,7 +638,9 @@ document.head.appendChild(pages);
         next = after;
       }
       if (tail.children.length) box.appendChild(tail);
-      const extra = (lead.children.length ? lead.offsetHeight + 12 : 0) + (tail.children.length ? tail.offsetHeight + 12 : 0) + (cap ? cap.offsetHeight + 10 : 0) + 20;
+      // Its text is measured at the width it prints at, so the page is cut tall enough for it.
+      box.style.width = LAND.width + "px";
+      const extra = (lead.children.length ? lead.offsetHeight + 12 : 0) + (tail.children.length ? tail.offsetHeight + 12 : 0) + (cap ? cap.offsetHeight + 10 : 0) + 48;
       const room = Math.round(178 * MM) - extra;
       let size = "297mm 210mm";
       if (pick.w * scale > LAND.width || pick.h * scale > room) {
@@ -473,7 +652,9 @@ document.head.appendChild(pages);
           size = Math.max(tall ? 794 : 1123, Math.ceil(pick.w * scale + 30 * MM + 24)) + "px " + Math.max(tall ? 1123 : 794, Math.ceil(pick.h * scale + extra + 32 * MM + 30)) + "px";
         }
       }
+      box.style.width = "";
       const name = "cw" + named++;
+      OWN[name] = size;
       pages.textContent += "@page " + name + " { size: " + size + "; margin: 16mm 15mm; } ";
       box.style.page = name;
       box.classList.add("own-page");
@@ -481,6 +662,7 @@ document.head.appendChild(pages);
     el.setAttribute("width", Math.round(pick.w * scale));
     el.setAttribute("height", Math.round(pick.h * scale));
   }
+  if (!ONE_PAGE) settle();
 })()
   .then(() => { document.body.dataset.ready = "yes"; })
   .catch(error => { document.body.dataset.ready = "error"; document.title = "MERMAID ERROR: " + error.message; console.error(error); });
@@ -679,15 +861,61 @@ for (const book of BOOKS) {
     `--print-to-pdf=${pdf}`,
     pathToFileURL(html).href,
   ];
-  // Headless Chrome now and then hangs on a page that prints fine the next time, so a timed-out print is tried twice more.
+  // A run of pages whose last page still came out nearly empty is printed again with taller pages, at most five times more,
+  // adding more each time: a table kept on one page may need a lot more room before it moves up.
+  book.fix = {};
+  for (let pass = 1; ; pass++) {
+    writeFileSync(html, page(book, parts, keys));
+    print(args, pdf);
+    const more = emptyEnds(pdf);
+    if (!Object.keys(more).length || pass === 6) break;
+    for (const [k, add] of Object.entries(more)) book.fix[k] = (book.fix[k] || 0) + add * pass;
+  }
+  console.log(`pdf  ${relative(root, pdf)}`);
+}
+
+// Headless Chrome now and then hangs on a page that prints fine the next time, so a timed-out print is tried twice more.
+function print(args, pdf) {
   for (let attempt = 1; ; attempt++) {
     try {
       execFileSync(browser(), args, { stdio: "ignore", timeout: 180_000 });
-      break;
+      return;
     } catch (error) {
       if (attempt >= 3) throw error;
       console.log(`retry ${relative(root, pdf)} (${error.code ?? error.message})`);
     }
   }
-  console.log(`pdf  ${relative(root, pdf)}`);
+}
+
+// Where each run of pages starts and ends in the printed PDF, from the destinations Chrome writes for its marks: a run whose
+// last page holds less than a third of a page gets that much more height, spread over its other pages, in CSS pixels.
+function emptyEnds(pdf) {
+  const text = readFileSync(pdf).toString("latin1");
+  const starts = new Map([...text.matchAll(/(?:^|\n)(\d+) 0 obj/g)].map(m => [m[1], m.index + m[0].length]));
+  const object = id => (starts.has(id) ? text.slice(starts.get(id), text.indexOf("endobj", starts.get(id))) : "");
+  const order = [];
+  const walk = id => {
+    const body = object(id);
+    const kids = body.match(/\/Kids \[([^\]]*)\]/);
+    if (kids && /\/Type \/Pages/.test(body)) for (const [, kid] of kids[1].matchAll(/(\d+) 0 R/g)) walk(kid);
+    else order.push({ id, height: Number(body.match(/\/MediaBox \[[^\]]*?([\d.]+)\]/)?.[1] ?? 842) });
+  };
+  const tree = text.match(/\/Type \/Catalog[\s\S]*?\/Pages (\d+) 0 R/)?.[1];
+  if (!tree) return {};
+  walk(tree);
+  const at = new Map(order.map((p, i) => [p.id, i]));
+  const dests = object(text.match(/\/Dests (\d+) 0 R/)?.[1] ?? "x");
+  const marks = {};
+  for (const [, k, side, pageId, y] of dests.matchAll(/\/cw-run-(\d+)-(start|end) \[(\d+) 0 R \/XYZ [\d.-]+ ([\d.-]+)/g)) {
+    (marks[k] ??= {})[side] = { page: at.get(pageId), y: Number(y) };
+  }
+  const more = {};
+  for (const [k, { start, end }] of Object.entries(marks)) {
+    if (!start || !end || end.page <= start.page) continue;
+    const top = order[end.page].height - (order[start.page].height - start.y);
+    const fill = (top - end.y) * 96 / 72;
+    const room = (order[end.page].height * 96 / 72) - 32 * 96 / 25.4;
+    if (fill < 0.3 * room) more[k] = Math.ceil((fill + 60) / (end.page - start.page));
+  }
+  return more;
 }
