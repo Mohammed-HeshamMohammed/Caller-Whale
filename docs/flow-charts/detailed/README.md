@@ -32,7 +32,7 @@ are in [simple/](../simple/README.md).
 | [A client approves a list](client-approval.md) | When a client wants to see a list before anyone calls it. | [PDF](pdf/client-approval.pdf) |
 | [The system map](system-map.md) | Every part of Caller Whale and how they connect. Each part is its own container, so one failing does not take the others down. Ports and jobs are in [the service registry](../../../contracts/services.md). | [PDF](pdf/system-map.pdf) |
 
-All of them in one PDF: [caller-whale-flow-charts-in-detail.pdf](pdf/caller-whale-flow-charts-in-detail.pdf).
+All of them in one: [as one page](all-in-one.md) and [as one PDF](pdf/caller-whale-flow-charts-in-detail.pdf).
 
 Each chart starts with its state and links to the product page that explains the same part in words. When the code changes
 how something works, change its chart in the same change.

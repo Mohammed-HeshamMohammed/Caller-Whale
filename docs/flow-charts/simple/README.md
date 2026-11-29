@@ -31,4 +31,4 @@ the system are in [detailed/](../detailed/README.md).
 | [A client approves a list](a-client-approves.md) | Some clients want to see a list before anyone calls it. | [PDF](pdf/a-client-approves.pdf) |
 | [How it fits together](the-system.md) | The apps, one front door, and the parts behind it. | [PDF](pdf/the-system.pdf) |
 
-All of them in one PDF: [caller-whale-flow-charts-simply.pdf](pdf/caller-whale-flow-charts-simply.pdf).
+All of them in one: [as one page](all-in-one.md) and [as one PDF](pdf/caller-whale-flow-charts-simply.pdf).

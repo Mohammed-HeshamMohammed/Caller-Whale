@@ -1,8 +1,8 @@
 # Caller Whale in detail
 
 One page per part of the product: what it does, how a person uses it, every rule, and its exact state, checked against the
-code, with pictures first. For the short version, see [simple/](../simple/README.md). Every page is also a PDF, and all of them
-together are one: [pdf/](pdf/README.md).
+code, with pictures first. For the short version, see [simple/](../simple/README.md). Every page is also a PDF ([pdf/](pdf/README.md)), and all
+of them are in one [page](all-in-one.md) and one [PDF](pdf/caller-whale-in-detail.pdf).
 
 ## The parts
 
