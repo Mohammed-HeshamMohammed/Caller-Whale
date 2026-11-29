@@ -1,0 +1,34 @@
+# Flow charts, simply
+
+How Caller Whale works, one picture at a time, in plain words. For anyone. The same flows with every rule and every part of
+the system are in [detailed/](../detailed/README.md).
+
+**Nothing is finished yet.** Caller Whale is still being built: no part of it, the apps and the website included, is finished or launched.
+
+| Flow | Shows | PDF |
+| --- | --- | --- |
+| [The path of a lead](lead-journey.md) | Every lead takes the same path, from a list to a deal. | [PDF](pdf/lead-journey.pdf) |
+| [A list comes in](a-list-comes-in.md) | From a file to clean leads, ready to call. | [PDF](pdf/a-list-comes-in.pdf) |
+| [Checking the numbers](checking-numbers.md) | Before calling, every number on a list is checked. | [PDF](pdf/checking-numbers.pdf) |
+| [A call](a-call.md) | From the click to the result on the lead. | [PDF](pdf/a-call.pdf) |
+| [A lead calls back](a-lead-calls-back.md) | Who the phone rings when a lead calls the agency. | [PDF](pdf/a-lead-calls-back.pdf) |
+| [A text](a-text.md) | What happens before a text goes, and when a reply comes. | [PDF](pdf/a-text.pdf) |
+| [When a lead says stop](stopping-texts.md) | A lead who says stop is never bothered again. | [PDF](pdf/stopping-texts.pdf) |
+| [Getting ready to call and text](ready-to-text.md) | Phone companies want every business that texts to register first. | [PDF](pdf/ready-to-text.pdf) |
+| [Budgets](budgets.md) | Each month's calls and texts stay inside a budget. | [PDF](pdf/budgets.pdf) |
+| [Passing a lead on](passing-a-lead-on.md) | A ready lead goes to a closer, and is never lost on the way. | [PDF](pdf/passing-a-lead-on.pdf) |
+| [A deal](a-deal.md) | A deal moves stage by stage until it is won or lost. | [PDF](pdf/a-deal.pdf) |
+| [An email](an-email.md) | Write to a lead from the agency's own address. | [PDF](pdf/an-email.pdf) |
+| [Team chat](team-chat.md) | The team talks beside the leads. | [PDF](pdf/team-chat.pdf) |
+| [Signing in](signing-in.md) | A password, then a second step. | [PDF](pdf/signing-in.pdf) |
+| [Keeping the leads safe](keeping-leads-safe.md) | Every look at a lead passes through these layers. | [PDF](pdf/keeping-leads-safe.pdf) |
+| [Taking leads out](exporting.md) | Only some people may export leads, and every export is recorded. | [PDF](pdf/exporting.pdf) |
+| [Getting things back](getting-things-back.md) | Mistakes can be undone. | [PDF](pdf/getting-things-back.pdf) |
+| [A person asks about their data](a-data-request.md) | Someone can ask what an agency holds on them, or ask to be deleted. | [PDF](pdf/a-data-request.pdf) |
+| [Leads from outside](leads-from-outside.md) | Leads can come in from websites, other tools and other agencies. | [PDF](pdf/leads-from-outside.pdf) |
+| [AI helping](ai-help.md) | The AI helps a person. It never acts alone. | [PDF](pdf/ai-help.pdf) |
+| [The leads map](the-map.md) | Every lead as a pin on a map. | [PDF](pdf/the-map.pdf) |
+| [A client approves a list](a-client-approves.md) | Some clients want to see a list before anyone calls it. | [PDF](pdf/a-client-approves.pdf) |
+| [How it fits together](the-system.md) | The apps, one front door, and the parts behind it. | [PDF](pdf/the-system.pdf) |
+
+All of them in one PDF: [caller-whale-flow-charts-simply.pdf](pdf/caller-whale-flow-charts-simply.pdf).

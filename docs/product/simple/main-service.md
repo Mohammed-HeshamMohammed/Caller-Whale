@@ -117,5 +117,5 @@ flowchart LR
 
 ---
 
-More: [in detail](../detailed/dialer-and-sms.md) · the flow charts: [a call](../../flow-charts/a-call.md),
-[a text](../../flow-charts/a-text.md)
+More: [in detail](../detailed/dialer-and-sms.md) · the flow charts: [a call](../../flow-charts/detailed/a-call.md),
+[a text](../../flow-charts/detailed/a-text.md)

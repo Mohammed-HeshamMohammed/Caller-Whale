@@ -205,4 +205,4 @@ or email, exports it as one file, or deletes all of it. Their number stays block
 
 ## Diagrams
 
-[A handoff](../../flow-charts/a-handoff.md) and [the path of a lead](../../flow-charts/lead-journey.md).
+[A handoff](../../flow-charts/detailed/a-handoff.md) and [the path of a lead](../../flow-charts/detailed/lead-journey.md).

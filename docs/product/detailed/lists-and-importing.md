@@ -114,4 +114,4 @@ shows property pictures and FEMA flood zones. The main CRM app took over importi
 
 ## Diagram
 
-[A list import, step by step](../../flow-charts/list-import.md).
+[A list import, step by step](../../flow-charts/detailed/list-import.md).
