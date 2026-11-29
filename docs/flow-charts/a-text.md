@@ -9,15 +9,15 @@ Sending a text to a lead, and what happens when the lead replies. The product si
 
 ```mermaid
 flowchart TD
-    A["Caller writes a text<br/>(or picks a template)"] --> B{"Is this person the<br/>thread's sender?"}
+    A["Caller writes a text<br/>(or picks a template)"] --> B["Is this person the<br/>thread's sender?"]
     B -->|"No"| X["Refused: ask to take over"]
-    B -->|"Yes"| C{"Number blocked<br/>for texts?"}
+    B -->|"Yes"| C["Number blocked<br/>for texts?"]
     C -->|"Yes"| X2["Refused"]
-    C -->|"No"| D{"Consent to text?<br/>(lead texted first, consent on a<br/>call or form, or for the list)"}
+    C -->|"No"| D["Consent to text?<br/>(lead texted first, consent on a<br/>call or form, or for the list)"]
     D -->|"No"| X3["Refused: record consent first"]
-    D -->|"Yes"| E{"Campaign approved,<br/>standing not suspended?"}
+    D -->|"Yes"| E["Campaign approved,<br/>standing not suspended?"]
     E -->|"No"| X4["Refused"]
-    E -->|"Yes"| F{"Inside contact hours?"}
+    E -->|"Yes"| F["Inside contact hours?"]
     F -->|"No"| Q["Scheduled for the morning"]
     F -->|"Yes"| G["Sent through Telnyx"]
     G --> H["Queued → sent → delivered<br/>(or failed)"]
@@ -43,7 +43,7 @@ flowchart TD
     S -->|"'Stop' inside a sentence"| B2["Held: nothing is sent<br/>until a person decides"]
     S -->|"START"| B3["Lifts the block<br/>the reply made"]
     S -->|"Anything else"| T["In the lead's thread"]
-    T --> W{"Answered within<br/>15 minutes?"}
+    T --> W["Answered within<br/>15 minutes?"]
     W -->|"Yes"| Done["Done"]
     W -->|"No"| N["Team lead is told"]
     classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E

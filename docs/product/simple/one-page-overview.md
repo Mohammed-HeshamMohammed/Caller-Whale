@@ -7,29 +7,16 @@ Six tools a calling team juggles, in one place. Every lead keeps an owner and a 
 **Nothing is finished yet.** Caller Whale is still being built: no part of it, the apps and the website included, is finished or launched.
 
 ```mermaid
-flowchart LR
-    S["📄 Spreadsheet"] --> CW
-    D["📞 Dialer"] --> CW
-    C["🗂️ CRM"] --> CW
-    T["💬 Texting app"] --> CW
-    K["📅 Calendar"] --> CW
-    G["👥 Group chat"] --> CW
-    CW(("🐋 Caller Whale"))
-    classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
-    classDef hub fill:#1E3A8A,stroke:#172554,color:#FFFFFF
-    classDef good fill:#DCFCE7,stroke:#16A34A,color:#14532D
-    classDef stop fill:#FEE2E2,stroke:#DC2626,color:#7F1D1D
-    classDef wait fill:#FEF3C7,stroke:#D97706,color:#78350F
-    classDef ask fill:#EDE9FE,stroke:#7C3AED,color:#4C1D95
-    classDef person fill:#CCFBF1,stroke:#0D9488,color:#134E4A
-    class CW hub
-```
-
-```mermaid
-flowchart LR
-    A["Bring in<br/>a list"] --> B["Clean it, check<br/>the numbers"] --> C["Share out<br/>the leads"] --> D["Call<br/>or text"]
-    D --> E["Write down<br/>what happened"] --> F["Hand off or<br/>book a meeting"] --> G["Deal"]
-    E -->|"Call back"| D
+flowchart TB
+    subgraph R1["A list comes in"]
+        direction LR
+        A["Bring in<br/>a list"] --> B["Clean it, check<br/>the numbers"] --> C["Share out<br/>the leads"]
+    end
+    subgraph R2["The calling"]
+        direction LR
+        D["Call<br/>or text"] --> E["Write down what happened<br/>(or call back later)"] --> F["Hand off or<br/>book a meeting"] --> G["Deal"]
+    end
+    R1 --> R2
     classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
     classDef hub fill:#1E3A8A,stroke:#172554,color:#FFFFFF
     classDef good fill:#DCFCE7,stroke:#16A34A,color:#14532D

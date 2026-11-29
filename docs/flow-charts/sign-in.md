@@ -12,12 +12,12 @@ flowchart TD
     A["Open callerwhale.com,<br/>the web app or the desktop app"] --> B{"How?"}
     B -->|"Email and password"| C["Enter them"]
     B -->|"Google"| D["Google's page<br/>(in the person's own browser)"]
-    C --> E{"Second step<br/>needed?"}
+    C --> E["Second step<br/>needed?"]
     D --> E
     E -->|"No"| G["Signed in"]
     E -->|"Yes"| F["Authenticator code, email or Telegram code,<br/>approval on another device, or a recovery code"]
     F --> G
-    G --> H{"More than one agency?"}
+    G --> H["More than one agency?"]
     H -->|"Yes"| I["Pick one"]
     H -->|"No"| J["Into the CRM"]
     I --> J
