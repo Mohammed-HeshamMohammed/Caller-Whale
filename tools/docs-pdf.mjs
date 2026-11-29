@@ -166,8 +166,7 @@ const css = `
   code { font: 9pt Consolas, monospace; background: #f3f3f3; padding: 0 2pt; border-radius: 2pt; }
   blockquote { margin: 6pt 0; padding: 5pt 9pt; border-left: 3pt solid #ecc394; background: #fbf6ef; }
   blockquote p { margin: 0; }
-  a { color: inherit; text-decoration: none; }
-  a.external { text-decoration: underline; }
+  a { color: #1D4ED8; text-decoration: underline; }
   .mermaid { text-align: center; margin: 8pt 0 10pt; page-break-inside: avoid; }
   .mermaid svg { max-width: 100%; height: auto; }
   h1, h2, h3 { break-after: avoid; page-break-after: avoid; }
@@ -207,7 +206,7 @@ renderer.code = ({ text, lang }) => lang === "mermaid"
   : "<pre><code>" + text.replace(/&/g, "&amp;").replace(/</g, "&lt;") + "</code></pre>";
 renderer.link = function ({ href, tokens }) {
   const inner = this.parser.parseInline(tokens);
-  return /^https?:/.test(href) ? '<a class="external" href="' + href + '">' + inner + "</a>" : inner;
+  return /^(https?:|mailto:)/.test(href) ? '<a href="' + href + '">' + inner + "</a>" : inner;
 };
 for (const [i, part] of parts.entries()) {
   const section = document.createElement("section");
@@ -327,12 +326,41 @@ function allInOne(book) {
   console.log(`md   ${book.allInOne}`);
 }
 
+// PDFs are sent around and saved anywhere, so they never link to another file: a link to another page says in words which
+// PDF holds it, by its title and file name, or "in this PDF". A folder's README points to the folder's all-of-them PDF.
+// Web addresses stay as they are.
+const PDF_OF = new Map();
+for (const b of BOOKS) if (b.parts.length === 1 && !PDF_OF.has(b.parts[0])) PDF_OF.set(b.parts[0], b);
+for (const b of BOOKS) if (b.allInOne) {
+  const folder = unix(dirname(b.allInOne));
+  for (const page of [`${folder}/README.md`, b.allInOne]) if (!PDF_OF.has(page)) PDF_OF.set(page, b);
+}
+function linkify(book, index, text) {
+  const base = dirname(book.parts[index]);
+  const inBook = new Set(book.parts);
+  let fenced = false;
+  return text.split(/\r?\n/).map(line => {
+    if (line.startsWith("```")) fenced = !fenced;
+    if (fenced || line.startsWith("```")) return line;
+    return line.replace(/\[([^\]]*)\]\(([^)\s]+)\)/g, (all, words, href) => {
+      if (/^(https?:|mailto:)/.test(href)) return all;
+      const path = href.split("#")[0];
+      if (!path) return words;
+      const target = unix(join(base, path));
+      if (target === book.parts[index]) return words;
+      if (inBook.has(target)) return `${words} (in this PDF)`;
+      const other = PDF_OF.get(target);
+      return other ? `${words} (PDF: *${other.title}*, ${other.file})` : words;
+    });
+  }).join("\n");
+}
+
 const htmlOnly = process.argv.includes("--html");
 const work = join(tmpdir(), "callerwhale-docs-pdf");
 mkdirSync(work, { recursive: true });
 
 for (const book of BOOKS) {
-  const parts = book.parts.map(path => ({ path, text: readFileSync(join(root, path), "utf8") }));
+  const parts = book.parts.map((path, i) => ({ path, text: linkify(book, i, readFileSync(join(root, path), "utf8")) }));
   const html = join(work, book.file.replace(/\.pdf$/, ".html"));
   if (book.allInOne) allInOne(book);
   writeFileSync(html, page(book, parts));

@@ -170,7 +170,7 @@ flowchart LR
     class O,R,M,C,CL,CLI person
 ```
 
-A lead moves left to right. Each person does one part of the work.
+A lead moves along the arrows. Each person does one part of the work.
 
 ### What each one gets
 

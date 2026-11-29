@@ -27,6 +27,12 @@ Mermaid, pinned, from jsDelivr. `node tools/docs-pdf.mjs --html` writes only the
 Rebuild the PDFs in the same pull request as any change to the pages they hold. Every PDF, where it goes, and the parts in it are the `BOOKS` list at the top of
 [tools/docs-pdf.mjs](../../../tools/docs-pdf.mjs); a new product page or flow chart goes in there too.
 
+## No links between PDFs
+
+PDFs are sent around and saved anywhere, so they never link to another file. Where a page links to another page, its PDF
+says in words which PDF to open, by title and file name: "CRM (PDF: *Caller Whale: CRM*, crm.pdf)", or "(in this PDF)" when
+the page is in the same one. Web addresses stay as links.
+
 ## Colours in the diagrams
 
 Flowchart boxes are coloured by meaning, with `classDef` lines at the end of each diagram, so the colours show on GitHub too:
