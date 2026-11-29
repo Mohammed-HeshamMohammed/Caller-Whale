@@ -18,4 +18,4 @@ flowchart TB
 
 The AI is never sent a lead's phone number, email or address.
 
-**Where it stands:** built. More detail: [ai helping, in detail](../detailed/ai-help.md).
+**Where it stands:** built, needs work and review. More detail: [ai helping, in detail](../detailed/ai-help.md).

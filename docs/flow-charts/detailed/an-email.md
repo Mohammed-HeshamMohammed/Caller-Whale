@@ -2,7 +2,7 @@
 
 From setting up the agency's domain to a reply landing on the lead. The product side is in [team chat and inbox](../../product/detailed/team-chat-and-inbox.md).
 
-**State:** built in crm-core. It needs Amazon's email service (SES) set up before it sends.
+**State:** built in crm-core, needs work and review. It needs Amazon's email service (SES) set up before it sends.
 
 ## Setting up the domain
 

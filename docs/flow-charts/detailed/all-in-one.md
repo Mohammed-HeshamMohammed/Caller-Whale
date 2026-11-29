@@ -269,7 +269,7 @@ Do-not-call is never dropped on a guess.
 What happens when a caller calls a lead, from the click to the result on the lead. The product side is in
 [dialer and SMS](../../product/detailed/dialer-and-sms.md).
 
-**State:** built and tried with the simulator. The Calls screen still shows its demo; real Telnyx calls are next.
+**State:** built and tried with the simulator, needs work and review. The Calls screen still shows its demo; real Telnyx calls are next.
 
 ### The checks before it rings
 
@@ -354,7 +354,7 @@ sequenceDiagram
 
 What happens when a lead calls one of the agency's numbers. The product side is in [dialer and SMS](../../product/detailed/dialer-and-sms.md).
 
-**State:** built and tried with the simulator.
+**State:** built and tried with the simulator, needs work and review.
 
 ### Who it rings
 
@@ -405,7 +405,7 @@ A lead's number is matched to the lead, so the call opens on the right page.
 Sending a text to a lead, and what happens when the lead replies. The product side is in
 [dialer and SMS](../../product/detailed/dialer-and-sms.md).
 
-**State:** built and tried with the simulator.
+**State:** built and tried with the simulator, needs work and review.
 
 ### Sending
 
@@ -471,7 +471,7 @@ or be asked to hand it back. Internal notes in the thread are never sent to the 
 
 Who sends a lead's texts, who may take the thread over, and what happens to a reply nobody answers. The product side is in [dialer and SMS](../../product/detailed/dialer-and-sms.md).
 
-**State:** built and tried with the simulator.
+**State:** built and tried with the simulator, needs work and review.
 
 ### One thread, one sender
 
@@ -539,7 +539,7 @@ flowchart LR
 
 What a lead's "stop" does, and how an agency's texting standing is kept. The product side is in [dialer and SMS](../../product/detailed/dialer-and-sms.md).
 
-**State:** built and tried with the simulator.
+**State:** built and tried with the simulator, needs work and review.
 
 ### A reply that says stop
 
@@ -607,7 +607,7 @@ The standing is checked every 10 minutes.
 
 Every agency registers its texting brand and campaign with the US carriers (10DLC) through Telnyx before it calls or texts. The product side is in [dialer and SMS](../../product/detailed/dialer-and-sms.md).
 
-**State:** built and tried with the simulator.
+**State:** built and tried with the simulator, needs work and review.
 
 ### The registration
 
@@ -647,7 +647,7 @@ Telnyx's 10DLC messages make the dialer read the registration again, and every 1
 
 How a call or a text is checked against the month's budgets before it goes, and charged after. The product side is in [dialer and SMS](../../product/detailed/dialer-and-sms.md).
 
-**State:** built. Billing is built and parked, so budgets are not switched on yet.
+**State:** built, needs work and review. Billing is built and parked, so budgets are not switched on yet.
 
 ### Checked before, charged after
 
@@ -818,7 +818,7 @@ Caller Whale counts commissions; it never pays anyone.
 
 From setting up the agency's domain to a reply landing on the lead. The product side is in [team chat and inbox](../../product/detailed/team-chat-and-inbox.md).
 
-**State:** built in crm-core. It needs Amazon's email service (SES) set up before it sends.
+**State:** built in crm-core, needs work and review. It needs Amazon's email service (SES) set up before it sends.
 
 ### Setting up the domain
 
@@ -1147,7 +1147,7 @@ flowchart TB
 
 Where the AI helps, what it is sent, and who switches each part on. The product side is in [AI](../../product/detailed/ai.md).
 
-**State:** built. AI campaigns are a scaffold.
+**State:** built, needs work and review. AI campaigns are a scaffold.
 
 ### On a call
 
@@ -1444,7 +1444,7 @@ flowchart LR
 | Part | What it is | State |
 | --- | --- | --- |
 | ai-campaigns, exports, backup-restore, leads-map, skip-tracing (server) | Future services in `scaffolds/` | Scaffolds, never deployed |
-| Grafana, Prometheus, Loki, grafana-proxy, alert-relay | Watching the system run; staff only, behind their own sign-in check | Built |
+| Grafana, Prometheus, Loki, grafana-proxy, alert-relay | Watching the system run; staff only, behind their own sign-in check | Built, to review |
 
 ### The rules the map follows
 

@@ -24,4 +24,4 @@ flowchart TB
     class B,C ask
 ```
 
-**Where it stands:** built and tested with a pretend phone company. More detail: [a text, in detail](../detailed/a-text.md).
+**Where it stands:** built and tested with a pretend phone company, needs work and review. More detail: [a text, in detail](../detailed/a-text.md).

@@ -88,7 +88,7 @@ flowchart LR
 | Part | What it is | State |
 | --- | --- | --- |
 | ai-campaigns, exports, backup-restore, leads-map, skip-tracing (server) | Future services in `scaffolds/` | Scaffolds, never deployed |
-| Grafana, Prometheus, Loki, grafana-proxy, alert-relay | Watching the system run; staff only, behind their own sign-in check | Built |
+| Grafana, Prometheus, Loki, grafana-proxy, alert-relay | Watching the system run; staff only, behind their own sign-in check | Built, to review |
 
 ## The rules the map follows
 

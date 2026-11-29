@@ -20,4 +20,4 @@ flowchart TB
 
 Clicks are counted. Whether an email was opened is never tracked.
 
-**Where it stands:** built, not switched on yet. More detail: [an email, in detail](../detailed/an-email.md).
+**Where it stands:** built, not switched on yet, needs work and review. More detail: [an email, in detail](../detailed/an-email.md).

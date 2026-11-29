@@ -52,5 +52,5 @@ Calling teams and agencies first: **callers**, **researchers** who prepare lists
 | CRM | Leads, tasks, handoffs, booking, deals, clients, reports. | In progress |
 | Dialer and texts | Click to call, auto dialing, voicemail drops, recording, texts. | Tried with a simulator |
 | Team chat, email | Chats and groups; email with leads from the agency's own domain. | Chat in progress; email built |
-| AI | Live captions, suggestions, summaries, drafts; AI assistants. | Built |
+| AI | Live captions, suggestions, summaries, drafts; AI assistants. | Built, to review |
 | Apps | Desktop (Windows), web (app.callerwhale.com); mobile planned. | In progress |

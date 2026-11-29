@@ -1040,7 +1040,7 @@ Dialers write results in their own words ("LVM", "NI", "RCB", "Disco"...). Calle
 
 Calling and texting leads from inside Caller Whale. The main service: the part people pay for.
 
-**State:** the server side is built and tried end to end with a built-in simulator of Telnyx. It has not made a real
+**State:** the server side is built and tried end to end with a built-in simulator of Telnyx, and still needs work and review. It has not made a real
 call yet. The CRM's Calls screen still shows its demo; wiring it to the server is the next step. Code: `services/telnyx` (runs as
 one program, `dialer-sms`, until it is split into six containers).
 
@@ -1051,14 +1051,14 @@ one program, `dialer-sms`, until it is split into six containers).
 ```mermaid
 mindmap
   root((Calls and texts))
-    Built, tried with the simulator
+    Built, tried with the simulator, to review
       Click to call, auto dialing
       Machine detection, voicemail drops
       Recording
       Listen, whisper, take over, transfer
       Incoming calls
       Texts, threads, templates
-    Built
+    Built, to review
       Captions and suggestions
       Consent, contact hours
       Carrier registration
@@ -1126,17 +1126,17 @@ flowchart LR
 
 | Feature | What it does | State |
 | --- | --- | --- |
-| **Click to call** | The caller clicks a lead and hears them through the computer. Caller Whale always dials its own copy of the lead's number, never one the screen sent. | Built, simulator |
-| **Auto dialing** | The next lead is called as soon as the last call is wrapped up. | Built, simulator |
+| **Click to call** | The caller clicks a lead and hears them through the computer. Caller Whale always dials its own copy of the lead's number, never one the screen sent. | Built, simulator, to review |
+| **Auto dialing** | The next lead is called as soon as the last call is wrapped up. | Built, simulator, to review |
 | **Several lines at once** | Dial a few leads together, connect the caller to the first person who answers, keep dropped calls under 3%. | Planned |
-| **Answering machine detection** | A machine is hung up on, or a recorded voicemail is left after the beep. | Built, simulator |
-| **Voicemail drops** | Record a message once; leave it on any machine in one click. | Built, simulator |
-| **Recording** | The owner turns it on for the agency or a team. A spoken notice plays first; the caller can pause it. | Built, simulator |
-| **Listen, whisper, take over** | A team lead joins a live call: listen only, speak to the caller only, or take the call. | Built, simulator |
-| **Transfer** | The caller passes a live lead to a closer. | Built, simulator |
-| **Incoming calls** | A lead calling back rings their agent, then the team's other free agents, then the team leads. Nobody free: voicemail. | Built, simulator |
-| **Live captions and suggestions** | The call is written out as it happens; the AI may suggest what to say. See [AI](detailed/ai.md). | Built |
-| **Status** | Each caller is available, on a break or off. "On a call" is worked out by itself. | Built |
+| **Answering machine detection** | A machine is hung up on, or a recorded voicemail is left after the beep. | Built, simulator, to review |
+| **Voicemail drops** | Record a message once; leave it on any machine in one click. | Built, simulator, to review |
+| **Recording** | The owner turns it on for the agency or a team. A spoken notice plays first; the caller can pause it. | Built, simulator, to review |
+| **Listen, whisper, take over** | A team lead joins a live call: listen only, speak to the caller only, or take the call. | Built, simulator, to review |
+| **Transfer** | The caller passes a live lead to a closer. | Built, simulator, to review |
+| **Incoming calls** | A lead calling back rings their agent, then the team's other free agents, then the team leads. Nobody free: voicemail. | Built, simulator, to review |
+| **Live captions and suggestions** | The call is written out as it happens; the AI may suggest what to say. See [AI](detailed/ai.md). | Built, to review |
+| **Status** | Each caller is available, on a break or off. "On a call" is worked out by itself. | Built, to review |
 
 #### What happens after a call
 
@@ -1157,12 +1157,12 @@ had been logged by hand: stage, next step, callback task, do-not-call, the team'
 
 | Feature | What it does | State |
 | --- | --- | --- |
-| **One thread per lead** | All texts with a lead in one place, with one sender: the lead's agent, unless a team lead takes it over. | Built, simulator |
-| **Internal notes** | Notes inside the thread that the lead never sees. | Built, simulator |
-| **Unanswered texts** | A reply nobody answers within 15 minutes (the agency sets this) tells the team lead. | Built, simulator |
-| **Templates** | Saved texts with the lead's name filled in. | Built, simulator |
-| **Scheduled and bulk texts** | Send later, or one text to many leads (team leads and up). | Built, simulator |
-| **Opt-out** | "STOP", "leave me alone" or "stop texting me" blocks at once. "Stop" inside a sentence waits for a person. | Built, simulator |
+| **One thread per lead** | All texts with a lead in one place, with one sender: the lead's agent, unless a team lead takes it over. | Built, simulator, to review |
+| **Internal notes** | Notes inside the thread that the lead never sees. | Built, simulator, to review |
+| **Unanswered texts** | A reply nobody answers within 15 minutes (the agency sets this) tells the team lead. | Built, simulator, to review |
+| **Templates** | Saved texts with the lead's name filled in. | Built, simulator, to review |
+| **Scheduled and bulk texts** | Send later, or one text to many leads (team leads and up). | Built, simulator, to review |
+| **Opt-out** | "STOP", "leave me alone" or "stop texting me" blocks at once. "Stop" inside a sentence waits for a person. | Built, simulator, to review |
 | **Texts in the Inbox** | Texts kept with the team's chats. | Planned |
 
 ### Calling rules
@@ -1170,17 +1170,17 @@ had been logged by hand: stage, next step, callback task, do-not-call, the team'
 | Rule | What it does | State |
 | --- | --- | --- |
 | **Do-not-call** | A blocked number is never called or texted, for the whole agency. | In progress |
-| **Consent to text** | Texting needs the lead to have texted first, consent recorded on a call or a form, or consent for the whole list. After 6 months without contact it is asked again. | Built |
-| **Contact hours** | Calls and texts only between 8:00 and 21:00 in the agency's time zone, or shorter hours the agency sets. | Built |
+| **Consent to text** | Texting needs the lead to have texted first, consent recorded on a call or a form, or consent for the whole list. After 6 months without contact it is asked again. | Built, to review |
+| **Contact hours** | Calls and texts only between 8:00 and 21:00 in the agency's time zone, or shorter hours the agency sets. | Built, to review |
 | **The lead's own time zone and state rules** | Checked before each call. | Planned |
-| **Carrier registration (10DLC)** | Every agency registers its texting brand with the US carriers through Telnyx. Nobody calls until the brand is verified, or texts until the campaign is approved. | Built |
-| **Texting standing** | Too many opt-outs or complaints over 30 days: warned, then limited, then suspended. | Built |
+| **Carrier registration (10DLC)** | Every agency registers its texting brand with the US carriers through Telnyx. Nobody calls until the brand is verified, or texts until the campaign is approved. | Built, to review |
+| **Texting standing** | Too many opt-outs or complaints over 30 days: warned, then limited, then suspended. | Built, to review |
 
 ### Numbers and budgets
 
 - **Local numbers.** Each team can have its own number; a lead is always called and texted from the number it already knows.
 - **Budgets.** Monthly minutes and texts per team, person or client. A call or text is checked before it goes and charged after.
-  When one runs out, the person can ask for more. (Billing is built and parked; see [accounts, security and billing](detailed/accounts-security-billing.md).)
+  When one runs out, the person can ask for more. (Billing is built and parked, and needs work and review; see [accounts, security and billing](detailed/accounts-security-billing.md).)
 - **Number health and rotation:** planned.
 - **A second carrier (Twilio):** planned. The place for it is kept in the code.
 
@@ -1453,7 +1453,7 @@ mindmap
       Replies, mentions, reactions
       Polls, unread counts
       Caller Whale's own emails
-    Built
+    Built, to review
       Email with leads, needs SES
       Announcements on the server
     Planned
@@ -1475,7 +1475,7 @@ every few seconds, so a missed message is only a short delay.
 | Replies, mentions, reactions, edits, deletes | In progress |
 | Polls | In progress |
 | Unread counts | In progress |
-| Announcements | Built on the server; screens planned |
+| Announcements | Built on the server, to review; screens planned |
 | Search | Planned |
 | Attachments | Planned |
 | Notifications when the app is closed | Planned |
@@ -1483,7 +1483,7 @@ every few seconds, so a missed message is only a short delay.
 
 ### Email with leads (Mail)
 
-**State:** built in `services/crm-core`. It needs Amazon's email service (SES) set up before it sends.
+**State:** built in `services/crm-core`, needs work and review. It needs Amazon's email service (SES) set up before it sends.
 
 - **From the agency's own domain.** The owner or an admin adds the agency's domain (or a client's) and the DNS records Caller
   Whale gives them; once checked, emails go out from it.
@@ -1576,13 +1576,13 @@ and it never spends money.
 
 | Part | What it does | State |
 | --- | --- | --- |
-| **Live captions** | The call is written out while it happens, in a window beside the lead. The owner can require it for every call. | Built |
-| **Suggestions on a call** | The AI suggests what to say next. The owner turns it on; a team lead can turn it off for the team; a person can hide it. | Built |
-| **Lead summary** | A short summary of a lead's history. | Built |
-| **Drafted texts and emails** | The AI drafts; the person reads, changes and sends. Never a text to a blocked number. | Built |
-| **"How do I..."** | Ask how to do something in Caller Whale. Private, not kept. | Built |
+| **Live captions** | The call is written out while it happens, in a window beside the lead. The owner can require it for every call. | Built, to review |
+| **Suggestions on a call** | The AI suggests what to say next. The owner turns it on; a team lead can turn it off for the team; a person can hide it. | Built, to review |
+| **Lead summary** | A short summary of a lead's history. | Built, to review |
+| **Drafted texts and emails** | The AI drafts; the person reads, changes and sends. Never a text to a blocked number. | Built, to review |
+| **"How do I..."** | Ask how to do something in Caller Whale. Private, not kept. | Built, to review |
 | **Website helper** | The round button on callerwhale.com: common questions answered from a written script, the rest by an AI that sticks to Caller Whale and never states a price. | In progress |
-| **AI assistants (MCP)** | Connect Claude, ChatGPT or Gemini to Caller Whale at `mcp.callerwhale.com`. The person picks which tools it may use; nothing it does can call, text or spend. | Built |
+| **AI assistants (MCP)** | Connect Claude, ChatGPT or Gemini to Caller Whale at `mcp.callerwhale.com`. The person picks which tools it may use; nothing it does can call, text or spend. | Built, to review |
 | **AI campaigns** | AI writes a message for each lead, sends in steps and reads the replies. | Scaffold (`scaffolds/ai-campaigns`) |
 
 ### In pictures
@@ -1624,7 +1624,7 @@ flowchart LR
 ```mermaid
 mindmap
   root((AI))
-    Built
+    Built, to review
       Live captions
       Suggestions on a call
       Lead summary
@@ -1645,7 +1645,7 @@ logged.
 ### What it costs
 
 Each AI use is counted in billing: about a lead to its team and client, otherwise to the person. Budgets and a daily cap per
-person stop it. (Billing is built and parked.)
+person stop it. (Billing is built and parked, and needs work and review.)
 
 ### Learning from lists
 
@@ -1721,7 +1721,7 @@ an export cannot run anything when it is opened.
 | What | State |
 | --- | --- |
 | **Server backups** of every database, kept off the server | Run by Caller Whale; see [operations](../operations/README.md) |
-| **Restoring one agency** from a backup, by Caller Whale's staff with the agency owner's confirmation (both with their second step) | Built |
+| **Restoring one agency** from a backup, by Caller Whale's staff with the agency owner's confirmation (both with their second step) | Built, to review |
 | **Archived leads** come back with one action | In progress |
 | **Undoing a merge** within 7 days | In progress |
 | **Removing a fresh import** within 24 hours | In progress |
@@ -1822,7 +1822,7 @@ flowchart LR
 
 ### Billing
 
-**State:** built (`services/billing`) and parked until the main steps are done. Checkout is not open.
+**State:** built (`services/billing`), needs work and review, and parked until the main steps are done. Checkout is not open.
 
 - **Money never passes through Caller Whale.** The payment provider (Paddle) takes it; Caller Whale records what the provider says.
 - **Plans** are planned as Solo, Duo, Team and Pro, with a trial for a new agency. Prices are drafts: see
@@ -1847,7 +1847,7 @@ Caller Whale comes as several apps on one account. A person signs in once and se
 | **Web app** | app.callerwhale.com | The same CRM in the browser, from any computer, without installing anything. Signing in is required. | In progress |
 | **Website** | callerwhale.com | Learning about Caller Whale, signing in, the account page, downloads, and the staff dashboard. | In progress |
 | **Mobile app** | iOS and Android | Calls, texts and follow-ups away from the desk. | Planned, not started |
-| **Lists app** (older) | Windows | Lists, areas and skip tracing on one computer, in a project folder. | Built; replaced by the desktop app for most work |
+| **Lists app** (older) | Windows | Lists, areas and skip tracing on one computer, in a project folder. | Built, to review; replaced by the desktop app for most work |
 
 ### In pictures
 
@@ -2024,7 +2024,7 @@ Every part of Caller Whale and its state, in one table. The words are explained 
 [the product README](README.md#the-words-for-a-parts-state). Checked against the code. Update this page when a part changes
 state.
 
-> This page says what is **built**. Whether each server is running on the live server right now is in
+> This page says what is **built**. Built is not done: everything built still needs work and review. Whether each server is running on the live server right now is in
 > [operations](../operations/README.md).
 
 ### In pictures
@@ -2033,13 +2033,13 @@ state.
 
 ```mermaid
 pie showData
-    title The 46 parts on this page
+    title The 46 parts on this page, none done
     "In progress" : 21
     "Planned" : 9
-    "Built" : 7
-    "Built, simulator" : 4
+    "Built, to review" : 7
+    "Built, simulator, to review" : 4
     "Scaffold" : 4
-    "Built, parked" : 1
+    "Built, parked, to review" : 1
 ```
 
 ### The apps
@@ -2050,7 +2050,7 @@ pie showData
 | Web app (app.callerwhale.com) | In progress | Same screens as the desktop app. |
 | Website (callerwhale.com) | In progress | Sign-up is by invitation. |
 | Mobile app | Planned | Not started. |
-| Lists app (older) | Built | Replaced for most work by the desktop app. |
+| Lists app (older) | Built, to review | Replaced for most work by the desktop app. |
 
 ### Lists and leads
 
@@ -2063,7 +2063,7 @@ pie showData
 | Leads, tasks, notes, tags, files | In progress | |
 | Handoffs, booking, deals, commissions | In progress | |
 | Clients and client approval | In progress | |
-| Google Calendar for closers | Built | Needs Google's sign-in set up. |
+| Google Calendar for closers | Built, to review | Needs Google's sign-in set up. |
 | Reports and overviews | In progress | |
 | Website forms, keys, events out | In progress | |
 | Referring a lead to another agency | In progress | |
@@ -2073,13 +2073,13 @@ pie showData
 
 | Part | State | Notes |
 | --- | --- | --- |
-| Click to call, auto dialing | Built, simulator | The Calls screen still shows its demo. |
+| Click to call, auto dialing | Built, simulator, to review | The Calls screen still shows its demo. |
 | Several lines at once | Planned | |
-| Recording, voicemail drops, machine detection | Built, simulator | |
-| Listen, whisper, take over, transfer | Built, simulator | |
-| Texts, threads, templates, scheduled and bulk | Built, simulator | |
+| Recording, voicemail drops, machine detection | Built, simulator, to review | |
+| Listen, whisper, take over, transfer | Built, simulator, to review | |
+| Texts, threads, templates, scheduled and bulk | Built, simulator, to review | |
 | Do-not-call | In progress | |
-| Consent to text, contact hours, carrier registration | Built | |
+| Consent to text, contact hours, carrier registration | Built, to review | |
 | The lead's own time zone and state rules | Planned | |
 | Number health and rotation | Planned | |
 | Second carrier (Twilio) | Planned | |
@@ -2091,12 +2091,12 @@ pie showData
 | --- | --- | --- |
 | Team chat (Inbox) | In progress | |
 | Announcements, chat search, attachments | Planned | |
-| Email with leads (Mail) | Built | Needs Amazon SES set up. |
+| Email with leads (Mail) | Built, to review | Needs Amazon SES set up. |
 | Caller Whale's own emails (codes, invites, reports) | In progress | |
 | Texts, push and in-app notifications | Planned | |
-| Live captions, suggestions, summaries, drafts | Built | |
+| Live captions, suggestions, summaries, drafts | Built, to review | |
 | Website helper chat | In progress | |
-| AI assistants (MCP) | Built | |
+| AI assistants (MCP) | Built, to review | |
 | AI campaigns | Scaffold | |
 
 ### Safety, data and money
@@ -2108,10 +2108,10 @@ pie showData
 | Masked numbers, who-opened-what, unusual access | In progress | |
 | Leads as CSV | In progress | |
 | Call lists, mail lists, PDF reports | Scaffold | |
-| Restoring one agency (by staff) | Built | |
+| Restoring one agency (by staff) | Built, to review | |
 | Recycle bin, point-in-time restore | Scaffold | |
 | Data requests (access and delete) | In progress | |
-| Billing, plans, budgets | Built, parked | Checkout is not open. |
+| Billing, plans, budgets | Built, parked, to review | Checkout is not open. |
 
 ---
 
@@ -2422,7 +2422,7 @@ Do-not-call is never dropped on a guess.
 What happens when a caller calls a lead, from the click to the result on the lead. The product side is in
 [dialer and SMS](detailed/dialer-and-sms.md).
 
-**State:** built and tried with the simulator. The Calls screen still shows its demo; real Telnyx calls are next.
+**State:** built and tried with the simulator, needs work and review. The Calls screen still shows its demo; real Telnyx calls are next.
 
 ### The checks before it rings
 
@@ -2507,7 +2507,7 @@ sequenceDiagram
 
 What happens when a lead calls one of the agency's numbers. The product side is in [dialer and SMS](detailed/dialer-and-sms.md).
 
-**State:** built and tried with the simulator.
+**State:** built and tried with the simulator, needs work and review.
 
 ### Who it rings
 
@@ -2558,7 +2558,7 @@ A lead's number is matched to the lead, so the call opens on the right page.
 Sending a text to a lead, and what happens when the lead replies. The product side is in
 [dialer and SMS](detailed/dialer-and-sms.md).
 
-**State:** built and tried with the simulator.
+**State:** built and tried with the simulator, needs work and review.
 
 ### Sending
 
@@ -2624,7 +2624,7 @@ or be asked to hand it back. Internal notes in the thread are never sent to the 
 
 Who sends a lead's texts, who may take the thread over, and what happens to a reply nobody answers. The product side is in [dialer and SMS](detailed/dialer-and-sms.md).
 
-**State:** built and tried with the simulator.
+**State:** built and tried with the simulator, needs work and review.
 
 ### One thread, one sender
 
@@ -2692,7 +2692,7 @@ flowchart LR
 
 What a lead's "stop" does, and how an agency's texting standing is kept. The product side is in [dialer and SMS](detailed/dialer-and-sms.md).
 
-**State:** built and tried with the simulator.
+**State:** built and tried with the simulator, needs work and review.
 
 ### A reply that says stop
 
@@ -2760,7 +2760,7 @@ The standing is checked every 10 minutes.
 
 Every agency registers its texting brand and campaign with the US carriers (10DLC) through Telnyx before it calls or texts. The product side is in [dialer and SMS](detailed/dialer-and-sms.md).
 
-**State:** built and tried with the simulator.
+**State:** built and tried with the simulator, needs work and review.
 
 ### The registration
 
@@ -2800,7 +2800,7 @@ Telnyx's 10DLC messages make the dialer read the registration again, and every 1
 
 How a call or a text is checked against the month's budgets before it goes, and charged after. The product side is in [dialer and SMS](detailed/dialer-and-sms.md).
 
-**State:** built. Billing is built and parked, so budgets are not switched on yet.
+**State:** built, needs work and review. Billing is built and parked, so budgets are not switched on yet.
 
 ### Checked before, charged after
 
@@ -2971,7 +2971,7 @@ Caller Whale counts commissions; it never pays anyone.
 
 From setting up the agency's domain to a reply landing on the lead. The product side is in [team chat and inbox](detailed/team-chat-and-inbox.md).
 
-**State:** built in crm-core. It needs Amazon's email service (SES) set up before it sends.
+**State:** built in crm-core, needs work and review. It needs Amazon's email service (SES) set up before it sends.
 
 ### Setting up the domain
 
@@ -3300,7 +3300,7 @@ flowchart TB
 
 Where the AI helps, what it is sent, and who switches each part on. The product side is in [AI](detailed/ai.md).
 
-**State:** built. AI campaigns are a scaffold.
+**State:** built, needs work and review. AI campaigns are a scaffold.
 
 ### On a call
 
@@ -3597,7 +3597,7 @@ flowchart LR
 | Part | What it is | State |
 | --- | --- | --- |
 | ai-campaigns, exports, backup-restore, leads-map, skip-tracing (server) | Future services in `scaffolds/` | Scaffolds, never deployed |
-| Grafana, Prometheus, Loki, grafana-proxy, alert-relay | Watching the system run; staff only, behind their own sign-in check | Built |
+| Grafana, Prometheus, Loki, grafana-proxy, alert-relay | Watching the system run; staff only, behind their own sign-in check | Built, to review |
 
 ### The rules the map follows
 

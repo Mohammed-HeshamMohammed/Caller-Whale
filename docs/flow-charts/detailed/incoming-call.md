@@ -2,7 +2,7 @@
 
 What happens when a lead calls one of the agency's numbers. The product side is in [dialer and SMS](../../product/detailed/dialer-and-sms.md).
 
-**State:** built and tried with the simulator.
+**State:** built and tried with the simulator, needs work and review.
 
 ## Who it rings
 

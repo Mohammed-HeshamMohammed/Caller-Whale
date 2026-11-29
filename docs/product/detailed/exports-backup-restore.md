@@ -60,7 +60,7 @@ an export cannot run anything when it is opened.
 | What | State |
 | --- | --- |
 | **Server backups** of every database, kept off the server | Run by Caller Whale; see [operations](../../operations/README.md) |
-| **Restoring one agency** from a backup, by Caller Whale's staff with the agency owner's confirmation (both with their second step) | Built |
+| **Restoring one agency** from a backup, by Caller Whale's staff with the agency owner's confirmation (both with their second step) | Built, to review |
 | **Archived leads** come back with one action | In progress |
 | **Undoing a merge** within 7 days | In progress |
 | **Removing a fresh import** within 24 hours | In progress |
