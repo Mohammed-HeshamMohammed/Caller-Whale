@@ -13,9 +13,9 @@ These are two different jobs, with different containers, so they are planned sep
 
 | Need | State |
 | --- | --- |
-| Who the person is, sessions, second step | **Done** (auth service: tokens, 2-step, roles) |
-| What they may do in a workspace | **Done** (authz service: roles and permissions) |
-| Plans, limits, usage | **Done** (billing service) |
+| Who the person is, sessions, second step | **Built**, needs work and review (auth service: tokens, 2-step, roles) |
+| What they may do in a workspace | **Built**, needs work and review (authz service: roles and permissions) |
+| Plans, limits, usage | **Built**, needs work and review (billing service) |
 | **CRM data a connector can read and write** (leads, calls, deals, tasks) | **Missing as a service.** Today it lives in the desktop app and the demo CRM; the web CRM talks to "Caller Whale's server" (the core API), which is not yet the single owner of that data. This is the blocker for phase 2 |
 | A way for an outside app to ask for permission | **Missing** (this plan adds it to auth) |
 | A place to keep other companies' tokens safely | **Missing** (this plan adds it) |

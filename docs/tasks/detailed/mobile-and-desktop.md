@@ -12,10 +12,10 @@ Geeha starts on the mobile app now, learning Flutter first. The desktop app wait
 | DSK-04 | The desktop app on Mac | — | [The apps](../../product/detailed/the-apps.md) | Reem | | open |
 | MOB-04 | Build the mobile app: calls, texts and follow-ups away from the desk | MOB-02 | [The apps](../../product/detailed/the-apps.md) | Geeha | | open |
 
-## Done
+## Built, needs work and review
 
-Built and tested. A done task is one piece of work; the part it belongs to may still be in progress.
+In the code and tested, but not done: each still needs work and review before it counts as done.
 
 | ID | Task | Needs | Source | Owner | Taken by | Status |
 | --- | --- | --- | --- | --- | --- | --- |
-| DSK-03 | The desktop app wraps the CRM screens and runs the skip tracing engine, with its own updates (`apps/crm-desktop`) | — | `apps/crm-desktop/src/main.rs`, `sidecar.rs`, `.github/workflows/release-crm.yml` | Reem | | done |
+| DSK-03 | The desktop app wraps the CRM screens and runs the skip tracing engine, with its own updates (`apps/crm-desktop`) | — | `apps/crm-desktop/src/main.rs`, `sidecar.rs`, `.github/workflows/release-crm.yml` | Reem | | built |

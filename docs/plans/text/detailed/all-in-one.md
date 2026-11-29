@@ -91,7 +91,7 @@ Only work that is not finished lives here. When a plan is done it moves to [hist
 
 ## People, teams, chats and clients: the plan
 
-**State:** in progress, not finished. Most steps are built on the server; the build order below says which, step by step. Scope is the **web version** (the Dashboard on `callerwhale.com` and the CRM on `app.callerwhale.com`); the desktop (Tauri) app and other local apps are out of scope for now.
+**State:** in progress, not finished. Most steps are built on the server; the build order below says which, step by step. **Built is not done:** every built step still needs work and review before it counts as done. Scope is the **web version** (the Dashboard on `callerwhale.com` and the CRM on `app.callerwhale.com`); the desktop (Tauri) app and other local apps are out of scope for now.
 
 This plan began as a review of the invitation flow (`services/auth/invitations.go`, `services/authz/tree.go`, `apps/website/src/AccessManagement.tsx`, `apps/crm/src/RemoteGate.jsx`) and of messaging (`services/messaging`), and grew through twelve rounds of questions answered by the owner. Everything under "What exists today" was read in the code, not run.
 
@@ -2742,9 +2742,9 @@ These are two different jobs, with different containers, so they are planned sep
 
 | Need | State |
 | --- | --- |
-| Who the person is, sessions, second step | **Done** (auth service: tokens, 2-step, roles) |
-| What they may do in a workspace | **Done** (authz service: roles and permissions) |
-| Plans, limits, usage | **Done** (billing service) |
+| Who the person is, sessions, second step | **Built**, needs work and review (auth service: tokens, 2-step, roles) |
+| What they may do in a workspace | **Built**, needs work and review (authz service: roles and permissions) |
+| Plans, limits, usage | **Built**, needs work and review (billing service) |
 | **CRM data a connector can read and write** (leads, calls, deals, tasks) | **Missing as a service.** Today it lives in the desktop app and the demo CRM; the web CRM talks to "Caller Whale's server" (the core API), which is not yet the single owner of that data. This is the blocker for phase 2 |
 | A way for an outside app to ask for permission | **Missing** (this plan adds it to auth) |
 | A place to keep other companies' tokens safely | **Missing** (this plan adds it) |

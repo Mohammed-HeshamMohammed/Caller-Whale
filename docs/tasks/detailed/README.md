@@ -1,13 +1,13 @@
 # Tasks in detail
 
-A task for every part of Caller Whale, done or not, grouped by area. Each list is also a PDF ([pdf/](pdf/README.md)), and all of
+A task for every part of Caller Whale, built or not, grouped by area. Each list is also a PDF ([pdf/](pdf/README.md)), and all of
 them are in one [page](all-in-one.md) and one [PDF](pdf/caller-whale-tasks-in-detail.pdf). The same in pictures: [simple/](../simple/README.md).
 
-**Nothing is finished yet.** Caller Whale is still being built: no part of it, the apps and the website included, is finished or launched. A **done** task is one piece of work that is built
-and tested; the part it belongs to can still be in progress. Each part's state is in
+**Nothing is finished yet.** Caller Whale is still being built: no part of it, the apps and the website included, is finished or launched. **No task is done yet.** A **built**
+task is in the code and tested, but it still needs work and review before it counts as done. Each part's state is in
 [where each part stands](../../product/detailed/status.md).
 
-Every task was checked against the code. A done task's **Source** names the code that shows it is built; an open task is
+Every task was checked against the code. A built task's **Source** names the code that shows it is built; an open task is
 one the code does not have yet, and a task that is partly built says only what is left. Tasks that need people, accounts or
 the server (business, legal, setup) cannot be seen in the code and stay open until someone marks them.
 
@@ -15,9 +15,9 @@ the server (business, legal, setup) cannot be seen in the code and stay open unt
 the person who answers for that kind of work. Magdy, who leads engineering day to day, hands tasks out; the person who takes one
 writes their name in **Taken by**, and the task moves through the statuses below.
 
-In all: **165 left** (open, taken or in review) and **57 done**.
+In all: **222 left**. **165** are not built yet (open, taken or in review), and **57** are built but need work and review. None is done.
 
-| Area | List | Left | Done | Owners |
+| Area | List | Not built | Built, to review | Owners |
 | --- | --- | --- | --- | --- |
 | Company and business | [business.md](business.md) | 16 | 0 | Mohammed (company, EIN, bank), JooJoo (sales, demos, support), Rana (US company research), Magdy (team) |
 | Legal and compliance | [legal.md](legal.md) | 22 | 0 | Rana, with the lawyer |
@@ -43,10 +43,10 @@ In all: **165 left** (open, taken or in review) and **57 done**.
 | **Source** | The plan, step or decision it comes from |
 | **Owner** | Who answers for it, from the team's roles |
 | **Taken by** | Empty until someone takes it |
-| **Status** | `open` → `taken` → `in review` → `done` (or `dropped`, with the reason) |
+| **Status** | `open` → `taken` → `built` (in the code, needs work and review) → `in review` → `done` (or `dropped`, with the reason) |
 
-A finished task stays in its list with status `done`, in the list's **Done** table, so the record of what is built is kept. When a list gets long,
-done tasks can move to a `done.md` beside it.
+A built task stays in its list with status `built`, in the list's **Built, needs work and review** table, until it has been
+reviewed and finished; then it becomes `done`. When a list gets long, done tasks can move to a `done.md` beside it.
 
 ## Where tasks come from
 

@@ -17,12 +17,12 @@ Review of `gateway`, `auth`, `authz`, `grafana-proxy`; Cloudflare and firewall; 
 | SEC-11 | The desktop app: code-signed installers, a licence check against the account at start, and Rust built stripped of symbols (updates are already signed) | Desktop un-parked, LAW-19 | Anti-cloning | Joe | | open |
 | SEC-12 | Who can read the repository: least access per person, two-factor sign-in on GitHub required, access removed the day someone leaves | — | Anti-cloning | Joe | | open |
 
-## Done
+## Built, needs work and review
 
-Built and tested. A done task is one piece of work; the part it belongs to may still be in progress.
+In the code and tested, but not done: each still needs work and review before it counts as done.
 
 | ID | Task | Needs | Source | Owner | Taken by | Status |
 | --- | --- | --- | --- | --- | --- | --- |
-| SEC-13 | The gateway's shield: robot check on sign-up and sign-in, rate limits, pausing addresses that probe | — | `services/gateway/shield.go`, `human.go` | Joe | | done |
-| SEC-14 | Each agency sees only its own data, enforced by the database on every request | — | `services/crm-core/migrations` (row security by cw_org()) | Joe | | done |
-| SEC-09 | The web apps ship no source maps in production, and their code is minified | — | `apps/crm/vite.config.mjs`, `apps/website/vite.config.ts`: Vite's production defaults, no source maps, minified | Joe | | done |
+| SEC-13 | The gateway's shield: robot check on sign-up and sign-in, rate limits, pausing addresses that probe | — | `services/gateway/shield.go`, `human.go` | Joe | | built |
+| SEC-14 | Each agency sees only its own data, enforced by the database on every request | — | `services/crm-core/migrations` (row security by cw_org()) | Joe | | built |
+| SEC-09 | The web apps ship no source maps in production, and their code is minified | — | `apps/crm/vite.config.mjs`, `apps/website/vite.config.ts`: Vite's production defaults, no source maps, minified | Joe | | built |

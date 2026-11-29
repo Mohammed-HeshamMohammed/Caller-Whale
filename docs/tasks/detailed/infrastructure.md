@@ -16,12 +16,12 @@ Coolify and the VPS, CI and images, production branches, monitoring, backups, da
 | INF-10 | Set the agent, assistant and billing settings in Coolify (`AGENT_TOKEN`, `ASSISTANT_*`, crm-core's `BILLING_*`) | — | Step 26 | Magdy | | open |
 | INF-11 | A runbook for the on-call person: what each alert means and the first thing to do | INF-04 | Step 42 | Magdy | | open |
 
-## Done
+## Built, needs work and review
 
-Built and tested. A done task is one piece of work; the part it belongs to may still be in progress.
+In the code and tested, but not done: each still needs work and review before it counts as done.
 
 | ID | Task | Needs | Source | Owner | Taken by | Status |
 | --- | --- | --- | --- | --- | --- | --- |
-| INF-12 | Production branches and the publish tool, refreshed after every merge to main | — | `tools/publish-production.mjs` | Magdy | | done |
-| INF-13 | CI with the required CI summary check on every pull request | — | `.github/workflows/ci.yml` | Magdy | | done |
-| INF-14 | Monitoring in Grafana, behind its own sign-in check (`grafana-proxy`) | — | `services/grafana-proxy`, `deploy/monitoring` | Magdy | | done |
+| INF-12 | Production branches and the publish tool, refreshed after every merge to main | — | `tools/publish-production.mjs` | Magdy | | built |
+| INF-13 | CI with the required CI summary check on every pull request | — | `.github/workflows/ci.yml` | Magdy | | built |
+| INF-14 | Monitoring in Grafana, behind its own sign-in check (`grafana-proxy`) | — | `services/grafana-proxy`, `deploy/monitoring` | Magdy | | built |

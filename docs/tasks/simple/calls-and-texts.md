@@ -1,23 +1,23 @@
 # Calls and texts, simply
 
-**18 left, 9 done.** **Nothing is finished yet.** A done task is one piece that is built and tested; the part it belongs to can still be in progress.
+**18 not built, 9 built and waiting for work and review.** **Nothing is finished yet, and no task is done.** A built task is in the code and tested, but still needs work and review before it is done.
 
-## Left and done
+## Where the tasks stand
 
 ```mermaid
-%%{init: {'themeVariables': {'pie1': '#2563EB', 'pie2': '#16A34A', 'pie3': '#D97706'}}}%%
+%%{init: {'themeVariables': {'pie1': '#2563EB', 'pie2': '#0D9488', 'pie3': '#D97706'}}}%%
 pie showData
     title Calls and texts
-    "Left" : 17
-    "Done" : 9
+    "Not built" : 17
+    "Built, to review" : 9
     "Being worked on" : 1
 ```
 
-## Done
+## Built, needs work and review
 
 ```mermaid
 mindmap
-  root((Done))
+  root((Built, to review))
     TEL-16 Click to call and auto dialing, tried with the simulator
     TEL-17 Machine detection, voicemail drops and recording with its spoken notice
     TEL-18 Listen, whisper, take over and transfer
@@ -80,7 +80,7 @@ mindmap
 
 ## What has to come first
 
-An arrow means the first task must be done before the next.
+An arrow means the first task must be done before the next. Teal: built, waiting for work and review. Amber: being worked on.
 
 ```mermaid
 flowchart LR
@@ -106,6 +106,7 @@ flowchart LR
     classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
     classDef good fill:#DCFCE7,stroke:#16A34A,color:#14532D
     classDef wait fill:#FEF3C7,stroke:#D97706,color:#78350F
+    classDef built fill:#CCFBF1,stroke:#0D9488,color:#134E4A
 ```
 
 ```mermaid
@@ -118,6 +119,7 @@ flowchart LR
     classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
     classDef good fill:#DCFCE7,stroke:#16A34A,color:#14532D
     classDef wait fill:#FEF3C7,stroke:#D97706,color:#78350F
+    classDef built fill:#CCFBF1,stroke:#0D9488,color:#134E4A
 ```
 
 ```mermaid
@@ -128,6 +130,7 @@ flowchart LR
     classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
     classDef good fill:#DCFCE7,stroke:#16A34A,color:#14532D
     classDef wait fill:#FEF3C7,stroke:#D97706,color:#78350F
+    classDef built fill:#CCFBF1,stroke:#0D9488,color:#134E4A
 ```
 
 Every task with its details and who has it: [Calls and texts](../detailed/calls-and-texts.md).

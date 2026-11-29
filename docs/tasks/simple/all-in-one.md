@@ -25,46 +25,46 @@ Every page in one, made by `tools/docs-pdf.mjs` from the pages themselves: chang
 
 ## All the tasks, simply
 
-**165 left, 57 done.** **Nothing is finished yet.** A done task is one piece that is built and tested; the part it belongs to can still be in progress.
+**165 not built, 57 built and waiting for work and review.** **Nothing is finished yet, and no task is done.** A built task is in the code and tested, but still needs work and review before it is done.
 
-### Left and done
+### Where the tasks stand
 
 ```mermaid
-%%{init: {'themeVariables': {'pie1': '#2563EB', 'pie2': '#16A34A'}}}%%
+%%{init: {'themeVariables': {'pie1': '#2563EB', 'pie2': '#0D9488'}}}%%
 pie showData
     title Every task
-    "Left" : 165
-    "Done" : 57
+    "Not built" : 165
+    "Built, to review" : 57
 ```
 
-### Tasks left, by area
+### Tasks not built, by area
 
 ```mermaid
 %%{init: {'themeVariables': {'xyChart': {'plotColorPalette': '#2563EB'}}}}%%
 xychart-beta
-    title "Tasks left"
+    title "Tasks not built"
     x-axis ["CRM", "Calls", "Web", "Data", "AI", "Security", "Infra", "Apps", "Testing", "Specs", "Legal", "Business", "Docs"]
     y-axis "Tasks" 0 --> 34
     bar [19, 18, 29, 9, 10, 11, 11, 7, 6, 6, 22, 16, 1]
 ```
 
-### Tasks done, by area
+### Tasks built, waiting for work and review, by area
 
 ```mermaid
-%%{init: {'themeVariables': {'xyChart': {'plotColorPalette': '#16A34A'}}}}%%
+%%{init: {'themeVariables': {'xyChart': {'plotColorPalette': '#0D9488'}}}}%%
 xychart-beta
-    title "Tasks done"
+    title "Built, to review"
     x-axis ["CRM", "Calls", "Web", "Data", "AI", "Security", "Infra", "Apps", "Testing", "Specs", "Legal", "Business", "Docs"]
     y-axis "Tasks" 0 --> 34
     bar [20, 9, 5, 4, 5, 3, 3, 1, 0, 0, 0, 0, 7]
 ```
 
-### Tasks left, by owner
+### Tasks not built, by owner
 
 ```mermaid
 %%{init: {'themeVariables': {'xyChart': {'plotColorPalette': '#2563EB'}}}}%%
 xychart-beta
-    title "Tasks left, by owner"
+    title "Tasks not built, by owner"
     x-axis ["Mohammed", "Ahmed", "Magdy", "Reem", "Rana", "JooJoo", "Geeha", "Joe"]
     y-axis "Tasks" 0 --> 49
     bar [42, 13, 14, 44, 33, 6, 3, 10]
@@ -74,7 +74,7 @@ xychart-beta
 
 Who owns each kind of work is on the [roles page](../../plans/project-management/roles.md) of the project plan.
 
-| Person | Left | Done |
+| Person | Not built | Built, to review |
 | --- | --- | --- |
 | Mohammed | 42 | 38 |
 | Ahmed | 13 | 4 |
@@ -87,7 +87,7 @@ Who owns each kind of work is on the [roles page](../../plans/project-management
 
 ### Each area
 
-| Area | Left | Done | Simply | In detail |
+| Area | Not built | Built, to review | Simply | In detail |
 | --- | --- | --- | --- | --- |
 | CRM backend | 19 | 20 | [simply](crm-backend.md) | [in detail](../detailed/crm-backend.md) |
 | Calls and texts | 18 | 9 | [simply](calls-and-texts.md) | [in detail](../detailed/calls-and-texts.md) |
@@ -107,23 +107,23 @@ Who owns each kind of work is on the [roles page](../../plans/project-management
 
 ## CRM backend, simply
 
-**19 left, 20 done.** **Nothing is finished yet.** A done task is one piece that is built and tested; the part it belongs to can still be in progress.
+**19 not built, 20 built and waiting for work and review.** **Nothing is finished yet, and no task is done.** A built task is in the code and tested, but still needs work and review before it is done.
 
-### Left and done
+### Where the tasks stand
 
 ```mermaid
-%%{init: {'themeVariables': {'pie1': '#16A34A', 'pie2': '#2563EB'}}}%%
+%%{init: {'themeVariables': {'pie1': '#0D9488', 'pie2': '#2563EB'}}}%%
 pie showData
     title CRM backend
-    "Done" : 20
-    "Left" : 19
+    "Built, to review" : 20
+    "Not built" : 19
 ```
 
-### Done
+### Built, needs work and review
 
 ```mermaid
 mindmap
-  root((Done))
+  root((Built, to review))
     CRM-18 Leads, stages, tasks, notes, tags and files on the server, with virus checks on files
     CRM-19 Handoffs that move only on accept, booking in a closer's free time, deals and commissions
     CRM-20 Clients, what each one sees, and client approval of a list before calling
@@ -183,7 +183,7 @@ mindmap
 
 ### What has to come first
 
-An arrow means the first task must be done before the next.
+An arrow means the first task must be done before the next. Teal: built, waiting for work and review. Amber: being worked on.
 
 ```mermaid
 flowchart LR
@@ -201,6 +201,7 @@ flowchart LR
     classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
     classDef good fill:#DCFCE7,stroke:#16A34A,color:#14532D
     classDef wait fill:#FEF3C7,stroke:#D97706,color:#78350F
+    classDef built fill:#CCFBF1,stroke:#0D9488,color:#134E4A
 ```
 
 ```mermaid
@@ -211,6 +212,7 @@ flowchart LR
     classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
     classDef good fill:#DCFCE7,stroke:#16A34A,color:#14532D
     classDef wait fill:#FEF3C7,stroke:#D97706,color:#78350F
+    classDef built fill:#CCFBF1,stroke:#0D9488,color:#134E4A
 ```
 
 ```mermaid
@@ -221,6 +223,7 @@ flowchart LR
     classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
     classDef good fill:#DCFCE7,stroke:#16A34A,color:#14532D
     classDef wait fill:#FEF3C7,stroke:#D97706,color:#78350F
+    classDef built fill:#CCFBF1,stroke:#0D9488,color:#134E4A
 ```
 
 ```mermaid
@@ -231,6 +234,7 @@ flowchart LR
     classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
     classDef good fill:#DCFCE7,stroke:#16A34A,color:#14532D
     classDef wait fill:#FEF3C7,stroke:#D97706,color:#78350F
+    classDef built fill:#CCFBF1,stroke:#0D9488,color:#134E4A
 ```
 
 ```mermaid
@@ -241,6 +245,7 @@ flowchart LR
     classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
     classDef good fill:#DCFCE7,stroke:#16A34A,color:#14532D
     classDef wait fill:#FEF3C7,stroke:#D97706,color:#78350F
+    classDef built fill:#CCFBF1,stroke:#0D9488,color:#134E4A
 ```
 
 ```mermaid
@@ -251,6 +256,7 @@ flowchart LR
     classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
     classDef good fill:#DCFCE7,stroke:#16A34A,color:#14532D
     classDef wait fill:#FEF3C7,stroke:#D97706,color:#78350F
+    classDef built fill:#CCFBF1,stroke:#0D9488,color:#134E4A
 ```
 
 ```mermaid
@@ -261,6 +267,7 @@ flowchart LR
     classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
     classDef good fill:#DCFCE7,stroke:#16A34A,color:#14532D
     classDef wait fill:#FEF3C7,stroke:#D97706,color:#78350F
+    classDef built fill:#CCFBF1,stroke:#0D9488,color:#134E4A
 ```
 
 ```mermaid
@@ -271,7 +278,8 @@ flowchart LR
     classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
     classDef good fill:#DCFCE7,stroke:#16A34A,color:#14532D
     classDef wait fill:#FEF3C7,stroke:#D97706,color:#78350F
-    class CRM_34 good
+    classDef built fill:#CCFBF1,stroke:#0D9488,color:#134E4A
+    class CRM_34 built
 ```
 
 Every task with its details and who has it: [CRM backend](../detailed/crm-backend.md).
@@ -280,24 +288,24 @@ Every task with its details and who has it: [CRM backend](../detailed/crm-backen
 
 ## Calls and texts, simply
 
-**18 left, 9 done.** **Nothing is finished yet.** A done task is one piece that is built and tested; the part it belongs to can still be in progress.
+**18 not built, 9 built and waiting for work and review.** **Nothing is finished yet, and no task is done.** A built task is in the code and tested, but still needs work and review before it is done.
 
-### Left and done
+### Where the tasks stand
 
 ```mermaid
-%%{init: {'themeVariables': {'pie1': '#2563EB', 'pie2': '#16A34A', 'pie3': '#D97706'}}}%%
+%%{init: {'themeVariables': {'pie1': '#2563EB', 'pie2': '#0D9488', 'pie3': '#D97706'}}}%%
 pie showData
     title Calls and texts
-    "Left" : 17
-    "Done" : 9
+    "Not built" : 17
+    "Built, to review" : 9
     "Being worked on" : 1
 ```
 
-### Done
+### Built, needs work and review
 
 ```mermaid
 mindmap
-  root((Done))
+  root((Built, to review))
     TEL-16 Click to call and auto dialing, tried with the simulator
     TEL-17 Machine detection, voicemail drops and recording with its spoken notice
     TEL-18 Listen, whisper, take over and transfer
@@ -360,7 +368,7 @@ mindmap
 
 ### What has to come first
 
-An arrow means the first task must be done before the next.
+An arrow means the first task must be done before the next. Teal: built, waiting for work and review. Amber: being worked on.
 
 ```mermaid
 flowchart LR
@@ -386,6 +394,7 @@ flowchart LR
     classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
     classDef good fill:#DCFCE7,stroke:#16A34A,color:#14532D
     classDef wait fill:#FEF3C7,stroke:#D97706,color:#78350F
+    classDef built fill:#CCFBF1,stroke:#0D9488,color:#134E4A
 ```
 
 ```mermaid
@@ -398,6 +407,7 @@ flowchart LR
     classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
     classDef good fill:#DCFCE7,stroke:#16A34A,color:#14532D
     classDef wait fill:#FEF3C7,stroke:#D97706,color:#78350F
+    classDef built fill:#CCFBF1,stroke:#0D9488,color:#134E4A
 ```
 
 ```mermaid
@@ -408,6 +418,7 @@ flowchart LR
     classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
     classDef good fill:#DCFCE7,stroke:#16A34A,color:#14532D
     classDef wait fill:#FEF3C7,stroke:#D97706,color:#78350F
+    classDef built fill:#CCFBF1,stroke:#0D9488,color:#134E4A
 ```
 
 Every task with its details and who has it: [Calls and texts](../detailed/calls-and-texts.md).
@@ -416,23 +427,23 @@ Every task with its details and who has it: [Calls and texts](../detailed/calls-
 
 ## Web screens, simply
 
-**29 left, 5 done.** **Nothing is finished yet.** A done task is one piece that is built and tested; the part it belongs to can still be in progress.
+**29 not built, 5 built and waiting for work and review.** **Nothing is finished yet, and no task is done.** A built task is in the code and tested, but still needs work and review before it is done.
 
-### Left and done
+### Where the tasks stand
 
 ```mermaid
-%%{init: {'themeVariables': {'pie1': '#2563EB', 'pie2': '#16A34A'}}}%%
+%%{init: {'themeVariables': {'pie1': '#2563EB', 'pie2': '#0D9488'}}}%%
 pie showData
     title Web screens
-    "Left" : 29
-    "Done" : 5
+    "Not built" : 29
+    "Built, to review" : 5
 ```
 
-### Done
+### Built, needs work and review
 
 ```mermaid
 mindmap
-  root((Done))
+  root((Built, to review))
     WEB-29 The CRM's screens, the same in the desktop and web apps
     WEB-30 The website: home and product pages, sign-in, account page, Dashboard, staff dashboard
     WEB-31 The leads map in the apps, with pins, the list in view and grouping
@@ -495,7 +506,7 @@ mindmap
 
 ### What has to come first
 
-An arrow means the first task must be done before the next.
+An arrow means the first task must be done before the next. Teal: built, waiting for work and review. Amber: being worked on.
 
 ```mermaid
 flowchart LR
@@ -509,6 +520,7 @@ flowchart LR
     classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
     classDef good fill:#DCFCE7,stroke:#16A34A,color:#14532D
     classDef wait fill:#FEF3C7,stroke:#D97706,color:#78350F
+    classDef built fill:#CCFBF1,stroke:#0D9488,color:#134E4A
 ```
 
 ```mermaid
@@ -521,6 +533,7 @@ flowchart LR
     classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
     classDef good fill:#DCFCE7,stroke:#16A34A,color:#14532D
     classDef wait fill:#FEF3C7,stroke:#D97706,color:#78350F
+    classDef built fill:#CCFBF1,stroke:#0D9488,color:#134E4A
 ```
 
 ```mermaid
@@ -531,6 +544,7 @@ flowchart LR
     classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
     classDef good fill:#DCFCE7,stroke:#16A34A,color:#14532D
     classDef wait fill:#FEF3C7,stroke:#D97706,color:#78350F
+    classDef built fill:#CCFBF1,stroke:#0D9488,color:#134E4A
 ```
 
 ```mermaid
@@ -541,6 +555,7 @@ flowchart LR
     classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
     classDef good fill:#DCFCE7,stroke:#16A34A,color:#14532D
     classDef wait fill:#FEF3C7,stroke:#D97706,color:#78350F
+    classDef built fill:#CCFBF1,stroke:#0D9488,color:#134E4A
 ```
 
 ```mermaid
@@ -551,6 +566,7 @@ flowchart LR
     classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
     classDef good fill:#DCFCE7,stroke:#16A34A,color:#14532D
     classDef wait fill:#FEF3C7,stroke:#D97706,color:#78350F
+    classDef built fill:#CCFBF1,stroke:#0D9488,color:#134E4A
 ```
 
 ```mermaid
@@ -561,6 +577,7 @@ flowchart LR
     classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
     classDef good fill:#DCFCE7,stroke:#16A34A,color:#14532D
     classDef wait fill:#FEF3C7,stroke:#D97706,color:#78350F
+    classDef built fill:#CCFBF1,stroke:#0D9488,color:#134E4A
 ```
 
 ```mermaid
@@ -571,6 +588,7 @@ flowchart LR
     classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
     classDef good fill:#DCFCE7,stroke:#16A34A,color:#14532D
     classDef wait fill:#FEF3C7,stroke:#D97706,color:#78350F
+    classDef built fill:#CCFBF1,stroke:#0D9488,color:#134E4A
 ```
 
 ```mermaid
@@ -581,7 +599,8 @@ flowchart LR
     classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
     classDef good fill:#DCFCE7,stroke:#16A34A,color:#14532D
     classDef wait fill:#FEF3C7,stroke:#D97706,color:#78350F
-    class WEB_20 good
+    classDef built fill:#CCFBF1,stroke:#0D9488,color:#134E4A
+    class WEB_20 built
 ```
 
 Every task with its details and who has it: [Web screens](../detailed/web-frontend.md).
@@ -590,23 +609,23 @@ Every task with its details and who has it: [Web screens](../detailed/web-fronte
 
 ## Data and imports, simply
 
-**9 left, 4 done.** **Nothing is finished yet.** A done task is one piece that is built and tested; the part it belongs to can still be in progress.
+**9 not built, 4 built and waiting for work and review.** **Nothing is finished yet, and no task is done.** A built task is in the code and tested, but still needs work and review before it is done.
 
-### Left and done
+### Where the tasks stand
 
 ```mermaid
-%%{init: {'themeVariables': {'pie1': '#2563EB', 'pie2': '#16A34A'}}}%%
+%%{init: {'themeVariables': {'pie1': '#2563EB', 'pie2': '#0D9488'}}}%%
 pie showData
     title Data and imports
-    "Left" : 9
-    "Done" : 4
+    "Not built" : 9
+    "Built, to review" : 4
 ```
 
-### Done
+### Built, needs work and review
 
 ```mermaid
 mindmap
-  root((Done))
+  root((Built, to review))
     DAT-08 The import path
     DAT-09 Skip tracing on the computer
     DAT-10 The learning store learning: keyed hashes and shapes only, off by default
@@ -643,7 +662,7 @@ mindmap
 
 ### What has to come first
 
-An arrow means the first task must be done before the next.
+An arrow means the first task must be done before the next. Teal: built, waiting for work and review. Amber: being worked on.
 
 ```mermaid
 flowchart LR
@@ -655,6 +674,7 @@ flowchart LR
     classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
     classDef good fill:#DCFCE7,stroke:#16A34A,color:#14532D
     classDef wait fill:#FEF3C7,stroke:#D97706,color:#78350F
+    classDef built fill:#CCFBF1,stroke:#0D9488,color:#134E4A
 ```
 
 ```mermaid
@@ -667,7 +687,8 @@ flowchart LR
     classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
     classDef good fill:#DCFCE7,stroke:#16A34A,color:#14532D
     classDef wait fill:#FEF3C7,stroke:#D97706,color:#78350F
-    class DAT_10 good
+    classDef built fill:#CCFBF1,stroke:#0D9488,color:#134E4A
+    class DAT_10 built
 ```
 
 ```mermaid
@@ -678,6 +699,7 @@ flowchart LR
     classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
     classDef good fill:#DCFCE7,stroke:#16A34A,color:#14532D
     classDef wait fill:#FEF3C7,stroke:#D97706,color:#78350F
+    classDef built fill:#CCFBF1,stroke:#0D9488,color:#134E4A
 ```
 
 ```mermaid
@@ -688,6 +710,7 @@ flowchart LR
     classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
     classDef good fill:#DCFCE7,stroke:#16A34A,color:#14532D
     classDef wait fill:#FEF3C7,stroke:#D97706,color:#78350F
+    classDef built fill:#CCFBF1,stroke:#0D9488,color:#134E4A
 ```
 
 Every task with its details and who has it: [Data and imports](../detailed/data.md).
@@ -696,23 +719,23 @@ Every task with its details and who has it: [Data and imports](../detailed/data.
 
 ## AI and connections, simply
 
-**10 left, 5 done.** **Nothing is finished yet.** A done task is one piece that is built and tested; the part it belongs to can still be in progress.
+**10 not built, 5 built and waiting for work and review.** **Nothing is finished yet, and no task is done.** A built task is in the code and tested, but still needs work and review before it is done.
 
-### Left and done
+### Where the tasks stand
 
 ```mermaid
-%%{init: {'themeVariables': {'pie1': '#2563EB', 'pie2': '#16A34A'}}}%%
+%%{init: {'themeVariables': {'pie1': '#2563EB', 'pie2': '#0D9488'}}}%%
 pie showData
     title AI and connections
-    "Left" : 10
-    "Done" : 5
+    "Not built" : 10
+    "Built, to review" : 5
 ```
 
-### Done
+### Built, needs work and review
 
 ```mermaid
 mindmap
-  root((Done))
+  root((Built, to review))
     AI-11 Live captions and suggestions on calls, with signals that pre-select the wrap-up
     AI-12 Lead summaries, drafted texts and emails, and 'How do I...' assistant
     AI-13 The website helper chat: a written script first, then an AI that never states a price
@@ -751,7 +774,7 @@ mindmap
 
 ### What has to come first
 
-An arrow means the first task must be done before the next.
+An arrow means the first task must be done before the next. Teal: built, waiting for work and review. Amber: being worked on.
 
 ```mermaid
 flowchart LR
@@ -769,7 +792,8 @@ flowchart LR
     classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
     classDef good fill:#DCFCE7,stroke:#16A34A,color:#14532D
     classDef wait fill:#FEF3C7,stroke:#D97706,color:#78350F
-    class AI_02 good
+    classDef built fill:#CCFBF1,stroke:#0D9488,color:#134E4A
+    class AI_02 built
 ```
 
 ```mermaid
@@ -782,6 +806,7 @@ flowchart LR
     classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
     classDef good fill:#DCFCE7,stroke:#16A34A,color:#14532D
     classDef wait fill:#FEF3C7,stroke:#D97706,color:#78350F
+    classDef built fill:#CCFBF1,stroke:#0D9488,color:#134E4A
 ```
 
 ```mermaid
@@ -792,6 +817,7 @@ flowchart LR
     classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
     classDef good fill:#DCFCE7,stroke:#16A34A,color:#14532D
     classDef wait fill:#FEF3C7,stroke:#D97706,color:#78350F
+    classDef built fill:#CCFBF1,stroke:#0D9488,color:#134E4A
 ```
 
 ```mermaid
@@ -802,6 +828,7 @@ flowchart LR
     classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
     classDef good fill:#DCFCE7,stroke:#16A34A,color:#14532D
     classDef wait fill:#FEF3C7,stroke:#D97706,color:#78350F
+    classDef built fill:#CCFBF1,stroke:#0D9488,color:#134E4A
 ```
 
 Every task with its details and who has it: [AI and connections](../detailed/ai-and-connections.md).
@@ -810,23 +837,23 @@ Every task with its details and who has it: [AI and connections](../detailed/ai-
 
 ## Security, simply
 
-**11 left, 3 done.** **Nothing is finished yet.** A done task is one piece that is built and tested; the part it belongs to can still be in progress.
+**11 not built, 3 built and waiting for work and review.** **Nothing is finished yet, and no task is done.** A built task is in the code and tested, but still needs work and review before it is done.
 
-### Left and done
+### Where the tasks stand
 
 ```mermaid
-%%{init: {'themeVariables': {'pie1': '#2563EB', 'pie2': '#16A34A'}}}%%
+%%{init: {'themeVariables': {'pie1': '#2563EB', 'pie2': '#0D9488'}}}%%
 pie showData
     title Security
-    "Left" : 11
-    "Done" : 3
+    "Not built" : 11
+    "Built, to review" : 3
 ```
 
-### Done
+### Built, needs work and review
 
 ```mermaid
 mindmap
-  root((Done))
+  root((Built, to review))
     SEC-13 The gateway's shield
     SEC-14 Each agency sees only its own data, enforced by the database on every request
     SEC-09 The web apps ship no source maps in production, and their code is minified
@@ -871,7 +898,7 @@ mindmap
 
 ### What has to come first
 
-An arrow means the first task must be done before the next.
+An arrow means the first task must be done before the next. Teal: built, waiting for work and review. Amber: being worked on.
 
 ```mermaid
 flowchart LR
@@ -885,6 +912,7 @@ flowchart LR
     classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
     classDef good fill:#DCFCE7,stroke:#16A34A,color:#14532D
     classDef wait fill:#FEF3C7,stroke:#D97706,color:#78350F
+    classDef built fill:#CCFBF1,stroke:#0D9488,color:#134E4A
 ```
 
 ```mermaid
@@ -895,6 +923,7 @@ flowchart LR
     classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
     classDef good fill:#DCFCE7,stroke:#16A34A,color:#14532D
     classDef wait fill:#FEF3C7,stroke:#D97706,color:#78350F
+    classDef built fill:#CCFBF1,stroke:#0D9488,color:#134E4A
 ```
 
 ```mermaid
@@ -905,6 +934,7 @@ flowchart LR
     classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
     classDef good fill:#DCFCE7,stroke:#16A34A,color:#14532D
     classDef wait fill:#FEF3C7,stroke:#D97706,color:#78350F
+    classDef built fill:#CCFBF1,stroke:#0D9488,color:#134E4A
 ```
 
 Every task with its details and who has it: [Security](../detailed/security.md).
@@ -913,23 +943,23 @@ Every task with its details and who has it: [Security](../detailed/security.md).
 
 ## Infrastructure, simply
 
-**11 left, 3 done.** **Nothing is finished yet.** A done task is one piece that is built and tested; the part it belongs to can still be in progress.
+**11 not built, 3 built and waiting for work and review.** **Nothing is finished yet, and no task is done.** A built task is in the code and tested, but still needs work and review before it is done.
 
-### Left and done
+### Where the tasks stand
 
 ```mermaid
-%%{init: {'themeVariables': {'pie1': '#2563EB', 'pie2': '#16A34A'}}}%%
+%%{init: {'themeVariables': {'pie1': '#2563EB', 'pie2': '#0D9488'}}}%%
 pie showData
     title Infrastructure
-    "Left" : 11
-    "Done" : 3
+    "Not built" : 11
+    "Built, to review" : 3
 ```
 
-### Done
+### Built, needs work and review
 
 ```mermaid
 mindmap
-  root((Done))
+  root((Built, to review))
     INF-12 Production branches and the publish tool, refreshed after every merge to main
     INF-13 CI with the required CI summary check on every pull request
     INF-14 Monitoring in Grafana, behind its own sign-in check grafana-proxy
@@ -964,7 +994,7 @@ mindmap
 
 ### What has to come first
 
-An arrow means the first task must be done before the next.
+An arrow means the first task must be done before the next. Teal: built, waiting for work and review. Amber: being worked on.
 
 ```mermaid
 flowchart LR
@@ -976,6 +1006,7 @@ flowchart LR
     classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
     classDef good fill:#DCFCE7,stroke:#16A34A,color:#14532D
     classDef wait fill:#FEF3C7,stroke:#D97706,color:#78350F
+    classDef built fill:#CCFBF1,stroke:#0D9488,color:#134E4A
 ```
 
 ```mermaid
@@ -986,6 +1017,7 @@ flowchart LR
     classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
     classDef good fill:#DCFCE7,stroke:#16A34A,color:#14532D
     classDef wait fill:#FEF3C7,stroke:#D97706,color:#78350F
+    classDef built fill:#CCFBF1,stroke:#0D9488,color:#134E4A
 ```
 
 ```mermaid
@@ -996,6 +1028,7 @@ flowchart LR
     classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
     classDef good fill:#DCFCE7,stroke:#16A34A,color:#14532D
     classDef wait fill:#FEF3C7,stroke:#D97706,color:#78350F
+    classDef built fill:#CCFBF1,stroke:#0D9488,color:#134E4A
 ```
 
 ```mermaid
@@ -1006,6 +1039,7 @@ flowchart LR
     classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
     classDef good fill:#DCFCE7,stroke:#16A34A,color:#14532D
     classDef wait fill:#FEF3C7,stroke:#D97706,color:#78350F
+    classDef built fill:#CCFBF1,stroke:#0D9488,color:#134E4A
 ```
 
 Every task with its details and who has it: [Infrastructure](../detailed/infrastructure.md).
@@ -1014,23 +1048,23 @@ Every task with its details and who has it: [Infrastructure](../detailed/infrast
 
 ## Mobile and desktop, simply
 
-**7 left, 1 done.** **Nothing is finished yet.** A done task is one piece that is built and tested; the part it belongs to can still be in progress.
+**7 not built, 1 built and waiting for work and review.** **Nothing is finished yet, and no task is done.** A built task is in the code and tested, but still needs work and review before it is done.
 
-### Left and done
+### Where the tasks stand
 
 ```mermaid
-%%{init: {'themeVariables': {'pie1': '#2563EB', 'pie2': '#16A34A'}}}%%
+%%{init: {'themeVariables': {'pie1': '#2563EB', 'pie2': '#0D9488'}}}%%
 pie showData
     title Mobile and desktop
-    "Left" : 7
-    "Done" : 1
+    "Not built" : 7
+    "Built, to review" : 1
 ```
 
-### Done
+### Built, needs work and review
 
 ```mermaid
 mindmap
-  root((Done))
+  root((Built, to review))
     DSK-03 The desktop app wraps the CRM screens and runs the skip tracing engine
 ```
 
@@ -1064,7 +1098,7 @@ mindmap
 
 ### What has to come first
 
-An arrow means the first task must be done before the next.
+An arrow means the first task must be done before the next. Teal: built, waiting for work and review. Amber: being worked on.
 
 ```mermaid
 flowchart LR
@@ -1078,6 +1112,7 @@ flowchart LR
     classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
     classDef good fill:#DCFCE7,stroke:#16A34A,color:#14532D
     classDef wait fill:#FEF3C7,stroke:#D97706,color:#78350F
+    classDef built fill:#CCFBF1,stroke:#0D9488,color:#134E4A
 ```
 
 Every task with its details and who has it: [Mobile and desktop](../detailed/mobile-and-desktop.md).
@@ -1086,16 +1121,15 @@ Every task with its details and who has it: [Mobile and desktop](../detailed/mob
 
 ## Testing, simply
 
-**6 left, 0 done.** **Nothing is finished yet.** A done task is one piece that is built and tested; the part it belongs to can still be in progress.
+**6 not built, 0 built and waiting for work and review.** **Nothing is finished yet, and no task is done.** A built task is in the code and tested, but still needs work and review before it is done.
 
-### Left and done
+### Where the tasks stand
 
 ```mermaid
-%%{init: {'themeVariables': {'pie1': '#2563EB', 'pie2': '#16A34A'}}}%%
+%%{init: {'themeVariables': {'pie1': '#2563EB'}}}%%
 pie showData
     title Testing
-    "Left" : 6
-    "Done" : 0
+    "Not built" : 6
 ```
 
 ### Left
@@ -1114,7 +1148,7 @@ mindmap
 
 ### What has to come first
 
-An arrow means the first task must be done before the next.
+An arrow means the first task must be done before the next. Teal: built, waiting for work and review. Amber: being worked on.
 
 ```mermaid
 flowchart LR
@@ -1128,6 +1162,7 @@ flowchart LR
     classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
     classDef good fill:#DCFCE7,stroke:#16A34A,color:#14532D
     classDef wait fill:#FEF3C7,stroke:#D97706,color:#78350F
+    classDef built fill:#CCFBF1,stroke:#0D9488,color:#134E4A
 ```
 
 ```mermaid
@@ -1138,6 +1173,7 @@ flowchart LR
     classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
     classDef good fill:#DCFCE7,stroke:#16A34A,color:#14532D
     classDef wait fill:#FEF3C7,stroke:#D97706,color:#78350F
+    classDef built fill:#CCFBF1,stroke:#0D9488,color:#134E4A
 ```
 
 Every task with its details and who has it: [Testing](../detailed/testing.md).
@@ -1146,16 +1182,15 @@ Every task with its details and who has it: [Testing](../detailed/testing.md).
 
 ## Product specs, simply
 
-**6 left, 0 done.** **Nothing is finished yet.** A done task is one piece that is built and tested; the part it belongs to can still be in progress.
+**6 not built, 0 built and waiting for work and review.** **Nothing is finished yet, and no task is done.** A built task is in the code and tested, but still needs work and review before it is done.
 
-### Left and done
+### Where the tasks stand
 
 ```mermaid
-%%{init: {'themeVariables': {'pie1': '#2563EB', 'pie2': '#16A34A'}}}%%
+%%{init: {'themeVariables': {'pie1': '#2563EB'}}}%%
 pie showData
     title Product specs
-    "Left" : 6
-    "Done" : 0
+    "Not built" : 6
 ```
 
 ### Who owns what is left
@@ -1185,7 +1220,7 @@ mindmap
 
 ### What has to come first
 
-An arrow means the first task must be done before the next.
+An arrow means the first task must be done before the next. Teal: built, waiting for work and review. Amber: being worked on.
 
 ```mermaid
 flowchart LR
@@ -1195,6 +1230,7 @@ flowchart LR
     classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
     classDef good fill:#DCFCE7,stroke:#16A34A,color:#14532D
     classDef wait fill:#FEF3C7,stroke:#D97706,color:#78350F
+    classDef built fill:#CCFBF1,stroke:#0D9488,color:#134E4A
 ```
 
 ```mermaid
@@ -1205,6 +1241,7 @@ flowchart LR
     classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
     classDef good fill:#DCFCE7,stroke:#16A34A,color:#14532D
     classDef wait fill:#FEF3C7,stroke:#D97706,color:#78350F
+    classDef built fill:#CCFBF1,stroke:#0D9488,color:#134E4A
 ```
 
 Every task with its details and who has it: [Product specs](../detailed/product-specs.md).
@@ -1213,16 +1250,15 @@ Every task with its details and who has it: [Product specs](../detailed/product-
 
 ## Legal and compliance, simply
 
-**22 left, 0 done.** **Nothing is finished yet.** A done task is one piece that is built and tested; the part it belongs to can still be in progress.
+**22 not built, 0 built and waiting for work and review.** **Nothing is finished yet, and no task is done.** A built task is in the code and tested, but still needs work and review before it is done.
 
-### Left and done
+### Where the tasks stand
 
 ```mermaid
-%%{init: {'themeVariables': {'pie1': '#2563EB', 'pie2': '#16A34A'}}}%%
+%%{init: {'themeVariables': {'pie1': '#2563EB'}}}%%
 pie showData
     title Legal and compliance
-    "Left" : 22
-    "Done" : 0
+    "Not built" : 22
 ```
 
 ### Who owns what is left
@@ -1284,7 +1320,7 @@ mindmap
 
 ### What has to come first
 
-An arrow means the first task must be done before the next.
+An arrow means the first task must be done before the next. Teal: built, waiting for work and review. Amber: being worked on.
 
 ```mermaid
 flowchart LR
@@ -1312,6 +1348,7 @@ flowchart LR
     classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
     classDef good fill:#DCFCE7,stroke:#16A34A,color:#14532D
     classDef wait fill:#FEF3C7,stroke:#D97706,color:#78350F
+    classDef built fill:#CCFBF1,stroke:#0D9488,color:#134E4A
 ```
 
 ```mermaid
@@ -1343,6 +1380,7 @@ flowchart LR
     classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
     classDef good fill:#DCFCE7,stroke:#16A34A,color:#14532D
     classDef wait fill:#FEF3C7,stroke:#D97706,color:#78350F
+    classDef built fill:#CCFBF1,stroke:#0D9488,color:#134E4A
 ```
 
 Every task with its details and who has it: [Legal and compliance](../detailed/legal.md).
@@ -1351,16 +1389,15 @@ Every task with its details and who has it: [Legal and compliance](../detailed/l
 
 ## Company and business, simply
 
-**16 left, 0 done.** **Nothing is finished yet.** A done task is one piece that is built and tested; the part it belongs to can still be in progress.
+**16 not built, 0 built and waiting for work and review.** **Nothing is finished yet, and no task is done.** A built task is in the code and tested, but still needs work and review before it is done.
 
-### Left and done
+### Where the tasks stand
 
 ```mermaid
-%%{init: {'themeVariables': {'pie1': '#2563EB', 'pie2': '#16A34A'}}}%%
+%%{init: {'themeVariables': {'pie1': '#2563EB'}}}%%
 pie showData
     title Company and business
-    "Left" : 16
-    "Done" : 0
+    "Not built" : 16
 ```
 
 ### Who owns what is left
@@ -1412,7 +1449,7 @@ mindmap
 
 ### What has to come first
 
-An arrow means the first task must be done before the next.
+An arrow means the first task must be done before the next. Teal: built, waiting for work and review. Amber: being worked on.
 
 ```mermaid
 flowchart LR
@@ -1429,6 +1466,7 @@ flowchart LR
     classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
     classDef good fill:#DCFCE7,stroke:#16A34A,color:#14532D
     classDef wait fill:#FEF3C7,stroke:#D97706,color:#78350F
+    classDef built fill:#CCFBF1,stroke:#0D9488,color:#134E4A
 ```
 
 ```mermaid
@@ -1443,6 +1481,7 @@ flowchart LR
     classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
     classDef good fill:#DCFCE7,stroke:#16A34A,color:#14532D
     classDef wait fill:#FEF3C7,stroke:#D97706,color:#78350F
+    classDef built fill:#CCFBF1,stroke:#0D9488,color:#134E4A
 ```
 
 Every task with its details and who has it: [Company and business](../detailed/business.md).
@@ -1451,23 +1490,23 @@ Every task with its details and who has it: [Company and business](../detailed/b
 
 ## Docs, simply
 
-**1 left, 7 done.** **Nothing is finished yet.** A done task is one piece that is built and tested; the part it belongs to can still be in progress.
+**1 not built, 7 built and waiting for work and review.** **Nothing is finished yet, and no task is done.** A built task is in the code and tested, but still needs work and review before it is done.
 
-### Left and done
+### Where the tasks stand
 
 ```mermaid
-%%{init: {'themeVariables': {'pie1': '#16A34A', 'pie2': '#2563EB'}}}%%
+%%{init: {'themeVariables': {'pie1': '#0D9488', 'pie2': '#2563EB'}}}%%
 pie showData
     title Docs
-    "Done" : 7
-    "Left" : 1
+    "Built, to review" : 7
+    "Not built" : 1
 ```
 
-### Done
+### Built, needs work and review
 
 ```mermaid
 mindmap
-  root((Done))
+  root((Built, to review))
     DOC-01 The simple product pages, pictures first, with a PDF each and all in one
     DOC-02 The detailed product pages
     DOC-03 Flow charts, simple and detailed, each with a PDF and all in one

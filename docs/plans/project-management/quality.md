@@ -10,7 +10,8 @@
 flowchart LR
     B["Built"] --> T["Its tests pass"]
     T --> CI["CI summary passes<br/>on the pull request"]
-    CI --> SW["Shipped behind<br/>its own switch"]
+    CI --> RV["Reviewed: Ahmed checks<br/>Reem's work; Reem second on Go"]
+    RV --> SW["Shipped behind<br/>its own switch"]
     SW --> OW["Mohammed approves it<br/>for production"]
     OW --> ON(("On for<br/>everyone"))
     classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E

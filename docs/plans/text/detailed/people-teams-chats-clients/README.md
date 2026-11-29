@@ -1,6 +1,6 @@
 # People, teams, chats and clients: the plan
 
-**State:** in progress, not finished. Most steps are built on the server; the build order below says which, step by step. Scope is the **web version** (the Dashboard on `callerwhale.com` and the CRM on `app.callerwhale.com`); the desktop (Tauri) app and other local apps are out of scope for now.
+**State:** in progress, not finished. Most steps are built on the server; the build order below says which, step by step. **Built is not done:** every built step still needs work and review before it counts as done. Scope is the **web version** (the Dashboard on `callerwhale.com` and the CRM on `app.callerwhale.com`); the desktop (Tauri) app and other local apps are out of scope for now.
 
 This plan began as a review of the invitation flow (`services/auth/invitations.go`, `services/authz/tree.go`, `apps/website/src/AccessManagement.tsx`, `apps/crm/src/RemoteGate.jsx`) and of messaging (`services/messaging`), and grew through twelve rounds of questions answered by the owner. Everything under "What exists today" was read in the code, not run.
 

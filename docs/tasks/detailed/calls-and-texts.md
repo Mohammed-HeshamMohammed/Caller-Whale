@@ -24,18 +24,18 @@ Nothing calls or texts a real lead until the dialer leaves simulate mode and 10D
 | TEL-26 | A second carrier (Twilio); the place for it is kept in the code | TEL-05 | [Dialer and SMS](../../product/detailed/dialer-and-sms.md) | Mohammed | | open |
 | TEL-27 | Texts with leads in the Inbox, beside the team's chats | WEB-04 | [Team chat and inbox](../../product/detailed/team-chat-and-inbox.md) | Mohammed | | open |
 
-## Done
+## Built, needs work and review
 
-Built and tested. A done task is one piece of work; the part it belongs to may still be in progress.
+In the code and tested, but not done: each still needs work and review before it counts as done.
 
 | ID | Task | Needs | Source | Owner | Taken by | Status |
 | --- | --- | --- | --- | --- | --- | --- |
-| TEL-16 | Click to call and auto dialing, tried with the simulator | — | `services/telnyx/calls.go` | Mohammed | | done |
-| TEL-17 | Machine detection, voicemail drops and recording with its spoken notice | — | `services/telnyx/calls.go`, `outcome.go` | Mohammed | | done |
-| TEL-18 | Listen, whisper, take over and transfer | — | `services/telnyx/calls.go`, `live.go` | Mohammed | | done |
-| TEL-19 | Incoming calls: the lead's agent, then free agents, then team leads, then voicemail | — | `services/telnyx/calls.go` (incoming calls) | Mohammed | | done |
-| TEL-20 | Texts: one thread per lead, takeovers, notes, templates, scheduled and bulk texts, the unanswered-text alert | — | `services/telnyx/threads.go`, `sms.go`, `schedule.go` | Mohammed | | done |
-| TEL-21 | Consent to text, contact hours, carrier registration and texting standing | — | `services/telnyx/carrier.go`, `standing.go`, `schedule.go` | Rana | | done |
-| TEL-22 | Budgets: every call and text checked with billing before it goes and charged after | — | `services/telnyx/budget.go`, `services/billing/callerwhale_billing/budgets.py` | Mohammed | | done |
-| TEL-23 | Opt-outs by word rules: stop texts, stop calls, both, or wait for a person; START lifts | — | `services/telnyx/optout.go` | Mohammed | | done |
-| TEL-24 | The built-in Telnyx simulator, with the scenario tests every call plays | — | `services/telnyx/sim.go`, `scenarios.go` | Mohammed | | done |
+| TEL-16 | Click to call and auto dialing, tried with the simulator | — | `services/telnyx/calls.go` | Mohammed | | built |
+| TEL-17 | Machine detection, voicemail drops and recording with its spoken notice | — | `services/telnyx/calls.go`, `outcome.go` | Mohammed | | built |
+| TEL-18 | Listen, whisper, take over and transfer | — | `services/telnyx/calls.go`, `live.go` | Mohammed | | built |
+| TEL-19 | Incoming calls: the lead's agent, then free agents, then team leads, then voicemail | — | `services/telnyx/calls.go` (incoming calls) | Mohammed | | built |
+| TEL-20 | Texts: one thread per lead, takeovers, notes, templates, scheduled and bulk texts, the unanswered-text alert | — | `services/telnyx/threads.go`, `sms.go`, `schedule.go` | Mohammed | | built |
+| TEL-21 | Consent to text, contact hours, carrier registration and texting standing | — | `services/telnyx/carrier.go`, `standing.go`, `schedule.go` | Rana | | built |
+| TEL-22 | Budgets: every call and text checked with billing before it goes and charged after | — | `services/telnyx/budget.go`, `services/billing/callerwhale_billing/budgets.py` | Mohammed | | built |
+| TEL-23 | Opt-outs by word rules: stop texts, stop calls, both, or wait for a person; START lifts | — | `services/telnyx/optout.go` | Mohammed | | built |
+| TEL-24 | The built-in Telnyx simulator, with the scenario tests every call plays | — | `services/telnyx/sim.go`, `scenarios.go` | Mohammed | | built |

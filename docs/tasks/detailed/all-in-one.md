@@ -25,14 +25,14 @@ Every page in one, made by `tools/docs-pdf.mjs` from the pages themselves: chang
 
 ## Tasks in detail
 
-A task for every part of Caller Whale, done or not, grouped by area. Each list is also a PDF ([pdf/](pdf/README.md)), and all of
+A task for every part of Caller Whale, built or not, grouped by area. Each list is also a PDF ([pdf/](pdf/README.md)), and all of
 them are in one [page](all-in-one.md) and one [PDF](pdf/caller-whale-tasks-in-detail.pdf). The same in pictures: [simple/](../simple/README.md).
 
-**Nothing is finished yet.** Caller Whale is still being built: no part of it, the apps and the website included, is finished or launched. A **done** task is one piece of work that is built
-and tested; the part it belongs to can still be in progress. Each part's state is in
+**Nothing is finished yet.** Caller Whale is still being built: no part of it, the apps and the website included, is finished or launched. **No task is done yet.** A **built**
+task is in the code and tested, but it still needs work and review before it counts as done. Each part's state is in
 [where each part stands](../../product/detailed/status.md).
 
-Every task was checked against the code. A done task's **Source** names the code that shows it is built; an open task is
+Every task was checked against the code. A built task's **Source** names the code that shows it is built; an open task is
 one the code does not have yet, and a task that is partly built says only what is left. Tasks that need people, accounts or
 the server (business, legal, setup) cannot be seen in the code and stay open until someone marks them.
 
@@ -40,9 +40,9 @@ the server (business, legal, setup) cannot be seen in the code and stay open unt
 the person who answers for that kind of work. Magdy, who leads engineering day to day, hands tasks out; the person who takes one
 writes their name in **Taken by**, and the task moves through the statuses below.
 
-In all: **165 left** (open, taken or in review) and **57 done**.
+In all: **222 left**. **165** are not built yet (open, taken or in review), and **57** are built but need work and review. None is done.
 
-| Area | List | Left | Done | Owners |
+| Area | List | Not built | Built, to review | Owners |
 | --- | --- | --- | --- | --- |
 | Company and business | [business.md](business.md) | 16 | 0 | Mohammed (company, EIN, bank), JooJoo (sales, demos, support), Rana (US company research), Magdy (team) |
 | Legal and compliance | [legal.md](legal.md) | 22 | 0 | Rana, with the lawyer |
@@ -68,10 +68,10 @@ In all: **165 left** (open, taken or in review) and **57 done**.
 | **Source** | The plan, step or decision it comes from |
 | **Owner** | Who answers for it, from the team's roles |
 | **Taken by** | Empty until someone takes it |
-| **Status** | `open` → `taken` → `in review` → `done` (or `dropped`, with the reason) |
+| **Status** | `open` → `taken` → `built` (in the code, needs work and review) → `in review` → `done` (or `dropped`, with the reason) |
 
-A finished task stays in its list with status `done`, in the list's **Done** table, so the record of what is built is kept. When a list gets long,
-done tasks can move to a `done.md` beside it.
+A built task stays in its list with status `built`, in the list's **Built, needs work and review** table, until it has been
+reviewed and finished; then it becomes `done`. When a list gets long, done tasks can move to a `done.md` beside it.
 
 ### Where tasks come from
 
@@ -108,32 +108,32 @@ come from the other [open plans](../../plans/text/detailed/README.md) and from w
 | CRM-38 | A recycle bin for deleted lists (30 days) and point-in-time restore (`scaffolds/backup-restore`) | — | [Getting things back](../../flow-charts/detailed/getting-things-back.md) | Mohammed | | open |
 | CRM-39 | Texts, push and in-app notifications from the notification service | — | [Team chat and inbox](../../product/detailed/team-chat-and-inbox.md) | Mohammed | | open |
 
-### Done
+### Built, needs work and review
 
-Built and tested. A done task is one piece of work; the part it belongs to may still be in progress.
+In the code and tested, but not done: each still needs work and review before it counts as done.
 
 | ID | Task | Needs | Source | Owner | Taken by | Status |
 | --- | --- | --- | --- | --- | --- | --- |
-| CRM-18 | Leads, stages, tasks, notes, tags and files on the server, with virus checks on files | — | `services/crm-core/files.go`, `filescan.go`, `lead_extras.go` | Mohammed | | done |
-| CRM-19 | Handoffs that move only on accept, booking in a closer's free time, deals and commissions | — | `services/crm-core/booking.go`, `commissions.go`, `ops.go` | Mohammed | | done |
-| CRM-20 | Clients, what each one sees, and client approval of a list before calling | — | `services/crm-core/clients.go`, `client_work.go` | Mohammed | | done |
-| CRM-21 | Reports and overviews, and the weekly or monthly report by email | — | `services/crm-core/overview.go`, `stats.go` | Mohammed | | done |
-| CRM-22 | Website forms, keys for outside tools, events out | — | `services/crm-core/forms.go`, `keys.go`, `events.go` | Mohammed | | done |
-| CRM-23 | Referring a lead to another agency, with the person's agreement | — | `services/crm-core/referrals.go` | Mohammed | | done |
-| CRM-24 | Merging leads with a 7-day undo, archiving, and the owner's keeping time | — | `services/crm-core/lead_extras.go` (merge, undo within 7 days, keep_days) | Mohammed | | done |
-| CRM-25 | Team chat on the server: chats, groups, replies, mentions, reactions, polls, unread counts (`messaging`, `live`) | — | `services/messaging`, `services/live` | Mohammed | | done |
-| CRM-26 | Email with leads from the agency's own domain (`crm-core`) | — | `services/crm-core/email.go` | Mohammed | | done |
-| CRM-27 | Sign-in, the second step, sessions and invitations (`auth`) | — | `services/auth` (mfa.go, invitations.go, security.go) | Mohammed | | done |
-| CRM-28 | Roles and what each may see, enforced on every request (`authz`) | — | `services/authz` (engine.go, rules.go) | Mohammed | | done |
-| CRM-29 | Masked numbers, a record of who opened what, unusual-access alerts | — | `services/crm-core/protect.go`, `leads.go` | Mohammed | | done |
-| CRM-30 | Data requests: find, export or delete everything about one person | — | `services/crm-core/datarequests.go` | Mohammed | | done |
-| CRM-31 | Restoring one agency from a backup, by staff with the owner's confirmation | — | `services/crm-core/restore.go` | Mohammed | | done |
-| CRM-32 | Billing: plans, seats, budgets, usage counted (`billing`). Parked until the main steps are done | — | `services/billing/callerwhale_billing` | Mohammed | | done |
-| CRM-33 | Caller Whale's own emails: codes, invitations, reports (`notifications`) | — | `services/notifications` (mail.go, queue.go) | Mohammed | | done |
-| CRM-34 | Google Calendar for closers: busy times and the Caller Whale calendar (server side) | INF-07 | `services/crm-core/google.go` | Mohammed | | done |
-| CRM-35 | Leads as CSV for the people allowed, every export recorded, formulas written as text | — | `services/crm-core/protect.go` (formulas kept as text) | Mohammed | | done |
-| CRM-08 | Booking through the calendar counts once for commission | — | `services/crm-core/commissions.go`: a Transfer call by someone who also booked the lead is not counted again | Mohammed | | done |
-| CRM-09 | A removed person's calendar events move when their work is handed on | — | `services/crm-core/handon.go`, `google.go` (moveAppointments) | Mohammed | | done |
+| CRM-18 | Leads, stages, tasks, notes, tags and files on the server, with virus checks on files | — | `services/crm-core/files.go`, `filescan.go`, `lead_extras.go` | Mohammed | | built |
+| CRM-19 | Handoffs that move only on accept, booking in a closer's free time, deals and commissions | — | `services/crm-core/booking.go`, `commissions.go`, `ops.go` | Mohammed | | built |
+| CRM-20 | Clients, what each one sees, and client approval of a list before calling | — | `services/crm-core/clients.go`, `client_work.go` | Mohammed | | built |
+| CRM-21 | Reports and overviews, and the weekly or monthly report by email | — | `services/crm-core/overview.go`, `stats.go` | Mohammed | | built |
+| CRM-22 | Website forms, keys for outside tools, events out | — | `services/crm-core/forms.go`, `keys.go`, `events.go` | Mohammed | | built |
+| CRM-23 | Referring a lead to another agency, with the person's agreement | — | `services/crm-core/referrals.go` | Mohammed | | built |
+| CRM-24 | Merging leads with a 7-day undo, archiving, and the owner's keeping time | — | `services/crm-core/lead_extras.go` (merge, undo within 7 days, keep_days) | Mohammed | | built |
+| CRM-25 | Team chat on the server: chats, groups, replies, mentions, reactions, polls, unread counts (`messaging`, `live`) | — | `services/messaging`, `services/live` | Mohammed | | built |
+| CRM-26 | Email with leads from the agency's own domain (`crm-core`) | — | `services/crm-core/email.go` | Mohammed | | built |
+| CRM-27 | Sign-in, the second step, sessions and invitations (`auth`) | — | `services/auth` (mfa.go, invitations.go, security.go) | Mohammed | | built |
+| CRM-28 | Roles and what each may see, enforced on every request (`authz`) | — | `services/authz` (engine.go, rules.go) | Mohammed | | built |
+| CRM-29 | Masked numbers, a record of who opened what, unusual-access alerts | — | `services/crm-core/protect.go`, `leads.go` | Mohammed | | built |
+| CRM-30 | Data requests: find, export or delete everything about one person | — | `services/crm-core/datarequests.go` | Mohammed | | built |
+| CRM-31 | Restoring one agency from a backup, by staff with the owner's confirmation | — | `services/crm-core/restore.go` | Mohammed | | built |
+| CRM-32 | Billing: plans, seats, budgets, usage counted (`billing`). Parked until the main steps are done | — | `services/billing/callerwhale_billing` | Mohammed | | built |
+| CRM-33 | Caller Whale's own emails: codes, invitations, reports (`notifications`) | — | `services/notifications` (mail.go, queue.go) | Mohammed | | built |
+| CRM-34 | Google Calendar for closers: busy times and the Caller Whale calendar (server side) | INF-07 | `services/crm-core/google.go` | Mohammed | | built |
+| CRM-35 | Leads as CSV for the people allowed, every export recorded, formulas written as text | — | `services/crm-core/protect.go` (formulas kept as text) | Mohammed | | built |
+| CRM-08 | Booking through the calendar counts once for commission | — | `services/crm-core/commissions.go`: a Transfer call by someone who also booked the lead is not counted again | Mohammed | | built |
+| CRM-09 | A removed person's calendar events move when their work is handed on | — | `services/crm-core/handon.go`, `google.go` (moveAppointments) | Mohammed | | built |
 
 ---
 
@@ -163,21 +163,21 @@ Nothing calls or texts a real lead until the dialer leaves simulate mode and 10D
 | TEL-26 | A second carrier (Twilio); the place for it is kept in the code | TEL-05 | [Dialer and SMS](../../product/detailed/dialer-and-sms.md) | Mohammed | | open |
 | TEL-27 | Texts with leads in the Inbox, beside the team's chats | WEB-04 | [Team chat and inbox](../../product/detailed/team-chat-and-inbox.md) | Mohammed | | open |
 
-### Done
+### Built, needs work and review
 
-Built and tested. A done task is one piece of work; the part it belongs to may still be in progress.
+In the code and tested, but not done: each still needs work and review before it counts as done.
 
 | ID | Task | Needs | Source | Owner | Taken by | Status |
 | --- | --- | --- | --- | --- | --- | --- |
-| TEL-16 | Click to call and auto dialing, tried with the simulator | — | `services/telnyx/calls.go` | Mohammed | | done |
-| TEL-17 | Machine detection, voicemail drops and recording with its spoken notice | — | `services/telnyx/calls.go`, `outcome.go` | Mohammed | | done |
-| TEL-18 | Listen, whisper, take over and transfer | — | `services/telnyx/calls.go`, `live.go` | Mohammed | | done |
-| TEL-19 | Incoming calls: the lead's agent, then free agents, then team leads, then voicemail | — | `services/telnyx/calls.go` (incoming calls) | Mohammed | | done |
-| TEL-20 | Texts: one thread per lead, takeovers, notes, templates, scheduled and bulk texts, the unanswered-text alert | — | `services/telnyx/threads.go`, `sms.go`, `schedule.go` | Mohammed | | done |
-| TEL-21 | Consent to text, contact hours, carrier registration and texting standing | — | `services/telnyx/carrier.go`, `standing.go`, `schedule.go` | Rana | | done |
-| TEL-22 | Budgets: every call and text checked with billing before it goes and charged after | — | `services/telnyx/budget.go`, `services/billing/callerwhale_billing/budgets.py` | Mohammed | | done |
-| TEL-23 | Opt-outs by word rules: stop texts, stop calls, both, or wait for a person; START lifts | — | `services/telnyx/optout.go` | Mohammed | | done |
-| TEL-24 | The built-in Telnyx simulator, with the scenario tests every call plays | — | `services/telnyx/sim.go`, `scenarios.go` | Mohammed | | done |
+| TEL-16 | Click to call and auto dialing, tried with the simulator | — | `services/telnyx/calls.go` | Mohammed | | built |
+| TEL-17 | Machine detection, voicemail drops and recording with its spoken notice | — | `services/telnyx/calls.go`, `outcome.go` | Mohammed | | built |
+| TEL-18 | Listen, whisper, take over and transfer | — | `services/telnyx/calls.go`, `live.go` | Mohammed | | built |
+| TEL-19 | Incoming calls: the lead's agent, then free agents, then team leads, then voicemail | — | `services/telnyx/calls.go` (incoming calls) | Mohammed | | built |
+| TEL-20 | Texts: one thread per lead, takeovers, notes, templates, scheduled and bulk texts, the unanswered-text alert | — | `services/telnyx/threads.go`, `sms.go`, `schedule.go` | Mohammed | | built |
+| TEL-21 | Consent to text, contact hours, carrier registration and texting standing | — | `services/telnyx/carrier.go`, `standing.go`, `schedule.go` | Rana | | built |
+| TEL-22 | Budgets: every call and text checked with billing before it goes and charged after | — | `services/telnyx/budget.go`, `services/billing/callerwhale_billing/budgets.py` | Mohammed | | built |
+| TEL-23 | Opt-outs by word rules: stop texts, stop calls, both, or wait for a person; START lifts | — | `services/telnyx/optout.go` | Mohammed | | built |
+| TEL-24 | The built-in Telnyx simulator, with the scenario tests every call plays | — | `services/telnyx/sim.go`, `scenarios.go` | Mohammed | | built |
 
 ---
 
@@ -219,17 +219,17 @@ and are waiting for these screens. The website's own rebuild is the [web rebuild
 | WEB-33 | Chat search, attachments and announcements in the Inbox | CRM-01 | [Team chat and inbox](../../product/detailed/team-chat-and-inbox.md) | Reem | | open |
 | WEB-34 | Drawing an area on the map and turning it into a call list | DAT-12 | [Leads map](../../product/detailed/leads-map.md) | Reem | | open |
 
-### Done
+### Built, needs work and review
 
-Built and tested. A done task is one piece of work; the part it belongs to may still be in progress.
+In the code and tested, but not done: each still needs work and review before it counts as done.
 
 | ID | Task | Needs | Source | Owner | Taken by | Status |
 | --- | --- | --- | --- | --- | --- | --- |
-| WEB-29 | The CRM's screens, the same in the desktop and web apps: Overview, Leads, Deals, Handoffs, Tasks, Calendar, Inbox, Mail, Source lists, Skip Tracing, Team, Reports | — | `apps/crm/src` (Sidebar.jsx, Work.jsx, Leads.jsx, Management.jsx), `apps/crm-web` | Reem | | done |
-| WEB-30 | The website: home and product pages, sign-in, account page, Dashboard, staff dashboard | — | `apps/website/src` (Home.tsx, Dashboard.tsx, Profile.tsx, OwnerViews.tsx) | Reem | | done |
-| WEB-31 | The leads map in the apps, with pins, the list in view and grouping | — | `apps/crm/src/LeadsMap.jsx`, `PropertyMap.jsx` | Reem | | done |
-| WEB-32 | The sample workspace: the desktop app with made-up leads and no server, for demos | — | `apps/crm/src/workspace-store.ts`, `data.ts` | Reem | | done |
-| WEB-20 | Files on leads | INF-05 | `apps/crm/src/remote/api.ts`: lead files list, upload, download, delete | Reem | | done |
+| WEB-29 | The CRM's screens, the same in the desktop and web apps: Overview, Leads, Deals, Handoffs, Tasks, Calendar, Inbox, Mail, Source lists, Skip Tracing, Team, Reports | — | `apps/crm/src` (Sidebar.jsx, Work.jsx, Leads.jsx, Management.jsx), `apps/crm-web` | Reem | | built |
+| WEB-30 | The website: home and product pages, sign-in, account page, Dashboard, staff dashboard | — | `apps/website/src` (Home.tsx, Dashboard.tsx, Profile.tsx, OwnerViews.tsx) | Reem | | built |
+| WEB-31 | The leads map in the apps, with pins, the list in view and grouping | — | `apps/crm/src/LeadsMap.jsx`, `PropertyMap.jsx` | Reem | | built |
+| WEB-32 | The sample workspace: the desktop app with made-up leads and no server, for demos | — | `apps/crm/src/workspace-store.ts`, `data.ts` | Reem | | built |
+| WEB-20 | Files on leads | INF-05 | `apps/crm/src/remote/api.ts`: lead files list, upload, download, delete | Reem | | built |
 
 ---
 
@@ -249,16 +249,16 @@ Built and tested. A done task is one piece of work; the part it belongs to may s
 | DAT-12 | Exact locations and "leads near here" on the server (`scaffolds/leads-map`) | — | [Leads map](../../product/detailed/leads-map.md) | Mohammed | | open |
 | DAT-13 | Finding new numbers for an owner. Must not be advertised until it is built | — | [Skip tracing](../../product/detailed/skip-tracing.md) | Mohammed | | open |
 
-### Done
+### Built, needs work and review
 
-Built and tested. A done task is one piece of work; the part it belongs to may still be in progress.
+In the code and tested, but not done: each still needs work and review before it counts as done.
 
 | ID | Task | Needs | Source | Owner | Taken by | Status |
 | --- | --- | --- | --- | --- | --- | --- |
-| DAT-08 | The import path: upload in pieces, column mapping, tidying, repeats, merge into leads (`importing-lists`, `importing-worker`, `crm-core`) | — | `services/importing-lists`, `services/importing-worker`, `services/crm-core/imports.go` | Mohammed | | done |
-| DAT-09 | Skip tracing on the computer: the engine in the desktop app, verdicts, call statuses, do-not-call | — | `engines/skip-engine`, `apps/crm/src/engine.ts` | Reem | | done |
-| DAT-10 | The learning store (`learning`): keyed hashes and shapes only, off by default | LAW-17 | `services/learning` | Mohammed | | done |
-| DAT-07 | Package the skip engine for the desktop app as a sidecar | Desktop un-parked | `apps/crm-desktop/src/sidecar.rs`; `tauri.package.conf.json` ships `engines/skip-engine` | Reem | | done |
+| DAT-08 | The import path: upload in pieces, column mapping, tidying, repeats, merge into leads (`importing-lists`, `importing-worker`, `crm-core`) | — | `services/importing-lists`, `services/importing-worker`, `services/crm-core/imports.go` | Mohammed | | built |
+| DAT-09 | Skip tracing on the computer: the engine in the desktop app, verdicts, call statuses, do-not-call | — | `engines/skip-engine`, `apps/crm/src/engine.ts` | Reem | | built |
+| DAT-10 | The learning store (`learning`): keyed hashes and shapes only, off by default | LAW-17 | `services/learning` | Mohammed | | built |
+| DAT-07 | Package the skip engine for the desktop app as a sidecar | Desktop un-parked | `apps/crm-desktop/src/sidecar.rs`; `tauri.package.conf.json` ships `engines/skip-engine` | Reem | | built |
 
 ---
 
@@ -279,17 +279,17 @@ Built and tested. A done task is one piece of work; the part it belongs to may s
 | AI-10 | The cost of each assistant answer (tokens per question), measured on AI-07 and given to Mohammed for AI-06 | AI-07 | Steps 26, 45 | Ahmed | | open |
 | AI-15 | AI campaigns: a message per lead, sent in steps, replies read (`scaffolds/ai-campaigns`) | LAW-18 | [AI](../../product/detailed/ai.md) | Ahmed | | open |
 
-### Done
+### Built, needs work and review
 
-Built and tested. A done task is one piece of work; the part it belongs to may still be in progress.
+In the code and tested, but not done: each still needs work and review before it counts as done.
 
 | ID | Task | Needs | Source | Owner | Taken by | Status |
 | --- | --- | --- | --- | --- | --- | --- |
-| AI-11 | Live captions and suggestions on calls, with signals that pre-select the wrap-up | — | `services/telnyx/captions.go`, `apps/crm/src/LiveCaptions.jsx` | Ahmed | | done |
-| AI-12 | Lead summaries, drafted texts and emails, and "How do I..." (`assistant`) | — | `services/assistant/agent.go` (lead_summary, draft_text, draft_email, call_summary, howto) | Ahmed | | done |
-| AI-13 | The website helper chat: a written script first, then an AI that never states a price | — | `services/assistant/script.go` | Ahmed | | done |
-| AI-14 | AI assistants connect at mcp.callerwhale.com; nothing they do can call, text or spend (`mcp`) | — | `services/mcp`, `services/auth/connectors.go` | Ahmed | | done |
-| AI-02 | Connector skeleton: OAuth in auth, consent page, Connections tab with Connect and Revoke, first tools | AI-01 | `services/auth/connectors.go`, `services/mcp` (whoami, plan_and_usage, list_people, request_change), the website's Connections tab | Mohammed | | done |
+| AI-11 | Live captions and suggestions on calls, with signals that pre-select the wrap-up | — | `services/telnyx/captions.go`, `apps/crm/src/LiveCaptions.jsx` | Ahmed | | built |
+| AI-12 | Lead summaries, drafted texts and emails, and "How do I..." (`assistant`) | — | `services/assistant/agent.go` (lead_summary, draft_text, draft_email, call_summary, howto) | Ahmed | | built |
+| AI-13 | The website helper chat: a written script first, then an AI that never states a price | — | `services/assistant/script.go` | Ahmed | | built |
+| AI-14 | AI assistants connect at mcp.callerwhale.com; nothing they do can call, text or spend (`mcp`) | — | `services/mcp`, `services/auth/connectors.go` | Ahmed | | built |
+| AI-02 | Connector skeleton: OAuth in auth, consent page, Connections tab with Connect and Revoke, first tools | AI-01 | `services/auth/connectors.go`, `services/mcp` (whoami, plan_and_usage, list_people, request_change), the website's Connections tab | Mohammed | | built |
 
 ---
 
@@ -312,15 +312,15 @@ Review of `gateway`, `auth`, `authz`, `grafana-proxy`; Cloudflare and firewall; 
 | SEC-11 | The desktop app: code-signed installers, a licence check against the account at start, and Rust built stripped of symbols (updates are already signed) | Desktop un-parked, LAW-19 | Anti-cloning | Joe | | open |
 | SEC-12 | Who can read the repository: least access per person, two-factor sign-in on GitHub required, access removed the day someone leaves | — | Anti-cloning | Joe | | open |
 
-### Done
+### Built, needs work and review
 
-Built and tested. A done task is one piece of work; the part it belongs to may still be in progress.
+In the code and tested, but not done: each still needs work and review before it counts as done.
 
 | ID | Task | Needs | Source | Owner | Taken by | Status |
 | --- | --- | --- | --- | --- | --- | --- |
-| SEC-13 | The gateway's shield: robot check on sign-up and sign-in, rate limits, pausing addresses that probe | — | `services/gateway/shield.go`, `human.go` | Joe | | done |
-| SEC-14 | Each agency sees only its own data, enforced by the database on every request | — | `services/crm-core/migrations` (row security by cw_org()) | Joe | | done |
-| SEC-09 | The web apps ship no source maps in production, and their code is minified | — | `apps/crm/vite.config.mjs`, `apps/website/vite.config.ts`: Vite's production defaults, no source maps, minified | Joe | | done |
+| SEC-13 | The gateway's shield: robot check on sign-up and sign-in, rate limits, pausing addresses that probe | — | `services/gateway/shield.go`, `human.go` | Joe | | built |
+| SEC-14 | Each agency sees only its own data, enforced by the database on every request | — | `services/crm-core/migrations` (row security by cw_org()) | Joe | | built |
+| SEC-09 | The web apps ship no source maps in production, and their code is minified | — | `apps/crm/vite.config.mjs`, `apps/website/vite.config.ts`: Vite's production defaults, no source maps, minified | Joe | | built |
 
 ---
 
@@ -342,15 +342,15 @@ Coolify and the VPS, CI and images, production branches, monitoring, backups, da
 | INF-10 | Set the agent, assistant and billing settings in Coolify (`AGENT_TOKEN`, `ASSISTANT_*`, crm-core's `BILLING_*`) | — | Step 26 | Magdy | | open |
 | INF-11 | A runbook for the on-call person: what each alert means and the first thing to do | INF-04 | Step 42 | Magdy | | open |
 
-### Done
+### Built, needs work and review
 
-Built and tested. A done task is one piece of work; the part it belongs to may still be in progress.
+In the code and tested, but not done: each still needs work and review before it counts as done.
 
 | ID | Task | Needs | Source | Owner | Taken by | Status |
 | --- | --- | --- | --- | --- | --- | --- |
-| INF-12 | Production branches and the publish tool, refreshed after every merge to main | — | `tools/publish-production.mjs` | Magdy | | done |
-| INF-13 | CI with the required CI summary check on every pull request | — | `.github/workflows/ci.yml` | Magdy | | done |
-| INF-14 | Monitoring in Grafana, behind its own sign-in check (`grafana-proxy`) | — | `services/grafana-proxy`, `deploy/monitoring` | Magdy | | done |
+| INF-12 | Production branches and the publish tool, refreshed after every merge to main | — | `tools/publish-production.mjs` | Magdy | | built |
+| INF-13 | CI with the required CI summary check on every pull request | — | `.github/workflows/ci.yml` | Magdy | | built |
+| INF-14 | Monitoring in Grafana, behind its own sign-in check (`grafana-proxy`) | — | `services/grafana-proxy`, `deploy/monitoring` | Magdy | | built |
 
 ---
 
@@ -368,13 +368,13 @@ Geeha starts on the mobile app now, learning Flutter first. The desktop app wait
 | DSK-04 | The desktop app on Mac | — | [The apps](../../product/detailed/the-apps.md) | Reem | | open |
 | MOB-04 | Build the mobile app: calls, texts and follow-ups away from the desk | MOB-02 | [The apps](../../product/detailed/the-apps.md) | Geeha | | open |
 
-### Done
+### Built, needs work and review
 
-Built and tested. A done task is one piece of work; the part it belongs to may still be in progress.
+In the code and tested, but not done: each still needs work and review before it counts as done.
 
 | ID | Task | Needs | Source | Owner | Taken by | Status |
 | --- | --- | --- | --- | --- | --- | --- |
-| DSK-03 | The desktop app wraps the CRM screens and runs the skip tracing engine, with its own updates (`apps/crm-desktop`) | — | `apps/crm-desktop/src/main.rs`, `sidecar.rs`, `.github/workflows/release-crm.yml` | Reem | | done |
+| DSK-03 | The desktop app wraps the CRM screens and runs the skip tracing engine, with its own updates (`apps/crm-desktop`) | — | `apps/crm-desktop/src/main.rs`, `sidecar.rs`, `.github/workflows/release-crm.yml` | Reem | | built |
 
 ---
 
@@ -474,14 +474,14 @@ The product docs, flow charts and PDFs. How they are built: [product PDFs](../..
 | --- | --- | --- | --- | --- | --- | --- |
 | DOC-06 | Keep every page true to the code: when a part changes state, change its page, its chart and the PDFs in the same change | — | [Product](../../product/README.md) | Mohammed | | open |
 
-### Done
+### Built, needs work and review
 
 | ID | Task | Needs | Source | Owner | Taken by | Status |
 | --- | --- | --- | --- | --- | --- | --- |
-| DOC-01 | The simple product pages, pictures first, with a PDF each and all in one | — | [simple/](../../product/simple/README.md) | Mohammed | | done |
-| DOC-02 | The detailed product pages, every rule and its state, pictures first, with a PDF each and all in one | — | [detailed/](../../product/detailed/README.md) | Mohammed | | done |
-| DOC-03 | Flow charts, simple and detailed, each with a PDF and all in one | — | [Flow charts](../../flow-charts/README.md) | Mohammed | | done |
-| DOC-04 | The PDF tool: colours by meaning, diagrams drawn large enough to read | — | `tools/docs-pdf.mjs` | Mohammed | | done |
-| DOC-05 | Every page says plainly that nothing is finished yet, and no page carries a creation date | — | [Where each part stands](../../product/detailed/status.md) | Mohammed | | done |
-| DOC-07 | Tasks, simple and detailed, with a PDF each and all in one; the simple pages made from the lists by `tools/docs-tasks.py` | — | [Tasks](../README.md) | Mohammed | | done |
-| DOC-08 | Every task checked against the code: done tasks name the code that shows them, partly built tasks say what is left | — | `docs/tasks/detailed/` | Mohammed | | done |
+| DOC-01 | The simple product pages, pictures first, with a PDF each and all in one | — | [simple/](../../product/simple/README.md) | Mohammed | | built |
+| DOC-02 | The detailed product pages, every rule and its state, pictures first, with a PDF each and all in one | — | [detailed/](../../product/detailed/README.md) | Mohammed | | built |
+| DOC-03 | Flow charts, simple and detailed, each with a PDF and all in one | — | [Flow charts](../../flow-charts/README.md) | Mohammed | | built |
+| DOC-04 | The PDF tool: colours by meaning, diagrams drawn large enough to read | — | `tools/docs-pdf.mjs` | Mohammed | | built |
+| DOC-05 | Every page says plainly that nothing is finished yet, and no page carries a creation date | — | [Where each part stands](../../product/detailed/status.md) | Mohammed | | built |
+| DOC-07 | Tasks, simple and detailed, with a PDF each and all in one; the simple pages made from the lists by `tools/docs-tasks.py` | — | [Tasks](../README.md) | Mohammed | | built |
+| DOC-08 | Every task checked against the code: built tasks name the code that shows them, partly built tasks say what is left | — | `docs/tasks/detailed/` | Mohammed | | built |
