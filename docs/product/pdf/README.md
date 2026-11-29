@@ -23,6 +23,23 @@ Mermaid, pinned, from jsDelivr. `node tools/docs-pdf.mjs --html` writes only the
 Rebuild the PDFs in the same pull request as any change to the pages they hold. The guide's parts and their order are the `BOOKS`
 list at the top of [tools/docs-pdf.mjs](../../../tools/docs-pdf.mjs); a new product page or flow chart goes in there too.
 
+## Colours in the diagrams
+
+Flowchart boxes are coloured by meaning, with `classDef` lines at the end of each diagram, so the colours show on GitHub too:
+
+| Colour | Means |
+| --- | --- |
+| Blue | A step |
+| Green (`good`) | Done, ready, goes out, won |
+| Red (`stop`) | Blocked, refused, lost |
+| Amber (`wait`) | Waiting, planned, later |
+| Purple (`ask`) | A question or a check |
+| Teal (`person`) | A person |
+| Navy (`hub`) | The centre of a picture |
+
+Copy the `classDef` block from any diagram into a new one, and list the boxes with `class A,B good`. Mind maps and timelines take
+their colours from the theme in [tools/docs-pdf.mjs](../../../tools/docs-pdf.mjs).
+
 ## Before sending one outside
 
 The PDFs say what is built and what is planned, honestly, as of the date on the cover. Before one goes to a customer or partner,
