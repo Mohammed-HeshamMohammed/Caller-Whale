@@ -235,7 +235,8 @@ const css = `
   .mermaid svg { max-width: 100%; height: auto; }
   .chart-title { font-weight: 600; font-size: 12pt; color: #1E293B; margin: 0 0 5pt; text-align: center; }
   .own-page { margin: 0; }
-  .lead { text-align: left; margin-bottom: 8pt; }
+  .lead { text-align: left; margin: 0 0 8pt; }
+  .mermaid > .lead:last-child { margin: 8pt 0 0; }
   .key { font-size: 9.5pt; color: #334155; }
   .key .item { display: inline-block; margin: 0 10pt 3pt 0; }
   .key .sw { display: inline-block; width: 10pt; height: 10pt; border-radius: 2pt; vertical-align: -1pt; margin-right: 3pt; }
@@ -383,42 +384,84 @@ document.head.appendChild(pages);
     let pick = best(PAGE);
     let scale = fit(pick, PAGE);
     let size = null;
-    let own = false;
-    if (scale < 0.92 && !ONE_PAGE) {
-      own = true;
+    let own = scale < 0.92 && !ONE_PAGE;
+    // A diagram too big for A4 gets a page of its own: A4 turned sideways if that is enough, or a page cut to its size.
+    const ownPick = () => {
       const land = best(LAND);
-      if (fit(land, LAND) >= 0.92) {
-        pick = land;
-        scale = fit(land, LAND);
-      } else {
-        const over = d => Math.max(d.w / LAND.width, d.h / LAND.height);
-        pick = drawn.reduce((a, b) => (over(b) < over(a) ? b : a));
-        scale = 1;
-      }
-    }
+      if (fit(land, LAND) >= 0.92) return [land, fit(land, LAND)];
+      const over = d => Math.max(d.w / LAND.width, d.h / LAND.height);
+      return [drawn.reduce((a, b) => (over(b) < over(a) ? b : a)), 1];
+    };
+    if (own) [pick, scale] = ownPick();
     const cap = pre.previousElementSibling?.classList.contains("chart-title") ? pre.previousElementSibling : null;
     const box = document.createElement("div");
     box.className = "mermaid";
     box.innerHTML = pick.svg;
-    const el = box.querySelector("svg");
+    let el = box.querySelector("svg");
     el.removeAttribute("style");
     pre.replaceWith(box);
     if (cap) box.prepend(cap);
-    if (own) {
-      // The page title and any short text just before the diagram go on the diagram's page too, so a title is never
-      // left on a page of its own; the page grows to hold them.
-      const lead = document.createElement("div");
-      lead.className = "lead";
-      let chars = 0;
-      let prev = box.previousElementSibling;
-      while (prev && !prev.classList.contains("mermaid") && !prev.matches("table, ul, ol, pre, blockquote") && chars + prev.textContent.length < 700) {
-        chars += prev.textContent.length;
-        const before = prev.previousElementSibling;
-        lead.prepend(prev);
-        prev = before;
+    // The heading and short text just before a diagram print with it, so a title is never left at the foot of a page or
+    // on a page of its own.
+    const lead = document.createElement("div");
+    lead.className = "lead";
+    let chars = 0;
+    let prev = box.previousElementSibling;
+    while (!ONE_PAGE && prev && !prev.classList.contains("mermaid") && !prev.matches("table, ul, ol, pre, blockquote, section") && chars + prev.textContent.length < 700) {
+      chars += prev.textContent.length;
+      const before = prev.previousElementSibling;
+      lead.prepend(prev);
+      prev = prev.matches("h1, h2, h3") ? null : before;
+    }
+    if (lead.children.length) box.prepend(lead);
+    if (!own && !ONE_PAGE) {
+      // A short closing line after it stays with it too when that fits, so it does not start a page by itself.
+      const tail = document.createElement("div");
+      tail.className = "lead";
+      const next = box.nextElementSibling;
+      if (next && next.matches("p") && next.textContent.length < 300) {
+        tail.appendChild(next);
+        box.appendChild(tail);
       }
-      if (lead.children.length) box.prepend(lead);
-      const extra = (lead.children.length ? lead.offsetHeight + 12 : 0) + (cap ? cap.offsetHeight + 10 : 0) + 20;
+      // On an A4 page the diagram makes room for its lead-in, shrinking a little if it must, or else takes a page of its own.
+      let avail = PAGE.height + 40 - (lead.children.length ? lead.offsetHeight + 12 : 0) - (cap ? cap.offsetHeight + 10 : 0);
+      if (tail.children.length) {
+        if (Math.min(scale, (avail - tail.offsetHeight - 12) / pick.h) >= 0.85) avail -= tail.offsetHeight + 12;
+        else box.after(tail.firstElementChild), tail.remove();
+      }
+      if (pick.h * scale > avail) {
+        const smaller = Math.min(scale, avail / pick.h);
+        if (smaller >= 0.85) scale = smaller;
+        else {
+          own = true;
+          const [next, nextScale] = ownPick();
+          if (next !== pick) {
+            const holder = document.createElement("div");
+            holder.innerHTML = next.svg;
+            const fresh = holder.querySelector("svg");
+            fresh.removeAttribute("style");
+            el.replaceWith(fresh);
+            el = fresh;
+          }
+          pick = next;
+          scale = nextScale;
+        }
+      }
+    }
+    if (own) {
+      // Short text right after it, up to the next heading, goes on that page too, so it never sits alone on the next one.
+      const tail = document.createElement("div");
+      tail.className = "lead";
+      chars = 0;
+      let next = box.nextElementSibling;
+      while (next && !next.matches("h1, h2, h3, table, ul, ol, pre, blockquote, .mermaid, .chart-title, pre.mermaid") && chars + next.textContent.length < 500) {
+        chars += next.textContent.length;
+        const after = next.nextElementSibling;
+        tail.appendChild(next);
+        next = after;
+      }
+      if (tail.children.length) box.appendChild(tail);
+      const extra = (lead.children.length ? lead.offsetHeight + 12 : 0) + (tail.children.length ? tail.offsetHeight + 12 : 0) + (cap ? cap.offsetHeight + 10 : 0) + 20;
       const room = Math.round(178 * MM) - extra;
       let size = "297mm 210mm";
       if (pick.w * scale > LAND.width || pick.h * scale > room) {
