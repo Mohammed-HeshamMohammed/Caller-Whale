@@ -70,5 +70,5 @@ callerwhale.com (`apps/website`):
 
 ## Behind the apps
 
-Every app talks to Caller Whale's servers through one door, the gateway. The [system map](../../flow-charts/system-map.md) shows
+Every app talks to Caller Whale's servers through one door, the gateway. The [system map](../../flow-charts/detailed/system-map.md) shows
 every part and how they connect.

@@ -18,7 +18,9 @@ docs/
 ├── plans/                work being built or about to be
 ├── tasks/                open tasks per area, and who has them
 ├── team/                 who is on the team and what each person owns
-├── flow-charts/          diagrams of how things work
+├── flow-charts/          diagrams of how things work, each also a PDF
+│   ├── simple/           in plain words, for anyone
+│   └── detailed/         every rule, and which part of the system does each step
 ├── design/               how the apps look and feel
 ├── pricing-and-market/   costs, prices, market, competitors
 │   └── features/         one file per feature
@@ -37,7 +39,7 @@ docs/
 | [plans](plans/README.md) | A picked piece of work: what, why, the steps, the decisions and what is left. | The messaging and SMS plan, a service's plan |
 | [tasks](tasks/README.md) | One file per area with its open tasks and who has each one. | Calls and texts, security, testing, web frontend |
 | [team](team/README.md) | People, roles, what each person owns and decides, how work moves between people. | Org chart, who decides what |
-| [flow-charts](flow-charts/README.md) | Diagrams of how something works, end to end. | Sign-in, a call, a list import, a payment |
+| [flow-charts](flow-charts/README.md) | Diagrams of how something works, end to end: simple and detailed, each also a PDF. | A call, a text, a list import, a deal |
 | [design](design/README.md) | Look and feel: references, screens, themes, design decisions. | Website theme, layout sheets |
 | [pricing-and-market](pricing-and-market/README.md) | What each feature costs Caller Whale to run, what it sells for, the market and competitors. | Payment methods by region, positioning |
 | [pricing-and-market/features](pricing-and-market/features/README.md) | One file per feature: what it does, its running cost and its price. | Dialer and SMS, skip tracing, CRM |

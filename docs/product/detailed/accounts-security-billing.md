@@ -99,4 +99,4 @@ flowchart LR
 
 ## Diagram
 
-[Signing in](../../flow-charts/sign-in.md).
+[Signing in](../../flow-charts/detailed/sign-in.md).

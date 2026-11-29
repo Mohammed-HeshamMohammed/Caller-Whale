@@ -1,6 +1,6 @@
 # A handoff, and booking a meeting
 
-Two ways a caller passes a ready lead to a closer. The product side is in [CRM](../product/detailed/crm.md).
+Two ways a caller passes a ready lead to a closer. The product side is in [CRM](../../product/detailed/crm.md).
 
 **State:** in progress, not finished.
 

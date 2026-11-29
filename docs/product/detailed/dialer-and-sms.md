@@ -148,4 +148,4 @@ had been logged by hand: stage, next step, callback task, do-not-call, the team'
 
 ## Diagrams
 
-[A call](../../flow-charts/a-call.md) and [a text](../../flow-charts/a-text.md).
+[A call](../../flow-charts/detailed/a-call.md) and [a text](../../flow-charts/detailed/a-text.md).

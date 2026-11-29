@@ -110,4 +110,4 @@ Dialers write results in their own words ("LVM", "NI", "RCB", "Disco"...). Calle
 
 ## Diagram
 
-[How a number is checked](../../flow-charts/skip-tracing.md).
+[How a number is checked](../../flow-charts/detailed/skip-tracing.md).

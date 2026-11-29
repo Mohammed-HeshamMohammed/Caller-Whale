@@ -29,6 +29,16 @@ const detailed = ([name, title]) => ({
   dir: DETAILED, file: `${name}.pdf`, title: `Caller Whale: ${title}`, short: true,
   parts: [`docs/product/detailed/${name}.md`],
 });
+const FLOW_SIMPLE = ["lead-journey", "a-list-comes-in", "checking-numbers", "a-call", "a-lead-calls-back", "a-text", "stopping-texts", "ready-to-text", "budgets", "passing-a-lead-on", "a-deal", "an-email", "team-chat", "signing-in", "keeping-leads-safe", "exporting", "getting-things-back", "a-data-request", "leads-from-outside", "ai-help", "the-map", "a-client-approves", "the-system"];
+const FLOW_DETAILED = ["lead-journey", "list-import", "skip-tracing", "a-call", "incoming-call", "a-text", "a-text-thread", "stopping-texts-and-calls", "carrier-registration", "budgets", "a-handoff", "a-deal", "an-email", "team-chat", "sign-in", "exports", "getting-things-back", "a-data-request", "leads-from-outside", "ai-help", "merge-and-archive", "the-map", "client-approval", "system-map"];
+const titleOf = path => readFileSync(join(root, path), "utf8").split(String.fromCharCode(10))[0].replace(/^# /, "").trim();
+const flowBooks = (folder, names, title, all) => [
+  { dir: `docs/flow-charts/${folder}/pdf`, file: `${all}.pdf`, title, parts: names.map(n => `docs/flow-charts/${folder}/${n}.md`) },
+  ...names.map(n => ({
+    dir: `docs/flow-charts/${folder}/pdf`, file: `${n}.pdf`, short: true,
+    title: titleOf(`docs/flow-charts/${folder}/${n}.md`), parts: [`docs/flow-charts/${folder}/${n}.md`],
+  })),
+];
 const BOOKS = [
   {
     dir: SIMPLE,
@@ -69,6 +79,8 @@ const BOOKS = [
     parts: DETAILED_PAGES.map(([name]) => `docs/product/detailed/${name}.md`),
   },
   ...DETAILED_PAGES.map(detailed),
+  ...flowBooks("simple", FLOW_SIMPLE, "Caller Whale: flow charts, simply", "caller-whale-flow-charts-simply"),
+  ...flowBooks("detailed", FLOW_DETAILED, "Caller Whale: flow charts in detail", "caller-whale-flow-charts-in-detail"),
   {
     dir: "docs/product/pdf",
     file: "caller-whale-product-guide.pdf",
@@ -93,14 +105,7 @@ const BOOKS = [
       "docs/product/detailed/roles.md",
       "docs/product/detailed/status.md",
       "docs/product/detailed/glossary.md",
-      "docs/flow-charts/lead-journey.md",
-      "docs/flow-charts/list-import.md",
-      "docs/flow-charts/skip-tracing.md",
-      "docs/flow-charts/a-call.md",
-      "docs/flow-charts/a-text.md",
-      "docs/flow-charts/a-handoff.md",
-      "docs/flow-charts/sign-in.md",
-      "docs/flow-charts/system-map.md",
+      ...FLOW_DETAILED.map(n => `docs/flow-charts/detailed/${n}.md`),
     ],
   },
 ];
@@ -225,7 +230,7 @@ mermaid.initialize({
 });
 // Every diagram is drawn as large as the page allows, so its words stay readable: a flowchart is drawn both across and down,
 // and the one that prints larger is kept; small diagrams are scaled up, to at most GROW times their size.
-const PAGE = { width: 680, height: ${book.onePage ? 320 : 870} }; // CSS pixels: the A4 text area, less room for a heading
+const PAGE = { width: 680, height: ${book.onePage ? 320 : book.short ? 800 : 870} }; // CSS pixels: the A4 text area, less room for a heading
 const GROW = 1.35;
 const scaleOf = svg => {
   const [, , w, h] = (svg.match(/viewBox="([^"]+)"/)?.[1] ?? "0 0 1 1").split(" ").map(Number);

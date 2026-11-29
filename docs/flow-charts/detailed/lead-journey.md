@@ -1,9 +1,9 @@
 # The path of a lead
 
 From a list someone brings in, to a won or lost deal. The simple version is in
-[how it works](../product/simple/how-it-works.md); this one shows who does each step and where a lead can stop.
+[how it works](../../product/simple/how-it-works.md); this one shows who does each step and where a lead can stop.
 
-**State:** as designed. Calls and texts are tried with the simulator; see [where each part stands](../product/detailed/status.md).
+**State:** as designed. Calls and texts are tried with the simulator; see [where each part stands](../../product/detailed/status.md).
 
 ## From a list to a caller
 

@@ -1,18 +1,14 @@
 # Flow charts
 
-Diagrams of how things work: sign-in, a call, an import, a payment, how work flows through the team. All are Mermaid inside
-Markdown, so they show on GitHub and can be changed as text.
+How Caller Whale works, drawn. All are Mermaid inside Markdown, so they show on GitHub and can be changed as text, and every
+one is also a PDF.
 
-| Diagram | Shows |
-| --- | --- |
-| [The path of a lead](lead-journey.md) | From a list to a won or lost deal, with who does each step and where a lead can stop |
-| [A list import](list-import.md) | Upload to ready leads, on screen and between the services |
-| [How a number is checked](skip-tracing.md) | Skip tracing: one number's verdict, and how a call status is read |
-| [A call](a-call.md) | The checks before it rings, the call, and the result on the lead |
-| [A text](a-text.md) | The checks before a text goes, and what a reply does |
-| [A handoff, and booking a meeting](a-handoff.md) | Passing a lead to a closer, booking, and the deal stages |
-| [Signing in](sign-in.md) | Sign-in with the second step, and how each server knows who someone is |
-| [The system map](system-map.md) | Every part of Caller Whale and how they connect |
+**Nothing is finished yet.** Caller Whale is still being built: no part of it, the apps and the website included, is finished or launched.
 
-Each diagram starts with its state, and links to the product page that explains the same part in words
-([product](../product/README.md)). When the code changes how something works, change its diagram in the same pull request.
+| Folder | For | What is in it |
+| --- | --- | --- |
+| **[simple/](simple/README.md)** | Anyone | 23 flows in plain words, one picture each. All in one PDF: [simply](simple/pdf/caller-whale-flow-charts-simply.pdf). |
+| **[detailed/](detailed/README.md)** | The team | 24 flows with every rule and which part of the system does each step. All in one PDF: [in detail](detailed/pdf/caller-whale-flow-charts-in-detail.pdf). |
+
+The colours mean the same everywhere: green goes out or is won, red is blocked or lost, amber waits or is planned, purple is a
+question, teal is a person. See [the PDF notes](../product/pdf/README.md#colours-in-the-diagrams).
