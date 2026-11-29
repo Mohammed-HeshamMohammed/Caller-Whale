@@ -18,8 +18,8 @@ pie showData
 mindmap
   root((Done))
     SEC-13 The gateway's shield
-    SEC-14 Each agency sees only its own data
-    SEC-09 The web apps ship no source maps in...
+    SEC-14 Each agency sees only its own data, enforced by the database on every request
+    SEC-09 The web apps ship no source maps in production, and their code is minified
 ```
 
 ## Left (1 of 2)
@@ -28,12 +28,12 @@ mindmap
 mindmap
   root((Left))
     SEC-01 Read the security setup
-    SEC-02 Dismiss the withdrawn advisory on GitHub
-    SEC-03 Review the dialer before it leaves...
-    SEC-04 The monthly update review
-    SEC-05 The yearly secret change
-    SEC-06 Choose and book the outside security...
-    SEC-07 The breach procedure walked through...
+    SEC-02 Dismiss the withdrawn advisory on GitHub, with the reason
+    SEC-03 Review the dialer before it leaves simulate mode
+    SEC-04 The monthly update review Dependabot, written down each month
+    SEC-05 The yearly secret change, tried once now on one service to prove the procedure
+    SEC-06 Choose and book the outside security test before opening, with what it must cover
+    SEC-07 The breach procedure walked through once as a drill
     SEC-08 The glib fix with the desktop upgrade
     SEC-10 Limits against scraping
     SEC-11 The desktop app

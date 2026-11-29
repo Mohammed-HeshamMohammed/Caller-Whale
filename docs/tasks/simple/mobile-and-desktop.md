@@ -17,7 +17,7 @@ pie showData
 ```mermaid
 mindmap
   root((Done))
-    DSK-03 The desktop app wraps the CRM screens...
+    DSK-03 The desktop app wraps the CRM screens and runs the skip tracing engine
 ```
 
 ## Left
@@ -25,13 +25,13 @@ mindmap
 ```mermaid
 mindmap
   root((Left))
-    MOB-01 Learn Flutter on a small prototype...
-    MOB-02 Decide the mobile app's first scope
-    MOB-03 Decide whether the desktop app stays or...
-    DSK-01 Upgrade the desktop app's glib...
-    DSK-02 The older desktop app
+    MOB-01 Learn Flutter on a small prototype screen of the CRM
+    MOB-02 Decide the mobile app's first scope for example: leads, callbacks, calls on the go
+    MOB-03 Decide whether the desktop app stays or the mobile app takes its place
+    DSK-01 Upgrade the desktop app's glib dependency still 0.18.5; Tauri is on version 2
+    DSK-02 The older desktop app apps/lists-desktop: keep or archive
     DSK-04 The desktop app on Mac
-    MOB-04 Build the mobile app
+    MOB-04 Build the mobile app: calls, texts and follow-ups away from the desk
 ```
 
 ## What has to come first

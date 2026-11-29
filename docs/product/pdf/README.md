@@ -27,11 +27,23 @@ Mermaid, pinned, from jsDelivr. `node tools/docs-pdf.mjs --html` writes only the
 Rebuild the PDFs in the same pull request as any change to the pages they hold. Every PDF, where it goes, and the parts in it are the `BOOKS` list at the top of
 [tools/docs-pdf.mjs](../../../tools/docs-pdf.mjs); a new product page or flow chart goes in there too.
 
-## No links between PDFs
+## Links that work anywhere
 
-PDFs are sent around and saved anywhere, so they never link to another file. Where a page links to another page, its PDF
-says in words which PDF to open, by title and file name: "CRM (PDF: *Caller Whale: CRM*, crm.pdf)", or "(in this PDF)" when
-the page is in the same one. Web addresses stay as links.
+PDFs are sent around and saved anywhere, so a link never points at a file beside the PDF. A link to a page in the same PDF
+jumps to it. A link to any other page opens it on GitHub; when that page has its own PDF, the link opens that PDF and the
+PDF is also named in words, by title and file name: "CRM (PDF: *Caller Whale: CRM*, crm.pdf)". Web addresses stay as links.
+
+## How the PDFs are laid out
+
+- **Every diagram stays readable.** A diagram that would have to shrink on an A4 page gets a page of its own: A4 turned
+  sideways, or, when that is still too small, a page cut to the diagram's full size. The PDFs are read on screens, so a
+  page can be any size.
+- **Mind maps print as trees** growing down the page, one colour per branch, so long labels never run over each other.
+- **Things are said once.** "Nothing is finished yet" is on the cover, or under the title of a PDF without one. The colour
+  lines under diagrams are gathered into one colour key at the start. The bold line under a page's title is left out, and
+  a heading over a diagram becomes the diagram's own title, or is left out when the diagram has one.
+
+The Markdown pages keep all of these for reading on GitHub.
 
 ## Colours in the diagrams
 

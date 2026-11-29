@@ -17,12 +17,12 @@ pie showData
 ```mermaid
 mindmap
   root((Left))
-    QA-01 Learn the CRM as each role sees it
-    QA-02 Run every check by hand on the current...
+    QA-01 Learn the CRM as each role sees it owner, team lead, agent, client using a test agency
+    QA-02 Run every check by hand on the current build and report what fails
     QA-03 A bug report template
-    QA-04 Write the checks for each new screen as...
-    QA-05 The release sign-off
-    QA-06 First automated browser tests for...
+    QA-04 Write the checks for each new screen as it is built WEB tasks
+    QA-05 The release sign-off: the list that must pass before Magdy approves a release
+    QA-06 First automated browser tests for sign-in and the main CRM pages
 ```
 
 ## What has to come first

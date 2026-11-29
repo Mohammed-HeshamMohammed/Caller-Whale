@@ -5,12 +5,12 @@
 ## Left and done
 
 ```mermaid
-%%{init: {'themeVariables': {'pie1': '#2563EB', 'pie2': '#D97706', 'pie3': '#16A34A'}}}%%
+%%{init: {'themeVariables': {'pie1': '#2563EB', 'pie2': '#16A34A', 'pie3': '#D97706'}}}%%
 pie showData
     title Calls and texts
     "Left" : 17
-    "Being worked on" : 1
     "Done" : 9
+    "Being worked on" : 1
 ```
 
 ## Done
@@ -18,15 +18,15 @@ pie showData
 ```mermaid
 mindmap
   root((Done))
-    TEL-16 Click to call and auto dialing
-    TEL-17 Machine detection
+    TEL-16 Click to call and auto dialing, tried with the simulator
+    TEL-17 Machine detection, voicemail drops and recording with its spoken notice
     TEL-18 Listen, whisper, take over and transfer
-    TEL-19 Incoming calls
+    TEL-19 Incoming calls: the lead's agent, then free agents, then team leads, then voicemail
     TEL-20 Texts
-    TEL-21 Consent to text
-    TEL-22 Budgets
-    TEL-23 Opt-outs by word rules
-    TEL-24 The built-in Telnyx simulator
+    TEL-21 Consent to text, contact hours, carrier registration and texting standing
+    TEL-22 Budgets: every call and text checked with billing before it goes and charged after
+    TEL-23 Opt-outs by word rules: stop texts, stop calls, both, or wait for a person; START lifts
+    TEL-24 The built-in Telnyx simulator, with the scenario tests every call plays
 ```
 
 ## Left (1 of 2)
@@ -35,15 +35,15 @@ mindmap
 mindmap
   root((Left))
     TEL-01 Learn the Telnyx setup as it runs today
-    TEL-02 Open the real Telnyx account in the...
+    TEL-02 Open the real Telnyx account in the company's name and start 10DLC brand registration
     TEL-03 Decide who registers with the carriers
-    TEL-04 10DLC campaign per agency
-    TEL-05 Move the dialer from simulate mode to...
-    TEL-06 Split traffic from dialer-sms onto the...
-    TEL-07 Each lead's own time zone for calling...
+    TEL-04 10DLC campaign per agency, with the lawyer's wording
+    TEL-05 Move the dialer from simulate mode to real calls, one test agency first
+    TEL-06 Split traffic from dialer-sms onto the six telnyx- containers
+    TEL-07 Each lead's own time zone for calling hours and scheduled texts
     TEL-08 Number checks and number health
-    TEL-09 Captions on incoming calls
-    TEL-10 Tune complaint and opt-out rate limits...
+    TEL-09 Captions on incoming calls; the agent's own words in captions; Spanish
+    TEL-10 Tune complaint and opt-out rate limits with real traffic
 ```
 
 ## Left (2 of 2)
@@ -53,12 +53,12 @@ mindmap
   root((Left))
     TEL-11 Budgets for bulk texts
     TEL-12 Opt-out and consent rules for texts
-    TEL-13 The AI reading replies and captions for...
-    TEL-14 Test the microphone and browser calling...
-    TEL-15 Wire the CRM's Calls screen to the... - Ahmed, in review
-    TEL-25 Several lines at once
-    TEL-26 A second carrier Twilio
-    TEL-27 Texts with leads in the Inbox
+    TEL-13 The AI reading replies and captions for opt-outs today: word rules
+    TEL-14 Test the microphone and browser calling inside the desktop app's window
+    TEL-15 Wire the CRM's Calls screen to the dialer, so a click calls through it - Ahmed, in review
+    TEL-25 Several lines at once, keeping dropped calls under 3%
+    TEL-26 A second carrier Twilio; the place for it is kept in the code
+    TEL-27 Texts with leads in the Inbox, beside the team's chats
 ```
 
 ## What has to come first
