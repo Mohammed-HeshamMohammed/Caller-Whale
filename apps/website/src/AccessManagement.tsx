@@ -1,7 +1,8 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { Auth, Me } from "@callerwhale/auth-client";
 import { PLATFORM_ROLES, prettyRole, workspaceRoleName } from "./roles.ts";
 import { ApiError, needsSecondStep, useSecondStep } from "./SecondStep.tsx";
+import { noteAccepted, openedInvitationLink, takeAccepted } from "./invitation-link.ts";
 
 type Invitation = { id: string; scope: string; org_id: string; email: string; role: string; team_id?: string; expires_at: number; created_at?: number; delivery_state: string; org_name?: string; owner_name?: string; inviter_name?: string; status?: string; status_reason?: string; resends_left?: number; extends_left?: number; next_resend_at?: number;
   agency_name?: string; agency_roles?: string[]; own_agency?: AgencyGift | null };
@@ -99,7 +100,7 @@ export function InviteManager({ auth, authBase, scope, orgId = "", founder = fal
             : "Invitation saved, but it was not emailed: email sending is not set up yet. Send the person these words another way:");
           const until = result.expires_at ? new Date(result.expires_at * 1000).toLocaleString() : "";
           const link = result.link || `${window.location.origin}/dashboard`;
-          setHandout(`You're invited to Caller Whale as ${roleLabel(role)}. Open ${link} and sign in with ${invited}, then press "Accept invitation".${until ? ` The invitation works until ${until}.` : ""}`);
+          setHandout(`You're invited to Caller Whale as ${roleLabel(role)}. Open ${link} and sign in, or sign up, with ${invited}: the access is given straight away.${until ? ` The invitation works until ${until}.` : ""}`);
         }
       } catch (error) {
         if (needsSecondStep(error)) { setBusy(false); throw error; }
@@ -141,7 +142,7 @@ export function InviteManager({ auth, authBase, scope, orgId = "", founder = fal
     });
   };
   return <section className="admin-manage card" aria-label={`${scope} invitations`}>
-    <div><span className="eyebrow">Invitation</span><h2>Invite {scope === "platform" ? "someone to the management" : "workspace members"}</h2><p className="muted">Access starts only after the recipient signs in with this email, confirms it, and accepts the invitation. {scope === "platform" ? `You get a link to send them any way you like; it works only for this email address, once, for 7 days.${founder ? "" : " System admins invite testers."}` : <>Invitations last <select aria-label="How long invitations last" value={validDays} disabled={busy} onChange={event => void saveDays(Number(event.target.value))}>{[1, 2, 3, 5, 7, 10, 14, 21, 30].map(days => <option key={days} value={days}>{days} {days === 1 ? "day" : "days"}</option>)}</select>. Each can be resent three times (once an hour) and extended twice.</>}</p></div>
+    <div><span className="eyebrow">Invitation</span><h2>Invite {scope === "platform" ? "someone to the management" : "workspace members"}</h2><p className="muted">Access starts as soon as they open the link and sign in, or sign up, with this email. {scope === "platform" ? `You get a link to send them any way you like; it works only for this email address, once, for 7 days.${founder ? "" : " System admins invite testers."}` : <>Invitations last <select aria-label="How long invitations last" value={validDays} disabled={busy} onChange={event => void saveDays(Number(event.target.value))}>{[1, 2, 3, 5, 7, 10, 14, 21, 30].map(days => <option key={days} value={days}>{days} {days === 1 ? "day" : "days"}</option>)}</select>. Each can be resent three times (once an hour) and extended twice.</>}</p></div>
     {second.prompt}<form className="staff-form" onSubmit={invite}><div className="staff-fields"><label>Email address<input type="email" required value={email} onChange={event => setEmail(event.target.value)} placeholder="person@example.com" /></label><label>{scope === "platform" ? "Management role" : "Role"}<select value={role} onChange={event => setRole(event.target.value)}>{roles.map(value => <option key={value} value={value}>{scope === "platform" ? (value ? staffRoleLabel(value) : "No staff role") : roleLabel(value)}</option>)}</select></label>{needsTeam && <label>Team<select required value={teamId} onChange={event => setTeamId(event.target.value)}><option value="">Choose a team</option>{teams.map(team => <option key={team.team_id} value={team.team_id}>{team.name}</option>)}</select></label>}<button className="button primary" disabled={busy || (needsTeam && !teamId) || (scope === "platform" && !extras.ready(role))}>{busy ? "Saving…" : scope === "platform" ? "Create invitation link" : "Send invitation"}</button></div>{scope === "platform" && founder && extras.fields}{scope === "workspace" && role === "manager" && teams.length > 0 && <label>Teams they will lead (optional)<select multiple size={Math.min(4, Math.max(2, teams.length))} value={leadTeams} onChange={event => setLeadTeams(picked(event.currentTarget))}>{teams.map(team => <option key={team.team_id} value={team.team_id}>{team.name}</option>)}</select></label>}{needsTeam && teams.length === 0 && <p className="muted">Callers, closers and researchers join a team. Create a team in Teams and members first.</p>}</form>
     {seatAsks.length > 0 && <div className="notice" role="note"><p><strong>Team leads asked for more seats.</strong> Every seat was taken when they tried to invite. Nothing is charged until you add seats.</p><ul>{seatAsks.map(ask => <li key={ask.id}>{ask.name || "A team lead"} wanted to invite {ask.for_email} ({new Date(ask.created_at * 1000).toLocaleDateString()}) <button type="button" className="staff-text-button" onClick={() => { void call(auth, authBase, "DELETE", `/v1/orgs/${orgId}/seat-requests/${ask.id}`).then(loadAsks, loadAsks); }}>Done</button></li>)}</ul></div>}
     {message && <p className="notice" role="status">{message}</p>}
@@ -191,20 +192,53 @@ function useManagementExtras(auth: Auth, authBase: string, myOrgId: string, on: 
   return { body, ready, fields };
 }
 
+/** Who an invitation is from: Caller Whale's management, or the agency. */
+const invitationFrom = (item: Invitation) => item.scope === "platform" ? "Caller Whale management" : item.org_name || "Workspace";
+/** What accepting gave, as the dashboard says it afterwards. */
+const joinedWords = (item: Invitation) => item.scope === "platform" ? `You're in Caller Whale's management: ${givesWords(item).replaceAll("of their own", "of your own")}.` : `You're in ${item.org_name || "the workspace"} as ${roleLabel(item.role)}.`;
+const settled = ["blocked", "expired", "declined", "cancelled"];
+
 export function PendingInvitations({ auth, authBase }: { auth: Auth; authBase: string }) {
   const [items, setItems] = useState<Invitation[]>([]);
   const [waiting, setWaiting] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [busy, setBusy] = useState(false);
-  // The email link opens /dashboard?invitation=<id>: say plainly why that invitation cannot be used (another address, cancelled, ended).
-  const linked = new URLSearchParams(window.location.search).get("invitation") || "";
+  const [joined] = useState(takeAccepted);
+  const [otherAddress, setOtherAddress] = useState(false);
+  // The invitation link opens /dashboard?invitation=<id>&key=<key>. Opened by the invited address (signed in already, after signing
+  // in, or right after signing up inside the link), it is accepted by itself; otherwise say plainly why it cannot be used (another
+  // address, cancelled, ended).
+  const query = new URLSearchParams(window.location.search);
+  const linked = query.get("invitation") || "";
+  const direct = Boolean(linked) && (query.has("key") || openedInvitationLink(linked));
+  const tried = useRef("");
   useEffect(() => { call(auth, authBase, "GET", "/v1/me/invitations").then(result => { setItems(result.invitations); setWaiting(Boolean(result.waiting) && result.email_verified === false); }, () => setError("Invitations could not be loaded.")); }, [auth, authBase]);
-  useEffect(() => { if (linked) call(auth, authBase, "GET", `/v1/me/invitations/${encodeURIComponent(linked)}`).catch(cause => setError(cause instanceof Error ? cause.message : "This invitation cannot be opened.")); }, [auth, authBase, linked]);
-  if (!items.length && !error && !waiting) return null;
+  useEffect(() => {
+    if (!linked || tried.current === linked) return; // once, also when React runs effects twice
+    tried.current = linked;
+    call(auth, authBase, "GET", `/v1/me/invitations/${encodeURIComponent(linked)}`).then(async result => {
+      const item: Invitation = result.invitation;
+      if (!direct || settled.includes(item.status || "")) return;
+      setBusy(true);
+      try { await call(auth, authBase, "POST", `/v1/me/invitations/${item.id}/accept`); noteAccepted(joinedWords(item)); location.replace(window.location.pathname); }
+      catch (cause) { setError(cause instanceof Error ? cause.message : "Could not accept the invitation."); setBusy(false); }
+    }, cause => {
+      setError(cause instanceof Error ? cause.message : "This invitation cannot be opened.");
+      setOtherAddress(cause instanceof ApiError && cause.code === "other_address");
+    });
+  }, [auth, authBase, linked, direct]);
+  // Signed in as someone else: sign out and open the link again, which then asks for the invited address.
+  const switchAccount = async () => {
+    setBusy(true);
+    try { window.sessionStorage.setItem("cw-after-signin", `/dashboard?invitation=${encodeURIComponent(linked)}`); } catch { /* signing in then opens the dashboard */ }
+    await auth.signOut();
+    location.replace(query.has("key") ? window.location.href : "/signin");
+  };
+  if (!items.length && !error && !waiting && !joined) return null;
   const accept = async (item: Invitation) => {
     setBusy(true); setError("");
-    try { await call(auth, authBase, "POST", `/v1/me/invitations/${item.id}/accept`); location.replace(`${window.location.pathname}`); }
+    try { await call(auth, authBase, "POST", `/v1/me/invitations/${item.id}/accept`); noteAccepted(joinedWords(item)); location.replace(`${window.location.pathname}`); }
     catch (cause) { setError(cause instanceof Error ? cause.message : "Could not accept the invitation."); setBusy(false); }
   };
   const report = async (item: Invitation) => {
@@ -229,12 +263,14 @@ export function PendingInvitations({ auth, authBase }: { auth: Auth; authBase: s
     catch (cause) { setError(cause instanceof Error ? cause.message : "Could not block the agency."); }
     setBusy(false);
   };
-  const from = (item: Invitation) => item.scope === "platform" ? "Caller Whale management" : item.org_name || "Workspace";
+  const from = invitationFrom;
   const who = (item: Invitation) => [item.owner_name ? `owner ${item.owner_name}` : "", item.inviter_name && item.inviter_name !== item.owner_name ? `sent by ${item.inviter_name}` : ""].filter(Boolean).join(" · ");
   return <section className="card admin-pending" aria-label="Your invitations"><h2>Your invitations</h2>
+    {joined && <p className="notice" role="status">{joined}</p>}
     {waiting && <p className="notice" role="status">An invitation is waiting. Confirm your email to see it.</p>}
+    {busy && direct && !error && <p className="notice" role="status">Opening your invitation…</p>}
     {items.map(item => <div className={`admin-invite-row${item.id === linked ? " linked" : ""}`} key={item.id}><span><strong>{from(item)}</strong><small>{[givesWords(item), who(item), `invited at ${item.email}`, item.created_at ? `sent ${new Date(item.created_at * 1000).toLocaleString()}` : "", `expires ${new Date(item.expires_at * 1000).toLocaleString()}`].filter(Boolean).join(" · ")}</small>{item.status === "blocked" && <small className="notice bad">This invitation cannot be accepted yet: {item.status_reason} Ask whoever invited you to fix it.</small>}</span><span><button type="button" className="button primary" disabled={busy || item.status === "blocked"} onClick={() => void accept(item)}>Accept invitation</button> <button type="button" className="staff-text-button" disabled={busy} onClick={() => void decline(item)}>Decline</button>{item.scope === "workspace" && <> <button type="button" className="staff-text-button" disabled={busy} onClick={() => void block(item)}>Block this agency</button></>} <button type="button" className="staff-text-button" disabled={busy} onClick={() => void report(item)}>Report this invitation</button></span></div>)}
-    {notice && <p className="notice" role="status">{notice}</p>}{error && <p className="notice bad" role="alert">{error}</p>}</section>;
+    {notice && <p className="notice" role="status">{notice}</p>}{error && <div className="notice bad" role="alert"><p>{error}</p>{otherAddress && <div className="notice-actions"><button type="button" className="button primary" disabled={busy} onClick={() => void switchAccount()}>Sign out and use the invited address</button></div>}</div>}</section>;
 }
 
 export function WorkspaceSecondStep({ auth, me }: { auth: Auth; me: Me }) {

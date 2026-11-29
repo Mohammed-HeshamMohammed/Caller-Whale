@@ -6,6 +6,7 @@ import { redirectFor, waitingForSecondStep } from "./guard.ts";
 import { readProfile, writeProfile, type CachedProfile } from "./profile-cache.ts";
 import { applyMetadata, metadataFor } from "./metadata.ts";
 import { Link, go, useRoute } from "./nav.tsx";
+import { rememberInvitationLink, waitingInvitationLink } from "./invitation-link.ts";
 import { Pricing } from "./Pricing.tsx";
 import { FeaturesIndex, FeaturePage } from "./Features.tsx";
 import { Security } from "./Security.tsx";
@@ -221,6 +222,7 @@ function SignIn({ onDone, notice, me }: { onDone: () => void; notice: string; me
       <form className="form card" onSubmit={submit}>
         <h1>Sign in</h1>
         {notice && <p className="notice" role="status">{notice}</p>}
+        {!notice && waitingInvitationLink() && <p className="notice" role="status">You opened an invitation. Sign in with the invited address and it is accepted straight away.</p>}
         <Field label="Email" type="email" autoComplete="email" required value={email} onChange={(e: ChangeEvent<HTMLInputElement>) => setEmail(e.target.value)} />
         <Field label="Password" type="password" autoComplete="current-password" required value={password} onChange={(e: ChangeEvent<HTMLInputElement>) => setPassword(e.target.value)} />
         <label className="check"><input type="checkbox" checked={!shared} onChange={(e: ChangeEvent<HTMLInputElement>) => setShared(!e.target.checked)} /> <span>Keep me signed in</span></label>
@@ -258,8 +260,10 @@ function SignUp({ onDone }: { onDone: () => void }) {
         if (!response.ok) { setInviteProblem(body.error || "This invitation link cannot be used."); return; }
         setInvited({ id, key, email: body.email, org: body.org_name, owner: body.owner_name, exists: Boolean(body.account_exists), management: body.scope === "platform", gives: body.gives || "" });
         setEmail(body.email);
-        // After the account is made, the invitation opens to be accepted.
+        // After the account is made (or, with an account already, after signing in), the dashboard opens the invitation and accepts it.
+        rememberInvitationLink(id);
         try { window.sessionStorage.setItem("cw-after-signin", `/dashboard?invitation=${encodeURIComponent(id)}`); } catch { /* the dashboard lists it anyway */ }
+        if (body.account_exists) go(`/signin?email=${encodeURIComponent(body.email)}`, { replace: true });
       })
       .catch(() => setInviteProblem("Cannot check this invitation right now. Try again in a moment."));
   }, []);
@@ -330,7 +334,7 @@ function SignUp({ onDone }: { onDone: () => void }) {
       {step === 1 ? (
         <form className="form card" onSubmit={next}>
           <h1>Create your account</h1>
-          {invited && <p className="notice" role="status">{invited.management ? `You are invited to Caller Whale's management${invited.gives ? `: ${invited.gives}` : ""}.` : invited.owner ? `${invited.owner} invited you to ${invited.org || "their agency"}.` : `You are invited to ${invited.org || "an agency"}.`} Create your account with the invited address; you can accept the invitation right after.</p>}
+          {invited && <p className="notice" role="status">{invited.management ? `You are invited to Caller Whale's management${invited.gives ? `: ${invited.gives}` : ""}.` : invited.owner ? `${invited.owner} invited you to ${invited.org || "their agency"}.` : `You are invited to ${invited.org || "an agency"}.`} Create your account with the invited address; the access is given as soon as it is made.</p>}
           {invited?.exists && <div className="notice" role="alert"><strong>This address already has an account.</strong><p>Sign in to accept the invitation.</p><div className="notice-actions"><Link className="button primary" to={`/signin?email=${encodeURIComponent(invited.email)}`}>Sign in</Link></div></div>}
           {inviteProblem && <p className="notice bad" role="alert">{inviteProblem}</p>}
           <Field label="Display name" autoComplete="nickname" required value={name} onChange={(e: ChangeEvent<HTMLInputElement>) => setName(e.target.value)} />
