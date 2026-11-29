@@ -15,5 +15,5 @@ For anyone. Pictures first, few words. The full detail is in [detailed/](../deta
 | [Explained simply](explained-simply.md) | Everything on one page, in plain words | [PDF](pdf/caller-whale-explained-simply.pdf) |
 | [One-page overview](one-page-overview.md) | Caller Whale on one sheet | [PDF](pdf/caller-whale-overview.pdf) |
 
-The six pages from *What is Caller Whale* to *A day* are also one PDF: [Caller Whale, simply](pdf/caller-whale-simply.pdf).
+The six pages from *What is Caller Whale* to *A day*, all in one: [as one page](all-in-one.md) and [as one PDF](pdf/caller-whale-simply.pdf).
 Every simple PDF is listed in [pdf/](pdf/README.md).

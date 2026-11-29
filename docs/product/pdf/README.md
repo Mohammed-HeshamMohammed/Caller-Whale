@@ -10,6 +10,9 @@ The simple PDFs (the one-page overview, one PDF per simple page, and the simple 
 [simple/pdf/](../simple/pdf/README.md). The detailed PDFs (one per detailed page, and all of them together) are in
 [detailed/pdf/](../detailed/pdf/README.md).
 
+Each of the "all of them" PDFs also has an all-in-one Markdown page next to its folder's pages (`all-in-one.md`), written by
+the same tool from the same pages; the product guide's is [../all-in-one.md](../all-in-one.md).
+
 ## They are made from the Markdown
 
 Never edit a PDF by hand. Change the Markdown, then build them again from the repository root:

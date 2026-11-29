@@ -33,7 +33,7 @@ const FLOW_SIMPLE = ["lead-journey", "a-list-comes-in", "checking-numbers", "a-c
 const FLOW_DETAILED = ["lead-journey", "list-import", "skip-tracing", "a-call", "incoming-call", "a-text", "a-text-thread", "stopping-texts-and-calls", "carrier-registration", "budgets", "a-handoff", "a-deal", "an-email", "team-chat", "sign-in", "exports", "getting-things-back", "a-data-request", "leads-from-outside", "ai-help", "merge-and-archive", "the-map", "client-approval", "system-map"];
 const titleOf = path => readFileSync(join(root, path), "utf8").split(String.fromCharCode(10))[0].replace(/^# /, "").trim();
 const flowBooks = (folder, names, title, all) => [
-  { dir: `docs/flow-charts/${folder}/pdf`, file: `${all}.pdf`, title, parts: names.map(n => `docs/flow-charts/${folder}/${n}.md`) },
+  { dir: `docs/flow-charts/${folder}/pdf`, file: `${all}.pdf`, title, allInOne: `docs/flow-charts/${folder}/all-in-one.md`, parts: names.map(n => `docs/flow-charts/${folder}/${n}.md`) },
   ...names.map(n => ({
     dir: `docs/flow-charts/${folder}/pdf`, file: `${n}.pdf`, short: true,
     title: titleOf(`docs/flow-charts/${folder}/${n}.md`), parts: [`docs/flow-charts/${folder}/${n}.md`],
@@ -50,6 +50,7 @@ const BOOKS = [
   {
     dir: SIMPLE,
     file: "caller-whale-simply.pdf",
+    allInOne: "docs/product/simple/all-in-one.md",
     title: "Caller Whale, simply",
     parts: [
       "docs/product/simple/what-is-caller-whale.md",
@@ -75,6 +76,7 @@ const BOOKS = [
   {
     dir: DETAILED,
     file: "caller-whale-in-detail.pdf",
+    allInOne: "docs/product/detailed/all-in-one.md",
     title: "Caller Whale in detail",
     parts: DETAILED_PAGES.map(([name]) => `docs/product/detailed/${name}.md`),
   },
@@ -84,6 +86,7 @@ const BOOKS = [
   {
     dir: "docs/product/pdf",
     file: "caller-whale-product-guide.pdf",
+    allInOne: "docs/product/all-in-one.md",
     title: "Caller Whale: product guide",
     parts: [
       "docs/product/simple/what-is-caller-whale.md",
@@ -265,6 +268,62 @@ const flip = text => text.trimStart().replace(/^((?:flowchart|graph) +)(LR|RL|TB
 </script></body></html>`;
 }
 
+// A book with allInOne is also written as one Markdown page holding all its parts, to read on GitHub in one go. Each part's
+// headings move down one level, and its links are rewritten so they still point at the same files.
+const NOT_FINISHED = "**Nothing is finished yet.** Caller Whale is still being built: no part of it, the apps and the website included, is finished or launched.";
+const slug = text => text.toLowerCase().replace(/[^\p{L}\p{N} -]/gu, "").trim().replace(/ /g, "-");
+const unix = path => path.split("\\").join("/");
+function allInOne(book) {
+  const target = join(root, book.allInOne);
+  const here = dirname(target);
+  // GitHub numbers repeated heading anchors (-1, -2...) in page order, so the contents links count every heading the same way.
+  const seen = new Map();
+  const anchorOf = text => {
+    const base = slug(text);
+    const n = seen.get(base) ?? 0;
+    seen.set(base, n + 1);
+    return n ? `${base}-${n}` : base;
+  };
+  const title = `${book.title}, all in one`;
+  anchorOf(title);
+  anchorOf("Contents");
+  const contents = [];
+  const pages = [];
+  for (const part of book.parts) {
+    const from = dirname(join(root, part));
+    let fenced = false;
+    let first = true;
+    const lines = readFileSync(join(root, part), "utf8").split(/\r?\n/).map(line => {
+      if (line.startsWith("```")) fenced = !fenced;
+      if (fenced || line.startsWith("```")) return line;
+      if (/^#{1,5} /.test(line)) {
+        line = "#" + line;
+        const text = line.replace(/^#+ /, "");
+        const anchor = anchorOf(text);
+        if (first) contents.push(`- [${text}](#${anchor})`);
+        first = false;
+      }
+      return line.replace(/\]\(([^)#\s]+)(#[^)]*)?\)/g, (all, href, anchor = "") =>
+        /^(https?:|mailto:)/.test(href) ? all : `](${unix(relative(here, resolve(from, href))) || "."}${anchor})`);
+    });
+    pages.push(lines.join("\n").trim());
+  }
+  const pdf = unix(relative(here, join(root, book.dir, book.file)));
+  const head = [
+    `# ${title}`,
+    "",
+    NOT_FINISHED,
+    "",
+    `Every page in one, made by \`tools/docs-pdf.mjs\` from the pages themselves: change a page, never this file. The same as a PDF: [${book.file}](${pdf}).`,
+    "",
+    "## Contents",
+    "",
+    ...contents,
+  ].join("\n");
+  writeFileSync(target, head + "\n\n---\n\n" + pages.join("\n\n---\n\n") + "\n");
+  console.log(`md   ${book.allInOne}`);
+}
+
 const htmlOnly = process.argv.includes("--html");
 const work = join(tmpdir(), "callerwhale-docs-pdf");
 mkdirSync(work, { recursive: true });
@@ -272,6 +331,7 @@ mkdirSync(work, { recursive: true });
 for (const book of BOOKS) {
   const parts = book.parts.map(path => ({ path, text: readFileSync(join(root, path), "utf8") }));
   const html = join(work, book.file.replace(/\.pdf$/, ".html"));
+  if (book.allInOne) allInOne(book);
   writeFileSync(html, page(book, parts));
   if (htmlOnly) {
     console.log(`html ${html}`);

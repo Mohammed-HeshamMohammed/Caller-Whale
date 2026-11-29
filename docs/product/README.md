@@ -14,6 +14,12 @@ team gets the most done.
 
 The **[flow charts](../flow-charts/README.md)** show how each part works, step by step, and are shared by both.
 
+## Everything in one
+
+Every product page and every detailed flow chart, in [one page](all-in-one.md) and [one PDF](pdf/caller-whale-product-guide.pdf).
+Each folder also has its own all-in-one page: [simple](simple/all-in-one.md), [detailed](detailed/all-in-one.md),
+[flow charts simply](../flow-charts/simple/all-in-one.md), [flow charts in detail](../flow-charts/detailed/all-in-one.md).
+
 ## PDFs
 
 | PDF | Where |
