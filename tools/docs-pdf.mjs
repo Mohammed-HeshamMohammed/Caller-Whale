@@ -29,7 +29,7 @@ const detailed = ([name, title]) => ({
   dir: DETAILED, file: `${name}.pdf`, title: `Caller Whale: ${title}`, short: true,
   parts: [`docs/product/detailed/${name}.md`],
 });
-const FLOW_SIMPLE = ["lead-journey", "a-list-comes-in", "checking-numbers", "a-call", "a-lead-calls-back", "a-text", "stopping-texts", "ready-to-text", "budgets", "passing-a-lead-on", "a-deal", "an-email", "team-chat", "signing-in", "keeping-leads-safe", "exporting", "getting-things-back", "a-data-request", "leads-from-outside", "ai-help", "the-map", "a-client-approves", "the-system"];
+const FLOW_SIMPLE = ["overview", "lead-journey", "a-list-comes-in", "checking-numbers", "a-call", "a-lead-calls-back", "a-text", "stopping-texts", "ready-to-text", "budgets", "passing-a-lead-on", "a-deal", "an-email", "team-chat", "signing-in", "keeping-leads-safe", "exporting", "getting-things-back", "a-data-request", "leads-from-outside", "ai-help", "the-map", "a-client-approves", "the-system"];
 const FLOW_DETAILED = ["lead-journey", "list-import", "skip-tracing", "a-call", "incoming-call", "a-text", "a-text-thread", "stopping-texts-and-calls", "carrier-registration", "budgets", "a-handoff", "a-deal", "an-email", "team-chat", "sign-in", "exports", "getting-things-back", "a-data-request", "leads-from-outside", "ai-help", "merge-and-archive", "the-map", "client-approval", "system-map"];
 const titleOf = path => readFileSync(join(root, path), "utf8").split(String.fromCharCode(10))[0].replace(/^# /, "").trim();
 // A folder of pages: one PDF and one all-in-one page with all of them, and a short PDF of each.
