@@ -7,15 +7,19 @@
 ## The day at a glance
 
 ```mermaid
-timeline
-    title One day on a calling team
-    08.30 : 🔎 Researcher brings a list in and checks the numbers
-    09.00 : 🧭 Team lead shares the leads out
-    09.15 : 📞 Caller starts the dialer
-    11.00 : 🧭 Team lead listens in and scores a call
-    14.00 : 📞 Caller books a meeting
-    15.30 : 🤝 Closer accepts handoffs, moves a deal
-    17.00 : 👑 Owner looks at the day
+flowchart TB
+    T1["08.30 · 🔎 Researcher<br/>brings a list in, checks the numbers"] --> T2["09.00 · 🧭 Team lead<br/>shares the leads out"]
+    T2 --> T3["09.15 · 📞 Caller<br/>starts the dialer"] --> T4["11.00 · 🧭 Team lead<br/>listens in, scores a call"]
+    T4 --> T5["14.00 · 📞 Caller<br/>books a meeting"] --> T6["15.30 · 🤝 Closer<br/>accepts handoffs, moves a deal"]
+    T6 --> T7["17.00 · 👑 Owner<br/>looks at the day"]
+    classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
+    classDef hub fill:#1E3A8A,stroke:#172554,color:#FFFFFF
+    classDef good fill:#DCFCE7,stroke:#16A34A,color:#14532D
+    classDef stop fill:#FEE2E2,stroke:#DC2626,color:#7F1D1D
+    classDef wait fill:#FEF3C7,stroke:#D97706,color:#78350F
+    classDef ask fill:#EDE9FE,stroke:#7C3AED,color:#4C1D95
+    classDef person fill:#CCFBF1,stroke:#0D9488,color:#134E4A
+    class T1,T2,T3,T4,T5,T6,T7 person
 ```
 
 ## How the work passes between them

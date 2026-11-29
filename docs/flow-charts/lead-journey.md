@@ -5,6 +5,8 @@ From a list someone brings in, to a won or lost deal. The simple version is in
 
 **State:** as designed. Calls and texts are tried with the simulator; see [where each part stands](../product/detailed/status.md).
 
+## From a list to a caller
+
 ```mermaid
 flowchart TD
     subgraph R["Researcher"]
@@ -17,6 +19,22 @@ flowchart TD
         F -->|"Share out"| G["Lead has an owner"]
         F -->|"Caller claims it"| G
     end
+    D --> E
+    G --> H["To the caller"]
+    classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
+    classDef hub fill:#1E3A8A,stroke:#172554,color:#FFFFFF
+    classDef good fill:#DCFCE7,stroke:#16A34A,color:#14532D
+    classDef stop fill:#FEE2E2,stroke:#DC2626,color:#7F1D1D
+    classDef wait fill:#FEF3C7,stroke:#D97706,color:#78350F
+    classDef ask fill:#EDE9FE,stroke:#7C3AED,color:#4C1D95
+    classDef person fill:#CCFBF1,stroke:#0D9488,color:#134E4A
+    class F ask
+```
+
+## From the caller to a deal
+
+```mermaid
+flowchart TD
     subgraph C1["Caller"]
         H["Call or text"] --> I["Pick the result,<br/>write a note,<br/>set the next step"]
         I --> J{"Result"}
@@ -28,8 +46,6 @@ flowchart TD
         N["Accept the handoff, or<br/>take the booked meeting"] --> O["Deal in the pipeline"]
         O --> P{"Closed"}
     end
-    D --> E
-    G --> H
     L -->|"Book a meeting"| N
     L -->|"Hand off"| N
     J -->|"Not interested"| X["Lead closed"]
@@ -45,7 +61,7 @@ flowchart TD
     classDef ask fill:#EDE9FE,stroke:#7C3AED,color:#4C1D95
     classDef person fill:#CCFBF1,stroke:#0D9488,color:#134E4A
     class Y stop
-    class F,J,L,P ask
+    class J,L,P ask
 ```
 
 ## Where a lead can stop early

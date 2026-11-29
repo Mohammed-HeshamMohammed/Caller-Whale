@@ -137,7 +137,7 @@ const css = `
   a { color: inherit; text-decoration: none; }
   a.external { text-decoration: underline; }
   .mermaid { text-align: center; margin: 8pt 0 10pt; page-break-inside: avoid; }
-  .mermaid svg { max-width: 100%; height: auto; max-height: 165mm; }
+  .mermaid svg { max-width: 100%; height: auto; }
   h1, h2, h3 { break-after: avoid; page-break-after: avoid; }
   .part { page-break-before: always; }
   .cover { height: 250mm; display: flex; flex-direction: column; justify-content: center; }
@@ -151,7 +151,6 @@ const css = `
   .one-page h2 { font-size: 11.5pt; margin-top: 9pt; }
   .one-page table { font-size: 8.8pt; margin-bottom: 5pt; }
   .one-page th, .one-page td { padding: 2.5pt 4pt; }
-  .one-page .mermaid svg { max-height: 40mm; }
 `;
 
 function page(book, parts) {
@@ -197,10 +196,44 @@ if (parts.length === 1 && toc) {
   book.querySelectorAll("hr").forEach(rule => rule.remove());
 }
 mermaid.initialize({
-  startOnLoad: false, theme: "base", securityLevel: "strict", flowchart: { htmlLabels: true },
+  startOnLoad: false, theme: "base", securityLevel: "strict",
+  flowchart: { htmlLabels: true, useMaxWidth: false },
+  sequence: { wrap: true, width: 105, actorMargin: 18, messageMargin: 24, boxMargin: 6, mirrorActors: false, useMaxWidth: false },
+  mindmap: { useMaxWidth: false }, timeline: { useMaxWidth: false },
   themeVariables: ${JSON.stringify(THEME)},
 });
-mermaid.run({ querySelector: ".mermaid" })
+// Every diagram is drawn as large as the page allows, so its words stay readable: a flowchart is drawn both across and down,
+// and the one that prints larger is kept; small diagrams are scaled up, to at most GROW times their size.
+const PAGE = { width: 680, height: ${book.onePage ? 320 : 870} }; // CSS pixels: the A4 text area, less room for a heading
+const GROW = 1.35;
+const scaleOf = svg => {
+  const [, , w, h] = (svg.match(/viewBox="([^"]+)"/)?.[1] ?? "0 0 1 1").split(" ").map(Number);
+  return { w, h, scale: Math.min(GROW, PAGE.width / w, PAGE.height / h) };
+};
+const flip = text => text.trimStart().replace(/^((?:flowchart|graph) +)(LR|RL|TB|TD|BT)(?![A-Z])/, (all, head, dir) =>
+  head + (dir === "LR" || dir === "RL" ? "TB" : "LR"));
+(async () => {
+  let n = 0;
+  for (const pre of document.querySelectorAll("pre.mermaid")) {
+    const text = pre.textContent;
+    const tries = [text];
+    if (flip(text) !== text.trimStart()) tries.push(flip(text));
+    let best = null;
+    for (const t of tries) {
+      const { svg } = await mermaid.render("d" + n++, t);
+      const size = scaleOf(svg);
+      if (!best || size.scale > best.scale + 0.05) best = { svg, ...size };
+    }
+    const box = document.createElement("div");
+    box.className = "mermaid";
+    box.innerHTML = best.svg;
+    const el = box.querySelector("svg");
+    el.removeAttribute("style");
+    el.setAttribute("width", Math.round(best.w * best.scale));
+    el.setAttribute("height", Math.round(best.h * best.scale));
+    pre.replaceWith(box);
+  }
+})()
   .then(() => { document.body.dataset.ready = "yes"; })
   .catch(error => { document.body.dataset.ready = "error"; document.title = "MERMAID ERROR: " + error.message; console.error(error); });
 </script></body></html>`;

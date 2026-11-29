@@ -9,17 +9,17 @@ What happens when a caller calls a lead, from the click to the result on the lea
 
 ```mermaid
 flowchart TD
-    A["Caller clicks Call<br/>(or the dialer picks the next lead)"] --> B{"May this person<br/>call this lead?"}
+    A["Caller clicks Call<br/>(or the dialer picks the next lead)"] --> B["May this person<br/>call this lead?"]
     B -->|"No"| X["Refused"]
-    B -->|"Yes"| C{"Number blocked<br/>(do-not-call)?"}
+    B -->|"Yes"| C["Number blocked<br/>(do-not-call)?"]
     C -->|"Yes"| X
-    C -->|"No"| D{"Agency's brand<br/>registered?"}
+    C -->|"No"| D["Agency's brand<br/>registered?"]
     D -->|"No"| X
-    D -->|"Yes"| E{"Inside contact hours<br/>(8:00-21:00)?"}
+    D -->|"Yes"| E["Inside contact hours<br/>(8:00-21:00)?"]
     E -->|"No"| X
-    E -->|"Yes"| F{"List waiting for<br/>client approval?"}
+    E -->|"Yes"| F["List waiting for<br/>client approval?"]
     F -->|"Yes"| X
-    F -->|"No"| G{"Minutes left<br/>in the budget?"}
+    F -->|"No"| G["Minutes left<br/>in the budget?"]
     G -->|"No"| X
     G -->|"Yes"| H["Dial the CRM's own<br/>copy of the number"]
     classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E

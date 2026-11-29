@@ -26,14 +26,14 @@ flowchart LR
 
 ```mermaid
 flowchart TD
-    N["A phone number<br/>from the list"] --> V{"A real number?<br/>(format, area code)"}
+    N["A phone number<br/>from the list"] --> V["A real number?<br/>(format, area code)"]
     V -->|"No"| Bad["Invalid"]
-    V -->|"Yes"| DNC{"On a do-not-call list?<br/>(registry file, agency's blocks)"}
+    V -->|"Yes"| DNC["On a do-not-call list?<br/>(registry file, agency's blocks)"]
     DNC -->|"Yes"| Block["Blocked<br/>(never recommended)"]
-    DNC -->|"No"| Hist{"Earlier calls<br/>on this number?"}
+    DNC -->|"No"| Hist["Earlier calls<br/>on this number?"]
     Hist -->|"Wrong number,<br/>disconnected"| Bad2["Bad"]
     Hist -->|"Reached the person"| Good["Good"]
-    Hist -->|"None, voicemail,<br/>no answer"| Warn{"Warning signs?<br/>(unused block, many names,<br/>old evidence)"}
+    Hist -->|"None, voicemail,<br/>no answer"| Warn["Warning signs?<br/>(unused block, many names,<br/>old evidence)"]
     Warn -->|"Yes"| Sus["Suspicious,<br/>with the reason"]
     Warn -->|"No"| Ok["No recorded problem"]
     Good --> Rank["Rank the lead's numbers:<br/>quality, then mobile, landline, VoIP"]
@@ -55,9 +55,9 @@ flowchart TD
 
 ```mermaid
 flowchart TD
-    S["A call status from a dialer,<br/>e.g. 'LVM' or 'DNC: interested'"] --> D1{"Decided before<br/>in this project?"}
+    S["A call status from a dialer,<br/>e.g. 'LVM' or 'DNC: interested'"] --> D1["Decided before<br/>in this project?"]
     D1 -->|"Yes"| Use["Use that decision"]
-    D1 -->|"No"| D2{"Every word understood<br/>by the rules?"}
+    D1 -->|"No"| D2["Every word understood<br/>by the rules?"]
     D2 -->|"Yes, and it is<br/>not ambiguous DNC"| Settle["Settled"]
     D2 -->|"No, or DNC with<br/>another meaning"| Model["Local model may confirm<br/>or flag, never decide alone"]
     Model --> Ask["Waits for a person"]

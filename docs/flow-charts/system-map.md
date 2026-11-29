@@ -18,9 +18,7 @@ flowchart TB
         AIA["AI assistants<br/>via mcp"]
         Mob["Mobile app"]:::later
     end
-
     GW["The gateway: the one door<br/>tokens, rate limits, robot check"]
-
     subgraph L3["The services behind it (private network)"]
         direction LR
         Auth["auth + authz<br/>who someone is,<br/>what they may do"]
@@ -30,25 +28,27 @@ flowchart TB
         Chat["messaging + live<br/>team chat"]
         More["notifications, billing,<br/>assistant, learning"]
     end
-
-    subgraph L4["Outside providers"]
-        direction LR
-        Telnyx["Telnyx<br/>phone carrier"]
-        Firebase["Firebase<br/>passwords"]
-        SES["Amazon SES<br/>email to leads"]
-        SMTP["Mail server<br/>Caller Whale's emails"]
-        Paddle["Paddle<br/>payments"]
-    end
-
     Desk & Web & Site & AIA --> GW
     GW --> Auth & CRM & Imp & Tel & Chat & More
-    Tel --> Telnyx
-    Auth --> Firebase
-    CRM --> SES
-    More --> SMTP
-    More --> Paddle
-
     classDef later stroke-dasharray: 5 5
+    classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
+    classDef hub fill:#1E3A8A,stroke:#172554,color:#FFFFFF
+    classDef good fill:#DCFCE7,stroke:#16A34A,color:#14532D
+    classDef stop fill:#FEE2E2,stroke:#DC2626,color:#7F1D1D
+    classDef wait fill:#FEF3C7,stroke:#D97706,color:#78350F
+    classDef ask fill:#EDE9FE,stroke:#7C3AED,color:#4C1D95
+    classDef person fill:#CCFBF1,stroke:#0D9488,color:#134E4A
+```
+
+The services use these outside providers:
+
+```mermaid
+flowchart LR
+    Tel["dialer-sms"] --> Telnyx["Telnyx<br/>phone carrier"]
+    Auth["auth"] --> Firebase["Firebase<br/>passwords"]
+    CRM["crm-core"] --> SES["Amazon SES<br/>email to leads"]
+    Notif["notifications"] --> SMTP["Mail server<br/>Caller Whale's emails"]
+    Bill["billing"] --> Paddle["Paddle<br/>payments"]
     classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
     classDef hub fill:#1E3A8A,stroke:#172554,color:#FFFFFF
     classDef good fill:#DCFCE7,stroke:#16A34A,color:#14532D
