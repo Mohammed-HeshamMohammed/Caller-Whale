@@ -2,7 +2,7 @@
 
 Where the AI helps, what it is sent, and who switches each part on. The product side is in [AI](../../product/detailed/ai.md).
 
-**State:** built. AI campaigns are a scaffold.
+**State:** built, needs work and review. AI campaigns are a scaffold.
 
 ## On a call
 

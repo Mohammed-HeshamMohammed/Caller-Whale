@@ -21,4 +21,4 @@ flowchart TB
     class Q ask
 ```
 
-**Where it stands:** built and tested with a pretend phone company. More detail: [when a lead says stop, in detail](../detailed/stopping-texts-and-calls.md).
+**Where it stands:** built and tested with a pretend phone company, needs work and review. More detail: [when a lead says stop, in detail](../detailed/stopping-texts-and-calls.md).

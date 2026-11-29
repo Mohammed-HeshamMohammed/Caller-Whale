@@ -18,4 +18,4 @@ flowchart LR
     class B ask
 ```
 
-**Where it stands:** built, not switched on yet. More detail: [budgets, in detail](../detailed/budgets.md).
+**Where it stands:** built, not switched on yet, needs work and review. More detail: [budgets, in detail](../detailed/budgets.md).

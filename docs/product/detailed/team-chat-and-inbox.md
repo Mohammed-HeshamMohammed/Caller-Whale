@@ -50,7 +50,7 @@ mindmap
       Replies, mentions, reactions
       Polls, unread counts
       Caller Whale's own emails
-    Built
+    Built, to review
       Email with leads, needs SES
       Announcements on the server
     Planned
@@ -72,7 +72,7 @@ every few seconds, so a missed message is only a short delay.
 | Replies, mentions, reactions, edits, deletes | In progress |
 | Polls | In progress |
 | Unread counts | In progress |
-| Announcements | Built on the server; screens planned |
+| Announcements | Built on the server, to review; screens planned |
 | Search | Planned |
 | Attachments | Planned |
 | Notifications when the app is closed | Planned |
@@ -80,7 +80,7 @@ every few seconds, so a missed message is only a short delay.
 
 ## Email with leads (Mail)
 
-**State:** built in `services/crm-core`. It needs Amazon's email service (SES) set up before it sends.
+**State:** built in `services/crm-core`, needs work and review. It needs Amazon's email service (SES) set up before it sends.
 
 - **From the agency's own domain.** The owner or an admin adds the agency's domain (or a client's) and the DNS records Caller
   Whale gives them; once checked, emails go out from it.

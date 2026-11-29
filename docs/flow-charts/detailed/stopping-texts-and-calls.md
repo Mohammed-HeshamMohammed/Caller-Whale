@@ -2,7 +2,7 @@
 
 What a lead's "stop" does, and how an agency's texting standing is kept. The product side is in [dialer and SMS](../../product/detailed/dialer-and-sms.md).
 
-**State:** built and tried with the simulator.
+**State:** built and tried with the simulator, needs work and review.
 
 ## A reply that says stop
 

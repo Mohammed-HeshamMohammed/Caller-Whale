@@ -2,7 +2,7 @@
 
 Who sends a lead's texts, who may take the thread over, and what happens to a reply nobody answers. The product side is in [dialer and SMS](../../product/detailed/dialer-and-sms.md).
 
-**State:** built and tried with the simulator.
+**State:** built and tried with the simulator, needs work and review.
 
 ## One thread, one sender
 

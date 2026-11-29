@@ -46,9 +46,9 @@ Every page in one, made by `tools/docs-pdf.mjs` from the pages themselves: chang
 pie showData
     title 23 flows
     "In progress, not finished" : 15
-    "Built, tested with a pretend phone company" : 5
-    "Built, not switched on yet" : 2
-    "Built" : 1
+    "Built, tested with a pretend phone company, to review" : 5
+    "Built, not switched on yet, to review" : 2
+    "Built, to review" : 1
 ```
 
 ### How the flows fit together
@@ -107,17 +107,17 @@ Blue: in progress. Amber: built and tested with a pretend phone company. Teal: b
 | | [Leads from outside](leads-from-outside.md) | In progress |
 | | [A client approves a list](a-client-approves.md) | In progress |
 | | [The leads map](the-map.md) | In progress |
-| Calls and texts | [A call](a-call.md) | Built, tested with a pretend phone company |
-| | [A lead calls back](a-lead-calls-back.md) | Built, tested with a pretend phone company |
-| | [A text](a-text.md) | Built, tested with a pretend phone company |
-| | [When a lead says stop](stopping-texts.md) | Built, tested with a pretend phone company |
-| | [Getting ready to call and text](ready-to-text.md) | Built, tested with a pretend phone company |
-| | [Budgets](budgets.md) | Built, not switched on yet |
+| Calls and texts | [A call](a-call.md) | Built, tested with a pretend phone company, to review |
+| | [A lead calls back](a-lead-calls-back.md) | Built, tested with a pretend phone company, to review |
+| | [A text](a-text.md) | Built, tested with a pretend phone company, to review |
+| | [When a lead says stop](stopping-texts.md) | Built, tested with a pretend phone company, to review |
+| | [Getting ready to call and text](ready-to-text.md) | Built, tested with a pretend phone company, to review |
+| | [Budgets](budgets.md) | Built, not switched on yet, to review |
 | Closing | [Passing a lead on](passing-a-lead-on.md) | In progress |
 | | [A deal](a-deal.md) | In progress |
-| Talking | [An email](an-email.md) | Built, not switched on yet |
+| Talking | [An email](an-email.md) | Built, not switched on yet, to review |
 | | [Team chat](team-chat.md) | In progress |
-| | [AI helping](ai-help.md) | Built |
+| | [AI helping](ai-help.md) | Built, to review |
 | Safety and data | [Signing in](signing-in.md) | In progress |
 | | [Keeping the leads safe](keeping-leads-safe.md) | In progress |
 | | [Taking leads out](exporting.md) | In progress |
@@ -258,7 +258,7 @@ flowchart TB
     class B,D ask
 ```
 
-**Where it stands:** built and tested with a pretend phone company, not real phone lines yet. More detail: [a call, in detail](../detailed/a-call.md).
+**Where it stands:** built and tested with a pretend phone company, not real phone lines yet, needs work and review. More detail: [a call, in detail](../detailed/a-call.md).
 
 ---
 
@@ -281,7 +281,7 @@ flowchart TB
     classDef person fill:#CCFBF1,stroke:#0D9488,color:#134E4A
 ```
 
-**Where it stands:** built and tested with a pretend phone company. More detail: [a lead calls back, in detail](../detailed/incoming-call.md).
+**Where it stands:** built and tested with a pretend phone company, needs work and review. More detail: [a lead calls back, in detail](../detailed/incoming-call.md).
 
 ---
 
@@ -311,7 +311,7 @@ flowchart TB
     class B,C ask
 ```
 
-**Where it stands:** built and tested with a pretend phone company. More detail: [a text, in detail](../detailed/a-text.md).
+**Where it stands:** built and tested with a pretend phone company, needs work and review. More detail: [a text, in detail](../detailed/a-text.md).
 
 ---
 
@@ -338,7 +338,7 @@ flowchart TB
     class Q ask
 ```
 
-**Where it stands:** built and tested with a pretend phone company. More detail: [when a lead says stop, in detail](../detailed/stopping-texts-and-calls.md).
+**Where it stands:** built and tested with a pretend phone company, needs work and review. More detail: [when a lead says stop, in detail](../detailed/stopping-texts-and-calls.md).
 
 ---
 
@@ -364,7 +364,7 @@ flowchart LR
     class O person
 ```
 
-**Where it stands:** built and tested with a pretend phone company. More detail: [getting ready to call and text, in detail](../detailed/carrier-registration.md).
+**Where it stands:** built and tested with a pretend phone company, needs work and review. More detail: [getting ready to call and text, in detail](../detailed/carrier-registration.md).
 
 ---
 
@@ -388,7 +388,7 @@ flowchart LR
     class B ask
 ```
 
-**Where it stands:** built, not switched on yet. More detail: [budgets, in detail](../detailed/budgets.md).
+**Where it stands:** built, not switched on yet, needs work and review. More detail: [budgets, in detail](../detailed/budgets.md).
 
 ---
 
@@ -468,7 +468,7 @@ flowchart TB
 
 Clicks are counted. Whether an email was opened is never tracked.
 
-**Where it stands:** built, not switched on yet. More detail: [an email, in detail](../detailed/an-email.md).
+**Where it stands:** built, not switched on yet, needs work and review. More detail: [an email, in detail](../detailed/an-email.md).
 
 ---
 
@@ -668,7 +668,7 @@ flowchart TB
 
 The AI is never sent a lead's phone number, email or address.
 
-**Where it stands:** built. More detail: [ai helping, in detail](../detailed/ai-help.md).
+**Where it stands:** built, needs work and review. More detail: [ai helping, in detail](../detailed/ai-help.md).
 
 ---
 

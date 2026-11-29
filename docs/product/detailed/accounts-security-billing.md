@@ -88,7 +88,7 @@ flowchart LR
 
 ## Billing
 
-**State:** built (`services/billing`) and parked until the main steps are done. Checkout is not open.
+**State:** built (`services/billing`), needs work and review, and parked until the main steps are done. Checkout is not open.
 
 - **Money never passes through Caller Whale.** The payment provider (Paddle) takes it; Caller Whale records what the provider says.
 - **Plans** are planned as Solo, Duo, Team and Pro, with a trial for a new agency. Prices are drafts: see

@@ -20,4 +20,4 @@ flowchart LR
     class O person
 ```
 
-**Where it stands:** built and tested with a pretend phone company. More detail: [getting ready to call and text, in detail](../detailed/carrier-registration.md).
+**Where it stands:** built and tested with a pretend phone company, needs work and review. More detail: [getting ready to call and text, in detail](../detailed/carrier-registration.md).

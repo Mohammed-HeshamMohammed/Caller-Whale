@@ -5,13 +5,13 @@ and it never spends money.
 
 | Part | What it does | State |
 | --- | --- | --- |
-| **Live captions** | The call is written out while it happens, in a window beside the lead. The owner can require it for every call. | Built |
-| **Suggestions on a call** | The AI suggests what to say next. The owner turns it on; a team lead can turn it off for the team; a person can hide it. | Built |
-| **Lead summary** | A short summary of a lead's history. | Built |
-| **Drafted texts and emails** | The AI drafts; the person reads, changes and sends. Never a text to a blocked number. | Built |
-| **"How do I..."** | Ask how to do something in Caller Whale. Private, not kept. | Built |
+| **Live captions** | The call is written out while it happens, in a window beside the lead. The owner can require it for every call. | Built, to review |
+| **Suggestions on a call** | The AI suggests what to say next. The owner turns it on; a team lead can turn it off for the team; a person can hide it. | Built, to review |
+| **Lead summary** | A short summary of a lead's history. | Built, to review |
+| **Drafted texts and emails** | The AI drafts; the person reads, changes and sends. Never a text to a blocked number. | Built, to review |
+| **"How do I..."** | Ask how to do something in Caller Whale. Private, not kept. | Built, to review |
 | **Website helper** | The round button on callerwhale.com: common questions answered from a written script, the rest by an AI that sticks to Caller Whale and never states a price. | In progress |
-| **AI assistants (MCP)** | Connect Claude, ChatGPT or Gemini to Caller Whale at `mcp.callerwhale.com`. The person picks which tools it may use; nothing it does can call, text or spend. | Built |
+| **AI assistants (MCP)** | Connect Claude, ChatGPT or Gemini to Caller Whale at `mcp.callerwhale.com`. The person picks which tools it may use; nothing it does can call, text or spend. | Built, to review |
 | **AI campaigns** | AI writes a message for each lead, sends in steps and reads the replies. | Scaffold (`scaffolds/ai-campaigns`) |
 
 ## In pictures
@@ -53,7 +53,7 @@ flowchart LR
 ```mermaid
 mindmap
   root((AI))
-    Built
+    Built, to review
       Live captions
       Suggestions on a call
       Lead summary
@@ -74,7 +74,7 @@ logged.
 ## What it costs
 
 Each AI use is counted in billing: about a lead to its team and client, otherwise to the person. Budgets and a daily cap per
-person stop it. (Billing is built and parked.)
+person stop it. (Billing is built and parked, and needs work and review.)
 
 ## Learning from lists
 

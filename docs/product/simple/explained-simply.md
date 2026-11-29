@@ -308,7 +308,7 @@ flowchart LR
     class B,D ask
 ```
 
-**State:** built and tested end to end with a *simulator* (a pretend phone company), not with real phone lines yet. The calling
+**State:** built, needs work and review; tested end to end with a *simulator* (a pretend phone company), not with real phone lines yet. The calling
 screen is being connected next. Dialing **several lines at once** (calling a few leads together and connecting you to the first
 who answers) is planned.
 
@@ -372,7 +372,7 @@ flowchart LR
 - **A reply nobody answers** within 15 minutes alerts the team lead.
 - **"STOP"** or "leave me alone" blocks texting at once. If "stop" is only part of a sentence, a person decides.
 
-**State:** built and tested with the simulator, like calling.
+**State:** built and tested with the simulator, like calling; needs work and review.
 
 ### Handing off and booking meetings
 
@@ -463,10 +463,10 @@ flowchart LR
 | Rule | What Caller Whale does | State |
 | --- | --- | --- |
 | **Do-not-call** | A blocked number is never called or texted, by anyone in the agency. | In progress |
-| **Consent to text** | No text goes out unless the person texted first, agreed on a call or a form, or the agency has consent for the list. | Built |
-| **Calling hours** | Calls and texts only between 8:00 and 21:00 in the agency's time zone. | Built |
-| **Carrier registration** | US phone companies require every business that texts to register. Each agency registers once, through Caller Whale. | Built |
-| **Good standing** | Too many opt-outs or complaints first warn the agency, then limit it, then stop its texting. | Built |
+| **Consent to text** | No text goes out unless the person texted first, agreed on a call or a form, or the agency has consent for the list. | Built, to review |
+| **Calling hours** | Calls and texts only between 8:00 and 21:00 in the agency's time zone. | Built, to review |
+| **Carrier registration** | US phone companies require every business that texts to register. Each agency registers once, through Caller Whale. | Built, to review |
+| **Good standing** | Too many opt-outs or complaints first warn the agency, then limit it, then stop its texting. | Built, to review |
 | **The lead's own time zone and state rules** | Checked before every call. | Planned |
 
 ### Team chat
@@ -481,7 +481,7 @@ straight away. The team talks right next to the leads.
 Write to a lead from the agency's own email address. Every email ends with the agency's address and an unsubscribe link, as the
 law requires. Replies land on the lead's page. Caller Whale counts link clicks but never tracks whether an email was opened.
 
-**State:** built; it needs the email service switched on.
+**State:** built, needs work and review; it needs the email service switched on.
 
 ### The manager's view
 
@@ -568,7 +568,7 @@ mindmap
 
 The AI is never sent a lead's phone number, email or address.
 
-**State:** built. AI campaigns (the AI writing and sending a series of messages to many leads) are planned.
+**State:** built, needs work and review. AI campaigns (the AI writing and sending a series of messages to many leads) are planned.
 
 ### Getting leads in from elsewhere
 
@@ -639,7 +639,7 @@ Plans are planned as **Solo, Duo, Team and Pro**, with a free trial for a new ag
 counted against the plan, and the owner can set monthly limits per team or person. Payments go through a payment company
 (Paddle); money never passes through Caller Whale itself.
 
-**State:** built, and waiting: payments are not open yet, and prices are not final.
+**State:** built, needs work and review, and waiting: payments are not open yet, and prices are not final.
 
 ---
 
@@ -712,17 +712,17 @@ mindmap
 | Checking numbers (skip tracing) | In progress, in the desktop app |
 | Finding new numbers for an owner | Planned |
 | Leads, tasks, notes, handoffs, booking, deals | In progress |
-| Calling and texting | Built and tested with a simulator; real phone lines next |
+| Calling and texting | Built and tested with a simulator, to review; real phone lines next |
 | Dialing several lines at once | Planned |
 | Calling rules | Do-not-call in progress; the rest built |
 | Team chat | In progress |
-| Email with leads | Built, needs switching on |
+| Email with leads | Built, needs switching on, to review |
 | Manager's view, reports, clients, map | In progress |
-| AI helpers | Built |
+| AI helpers | Built, to review |
 | AI campaigns | Planned |
 | Exports, restore, data requests | In progress |
 | Safety and sign-in | In progress |
-| Plans and payment | Built, not open yet |
+| Plans and payment | Built, not open yet, to review |
 
 The full, detailed version is [where each part stands](../detailed/status.md).
 

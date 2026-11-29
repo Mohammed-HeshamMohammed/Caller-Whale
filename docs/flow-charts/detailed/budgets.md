@@ -2,7 +2,7 @@
 
 How a call or a text is checked against the month's budgets before it goes, and charged after. The product side is in [dialer and SMS](../../product/detailed/dialer-and-sms.md).
 
-**State:** built. Billing is built and parked, so budgets are not switched on yet.
+**State:** built, needs work and review. Billing is built and parked, so budgets are not switched on yet.
 
 ## Checked before, charged after
 

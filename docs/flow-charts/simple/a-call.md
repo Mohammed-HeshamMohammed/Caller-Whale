@@ -26,4 +26,4 @@ flowchart TB
     class B,D ask
 ```
 
-**Where it stands:** built and tested with a pretend phone company, not real phone lines yet. More detail: [a call, in detail](../detailed/a-call.md).
+**Where it stands:** built and tested with a pretend phone company, not real phone lines yet, needs work and review. More detail: [a call, in detail](../detailed/a-call.md).

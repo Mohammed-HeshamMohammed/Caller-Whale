@@ -38,11 +38,13 @@ says how far each part has got, with these words:
 | Word | Means |
 | --- | --- |
 | **In progress** | Built and working in the apps with Caller Whale's own servers, but not finished. |
-| **Built** | The server side is built and tested, but something is still missing before people can use it (a screen, a provider, a switch). The page says what. |
+| **Built, to review** | The server side is built and tested, but it is not done: it still needs work and review, and something is still missing before people can use it (a screen, a provider, a switch). The page says what. |
 | **Tried with the simulator** | Calls and texts that work end to end against a pretend Telnyx, not real phone lines yet. |
 | **Scaffold** | A folder and an empty service exist; nothing it should do is built. |
 | **Planned** | Agreed, not started. |
 
-The simple pages say the same more shortly: **In progress** (not finished), **Built** (not switched on yet), **Planned**.
+The simple pages say the same more shortly: **In progress** (not finished), **Built, to review** (not switched on yet, and still needs work and review), **Planned**.
+
+**Built is not done.** Nothing built counts as done until it has had its work and review.
 
 When a page and the code disagree, the code is right: fix the page.

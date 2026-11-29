@@ -8,7 +8,7 @@ Caller Whale comes as several apps on one account. A person signs in once and se
 | **Web app** | app.callerwhale.com | The same CRM in the browser, from any computer, without installing anything. Signing in is required. | In progress |
 | **Website** | callerwhale.com | Learning about Caller Whale, signing in, the account page, downloads, and the staff dashboard. | In progress |
 | **Mobile app** | iOS and Android | Calls, texts and follow-ups away from the desk. | Planned, not started |
-| **Lists app** (older) | Windows | Lists, areas and skip tracing on one computer, in a project folder. | Built; replaced by the desktop app for most work |
+| **Lists app** (older) | Windows | Lists, areas and skip tracing on one computer, in a project folder. | Built, to review; replaced by the desktop app for most work |
 
 ## In pictures
 

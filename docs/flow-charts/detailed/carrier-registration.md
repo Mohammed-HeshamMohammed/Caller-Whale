@@ -2,7 +2,7 @@
 
 Every agency registers its texting brand and campaign with the US carriers (10DLC) through Telnyx before it calls or texts. The product side is in [dialer and SMS](../../product/detailed/dialer-and-sms.md).
 
-**State:** built and tried with the simulator.
+**State:** built and tried with the simulator, needs work and review.
 
 ## The registration
 

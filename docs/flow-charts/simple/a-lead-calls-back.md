@@ -17,4 +17,4 @@ flowchart TB
     classDef person fill:#CCFBF1,stroke:#0D9488,color:#134E4A
 ```
 
-**Where it stands:** built and tested with a pretend phone company. More detail: [a lead calls back, in detail](../detailed/incoming-call.md).
+**Where it stands:** built and tested with a pretend phone company, needs work and review. More detail: [a lead calls back, in detail](../detailed/incoming-call.md).
