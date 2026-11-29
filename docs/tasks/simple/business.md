@@ -1,0 +1,80 @@
+# Company and business, simply
+
+**16 left, 0 done.** **Nothing is finished yet.** A done task is one piece that is built and tested; the part it belongs to can still be in progress.
+
+## Left and done
+
+```mermaid
+%%{init: {'themeVariables': {'pie1': '#2563EB', 'pie2': '#16A34A'}}}%%
+pie showData
+    title Company and business
+    "Left" : 16
+    "Done" : 0
+```
+
+## Left (1 of 2)
+
+```mermaid
+mindmap
+  root((Left))
+    BIZ-01 Research how to register the company in...
+    BIZ-02 Register the US company and get its EIN
+    BIZ-03 Open the company's bank account
+    BIZ-04 Find an accountant for US taxes and...
+    BIZ-05 Monthly budget
+    BIZ-06 Set the spending limit Malaa may...
+    BIZ-07 Paddle seller account
+    BIZ-08 Final prices per tier
+    BIZ-09 List of 30 real-estate agencies or...
+    BIZ-10 Beta programme
+```
+
+## Left (2 of 2)
+
+```mermaid
+mindmap
+  root((Left))
+    BIZ-11 Demo script and a demo agency with...
+    BIZ-12 Support routine
+    BIZ-13 Team onboarding pack
+    BIZ-14 Social accounts and the brand's voice...
+    BIZ-15 Weekly meeting and status format...
+    BIZ-16 Hiring
+```
+
+## What has to come first
+
+An arrow means the first task must be done before the next.
+
+```mermaid
+flowchart LR
+    BIZ_01["BIZ-01<br/>Research how to register..."]
+    BIZ_02["BIZ-02<br/>Register the US company..."]
+    BIZ_03["BIZ-03<br/>Open the company's bank..."]
+    BIZ_04["BIZ-04<br/>Find an accountant for US..."]
+    BIZ_07["BIZ-07<br/>Paddle seller account"]
+    BIZ_01 --> BIZ_02
+    BIZ_02 --> BIZ_03
+    BIZ_02 --> BIZ_04
+    BIZ_02 --> BIZ_07
+    BIZ_03 --> BIZ_07
+    classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
+    classDef good fill:#DCFCE7,stroke:#16A34A,color:#14532D
+    classDef wait fill:#FEF3C7,stroke:#D97706,color:#78350F
+```
+
+```mermaid
+flowchart LR
+    BIZ_05["BIZ-05<br/>Monthly budget"]
+    BIZ_06["BIZ-06<br/>Set the spending limit..."]
+    BIZ_08["BIZ-08<br/>Final prices per tier"]
+    BIZ_10["BIZ-10<br/>Beta programme"]
+    BIZ_05 --> BIZ_06
+    BIZ_05 --> BIZ_08
+    BIZ_08 --> BIZ_10
+    classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
+    classDef good fill:#DCFCE7,stroke:#16A34A,color:#14532D
+    classDef wait fill:#FEF3C7,stroke:#D97706,color:#78350F
+```
+
+Every task with its details and who has it: [Company and business](../detailed/business.md).

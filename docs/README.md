@@ -16,7 +16,9 @@ docs/
 ├── ideas/                ideas that are not plans yet
 ├── research/             notes and sources behind a decision
 ├── plans/                work being built or about to be
-├── tasks/                open tasks per area, and who has them
+├── tasks/                a task for every part, done or not, each also a PDF
+│   ├── simple/           each area in pictures
+│   └── detailed/         every task, who has it, its status
 ├── team/                 who is on the team and what each person owns
 ├── flow-charts/          diagrams of how things work, each also a PDF
 │   ├── simple/           in plain words, for anyone
@@ -37,7 +39,7 @@ docs/
 | [ideas](ideas/README.md) | Ideas nobody has picked yet. Short is fine. | "Parallel dialing", "AI call summaries" |
 | [research](research/README.md) | What we looked up before deciding: sources, comparisons, notes. Legal, market, carriers, tools. | Calling laws by state, Telnyx vs other carriers |
 | [plans](plans/README.md) | A picked piece of work: what, why, the steps, the decisions and what is left. | The messaging and SMS plan, a service's plan |
-| [tasks](tasks/README.md) | One file per area with its open tasks and who has each one. | Calls and texts, security, testing, web frontend |
+| [tasks](tasks/README.md) | A task for every part, done or not: simple and detailed, each also a PDF. | Calls and texts, security, testing, web frontend |
 | [team](team/README.md) | People, roles, what each person owns and decides, how work moves between people. | Org chart, who decides what |
 | [flow-charts](flow-charts/README.md) | Diagrams of how something works, end to end: simple and detailed, each also a PDF. | A call, a text, a list import, a deal |
 | [design](design/README.md) | Look and feel: references, screens, themes, design decisions. | Website theme, layout sheets |
