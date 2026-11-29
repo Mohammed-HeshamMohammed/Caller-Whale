@@ -1,6 +1,6 @@
 # Caller Whale, simply
 
-For anyone. Pictures first, few words. The full detail is in [detailed/](../detailed/README.md).
+For anyone. Pictures first, few words. All of these pages together are one [PDF](../pdf/caller-whale-simply.pdf). The full detail is in [detailed/](../detailed/README.md).
 
 | Read | To learn |
 | --- | --- |

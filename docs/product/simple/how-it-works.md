@@ -1,10 +1,6 @@
 # How Caller Whale works
 
-The whole product on one page: the path a lead takes, from a list someone brings in to a deal or a closed lead. Simple words
-only; each step links to the page that explains it in detail.
-
-**State (2026-11-29):** describes the product as designed. Some steps are not finished yet; [what works today](../detailed/status.md) says
-which.
+**Every lead takes the same path, from a list to a deal.** A **lead** is one person to call about one property.
 
 ## The path of a lead
 
@@ -22,56 +18,116 @@ flowchart TD
     I -->|"Won or lost"| H
 ```
 
-## The seven steps
+## Who does which step
 
-1. **Bring in a list.** A researcher or the owner uploads a list: a county export, a PropStream file, any CSV or Excel file. Caller
-   Whale asks what each column is (name, phone, address...) and keeps the original file untouched.
-   → [Lists and importing](../detailed/lists-and-importing.md)
+```mermaid
+flowchart TB
+    subgraph R["🔎 Researcher"]
+        direction LR
+        S1["Step 1: List in"] --> S2["Step 2: Clean it"]
+    end
+    subgraph M["🧭 Team lead"]
+        direction LR
+        S3["Step 3: Share out"]
+    end
+    subgraph C["📞 Caller"]
+        direction LR
+        S4["Step 4: Call or text"] --> S5["Step 5: Write it down"] --> S6["Step 6: Hand off"]
+    end
+    subgraph CL["🤝 Closer"]
+        direction LR
+        S7["Step 7: Deal"]
+    end
+    S2 --> S3 --> S4
+    S6 --> S7
+```
 
-2. **Clean it and check the numbers.** Repeats are found and merged, made-up numbers are dropped, the best number to call is put
-   first, and numbers on do-not-call lists are blocked.
-   → [Skip tracing](../detailed/skip-tracing.md)
+A solo operator does all seven.
 
-3. **Share out the leads.** The manager gives leads to teams and callers, or lets callers claim them from the team's pool. Every
-   lead has one owner.
-   → [CRM](../detailed/crm.md)
+## Each step, in a picture
 
-4. **Call or text.** The caller works down their leads from inside the app: click to call, or let the dialer call the next lead
-   by itself. Texts sit in the same place.
-   → [Dialer and SMS](../detailed/dialer-and-sms.md)
+### Step 1 and 2: a list comes in clean
 
-5. **Write down what happened.** One click for the result (no answer, call back, not interested, do not call, transfer), a note,
-   and the next step with a date. The call itself is saved on the lead.
-   → [CRM](../detailed/crm.md)
+```mermaid
+flowchart LR
+    F["📄 Any CSV<br/>or Excel file"] --> M["Say what each<br/>column is"]
+    M --> T["Fake numbers<br/>dropped"]
+    T --> D["Repeats<br/>merged"]
+    D --> N["Best number first,<br/>do-not-call blocked"]
+    N --> P["✅ Clean leads<br/>in the team's pool"]
+```
 
-6. **Hand off or book a meeting.** When a lead is ready, the caller hands it to a closer, or books a time in the closer's
-   calendar. The closer sees everything that was said before.
-   → [CRM](../detailed/crm.md)
+The original file is never changed.
 
-7. **Deal.** The closer moves the deal through its stages until it is won or lost. A won deal credits the caller and the closer.
-   → [CRM](../detailed/crm.md)
+### Step 3: every lead gets one owner
+
+```mermaid
+flowchart LR
+    P["The team's pool"] -->|"the team lead gives"| C1["Caller A"]
+    P -->|"a caller claims"| C2["Caller B"]
+```
+
+### Step 4 and 5: one call
+
+```mermaid
+flowchart LR
+    A["Click Call"] --> B["Allowed?<br/>Not blocked?<br/>Right hours?"]
+    B --> C{"Who answers?"}
+    C -->|"A person"| D["Talk"]
+    C -->|"A machine"| E["Voicemail<br/>left for you"]
+    C -->|"Nobody"| F["No answer"]
+    D --> G["One click:<br/>the result and<br/>the next step"]
+    E --> G
+    F --> G
+    G --> H["Next call<br/>starts"]
+```
+
+### Step 6: passing it on
+
+```mermaid
+flowchart LR
+    C["📞 Caller"] -->|"hand off"| W["Waits for<br/>the closer"]
+    W -->|"accepted"| CL["🤝 Closer owns it"]
+    W -->|"not yet"| C
+    C -->|"book"| K["📅 A free time in<br/>the closer's calendar"]
+```
+
+A handed-off lead stays with the caller until the closer accepts, so it is never lost in between.
+
+### Step 7: the deal
+
+```mermaid
+flowchart LR
+    A["Qualified"] --> B["Appointment"] --> C["Offer<br/>preparation"] --> D["Offer sent"]
+    D --> E["Negotiation"] --> F["Under contract"]
+    F --> G["✅ Closed won"]
+    F --> H["❌ Closed lost"]
+```
+
+A won deal credits the caller and the closer.
 
 ## Around the path
 
-These are not steps, but they keep the steps working:
+```mermaid
+mindmap
+  root((Keeps the path working))
+    💬 Team chat
+      The team talks beside the leads
+    📊 The manager's view
+      Who is calling now
+      What is overdue
+      Weekly reports
+    ⚖️ Calling rules
+      Do-not-call
+      Consent to text
+      Calling hours
+    🔒 Safety
+      Two-step sign-in
+      Hidden numbers
+      Who opened what
+```
 
-| What | What it does | Read |
-| --- | --- | --- |
-| Team chat | The team talks beside the leads. | [Team chat and inbox](../detailed/team-chat-and-inbox.md) |
-| The manager's view | Who is calling now, what is overdue, today's numbers, weekly reports. | [CRM](../detailed/crm.md) |
-| Calling rules | Do-not-call lists, consent to text, calling hours. Built into the product, not left to the caller. | [Dialer and SMS](../detailed/dialer-and-sms.md) |
-| Safety | Two-step sign-in, roles, masked numbers, a record of who opened what. | [Accounts, security and billing](../detailed/accounts-security-billing.md) |
+---
 
-## Who does which step
-
-| Step | Usually done by |
-| --- | --- |
-| 1. Bring in a list, 2. Clean it | Researcher, or the owner |
-| 3. Share out the leads | Manager (team lead) or the owner |
-| 4. Call or text, 5. Write it down | Caller |
-| 6. Hand off or book | Caller |
-| 7. Deal | Closer |
-
-A solo operator does all seven. [A day with Caller Whale](../detailed/roles.md) walks through each person's day.
-
-The same path, drawn in more detail, is in [the flow charts](../../flow-charts/README.md).
+More: [the flow charts](../../flow-charts/README.md) · in detail: [lists](../detailed/lists-and-importing.md),
+[skip tracing](../detailed/skip-tracing.md), [dialer and SMS](../detailed/dialer-and-sms.md), [CRM](../detailed/crm.md)

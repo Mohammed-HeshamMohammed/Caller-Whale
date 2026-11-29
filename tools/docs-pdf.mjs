@@ -24,6 +24,17 @@ const BOOKS = [
     parts: ["docs/product/simple/one-page-overview.md"],
   },
   {
+    file: "caller-whale-simply.pdf",
+    title: "Caller Whale, simply",
+    parts: [
+      "docs/product/simple/what-is-caller-whale.md",
+      "docs/product/simple/who-it-is-for.md",
+      "docs/product/simple/how-it-works.md",
+      "docs/product/simple/main-service.md",
+      "docs/product/simple/other-features.md",
+    ],
+  },
+  {
     file: "caller-whale-explained-simply.pdf",
     title: "Caller Whale, explained simply",
     parts: ["docs/product/simple/explained-simply.md"],

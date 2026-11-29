@@ -1,16 +1,58 @@
 # Everything else
 
-The rest of Caller Whale. Each part feeds the calling: better lists, better follow-ups, a team that works together. The words in
-the last column are explained in [the product README](../README.md#the-words-for-a-parts-state).
+**The rest of Caller Whale. Each part feeds the calling: better lists, better follow-ups, a team that works together.**
 
-| Part | What it does | How it helps the calling | State (2026-11-29) |
-| --- | --- | --- | --- |
-| **[Importing lists](../detailed/lists-and-importing.md)** | Bring in any list (county exports, PropStream, any CSV or Excel), say what each column is, merge repeats. The original is never changed. | Callers start from clean lists. | Works. |
-| **[Skip tracing](../detailed/skip-tracing.md)** | Checks and ranks the phone numbers a list already has, puts the best number first, and blocks do-not-call numbers. | Fewer wasted calls on bad numbers. | Works in the desktop app. The server version is a scaffold. |
-| **[CRM](../detailed/crm.md)** | Leads, stages, tasks, notes, handoffs, booking, deals, clients and reports. "Needs you today" shows what is due. | Every lead has an owner and a next step. | Works. |
-| **[Team chat and inbox](../detailed/team-chat-and-inbox.md)** | Chats and groups for the team, and email with leads, beside the leads. | The team talks where the work is. | Team chat works. Email with leads is built and needs its mail provider set up. |
-| **[Leads map](../detailed/leads-map.md)** | The leads on a map, by area, with a card for each property. | Plan calls and visits by area. | Works in the apps. The server's exact-location lookups are a scaffold. |
-| **[AI](../detailed/ai.md)** | Captions and suggestions on calls, lead summaries, drafted texts and emails, and connecting AI assistants such as Claude. | Callers spend less time writing and more time calling. | Built. AI email and text campaigns are a scaffold. |
-| **[Exports](../detailed/exports-backup-restore.md)** | Leads as CSV, for the people allowed to export. Call lists, mail lists and PDF reports later. | Use the data in other tools. | CSV of leads works. The rest is a scaffold. |
-| **[Backup and restore](../detailed/exports-backup-restore.md)** | Caller Whale's staff can restore one agency from a backup. A recycle bin for deleted lists is planned. | Nothing is lost by mistake. | Restore by staff is built. The recycle bin is a scaffold. |
-| **[Accounts, security and billing](../detailed/accounts-security-billing.md)** | Sign-in with a second step, roles and permissions, masked numbers, plans and payments. | The team's data stays safe and private. | Sign-in, roles and protection work. Billing is built and parked. |
+## How each part helps the calling
+
+```mermaid
+flowchart LR
+    I["📄 Importing lists"] -->|"clean lists"| D
+    S["🔎 Skip tracing"] -->|"fewer bad numbers"| D
+    K["🗂️ CRM"] -->|"an owner and a<br/>next step for each lead"| D
+    C["💬 Team chat and inbox"] -->|"talk where<br/>the work is"| D
+    M["🗺️ Leads map"] -->|"plan by area"| D
+    A["✨ AI"] -->|"less writing"| D
+    E["📤 Exports, backup"] -->|"nothing lost"| D
+    X["🔒 Accounts and security"] -->|"data kept safe"| D
+    D(("📞 The calling"))
+```
+
+## What is ready
+
+```mermaid
+mindmap
+  root((What is ready))
+    ✅ Ready
+      Importing lists
+      Skip tracing, desktop app
+      CRM
+      Team chat
+      Leads map
+      Leads to a spreadsheet
+      Sign-in, roles, protection
+    🛠️ Built, not on yet
+      Email with leads
+      AI helpers
+      Restore by staff
+      Plans and payment
+    🕓 Planned
+      AI campaigns
+      Call lists and PDF reports
+      A recycle bin for lists
+      Exact map locations
+```
+
+## Each part in one line
+
+| Part | In one line |
+| --- | --- |
+| [Importing lists](../detailed/lists-and-importing.md) | Any CSV or Excel; columns named, repeats merged, the original kept. |
+| [Skip tracing](../detailed/skip-tracing.md) | Checks and ranks the numbers a list has; blocks do-not-call. |
+| [CRM](../detailed/crm.md) | Leads, stages, tasks, handoffs, booking, deals, clients, reports. |
+| [Team chat and inbox](../detailed/team-chat-and-inbox.md) | Chats and groups for the team; email with leads. |
+| [Leads map](../detailed/leads-map.md) | Every lead as a pin, by area. |
+| [AI](../detailed/ai.md) | Captions and tips on calls, summaries, drafted texts and emails, AI assistants such as Claude. |
+| [Exports, backup and restore](../detailed/exports-backup-restore.md) | Leads out as CSV; an agency restored from a backup. |
+| [Accounts, security and billing](../detailed/accounts-security-billing.md) | Two-step sign-in, roles, hidden numbers, plans. |
+
+The words Ready, Built and Planned are explained in [the product README](../README.md#the-words-for-a-parts-state).

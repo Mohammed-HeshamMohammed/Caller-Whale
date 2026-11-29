@@ -19,6 +19,7 @@ The **[flow charts](../flow-charts/README.md)** show how each part works, step b
 | PDF | Made from |
 | --- | --- |
 | [One-page overview](pdf/caller-whale-overview.pdf) | [simple/one-page-overview.md](simple/one-page-overview.md) |
+| [Caller Whale, simply](pdf/caller-whale-simply.pdf) | The five pages in [simple/](simple/README.md) |
 | [Explained simply](pdf/caller-whale-explained-simply.pdf) | [simple/explained-simply.md](simple/explained-simply.md) |
 | [Product guide](pdf/caller-whale-product-guide.pdf) | Every page and flow chart |
 

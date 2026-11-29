@@ -1,33 +1,66 @@
 # What is Caller Whale
 
-**Caller Whale is a place for real-estate and calling teams, with a dialer built in and the easiest workflow, so a team gets the
-most done.**
+**One place for calling teams: lists, calls, texts and follow-ups together, so a team gets the most done.**
 
-A calling team usually works across many tools: a spreadsheet of leads, a separate dialer, a CRM, a texting app and a chat for the
-team. Caller Whale puts all of that in one place. A team brings in its lists, calls and texts the leads from inside the app, writes
-down what happened, and every lead keeps an owner and a next step.
+## Before and after
+
+```mermaid
+flowchart LR
+    S["📄 Spreadsheet<br/>the list"] --> CW
+    D["📞 Dialer<br/>the calls"] --> CW
+    C["🗂️ CRM<br/>the notes"] --> CW
+    T["💬 Texting app"] --> CW
+    K["📅 Calendar"] --> CW
+    G["👥 Group chat"] --> CW
+    CW(("🐋 Caller Whale<br/>all of it,<br/>in one place"))
+```
+
+Six tools a team used to juggle, now one.
+
+## What a team does in it
+
+```mermaid
+flowchart LR
+    A["Bring in<br/>a list"] --> B["Call<br/>and text"] --> C["Write down<br/>what happened"] --> D["Pass good leads<br/>to a closer"] --> E["Deal"]
+    C -->|"call back later"| B
+```
+
+Every lead always has **an owner** and **a next step with a date**.
 
 ## The promise
 
-| What the team gets | How |
-| --- | --- |
-| **More calls per hour** | Auto dialing and several lines at once, with as few clicks as possible between calls. |
-| **Nothing falls through** | Every lead has an owner and a next step with a date. Callbacks and follow-ups come back on time. |
-| **The manager sees everything** | Who is calling right now, what happened on each call, and the team's numbers. |
-| **All in one place** | List, dialer, texts, CRM and team chat together. No switching between apps. |
+```mermaid
+mindmap
+  root((Caller Whale))
+    More calls per hour
+      Next call starts by itself
+      Few clicks between calls
+    Nothing falls through
+      Every lead has an owner
+      Callbacks come back on time
+    The manager sees everything
+      Who is calling now
+      Today's numbers
+    All in one place
+      No switching between apps
+```
 
 ## The apps
 
-| App | Who uses it most | State (2026-11-29) |
-| --- | --- | --- |
-| **Desktop app** (Windows, Mac later) | Callers working a full day of calls. | Built. |
-| **Web app** (app.callerwhale.com) | Anyone, from any computer, without installing anything. | Built. The same screens as the desktop app. |
-| **Mobile app** (iOS and Android) | Calls, texts and follow-ups away from the desk. | Planned. Not started. |
-
-All of them use the same account and the same leads. The website, callerwhale.com, is where people learn about Caller Whale,
-sign in and manage their account. More in [The apps](../detailed/the-apps.md).
+```mermaid
+flowchart TB
+    A(("One account,<br/>the same leads"))
+    A --> D["Desktop app<br/>Windows<br/>✅ Ready"]
+    A --> W["Web app<br/>app.callerwhale.com<br/>✅ Ready"]
+    A --> S["Website<br/>callerwhale.com<br/>✅ Ready"]
+    A -.-> M["Mobile app<br/>iPhone and Android<br/>🕓 Planned"]
+```
 
 ## The name
 
-Caller Whale is a play on *killer whale*: the orca is the brand animal, and "caller" is the work. Always two words, capital C and W.
-"Turf" is the old project name, used only inside the code.
+🐋 A play on *killer whale*: the orca is the brand animal, and "caller" is the work. Always **Caller Whale**, two words.
+
+---
+
+More: [who it is for](who-it-is-for.md) · [how it works](how-it-works.md) · [everything on one page](explained-simply.md) ·
+[in detail](../detailed/the-apps.md)

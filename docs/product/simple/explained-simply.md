@@ -18,6 +18,17 @@ A calling team spends its day phoning people from lists: usually property owners
 most teams juggle five or six tools: a spreadsheet for the list, a dialer to make the calls, a CRM to remember what happened, a
 texting app, a calendar, and a group chat for the team.
 
+```mermaid
+flowchart LR
+    S["📄 Spreadsheet"] --> CW
+    D["📞 Dialer"] --> CW
+    C["🗂️ CRM"] --> CW
+    T["💬 Texting app"] --> CW
+    K["📅 Calendar"] --> CW
+    G["👥 Group chat"] --> CW
+    CW(("🐋 Caller Whale<br/>all in one place"))
+```
+
 Caller Whale puts all of it in one app:
 
 - **Bring in a list** of people to call, and Caller Whale cleans it up.
@@ -77,6 +88,15 @@ center that calls people from lists.
 
 One account works everywhere, and everyone sees the same leads.
 
+```mermaid
+flowchart TB
+    A(("One account,<br/>the same leads"))
+    A --> D["Desktop app<br/>Windows<br/>✅ Ready"]
+    A --> W["Web app<br/>app.callerwhale.com<br/>✅ Ready"]
+    A --> S["Website<br/>callerwhale.com<br/>✅ Ready"]
+    A -.-> M["Mobile app<br/>iPhone and Android<br/>🕓 Planned"]
+```
+
 | App | Best for | Ready? |
 | --- | --- | --- |
 | **Desktop app** (Windows; Mac later) | A full day of calling. It also checks lists' phone numbers on the computer. | Yes |
@@ -124,6 +144,19 @@ Caller Whale takes any of them, as a CSV or Excel file.
    *might* be the same, Caller Whale shows them side by side and you decide.
 5. **The leads are ready**, waiting in the team to be shared out.
 
+```mermaid
+flowchart LR
+    F["📄 Any CSV<br/>or Excel file"] --> M["Say what each<br/>column is"]
+    M --> T["Fake numbers<br/>dropped"]
+    T --> D{"Same owner,<br/>same property?"}
+    D -->|"Surely"| J["One lead"]
+    D -->|"Maybe"| Y["You decide,<br/>side by side"]
+    D -->|"No"| N["New lead"]
+    J --> P["✅ Ready in<br/>the team's pool"]
+    Y --> P
+    N --> P
+```
+
 **Safe by design:** the original file is never changed and is kept for 30 days. A fresh import nobody has worked yet can be
 undone within 24 hours. Columns you did not keep are never stored.
 
@@ -140,6 +173,19 @@ Not every number on a list is worth calling. Before calling, Caller Whale checks
   disconnected line counts against it; a person who answered counts for it.
 - **Any warning signs?** A number on many unrelated rows, or in a block of numbers nobody uses, is marked suspicious.
 
+```mermaid
+flowchart LR
+    N["A number<br/>on the list"] --> A{"Real number?"}
+    A -->|"No"| B["❌ Bad"]
+    A -->|"Yes"| C{"Do-not-call?"}
+    C -->|"Yes"| X["⛔ Blocked"]
+    C -->|"No"| D{"Earlier calls,<br/>warning signs?"}
+    D -->|"Wrong number,<br/>suspicious"| E["⚠️ Lower"]
+    D -->|"A person answered"| F["✅ Higher"]
+    E --> R["Ranked: the best<br/>number goes first"]
+    F --> R
+```
+
 Every number gets a verdict and a reason, and each lead's best number goes first. The original list is never changed: you save a
 checked copy.
 
@@ -153,6 +199,12 @@ Every lead has **one owner**: the person who works it. The team lead either:
 
 - **gives leads** to callers, or
 - **opens the team's pool** so callers can claim leads themselves, up to a limit each.
+
+```mermaid
+flowchart LR
+    P["The team's pool<br/>leads nobody owns"] -->|"the team lead gives"| C1["📞 Caller A"]
+    P -->|"a caller claims,<br/>up to a limit"| C2["📞 Caller B"]
+```
 
 The team lead decides whether callers can see each other's numbers, and whether they can look at (but not change) the rest of
 the team's leads.
@@ -197,6 +249,17 @@ who answers) is planned.
 After each call, one click says how it went: reached, no answer, voicemail, call back, not interested, do not call, or
 transferred. Add a note and the next step with a date. Then Caller Whale does the rest:
 
+```mermaid
+flowchart LR
+    R["One click:<br/>the result"] --> A["Call back Thursday"]
+    R --> B["Do not call"]
+    R --> C["Interested"]
+    A --> A1["📅 A task that<br/>comes back Thursday"]
+    B --> B1["⛔ Blocked for<br/>the whole agency"]
+    C --> C1["🤝 Hand off<br/>or book"]
+    R --> N["📊 The team's<br/>numbers update"]
+```
+
 - "Call back Thursday" becomes a **task** that comes back on Thursday.
 - "Do not call" **blocks the number for the whole agency**, so nobody calls it again.
 - The lead's **stage** moves on (New, Contacted, Interested, Qualified, Closed).
@@ -205,6 +268,16 @@ transferred. Add a note and the next step with a date. Then Caller Whale does th
 **Ready?** Yes.
 
 ### Texting
+
+```mermaid
+flowchart LR
+    A["Write a text,<br/>or pick a template"] --> B{"Consent?<br/>Right hours?"}
+    B -->|"Yes"| C["Sent"]
+    B -->|"No"| X["Held back"]
+    C --> D["The reply lands<br/>on the lead"]
+    D -->|"STOP"| Y["Texting blocked<br/>at once"]
+    D -->|"No answer in<br/>15 minutes"| Z["The team lead<br/>is told"]
+```
 
 - **One conversation per lead**, next to their calls and notes.
 - **One person sends**: the lead's caller, unless the team lead takes over the conversation.
@@ -219,6 +292,14 @@ transferred. Add a note and the next step with a date. Then Caller Whale does th
 
 When a lead is interested, the caller passes it on in one of two ways:
 
+```mermaid
+flowchart LR
+    C["📞 Caller"] -->|"hand off"| W["Waits for<br/>the closer"]
+    W -->|"accepted"| CL["🤝 Closer owns it"]
+    W -->|"not yet"| C
+    C -->|"book"| K["📅 A free time in<br/>the closer's calendar"]
+```
+
 - **Handoff:** the caller asks to pass the lead to a closer. The lead moves only when the closer **accepts**. Until then it stays
   with the caller, so it is never lost in between.
 - **Booking:** the caller picks a free time in a closer's calendar. Closers set their own hours; if they connect Google
@@ -230,6 +311,14 @@ When a lead is interested, the caller passes it on in one of two ways:
 
 The closer works the deal through its stages: Qualified, Appointment, Offer preparation, Offer sent, Negotiation, Under
 contract, and finally **Closed won** or **Closed lost**. An agency, or a client, can use its own stages.
+
+```mermaid
+flowchart LR
+    A["Qualified"] --> B["Appointment"] --> C["Offer<br/>preparation"] --> D["Offer sent"]
+    D --> E["Negotiation"] --> F["Under contract"]
+    F --> G["✅ Closed won"]
+    F --> H["❌ Closed lost"]
+```
 
 When a deal is won, **both the closer and the caller who booked it get the credit**. If the owner switches commissions on,
 Caller Whale also counts what each person earned (an amount per meeting and a share of each deal). It counts; it never pays
@@ -244,6 +333,17 @@ anyone.
 ### Calling rules, built in
 
 Calling and texting people is regulated. Caller Whale does not leave the rules to each caller:
+
+```mermaid
+flowchart LR
+    A["Every call<br/>and text"] --> B{"Do-not-call?"}
+    B -->|"Yes"| X["⛔ Blocked for<br/>the whole agency"]
+    B -->|"No"| C{"Inside<br/>8:00 to 21:00?"}
+    C -->|"No"| Y["⏸️ Waits"]
+    C -->|"Yes"| T{"A text?"}
+    T -->|"Yes, no consent"| Z["⛔ Held back"]
+    T -->|"A call, or consent"| D["✅ Goes out"]
+```
 
 | Rule | What Caller Whale does | Ready? |
 | --- | --- | --- |
@@ -270,6 +370,24 @@ law requires. Replies land on the lead's page. Caller Whale counts link clicks b
 
 ### The manager's view
 
+```mermaid
+mindmap
+  root((The manager's view))
+    Needs you today
+      Overdue callbacks
+      Leads to share out
+      Unanswered texts
+    Live team
+      Who is calling
+      Who is on a break
+    Coaching
+      Call reviews
+      Scripts
+      Training
+    Reports
+      Weekly or monthly, by email
+```
+
 - **"Needs you today":** overdue callbacks, leads waiting to be shared out, emails and texts waiting for an answer.
 - **Live team:** who is calling, who is on a break.
 - **Call reviews:** score a call against the agency's checklist and leave a comment.
@@ -285,6 +403,12 @@ Many agencies call on behalf of someone else, such as an investor or a brokerage
 agency chooses exactly what each client sees: some leads, a call, a deal, a file. A client can ask to **approve a list before
 anyone calls it**.
 
+```mermaid
+flowchart LR
+    A["🏢 The agency<br/>all its leads"] -->|"chooses"| S["Some leads, a call,<br/>a deal, a file"]
+    S --> C["👀 The client<br/>sees only this"]
+```
+
 **Ready?** Yes.
 
 ### The leads map
@@ -298,6 +422,20 @@ when you zoom out. Pick a pin to see the lead.
 
 AI helps people; it never acts on a lead by itself, and it never spends money.
 
+```mermaid
+mindmap
+  root((✨ AI helpers))
+    On a call
+      Live captions
+      Tips on what to say
+    After
+      A lead's summary
+      Drafted texts and emails
+    Connected
+      Claude, ChatGPT, Gemini
+      The website helper
+```
+
 - **Live captions:** the call written out as it happens.
 - **Suggestions:** what to say next, during the call. The owner decides whether to use them.
 - **Summaries:** a lead's history in a few lines.
@@ -310,6 +448,13 @@ The AI is never sent a lead's phone number, email or address.
 **Ready?** Built. AI campaigns (the AI writing and sending a series of messages to many leads) are planned.
 
 ### Getting leads in from elsewhere
+
+```mermaid
+flowchart LR
+    W["🌐 A form on the<br/>agency's website"] --> L["New leads"]
+    T["🔌 Another tool"] --> L
+    O["🏢 Another agency,<br/>with the person's OK"] --> L
+```
 
 - **Website forms:** put a Caller Whale form on the agency's own website; every answer becomes a lead.
 - **Other tools:** connect another tool so it can add leads. A connection can never call, text or spend money.
@@ -328,6 +473,15 @@ The AI is never sent a lead's phone number, email or address.
 **Ready?** Yes. A recycle bin for deleted lists, and call lists and reports as PDF, are planned.
 
 ### Keeping it safe
+
+```mermaid
+flowchart LR
+    U["A person<br/>signs in"] --> A["🔑 Password and<br/>a second step"]
+    A --> B["🏢 Only their<br/>agency's data"]
+    B --> C["👤 Only their<br/>own leads"]
+    C --> D["••• 1234<br/>hidden numbers"]
+    D --> E["📝 Every open<br/>is recorded"]
+```
 
 | Protection | In plain words |
 | --- | --- |
@@ -354,6 +508,18 @@ counted against the plan, and the owner can set monthly limits per team or perso
 
 ## A day with Caller Whale
 
+```mermaid
+timeline
+    title A day with Caller Whale
+    08.30 : Researcher brings a list in
+    09.00 : Team lead shares the leads out
+    09.15 : Caller starts the dialer
+    11.00 : Team lead listens in and scores a call
+    14.00 : Caller books a meeting
+    15.30 : Closer accepts handoffs, moves a deal
+    17.00 : Owner looks at the day
+```
+
 **08:30, the researcher** uploads a fresh county list, confirms the columns, decides on a few possible repeats, and checks the
 numbers. By 09:00 the clean leads are in the team's pool.
 
@@ -375,6 +541,27 @@ arrives by email.
 ---
 
 ## What is ready today
+
+```mermaid
+mindmap
+  root((What is ready))
+    ✅ Ready
+      The apps
+      Lists and checking numbers
+      Leads, tasks, handoffs, deals
+      Team chat, manager's view, map
+      Exports, restore, safety
+    🛠️ Built
+      Calling and texting, with a simulator
+      Email with leads
+      AI helpers
+      Plans and payment
+    🕓 Planned
+      Mobile app
+      Finding new numbers
+      Several lines at once
+      AI campaigns
+```
 
 | Part | Ready? |
 | --- | --- |
