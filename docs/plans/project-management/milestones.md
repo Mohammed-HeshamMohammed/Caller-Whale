@@ -10,7 +10,7 @@ gantt
     title Milestones
     dateFormat YYYY-MM-DD
     axisFormat W%V
-    tickInterval 2week
+    tickInterval 1week
     todayMarker off
     section Milestones
     M1 Decisions made :milestone, m1, 2024-01-15, 0d

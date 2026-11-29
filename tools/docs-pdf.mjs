@@ -242,8 +242,6 @@ const css = `
   .part { page-break-before: always; }
   .cover { height: 250mm; display: flex; flex-direction: column; justify-content: center; }
   .cover h1 { font-size: 34pt; }
-  .cover .line { font-size: 14pt; max-width: 135mm; margin-top: 10pt; }
-  .cover .meta { margin-top: 30pt; color: #555; }
   .toc { page-break-before: always; }
   .toc ol { columns: 2; column-gap: 12mm; padding-left: 16pt; }
   .one-page body, .one-page { font-size: 9.6pt; }
@@ -258,8 +256,7 @@ function page(book, parts, keys) {
   const cover = book.onePage || book.short
     ? ""
     : `<section class="cover"><h1>${book.title}</h1>
-       <div class="line">A place for real-estate and calling teams, with a dialer built in and the easiest workflow, so a team gets the most done.</div>
-       <div class="meta">Nothing is finished yet: Caller Whale is still being built. Made from docs/product and docs/flow-charts; the Markdown is the source.</div></section>
+</section>
        <section class="toc"><h2>Contents</h2><ol id="toc"></ol>${keys.size ? "<h2>Colours</h2>" + keyHtml(keys) : ""}</section>`;
   return `<!doctype html><html lang="en" class="${book.onePage ? "one-page" : ""}"><head><meta charset="utf-8">
 <title>${book.title}</title><style>${css}</style>
@@ -294,8 +291,9 @@ for (const [i, part] of parts.entries()) {
   }
 }
 // In a one-part book the first heading repeats the cover's title, and section rules (---) only matter on screen.
-// A PDF without a cover says once, under its title, that nothing is finished, with its colour key.
-if (!toc) book.querySelector("h1")?.insertAdjacentHTML("afterend", ${JSON.stringify("<p><strong>Nothing is finished yet.</strong> Caller Whale is still being built: no part of it, the apps and the website included, is finished or launched.</p>" + keyHtml(keys))});
+// A PDF says once, under its first title, that nothing is finished; one without a cover gives its colour key there too.
+const NOTE = ${JSON.stringify("<p><strong>Nothing is finished yet.</strong> Caller Whale is still being built: no part of it, the apps and the website included, is finished or launched.</p>")};
+book.querySelector("h1")?.insertAdjacentHTML("afterend", toc ? NOTE : NOTE + ${JSON.stringify(keyHtml(keys))});
 if (parts.length === 1 && toc) {
   book.querySelector("h1")?.remove();
   book.querySelectorAll("hr").forEach(rule => rule.remove());
@@ -304,7 +302,7 @@ mermaid.initialize({
   startOnLoad: false, theme: "base", securityLevel: "strict",
   flowchart: { htmlLabels: true, useMaxWidth: false },
   sequence: { wrap: true, width: 105, actorMargin: 18, messageMargin: 24, boxMargin: 6, mirrorActors: false, useMaxWidth: false },
-  mindmap: { useMaxWidth: false }, timeline: { useMaxWidth: false },
+  mindmap: { useMaxWidth: false }, gantt: { useWidth: 1900, useMaxWidth: false }, timeline: { useMaxWidth: false },
   themeVariables: ${JSON.stringify(THEME)},
 });
 // A mind map is drawn as a tree growing down the page, its branches in colour: Mermaid's own mind map layout lets long labels

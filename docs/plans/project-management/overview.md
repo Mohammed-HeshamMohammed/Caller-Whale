@@ -45,7 +45,7 @@ gantt
     title The phases, week by week
     dateFormat YYYY-MM-DD
     axisFormat W%V
-    tickInterval 2week
+    tickInterval 1week
     todayMarker off
     section Phases
     Start and decisions :active, p0, 2024-01-01, 14d
