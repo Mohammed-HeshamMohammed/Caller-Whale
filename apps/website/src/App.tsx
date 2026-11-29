@@ -246,7 +246,7 @@ function SignUp({ onDone }: { onDone: () => void }) {
   const [again, setAgain] = useState("");
   // Opened from an invitation email (/signup?invitation=<id>&key=<key>): the address is the invited one, filled in and locked, and
   // confirmed by the link itself (D47, D368).
-  const [invited, setInvited] = useState<{ id: string; key: string; email: string; org: string; owner: string; exists: boolean } | null>(null);
+  const [invited, setInvited] = useState<{ id: string; key: string; email: string; org: string; owner: string; exists: boolean; management: boolean; gives: string } | null>(null);
   const [inviteProblem, setInviteProblem] = useState("");
   useEffect(() => {
     const search = typeof window === "undefined" ? "" : window.location.search;
@@ -256,7 +256,7 @@ function SignUp({ onDone }: { onDone: () => void }) {
       .then(async response => {
         const body = await response.json().catch(() => ({}));
         if (!response.ok) { setInviteProblem(body.error || "This invitation link cannot be used."); return; }
-        setInvited({ id, key, email: body.email, org: body.org_name, owner: body.owner_name, exists: Boolean(body.account_exists) });
+        setInvited({ id, key, email: body.email, org: body.org_name, owner: body.owner_name, exists: Boolean(body.account_exists), management: body.scope === "platform", gives: body.gives || "" });
         setEmail(body.email);
         // After the account is made, the invitation opens to be accepted.
         try { window.sessionStorage.setItem("cw-after-signin", `/dashboard?invitation=${encodeURIComponent(id)}`); } catch { /* the dashboard lists it anyway */ }
@@ -330,7 +330,7 @@ function SignUp({ onDone }: { onDone: () => void }) {
       {step === 1 ? (
         <form className="form card" onSubmit={next}>
           <h1>Create your account</h1>
-          {invited && <p className="notice" role="status">{invited.owner ? `${invited.owner} invited you to ${invited.org || "their agency"}.` : `You are invited to ${invited.org || "an agency"}.`} Create your account with the invited address; you can accept the invitation right after.</p>}
+          {invited && <p className="notice" role="status">{invited.management ? `You are invited to Caller Whale's management${invited.gives ? `: ${invited.gives}` : ""}.` : invited.owner ? `${invited.owner} invited you to ${invited.org || "their agency"}.` : `You are invited to ${invited.org || "an agency"}.`} Create your account with the invited address; you can accept the invitation right after.</p>}
           {invited?.exists && <div className="notice" role="alert"><strong>This address already has an account.</strong><p>Sign in to accept the invitation.</p><div className="notice-actions"><Link className="button primary" to={`/signin?email=${encodeURIComponent(invited.email)}`}>Sign in</Link></div></div>}
           {inviteProblem && <p className="notice bad" role="alert">{inviteProblem}</p>}
           <Field label="Display name" autoComplete="nickname" required value={name} onChange={(e: ChangeEvent<HTMLInputElement>) => setName(e.target.value)} />

@@ -1,0 +1,203 @@
+package main
+
+import (
+	"encoding/json"
+	"net/http"
+	"net/http/httptest"
+	"net/url"
+	"strings"
+	"sync"
+	"testing"
+	"time"
+)
+
+const mgmtOrg = "88888888-8888-4888-8888-888888888888"
+const mgmtTeam = "99999999-9999-4999-8999-999999999999"
+
+// mgmtAuthz is authz for management invitations: platform roles, the founder's agency Blue Door Homes, the people placed in it,
+// and the agencies opened for people.
+type mgmtAuthz struct {
+	mu       sync.Mutex
+	platform map[string]string              // user: platform role
+	owns     map[string]string              // user: the agency they own
+	members  map[string]map[string][]string // org: user: roles
+	teams    map[string][]string            // user: the teams they were placed in
+}
+
+func (f *mgmtAuthz) serve(w http.ResponseWriter, r *http.Request) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	w.Header().Set("Content-Type", "application/json")
+	var body map[string]any
+	_ = json.NewDecoder(r.Body).Decode(&body)
+	path := r.URL.Path
+	switch {
+	case r.Method == "GET" && strings.HasPrefix(path, "/v1/people/"):
+		user := strings.TrimPrefix(path, "/v1/people/")
+		spaces := []map[string]any{}
+		if org := f.owns[user]; org != "" {
+			spaces = append(spaces, map[string]any{"org_id": org, "roles": []string{"owner"}, "business_owner": true})
+		}
+		for org, people := range f.members {
+			if roles, ok := people[user]; ok {
+				spaces = append(spaces, map[string]any{"org_id": org, "roles": roles})
+			}
+		}
+		_ = json.NewEncoder(w).Encode(map[string]any{"user_id": user, "platform_role": f.platform[user], "workspaces": spaces})
+	case r.Method == "PUT" && strings.HasPrefix(path, "/v1/staff/"):
+		f.platform[strings.TrimPrefix(path, "/v1/staff/")], _ = body["role"].(string)
+		_ = json.NewEncoder(w).Encode(map[string]any{"ok": true})
+	case r.Method == "GET" && path == "/v1/orgs/"+mgmtOrg+"/roles":
+		_ = json.NewEncoder(w).Encode(map[string]any{"roles": []map[string]any{{"key": "manager"}, {"key": "caller"}, {"key": "closer"}, {"key": "client"}}})
+	case r.Method == "POST" && path == "/v1/orgs/"+mgmtOrg+"/relations/check":
+		// Only the agency's owner may invite into it.
+		allowed := f.owns[body["actor_id"].(string)] == mgmtOrg
+		_ = json.NewEncoder(w).Encode(map[string]any{"allowed": allowed, "code": "forbidden", "reason": "Only the owner invites here."})
+	case r.Method == "GET" && path == "/v1/orgs/"+mgmtOrg:
+		_ = json.NewEncoder(w).Encode(map[string]any{"name": "Blue Door Homes"})
+	case r.Method == "PUT" && strings.HasPrefix(path, "/v1/orgs/"+mgmtOrg+"/members/"):
+		if f.owns[body["actor_id"].(string)] != mgmtOrg {
+			w.WriteHeader(http.StatusForbidden)
+			_ = json.NewEncoder(w).Encode(map[string]any{"error": "Only the owner places people here."})
+			return
+		}
+		user := strings.TrimPrefix(path, "/v1/orgs/"+mgmtOrg+"/members/")
+		roles := []string{}
+		for _, role := range body["roles"].([]any) {
+			roles = append(roles, role.(string))
+		}
+		f.members[mgmtOrg][user] = roles
+		if teams, ok := body["team_ids"].([]any); ok {
+			for _, team := range teams {
+				f.teams[user] = append(f.teams[user], team.(string))
+			}
+		}
+		_ = json.NewEncoder(w).Encode(map[string]any{"ok": true})
+	case r.Method == "PUT" && strings.HasSuffix(path, "/owner"):
+		org := strings.TrimSuffix(strings.TrimPrefix(path, "/v1/orgs/"), "/owner")
+		f.owns[body["user_id"].(string)] = org
+		_ = json.NewEncoder(w).Encode(map[string]any{"ok": true})
+	case r.Method == "PUT" && strings.HasSuffix(path, "/standing"):
+		_ = json.NewEncoder(w).Encode(map[string]any{"ok": true})
+	default:
+		w.WriteHeader(http.StatusNotFound)
+		_ = json.NewEncoder(w).Encode(map[string]any{"error": "not found"})
+	}
+}
+
+// One link invites someone into the management: as a tester, a caller in the owner's agency and with an agency of their own. The
+// link opens sign-up with the address locked, works only for that address, and gives everything together when accepted.
+func TestOneLinkInvitesSomeoneIntoTheManagement(t *testing.T) {
+	fake := &mgmtAuthz{platform: map[string]string{}, owns: map[string]string{}, members: map[string]map[string][]string{mgmtOrg: {}}, teams: map[string][]string{}}
+	authz := httptest.NewServer(http.HandlerFunc(fake.serve))
+	t.Cleanup(authz.Close)
+	w := newWorld(t, func(c *config) { c.authzURL = authz.URL; c.authzToken = "token" })
+	owner := w.stepped("owner@example.com").access()
+	admin := w.stepped("admin@example.com").access()
+	other := w.confirmed("other@example.com").access()
+	w.s.cfg.publicSignup = false // from here, new accounts only inside an invitation
+	fake.mu.Lock()
+	fake.platform[w.idOf("owner@example.com")] = "owner"
+	fake.platform[w.idOf("admin@example.com")] = "system_admin"
+	fake.owns[w.idOf("owner@example.com")] = mgmtOrg
+	fake.mu.Unlock()
+	invite := func(token string, body map[string]any) answer {
+		return w.call("POST", "/v1/admin/invitations", body, token)
+	}
+
+	everything := map[string]any{"email": "new@example.com", "role": "tester", "agency_roles": []string{"caller"}, "agency_team_ids": []string{mgmtTeam},
+		"own_agency": map[string]any{"plan": "solo", "payment": "free", "months": 3, "role": "owner"}}
+	// A system admin invites testers only.
+	if a := invite(admin, everything); a.status != 403 {
+		t.Fatalf("a system admin gave an agency: %d %v", a.status, a.body)
+	}
+	if a := invite(admin, map[string]any{"email": "sa@example.com", "role": "system_admin"}); a.status != 403 {
+		t.Fatalf("a system admin made a system admin: %d %v", a.status, a.body)
+	}
+	if a := invite(owner, map[string]any{"email": "nothing@example.com"}); a.status != 400 {
+		t.Fatalf("an invitation that gives nothing: %d %v", a.status, a.body)
+	}
+	if a := invite(owner, map[string]any{"email": "paid@example.com", "own_agency": map[string]any{"plan": "solo", "payment": "manual"}}); a.status != 400 {
+		t.Fatalf("a paid agency by invitation: %d %v", a.status, a.body)
+	}
+	if a := invite(owner, map[string]any{"email": "other@example.com", "agency_roles": []string{"owner"}}); a.status != 400 {
+		t.Fatalf("the owner's role in the agency: %d %v", a.status, a.body)
+	}
+
+	sent := invite(owner, everything)
+	if sent.status != 201 {
+		t.Fatalf("invite: %d %v", sent.status, sent.body)
+	}
+	if expires := int64(sent.body["expires_at"].(float64)); expires < now()+6*86400 || expires > now()+7*86400+60 {
+		t.Fatalf("it lasts seven days: %d", expires-now())
+	}
+	link, err := url.Parse(sent.str("link"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	id, key := link.Query().Get("invitation"), link.Query().Get("key")
+	if id != sent.str("id") || key == "" {
+		t.Fatalf("the link to copy carries its key: %s", link)
+	}
+	if w.lastLink() != sent.str("link") {
+		t.Fatalf("the email carries the same link: %s", w.lastLink())
+	}
+	if n := w.count("SELECT count(*) FROM access_invitations WHERE id=$1 AND link_key_hash=$2", id, sha256Hex(key)); n != 1 {
+		t.Fatal("only the key's hash is kept")
+	}
+	preview := w.call("GET", "/v1/invitations/"+id+"/preview?key="+url.QueryEscape(key), nil, "")
+	if preview.status != 200 || preview.str("email") != "new@example.com" || preview.str("scope") != "platform" || preview.body["account_exists"] != false ||
+		!strings.Contains(preview.str("gives"), "Tester") || !strings.Contains(preview.str("gives"), "Caller in Blue Door Homes") || !strings.Contains(preview.str("gives"), "an agency of your own") {
+		t.Fatalf("preview: %d %v", preview.status, preview.body)
+	}
+	if a := w.call("GET", "/v1/admin/invitations", nil, owner); a.status != 200 {
+		t.Fatalf("list: %d", a.status)
+	} else if items := a.body["invitations"].([]any); len(items) != 1 || items[0].(map[string]any)["agency_name"] != "Blue Door Homes" || items[0].(map[string]any)["own_agency"] == nil {
+		t.Fatalf("the list says what it gives: %v", items)
+	}
+
+	// Another account cannot use it.
+	if a := w.call("POST", "/v1/me/invitations/"+id+"/accept", nil, other); a.status != 403 || a.str("code") != "other_address" {
+		t.Fatalf("another address accepted it: %d %v", a.status, a.body)
+	}
+	// The person signs up inside the link (sign-up is closed otherwise) and accepts.
+	made := w.call("POST", "/v1/accounts", map[string]any{"name": "Nia", "email": "new@example.com", "password": goodPassword, "birth_date": "1990-01-01",
+		"terms_version": termsVersion, "invitation_id": id, "invitation_key": key}, "")
+	if made.status != 201 {
+		t.Fatalf("sign up inside the link: %d %v", made.status, made.body)
+	}
+	accepted := w.call("POST", "/v1/me/invitations/"+id+"/accept", nil, made.access())
+	if accepted.status != 200 {
+		t.Fatalf("accept: %d %v", accepted.status, accepted.body)
+	}
+	nia := w.idOf("new@example.com")
+	fake.mu.Lock()
+	role, placed, teams, own := fake.platform[nia], fake.members[mgmtOrg][nia], fake.teams[nia], fake.owns[nia]
+	fake.mu.Unlock()
+	if role != "tester" || len(placed) != 1 || placed[0] != "caller" || len(teams) != 1 || teams[0] != mgmtTeam || own == "" || accepted.str("org_id") != own {
+		t.Fatalf("what they got: role %q, agency roles %v, teams %v, own agency %q (answer %v)", role, placed, teams, own, accepted.body)
+	}
+	if n := w.count("SELECT count(*) FROM workspace_memberships WHERE org_id=$1 AND user_id=$2 AND plan='solo' AND payment='free'", own, nia); n != 1 {
+		t.Fatal("their agency has its plan")
+	}
+	if a := w.call("POST", "/v1/me/invitations/"+id+"/accept", nil, made.access()); a.status != 409 {
+		t.Fatalf("used twice: %d", a.status)
+	}
+	if a := w.call("GET", "/v1/invitations/"+id+"/preview?key="+url.QueryEscape(key), nil, ""); a.status != 403 {
+		t.Fatalf("the link after use: %d", a.status)
+	}
+
+	// Someone who already runs an agency is not given another; a system admin's tester invitation works, and ends after seven days.
+	if a := invite(owner, map[string]any{"email": "new@example.com", "own_agency": map[string]any{"plan": "solo", "payment": "trial", "days": 14}}); a.status != 409 {
+		t.Fatalf("a second agency: %d %v", a.status, a.body)
+	}
+	tester := invite(admin, map[string]any{"email": "tester@example.com", "role": "tester"})
+	if tester.status != 201 {
+		t.Fatalf("a system admin invites a tester: %d %v", tester.status, tester.body)
+	}
+	testerLink, _ := url.Parse(tester.str("link"))
+	clock = func() time.Time { return time.Now().Add(8 * 24 * time.Hour) }
+	if a := w.call("GET", "/v1/invitations/"+tester.str("id")+"/preview?key="+url.QueryEscape(testerLink.Query().Get("key")), nil, ""); a.status != 403 {
+		t.Fatalf("an ended link: %d", a.status)
+	}
+}

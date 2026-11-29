@@ -39,13 +39,13 @@ func (item *invitation) settle() {
 	case item.inviterDisabled:
 		// A second guard (D7): an inviter whose account is closed cannot let anyone in.
 		item.Status, item.StatusReason = "cancelled", "The person who sent it can no longer invite."
-	case item.ExpiresAt <= now() || (item.Scope == "platform" && invitationDeadline("platform", item.CreatedAt, 0) <= now()):
+	case item.ExpiresAt <= now():
 		item.Status = "expired"
 	default:
 		item.Status = "pending"
 	}
 	open := item.Status == "pending" || item.Status == "expired"
-	if open && item.Scope == "workspace" {
+	if open {
 		item.ResendsLeft = max(0, maxResends-item.resent)
 		item.ExtendsLeft = max(0, maxExtends-item.extended)
 		item.NextResendAt = item.lastSentAt + resendSpacing
@@ -102,9 +102,10 @@ func (s *server) invitationSettings(ctx context.Context, org string) (invitation
 
 // validWords is how long an invitation works, as an email says it.
 func validWords(scope string, days int) string {
+	if scope != "workspace" {
+		days = managementValidDays
+	}
 	switch {
-	case scope != "workspace":
-		return "one hour"
 	case days == 1:
 		return "1 day"
 	}
@@ -112,23 +113,26 @@ func validWords(scope string, days int) string {
 }
 
 // emailInvitation sends (or sends again) an invitation's email and records how it went: sent, failed (tried and refused), or
-// not_configured (email is switched off on this server; problem 9).
-func (s *server) emailInvitation(ctx context.Context, id, inviterID, email, orgName, role, scope string, validDays int) (string, error) {
+// not_configured (email is switched off on this server; problem 9). roleName is what the email says they get (the role's words when
+// empty), and link the keyed link to send (a new key is made when empty, so only the newest email's link signs up).
+func (s *server) emailInvitation(ctx context.Context, id, inviterID, email, orgName, role, scope string, validDays int, roleName, link string) (string, error) {
 	state := "not_configured"
 	if s.mail != nil {
 		var inviter string
 		if err := s.db.QueryRow(ctx, "SELECT display_name FROM users WHERE id=$1", inviterID).Scan(&inviter); err != nil {
 			return "", err
 		}
-		link := s.invitationLink(id)
-		if scope == "workspace" {
+		if link == "" {
 			keyed, err := s.keyedInvitationLink(ctx, id)
 			if err != nil {
 				return "", err
 			}
 			link = keyed
 		}
-		if err := s.mail.sendInvitation(ctx, email, inviter, orgName, role, roleWords(role), validWords(scope, validDays), link); err == nil {
+		if roleName == "" {
+			roleName = roleWords(role)
+		}
+		if err := s.mail.sendInvitation(ctx, email, inviter, orgName, role, roleName, validWords(scope, validDays), link); err == nil {
 			state = "sent"
 		} else {
 			log.Printf("WARN invitation %s was not emailed: %v", id, err)
@@ -172,10 +176,11 @@ func (s *server) agencyInvitation(r *http.Request) (invitation, error) {
 	if err != nil {
 		return invitation{}, err
 	}
-	if item.Scope != "workspace" {
-		return invitation{}, bad("Platform invitations last one hour; send a new one instead.")
-	}
-	if err := s.mayHandleInvitation(r, item.OrgID, item.InvitedBy); err != nil {
+	if item.Scope == "platform" {
+		if err := s.mayHandleManagementInvite(r, item.InvitedBy); err != nil {
+			return invitation{}, err
+		}
+	} else if err := s.mayHandleInvitation(r, item.OrgID, item.InvitedBy); err != nil {
 		return invitation{}, err
 	}
 	if item.Status != "pending" && item.Status != "expired" {
@@ -213,11 +218,22 @@ func (s *server) resendInvitation(w http.ResponseWriter, r *http.Request) error 
 	if tag.RowsAffected() == 0 {
 		return conflict("This invitation just changed. Look again.")
 	}
-	state, err := s.emailInvitation(r.Context(), item.ID, item.InvitedBy, item.Email, item.OrgName, item.Role, item.Scope, settings.ValidDays)
+	// A management invitation's sender copies its link, so they get the new one: the earlier link no longer signs up.
+	link := ""
+	if item.Scope == "platform" {
+		if link, err = s.keyedInvitationLink(r.Context(), item.ID); err != nil {
+			return err
+		}
+	}
+	state, err := s.emailInvitation(r.Context(), item.ID, item.InvitedBy, item.Email, item.OrgName, item.Role, item.Scope, settings.ValidDays, managementPlanOf(item).words(item.Role), link)
 	if err != nil {
 		return err
 	}
-	writeJSON(w, http.StatusOK, map[string]any{"ok": true, "delivery_state": state, "resends_left": maxResends - item.resent - 1})
+	answer := map[string]any{"ok": true, "delivery_state": state, "resends_left": maxResends - item.resent - 1}
+	if link != "" {
+		answer["link"] = link
+	}
+	writeJSON(w, http.StatusOK, answer)
 	return nil
 }
 
@@ -234,7 +250,7 @@ func (s *server) extendInvitation(w http.ResponseWriter, r *http.Request) error 
 	if err != nil {
 		return err
 	}
-	expires := invitationDeadline("workspace", now(), settings.ValidDays)
+	expires := invitationDeadline(item.Scope, now(), settings.ValidDays)
 	tag, err := s.db.Exec(r.Context(), "UPDATE access_invitations SET expires_at=$1, extended_count=extended_count+1 WHERE id=$2 AND extended_count=$3 AND revoked_at IS NULL AND accepted_at IS NULL", expires, item.ID, item.extended)
 	if err != nil {
 		return err
