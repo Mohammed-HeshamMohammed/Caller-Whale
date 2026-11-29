@@ -5,8 +5,9 @@ The product docs as PDFs, to print, attach or send to someone who will not open 
 | File | What it is | Pages |
 | --- | --- | --- |
 | [caller-whale-overview.pdf](caller-whale-overview.pdf) | Caller Whale on one page: the idea, the path of a lead, what a team gets, who it is for, and the state of each part. Its source is [one-page-overview.md](../simple/one-page-overview.md). | 1 |
-| [caller-whale-explained-simply.pdf](caller-whale-explained-simply.pdf) | Everything in plain words, for anyone: every part, a day with it, what is ready, the words we use and common questions. Its source is [explained-simply.md](../simple/explained-simply.md). | 12 |
-| [caller-whale-product-guide.pdf](caller-whale-product-guide.pdf) | The whole product guide: the simple pages, every detailed page, a day with each role, what works today, the words we use, and every flow chart. | 45 |
+| [caller-whale-simply.pdf](caller-whale-simply.pdf) | The simple pages together, pictures first: what Caller Whale is, who it is for, how it works, the main service and everything else, each with what is ready. Its sources are in [simple/](../simple/README.md). | 14 |
+| [caller-whale-explained-simply.pdf](caller-whale-explained-simply.pdf) | Everything in plain words, for anyone: every part, a day with it, what is ready, the words we use and common questions, with a picture for every part. Its source is [explained-simply.md](../simple/explained-simply.md). | 17 |
+| [caller-whale-product-guide.pdf](caller-whale-product-guide.pdf) | The whole product guide: the simple pages, every detailed page, a day with each role, what works today, the words we use, and every flow chart. | 51 |
 
 ## They are made from the Markdown
 

@@ -2,9 +2,18 @@
 
 **A place for real-estate and calling teams, with a dialer built in and the easiest workflow, so a team gets the most done.**
 
-A calling team usually works across a spreadsheet, a dialer, a CRM, a texting app and a team chat. Caller Whale puts all of it in
-one place: bring in a list, call and text the leads from inside the app, write down what happened, and every lead keeps an owner
-and a next step.
+Six tools a calling team juggles, in one place. Every lead keeps an owner and a next step.
+
+```mermaid
+flowchart LR
+    S["📄 Spreadsheet"] --> CW
+    D["📞 Dialer"] --> CW
+    C["🗂️ CRM"] --> CW
+    T["💬 Texting app"] --> CW
+    K["📅 Calendar"] --> CW
+    G["👥 Group chat"] --> CW
+    CW(("🐋 Caller Whale"))
+```
 
 ```mermaid
 flowchart LR
