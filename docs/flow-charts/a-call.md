@@ -3,7 +3,7 @@
 What happens when a caller calls a lead, from the click to the result on the lead. The product side is in
 [dialer and SMS](../product/detailed/dialer-and-sms.md).
 
-**State (2026-11-29):** built and tried with the simulator. The Calls screen still shows its demo; real Telnyx calls are next.
+**State:** built and tried with the simulator. The Calls screen still shows its demo; real Telnyx calls are next.
 
 ## The checks before it rings
 

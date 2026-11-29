@@ -3,7 +3,7 @@
 What skip tracing does with each phone number of a lead. The product side is in
 [skip tracing](../product/detailed/skip-tracing.md).
 
-**State (2026-11-29):** works in the desktop app (`engines/skip-engine`).
+**State:** in progress, not finished in the desktop app (`engines/skip-engine`).
 
 ## The five steps on screen
 

@@ -3,7 +3,7 @@
 How a person signs in, with the second step, and how each server then knows who they are. The product side is in
 [accounts, security and billing](../product/detailed/accounts-security-billing.md).
 
-**State (2026-11-29):** works.
+**State:** in progress, not finished.
 
 ## What the person does
 

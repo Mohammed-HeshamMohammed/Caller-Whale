@@ -2,11 +2,11 @@
 
 Caller Whale comes as several apps on one account. A person signs in once and sees the same leads everywhere.
 
-| App | Where | What it is for | State (2026-11-29) |
+| App | Where | What it is for | State |
 | --- | --- | --- | --- |
 | **Desktop app** | Windows (Mac later) | A full day of calling. The CRM, plus skip tracing on the computer. | Built, released through its own workflow |
-| **Web app** | app.callerwhale.com | The same CRM in the browser, from any computer, without installing anything. Signing in is required. | Works |
-| **Website** | callerwhale.com | Learning about Caller Whale, signing in, the account page, downloads, and the staff dashboard. | Works |
+| **Web app** | app.callerwhale.com | The same CRM in the browser, from any computer, without installing anything. Signing in is required. | In progress |
+| **Website** | callerwhale.com | Learning about Caller Whale, signing in, the account page, downloads, and the staff dashboard. | In progress |
 | **Mobile app** | iOS and Android | Calls, texts and follow-ups away from the desk. | Planned, not started |
 | **Lists app** (older) | Windows | Lists, areas and skip tracing on one computer, in a project folder. | Built; replaced by the desktop app for most work |
 

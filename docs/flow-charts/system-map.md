@@ -3,7 +3,7 @@
 Every part of Caller Whale and how they connect. Each part is its own container, so one failing does not take the others down.
 Ports and jobs are in [the service registry](../../contracts/services.md).
 
-**State (2026-11-29):** everything drawn is built, except the mobile app (dashed: planned). The scaffolds are listed below the
+**State:** everything drawn is built, except the mobile app (dashed: planned). The scaffolds are listed below the
 map.
 
 ## Layers

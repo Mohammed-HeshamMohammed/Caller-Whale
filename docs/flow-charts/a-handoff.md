@@ -2,7 +2,7 @@
 
 Two ways a caller passes a ready lead to a closer. The product side is in [CRM](../product/detailed/crm.md).
 
-**State (2026-11-29):** works.
+**State:** in progress, not finished.
 
 ## A handoff
 

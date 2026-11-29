@@ -91,8 +91,8 @@ function browser() {
 }
 
 // Colour for the diagrams. Nodes are coloured by meaning with classDef in the Markdown (see docs/product/pdf/README.md); these
-// are the defaults. cScale colours the branches of mind maps and timelines, in order from cScale1: so a "what is ready" map
-// listing Ready, Built, Planned comes out green, blue, amber.
+// are the defaults. cScale colours the branches of mind maps and timelines, in order from cScale1: so a "where it stands" map
+// listing In progress, Built, Planned comes out blue, teal, amber.
 const THEME = {
   fontFamily: '"Segoe UI", system-ui, sans-serif',
   primaryColor: "#E0F2FE", primaryBorderColor: "#0284C7", primaryTextColor: "#0C4A6E",
@@ -100,7 +100,7 @@ const THEME = {
   lineColor: "#475569", textColor: "#1E293B",
   clusterBkg: "#F8FAFC", clusterBorder: "#94A3B8", edgeLabelBackground: "#FFFFFF",
   actorBkg: "#E0F2FE", actorBorder: "#0284C7", signalColor: "#334155", noteBkgColor: "#FEF3C7", noteBorderColor: "#D97706",
-  ...Object.fromEntries(["#1E3A8A", "#16A34A", "#2563EB", "#D97706", "#9333EA", "#0D9488", "#DB2777", "#EA580C", "#4F46E5",
+  ...Object.fromEntries(["#1E3A8A", "#2563EB", "#0D9488", "#D97706", "#9333EA", "#16A34A", "#DB2777", "#EA580C", "#4F46E5",
     "#059669", "#0891B2", "#7C3AED"].flatMap((colour, i) => [[`cScale${i}`, colour], [`cScaleLabel${i}`, "#FFFFFF"]])),
 };
 
@@ -140,13 +140,13 @@ const css = `
   .one-page .mermaid svg { max-height: 40mm; }
 `;
 
-function page(book, parts, today) {
+function page(book, parts) {
   const data = JSON.stringify(parts).replace(/</g, "\\u003c");
   const cover = book.onePage
     ? ""
     : `<section class="cover"><h1>${book.title}</h1>
        <div class="line">A place for real-estate and calling teams, with a dialer built in and the easiest workflow, so a team gets the most done.</div>
-       <div class="meta">Built from docs/product and docs/flow-charts on ${today}. The Markdown is the source; this file is made from it.</div></section>
+       <div class="meta">Nothing is finished yet: Caller Whale is still being built. Made from docs/product and docs/flow-charts; the Markdown is the source.</div></section>
        <section class="toc"><h2>Contents</h2><ol id="toc"></ol></section>`;
   return `<!doctype html><html lang="en" class="${book.onePage ? "one-page" : ""}"><head><meta charset="utf-8">
 <title>${book.title}</title><style>${css}</style>
@@ -193,7 +193,6 @@ mermaid.run({ querySelector: ".mermaid" })
 }
 
 const htmlOnly = process.argv.includes("--html");
-const today = new Date().toLocaleDateString("sv-SE"); // YYYY-MM-DD, local
 const work = join(tmpdir(), "callerwhale-docs-pdf");
 mkdirSync(work, { recursive: true });
 mkdirSync(out, { recursive: true });
@@ -201,7 +200,7 @@ mkdirSync(out, { recursive: true });
 for (const book of BOOKS) {
   const parts = book.parts.map(path => ({ path, text: readFileSync(join(root, path), "utf8") }));
   const html = join(work, book.file.replace(/\.pdf$/, ".html"));
-  writeFileSync(html, page(book, parts, today));
+  writeFileSync(html, page(book, parts));
   if (htmlOnly) {
     console.log(`html ${html}`);
     continue;

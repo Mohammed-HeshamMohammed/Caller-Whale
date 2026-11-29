@@ -2,7 +2,7 @@
 
 How a list of leads gets into Caller Whale: upload, say what each column is, tidy, find repeats, merge into leads.
 
-**State (2026-11-29):** works, in the desktop and web apps. Code: `services/importing-lists` (takes the upload),
+**State:** in progress, not finished, in the desktop and web apps. Code: `services/importing-lists` (takes the upload),
 `services/importing-worker` (reads and cleans it), `services/crm-core` (turns rows into leads).
 
 ## What a person does

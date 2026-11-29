@@ -4,6 +4,8 @@
 
 Six tools a calling team juggles, in one place. Every lead keeps an owner and a next step.
 
+**Nothing is finished yet.** Caller Whale is still being built: no part of it, the apps and the website included, is finished or launched.
+
 ```mermaid
 flowchart LR
     S["📄 Spreadsheet"] --> CW
@@ -21,7 +23,6 @@ flowchart LR
     classDef ask fill:#EDE9FE,stroke:#7C3AED,color:#4C1D95
     classDef person fill:#CCFBF1,stroke:#0D9488,color:#134E4A
     class CW hub
-    class D person
 ```
 
 ```mermaid
@@ -59,10 +60,10 @@ Calling teams and agencies first: **callers**, **researchers** who prepare lists
 
 | Part | What it does | State |
 | --- | --- | --- |
-| Importing lists | Any CSV or Excel; columns mapped, repeats merged, the original kept. | Works |
-| Skip tracing | Checks and ranks the numbers a list has; blocks do-not-call. | Works (desktop) |
-| CRM | Leads, tasks, handoffs, booking, deals, clients, reports. | Works |
+| Importing lists | Any CSV or Excel; columns mapped, repeats merged, the original kept. | In progress |
+| Skip tracing | Checks and ranks the numbers a list has; blocks do-not-call. | In progress (desktop) |
+| CRM | Leads, tasks, handoffs, booking, deals, clients, reports. | In progress |
 | Dialer and texts | Click to call, auto dialing, voicemail drops, recording, texts. | Tried with a simulator |
-| Team chat, email | Chats and groups; email with leads from the agency's own domain. | Chat works; email built |
+| Team chat, email | Chats and groups; email with leads from the agency's own domain. | Chat in progress; email built |
 | AI | Live captions, suggestions, summaries, drafts; AI assistants. | Built |
-| Apps | Desktop (Windows), web (app.callerwhale.com); mobile planned. | Works |
+| Apps | Desktop (Windows), web (app.callerwhale.com); mobile planned. | In progress |

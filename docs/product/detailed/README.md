@@ -22,7 +22,7 @@ code. For the short version with pictures, see [simple/](../simple/README.md).
 
 | Read | For |
 | --- | --- |
-| [What works today](status.md) | Every part and its state, in one table |
+| [where each part stands](status.md) | Every part and its state, in one table |
 | [A day with Caller Whale](roles.md) | A day with each role |
 | [Words we use](glossary.md) | Every word, with the code's name where it differs |
 

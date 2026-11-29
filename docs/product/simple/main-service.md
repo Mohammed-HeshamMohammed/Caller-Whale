@@ -70,12 +70,12 @@ flowchart LR
     class B ask
 ```
 
-## What is ready
+## Where it stands
 
 ```mermaid
 mindmap
-  root((What is ready))
-    ✅ Ready
+  root((Where it stands))
+    🔨 In progress, not finished
       Call log and results
       Do-not-call blocking
     🛠️ Built, tested with a simulator

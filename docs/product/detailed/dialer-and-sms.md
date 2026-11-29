@@ -2,7 +2,7 @@
 
 Calling and texting leads from inside Caller Whale. The main service: the part people pay for.
 
-**State (2026-11-29):** the server side is built and tried end to end with a built-in simulator of Telnyx. It has not made a real
+**State:** the server side is built and tried end to end with a built-in simulator of Telnyx. It has not made a real
 call yet. The CRM's Calls screen still shows its demo; wiring it to the server is the next step. Code: `services/telnyx` (runs as
 one program, `dialer-sms`, until it is split into six containers).
 
@@ -53,7 +53,7 @@ had been logged by hand: stage, next step, callback task, do-not-call, the team'
 
 | Rule | What it does | State |
 | --- | --- | --- |
-| **Do-not-call** | A blocked number is never called or texted, for the whole agency. | Works |
+| **Do-not-call** | A blocked number is never called or texted, for the whole agency. | In progress |
 | **Consent to text** | Texting needs the lead to have texted first, consent recorded on a call or a form, or consent for the whole list. After 6 months without contact it is asked again. | Built |
 | **Contact hours** | Calls and texts only between 8:00 and 21:00 in the agency's time zone, or shorter hours the agency sets. | Built |
 | **The lead's own time zone and state rules** | Checked before each call. | Planned |

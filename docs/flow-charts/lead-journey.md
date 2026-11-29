@@ -3,7 +3,7 @@
 From a list someone brings in, to a won or lost deal. The simple version is in
 [how it works](../product/simple/how-it-works.md); this one shows who does each step and where a lead can stop.
 
-**State (2026-11-29):** as designed. Calls and texts are tried with the simulator; see [what works today](../product/detailed/status.md).
+**State:** as designed. Calls and texts are tried with the simulator; see [where each part stands](../product/detailed/status.md).
 
 ```mermaid
 flowchart TD

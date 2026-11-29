@@ -3,7 +3,7 @@
 What happens between "upload" and "the leads are ready", and which part of Caller Whale does each step. The product side is in
 [lists and importing](../product/detailed/lists-and-importing.md).
 
-**State (2026-11-29):** works.
+**State:** in progress, not finished.
 
 ## What the person sees
 

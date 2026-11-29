@@ -2,7 +2,7 @@
 
 The leads on a map, so a team can plan calls and visits by area.
 
-**State (2026-11-29):** the map works in the desktop and web apps (`apps/crm/src/LeadsMap.jsx`, `PropertyMap.jsx`), on
+**State:** in progress, not finished. The map is in the desktop and web apps (`apps/crm/src/LeadsMap.jsx`, `PropertyMap.jsx`), on
 OpenStreetMap's tiles. The server service for exact locations, reverse lookups and "leads near here" (`scaffolds/leads-map`) is a
 scaffold.
 

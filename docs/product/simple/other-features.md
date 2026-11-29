@@ -25,12 +25,12 @@ flowchart LR
     class D hub
 ```
 
-## What is ready
+## Where it stands
 
 ```mermaid
 mindmap
-  root((What is ready))
-    ✅ Ready
+  root((Where it stands))
+    🔨 In progress, not finished
       Importing lists
       Skip tracing, desktop app
       CRM
@@ -63,4 +63,4 @@ mindmap
 | [Exports, backup and restore](../detailed/exports-backup-restore.md) | Leads out as CSV; an agency restored from a backup. |
 | [Accounts, security and billing](../detailed/accounts-security-billing.md) | Two-step sign-in, roles, hidden numbers, plans. |
 
-The words Ready, Built and Planned are explained in [the product README](../README.md#the-words-for-a-parts-state).
+The words In progress, Built and Planned are explained in [the product README](../README.md#the-words-for-a-parts-state).
