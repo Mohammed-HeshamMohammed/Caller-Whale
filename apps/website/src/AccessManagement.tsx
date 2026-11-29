@@ -2,9 +2,9 @@ import { useEffect, useRef, useState } from "react";
 import type { Auth, Me } from "@callerwhale/auth-client";
 import { PLATFORM_ROLES, prettyRole, workspaceRoleName } from "./roles.ts";
 import { ApiError, needsSecondStep, useSecondStep } from "./SecondStep.tsx";
-import { noteAccepted, openedInvitationLink, takeAccepted } from "./invitation-link.ts";
+import { noteAccepted, takeAccepted } from "./invitation-link.ts";
 
-type Invitation = { id: string; scope: string; org_id: string; email: string; role: string; team_id?: string; expires_at: number; created_at?: number; delivery_state: string; org_name?: string; owner_name?: string; inviter_name?: string; status?: string; status_reason?: string; resends_left?: number; extends_left?: number; next_resend_at?: number;
+export type Invitation = { id: string; scope: string; org_id: string; email: string; role: string; team_id?: string; expires_at: number; created_at?: number; delivery_state: string; org_name?: string; owner_name?: string; inviter_name?: string; status?: string; status_reason?: string; resends_left?: number; extends_left?: number; next_resend_at?: number;
   agency_name?: string; agency_roles?: string[]; own_agency?: AgencyGift | null; open_link?: boolean; claimed_at?: number };
 /** The agency of their own a management invitation gives. */
 type AgencyGift = { plan: string; payment: string; role: string; days?: number; months?: number };
@@ -205,44 +205,14 @@ export function PendingInvitations({ auth, authBase }: { auth: Auth; authBase: s
   const [notice, setNotice] = useState("");
   const [busy, setBusy] = useState(false);
   const [joined] = useState(takeAccepted);
-  const [otherAddress, setOtherAddress] = useState(false);
-  // The invitation link opens /dashboard?invitation=<id>&key=<key>. Opened by the invited address (signed in already, after signing
-  // in, or right after signing up inside the link), it is accepted by itself; otherwise say plainly why it cannot be used (another
-  // address, cancelled, ended).
-  const query = new URLSearchParams(window.location.search);
-  const linked = query.get("invitation") || "";
-  const direct = Boolean(linked) && (query.has("key") || openedInvitationLink(linked));
-  const tried = useRef("");
+  const tried = useRef(false);
+  // An invitation link opens its own page (Invitation.tsx); this list is every invitation waiting for this address.
   useEffect(() => { call(auth, authBase, "GET", "/v1/me/invitations").then(result => {
     setItems(result.invitations); setWaiting(Boolean(result.waiting) && result.email_verified === false);
     // An open link this account claimed is accepted by itself once its address is confirmed (it may be confirmed in another tab).
-    const claimedLink = (result.invitations as Invitation[]).find(item => item.open_link && item.claimed_at && !settled.includes(item.status || "") && item.id !== linked);
-    if (claimedLink && !tried.current) { tried.current = claimedLink.id; void accept(claimedLink); }
+    const claimedLink = (result.invitations as Invitation[]).find(item => item.open_link && item.claimed_at && !settled.includes(item.status || ""));
+    if (claimedLink && !tried.current) { tried.current = true; void accept(claimedLink); }
   }, () => setError("Invitations could not be loaded.")); }, [auth, authBase]);
-  useEffect(() => {
-    if (!linked || tried.current === linked) return; // once, also when React runs effects twice
-    tried.current = linked;
-    // The link's key claims an open link (made without an address) for this account; any other invitation is left as it is.
-    const claimed = query.has("key") ? call(auth, authBase, "POST", `/v1/me/invitations/${encodeURIComponent(linked)}/claim`, { key: query.get("key") }) : Promise.resolve();
-    claimed.then(() => call(auth, authBase, "GET", `/v1/me/invitations/${encodeURIComponent(linked)}`)).then(async result => {
-      const item: Invitation = result.invitation;
-      if (!direct || settled.includes(item.status || "")) return;
-      setBusy(true);
-      try { await call(auth, authBase, "POST", `/v1/me/invitations/${item.id}/accept`); noteAccepted(joinedWords(item)); location.replace(window.location.pathname); }
-      catch (cause) { setError(cause instanceof Error ? cause.message : "Could not accept the invitation."); setBusy(false); }
-    }, cause => {
-      setError(cause instanceof Error ? cause.message : "This invitation cannot be opened.");
-      setOtherAddress(cause instanceof ApiError && cause.code === "other_address");
-      if (cause instanceof ApiError && cause.code === "email_unverified") setError("Confirm your email address (we sent you a link), then come back: the access is given as soon as it is confirmed.");
-    });
-  }, [auth, authBase, linked, direct]);
-  // Signed in as someone else: sign out and open the link again, which then asks for the invited address.
-  const switchAccount = async () => {
-    setBusy(true);
-    try { window.sessionStorage.setItem("cw-after-signin", `/dashboard?invitation=${encodeURIComponent(linked)}`); } catch { /* signing in then opens the dashboard */ }
-    await auth.signOut();
-    location.replace(query.has("key") ? window.location.href : "/signin");
-  };
   async function accept(item: Invitation) {
     setBusy(true); setError("");
     try { await call(auth, authBase, "POST", `/v1/me/invitations/${item.id}/accept`); noteAccepted(joinedWords(item)); location.replace(`${window.location.pathname}`); }
@@ -276,9 +246,8 @@ export function PendingInvitations({ auth, authBase }: { auth: Auth; authBase: s
   return <section className="card admin-pending" aria-label="Your invitations"><h2>Your invitations</h2>
     {joined && <p className="notice" role="status">{joined}</p>}
     {waiting && <p className="notice" role="status">An invitation is waiting. Confirm your email to see it.</p>}
-    {busy && direct && !error && <p className="notice" role="status">Opening your invitation…</p>}
-    {items.map(item => <div className={`admin-invite-row${item.id === linked ? " linked" : ""}`} key={item.id}><span><strong>{from(item)}</strong><small>{[givesWords(item), who(item), `invited at ${item.email}`, item.created_at ? `sent ${new Date(item.created_at * 1000).toLocaleString()}` : "", `expires ${new Date(item.expires_at * 1000).toLocaleString()}`].filter(Boolean).join(" · ")}</small>{item.status === "blocked" && <small className="notice bad">This invitation cannot be accepted yet: {item.status_reason} Ask whoever invited you to fix it.</small>}</span><span><button type="button" className="button primary" disabled={busy || item.status === "blocked"} onClick={() => void accept(item)}>Accept invitation</button> <button type="button" className="staff-text-button" disabled={busy} onClick={() => void decline(item)}>Decline</button>{item.scope === "workspace" && <> <button type="button" className="staff-text-button" disabled={busy} onClick={() => void block(item)}>Block this agency</button></>} <button type="button" className="staff-text-button" disabled={busy} onClick={() => void report(item)}>Report this invitation</button></span></div>)}
-    {notice && <p className="notice" role="status">{notice}</p>}{error && <div className="notice bad" role="alert"><p>{error}</p>{otherAddress && <div className="notice-actions"><button type="button" className="button primary" disabled={busy} onClick={() => void switchAccount()}>Sign out and use the invited address</button></div>}</div>}</section>;
+    {items.map(item => <div className={`admin-invite-row`} key={item.id}><span><strong>{from(item)}</strong><small>{[givesWords(item), who(item), `invited at ${item.email}`, item.created_at ? `sent ${new Date(item.created_at * 1000).toLocaleString()}` : "", `expires ${new Date(item.expires_at * 1000).toLocaleString()}`].filter(Boolean).join(" · ")}</small>{item.status === "blocked" && <small className="notice bad">This invitation cannot be accepted yet: {item.status_reason} Ask whoever invited you to fix it.</small>}</span><span><button type="button" className="button primary" disabled={busy || item.status === "blocked"} onClick={() => void accept(item)}>Accept invitation</button> <button type="button" className="staff-text-button" disabled={busy} onClick={() => void decline(item)}>Decline</button>{item.scope === "workspace" && <> <button type="button" className="staff-text-button" disabled={busy} onClick={() => void block(item)}>Block this agency</button></>} <button type="button" className="staff-text-button" disabled={busy} onClick={() => void report(item)}>Report this invitation</button></span></div>)}
+    {notice && <p className="notice" role="status">{notice}</p>}{error && <p className="notice bad" role="alert">{error}</p>}</section>;
 }
 
 export function WorkspaceSecondStep({ auth, me }: { auth: Auth; me: Me }) {

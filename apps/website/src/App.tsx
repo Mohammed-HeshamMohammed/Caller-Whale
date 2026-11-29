@@ -7,6 +7,7 @@ import { readProfile, writeProfile, type CachedProfile } from "./profile-cache.t
 import { applyMetadata, metadataFor } from "./metadata.ts";
 import { Link, go, useRoute } from "./nav.tsx";
 import { rememberInvitationLink, waitingInvitationLink } from "./invitation-link.ts";
+import { InvitationPage } from "./Invitation.tsx";
 import { Pricing } from "./Pricing.tsx";
 import { FeaturesIndex, FeaturePage } from "./Features.tsx";
 import { Security } from "./Security.tsx";
@@ -506,6 +507,8 @@ export function App({ path: first = "/" }) {
   useEffect(() => applyMetadata(metadataFor(ownPageName ? "profile" : routeFor(path).key)), [path, ownPageName]);
   // Pages are for the right state: signed in, nobody sees the sign-in forms; signed out, nobody sees the account page.
   const fromCrm = typeof window !== "undefined" && wantsCrm(window.location.search);
+  // An invitation link (/dashboard?invitation=<id>&key=<key>, emailed or copied) opens the invitation page instead of the dashboard.
+  const inviteOpen = cleanPath(path) === "/dashboard" && typeof window !== "undefined" && new URLSearchParams(window.location.search).has("invitation");
   // The CRM only asked whether someone is signed in here (`quiet`): nobody is, so straight back, where it shows its own sign-in.
   const quietCheck = fromCrm && typeof window !== "undefined" && paramOf(window.location.search, "quiet") === "1";
   useEffect(() => {
@@ -514,12 +517,8 @@ export function App({ path: first = "/" }) {
     // /account is the older address of the same page: it goes to the person's own address once it is known.
     if (me && cleanPath(path) === "/profile" && !setupStep(me) && profilePath(me) !== "/account") { go(profilePath(me), { replace: true }); return; }
     if (me === null && ownPageName) { go("/signin", { replace: true }); return; }
-    // An emailed invitation link (it carries a key) opens sign-up inside the invitation; with an account, that page says sign in.
-    if (me === null && path.startsWith("/dashboard")) {
-      const query = new URLSearchParams(window.location.search);
-      if (query.has("invitation") && query.has("key")) { go(`/signup?invitation=${encodeURIComponent(query.get("invitation") || "")}&key=${encodeURIComponent(query.get("key") || "")}`, { replace: true }); return; }
-    }
-    const to = redirectFor(path, me);
+    // An invitation link opens its own page (Invitation.tsx), signed in or not; only an unfinished second step goes to /signin first.
+    const to = inviteOpen && !(me && waitingForSecondStep(me)) ? null : redirectFor(path, me);
     // An invitation link (/dashboard?invitation=<id>) also comes back to that invitation after signing in.
     if (to && !me && (path.startsWith("/connect") || (path.startsWith("/dashboard") && new URLSearchParams(window.location.search).has("invitation")))) { try { window.sessionStorage.setItem("cw-after-signin", window.location.pathname + window.location.search); } catch { /* signing in then opens the dashboard */ } }
     if (to) go(to, { replace: true });
@@ -563,12 +562,12 @@ export function App({ path: first = "/" }) {
     "/connect": secondStepOpen ? pending : me && setupStep(me) ? setup : me ? <Connect auth={auth} authBase={authBase} search={typeof window === "undefined" ? "" : window.location.search} /> : <AccountPending error={restoreError} onRetry={retrySession} />,
     "/account": secondStepOpen ? pending : me && setupStep(me) ? setup : me ? <Settings me={me} auth={auth} authBase={authBase} onSaved={() => { auth.me({ fresh: true }).then(setMe); }} /> : <AccountPending error={restoreError} onRetry={retrySession} />,
     "/profile": secondStepOpen ? pending : me && setupStep(me) ? setup : me ? <Profile me={me} auth={auth} authBase={authBase} onSaved={() => { auth.me({ fresh: true }).then(setMe); }} /> : <AccountPending error={restoreError} onRetry={retrySession} />,
-    "/dashboard": secondStepOpen ? pending : me && setupStep(me) ? setup : me ? <Dashboard me={me} auth={auth} authBase={authBase} onSaved={() => { auth.me({ fresh: true }).then(setMe); }} /> : <AccountPending error={restoreError} onRetry={retrySession} />,
+    "/dashboard": secondStepOpen ? pending : me && setupStep(me) ? setup : inviteOpen && me !== undefined ? <InvitationPage me={me} auth={auth} authBase={authBase} /> : me ? <Dashboard me={me} auth={auth} authBase={authBase} onSaved={() => { auth.me({ fresh: true }).then(setMe); }} /> : <AccountPending error={restoreError} onRetry={retrySession} />,
   };
   const ownPage = me === undefined || me === null ? <AccountPending error={restoreError} onRetry={retrySession} /> : setupStep(me) ? setup : String(me.username || "") === ownPageName ? pages["/profile"] : <NotFound />;
   const featureSlug = cleanPath(path).startsWith("/features/") ? cleanPath(path).slice("/features/".length) : "";
   return (
-    <div className={`page${cleanPath(path) === "/" ? " home-page" : ""}${cleanPath(path) === "/dashboard" ? " dashboard-shell" : ""}`}>
+    <div className={`page${cleanPath(path) === "/" ? " home-page" : ""}${cleanPath(path) === "/dashboard" && !inviteOpen ? " dashboard-shell" : ""}`}>
       {cleanPath(path) !== "/dashboard" && <AnnouncementBanner authBase={authBase} />}
       {cleanPath(path) !== "/status" && <OutageBanner authBase={authBase} />}
       <SiteHeader path={path} me={me} onSignOut={signOut} savedSession={savedSession} cached={cached} openCrm={crmLink ? openCrm : undefined} />

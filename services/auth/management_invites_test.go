@@ -247,7 +247,7 @@ func TestAnOpenLinkIsClaimedOnceByWhoeverOpensItFirst(t *testing.T) {
 	if a := w.call("POST", "/v1/admin/invitations", map[string]any{"role": "system_admin"}, admin); a.status != 403 {
 		t.Fatalf("but only for testers: %d %v", a.status, a.body)
 	}
-	if p := w.call("GET", "/v1/invitations/"+id+"/preview?key="+url.QueryEscape(key), nil, ""); p.status != 200 || p.body["open"] != true || p.str("email") != "" || p.body["account_exists"] != false {
+	if p := w.call("GET", "/v1/invitations/"+id+"/preview?key="+url.QueryEscape(key), nil, ""); p.status != 200 || p.body["open"] != true || p.str("email") != "" || p.body["account_exists"] != false || p.body["expires_at"] == nil {
 		t.Fatalf("preview: %d %v", p.status, p.body)
 	}
 	// Its sender opening it, or staff it cannot be given to, does not use it.
