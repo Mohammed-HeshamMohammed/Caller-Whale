@@ -39,7 +39,7 @@ PDF is also named in words, by title and file name: "CRM (PDF: *Caller Whale: CR
   sideways, or, when that is still too small, a page cut to the diagram's full size. The PDFs are read on screens, so a
   page can be any size.
 - **Mind maps print as trees** growing down the page, one colour per branch, so long labels never run over each other.
-- **Things are said once.** "Nothing is finished yet" is on the cover, or under the title of a PDF without one. The colour
+- **Things are said once.** "Nothing is finished yet" is said once, under the first title. The cover holds only the title. The colour
   lines under diagrams are gathered into one colour key at the start. The bold line under a page's title is left out, and
   a heading over a diagram becomes the diagram's own title, or is left out when the diagram has one.
 

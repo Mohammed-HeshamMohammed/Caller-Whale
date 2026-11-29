@@ -72,7 +72,7 @@ gantt
     title The phases, week by week
     dateFormat YYYY-MM-DD
     axisFormat W%V
-    tickInterval 2week
+    tickInterval 1week
     todayMarker off
     section Phases
     Start and decisions :active, p0, 2024-01-01, 14d
@@ -258,7 +258,7 @@ gantt
     title Getting to launch, week by week
     dateFormat YYYY-MM-DD
     axisFormat W%V
-    tickInterval 2week
+    tickInterval 1week
     todayMarker off
     section Start
     Open decisions answered :active, crit, dec, 2024-01-01, 14d
@@ -300,7 +300,7 @@ gantt
     title After launch, week by week
     dateFormat YYYY-MM-DD
     axisFormat W%V
-    tickInterval 2week
+    tickInterval 1week
     todayMarker off
     section AI connections
     Phase 2, CRM data for the connector :a2, 2024-06-17, 56d
@@ -362,7 +362,7 @@ gantt
     title Milestones
     dateFormat YYYY-MM-DD
     axisFormat W%V
-    tickInterval 2week
+    tickInterval 1week
     todayMarker off
     section Milestones
     M1 Decisions made :milestone, m1, 2024-01-15, 0d
