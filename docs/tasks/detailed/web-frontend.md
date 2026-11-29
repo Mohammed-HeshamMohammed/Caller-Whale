@@ -36,14 +36,14 @@ and are waiting for these screens. The website's own rebuild is the [web rebuild
 | WEB-33 | Chat search, attachments and announcements in the Inbox | CRM-01 | [Team chat and inbox](../../product/detailed/team-chat-and-inbox.md) | Reem | | open |
 | WEB-34 | Drawing an area on the map and turning it into a call list | DAT-12 | [Leads map](../../product/detailed/leads-map.md) | Reem | | open |
 
-## Done
+## Built, needs work and review
 
-Built and tested. A done task is one piece of work; the part it belongs to may still be in progress.
+In the code and tested, but not done: each still needs work and review before it counts as done.
 
 | ID | Task | Needs | Source | Owner | Taken by | Status |
 | --- | --- | --- | --- | --- | --- | --- |
-| WEB-29 | The CRM's screens, the same in the desktop and web apps: Overview, Leads, Deals, Handoffs, Tasks, Calendar, Inbox, Mail, Source lists, Skip Tracing, Team, Reports | — | `apps/crm/src` (Sidebar.jsx, Work.jsx, Leads.jsx, Management.jsx), `apps/crm-web` | Reem | | done |
-| WEB-30 | The website: home and product pages, sign-in, account page, Dashboard, staff dashboard | — | `apps/website/src` (Home.tsx, Dashboard.tsx, Profile.tsx, OwnerViews.tsx) | Reem | | done |
-| WEB-31 | The leads map in the apps, with pins, the list in view and grouping | — | `apps/crm/src/LeadsMap.jsx`, `PropertyMap.jsx` | Reem | | done |
-| WEB-32 | The sample workspace: the desktop app with made-up leads and no server, for demos | — | `apps/crm/src/workspace-store.ts`, `data.ts` | Reem | | done |
-| WEB-20 | Files on leads | INF-05 | `apps/crm/src/remote/api.ts`: lead files list, upload, download, delete | Reem | | done |
+| WEB-29 | The CRM's screens, the same in the desktop and web apps: Overview, Leads, Deals, Handoffs, Tasks, Calendar, Inbox, Mail, Source lists, Skip Tracing, Team, Reports | — | `apps/crm/src` (Sidebar.jsx, Work.jsx, Leads.jsx, Management.jsx), `apps/crm-web` | Reem | | built |
+| WEB-30 | The website: home and product pages, sign-in, account page, Dashboard, staff dashboard | — | `apps/website/src` (Home.tsx, Dashboard.tsx, Profile.tsx, OwnerViews.tsx) | Reem | | built |
+| WEB-31 | The leads map in the apps, with pins, the list in view and grouping | — | `apps/crm/src/LeadsMap.jsx`, `PropertyMap.jsx` | Reem | | built |
+| WEB-32 | The sample workspace: the desktop app with made-up leads and no server, for demos | — | `apps/crm/src/workspace-store.ts`, `data.ts` | Reem | | built |
+| WEB-20 | Files on leads | INF-05 | `apps/crm/src/remote/api.ts`: lead files list, upload, download, delete | Reem | | built |

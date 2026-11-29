@@ -51,7 +51,7 @@ mindmap
 
 ## Work packages and their task lists
 
-| Work package | Owner | Task list (in the tasks PDFs) | Left | Done |
+| Work package | Owner | Task list (in the tasks PDFs) | Not built | Built, to review |
 | --- | --- | --- | --- | --- |
 | CRM server | Mohammed | CRM backend | 19 | 20 |
 | Calls and texts | Rana (carriers), Mohammed (code) | Calls and texts | 18 | 9 |

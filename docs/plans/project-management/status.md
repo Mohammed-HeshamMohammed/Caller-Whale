@@ -1,34 +1,33 @@
 # Status report
 
-**Each workstream: how much is done and whether it is on track.**
+**Each workstream: how much is built and whether it is on track. No task is done: what is built still needs work and review.**
 
 **Nothing is finished yet.** Caller Whale is still being built: no part of it, the apps and the website included, is finished or launched.
 
 ```mermaid
-%%{init: {'themeVariables': {'xyChart': {'plotColorPalette': '#2563EB'}}}}%%
+%%{init: {'themeVariables': {'xyChart': {'plotColorPalette': '#0D9488'}}}}%%
 xychart-beta
-    title "Share of tasks done, %"
+    title "Share of tasks built, waiting for review, %"
     x-axis ["CRM", "Calls", "Screens", "Lists", "AI", "Security", "Hosting", "Desktop", "Checks", "Legal", "Business"]
-    y-axis "Done, %" 0 --> 100
+    y-axis "Built, %" 0 --> 100
     bar [51, 33, 15, 31, 33, 21, 21, 12, 0, 0, 0]
 ```
 
 ```mermaid
-%%{init: {'themeVariables': {'pie1': '#D97706', 'pie2': '#DC2626', 'pie3': '#16A34A'}}}%%
+%%{init: {'themeVariables': {'pie1': '#D97706', 'pie2': '#DC2626'}}}%%
 pie showData
     title 11 workstreams
-    "Amber: under way, with a problem" : 6
+    "Amber: under way, with a problem" : 7
     "Red: blocked or not started" : 4
-    "Green: on track" : 1
 ```
 
-| Workstream | Done | Of | Status | Why |
+| Workstream | Built, to review | Of | Status | Why |
 | --- | --- | --- | --- | --- |
-| CRM server | 20 | 39 | 🟠 Amber | Personal chats wait for the lawyer |
+| CRM server | 20 | 39 | 🟠 Amber | Personal chats wait for the lawyer; what is built needs review |
 | Calls and texts | 9 | 27 | 🟠 Amber | Built against the pretend phone company; registration not started |
 | Screens and website | 5 | 34 | 🔴 Red | Most CRM screens still use demo data |
 | Lists and skip tracing | 4 | 13 | 🟠 Amber | Skip tracing not in budgets |
-| AI | 5 | 15 | 🟢 Green | The connector is built; the rest is after launch |
+| AI | 5 | 15 | 🟠 Amber | The connector is built but needs work and review; the rest is after launch |
 | Security | 3 | 14 | 🟠 Amber | Review not started |
 | Hosting and releases | 3 | 14 | 🟠 Amber | Repository moves not started |
 | Desktop app | 1 | 8 | 🟠 Amber | Signing and licence check left |
@@ -36,7 +35,7 @@ pie showData
 | Legal | 0 | 22 | 🔴 Red | Questions not yet sent; blocks launch |
 | Business | 0 | 16 | 🔴 Red | Not started |
 
-Green: on track. Amber: under way with a problem. Red: blocked or not started. The counts come from the task lists.
+Green: on track. Amber: under way with a problem. Red: blocked or not started. The counts come from the task lists; built tasks still need work and review, so none is done.
 
 ## What needs attention
 

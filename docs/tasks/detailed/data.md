@@ -14,13 +14,13 @@
 | DAT-12 | Exact locations and "leads near here" on the server (`scaffolds/leads-map`) | — | [Leads map](../../product/detailed/leads-map.md) | Mohammed | | open |
 | DAT-13 | Finding new numbers for an owner. Must not be advertised until it is built | — | [Skip tracing](../../product/detailed/skip-tracing.md) | Mohammed | | open |
 
-## Done
+## Built, needs work and review
 
-Built and tested. A done task is one piece of work; the part it belongs to may still be in progress.
+In the code and tested, but not done: each still needs work and review before it counts as done.
 
 | ID | Task | Needs | Source | Owner | Taken by | Status |
 | --- | --- | --- | --- | --- | --- | --- |
-| DAT-08 | The import path: upload in pieces, column mapping, tidying, repeats, merge into leads (`importing-lists`, `importing-worker`, `crm-core`) | — | `services/importing-lists`, `services/importing-worker`, `services/crm-core/imports.go` | Mohammed | | done |
-| DAT-09 | Skip tracing on the computer: the engine in the desktop app, verdicts, call statuses, do-not-call | — | `engines/skip-engine`, `apps/crm/src/engine.ts` | Reem | | done |
-| DAT-10 | The learning store (`learning`): keyed hashes and shapes only, off by default | LAW-17 | `services/learning` | Mohammed | | done |
-| DAT-07 | Package the skip engine for the desktop app as a sidecar | Desktop un-parked | `apps/crm-desktop/src/sidecar.rs`; `tauri.package.conf.json` ships `engines/skip-engine` | Reem | | done |
+| DAT-08 | The import path: upload in pieces, column mapping, tidying, repeats, merge into leads (`importing-lists`, `importing-worker`, `crm-core`) | — | `services/importing-lists`, `services/importing-worker`, `services/crm-core/imports.go` | Mohammed | | built |
+| DAT-09 | Skip tracing on the computer: the engine in the desktop app, verdicts, call statuses, do-not-call | — | `engines/skip-engine`, `apps/crm/src/engine.ts` | Reem | | built |
+| DAT-10 | The learning store (`learning`): keyed hashes and shapes only, off by default | LAW-17 | `services/learning` | Mohammed | | built |
+| DAT-07 | Package the skip engine for the desktop app as a sidecar | Desktop un-parked | `apps/crm-desktop/src/sidecar.rs`; `tauri.package.conf.json` ships `engines/skip-engine` | Reem | | built |

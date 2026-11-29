@@ -1,22 +1,22 @@
 # Web screens, simply
 
-**29 left, 5 done.** **Nothing is finished yet.** A done task is one piece that is built and tested; the part it belongs to can still be in progress.
+**29 not built, 5 built and waiting for work and review.** **Nothing is finished yet, and no task is done.** A built task is in the code and tested, but still needs work and review before it is done.
 
-## Left and done
+## Where the tasks stand
 
 ```mermaid
-%%{init: {'themeVariables': {'pie1': '#2563EB', 'pie2': '#16A34A'}}}%%
+%%{init: {'themeVariables': {'pie1': '#2563EB', 'pie2': '#0D9488'}}}%%
 pie showData
     title Web screens
-    "Left" : 29
-    "Done" : 5
+    "Not built" : 29
+    "Built, to review" : 5
 ```
 
-## Done
+## Built, needs work and review
 
 ```mermaid
 mindmap
-  root((Done))
+  root((Built, to review))
     WEB-29 The CRM's screens, the same in the desktop and web apps
     WEB-30 The website: home and product pages, sign-in, account page, Dashboard, staff dashboard
     WEB-31 The leads map in the apps, with pins, the list in view and grouping
@@ -79,7 +79,7 @@ mindmap
 
 ## What has to come first
 
-An arrow means the first task must be done before the next.
+An arrow means the first task must be done before the next. Teal: built, waiting for work and review. Amber: being worked on.
 
 ```mermaid
 flowchart LR
@@ -93,6 +93,7 @@ flowchart LR
     classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
     classDef good fill:#DCFCE7,stroke:#16A34A,color:#14532D
     classDef wait fill:#FEF3C7,stroke:#D97706,color:#78350F
+    classDef built fill:#CCFBF1,stroke:#0D9488,color:#134E4A
 ```
 
 ```mermaid
@@ -105,6 +106,7 @@ flowchart LR
     classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
     classDef good fill:#DCFCE7,stroke:#16A34A,color:#14532D
     classDef wait fill:#FEF3C7,stroke:#D97706,color:#78350F
+    classDef built fill:#CCFBF1,stroke:#0D9488,color:#134E4A
 ```
 
 ```mermaid
@@ -115,6 +117,7 @@ flowchart LR
     classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
     classDef good fill:#DCFCE7,stroke:#16A34A,color:#14532D
     classDef wait fill:#FEF3C7,stroke:#D97706,color:#78350F
+    classDef built fill:#CCFBF1,stroke:#0D9488,color:#134E4A
 ```
 
 ```mermaid
@@ -125,6 +128,7 @@ flowchart LR
     classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
     classDef good fill:#DCFCE7,stroke:#16A34A,color:#14532D
     classDef wait fill:#FEF3C7,stroke:#D97706,color:#78350F
+    classDef built fill:#CCFBF1,stroke:#0D9488,color:#134E4A
 ```
 
 ```mermaid
@@ -135,6 +139,7 @@ flowchart LR
     classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
     classDef good fill:#DCFCE7,stroke:#16A34A,color:#14532D
     classDef wait fill:#FEF3C7,stroke:#D97706,color:#78350F
+    classDef built fill:#CCFBF1,stroke:#0D9488,color:#134E4A
 ```
 
 ```mermaid
@@ -145,6 +150,7 @@ flowchart LR
     classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
     classDef good fill:#DCFCE7,stroke:#16A34A,color:#14532D
     classDef wait fill:#FEF3C7,stroke:#D97706,color:#78350F
+    classDef built fill:#CCFBF1,stroke:#0D9488,color:#134E4A
 ```
 
 ```mermaid
@@ -155,6 +161,7 @@ flowchart LR
     classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
     classDef good fill:#DCFCE7,stroke:#16A34A,color:#14532D
     classDef wait fill:#FEF3C7,stroke:#D97706,color:#78350F
+    classDef built fill:#CCFBF1,stroke:#0D9488,color:#134E4A
 ```
 
 ```mermaid
@@ -165,7 +172,8 @@ flowchart LR
     classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
     classDef good fill:#DCFCE7,stroke:#16A34A,color:#14532D
     classDef wait fill:#FEF3C7,stroke:#D97706,color:#78350F
-    class WEB_20 good
+    classDef built fill:#CCFBF1,stroke:#0D9488,color:#134E4A
+    class WEB_20 built
 ```
 
 Every task with its details and who has it: [Web screens](../detailed/web-frontend.md).

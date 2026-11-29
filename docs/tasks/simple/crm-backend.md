@@ -1,22 +1,22 @@
 # CRM backend, simply
 
-**19 left, 20 done.** **Nothing is finished yet.** A done task is one piece that is built and tested; the part it belongs to can still be in progress.
+**19 not built, 20 built and waiting for work and review.** **Nothing is finished yet, and no task is done.** A built task is in the code and tested, but still needs work and review before it is done.
 
-## Left and done
+## Where the tasks stand
 
 ```mermaid
-%%{init: {'themeVariables': {'pie1': '#16A34A', 'pie2': '#2563EB'}}}%%
+%%{init: {'themeVariables': {'pie1': '#0D9488', 'pie2': '#2563EB'}}}%%
 pie showData
     title CRM backend
-    "Done" : 20
-    "Left" : 19
+    "Built, to review" : 20
+    "Not built" : 19
 ```
 
-## Done
+## Built, needs work and review
 
 ```mermaid
 mindmap
-  root((Done))
+  root((Built, to review))
     CRM-18 Leads, stages, tasks, notes, tags and files on the server, with virus checks on files
     CRM-19 Handoffs that move only on accept, booking in a closer's free time, deals and commissions
     CRM-20 Clients, what each one sees, and client approval of a list before calling
@@ -76,7 +76,7 @@ mindmap
 
 ## What has to come first
 
-An arrow means the first task must be done before the next.
+An arrow means the first task must be done before the next. Teal: built, waiting for work and review. Amber: being worked on.
 
 ```mermaid
 flowchart LR
@@ -94,6 +94,7 @@ flowchart LR
     classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
     classDef good fill:#DCFCE7,stroke:#16A34A,color:#14532D
     classDef wait fill:#FEF3C7,stroke:#D97706,color:#78350F
+    classDef built fill:#CCFBF1,stroke:#0D9488,color:#134E4A
 ```
 
 ```mermaid
@@ -104,6 +105,7 @@ flowchart LR
     classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
     classDef good fill:#DCFCE7,stroke:#16A34A,color:#14532D
     classDef wait fill:#FEF3C7,stroke:#D97706,color:#78350F
+    classDef built fill:#CCFBF1,stroke:#0D9488,color:#134E4A
 ```
 
 ```mermaid
@@ -114,6 +116,7 @@ flowchart LR
     classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
     classDef good fill:#DCFCE7,stroke:#16A34A,color:#14532D
     classDef wait fill:#FEF3C7,stroke:#D97706,color:#78350F
+    classDef built fill:#CCFBF1,stroke:#0D9488,color:#134E4A
 ```
 
 ```mermaid
@@ -124,6 +127,7 @@ flowchart LR
     classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
     classDef good fill:#DCFCE7,stroke:#16A34A,color:#14532D
     classDef wait fill:#FEF3C7,stroke:#D97706,color:#78350F
+    classDef built fill:#CCFBF1,stroke:#0D9488,color:#134E4A
 ```
 
 ```mermaid
@@ -134,6 +138,7 @@ flowchart LR
     classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
     classDef good fill:#DCFCE7,stroke:#16A34A,color:#14532D
     classDef wait fill:#FEF3C7,stroke:#D97706,color:#78350F
+    classDef built fill:#CCFBF1,stroke:#0D9488,color:#134E4A
 ```
 
 ```mermaid
@@ -144,6 +149,7 @@ flowchart LR
     classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
     classDef good fill:#DCFCE7,stroke:#16A34A,color:#14532D
     classDef wait fill:#FEF3C7,stroke:#D97706,color:#78350F
+    classDef built fill:#CCFBF1,stroke:#0D9488,color:#134E4A
 ```
 
 ```mermaid
@@ -154,6 +160,7 @@ flowchart LR
     classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
     classDef good fill:#DCFCE7,stroke:#16A34A,color:#14532D
     classDef wait fill:#FEF3C7,stroke:#D97706,color:#78350F
+    classDef built fill:#CCFBF1,stroke:#0D9488,color:#134E4A
 ```
 
 ```mermaid
@@ -164,7 +171,8 @@ flowchart LR
     classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
     classDef good fill:#DCFCE7,stroke:#16A34A,color:#14532D
     classDef wait fill:#FEF3C7,stroke:#D97706,color:#78350F
-    class CRM_34 good
+    classDef built fill:#CCFBF1,stroke:#0D9488,color:#134E4A
+    class CRM_34 built
 ```
 
 Every task with its details and who has it: [CRM backend](../detailed/crm-backend.md).

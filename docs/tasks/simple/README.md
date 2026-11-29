@@ -1,11 +1,11 @@
 # Tasks, simply
 
-Every area's tasks in pictures: how many are left and done, what is done, what is left, and what has to come first.
+Every area's tasks in pictures: how many are built and how many are not, what is built and waiting for review, what is left, and what has to come first.
 The full lists, with who has each task, are in [detailed/](../detailed/README.md).
 
-**Nothing is finished yet.** A done task is one piece that is built and tested; the part it belongs to can still be in progress.
+**Nothing is finished yet, and no task is done.** A built task is in the code and tested, but still needs work and review before it is done.
 
-| Page | Left | Done | PDF |
+| Page | Not built | Built, to review | PDF |
 | --- | --- | --- | --- |
 | [All the tasks](overview.md) | 165 | 57 | [PDF](pdf/overview.pdf) |
 | [CRM backend](crm-backend.md) | 19 | 20 | [PDF](pdf/crm-backend.pdf) |

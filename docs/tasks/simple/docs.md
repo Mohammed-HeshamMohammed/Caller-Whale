@@ -1,22 +1,22 @@
 # Docs, simply
 
-**1 left, 7 done.** **Nothing is finished yet.** A done task is one piece that is built and tested; the part it belongs to can still be in progress.
+**1 not built, 7 built and waiting for work and review.** **Nothing is finished yet, and no task is done.** A built task is in the code and tested, but still needs work and review before it is done.
 
-## Left and done
+## Where the tasks stand
 
 ```mermaid
-%%{init: {'themeVariables': {'pie1': '#16A34A', 'pie2': '#2563EB'}}}%%
+%%{init: {'themeVariables': {'pie1': '#0D9488', 'pie2': '#2563EB'}}}%%
 pie showData
     title Docs
-    "Done" : 7
-    "Left" : 1
+    "Built, to review" : 7
+    "Not built" : 1
 ```
 
-## Done
+## Built, needs work and review
 
 ```mermaid
 mindmap
-  root((Done))
+  root((Built, to review))
     DOC-01 The simple product pages, pictures first, with a PDF each and all in one
     DOC-02 The detailed product pages
     DOC-03 Flow charts, simple and detailed, each with a PDF and all in one

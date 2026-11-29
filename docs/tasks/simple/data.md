@@ -1,22 +1,22 @@
 # Data and imports, simply
 
-**9 left, 4 done.** **Nothing is finished yet.** A done task is one piece that is built and tested; the part it belongs to can still be in progress.
+**9 not built, 4 built and waiting for work and review.** **Nothing is finished yet, and no task is done.** A built task is in the code and tested, but still needs work and review before it is done.
 
-## Left and done
+## Where the tasks stand
 
 ```mermaid
-%%{init: {'themeVariables': {'pie1': '#2563EB', 'pie2': '#16A34A'}}}%%
+%%{init: {'themeVariables': {'pie1': '#2563EB', 'pie2': '#0D9488'}}}%%
 pie showData
     title Data and imports
-    "Left" : 9
-    "Done" : 4
+    "Not built" : 9
+    "Built, to review" : 4
 ```
 
-## Done
+## Built, needs work and review
 
 ```mermaid
 mindmap
-  root((Done))
+  root((Built, to review))
     DAT-08 The import path
     DAT-09 Skip tracing on the computer
     DAT-10 The learning store learning: keyed hashes and shapes only, off by default
@@ -53,7 +53,7 @@ mindmap
 
 ## What has to come first
 
-An arrow means the first task must be done before the next.
+An arrow means the first task must be done before the next. Teal: built, waiting for work and review. Amber: being worked on.
 
 ```mermaid
 flowchart LR
@@ -65,6 +65,7 @@ flowchart LR
     classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
     classDef good fill:#DCFCE7,stroke:#16A34A,color:#14532D
     classDef wait fill:#FEF3C7,stroke:#D97706,color:#78350F
+    classDef built fill:#CCFBF1,stroke:#0D9488,color:#134E4A
 ```
 
 ```mermaid
@@ -77,7 +78,8 @@ flowchart LR
     classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
     classDef good fill:#DCFCE7,stroke:#16A34A,color:#14532D
     classDef wait fill:#FEF3C7,stroke:#D97706,color:#78350F
-    class DAT_10 good
+    classDef built fill:#CCFBF1,stroke:#0D9488,color:#134E4A
+    class DAT_10 built
 ```
 
 ```mermaid
@@ -88,6 +90,7 @@ flowchart LR
     classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
     classDef good fill:#DCFCE7,stroke:#16A34A,color:#14532D
     classDef wait fill:#FEF3C7,stroke:#D97706,color:#78350F
+    classDef built fill:#CCFBF1,stroke:#0D9488,color:#134E4A
 ```
 
 ```mermaid
@@ -98,6 +101,7 @@ flowchart LR
     classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
     classDef good fill:#DCFCE7,stroke:#16A34A,color:#14532D
     classDef wait fill:#FEF3C7,stroke:#D97706,color:#78350F
+    classDef built fill:#CCFBF1,stroke:#0D9488,color:#134E4A
 ```
 
 Every task with its details and who has it: [Data and imports](../detailed/data.md).

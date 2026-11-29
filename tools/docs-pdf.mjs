@@ -475,7 +475,7 @@ function settle() {
   }
   // A page or less of text beside a diagram on a page of its own goes on the diagram's page, which grows to hold it.
   for (const els of runs) {
-    if (!els.length || count(els, ROOM).pages !== 1 || count(els, ROOM).fill > 0.3 * PH) continue;
+    if (!els.length || count(els, ROOM).pages !== 1 || count(els, ROOM).fill > 0.45 * PH) continue;
     const box = [els.prev, els.next].find(b => b && b.closest("section") === els[0].closest("section") && b.closest("section") === els[els.length - 1].closest("section"));
     if (!box) continue;
     const high = els[els.length - 1].getBoundingClientRect().bottom - els[0].getBoundingClientRect().top;
@@ -495,18 +495,29 @@ function settle() {
   document.body.appendChild(marks);
   for (const [k, els] of runs.filter(r => r.length).entries()) {
     const now = count(els, ROOM);
-    // A page is too empty when its text stops before 40% of the page: the last page, or one before a diagram too big to follow.
-    const empty = c => c.pages > 1 && Math.min(c.fill, c.least) < 0.4 * PH;
+    // A page is too empty when its text stops before 45% of the page: the last page, or one before a diagram too big to follow.
+    const empty = c => c.pages > 1 && Math.min(c.fill, c.least) < 0.45 * PH;
     let extra = 0;
     if (empty(now) || empty(count(els, PH))) {
-      for (let add = 8; add <= 0.5 * PH; add += 8) {
+      for (let add = 8; add <= PH; add += 8) {
         const then = count(els, ROOM + add);
-        if (then.pages < now.pages && !empty(then)) { extra = add; break; }
+        // The pages before the last must come out full enough here, measured on the taller page; a short last page is put
+        // right after printing.
+        if (then.pages < now.pages && (then.pages === 1 || then.least >= 0.45 * (ROOM + add))) { extra = add; break; }
       }
     }
     // The build reads from the printed PDF where each run starts and ends (two marks, and hidden links to them so that Chrome
     // records where they land). A run whose last page still came out nearly empty is printed again with taller pages.
     extra += FIX[k] || 0;
+    // Taller pages can leave a page before the last emptier than before (a small diagram whose neighbours are both big):
+    // the pages grow on until that page is full enough too.
+    const after = extra && count(els, ROOM + extra);
+    if (after && after.pages > 1 && after.least < 0.45 * (ROOM + extra)) {
+      for (let add = extra + 8; add <= extra + PH; add += 8) {
+        const then = count(els, ROOM + add);
+        if (then.pages === 1 || then.least >= 0.45 * (ROOM + add)) { extra = add; break; }
+      }
+    }
     const start = document.createElement("i");
     const end = document.createElement("i");
     start.className = end.className = "mark";
@@ -890,7 +901,7 @@ function print(args, pdf) {
 }
 
 // Where each run of pages starts and ends in the printed PDF, from the destinations Chrome writes for its marks: a run whose
-// last page holds less than 40% of a page gets that much more height, spread over its other pages, in CSS pixels.
+// last page holds less than 45% of a page gets that much more height, spread over its other pages, in CSS pixels.
 function emptyEnds(pdf) {
   const text = readFileSync(pdf).toString("latin1");
   const starts = new Map([...text.matchAll(/(?:^|\n)(\d+) 0 obj/g)].map(m => [m[1], m.index + m[0].length]));
@@ -917,7 +928,7 @@ function emptyEnds(pdf) {
     const top = order[end.page].height - (order[start.page].height - start.y);
     const fill = (top - end.y) * 96 / 72;
     const room = (order[end.page].height * 96 / 72) - 32 * 96 / 25.4;
-    if (fill < 0.4 * room) more[k] = Math.ceil((fill + 60) / (end.page - start.page));
+    if (fill < 0.45 * room) more[k] = Math.ceil((fill + 60) / (end.page - start.page));
   }
   return more;
 }

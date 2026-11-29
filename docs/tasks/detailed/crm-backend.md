@@ -25,29 +25,29 @@
 | CRM-38 | A recycle bin for deleted lists (30 days) and point-in-time restore (`scaffolds/backup-restore`) | — | [Getting things back](../../flow-charts/detailed/getting-things-back.md) | Mohammed | | open |
 | CRM-39 | Texts, push and in-app notifications from the notification service | — | [Team chat and inbox](../../product/detailed/team-chat-and-inbox.md) | Mohammed | | open |
 
-## Done
+## Built, needs work and review
 
-Built and tested. A done task is one piece of work; the part it belongs to may still be in progress.
+In the code and tested, but not done: each still needs work and review before it counts as done.
 
 | ID | Task | Needs | Source | Owner | Taken by | Status |
 | --- | --- | --- | --- | --- | --- | --- |
-| CRM-18 | Leads, stages, tasks, notes, tags and files on the server, with virus checks on files | — | `services/crm-core/files.go`, `filescan.go`, `lead_extras.go` | Mohammed | | done |
-| CRM-19 | Handoffs that move only on accept, booking in a closer's free time, deals and commissions | — | `services/crm-core/booking.go`, `commissions.go`, `ops.go` | Mohammed | | done |
-| CRM-20 | Clients, what each one sees, and client approval of a list before calling | — | `services/crm-core/clients.go`, `client_work.go` | Mohammed | | done |
-| CRM-21 | Reports and overviews, and the weekly or monthly report by email | — | `services/crm-core/overview.go`, `stats.go` | Mohammed | | done |
-| CRM-22 | Website forms, keys for outside tools, events out | — | `services/crm-core/forms.go`, `keys.go`, `events.go` | Mohammed | | done |
-| CRM-23 | Referring a lead to another agency, with the person's agreement | — | `services/crm-core/referrals.go` | Mohammed | | done |
-| CRM-24 | Merging leads with a 7-day undo, archiving, and the owner's keeping time | — | `services/crm-core/lead_extras.go` (merge, undo within 7 days, keep_days) | Mohammed | | done |
-| CRM-25 | Team chat on the server: chats, groups, replies, mentions, reactions, polls, unread counts (`messaging`, `live`) | — | `services/messaging`, `services/live` | Mohammed | | done |
-| CRM-26 | Email with leads from the agency's own domain (`crm-core`) | — | `services/crm-core/email.go` | Mohammed | | done |
-| CRM-27 | Sign-in, the second step, sessions and invitations (`auth`) | — | `services/auth` (mfa.go, invitations.go, security.go) | Mohammed | | done |
-| CRM-28 | Roles and what each may see, enforced on every request (`authz`) | — | `services/authz` (engine.go, rules.go) | Mohammed | | done |
-| CRM-29 | Masked numbers, a record of who opened what, unusual-access alerts | — | `services/crm-core/protect.go`, `leads.go` | Mohammed | | done |
-| CRM-30 | Data requests: find, export or delete everything about one person | — | `services/crm-core/datarequests.go` | Mohammed | | done |
-| CRM-31 | Restoring one agency from a backup, by staff with the owner's confirmation | — | `services/crm-core/restore.go` | Mohammed | | done |
-| CRM-32 | Billing: plans, seats, budgets, usage counted (`billing`). Parked until the main steps are done | — | `services/billing/callerwhale_billing` | Mohammed | | done |
-| CRM-33 | Caller Whale's own emails: codes, invitations, reports (`notifications`) | — | `services/notifications` (mail.go, queue.go) | Mohammed | | done |
-| CRM-34 | Google Calendar for closers: busy times and the Caller Whale calendar (server side) | INF-07 | `services/crm-core/google.go` | Mohammed | | done |
-| CRM-35 | Leads as CSV for the people allowed, every export recorded, formulas written as text | — | `services/crm-core/protect.go` (formulas kept as text) | Mohammed | | done |
-| CRM-08 | Booking through the calendar counts once for commission | — | `services/crm-core/commissions.go`: a Transfer call by someone who also booked the lead is not counted again | Mohammed | | done |
-| CRM-09 | A removed person's calendar events move when their work is handed on | — | `services/crm-core/handon.go`, `google.go` (moveAppointments) | Mohammed | | done |
+| CRM-18 | Leads, stages, tasks, notes, tags and files on the server, with virus checks on files | — | `services/crm-core/files.go`, `filescan.go`, `lead_extras.go` | Mohammed | | built |
+| CRM-19 | Handoffs that move only on accept, booking in a closer's free time, deals and commissions | — | `services/crm-core/booking.go`, `commissions.go`, `ops.go` | Mohammed | | built |
+| CRM-20 | Clients, what each one sees, and client approval of a list before calling | — | `services/crm-core/clients.go`, `client_work.go` | Mohammed | | built |
+| CRM-21 | Reports and overviews, and the weekly or monthly report by email | — | `services/crm-core/overview.go`, `stats.go` | Mohammed | | built |
+| CRM-22 | Website forms, keys for outside tools, events out | — | `services/crm-core/forms.go`, `keys.go`, `events.go` | Mohammed | | built |
+| CRM-23 | Referring a lead to another agency, with the person's agreement | — | `services/crm-core/referrals.go` | Mohammed | | built |
+| CRM-24 | Merging leads with a 7-day undo, archiving, and the owner's keeping time | — | `services/crm-core/lead_extras.go` (merge, undo within 7 days, keep_days) | Mohammed | | built |
+| CRM-25 | Team chat on the server: chats, groups, replies, mentions, reactions, polls, unread counts (`messaging`, `live`) | — | `services/messaging`, `services/live` | Mohammed | | built |
+| CRM-26 | Email with leads from the agency's own domain (`crm-core`) | — | `services/crm-core/email.go` | Mohammed | | built |
+| CRM-27 | Sign-in, the second step, sessions and invitations (`auth`) | — | `services/auth` (mfa.go, invitations.go, security.go) | Mohammed | | built |
+| CRM-28 | Roles and what each may see, enforced on every request (`authz`) | — | `services/authz` (engine.go, rules.go) | Mohammed | | built |
+| CRM-29 | Masked numbers, a record of who opened what, unusual-access alerts | — | `services/crm-core/protect.go`, `leads.go` | Mohammed | | built |
+| CRM-30 | Data requests: find, export or delete everything about one person | — | `services/crm-core/datarequests.go` | Mohammed | | built |
+| CRM-31 | Restoring one agency from a backup, by staff with the owner's confirmation | — | `services/crm-core/restore.go` | Mohammed | | built |
+| CRM-32 | Billing: plans, seats, budgets, usage counted (`billing`). Parked until the main steps are done | — | `services/billing/callerwhale_billing` | Mohammed | | built |
+| CRM-33 | Caller Whale's own emails: codes, invitations, reports (`notifications`) | — | `services/notifications` (mail.go, queue.go) | Mohammed | | built |
+| CRM-34 | Google Calendar for closers: busy times and the Caller Whale calendar (server side) | INF-07 | `services/crm-core/google.go` | Mohammed | | built |
+| CRM-35 | Leads as CSV for the people allowed, every export recorded, formulas written as text | — | `services/crm-core/protect.go` (formulas kept as text) | Mohammed | | built |
+| CRM-08 | Booking through the calendar counts once for commission | — | `services/crm-core/commissions.go`: a Transfer call by someone who also booked the lead is not counted again | Mohammed | | built |
+| CRM-09 | A removed person's calendar events move when their work is handed on | — | `services/crm-core/handon.go`, `google.go` (moveAppointments) | Mohammed | | built |
