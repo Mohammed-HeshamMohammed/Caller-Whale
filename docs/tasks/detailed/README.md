@@ -7,26 +7,30 @@ them are in one [page](all-in-one.md) and one [PDF](pdf/caller-whale-tasks-in-de
 and tested; the part it belongs to can still be in progress. Each part's state is in
 [where each part stands](../../product/detailed/status.md).
 
+Every task was checked against the code. A done task's **Source** names the code that shows it is built; an open task is
+one the code does not have yet, and a task that is partly built says only what is left. Tasks that need people, accounts or
+the server (business, legal, setup) cannot be seen in the code and stay open until someone marks them.
+
 **Nothing here is assigned yet.** Magdy assigns tasks from these lists, small ones first during each person's 2 to 4 week trial; the person who
 takes one writes their name in **Taken by**, and the task moves through the statuses below.
 
-In all: **171 left** (open, taken or in review) and **50 done**.
+In all: **165 left** (open, taken or in review) and **57 done**.
 
 | Area | List | Left | Done | Usually for |
 | --- | --- | --- | --- | --- |
 | Company and business | [business.md](business.md) | 16 | 0 | Malaa, JooJoo, Geeha, Magdy |
 | Legal and compliance | [legal.md](legal.md) | 22 | 0 | Rana, with the lawyer |
-| CRM backend (Go) | [crm-backend.md](crm-backend.md) | 21 | 18 | Mohammed, Reem as she learns Go |
+| CRM backend (Go) | [crm-backend.md](crm-backend.md) | 19 | 20 | Mohammed, Reem as she learns Go |
 | Calls and texts | [calls-and-texts.md](calls-and-texts.md) | 18 | 9 | Malaa (leads the mobile network), Islam (carriers, SIP setup), Mohammed (code) |
-| Web screens | [web-frontend.md](web-frontend.md) | 30 | 4 | Reem |
-| Data and imports | [data.md](data.md) | 10 | 3 | Omar (data), Mohammed and Reem (code for now) |
+| Web screens | [web-frontend.md](web-frontend.md) | 29 | 5 | Reem |
+| Data and imports | [data.md](data.md) | 9 | 4 | Omar (data), Mohammed and Reem (code for now) |
 | Infrastructure | [infrastructure.md](infrastructure.md) | 11 | 3 | Eslam |
-| Security | [security.md](security.md) | 12 | 2 | Joe (anti-cloning with Rana) |
+| Security | [security.md](security.md) | 11 | 3 | Joe (anti-cloning with Rana) |
 | Testing | [testing.md](testing.md) | 6 | 0 | Hussein |
-| AI and connections | [ai-and-connections.md](ai-and-connections.md) | 11 | 4 | Rana (prompts, tools, tests), Mohammed (Go) |
+| AI and connections | [ai-and-connections.md](ai-and-connections.md) | 10 | 5 | Rana (prompts, tools, tests), Mohammed (Go) |
 | Product specs and the API contract | [product-specs.md](product-specs.md) | 6 | 0 | Rana |
 | Mobile (started) and desktop (parked) | [mobile-and-desktop.md](mobile-and-desktop.md) | 7 | 1 | Geeha (mobile) |
-| Docs | [docs.md](docs.md) | 1 | 6 | Mohammed |
+| Docs | [docs.md](docs.md) | 1 | 7 | Mohammed |
 
 ## How a task is written
 

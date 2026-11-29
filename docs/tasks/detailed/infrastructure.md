@@ -24,4 +24,4 @@ Built and tested. A done task is one piece of work; the part it belongs to may s
 | --- | --- | --- | --- | --- | --- |
 | INF-12 | Production branches and the publish tool, refreshed after every merge to main | — | `tools/publish-production.mjs` |  | done |
 | INF-13 | CI with the required CI summary check on every pull request | — | `.github/workflows/ci.yml` |  | done |
-| INF-14 | Monitoring in Grafana, behind its own sign-in check (`grafana-proxy`) | — | [The apps](../../product/detailed/the-apps.md) |  | done |
+| INF-14 | Monitoring in Grafana, behind its own sign-in check (`grafana-proxy`) | — | `services/grafana-proxy`, `deploy/monitoring` |  | done |

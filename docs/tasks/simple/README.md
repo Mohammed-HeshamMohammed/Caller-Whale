@@ -7,20 +7,20 @@ The full lists, with who has each task, are in [detailed/](../detailed/README.md
 
 | Page | Left | Done | PDF |
 | --- | --- | --- | --- |
-| [All the tasks](overview.md) | 171 | 50 | [PDF](pdf/overview.pdf) |
-| [CRM backend](crm-backend.md) | 21 | 18 | [PDF](pdf/crm-backend.pdf) |
+| [All the tasks](overview.md) | 165 | 57 | [PDF](pdf/overview.pdf) |
+| [CRM backend](crm-backend.md) | 19 | 20 | [PDF](pdf/crm-backend.pdf) |
 | [Calls and texts](calls-and-texts.md) | 18 | 9 | [PDF](pdf/calls-and-texts.pdf) |
-| [Web screens](web-frontend.md) | 30 | 4 | [PDF](pdf/web-frontend.pdf) |
-| [Data and imports](data.md) | 10 | 3 | [PDF](pdf/data.pdf) |
-| [AI and connections](ai-and-connections.md) | 11 | 4 | [PDF](pdf/ai-and-connections.pdf) |
-| [Security](security.md) | 12 | 2 | [PDF](pdf/security.pdf) |
+| [Web screens](web-frontend.md) | 29 | 5 | [PDF](pdf/web-frontend.pdf) |
+| [Data and imports](data.md) | 9 | 4 | [PDF](pdf/data.pdf) |
+| [AI and connections](ai-and-connections.md) | 10 | 5 | [PDF](pdf/ai-and-connections.pdf) |
+| [Security](security.md) | 11 | 3 | [PDF](pdf/security.pdf) |
 | [Infrastructure](infrastructure.md) | 11 | 3 | [PDF](pdf/infrastructure.pdf) |
 | [Mobile and desktop](mobile-and-desktop.md) | 7 | 1 | [PDF](pdf/mobile-and-desktop.pdf) |
 | [Testing](testing.md) | 6 | 0 | [PDF](pdf/testing.pdf) |
 | [Product specs](product-specs.md) | 6 | 0 | [PDF](pdf/product-specs.pdf) |
 | [Legal and compliance](legal.md) | 22 | 0 | [PDF](pdf/legal.pdf) |
 | [Company and business](business.md) | 16 | 0 | [PDF](pdf/business.pdf) |
-| [Docs](docs.md) | 1 | 6 | [PDF](pdf/docs.pdf) |
+| [Docs](docs.md) | 1 | 7 | [PDF](pdf/docs.pdf) |
 
 All of them in one: [as one page](all-in-one.md) and [as one PDF](pdf/caller-whale-tasks-simply.pdf).
 

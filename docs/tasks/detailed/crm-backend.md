@@ -11,9 +11,7 @@
 | CRM-04 | The daily email during a plan's grace period | CRM-03 | Step 18 | | open |
 | CRM-05 | Deleting a closed agency's data after 30 days | LAW-12 | Step 18, D82, D206 | | open |
 | CRM-06 | Clients: the main contact inviting colleagues, the client conversation, partners, two agencies of one client | — | Step 23, D134, D137, D245, D246 | | open |
-| CRM-07 | Budgets: the lead's client in each charge; skip tracing and AI use counted | CRM-06 | Step 22, D218, D221 | | open |
-| CRM-08 | Booking through the calendar counts once for commission | — | Steps 27, 28 | | open |
-| CRM-09 | A removed person's calendar events move when their work is handed on | — | Step 28 | | open |
+| CRM-07 | Skip tracing use counted in budgets (the lead's client and AI use already are, in `services/billing`) | CRM-06 | Step 22, D218, D221 |  | open |
 | CRM-10 | Email: the agency's own wait time, HTML email, bounces and complaints feeding the rates | INF-06 | Steps 29, 39, D269 | | open |
 | CRM-11 | Unusual-access alerts sent to the owner and admins as a notification | CRM-03 | Step 30 | | open |
 | CRM-12 | Overview cards from billing, auth and the dialer put together on the dashboard | — | Step 32 | | open |
@@ -33,21 +31,23 @@ Built and tested. A done task is one piece of work; the part it belongs to may s
 
 | ID | Task | Needs | Source | Taken by | Status |
 | --- | --- | --- | --- | --- | --- |
-| CRM-18 | Leads, stages, tasks, notes, tags and files on the server, with virus checks on files | — | [CRM](../../product/detailed/crm.md) |  | done |
-| CRM-19 | Handoffs that move only on accept, booking in a closer's free time, deals and commissions | — | [A deal](../../flow-charts/detailed/a-deal.md) |  | done |
-| CRM-20 | Clients, what each one sees, and client approval of a list before calling | — | [Client approval](../../flow-charts/detailed/client-approval.md) |  | done |
-| CRM-21 | Reports and overviews, and the weekly or monthly report by email | — | [CRM](../../product/detailed/crm.md) |  | done |
-| CRM-22 | Website forms, keys for outside tools, events out | — | [Leads from outside](../../flow-charts/detailed/leads-from-outside.md) |  | done |
-| CRM-23 | Referring a lead to another agency, with the person's agreement | — | [Leads from outside](../../flow-charts/detailed/leads-from-outside.md) |  | done |
-| CRM-24 | Merging leads with a 7-day undo, archiving, and the owner's keeping time | — | [Merging and archiving](../../flow-charts/detailed/merge-and-archive.md) |  | done |
-| CRM-25 | Team chat on the server: chats, groups, replies, mentions, reactions, polls, unread counts (`messaging`, `live`) | — | [Team chat](../../flow-charts/detailed/team-chat.md) |  | done |
-| CRM-26 | Email with leads from the agency's own domain (`crm-core`) | — | [An email](../../flow-charts/detailed/an-email.md) |  | done |
-| CRM-27 | Sign-in, the second step, sessions and invitations (`auth`) | — | [Signing in](../../flow-charts/detailed/sign-in.md) |  | done |
-| CRM-28 | Roles and what each may see, enforced on every request (`authz`) | — | [Accounts and security](../../product/detailed/accounts-security-billing.md) |  | done |
-| CRM-29 | Masked numbers, a record of who opened what, unusual-access alerts | — | [Accounts and security](../../product/detailed/accounts-security-billing.md) |  | done |
-| CRM-30 | Data requests: find, export or delete everything about one person | — | [A data request](../../flow-charts/detailed/a-data-request.md) |  | done |
-| CRM-31 | Restoring one agency from a backup, by staff with the owner's confirmation | — | [Getting things back](../../flow-charts/detailed/getting-things-back.md) |  | done |
-| CRM-32 | Billing: plans, seats, budgets, usage counted (`billing`). Parked until the main steps are done | — | [Accounts and billing](../../product/detailed/accounts-security-billing.md) |  | done |
-| CRM-33 | Caller Whale's own emails: codes, invitations, reports (`notifications`) | — | [Team chat and inbox](../../product/detailed/team-chat-and-inbox.md) |  | done |
-| CRM-34 | Google Calendar for closers: busy times and the Caller Whale calendar (server side) | INF-07 | [CRM](../../product/detailed/crm.md) |  | done |
-| CRM-35 | Leads as CSV for the people allowed, every export recorded, formulas written as text | — | [An export](../../flow-charts/detailed/exports.md) |  | done |
+| CRM-18 | Leads, stages, tasks, notes, tags and files on the server, with virus checks on files | — | `services/crm-core/files.go`, `filescan.go`, `lead_extras.go` |  | done |
+| CRM-19 | Handoffs that move only on accept, booking in a closer's free time, deals and commissions | — | `services/crm-core/booking.go`, `commissions.go`, `ops.go` |  | done |
+| CRM-20 | Clients, what each one sees, and client approval of a list before calling | — | `services/crm-core/clients.go`, `client_work.go` |  | done |
+| CRM-21 | Reports and overviews, and the weekly or monthly report by email | — | `services/crm-core/overview.go`, `stats.go` |  | done |
+| CRM-22 | Website forms, keys for outside tools, events out | — | `services/crm-core/forms.go`, `keys.go`, `events.go` |  | done |
+| CRM-23 | Referring a lead to another agency, with the person's agreement | — | `services/crm-core/referrals.go` |  | done |
+| CRM-24 | Merging leads with a 7-day undo, archiving, and the owner's keeping time | — | `services/crm-core/lead_extras.go` (merge, undo within 7 days, keep_days) |  | done |
+| CRM-25 | Team chat on the server: chats, groups, replies, mentions, reactions, polls, unread counts (`messaging`, `live`) | — | `services/messaging`, `services/live` |  | done |
+| CRM-26 | Email with leads from the agency's own domain (`crm-core`) | — | `services/crm-core/email.go` |  | done |
+| CRM-27 | Sign-in, the second step, sessions and invitations (`auth`) | — | `services/auth` (mfa.go, invitations.go, security.go) |  | done |
+| CRM-28 | Roles and what each may see, enforced on every request (`authz`) | — | `services/authz` (engine.go, rules.go) |  | done |
+| CRM-29 | Masked numbers, a record of who opened what, unusual-access alerts | — | `services/crm-core/protect.go`, `leads.go` |  | done |
+| CRM-30 | Data requests: find, export or delete everything about one person | — | `services/crm-core/datarequests.go` |  | done |
+| CRM-31 | Restoring one agency from a backup, by staff with the owner's confirmation | — | `services/crm-core/restore.go` |  | done |
+| CRM-32 | Billing: plans, seats, budgets, usage counted (`billing`). Parked until the main steps are done | — | `services/billing/callerwhale_billing` |  | done |
+| CRM-33 | Caller Whale's own emails: codes, invitations, reports (`notifications`) | — | `services/notifications` (mail.go, queue.go) |  | done |
+| CRM-34 | Google Calendar for closers: busy times and the Caller Whale calendar (server side) | INF-07 | `services/crm-core/google.go` |  | done |
+| CRM-35 | Leads as CSV for the people allowed, every export recorded, formulas written as text | — | `services/crm-core/protect.go` (formulas kept as text) |  | done |
+| CRM-08 | Booking through the calendar counts once for commission | — | `services/crm-core/commissions.go`: a Transfer call by someone who also booked the lead is not counted again |  | done |
+| CRM-09 | A removed person's calendar events move when their work is handed on | — | `services/crm-core/handon.go`, `google.go` (moveAppointments) |  | done |

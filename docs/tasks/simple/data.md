@@ -1,6 +1,6 @@
 # Data and imports, simply
 
-**10 left, 3 done.** **Nothing is finished yet.** A done task is one piece that is built and tested; the part it belongs to can still be in progress.
+**9 left, 4 done.** **Nothing is finished yet.** A done task is one piece that is built and tested; the part it belongs to can still be in progress.
 
 ## Left and done
 
@@ -8,8 +8,8 @@
 %%{init: {'themeVariables': {'pie1': '#2563EB', 'pie2': '#16A34A'}}}%%
 pie showData
     title Data and imports
-    "Left" : 10
-    "Done" : 3
+    "Left" : 9
+    "Done" : 4
 ```
 
 ## Done
@@ -20,6 +20,7 @@ mindmap
     DAT-08 The import path
     DAT-09 Skip tracing on the computer
     DAT-10 The learning store learning
+    DAT-07 Package the skip engine for the desktop...
 ```
 
 ## Left
@@ -33,7 +34,6 @@ mindmap
     DAT-04 Skip tracing and its use counted in...
     DAT-05 The learning store's switch-on
     DAT-06 Business numbers for Malaa and JooJoo
-    DAT-07 Package the skip engine for the desktop...
     DAT-11 Skip tracing on the server
     DAT-12 Exact locations and 'leads near here'...
     DAT-13 Finding new numbers for an owner. Must...
@@ -70,7 +70,7 @@ flowchart LR
 
 ```mermaid
 flowchart LR
-    CRM_07["CRM-07<br/>Budgets"]
+    CRM_07["CRM-07<br/>Skip tracing use counted..."]
     DAT_04["DAT-04<br/>Skip tracing and its use..."]
     CRM_07 --> DAT_04
     classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E

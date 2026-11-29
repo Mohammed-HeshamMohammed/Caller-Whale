@@ -30,12 +30,12 @@ Built and tested. A done task is one piece of work; the part it belongs to may s
 
 | ID | Task | Needs | Source | Taken by | Status |
 | --- | --- | --- | --- | --- | --- |
-| TEL-16 | Click to call and auto dialing, tried with the simulator | — | [A call](../../flow-charts/detailed/a-call.md) |  | done |
-| TEL-17 | Machine detection, voicemail drops and recording with its spoken notice | — | [Dialer and SMS](../../product/detailed/dialer-and-sms.md) |  | done |
-| TEL-18 | Listen, whisper, take over and transfer | — | [Dialer and SMS](../../product/detailed/dialer-and-sms.md) |  | done |
-| TEL-19 | Incoming calls: the lead's agent, then free agents, then team leads, then voicemail | — | [A lead calls back](../../flow-charts/detailed/incoming-call.md) |  | done |
-| TEL-20 | Texts: one thread per lead, takeovers, notes, templates, scheduled and bulk texts, the unanswered-text alert | — | [A text thread](../../flow-charts/detailed/a-text-thread.md) |  | done |
-| TEL-21 | Consent to text, contact hours, carrier registration and texting standing | — | [Getting ready to call and text](../../flow-charts/detailed/carrier-registration.md) |  | done |
-| TEL-22 | Budgets: every call and text checked with billing before it goes and charged after | — | [Budgets](../../flow-charts/detailed/budgets.md) |  | done |
-| TEL-23 | Opt-outs by word rules: stop texts, stop calls, both, or wait for a person; START lifts | — | [Stopping texts and calls](../../flow-charts/detailed/stopping-texts-and-calls.md) |  | done |
-| TEL-24 | The built-in Telnyx simulator, with the scenario tests every call plays | — | `services/telnyx` |  | done |
+| TEL-16 | Click to call and auto dialing, tried with the simulator | — | `services/telnyx/calls.go` |  | done |
+| TEL-17 | Machine detection, voicemail drops and recording with its spoken notice | — | `services/telnyx/calls.go`, `outcome.go` |  | done |
+| TEL-18 | Listen, whisper, take over and transfer | — | `services/telnyx/calls.go`, `live.go` |  | done |
+| TEL-19 | Incoming calls: the lead's agent, then free agents, then team leads, then voicemail | — | `services/telnyx/calls.go` (incoming calls) |  | done |
+| TEL-20 | Texts: one thread per lead, takeovers, notes, templates, scheduled and bulk texts, the unanswered-text alert | — | `services/telnyx/threads.go`, `sms.go`, `schedule.go` |  | done |
+| TEL-21 | Consent to text, contact hours, carrier registration and texting standing | — | `services/telnyx/carrier.go`, `standing.go`, `schedule.go` |  | done |
+| TEL-22 | Budgets: every call and text checked with billing before it goes and charged after | — | `services/telnyx/budget.go`, `services/billing/callerwhale_billing/budgets.py` |  | done |
+| TEL-23 | Opt-outs by word rules: stop texts, stop calls, both, or wait for a person; START lifts | — | `services/telnyx/optout.go` |  | done |
+| TEL-24 | The built-in Telnyx simulator, with the scenario tests every call plays | — | `services/telnyx/sim.go`, `scenarios.go` |  | done |

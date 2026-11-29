@@ -1,6 +1,6 @@
 # Web screens, simply
 
-**30 left, 4 done.** **Nothing is finished yet.** A done task is one piece that is built and tested; the part it belongs to can still be in progress.
+**29 left, 5 done.** **Nothing is finished yet.** A done task is one piece that is built and tested; the part it belongs to can still be in progress.
 
 ## Left and done
 
@@ -8,8 +8,8 @@
 %%{init: {'themeVariables': {'pie1': '#2563EB', 'pie2': '#16A34A'}}}%%
 pie showData
     title Web screens
-    "Left" : 30
-    "Done" : 4
+    "Left" : 29
+    "Done" : 5
 ```
 
 ## Done
@@ -21,6 +21,7 @@ mindmap
     WEB-30 The website
     WEB-31 The leads map in the apps
     WEB-32 The sample workspace
+    WEB-20 Files on leads
 ```
 
 ## Left (1 of 3)
@@ -30,7 +31,7 @@ mindmap
   root((Left))
     WEB-01 Inbox switch
     WEB-02 Notification categories
-    WEB-03 Teams and roles screens
+    WEB-03 The team switch in the CRM for agents...
     WEB-04 Lead threads
     WEB-05 Handing on a callback to someone else
     WEB-06 Budgets and requests to raise them
@@ -45,16 +46,16 @@ mindmap
 ```mermaid
 mindmap
   root((Left))
-    WEB-11 Pipeline
+    WEB-11 Closers' availability and booking in...
     WEB-12 Email screens for agency and client...
-    WEB-13 Masked phone numbers with a call button...
+    WEB-13 The call button that dials through the...
     WEB-14 First setup for a new agency
     WEB-15 Overviews per role
     WEB-16 Keys for outside tools and outgoing...
     WEB-17 The CRM's outage banner
     WEB-18 Website forms per client
     WEB-19 Sending a lead to another agency
-    WEB-20 Files on leads
+    WEB-21 Carrier registration per agency
 ```
 
 ## Left (3 of 3)
@@ -62,7 +63,6 @@ mindmap
 ```mermaid
 mindmap
   root((Left))
-    WEB-21 Carrier registration per agency
     WEB-22 Feedback button and 'What's new' inside...
     WEB-23 Data requests from leads
     WEB-24 Shared learning agreement screens
@@ -126,16 +126,6 @@ flowchart LR
 
 ```mermaid
 flowchart LR
-    INF_05["INF-05<br/>The ClamAV container for..."]
-    WEB_20["WEB-20<br/>Files on leads"]
-    INF_05 --> WEB_20
-    classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
-    classDef good fill:#DCFCE7,stroke:#16A34A,color:#14532D
-    classDef wait fill:#FEF3C7,stroke:#D97706,color:#78350F
-```
-
-```mermaid
-flowchart LR
     TEL_04["TEL-04<br/>10DLC campaign per agency"]
     WEB_21["WEB-21<br/>Carrier registration per..."]
     TEL_04 --> WEB_21
@@ -162,6 +152,17 @@ flowchart LR
     classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
     classDef good fill:#DCFCE7,stroke:#16A34A,color:#14532D
     classDef wait fill:#FEF3C7,stroke:#D97706,color:#78350F
+```
+
+```mermaid
+flowchart LR
+    INF_05["INF-05<br/>The ClamAV container for..."]
+    WEB_20["WEB-20<br/>Files on leads"]
+    INF_05 --> WEB_20
+    classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
+    classDef good fill:#DCFCE7,stroke:#16A34A,color:#14532D
+    classDef wait fill:#FEF3C7,stroke:#D97706,color:#78350F
+    class WEB_20 good
 ```
 
 Every task with its details and who has it: [Web screens](../detailed/web-frontend.md).
