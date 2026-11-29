@@ -235,6 +235,7 @@ const css = `
   .mermaid svg { max-width: 100%; height: auto; }
   .chart-title { font-weight: 600; font-size: 12pt; color: #1E293B; margin: 0 0 5pt; text-align: center; }
   .own-page { margin: 0; }
+  .lead { text-align: left; margin-bottom: 8pt; }
   .key { font-size: 9.5pt; color: #334155; }
   .key .item { display: inline-block; margin: 0 10pt 3pt 0; }
   .key .sw { display: inline-block; width: 10pt; height: 10pt; border-radius: 2pt; vertical-align: -1pt; margin-right: 3pt; }
@@ -382,18 +383,17 @@ document.head.appendChild(pages);
     let pick = best(PAGE);
     let scale = fit(pick, PAGE);
     let size = null;
+    let own = false;
     if (scale < 0.92 && !ONE_PAGE) {
+      own = true;
       const land = best(LAND);
       if (fit(land, LAND) >= 0.92) {
         pick = land;
         scale = fit(land, LAND);
-        size = "297mm 210mm";
       } else {
         const over = d => Math.max(d.w / LAND.width, d.h / LAND.height);
         pick = drawn.reduce((a, b) => (over(b) < over(a) ? b : a));
         scale = 1;
-        const tall = pick.h > pick.w;
-        size = Math.max(tall ? 794 : 1123, Math.ceil(pick.w + 30 * MM + 24)) + "px " + Math.max(tall ? 1123 : 794, Math.ceil(pick.h + 32 * MM + 90)) + "px";
       }
     }
     const cap = pre.previousElementSibling?.classList.contains("chart-title") ? pre.previousElementSibling : null;
@@ -402,16 +402,41 @@ document.head.appendChild(pages);
     box.innerHTML = pick.svg;
     const el = box.querySelector("svg");
     el.removeAttribute("style");
-    el.setAttribute("width", Math.round(pick.w * scale));
-    el.setAttribute("height", Math.round(pick.h * scale));
     pre.replaceWith(box);
     if (cap) box.prepend(cap);
-    if (size) {
+    if (own) {
+      // The page title and any short text just before the diagram go on the diagram's page too, so a title is never
+      // left on a page of its own; the page grows to hold them.
+      const lead = document.createElement("div");
+      lead.className = "lead";
+      let chars = 0;
+      let prev = box.previousElementSibling;
+      while (prev && !prev.classList.contains("mermaid") && !prev.matches("table, ul, ol, pre, blockquote") && chars + prev.textContent.length < 700) {
+        chars += prev.textContent.length;
+        const before = prev.previousElementSibling;
+        lead.prepend(prev);
+        prev = before;
+      }
+      if (lead.children.length) box.prepend(lead);
+      const extra = (lead.children.length ? lead.offsetHeight + 12 : 0) + (cap ? cap.offsetHeight + 10 : 0) + 20;
+      const room = Math.round(178 * MM) - extra;
+      let size = "297mm 210mm";
+      if (pick.w * scale > LAND.width || pick.h * scale > room) {
+        const smaller = Math.min(scale, room / pick.h, LAND.width / pick.w);
+        if (smaller >= 0.92) scale = smaller;
+        else {
+          scale = Math.max(scale, 1);
+          const tall = pick.h > pick.w;
+          size = Math.max(tall ? 794 : 1123, Math.ceil(pick.w * scale + 30 * MM + 24)) + "px " + Math.max(tall ? 1123 : 794, Math.ceil(pick.h * scale + extra + 32 * MM + 30)) + "px";
+        }
+      }
       const name = "cw" + named++;
       pages.textContent += "@page " + name + " { size: " + size + "; margin: 16mm 15mm; } ";
       box.style.page = name;
       box.classList.add("own-page");
     }
+    el.setAttribute("width", Math.round(pick.w * scale));
+    el.setAttribute("height", Math.round(pick.h * scale));
   }
 })()
   .then(() => { document.body.dataset.ready = "yes"; })

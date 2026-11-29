@@ -41,7 +41,7 @@ PDF is also named in words, by title and file name: "CRM (PDF: *Caller Whale: CR
 - **Mind maps print as trees** growing down the page, one colour per branch, so long labels never run over each other.
 - **Things are said once.** "Nothing is finished yet" is said once, under the first title. The cover holds only the title. The colour
   lines under diagrams are gathered into one colour key at the start. The bold line under a page's title is left out, and
-  a heading over a diagram becomes the diagram's own title, or is left out when the diagram has one.
+  a heading over a diagram becomes the diagram's own title, or is left out when the diagram has one. When a diagram gets a page of its own, the title and short text before it go on that page too.
 
 The Markdown pages keep all of these for reading on GitHub.
 
