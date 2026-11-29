@@ -1,12 +1,12 @@
 # Legal and compliance
 
 Research is done by the team; the wording itself is the lawyer's. What the lawyer is asked:
-[08-for-the-lawyer](../../history/old-docs/plans/people-teams-chats-clients/08-for-the-lawyer.md). Research so far: [legal/research](../../history/old-docs/legal/research).
+[08-for-the-lawyer](../../plans/detailed/people-teams-chats-clients/08-for-the-lawyer.md). Research so far: [legal/research](../../history/old-docs/legal/research).
 
 | ID | Task | Needs | Source | Taken by | Status |
 | --- | --- | --- | --- | --- | --- |
 | LAW-01 | Shortlist US lawyers who know TCPA, texting and privacy, with prices; Mohammed and Malaa choose | — | Team plan | | open |
-| LAW-02 | Send the lawyer the question list, grouped and with the research behind each | LAW-01 | [08-for-the-lawyer](../../history/old-docs/plans/people-teams-chats-clients/08-for-the-lawyer.md) | | open |
+| LAW-02 | Send the lawyer the question list, grouped and with the research behind each | LAW-01 | [08-for-the-lawyer](../../plans/detailed/people-teams-chats-clients/08-for-the-lawyer.md) | | open |
 | LAW-03 | Terms of service and privacy policy, covering personal chats, reports and shared learning | LAW-02 | Step 9 | | open |
 | LAW-04 | The data processing agreement owners accept at setup | LAW-02 | D308 | | open |
 | LAW-05 | The separate agreement and notice for shared AI learning | LAW-02 | Step 45, W-9, D326 | | open |
