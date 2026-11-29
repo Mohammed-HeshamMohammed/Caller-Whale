@@ -9,7 +9,7 @@ team gets the most done.
 
 | Folder | For | What is in it |
 | --- | --- | --- |
-| **[simple/](simple/README.md)** | Anyone: a new team member, a customer, a partner. | Pictures first, few words. What Caller Whale is, who it is for, how it works, what is ready. |
+| **[simple/](simple/README.md)** | Anyone: a new team member, a customer, a partner. | Pictures first, few words. What Caller Whale is, who it is for, how it works, where each part stands. |
 | **[detailed/](detailed/README.md)** | The team building and running Caller Whale. | One page per part of the product, with every rule and its exact state, checked against the code. |
 
 The **[flow charts](../flow-charts/README.md)** show how each part works, step by step, and are shared by both.
@@ -27,16 +27,17 @@ How they are built: [pdf/README.md](pdf/README.md).
 
 ## The words for a part's state
 
-Every page says what state each part is in, with these words:
+Nothing is finished yet: no part of Caller Whale, the apps and the website included, is finished or launched. Every page
+says how far each part has got, with these words:
 
 | Word | Means |
 | --- | --- |
-| **Works** | Built, in the apps, and working with Caller Whale's own servers. |
+| **In progress** | Built and working in the apps with Caller Whale's own servers, but not finished. |
 | **Built** | The server side is built and tested, but something is still missing before people can use it (a screen, a provider, a switch). The page says what. |
 | **Tried with the simulator** | Calls and texts that work end to end against a pretend Telnyx, not real phone lines yet. |
 | **Scaffold** | A folder and an empty service exist; nothing it should do is built. |
 | **Planned** | Agreed, not started. |
 
-The simple pages say the same more shortly: **Ready**, **Built** (not switched on yet), **Planned**.
+The simple pages say the same more shortly: **In progress** (not finished), **Built** (not switched on yet), **Planned**.
 
 When a page and the code disagree, the code is right: fix the page.

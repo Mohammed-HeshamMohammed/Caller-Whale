@@ -4,7 +4,7 @@ Who someone is, what they may do, how the leads are kept safe, and how an agency
 
 ## Accounts and sign-in
 
-**State (2026-11-29):** works. Code: `services/auth` (who someone is), `services/authz` (what they may do), `services/gateway`
+**State:** in progress, not finished. Code: `services/auth` (who someone is), `services/authz` (what they may do), `services/gateway`
 (the one door to every server).
 
 - **Sign in** with email and password, or with Google. The desktop app signs in through the person's own browser, never inside
@@ -23,17 +23,17 @@ Who someone is, what they may do, how the leads are kept safe, and how an agency
 
 | Protection | What it does | State |
 | --- | --- | --- |
-| **Each agency sees only its own data** | Enforced by the database itself on every request, not only by the screens. | Works |
-| **Each role sees only its leads** | A caller sees their leads; a team lead their teams'. | Works |
-| **Masked numbers** | Anyone below team lead sees "••• 1234". The dialer still calls the real number. The owner can show a team full numbers. | Works |
-| **Who opened what** | Opening a lead and every export are recorded, kept 90 days by default. | Works |
-| **Unusual access** | Someone opening far more leads than usual raises an alert for the owner and is slowed down. Nothing is blocked. | Works |
-| **Bot protection** | The gateway checks for robots on sign-up and sign-in, rate-limits everyone, and pauses addresses that probe for things that are not there. | Works |
-| **Virus scan on files** | Every file on a lead is scanned before anyone can open it. | Works |
+| **Each agency sees only its own data** | Enforced by the database itself on every request, not only by the screens. | In progress |
+| **Each role sees only its leads** | A caller sees their leads; a team lead their teams'. | In progress |
+| **Masked numbers** | Anyone below team lead sees "••• 1234". The dialer still calls the real number. The owner can show a team full numbers. | In progress |
+| **Who opened what** | Opening a lead and every export are recorded, kept 90 days by default. | In progress |
+| **Unusual access** | Someone opening far more leads than usual raises an alert for the owner and is slowed down. Nothing is blocked. | In progress |
+| **Bot protection** | The gateway checks for robots on sign-up and sign-in, rate-limits everyone, and pauses addresses that probe for things that are not there. | In progress |
+| **Virus scan on files** | Every file on a lead is scanned before anyone can open it. | In progress |
 
 ## Billing
 
-**State (2026-11-29):** built (`services/billing`) and parked until the main steps are done. Checkout is not open.
+**State:** built (`services/billing`) and parked until the main steps are done. Checkout is not open.
 
 - **Money never passes through Caller Whale.** The payment provider (Paddle) takes it; Caller Whale records what the provider says.
 - **Plans** are planned as Solo, Duo, Team and Pro, with a trial for a new agency. Prices are drafts: see

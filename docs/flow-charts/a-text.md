@@ -3,7 +3,7 @@
 Sending a text to a lead, and what happens when the lead replies. The product side is in
 [dialer and SMS](../product/detailed/dialer-and-sms.md).
 
-**State (2026-11-29):** built and tried with the simulator.
+**State:** built and tried with the simulator.
 
 ## Sending
 
@@ -21,6 +21,17 @@ flowchart TD
     F -->|"No"| Q["Scheduled for the morning"]
     F -->|"Yes"| G["Sent through Telnyx"]
     G --> H["Queued → sent → delivered<br/>(or failed)"]
+    classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
+    classDef hub fill:#1E3A8A,stroke:#172554,color:#FFFFFF
+    classDef good fill:#DCFCE7,stroke:#16A34A,color:#14532D
+    classDef stop fill:#FEE2E2,stroke:#DC2626,color:#7F1D1D
+    classDef wait fill:#FEF3C7,stroke:#D97706,color:#78350F
+    classDef ask fill:#EDE9FE,stroke:#7C3AED,color:#4C1D95
+    classDef person fill:#CCFBF1,stroke:#0D9488,color:#134E4A
+    class H good
+    class X,X2,X3,X4 stop
+    class B,C,D,E,F ask
+    class A person
 ```
 
 ## A reply comes in
@@ -35,6 +46,16 @@ flowchart TD
     T --> W{"Answered within<br/>15 minutes?"}
     W -->|"Yes"| Done["Done"]
     W -->|"No"| N["Team lead is told"]
+    classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
+    classDef hub fill:#1E3A8A,stroke:#172554,color:#FFFFFF
+    classDef good fill:#DCFCE7,stroke:#16A34A,color:#14532D
+    classDef stop fill:#FEE2E2,stroke:#DC2626,color:#7F1D1D
+    classDef wait fill:#FEF3C7,stroke:#D97706,color:#78350F
+    classDef ask fill:#EDE9FE,stroke:#7C3AED,color:#4C1D95
+    classDef person fill:#CCFBF1,stroke:#0D9488,color:#134E4A
+    class B1 stop
+    class S,W ask
+    class N person
 ```
 
 ## Who sends in a thread

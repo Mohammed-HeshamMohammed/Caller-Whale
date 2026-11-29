@@ -5,17 +5,17 @@ apart on purpose: email keeps its own mailbox, threads and replies.
 
 ## Team chat (Inbox)
 
-**State (2026-11-29):** works. The CRM's Inbox reads and sends through the messaging service (`services/messaging`), and new
+**State:** in progress, not finished. The CRM's Inbox reads and sends through the messaging service (`services/messaging`), and new
 messages arrive live through the live server (`services/live`, Centrifugo). If the live connection drops, the Inbox asks again
 every few seconds, so a missed message is only a short delay.
 
 | Feature | State |
 | --- | --- |
-| Direct chats between two people of the agency | Works |
-| Groups | Works |
-| Replies, mentions, reactions, edits, deletes | Works |
-| Polls | Works |
-| Unread counts | Works |
+| Direct chats between two people of the agency | In progress |
+| Groups | In progress |
+| Replies, mentions, reactions, edits, deletes | In progress |
+| Polls | In progress |
+| Unread counts | In progress |
 | Announcements | Built on the server; screens planned |
 | Search | Planned |
 | Attachments | Planned |
@@ -24,7 +24,7 @@ every few seconds, so a missed message is only a short delay.
 
 ## Email with leads (Mail)
 
-**State (2026-11-29):** built in `services/crm-core`. It needs Amazon's email service (SES) set up before it sends.
+**State:** built in `services/crm-core`. It needs Amazon's email service (SES) set up before it sends.
 
 - **From the agency's own domain.** The owner or an admin adds the agency's domain (or a client's) and the DNS records Caller
   Whale gives them; once checked, emails go out from it.
@@ -36,5 +36,5 @@ every few seconds, so a missed message is only a short delay.
 ## Email from Caller Whale itself
 
 Sign-in codes, invitations, address confirmations and scheduled reports are sent by the notification service
-(`services/notifications`), the only part of Caller Whale that holds a mail login. **Works.** Texts, push and in-app notifications
+(`services/notifications`), the only part of Caller Whale that holds a mail login. **In progress.** Texts, push and in-app notifications
 from that service are planned.

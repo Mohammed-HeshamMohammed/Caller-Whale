@@ -1,7 +1,7 @@
 # A day with Caller Whale
 
 What a normal day looks like for each person on a calling team. It describes the product as designed; where a part is not
-finished yet, [what works today](status.md) says so.
+finished yet, [where each part stands](status.md) says so.
 
 ## The caller
 

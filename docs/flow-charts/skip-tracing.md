@@ -3,7 +3,7 @@
 What skip tracing does with each phone number of a lead. The product side is in
 [skip tracing](../product/detailed/skip-tracing.md).
 
-**State (2026-11-29):** works in the desktop app (`engines/skip-engine`).
+**State:** in progress, not finished in the desktop app (`engines/skip-engine`).
 
 ## The five steps on screen
 
@@ -13,6 +13,13 @@ flowchart LR
     B --> C["Step 3: Warning signs"]
     C --> D["Step 4: Results"]
     D --> E["Step 5: Save a checked copy"]
+    classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
+    classDef hub fill:#1E3A8A,stroke:#172554,color:#FFFFFF
+    classDef good fill:#DCFCE7,stroke:#16A34A,color:#14532D
+    classDef stop fill:#FEE2E2,stroke:#DC2626,color:#7F1D1D
+    classDef wait fill:#FEF3C7,stroke:#D97706,color:#78350F
+    classDef ask fill:#EDE9FE,stroke:#7C3AED,color:#4C1D95
+    classDef person fill:#CCFBF1,stroke:#0D9488,color:#134E4A
 ```
 
 ## One number
@@ -33,6 +40,15 @@ flowchart TD
     Ok --> Rank
     Sus --> Rank
     Rank --> Best["Best number first"]
+    classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
+    classDef hub fill:#1E3A8A,stroke:#172554,color:#FFFFFF
+    classDef good fill:#DCFCE7,stroke:#16A34A,color:#14532D
+    classDef stop fill:#FEE2E2,stroke:#DC2626,color:#7F1D1D
+    classDef wait fill:#FEF3C7,stroke:#D97706,color:#78350F
+    classDef ask fill:#EDE9FE,stroke:#7C3AED,color:#4C1D95
+    classDef person fill:#CCFBF1,stroke:#0D9488,color:#134E4A
+    class Block,Bad2 stop
+    class V,DNC,Hist,Warn ask
 ```
 
 ## Reading a call status
@@ -45,6 +61,15 @@ flowchart TD
     D2 -->|"Yes, and it is<br/>not ambiguous DNC"| Settle["Settled"]
     D2 -->|"No, or DNC with<br/>another meaning"| Model["Local model may confirm<br/>or flag, never decide alone"]
     Model --> Ask["Waits for a person"]
+    classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
+    classDef hub fill:#1E3A8A,stroke:#172554,color:#FFFFFF
+    classDef good fill:#DCFCE7,stroke:#16A34A,color:#14532D
+    classDef stop fill:#FEE2E2,stroke:#DC2626,color:#7F1D1D
+    classDef wait fill:#FEF3C7,stroke:#D97706,color:#78350F
+    classDef ask fill:#EDE9FE,stroke:#7C3AED,color:#4C1D95
+    classDef person fill:#CCFBF1,stroke:#0D9488,color:#134E4A
+    class Ask wait
+    class D1,D2 ask
 ```
 
 Do-not-call is never dropped on a guess.

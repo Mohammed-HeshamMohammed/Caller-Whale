@@ -3,7 +3,7 @@
 Where the leads live: who owns each one, what happened, and what comes next. Every other part of Caller Whale feeds the CRM or
 works from it.
 
-**State (2026-11-29):** works, in the desktop and web apps, on Caller Whale's own server. Code: `apps/crm` (the screens),
+**State:** in progress, not finished, in the desktop and web apps, on Caller Whale's own server. Code: `apps/crm` (the screens),
 `services/crm-core` (the server, which also runs as `crm-merge` and `crm-outbox` for its background work). Changes appear for the
 rest of the team as they happen.
 

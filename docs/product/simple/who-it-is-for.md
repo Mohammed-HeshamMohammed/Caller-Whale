@@ -11,6 +11,14 @@ flowchart LR
     M --> C["📞 Caller<br/>calls and texts"]
     C -->|"a ready lead"| CL["🤝 Closer<br/>takes it to a deal"]
     CL -.->|"only what is shared"| CLI["👀 Client<br/>the agency calls for"]
+    classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
+    classDef hub fill:#1E3A8A,stroke:#172554,color:#FFFFFF
+    classDef good fill:#DCFCE7,stroke:#16A34A,color:#14532D
+    classDef stop fill:#FEE2E2,stroke:#DC2626,color:#7F1D1D
+    classDef wait fill:#FEF3C7,stroke:#D97706,color:#78350F
+    classDef ask fill:#EDE9FE,stroke:#7C3AED,color:#4C1D95
+    classDef person fill:#CCFBF1,stroke:#0D9488,color:#134E4A
+    class O,R,M,C,CL,CLI person
 ```
 
 A lead moves left to right. Each person does one part of the work.
@@ -53,6 +61,14 @@ flowchart TB
         S1["🙋 One person does every step"]
     end
     T ~~~ S
+    classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
+    classDef hub fill:#1E3A8A,stroke:#172554,color:#FFFFFF
+    classDef good fill:#DCFCE7,stroke:#16A34A,color:#14532D
+    classDef stop fill:#FEE2E2,stroke:#DC2626,color:#7F1D1D
+    classDef wait fill:#FEF3C7,stroke:#D97706,color:#78350F
+    classDef ask fill:#EDE9FE,stroke:#7C3AED,color:#4C1D95
+    classDef person fill:#CCFBF1,stroke:#0D9488,color:#134E4A
+    class T1,T2,T3,T4,S1 person
 ```
 
 The same tools for both. A solo operator gets a screen made for one person.

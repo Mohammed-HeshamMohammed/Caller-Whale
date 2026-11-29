@@ -1,11 +1,11 @@
 # Caller Whale, explained simply
 
 Everything about Caller Whale in plain words, in one place: what it is, who it is for, every part of it, how a day with it
-looks, and what is ready today. No technical words; where one cannot be avoided, it is explained, and all of them are in
+looks, and where each part stands. No technical words; where one cannot be avoided, it is explained, and all of them are in
 [the words we use](#words-we-use) at the end.
 
-**State (2026-11-29):** describes Caller Whale as it is built and planned on this date. Every part says whether it is ready;
-[what is ready today](#what-is-ready-today) has them all in one table. The detailed pages are in [detailed](../detailed/README.md).
+**Nothing is finished yet.** Caller Whale is still being built: no part of it, the apps and the website included, is finished or launched. Every part below says how far it has got;
+[where each part stands](#where-each-part-stands) has them all in one table. The detailed pages are in [detailed](../detailed/README.md).
 
 ---
 
@@ -27,6 +27,14 @@ flowchart LR
     K["📅 Calendar"] --> CW
     G["👥 Group chat"] --> CW
     CW(("🐋 Caller Whale<br/>all in one place"))
+    classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
+    classDef hub fill:#1E3A8A,stroke:#172554,color:#FFFFFF
+    classDef good fill:#DCFCE7,stroke:#16A34A,color:#14532D
+    classDef stop fill:#FEE2E2,stroke:#DC2626,color:#7F1D1D
+    classDef wait fill:#FEF3C7,stroke:#D97706,color:#78350F
+    classDef ask fill:#EDE9FE,stroke:#7C3AED,color:#4C1D95
+    classDef person fill:#CCFBF1,stroke:#0D9488,color:#134E4A
+    class CW hub
 ```
 
 Caller Whale puts all of it in one app:
@@ -67,6 +75,14 @@ flowchart LR
     C --> CL["Closer<br/>takes ready leads<br/>to a deal"]
     O["Owner<br/>runs the whole agency"] -.-> M
     CL -.->|"shares chosen work"| CLI["Client<br/>sees only what<br/>is shared"]
+    classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
+    classDef hub fill:#1E3A8A,stroke:#172554,color:#FFFFFF
+    classDef good fill:#DCFCE7,stroke:#16A34A,color:#14532D
+    classDef stop fill:#FEE2E2,stroke:#DC2626,color:#7F1D1D
+    classDef wait fill:#FEF3C7,stroke:#D97706,color:#78350F
+    classDef ask fill:#EDE9FE,stroke:#7C3AED,color:#4C1D95
+    classDef person fill:#CCFBF1,stroke:#0D9488,color:#134E4A
+    class R,M,C,CL,O,CLI person
 ```
 
 | Person | Their job | What Caller Whale gives them |
@@ -91,17 +107,26 @@ One account works everywhere, and everyone sees the same leads.
 ```mermaid
 flowchart TB
     A(("One account,<br/>the same leads"))
-    A --> D["Desktop app<br/>Windows<br/>✅ Ready"]
-    A --> W["Web app<br/>app.callerwhale.com<br/>✅ Ready"]
-    A --> S["Website<br/>callerwhale.com<br/>✅ Ready"]
+    A --> D["Desktop app<br/>Windows<br/>🔨 In progress"]
+    A --> W["Web app<br/>app.callerwhale.com<br/>🔨 In progress"]
+    A --> S["Website<br/>callerwhale.com<br/>🔨 In progress"]
     A -.-> M["Mobile app<br/>iPhone and Android<br/>🕓 Planned"]
+    classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
+    classDef hub fill:#1E3A8A,stroke:#172554,color:#FFFFFF
+    classDef good fill:#DCFCE7,stroke:#16A34A,color:#14532D
+    classDef stop fill:#FEE2E2,stroke:#DC2626,color:#7F1D1D
+    classDef wait fill:#FEF3C7,stroke:#D97706,color:#78350F
+    classDef ask fill:#EDE9FE,stroke:#7C3AED,color:#4C1D95
+    classDef person fill:#CCFBF1,stroke:#0D9488,color:#134E4A
+    class A hub
+    class M wait
 ```
 
-| App | Best for | Ready? |
+| App | Best for | State |
 | --- | --- | --- |
-| **Desktop app** (Windows; Mac later) | A full day of calling. It also checks lists' phone numbers on the computer. | Yes |
-| **Web app** at app.callerwhale.com | Working from any computer, with nothing to install. Same screens as the desktop app. | Yes |
-| **Website** at callerwhale.com | Learning about Caller Whale, signing in, managing your account. | Yes |
+| **Desktop app** (Windows; Mac later) | A full day of calling. It also checks lists' phone numbers on the computer. | In progress |
+| **Web app** at app.callerwhale.com | Working from any computer, with nothing to install. Same screens as the desktop app. | In progress |
+| **Website** at callerwhale.com | Learning about Caller Whale, signing in, managing your account. | In progress |
 | **Mobile app** (iPhone and Android) | Calls, texts and follow-ups away from the desk. | Planned |
 
 ---
@@ -122,6 +147,14 @@ flowchart TD
     F -->|"Not interested /<br/>do not call"| H["Closed"]
     G --> I["Deal"]
     I -->|"Won or lost"| H
+    classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
+    classDef hub fill:#1E3A8A,stroke:#172554,color:#FFFFFF
+    classDef good fill:#DCFCE7,stroke:#16A34A,color:#14532D
+    classDef stop fill:#FEE2E2,stroke:#DC2626,color:#7F1D1D
+    classDef wait fill:#FEF3C7,stroke:#D97706,color:#78350F
+    classDef ask fill:#EDE9FE,stroke:#7C3AED,color:#4C1D95
+    classDef person fill:#CCFBF1,stroke:#0D9488,color:#134E4A
+    class F ask
 ```
 
 The rest of this page goes through each step, and then the parts that keep the steps working.
@@ -152,15 +185,23 @@ flowchart LR
     D -->|"Surely"| J["One lead"]
     D -->|"Maybe"| Y["You decide,<br/>side by side"]
     D -->|"No"| N["New lead"]
-    J --> P["✅ Ready in<br/>the team's pool"]
+    J --> P["In the team's pool"]
     Y --> P
     N --> P
+    classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
+    classDef hub fill:#1E3A8A,stroke:#172554,color:#FFFFFF
+    classDef good fill:#DCFCE7,stroke:#16A34A,color:#14532D
+    classDef stop fill:#FEE2E2,stroke:#DC2626,color:#7F1D1D
+    classDef wait fill:#FEF3C7,stroke:#D97706,color:#78350F
+    classDef ask fill:#EDE9FE,stroke:#7C3AED,color:#4C1D95
+    classDef person fill:#CCFBF1,stroke:#0D9488,color:#134E4A
+    class D ask
 ```
 
 **Safe by design:** the original file is never changed and is kept for 30 days. A fresh import nobody has worked yet can be
 undone within 24 hours. Columns you did not keep are never stored.
 
-**Ready?** Yes.
+**State:** in progress, not finished.
 
 ### Checking the numbers (skip tracing)
 
@@ -184,6 +225,17 @@ flowchart LR
     D -->|"A person answered"| F["✅ Higher"]
     E --> R["Ranked: the best<br/>number goes first"]
     F --> R
+    classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
+    classDef hub fill:#1E3A8A,stroke:#172554,color:#FFFFFF
+    classDef good fill:#DCFCE7,stroke:#16A34A,color:#14532D
+    classDef stop fill:#FEE2E2,stroke:#DC2626,color:#7F1D1D
+    classDef wait fill:#FEF3C7,stroke:#D97706,color:#78350F
+    classDef ask fill:#EDE9FE,stroke:#7C3AED,color:#4C1D95
+    classDef person fill:#CCFBF1,stroke:#0D9488,color:#134E4A
+    class F good
+    class B,X stop
+    class E wait
+    class A,C,D ask
 ```
 
 Every number gets a verdict and a reason, and each lead's best number goes first. The original list is never changed: you save a
@@ -191,7 +243,7 @@ checked copy.
 
 > **What it does not do:** it does not find *new* numbers for an owner. It only checks the numbers you already have.
 
-**Ready?** Yes, in the desktop app.
+**State:** in progress, not finished, in the desktop app.
 
 ### Sharing out the leads
 
@@ -204,12 +256,20 @@ Every lead has **one owner**: the person who works it. The team lead either:
 flowchart LR
     P["The team's pool<br/>leads nobody owns"] -->|"the team lead gives"| C1["📞 Caller A"]
     P -->|"a caller claims,<br/>up to a limit"| C2["📞 Caller B"]
+    classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
+    classDef hub fill:#1E3A8A,stroke:#172554,color:#FFFFFF
+    classDef good fill:#DCFCE7,stroke:#16A34A,color:#14532D
+    classDef stop fill:#FEE2E2,stroke:#DC2626,color:#7F1D1D
+    classDef wait fill:#FEF3C7,stroke:#D97706,color:#78350F
+    classDef ask fill:#EDE9FE,stroke:#7C3AED,color:#4C1D95
+    classDef person fill:#CCFBF1,stroke:#0D9488,color:#134E4A
+    class C1,C2 person
 ```
 
 The team lead decides whether callers can see each other's numbers, and whether they can look at (but not change) the rest of
 the team's leads.
 
-**Ready?** Yes.
+**State:** in progress, not finished.
 
 ### Calling
 
@@ -238,9 +298,17 @@ flowchart LR
     F --> H
     G --> H
     H --> I["Next call starts"]
+    classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
+    classDef hub fill:#1E3A8A,stroke:#172554,color:#FFFFFF
+    classDef good fill:#DCFCE7,stroke:#16A34A,color:#14532D
+    classDef stop fill:#FEE2E2,stroke:#DC2626,color:#7F1D1D
+    classDef wait fill:#FEF3C7,stroke:#D97706,color:#78350F
+    classDef ask fill:#EDE9FE,stroke:#7C3AED,color:#4C1D95
+    classDef person fill:#CCFBF1,stroke:#0D9488,color:#134E4A
+    class B,D ask
 ```
 
-**Ready?** Built and tested end to end with a *simulator* (a pretend phone company), not with real phone lines yet. The calling
+**State:** built and tested end to end with a *simulator* (a pretend phone company), not with real phone lines yet. The calling
 screen is being connected next. Dialing **several lines at once** (calling a few leads together and connecting you to the first
 who answers) is planned.
 
@@ -258,6 +326,15 @@ flowchart LR
     B --> B1["⛔ Blocked for<br/>the whole agency"]
     C --> C1["🤝 Hand off<br/>or book"]
     R --> N["📊 The team's<br/>numbers update"]
+    classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
+    classDef hub fill:#1E3A8A,stroke:#172554,color:#FFFFFF
+    classDef good fill:#DCFCE7,stroke:#16A34A,color:#14532D
+    classDef stop fill:#FEE2E2,stroke:#DC2626,color:#7F1D1D
+    classDef wait fill:#FEF3C7,stroke:#D97706,color:#78350F
+    classDef ask fill:#EDE9FE,stroke:#7C3AED,color:#4C1D95
+    classDef person fill:#CCFBF1,stroke:#0D9488,color:#134E4A
+    class B1 stop
+    class C1 person
 ```
 
 - "Call back Thursday" becomes a **task** that comes back on Thursday.
@@ -265,7 +342,7 @@ flowchart LR
 - The lead's **stage** moves on (New, Contacted, Interested, Qualified, Closed).
 - The **team's numbers** update.
 
-**Ready?** Yes.
+**State:** in progress, not finished.
 
 ### Texting
 
@@ -277,6 +354,15 @@ flowchart LR
     C --> D["The reply lands<br/>on the lead"]
     D -->|"STOP"| Y["Texting blocked<br/>at once"]
     D -->|"No answer in<br/>15 minutes"| Z["The team lead<br/>is told"]
+    classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
+    classDef hub fill:#1E3A8A,stroke:#172554,color:#FFFFFF
+    classDef good fill:#DCFCE7,stroke:#16A34A,color:#14532D
+    classDef stop fill:#FEE2E2,stroke:#DC2626,color:#7F1D1D
+    classDef wait fill:#FEF3C7,stroke:#D97706,color:#78350F
+    classDef ask fill:#EDE9FE,stroke:#7C3AED,color:#4C1D95
+    classDef person fill:#CCFBF1,stroke:#0D9488,color:#134E4A
+    class X,Y stop
+    class B ask
 ```
 
 - **One conversation per lead**, next to their calls and notes.
@@ -286,7 +372,7 @@ flowchart LR
 - **A reply nobody answers** within 15 minutes alerts the team lead.
 - **"STOP"** or "leave me alone" blocks texting at once. If "stop" is only part of a sentence, a person decides.
 
-**Ready?** Built and tested with the simulator, like calling.
+**State:** built and tested with the simulator, like calling.
 
 ### Handing off and booking meetings
 
@@ -298,6 +384,15 @@ flowchart LR
     W -->|"accepted"| CL["🤝 Closer owns it"]
     W -->|"not yet"| C
     C -->|"book"| K["📅 A free time in<br/>the closer's calendar"]
+    classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
+    classDef hub fill:#1E3A8A,stroke:#172554,color:#FFFFFF
+    classDef good fill:#DCFCE7,stroke:#16A34A,color:#14532D
+    classDef stop fill:#FEE2E2,stroke:#DC2626,color:#7F1D1D
+    classDef wait fill:#FEF3C7,stroke:#D97706,color:#78350F
+    classDef ask fill:#EDE9FE,stroke:#7C3AED,color:#4C1D95
+    classDef person fill:#CCFBF1,stroke:#0D9488,color:#134E4A
+    class W wait
+    class C,CL person
 ```
 
 - **Handoff:** the caller asks to pass the lead to a closer. The lead moves only when the closer **accepts**. Until then it stays
@@ -305,7 +400,7 @@ flowchart LR
 - **Booking:** the caller picks a free time in a closer's calendar. Closers set their own hours; if they connect Google
   Calendar, their busy times are left out automatically. Caller Whale never reads their other events.
 
-**Ready?** Yes. (Google Calendar needs to be switched on by Caller Whale first.)
+**State:** in progress, not finished. (Google Calendar needs to be switched on by Caller Whale first.)
 
 ### Deals
 
@@ -318,13 +413,22 @@ flowchart LR
     D --> E["Negotiation"] --> F["Under contract"]
     F --> G["✅ Closed won"]
     F --> H["❌ Closed lost"]
+    classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
+    classDef hub fill:#1E3A8A,stroke:#172554,color:#FFFFFF
+    classDef good fill:#DCFCE7,stroke:#16A34A,color:#14532D
+    classDef stop fill:#FEE2E2,stroke:#DC2626,color:#7F1D1D
+    classDef wait fill:#FEF3C7,stroke:#D97706,color:#78350F
+    classDef ask fill:#EDE9FE,stroke:#7C3AED,color:#4C1D95
+    classDef person fill:#CCFBF1,stroke:#0D9488,color:#134E4A
+    class G good
+    class H stop
 ```
 
 When a deal is won, **both the closer and the caller who booked it get the credit**. If the owner switches commissions on,
 Caller Whale also counts what each person earned (an amount per meeting and a share of each deal). It counts; it never pays
 anyone.
 
-**Ready?** Yes.
+**State:** in progress, not finished.
 
 ---
 
@@ -343,11 +447,22 @@ flowchart LR
     C -->|"Yes"| T{"A text?"}
     T -->|"Yes, no consent"| Z["⛔ Held back"]
     T -->|"A call, or consent"| D["✅ Goes out"]
+    classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
+    classDef hub fill:#1E3A8A,stroke:#172554,color:#FFFFFF
+    classDef good fill:#DCFCE7,stroke:#16A34A,color:#14532D
+    classDef stop fill:#FEE2E2,stroke:#DC2626,color:#7F1D1D
+    classDef wait fill:#FEF3C7,stroke:#D97706,color:#78350F
+    classDef ask fill:#EDE9FE,stroke:#7C3AED,color:#4C1D95
+    classDef person fill:#CCFBF1,stroke:#0D9488,color:#134E4A
+    class D good
+    class X,Z stop
+    class Y wait
+    class B,C,T ask
 ```
 
-| Rule | What Caller Whale does | Ready? |
+| Rule | What Caller Whale does | State |
 | --- | --- | --- |
-| **Do-not-call** | A blocked number is never called or texted, by anyone in the agency. | Yes |
+| **Do-not-call** | A blocked number is never called or texted, by anyone in the agency. | In progress |
 | **Consent to text** | No text goes out unless the person texted first, agreed on a call or a form, or the agency has consent for the list. | Built |
 | **Calling hours** | Calls and texts only between 8:00 and 21:00 in the agency's time zone. | Built |
 | **Carrier registration** | US phone companies require every business that texts to register. Each agency registers once, through Caller Whale. | Built |
@@ -359,14 +474,14 @@ flowchart LR
 Chats between two people and groups for the team, with replies, mentions, reactions, polls and unread counts. New messages arrive
 straight away. The team talks right next to the leads.
 
-**Ready?** Yes. Announcements, search and attachments are planned.
+**State:** in progress, not finished. Announcements, search and attachments are planned.
 
 ### Email with leads
 
 Write to a lead from the agency's own email address. Every email ends with the agency's address and an unsubscribe link, as the
 law requires. Replies land on the lead's page. Caller Whale counts link clicks but never tracks whether an email was opened.
 
-**Ready?** Built; it needs the email service switched on.
+**State:** built; it needs the email service switched on.
 
 ### The manager's view
 
@@ -395,7 +510,7 @@ mindmap
 - **Reports by email** every week or month: calls, people reached, meetings, deals won.
 - **Training material** given to people with a due date.
 
-**Ready?** Yes.
+**State:** in progress, not finished.
 
 ### Clients
 
@@ -407,16 +522,24 @@ anyone calls it**.
 flowchart LR
     A["🏢 The agency<br/>all its leads"] -->|"chooses"| S["Some leads, a call,<br/>a deal, a file"]
     S --> C["👀 The client<br/>sees only this"]
+    classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
+    classDef hub fill:#1E3A8A,stroke:#172554,color:#FFFFFF
+    classDef good fill:#DCFCE7,stroke:#16A34A,color:#14532D
+    classDef stop fill:#FEE2E2,stroke:#DC2626,color:#7F1D1D
+    classDef wait fill:#FEF3C7,stroke:#D97706,color:#78350F
+    classDef ask fill:#EDE9FE,stroke:#7C3AED,color:#4C1D95
+    classDef person fill:#CCFBF1,stroke:#0D9488,color:#134E4A
+    class C person
 ```
 
-**Ready?** Yes.
+**State:** in progress, not finished.
 
 ### The leads map
 
 Every lead as a pin on a map, with the list of what is in view beside it, like a property search website. Close pins are grouped
 when you zoom out. Pick a pin to see the lead.
 
-**Ready?** Yes.
+**State:** in progress, not finished.
 
 ### AI helpers
 
@@ -445,7 +568,7 @@ mindmap
 
 The AI is never sent a lead's phone number, email or address.
 
-**Ready?** Built. AI campaigns (the AI writing and sending a series of messages to many leads) are planned.
+**State:** built. AI campaigns (the AI writing and sending a series of messages to many leads) are planned.
 
 ### Getting leads in from elsewhere
 
@@ -454,13 +577,20 @@ flowchart LR
     W["🌐 A form on the<br/>agency's website"] --> L["New leads"]
     T["🔌 Another tool"] --> L
     O["🏢 Another agency,<br/>with the person's OK"] --> L
+    classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
+    classDef hub fill:#1E3A8A,stroke:#172554,color:#FFFFFF
+    classDef good fill:#DCFCE7,stroke:#16A34A,color:#14532D
+    classDef stop fill:#FEE2E2,stroke:#DC2626,color:#7F1D1D
+    classDef wait fill:#FEF3C7,stroke:#D97706,color:#78350F
+    classDef ask fill:#EDE9FE,stroke:#7C3AED,color:#4C1D95
+    classDef person fill:#CCFBF1,stroke:#0D9488,color:#134E4A
 ```
 
 - **Website forms:** put a Caller Whale form on the agency's own website; every answer becomes a lead.
 - **Other tools:** connect another tool so it can add leads. A connection can never call, text or spend money.
 - **Sending a lead to another agency:** with the person's agreement, pass a lead to another Caller Whale agency.
 
-**Ready?** Yes.
+**State:** in progress, not finished.
 
 ### Getting data out, and getting it back
 
@@ -470,7 +600,7 @@ flowchart LR
 - **A person's data request:** if someone asks what an agency holds about them, or asks to be deleted, the owner finds and
   exports or deletes it all, and their number stays blocked.
 
-**Ready?** Yes. A recycle bin for deleted lists, and call lists and reports as PDF, are planned.
+**State:** in progress, not finished. A recycle bin for deleted lists, and call lists and reports as PDF, are planned.
 
 ### Keeping it safe
 
@@ -481,6 +611,13 @@ flowchart LR
     B --> C["👤 Only their<br/>own leads"]
     C --> D["••• 1234<br/>hidden numbers"]
     D --> E["📝 Every open<br/>is recorded"]
+    classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
+    classDef hub fill:#1E3A8A,stroke:#172554,color:#FFFFFF
+    classDef good fill:#DCFCE7,stroke:#16A34A,color:#14532D
+    classDef stop fill:#FEE2E2,stroke:#DC2626,color:#7F1D1D
+    classDef wait fill:#FEF3C7,stroke:#D97706,color:#78350F
+    classDef ask fill:#EDE9FE,stroke:#7C3AED,color:#4C1D95
+    classDef person fill:#CCFBF1,stroke:#0D9488,color:#134E4A
 ```
 
 | Protection | In plain words |
@@ -494,7 +631,7 @@ flowchart LR
 | **Virus check** | Every file added to a lead is scanned before anyone can open it. |
 | **Robot protection** | Sign-in and sign-up are protected against automated attacks. |
 
-**Ready?** Yes.
+**State:** in progress, not finished.
 
 ### Plans and payment
 
@@ -502,7 +639,7 @@ Plans are planned as **Solo, Duo, Team and Pro**, with a free trial for a new ag
 counted against the plan, and the owner can set monthly limits per team or person. Payments go through a payment company
 (Paddle); money never passes through Caller Whale itself.
 
-**Ready?** Built, and waiting: payments are not open yet, and prices are not final.
+**State:** built, and waiting: payments are not open yet, and prices are not final.
 
 ---
 
@@ -540,12 +677,12 @@ arrives by email.
 
 ---
 
-## What is ready today
+## Where each part stands
 
 ```mermaid
 mindmap
-  root((What is ready))
-    ✅ Ready
+  root((Where it stands))
+    🔨 In progress, not finished
       The apps
       Lists and checking numbers
       Leads, tasks, handoffs, deals
@@ -563,27 +700,27 @@ mindmap
       AI campaigns
 ```
 
-| Part | Ready? |
+| Part | State |
 | --- | --- |
-| Desktop app, web app, website | Yes |
+| Desktop app, web app, website | In progress |
 | Mobile app | Planned |
-| Bringing in lists | Yes |
-| Checking numbers (skip tracing) | Yes, in the desktop app |
+| Bringing in lists | In progress |
+| Checking numbers (skip tracing) | In progress, in the desktop app |
 | Finding new numbers for an owner | Planned |
-| Leads, tasks, notes, handoffs, booking, deals | Yes |
+| Leads, tasks, notes, handoffs, booking, deals | In progress |
 | Calling and texting | Built and tested with a simulator; real phone lines next |
 | Dialing several lines at once | Planned |
-| Calling rules | Do-not-call yes; the rest built |
-| Team chat | Yes |
+| Calling rules | Do-not-call in progress; the rest built |
+| Team chat | In progress |
 | Email with leads | Built, needs switching on |
-| Manager's view, reports, clients, map | Yes |
+| Manager's view, reports, clients, map | In progress |
 | AI helpers | Built |
 | AI campaigns | Planned |
-| Exports, restore, data requests | Yes |
-| Safety and sign-in | Yes |
+| Exports, restore, data requests | In progress |
+| Safety and sign-in | In progress |
 | Plans and payment | Built, not open yet |
 
-The full, detailed version is [what works today](../detailed/status.md).
+The full, detailed version is [where each part stands](../detailed/status.md).
 
 ---
 
@@ -638,11 +775,11 @@ No. A client sees only what you choose to share.
 Callers see hidden numbers unless you allow full ones, they cannot export, and every lead they open is recorded.
 
 **Does it work on a Mac or a phone?**
-The web app works in any browser, including on a Mac. The Mac desktop app and the mobile app are planned.
+The web app runs in any browser, including on a Mac. The Mac desktop app and the mobile app are planned.
 
 **Is it live?**
-The apps, lists, CRM, team chat and safety features are ready. Real phone calls and texts are next: they are built and tested
-with a simulator, and are being connected to real phone lines. Payments are not open yet.
+No. Nothing is finished or launched yet: the apps, the website and every part are still being built. Calls and texts are
+tested with a simulator, not real phone lines, and payments are not open.
 
 **How do I join?**
-For now, by invitation. Visit callerwhale.com.
+Not yet. Caller Whale is not open to customers.

@@ -3,7 +3,7 @@
 From a list someone brings in, to a won or lost deal. The simple version is in
 [how it works](../product/simple/how-it-works.md); this one shows who does each step and where a lead can stop.
 
-**State (2026-11-29):** as designed. Calls and texts are tried with the simulator; see [what works today](../product/detailed/status.md).
+**State:** as designed. Calls and texts are tried with the simulator; see [where each part stands](../product/detailed/status.md).
 
 ```mermaid
 flowchart TD
@@ -37,6 +37,15 @@ flowchart TD
     Y --> X
     P -->|"Won: caller and<br/>closer credited"| X
     P -->|"Lost"| X
+    classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
+    classDef hub fill:#1E3A8A,stroke:#172554,color:#FFFFFF
+    classDef good fill:#DCFCE7,stroke:#16A34A,color:#14532D
+    classDef stop fill:#FEE2E2,stroke:#DC2626,color:#7F1D1D
+    classDef wait fill:#FEF3C7,stroke:#D97706,color:#78350F
+    classDef ask fill:#EDE9FE,stroke:#7C3AED,color:#4C1D95
+    classDef person fill:#CCFBF1,stroke:#0D9488,color:#134E4A
+    class Y stop
+    class F,J,L,P ask
 ```
 
 ## Where a lead can stop early

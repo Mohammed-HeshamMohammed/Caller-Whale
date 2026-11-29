@@ -2,7 +2,7 @@
 
 Checking the phone numbers a list already has, ranking them, and blocking the ones that must not be called.
 
-**State (2026-11-29):** works in the desktop app, through the Skip Tracing engine (`engines/skip-engine`, Python, shipped inside
+**State:** in progress, not finished in the desktop app, through the Skip Tracing engine (`engines/skip-engine`, Python, shipped inside
 the app). The server version (`scaffolds/skip-tracing`) is a scaffold.
 
 > **What it is not.** Caller Whale's skip tracing checks the numbers a list already has. It does not find new numbers for an

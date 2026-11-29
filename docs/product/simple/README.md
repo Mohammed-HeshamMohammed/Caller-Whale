@@ -1,6 +1,7 @@
 # Caller Whale, simply
 
-For anyone. Pictures first, few words. All of these pages together are one [PDF](../pdf/caller-whale-simply.pdf). The full detail is in [detailed/](../detailed/README.md).
+For anyone. Pictures first, few words. **Nothing is finished yet.** Caller Whale is still being built: no part of it, the apps and the website included, is finished or launched.
+ All of these pages together are one [PDF](../pdf/caller-whale-simply.pdf). The full detail is in [detailed/](../detailed/README.md).
 
 | Read | To learn |
 | --- | --- |
