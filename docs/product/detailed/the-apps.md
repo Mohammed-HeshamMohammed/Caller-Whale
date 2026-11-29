@@ -4,11 +4,50 @@ Caller Whale comes as several apps on one account. A person signs in once and se
 
 | App | Where | What it is for | State |
 | --- | --- | --- | --- |
-| **Desktop app** | Windows (Mac later) | A full day of calling. The CRM, plus skip tracing on the computer. | Built, released through its own workflow |
+| **Desktop app** | Windows (Mac later) | A full day of calling. The CRM, plus skip tracing on the computer. | In progress |
 | **Web app** | app.callerwhale.com | The same CRM in the browser, from any computer, without installing anything. Signing in is required. | In progress |
 | **Website** | callerwhale.com | Learning about Caller Whale, signing in, the account page, downloads, and the staff dashboard. | In progress |
 | **Mobile app** | iOS and Android | Calls, texts and follow-ups away from the desk. | Planned, not started |
 | **Lists app** (older) | Windows | Lists, areas and skip tracing on one computer, in a project folder. | Built; replaced by the desktop app for most work |
+
+## In pictures
+
+### One account, every app
+
+```mermaid
+flowchart TB
+    A(("One account,<br/>the same leads"))
+    A --> D["Desktop app<br/>Windows<br/>🔨 In progress"]
+    A --> W["Web app<br/>app.callerwhale.com<br/>🔨 In progress"]
+    A --> S["Website<br/>callerwhale.com<br/>🔨 In progress"]
+    A -.-> M["Mobile app<br/>🕓 Planned"]
+    classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
+    classDef hub fill:#1E3A8A,stroke:#172554,color:#FFFFFF
+    classDef good fill:#DCFCE7,stroke:#16A34A,color:#14532D
+    classDef stop fill:#FEE2E2,stroke:#DC2626,color:#7F1D1D
+    classDef wait fill:#FEF3C7,stroke:#D97706,color:#78350F
+    classDef ask fill:#EDE9FE,stroke:#7C3AED,color:#4C1D95
+    classDef person fill:#CCFBF1,stroke:#0D9488,color:#134E4A
+    class A hub
+    class M wait
+```
+
+### Desktop and web: the same screens
+
+```mermaid
+flowchart TB
+    C["apps/crm<br/>the CRM screens"] --> D["apps/crm-desktop<br/>a window, plus skip tracing<br/>and updates"]
+    C --> W["apps/crm-web<br/>the browser"]
+    D --> G["🚪 The gateway"]
+    W --> G
+    classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
+    classDef hub fill:#1E3A8A,stroke:#172554,color:#FFFFFF
+    classDef good fill:#DCFCE7,stroke:#16A34A,color:#14532D
+    classDef stop fill:#FEE2E2,stroke:#DC2626,color:#7F1D1D
+    classDef wait fill:#FEF3C7,stroke:#D97706,color:#78350F
+    classDef ask fill:#EDE9FE,stroke:#7C3AED,color:#4C1D95
+    classDef person fill:#CCFBF1,stroke:#0D9488,color:#134E4A
+```
 
 ## Desktop and web: one CRM
 

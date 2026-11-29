@@ -19,6 +19,7 @@ The **[flow charts](../flow-charts/README.md)** show how each part works, step b
 | PDF | Where |
 | --- | --- |
 | The simple PDFs: one-page overview, one per simple page, the simple pages together, explained simply | [simple/pdf/](simple/pdf/README.md) |
+| The detailed PDFs: one per detailed page, and all of them together | [detailed/pdf/](detailed/pdf/README.md) |
 | [Product guide](pdf/caller-whale-product-guide.pdf): every page and flow chart | [pdf/](pdf/README.md) |
 
 How they are built: [pdf/README.md](pdf/README.md).

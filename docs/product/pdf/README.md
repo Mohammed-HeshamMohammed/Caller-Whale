@@ -7,7 +7,8 @@ The product guide as a PDF, to print, attach or send to someone who will not ope
 | [caller-whale-product-guide.pdf](caller-whale-product-guide.pdf) | The whole product guide: the simple pages, every detailed page, a day with each role, where each part stands, the words we use, and every flow chart. |
 
 The simple PDFs (the one-page overview, one PDF per simple page, and the simple pages together) are in
-[simple/pdf/](../simple/pdf/README.md).
+[simple/pdf/](../simple/pdf/README.md). The detailed PDFs (one per detailed page, and all of them together) are in
+[detailed/pdf/](../detailed/pdf/README.md).
 
 ## They are made from the Markdown
 

@@ -9,6 +9,21 @@ state.
 > This page says what is **built**. Whether each server is running on the live server right now is in
 > [operations](../../operations/README.md).
 
+## In pictures
+
+### Parts by state
+
+```mermaid
+pie showData
+    title The 46 parts on this page
+    "In progress" : 21
+    "Planned" : 9
+    "Built" : 7
+    "Built, simulator" : 4
+    "Scaffold" : 4
+    "Built, parked" : 1
+```
+
 ## The apps
 
 | Part | State | Notes |

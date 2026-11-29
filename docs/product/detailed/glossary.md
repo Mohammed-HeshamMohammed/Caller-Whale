@@ -2,6 +2,31 @@
 
 The words Caller Whale uses, in its screens and its docs. Use these words, and use them this way.
 
+## The words, by kind
+
+```mermaid
+mindmap
+  root((Words we use))
+    People
+      Agency, owner, team
+      Team lead, deputy
+      Caller, closer, researcher
+      Client
+    Leads
+      Lead, list, import
+      Repeat, pool
+      Stage, next step
+    Calling
+      Dialer, auto dialing
+      Do-not-call, consent
+      Voicemail drop
+    Closing
+      Handoff, booking
+      Deal, pipeline
+```
+
+## Every word
+
 | Word | Means |
 | --- | --- |
 | **Agency** | One customer of Caller Whale: a calling team or company, with its owner, people, teams, leads and plan. In the code: *workspace* or *org*. |
