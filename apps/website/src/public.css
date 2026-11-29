@@ -556,3 +556,35 @@
 .status-parts li.status-degraded { background: #fbefd5; }
 .status-parts li.status-down { background: #f6dcd8; }
 .status-incident { padding: 12px 0; border-top: 1px solid #e3e7e4; }
+/* The page an invitation link opens (Invitation.tsx): who it is from, what it gives, the steps, and the one thing to do next. */
+.invite-page { display: grid; justify-items: center; gap: 14px; padding: clamp(16px, 4vw, 48px) 0 48px; }
+.invite-card { width: min(560px, 100%); display: grid; gap: 22px; padding: clamp(22px, 4vw, 36px); }
+.invite-head { display: grid; justify-items: center; gap: 8px; text-align: center; }
+.invite-head h1 { margin: 0; font-size: clamp(26px, 4vw, 34px); line-height: 1.15; font-weight: 550; }
+.invite-head p { margin: 0; }
+.invite-mark { display: grid; place-items: center; width: 56px; height: 56px; border-radius: 18px; background: var(--accent-soft); color: var(--accent-ink); font-size: 26px; }
+.invite-gives { padding: 16px 18px; border: 1px solid var(--line); border-radius: var(--inner); background: var(--raised); }
+.invite-gives h2 { margin: 0 0 10px; font-size: 14px; font-weight: 650; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); }
+.invite-gives ul { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.invite-gives li { display: flex; align-items: flex-start; gap: 10px; font-weight: 550; }
+.invite-gives li span { flex: 0 0 auto; display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: var(--good); color: var(--good-ink); font-size: 12px; font-weight: 700; }
+.invite-steps { display: flex; gap: 6px; margin: 0; padding: 0; list-style: none; counter-reset: none; }
+.invite-steps li { flex: 1 1 0; display: grid; justify-items: center; gap: 6px; min-width: 0; color: var(--muted); font-size: 14px; text-align: center; position: relative; }
+.invite-steps li span { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; border: 2px solid var(--line); background: var(--card); font-weight: 700; z-index: 1; }
+.invite-steps li + li::before { content: ""; position: absolute; top: 15px; right: 50%; width: 100%; height: 2px; background: var(--line); }
+.invite-steps li.done { color: var(--ink); }
+.invite-steps li.done span { border-color: var(--good); background: var(--good); color: var(--good-ink); }
+.invite-steps li.done + li::before, .invite-steps li.done + li.done::before { background: var(--good); }
+.invite-steps li.current { color: var(--ink); font-weight: 650; }
+.invite-steps li.current span { border-color: var(--accent-ink); color: var(--accent-ink); }
+.invite-body { display: grid; gap: 12px; }
+.invite-body p { margin: 0; line-height: 1.55; }
+.invite-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 4px; }
+.invite-actions .button { flex: 1 1 200px; min-height: 46px; justify-content: center; }
+.invite-small { font-size: 14px; }
+.invite-working { display: flex; align-items: center; gap: 10px; font-weight: 550; }
+.invite-spinner { width: 18px; height: 18px; border: 2px solid var(--line); border-top-color: var(--accent-ink); border-radius: 50%; animation: invite-spin .8s linear infinite; }
+@keyframes invite-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .invite-spinner { animation: none; } }
+.invite-foot { width: min(560px, 100%); margin: 0; font-size: 14px; text-align: center; }
+@media (max-width: 480px) { .invite-steps li { font-size: 12px; } .invite-actions .button { flex-basis: 100%; } }
