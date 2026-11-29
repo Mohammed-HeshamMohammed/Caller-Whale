@@ -7,7 +7,7 @@ one is also a PDF.
 
 | Folder | For | What is in it |
 | --- | --- | --- |
-| **[simple/](simple/README.md)** | Anyone | 23 flows in plain words, one picture each. All in one: [page](simple/all-in-one.md), [PDF](simple/pdf/caller-whale-flow-charts-simply.pdf). |
+| **[simple/](simple/README.md)** | Anyone | 23 flows in plain words, one picture each, and an [overview](simple/overview.md) of how they fit together. All in one: [page](simple/all-in-one.md), [PDF](simple/pdf/caller-whale-flow-charts-simply.pdf). |
 | **[detailed/](detailed/README.md)** | The team | 24 flows with every rule and which part of the system does each step. All in one: [page](detailed/all-in-one.md), [PDF](detailed/pdf/caller-whale-flow-charts-in-detail.pdf). |
 
 The colours mean the same everywhere: green goes out or is won, red is blocked or lost, amber waits or is planned, purple is a
