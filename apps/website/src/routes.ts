@@ -3,7 +3,7 @@
 import { features } from "./content/features.ts";
 
 /** A page: its address, title and description, whether search engines see it, and (optionally) its own link preview. */
-export type Route = { path: string; key: string; title: string; description: string; indexable: boolean; sitemap: boolean; ogTitle?: string; ogDescription?: string; ogImage?: string };
+export type Route = { path: string; key: string; title: string; description: string; indexable: boolean; sitemap: boolean; ogTitle?: string; ogDescription?: string; ogImage?: string; serverCard?: boolean };
 
 export const routes: Route[] = [
   {
@@ -42,10 +42,10 @@ export const routes: Route[] = [
   { path: "/account", key: "account", title: "Settings · Caller Whale", description: "Your Caller Whale settings.", indexable: false, sitemap: false },
   { path: "/profile", key: "profile", title: "Profile · Caller Whale", description: "Your Caller Whale profile.", indexable: false, sitemap: false },
   { path: "/connect", key: "connect", title: "Connect an assistant · Caller Whale", description: "Allow an AI assistant to use your Caller Whale account.", indexable: false, sitemap: false },
-  // Invitation links open /dashboard, so its link preview (WhatsApp, Telegram, Slack…) is an invitation card. A named link's name goes
-  // into the preview's title when the page is sent (nginx.conf).
+  // Invitation links open /dashboard, so its link preview (WhatsApp, Telegram, Slack…) is an invitation card. When the page is sent,
+  // the website's server puts in the invitation's own card, the name and message its sender wrote (serverCard; nginx.conf).
   { path: "/dashboard", key: "dashboard", title: "Dashboard · Caller Whale", description: "Your Caller Whale membership and platform access.", indexable: false, sitemap: false,
-    ogTitle: "You're invited to Caller Whale", ogDescription: "Open the link to see who invited you and what you get. It works once.", ogImage: "/invite-card.png" },
+    ogTitle: "You're invited to Caller Whale", ogDescription: "Open the link to see who invited you and what you get. It works once.", ogImage: "/invite-card.png", serverCard: true },
 ];
 
 export const notFoundRoute: Route = {

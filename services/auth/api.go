@@ -130,6 +130,7 @@ func (s *server) handler() http.Handler {
 	mux.Handle("GET /v1/me/invitations", serve(s.myInvitations))
 	mux.Handle("POST /v1/me/invitations/{id}/accept", serve(s.acceptInvitation))
 	mux.Handle("POST /v1/me/invitations/{id}/claim", serve(s.claimInvitation))
+	mux.Handle("GET /v1/invitations/{id}/card", serve(s.invitationCard))
 	mux.Handle("GET /v1/me/invitations/{id}", serve(s.myInvitation))
 	mux.Handle("POST /v1/me/invitations/{id}/report", serve(s.reportInvitation))
 	mux.Handle("GET /v1/admin/invitation-reports", serve(s.invitationReports))

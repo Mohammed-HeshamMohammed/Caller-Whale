@@ -138,6 +138,11 @@ paths:
       summary: Before signing in, an emailed invitation link with its key; the invited address, where it comes from, and whether that address has an account
       parameters: [{ name: id, in: path, required: true, schema: { type: string } }, { name: key, in: query, required: true, schema: { type: string } }]
       responses: { "200": { description: The invitation }, "403": { description: Ended, used, or a wrong key } }
+  /v1/invitations/{id}/card:
+    get:
+      summary: "The invitation link's preview card (WhatsApp, Telegram, Slack…) as og:title and og:description tags, asked by the website's server; the id or link name and key as for the preview"
+      parameters: [{ name: id, in: path, required: true, schema: { type: string } }, { name: key, in: query, required: true, schema: { type: string } }]
+      responses: { "200": { description: "The tags (text/html)" }, "204": { description: "No waiting invitation for this link: the page keeps its own tags" } }
   /v1/me/birth-date:
     post:
       summary: Give the date of birth for the age check, once (accounts made before the check, or through Google or Apple)
