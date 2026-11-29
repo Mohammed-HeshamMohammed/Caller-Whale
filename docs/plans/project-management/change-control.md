@@ -7,7 +7,7 @@
 ```mermaid
 flowchart TB
     R["A change is asked for"] --> I["Its effect written down:<br/>weeks, cost, risk"]
-    I --> D{{"Owner decides"}}
+    I --> D{{"Mohammed decides"}}
     D -->|"yes"| DN["A D-number in<br/>the decision list"]
     D -->|"no"| X["Recorded as<br/>not taken"]
     DN --> P["The plan, time plan<br/>and tasks updated"]
@@ -25,8 +25,8 @@ flowchart TB
 
 | Kind of change | Who decides |
 | --- | --- |
-| A task's wording or order inside a workstream | The team, told in the pull request |
-| A milestone moves | Owner |
-| Something comes into or leaves the scope | Owner |
-| Anything on the critical path | Owner |
-| Anything about the law | Owner, after the lawyer |
+| A task's wording or order inside a workstream | Magdy, told in the pull request |
+| A milestone moves | Mohammed |
+| Something comes into or leaves the scope | Mohammed |
+| Anything on the critical path | Mohammed |
+| Anything about the law | Mohammed, after Rana and the lawyer |

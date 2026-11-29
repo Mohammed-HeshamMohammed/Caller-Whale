@@ -27,16 +27,17 @@ mindmap
 ```mermaid
 mindmap
   root((Left))
-    INF-01 Learn the setup: production branches, the image swap, each Coolify app
-    INF-02 Set up the daily off-server backups of every database in Coolify, kept 30 days
-    INF-03 The first restore test, then once a month
-    INF-04 Set up ntfy and the two alert settings; check the alert rules load in the deployed Grafana
-    INF-05 The ClamAV container for scanning files on leads
-    INF-06 Amazon SES: login, leaving the sandbox, the reply domain's MX record, the SNS topic
-    INF-07 Google Cloud app for calendars, and Google's verification of it
-    INF-08 Delete the two old stopped Coolify apps
-    INF-09 Tune alert lines with real traffic
-    INF-10 Set the agent, assistant and billing settings in Coolify
+    Magdy
+      INF-01 Learn the setup: production branches, the image swap, each Coolify app
+      INF-02 Set up the daily off-server backups of every database in Coolify, kept 30 days
+      INF-03 The first restore test, then once a month
+      INF-04 Set up ntfy and the two alert settings; check the alert rules load in the deployed Grafana
+      INF-05 The ClamAV container for scanning files on leads
+      INF-06 Amazon SES: login, leaving the sandbox, the reply domain's MX record, the SNS topic
+      INF-07 Google Cloud app for calendars, and Google's verification of it
+      INF-08 Delete the two old stopped Coolify apps
+      INF-09 Tune alert lines with real traffic
+      INF-10 Set the agent, assistant and billing settings in Coolify
 ```
 
 ## Left (2 of 2)
@@ -44,7 +45,8 @@ mindmap
 ```mermaid
 mindmap
   root((Left))
-    INF-11 A runbook for the on-call person: what each alert means and the first thing to do
+    Magdy
+      INF-11 A runbook for the on-call person: what each alert means and the first thing to do
 ```
 
 ## What has to come first

@@ -2,27 +2,27 @@
 
 `assistant`, `mcp`. Plan: [AI assistants and tool connections](../../plans/text/detailed/ai-connectors.md).
 
-| ID | Task | Needs | Source | Taken by | Status |
-| --- | --- | --- | --- | --- | --- |
-| AI-01 | The decisions the AI connections plan asks for, prepared as options | — | [AI connectors](../../plans/text/detailed/ai-connectors.md), phase 0 | | open |
-| AI-03 | CRM data for the connector: leads, notes, callbacks, tasks | AI-02 | Phase 2 | | open |
-| AI-04 | Outside tools, ClickUp first | AI-03 | Phase 3 | | open |
-| AI-05 | Limits per connection, owners' audit page, alerts, a kill switch per scope | AI-04 | Phase 4 | | open |
-| AI-06 | The AI's price, and the shared-learning discount's final size | BIZ-08 | Steps 26, 45 | | open |
-| AI-07 | A test set for the assistant: real questions with the answer each must give, run before every prompt or model change | — | Team plan | | open |
-| AI-08 | The assistant's prompts kept in the repository, each change checked against AI-07 | AI-07 | Team plan | | open |
-| AI-09 | The MCP tools' names, descriptions and inputs, written so an AI picks the right one; checked with AI-07 | AI-02 | [AI connectors](../../plans/text/detailed/ai-connectors.md) | | open |
-| AI-10 | The cost of each assistant answer (tokens per question), measured on AI-07 and given to Malaa for AI-06 | AI-07 | Steps 26, 45 | | open |
-| AI-15 | AI campaigns: a message per lead, sent in steps, replies read (`scaffolds/ai-campaigns`) | LAW-18 | [AI](../../product/detailed/ai.md) |  | open |
+| ID | Task | Needs | Source | Owner | Taken by | Status |
+| --- | --- | --- | --- | --- | --- | --- |
+| AI-01 | The decisions the AI connections plan asks for, prepared as options | — | [AI connectors](../../plans/text/detailed/ai-connectors.md), phase 0 | Ahmed | | open |
+| AI-03 | CRM data for the connector: leads, notes, callbacks, tasks | AI-02 | Phase 2 | Ahmed | | open |
+| AI-04 | Outside tools, ClickUp first | AI-03 | Phase 3 | Ahmed | | open |
+| AI-05 | Limits per connection, owners' audit page, alerts, a kill switch per scope | AI-04 | Phase 4 | Ahmed | | open |
+| AI-06 | The AI's price, and the shared-learning discount's final size | BIZ-08 | Steps 26, 45 | Mohammed | | open |
+| AI-07 | A test set for the assistant: real questions with the answer each must give, run before every prompt or model change | — | Team plan | Ahmed | | open |
+| AI-08 | The assistant's prompts kept in the repository, each change checked against AI-07 | AI-07 | Team plan | Ahmed | | open |
+| AI-09 | The MCP tools' names, descriptions and inputs, written so an AI picks the right one; checked with AI-07 | AI-02 | [AI connectors](../../plans/text/detailed/ai-connectors.md) | Ahmed | | open |
+| AI-10 | The cost of each assistant answer (tokens per question), measured on AI-07 and given to Mohammed for AI-06 | AI-07 | Steps 26, 45 | Ahmed | | open |
+| AI-15 | AI campaigns: a message per lead, sent in steps, replies read (`scaffolds/ai-campaigns`) | LAW-18 | [AI](../../product/detailed/ai.md) | Ahmed | | open |
 
 ## Done
 
 Built and tested. A done task is one piece of work; the part it belongs to may still be in progress.
 
-| ID | Task | Needs | Source | Taken by | Status |
-| --- | --- | --- | --- | --- | --- |
-| AI-11 | Live captions and suggestions on calls, with signals that pre-select the wrap-up | — | `services/telnyx/captions.go`, `apps/crm/src/LiveCaptions.jsx` |  | done |
-| AI-12 | Lead summaries, drafted texts and emails, and "How do I..." (`assistant`) | — | `services/assistant/agent.go` (lead_summary, draft_text, draft_email, call_summary, howto) |  | done |
-| AI-13 | The website helper chat: a written script first, then an AI that never states a price | — | `services/assistant/script.go` |  | done |
-| AI-14 | AI assistants connect at mcp.callerwhale.com; nothing they do can call, text or spend (`mcp`) | — | `services/mcp`, `services/auth/connectors.go` |  | done |
-| AI-02 | Connector skeleton: OAuth in auth, consent page, Connections tab with Connect and Revoke, first tools | AI-01 | `services/auth/connectors.go`, `services/mcp` (whoami, plan_and_usage, list_people, request_change), the website's Connections tab |  | done |
+| ID | Task | Needs | Source | Owner | Taken by | Status |
+| --- | --- | --- | --- | --- | --- | --- |
+| AI-11 | Live captions and suggestions on calls, with signals that pre-select the wrap-up | — | `services/telnyx/captions.go`, `apps/crm/src/LiveCaptions.jsx` | Ahmed | | done |
+| AI-12 | Lead summaries, drafted texts and emails, and "How do I..." (`assistant`) | — | `services/assistant/agent.go` (lead_summary, draft_text, draft_email, call_summary, howto) | Ahmed | | done |
+| AI-13 | The website helper chat: a written script first, then an AI that never states a price | — | `services/assistant/script.go` | Ahmed | | done |
+| AI-14 | AI assistants connect at mcp.callerwhale.com; nothing they do can call, text or spend (`mcp`) | — | `services/mcp`, `services/auth/connectors.go` | Ahmed | | done |
+| AI-02 | Connector skeleton: OAuth in auth, consent page, Connections tab with Connect and Revoke, first tools | AI-01 | `services/auth/connectors.go`, `services/mcp` (whoami, plan_and_usage, list_people, request_change), the website's Connections tab | Mohammed | | done |

@@ -37,10 +37,17 @@ Each agency's own calls, texts and AI are paid by that agency's plan; budgets st
 
 ## People
 
-| Role | Needed for |
+| Who | Needed for |
 | --- | --- |
-| Owner | Decisions, carrier registration, the lawyer, the pilot, go / no-go |
-| Server team | The Go and Python services, the repository, security |
-| Web team | The CRM screens, the website, the desktop app |
+| Mohammed | Decisions, the Go services, architecture, production approval, the company and bank, go / no-go |
+| Ahmed | Directing the engineers, AI and agentic work, the dialer security review, the customer demo |
+| Magdy | Engineering day to day, merging, the servers |
+| Reem | The CRM screens, the website, data quality, pre-merge checks, browser tests |
+| Rana | Specs, the API contract, compliance, carriers, Telnyx, 10DLC, numbers and SIP |
+| JooJoo | Sales, demos, first-line support |
+| Geeha | The mobile app |
+| Joe | Security |
 | Lawyer | Terms, privacy, DPA, calling and texting law |
 | Pilot agency | Three weeks of real use |
+
+Each person's role is on the [roles](roles.md) page.

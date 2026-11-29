@@ -31,7 +31,8 @@ mindmap
 ```mermaid
 mindmap
   root((Left))
-    DOC-06 Keep every page true to the code
+    Mohammed
+      DOC-06 Keep every page true to the code
 ```
 
 Every task with its details and who has it: [Docs](../detailed/docs.md).

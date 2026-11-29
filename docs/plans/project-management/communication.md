@@ -10,7 +10,7 @@ flowchart LR
     PR --> CI["CI summary"]
     CI --> M["Merged<br/>to main"]
     M --> T["Task list and<br/>status report updated"]
-    T --> O(("👤 Owner"))
+    T --> O(("👤 Mohammed"))
     classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
     classDef good fill:#DCFCE7,stroke:#16A34A,color:#14532D
     classDef wait fill:#FEF3C7,stroke:#D97706,color:#78350F
@@ -24,9 +24,9 @@ flowchart LR
 | --- | --- | --- | --- |
 | A pull request per change | The team | Every change | GitHub |
 | Checks passed or failed | The team | Every pull request | CI summary on GitHub |
-| Status report | Owner | Every week | The status report page |
+| Status report | Magdy, to Mohammed | Every week | The status report page |
 | Tasks taken, in review, done | The team | When a task moves | The task lists |
-| Decisions | Owner and the team | When made | The decision list (D-numbers) in the people plan |
-| Questions to the lawyer | Owner and lawyer | In batches | Email |
+| Decisions | Mohammed, asking the team | When made | The decision list (D-numbers) in the people plan |
+| Questions to the lawyer | Rana and the lawyer | In batches | Email |
 | Outages | Everyone using it | When they happen | The public status page and the outage banner |
 | What's new | Customers | Each release | What's new in the dashboard |

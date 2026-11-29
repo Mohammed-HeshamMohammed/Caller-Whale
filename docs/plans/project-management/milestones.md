@@ -25,17 +25,17 @@ gantt
     M10 Launch :milestone, m10, 2024-06-17, 0d
 ```
 
-| # | Milestone | By the end of | Reached when | Status |
-| --- | --- | --- | --- | --- |
-| M1 | Decisions made | W02 | Every open decision has an answer | Not reached |
-| M2 | Registration sent | W02 | Carrier registration submitted | Not reached |
-| M3 | Repository moved | W08 | Steps 48 to 54 merged | Not reached |
-| M4 | Server features built | W16 | Every people-plan step built and tested | Not reached |
-| M5 | Legal text approved | W12 | The lawyer signs off terms, privacy and DPA | Not reached |
-| M6 | Real phones work | W09 | A real call and text from the CRM | Not reached |
-| M7 | Screens complete | W18 | Every CRM and web screen on the real server | Not reached |
-| M8 | Checks passed | W19 | Every check by hand passes | Not reached |
-| M9 | Pilot done | W22 | A first agency used it for three weeks | Not reached |
-| M10 | Launch | W24 | Go / no-go says go; released | Not reached |
+| # | Milestone | By the end of | Reached when | Owner | Status |
+| --- | --- | --- | --- | --- | --- |
+| M1 | Decisions made | W02 | Every open decision has an answer | Mohammed | Not reached |
+| M2 | Registration sent | W02 | Carrier registration submitted | Rana | Not reached |
+| M3 | Repository moved | W08 | Steps 48 to 54 merged | Magdy | Not reached |
+| M4 | Server features built | W16 | Every people-plan step built and tested | Mohammed | Not reached |
+| M5 | Legal text approved | W12 | The lawyer signs off terms, privacy and DPA | Rana | Not reached |
+| M6 | Real phones work | W09 | A real call and text from the CRM | Rana | Not reached |
+| M7 | Screens complete | W18 | Every CRM and web screen on the real server | Reem | Not reached |
+| M8 | Checks passed | W19 | Every check by hand passes | Reem | Not reached |
+| M9 | Pilot done | W22 | A first agency used it for three weeks | Mohammed | Not reached |
+| M10 | Launch | W24 | Go / no-go says go; released | Mohammed | Not reached |
 
 Weeks are estimates for planning, not promises. Week 1 (W01) is the week this plan starts; no calendar dates are set.

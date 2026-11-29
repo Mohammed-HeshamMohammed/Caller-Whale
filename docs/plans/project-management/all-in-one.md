@@ -177,6 +177,15 @@ flowchart TB
     class OK good
 ```
 
+### Who runs it
+
+| Part | Who |
+| --- | --- |
+| Answers for the project, approves production, says go or no-go | Mohammed, founder and CEO |
+| Co-leads it and directs the engineers | Ahmed |
+| Runs engineering day to day, merges, the servers | Magdy, co-founder and COO |
+| The team | Eight people: Mohammed, Ahmed, Magdy, Reem, Rana, JooJoo, Geeha and Joe. What each owns is on the [roles](roles.md) page |
+
 ### Constraints and assumptions
 
 | Kind | What |
@@ -377,18 +386,18 @@ gantt
     M10 Launch :milestone, m10, 2024-06-17, 0d
 ```
 
-| # | Milestone | By the end of | Reached when | Status |
-| --- | --- | --- | --- | --- |
-| M1 | Decisions made | W02 | Every open decision has an answer | Not reached |
-| M2 | Registration sent | W02 | Carrier registration submitted | Not reached |
-| M3 | Repository moved | W08 | Steps 48 to 54 merged | Not reached |
-| M4 | Server features built | W16 | Every people-plan step built and tested | Not reached |
-| M5 | Legal text approved | W12 | The lawyer signs off terms, privacy and DPA | Not reached |
-| M6 | Real phones work | W09 | A real call and text from the CRM | Not reached |
-| M7 | Screens complete | W18 | Every CRM and web screen on the real server | Not reached |
-| M8 | Checks passed | W19 | Every check by hand passes | Not reached |
-| M9 | Pilot done | W22 | A first agency used it for three weeks | Not reached |
-| M10 | Launch | W24 | Go / no-go says go; released | Not reached |
+| # | Milestone | By the end of | Reached when | Owner | Status |
+| --- | --- | --- | --- | --- | --- |
+| M1 | Decisions made | W02 | Every open decision has an answer | Mohammed | Not reached |
+| M2 | Registration sent | W02 | Carrier registration submitted | Rana | Not reached |
+| M3 | Repository moved | W08 | Steps 48 to 54 merged | Magdy | Not reached |
+| M4 | Server features built | W16 | Every people-plan step built and tested | Mohammed | Not reached |
+| M5 | Legal text approved | W12 | The lawyer signs off terms, privacy and DPA | Rana | Not reached |
+| M6 | Real phones work | W09 | A real call and text from the CRM | Rana | Not reached |
+| M7 | Screens complete | W18 | Every CRM and web screen on the real server | Reem | Not reached |
+| M8 | Checks passed | W19 | Every check by hand passes | Reem | Not reached |
+| M9 | Pilot done | W22 | A first agency used it for three weeks | Mohammed | Not reached |
+| M10 | Launch | W24 | Go / no-go says go; released | Mohammed | Not reached |
 
 Weeks are estimates for planning, not promises. Week 1 (W01) is the week this plan starts; no calendar dates are set.
 
@@ -447,21 +456,21 @@ mindmap
 
 ### Work packages and their task lists
 
-| Work package | Task list (in the tasks PDFs) | Left | Done |
-| --- | --- | --- | --- |
-| CRM server | CRM backend | 19 | 20 |
-| Calls and texts | Calls and texts | 18 | 9 |
-| Screens and website | Web frontend | 29 | 5 |
-| Lists and skip tracing | Data | 9 | 4 |
-| AI | AI and connections | 10 | 5 |
-| Security | Security | 11 | 3 |
-| Hosting and releases | Infrastructure | 11 | 3 |
-| Desktop app | Mobile and desktop | 7 | 1 |
-| Checks | Testing | 6 | 0 |
-| Specs | Product specs | 6 | 0 |
-| Legal | Legal | 22 | 0 |
-| Business | Business | 16 | 0 |
-| Docs | Docs | 1 | 7 |
+| Work package | Owner | Task list (in the tasks PDFs) | Left | Done |
+| --- | --- | --- | --- | --- |
+| CRM server | Mohammed | CRM backend | 19 | 20 |
+| Calls and texts | Rana (carriers), Mohammed (code) | Calls and texts | 18 | 9 |
+| Screens and website | Reem | Web frontend | 29 | 5 |
+| Lists and skip tracing | Reem | Data | 9 | 4 |
+| AI | Ahmed | AI and connections | 10 | 5 |
+| Security | Joe | Security | 11 | 3 |
+| Hosting and releases | Magdy | Infrastructure | 11 | 3 |
+| Desktop app | Reem (screens), Geeha (mobile) | Mobile and desktop | 7 | 1 |
+| Checks | Reem | Testing | 6 | 0 |
+| Specs | Rana | Product specs | 6 | 0 |
+| Legal | Rana, with the lawyer | Legal | 22 | 0 |
+| Business | Mohammed, JooJoo | Business | 16 | 0 |
+| Docs | Mohammed | Docs | 1 | 7 |
 
 Every task, with its ID: *Caller Whale: tasks in detail* (caller-whale-tasks-in-detail.pdf).
 
@@ -518,46 +527,101 @@ Weeks are estimates for planning, not promises. Week 1 (W01) is the week this pl
 
 ## Roles
 
-**Who does what. R does the work, A answers for it, C is asked first, I is told.**
+**Who is on the team, what each person owns, and who does what. R does the work, A answers for it, C is asked first, I is told.**
 
 **Nothing is finished yet.** Caller Whale is still being built: no part of it, the apps and the website included, is finished or launched.
 
+### The team
+
+| Person | Role | Owns |
+| --- | --- | --- |
+| Mohammed | Founder · CEO | All Go code, architecture, production approval; the company, EIN and bank |
+| Ahmed | Co-lead with Mohammed · strongest in AI, agentic, CNN | Directs the engineers and builds with them; the customer demo; the dialer security review; checks Reem's pull requests; AI and agentic work, AI prompts |
+| Magdy | Co-founder · COO | Leads engineering day to day; merges pull requests; the servers |
+| Reem | Lead developer · eager to learn | The CRM and website front ends; learning Go; data quality, pre-merge checks, second reviewer on Go pull requests, browser tests |
+| Rana | CPO · knows mobile networks | Specs, the API contract, compliance; US company research, carriers, the Telnyx account, 10DLC, numbers and SIP setup |
+| JooJoo | CRO | Sales, demos, first-line support |
+| Geeha | Mobile | The mobile app |
+| Joe | Security | Security: reviews, hardening and the security task list |
+
+### Who owns what
+
 ```mermaid
-flowchart LR
-    O(("👤 Owner")) --> B["Server team"]
-    O --> W["Web team"]
-    O --> L["Lawyer"]
-    O --> T["Phone company"]
-    O --> P["Pilot agency"]
-    classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
-    classDef good fill:#DCFCE7,stroke:#16A34A,color:#14532D
-    classDef wait fill:#FEF3C7,stroke:#D97706,color:#78350F
-    classDef stop fill:#FEE2E2,stroke:#DC2626,color:#7F1D1D
-    classDef ask fill:#EDE9FE,stroke:#7C3AED,color:#3B0764
-    classDef hub fill:#1E3A8A,stroke:#172554,color:#FFFFFF
-    class O hub
-    class L,T,P ask
+mindmap
+  root((The team))
+    Mohammed, CEO
+      All Go code
+      Architecture
+      Production approval
+      Company, EIN, bank
+    Ahmed, co-lead
+      Directs the engineers
+      Customer demo
+      Dialer security review
+      AI, agentic, prompts
+    Magdy, COO
+      Engineering day to day
+      Merges pull requests
+      Servers
+    Reem, lead developer
+      CRM and website screens
+      Data quality
+      Pre-merge checks, browser tests
+    Rana, CPO
+      Specs and API contract
+      Compliance
+      Carriers, Telnyx, 10DLC, SIP
+    JooJoo, CRO
+      Sales and demos
+      First-line support
+    Geeha
+      Mobile app
+    Joe
+      Security
 ```
 
-Purple: outside the team.
+### How a change reaches the customers
+
+```mermaid
+flowchart LR
+    B["Built<br/>(Reem, Geeha, Mohammed)"] --> C["Pre-merge checks<br/>Reem"]
+    C --> R["Review<br/>Ahmed checks Reem's work;<br/>Reem second on Go"]
+    R --> M["Merged<br/>Magdy"]
+    M --> P{{"Production approval<br/>Mohammed"}}
+    P --> S(("Live on the servers<br/>Magdy"))
+    classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
+    classDef good fill:#DCFCE7,stroke:#16A34A,color:#14532D
+    classDef ask fill:#EDE9FE,stroke:#7C3AED,color:#3B0764
+    class P ask
+    class S good
+```
+
+Outside the team: the lawyer (terms, privacy, calling and texting law), the phone company (Telnyx) and the pilot agency.
 
 ### The RACI chart
 
-| Work | Owner | Server team | Web team | Lawyer | Phone company | Pilot agency |
-| --- | --- | --- | --- | --- | --- | --- |
-| Open decisions | **A, R** | C | C | C | | |
-| Server features | A | **R** | C | | | |
-| Repository moves | A | **R** | C | | | |
-| CRM screens | A | C | **R** | | | |
-| Web rebuild | A | C | **R** | | | |
-| Carrier registration | **A, R** | C | | C | **R** | |
-| Terms, privacy, DPA | A | I | I | **R** | | |
-| Calling and texting law | A | **R** (rules in code) | I | **C** | C | |
-| Security review | A | **R** | **R** | | | |
-| Checks by hand | **A, R** | R | R | | | |
-| Pilot | A | R | R | | | **R** |
-| Go / no-go | **A, R** | C | C | C | | C |
-| Release and publish | A | **R** | R | | | I |
+| Work | Mohammed | Ahmed | Magdy | Reem | Rana | JooJoo | Geeha | Joe | Lawyer |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Open decisions | **A, R** | C | C | | C | | | | |
+| Server features (Go) and architecture | **A, R** | C | I | C | | | | | |
+| CRM screens and the website | I | **A** | C | **R** | C | | | | |
+| Mobile app | I | C | **A** | | | | **R** | | |
+| AI, agentic work and prompts | C | **A, R** | | | | | | | |
+| Specs and the API contract | C | C | | C | **A, R** | | | | |
+| Carriers, Telnyx, 10DLC, numbers, SIP | C | | | | **A, R** | | | | C |
+| Terms, privacy, compliance | I | | | | **A** | | | | **R** |
+| Security review | I | C | | | | | | **A, R** | |
+| Dialer security review | I | **A, R** | | | | | | R | |
+| Data quality | C | | | **A, R** | | | | | |
+| Pre-merge checks and browser tests | | C | C | **A, R** | | | | | |
+| Merging pull requests | | C | **A, R** | R | | | | | |
+| Servers | C | | **A, R** | | | | | | |
+| Customer demo | I | **A, R** | | | | R | | | |
+| Sales and first-line support | I | C | | | | **A, R** | | | |
+| Company, EIN and bank | **A, R** | | | | C | | | | |
+| Pilot | **A** | R | R | R | | R | | | |
+| Go / no-go | **A, R** | C | C | C | C | C | | C | C |
+| Release and publish | **A** (production approval) | | **R** | | | | | | |
 
 One person answers (A) for each row.
 
@@ -596,16 +660,16 @@ Top right: likely and harmful, acted on now.
 
 | # | Risk | Likely | Harm | What is done | Owner | Status |
 | --- | --- | --- | --- | --- | --- | --- |
-| R1 | Carrier registration slow or refused | High | High | Start it in week 1; Twilio as the backup | Owner | Open |
-| R2 | The lawyer's text comes late | Medium | High | Send the questions early; build what does not depend on it first | Owner | Open |
-| R3 | A small team: one person away stops work | High | High | Small steps behind switches; every task written down | Owner | Open |
-| R4 | The desktop window blocks the microphone | Medium | High | Test a call from the desktop app in week 1 | Server team | Open |
-| R5 | Calls marked as spam | Medium | High | Registered numbers; number standing watched | Server team | Open |
-| R6 | Calling or texting law changes | Medium | Medium | Rules by state kept in code; the lawyer reviews | Lawyer | Open |
-| R7 | Telnyx prices or limits differ from its web pages | Medium | Medium | Budgets cap spend; check on our own account | Owner | Open |
-| R8 | A security problem found late | Low | High | Security review before the pilot | Server team | Open |
-| R9 | Screens take longer than planned | Medium | Medium | Screens ship one by one; the web rebuild can follow launch | Web team | Open |
-| R10 | Google verification takes weeks | Medium | Low | Only needed after launch, for AI phase 3 | Owner | Open |
+| R1 | Carrier registration slow or refused | High | High | Start it in week 1; Twilio as the backup | Rana | Open |
+| R2 | The lawyer's text comes late | Medium | High | Send the questions early; build what does not depend on it first | Rana | Open |
+| R3 | A small team: one person away stops work | High | High | Small steps behind switches; every task written down | Magdy | Open |
+| R4 | The desktop window blocks the microphone | Medium | High | Test a call from the desktop app in week 1 | Reem | Open |
+| R5 | Calls marked as spam | Medium | High | Registered numbers; number standing watched | Rana | Open |
+| R6 | Calling or texting law changes | Medium | Medium | Rules by state kept in code; the lawyer reviews | Rana, with the lawyer | Open |
+| R7 | Telnyx prices or limits differ from its web pages | Medium | Medium | Budgets cap spend; check on our own account | Rana | Open |
+| R8 | A security problem found late | Low | High | Security review before the pilot | Joe | Open |
+| R9 | Screens take longer than planned | Medium | Medium | Screens ship one by one; the web rebuild can follow launch | Reem | Open |
+| R10 | Google verification takes weeks | Medium | Low | Only needed after launch, for AI phase 3 | Ahmed | Open |
 
 ---
 
@@ -648,13 +712,20 @@ Each agency's own calls, texts and AI are paid by that agency's plan; budgets st
 
 ### People
 
-| Role | Needed for |
+| Who | Needed for |
 | --- | --- |
-| Owner | Decisions, carrier registration, the lawyer, the pilot, go / no-go |
-| Server team | The Go and Python services, the repository, security |
-| Web team | The CRM screens, the website, the desktop app |
+| Mohammed | Decisions, the Go services, architecture, production approval, the company and bank, go / no-go |
+| Ahmed | Directing the engineers, AI and agentic work, the dialer security review, the customer demo |
+| Magdy | Engineering day to day, merging, the servers |
+| Reem | The CRM screens, the website, data quality, pre-merge checks, browser tests |
+| Rana | Specs, the API contract, compliance, carriers, Telnyx, 10DLC, numbers and SIP |
+| JooJoo | Sales, demos, first-line support |
+| Geeha | The mobile app |
+| Joe | Security |
 | Lawyer | Terms, privacy, DPA, calling and texting law |
 | Pilot agency | Three weeks of real use |
+
+Each person's role is on the [roles](roles.md) page.
 
 ---
 
@@ -671,7 +742,7 @@ flowchart LR
     B["Built"] --> T["Its tests pass"]
     T --> CI["CI summary passes<br/>on the pull request"]
     CI --> SW["Shipped behind<br/>its own switch"]
-    SW --> OW["The owner<br/>tries it"]
+    SW --> OW["Mohammed approves it<br/>for production"]
     OW --> ON(("On for<br/>everyone"))
     classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
     classDef good fill:#DCFCE7,stroke:#16A34A,color:#14532D
@@ -711,7 +782,7 @@ flowchart LR
     PR --> CI["CI summary"]
     CI --> M["Merged<br/>to main"]
     M --> T["Task list and<br/>status report updated"]
-    T --> O(("👤 Owner"))
+    T --> O(("👤 Mohammed"))
     classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
     classDef good fill:#DCFCE7,stroke:#16A34A,color:#14532D
     classDef wait fill:#FEF3C7,stroke:#D97706,color:#78350F
@@ -725,10 +796,10 @@ flowchart LR
 | --- | --- | --- | --- |
 | A pull request per change | The team | Every change | GitHub |
 | Checks passed or failed | The team | Every pull request | CI summary on GitHub |
-| Status report | Owner | Every week | The status report page |
+| Status report | Magdy, to Mohammed | Every week | The status report page |
 | Tasks taken, in review, done | The team | When a task moves | The task lists |
-| Decisions | Owner and the team | When made | The decision list (D-numbers) in the people plan |
-| Questions to the lawyer | Owner and lawyer | In batches | Email |
+| Decisions | Mohammed, asking the team | When made | The decision list (D-numbers) in the people plan |
+| Questions to the lawyer | Rana and the lawyer | In batches | Email |
 | Outages | Everyone using it | When they happen | The public status page and the outage banner |
 | What's new | Customers | Each release | What's new in the dashboard |
 
@@ -743,7 +814,7 @@ flowchart LR
 ```mermaid
 flowchart TB
     R["A change is asked for"] --> I["Its effect written down:<br/>weeks, cost, risk"]
-    I --> D{{"Owner decides"}}
+    I --> D{{"Mohammed decides"}}
     D -->|"yes"| DN["A D-number in<br/>the decision list"]
     D -->|"no"| X["Recorded as<br/>not taken"]
     DN --> P["The plan, time plan<br/>and tasks updated"]
@@ -761,11 +832,11 @@ flowchart TB
 
 | Kind of change | Who decides |
 | --- | --- |
-| A task's wording or order inside a workstream | The team, told in the pull request |
-| A milestone moves | Owner |
-| Something comes into or leaves the scope | Owner |
-| Anything on the critical path | Owner |
-| Anything about the law | Owner, after the lawyer |
+| A task's wording or order inside a workstream | Magdy, told in the pull request |
+| A milestone moves | Mohammed |
+| Something comes into or leaves the scope | Mohammed |
+| Anything on the critical path | Mohammed |
+| Anything about the law | Mohammed, after Rana and the lawyer |
 
 ---
 

@@ -23,20 +23,32 @@ mindmap
     DAT-07 Package the skip engine for the desktop app as a sidecar
 ```
 
+## Who owns what is left
+
+```mermaid
+%%{init: {'themeVariables': {'pie1': '#2563EB', 'pie2': '#9333EA'}}}%%
+pie showData
+    title Left, by owner
+    "Mohammed" : 5
+    "Reem" : 4
+```
+
 ## Left
 
 ```mermaid
 mindmap
   root((Left))
-    DAT-01 Learn the import path end to end
-    DAT-02 Turn on the CRM's import check P-5
-    DAT-03 US-only phone numbers at import
-    DAT-04 Skip tracing and its use counted in budgets
-    DAT-05 The learning store's switch-on, once the legal checklist is done
-    DAT-06 Business numbers for Malaa and JooJoo
-    DAT-11 Skip tracing on the server scaffolds/skip-tracing
-    DAT-12 Exact locations and 'leads near here' on the server scaffolds/leads-map
-    DAT-13 Finding new numbers for an owner. Must not be advertised until it is built
+    Mohammed
+      DAT-04 Skip tracing and its use counted in budgets
+      DAT-05 The learning store's switch-on, once the legal checklist is done
+      DAT-11 Skip tracing on the server scaffolds/skip-tracing
+      DAT-12 Exact locations and 'leads near here' on the server scaffolds/leads-map
+      DAT-13 Finding new numbers for an owner. Must not be advertised until it is built
+    Reem
+      DAT-01 Learn the import path end to end
+      DAT-02 Turn on the CRM's import check P-5
+      DAT-03 US-only phone numbers at import
+      DAT-06 Business numbers for Mohammed and JooJoo
 ```
 
 ## What has to come first
