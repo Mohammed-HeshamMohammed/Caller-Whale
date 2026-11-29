@@ -99,6 +99,7 @@ const PLANS_DETAILED = [
   "web-rebuild/pages/terms",
   "web-rebuild/pages/verify",
 ];
+const PLANS_PM = ["overview", "charter", "phases", "time-plan", "milestones", "work-breakdown", "critical-path", "roles", "risks", "resources-and-costs", "quality", "communication", "change-control", "status", "decisions", "launch-readiness"];
 const BOOKS = [
   {
     dir: SIMPLE,
@@ -145,9 +146,10 @@ const BOOKS = [
   ...flowBooks("detailed", FLOW_DETAILED, "Caller Whale: flow charts in detail", "caller-whale-flow-charts-in-detail"),
   ...folderBooks("docs/tasks/simple", ["overview", ...TASK_AREAS], "Caller Whale: tasks, simply", "caller-whale-tasks-simply"),
   ...folderBooks("docs/tasks/detailed", TASK_AREAS, "Caller Whale: tasks in detail", "caller-whale-tasks-in-detail", ["README"]),
-  ...folderBooks("docs/plans/simple", ["overview", "people-teams-chats-clients", "messaging", "ai-connections", "provisioning", "web-rebuild"],
+  ...folderBooks("docs/plans/text/simple", ["overview", "people-teams-chats-clients", "messaging", "ai-connections", "provisioning", "web-rebuild"],
     "Caller Whale: plans, simply", "caller-whale-plans-simply"),
-  ...folderBooks("docs/plans/detailed", PLANS_DETAILED, "Caller Whale: plans in detail", "caller-whale-plans-in-detail", ["README"]),
+  ...folderBooks("docs/plans/text/detailed", PLANS_DETAILED, "Caller Whale: plans in detail", "caller-whale-plans-in-detail", ["README"]),
+  ...folderBooks("docs/plans/project-management", PLANS_PM, "Caller Whale: the project plan", "caller-whale-project-plan"),
   {
     dir: "docs/product/pdf",
     file: "caller-whale-product-guide.pdf",
@@ -433,7 +435,7 @@ for (const book of BOOKS) {
   const dir = join(root, book.dir);
   mkdirSync(dir, { recursive: true });
   const pdf = join(dir, book.file);
-  execFileSync(browser(), [
+  const args = [
     "--headless=new",
     "--disable-gpu",
     "--no-pdf-header-footer",
@@ -441,6 +443,16 @@ for (const book of BOOKS) {
     "--run-all-compositor-stages-before-draw",
     `--print-to-pdf=${pdf}`,
     pathToFileURL(html).href,
-  ], { stdio: "ignore", timeout: 180_000 });
+  ];
+  // Headless Chrome now and then hangs on a page that prints fine the next time, so a timed-out print is tried twice more.
+  for (let attempt = 1; ; attempt++) {
+    try {
+      execFileSync(browser(), args, { stdio: "ignore", timeout: 180_000 });
+      break;
+    } catch (error) {
+      if (attempt >= 3) throw error;
+      console.log(`retry ${relative(root, pdf)} (${error.code ?? error.message})`);
+    }
+  }
   console.log(`pdf  ${relative(root, pdf)}`);
 }

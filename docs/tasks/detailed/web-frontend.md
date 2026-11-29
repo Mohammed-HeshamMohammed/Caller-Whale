@@ -1,8 +1,8 @@
 # Web screens
 
 `apps/crm` (the CRM web app at app.callerwhale.com) and `apps/website` (callerwhale.com and its Dashboard). Most steps of the
-[people, teams, chats and clients plan](../../plans/detailed/people-teams-chats-clients/README.md#build-order) have their server side built
-and are waiting for these screens. The website's own rebuild is the [web rebuild plan](../../plans/detailed/web-rebuild/README.md).
+[people, teams, chats and clients plan](../../plans/text/detailed/people-teams-chats-clients/README.md#build-order) have their server side built
+and are waiting for these screens. The website's own rebuild is the [web rebuild plan](../../plans/text/detailed/web-rebuild/README.md).
 
 | ID | Task | Needs | Source | Taken by | Status |
 | --- | --- | --- | --- | --- | --- |

@@ -1,6 +1,6 @@
 # Calls and texts
 
-`dialer-sms`, the six `telnyx-*` containers, `centrifugo`. Plan: [messaging, texting and calling](../../plans/detailed/messaging-sms-voice.md).
+`dialer-sms`, the six `telnyx-*` containers, `centrifugo`. Plan: [messaging, texting and calling](../../plans/text/detailed/messaging-sms-voice.md).
 Nothing calls or texts a real lead until the dialer leaves simulate mode and 10DLC is approved.
 
 | ID | Task | Needs | Source | Taken by | Status |
