@@ -97,7 +97,7 @@ Where things were in the old layout:
 | Plans still in progress (messaging and SMS, AI connectors, provisioning, web rebuild, people and teams) | `plans/` |
 | Finished plans (auth, gateway, billing, crm-core, second factor and others), ER diagrams, the first PLAN.md | `history/` |
 | Team, roles, how the work flows | `team/` |
-| Tasks per area | `team/tasks/` |
+| Tasks per area (the old copy; the live lists are in [tasks/](tasks/README.md)) | `team/tasks/` |
 | Legal (breach response, key custody, retention, lawyer brief) | `legal/` |
 | Legal research (campaign laws by state, learning store) | `legal/research/` |
 | Pricing, features, payment methods, positioning | `pricing-and-market/` |
