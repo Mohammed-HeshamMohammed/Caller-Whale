@@ -1,0 +1,346 @@
+# Caller Whale: plans, simply, all in one
+
+**Nothing is finished yet.** Caller Whale is still being built: no part of it, the apps and the website included, is finished or launched.
+
+Every page in one, made by `tools/docs-pdf.mjs` from the pages themselves: change a page, never this file. The same as a PDF: [caller-whale-plans-simply.pdf](pdf/caller-whale-plans-simply.pdf).
+
+## Contents
+
+- [All the plans, simply](#all-the-plans-simply)
+- [People, teams, chats and clients, simply](#people-teams-chats-and-clients-simply)
+- [Messaging, texting and calling, simply](#messaging-texting-and-calling-simply)
+- [AI assistants and tool connections, simply](#ai-assistants-and-tool-connections-simply)
+- [Provisioning service, simply](#provisioning-service-simply)
+- [Web rebuild, simply](#web-rebuild-simply)
+
+---
+
+## All the plans, simply
+
+**Five plans for work being built or about to be.**
+
+**Nothing is finished yet.** Caller Whale is still being built: no part of it, the apps and the website included, is finished or launched.
+
+```mermaid
+flowchart TB
+    subgraph G["Being built"]
+        direction LR
+        P["People, teams,<br/>chats and clients"]
+        M["Messaging, texting<br/>and calling"]
+        A["AI assistants and<br/>tool connections"]
+    end
+    subgraph N["Not started"]
+        direction LR
+        W["Web rebuild"]
+        V["Provisioning service"]
+    end
+    classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
+    classDef good fill:#DCFCE7,stroke:#16A34A,color:#14532D
+    classDef wait fill:#FEF3C7,stroke:#D97706,color:#78350F
+    class P,M,A wait
+```
+
+
+| Plan | Where it stands | Simply | In detail |
+| --- | --- | --- | --- |
+| People, teams, chats and clients | 33 of 54 steps built, 9 partly | [simply](people-teams-chats-clients.md) | [in detail](../detailed/people-teams-chats-clients/README.md) |
+| Messaging, texting and calling | Chat, texts and calls built on the server, tested with a pretend phone company | [simply](messaging.md) | [in detail](../detailed/messaging-sms-voice.md) |
+| AI assistants and tool connections | The connector is built; the rest is not started | [simply](ai-connections.md) | [in detail](../detailed/ai-connectors.md) |
+| Provisioning service | Reserved, nothing built | [simply](provisioning.md) | [in detail](../detailed/provisioning-service.md) |
+| Web rebuild | A draft for review, nothing started | [simply](web-rebuild.md) | [in detail](../detailed/web-rebuild/README.md) |
+
+---
+
+## People, teams, chats and clients, simply
+
+**The biggest plan: 54 steps, each shipped on its own.** 33 built, 9 partly built, 12 not started.
+
+**Nothing is finished yet.** Caller Whale is still being built: no part of it, the apps and the website included, is finished or launched.
+
+### Where the steps stand
+
+```mermaid
+%%{init: {'themeVariables': {'pie1': '#16A34A', 'pie2': '#D97706', 'pie3': '#2563EB'}}}%%
+pie showData
+    title 54 steps
+    "Built" : 33
+    "Partly built" : 9
+    "Not started" : 12
+```
+
+Built means built and tested on the server; the screens and outside setup for many steps are still to come.
+
+### People and invitations
+
+```mermaid
+mindmap
+  root((People and invitations))
+    ✅ 1 Invitation fixes that need no new...
+    ✅ 2 Inviter removed cancels pending...
+    ✅ 3 Invitations that carry teams;...
+    ✅ 4 Tag , search rules, and the three...
+    ✅ 13 Owner gone  and handing over ownership
+    ✅ 15 Sign-up inside the invitation link;...
+    ✅ 17 Solo workspace upgraded in place to...
+    ✅ 19 Support access granted by the owner...
+    🔨 35 Sign-in with Google, Microsoft and...
+```
+
+### Teams and leads
+
+```mermaid
+mindmap
+  root((Teams and leads))
+    ✅ 11 Teams and roles: several managers,...
+    ✅ 12 Hand-on screen for a leaving, removed...
+    🔨 16 Automatic team chats, the agency...
+    🔨 20 Leads and teams: moving leads,...
+    ✅ 30 Protecting an agency's leads: who can...
+    ✅ 44 Data requests from leads: the owner...
+```
+
+### Chats and notifications
+
+```mermaid
+mindmap
+  root((Chats and notifications))
+    🕓 6 Personal chats: the second database,...
+    🕓 7 Message requests, block, report ,...
+    🕓 8 Inbox switch, new-chat search,...
+    🕓 9 Terms and privacy text for personal...
+    🔨 10 Lead threads: access by lead, one...
+    🕓 14 Notification categories, Read and...
+```
+
+### Calls, budgets, do-not-call
+
+```mermaid
+mindmap
+  root((Calls, budgets, do-not-call))
+    🔨 21 Team phone numbers, the number a...
+    ✅ 22 Budgets: agency pool, optional team...
+    ✅ 25 'Do not call': the three kinds,...
+    🔨 26 Scripts per client with a team's own...
+    ✅ 27 Commission tracking, optional per...
+    ✅ 39 Carrier registration per agency ,...
+```
+
+### Clients, deals, email
+
+```mermaid
+mindmap
+  root((Clients, deals, email))
+    🔨 23 Clients: every list and lead marked...
+    🔨 28 Pipeline stages per agency and...
+    ✅ 29 Email from the agency's or a client's...
+    ✅ 36 Website forms per client: link or...
+    ✅ 37 Sending a lead to another agency:...
+    ✅ 38 Files on leads: upload by whoever...
+```
+
+### AI
+
+```mermaid
+mindmap
+  root((AI))
+    ✅ 24 AI limits: the assistant and call...
+    ✅ 45 Shared learning by agreement: the...
+```
+
+### Running the platform
+
+```mermaid
+mindmap
+  root((Running the platform))
+    ✅ 5 Web cache in the open tab: one agency...
+    🔨 18 Plan and billing effects on people:...
+    ✅ 31 First setup for a new agency , a...
+    ✅ 32 Overviews by role , scheduled report...
+    ✅ 33 Keys for outside tools  and outgoing...
+    ✅ 34 Public status page, outage banner and...
+    ✅ 40 Help and feedback: help pages, a...
+    ✅ 41 Backups and recovery: daily...
+    ✅ 42 Monitoring and alerts: Grafana checks...
+    ✅ 43 Security: fix the high-severity...
+```
+
+### Repository and releases
+
+```mermaid
+mindmap
+  root((Repository and releases))
+    ✅ 46 Safety and protection: copy the...
+    ✅ 47 
+    🕓 48 Coolify moves to images, one resource...
+    🕓 49 npm workspaces: a root package.json...
+    🕓 50 Shared Go modules:...
+    🕓 51 Services move to services/<name> . By...
+    🕓 52 Apps and desktop move to apps/crm,...
+    🕓 53 The engine moves to...
+    🕓 54 Scaffolds to scaffolds/ and out of...
+```
+
+✅ built · 🔨 partly built · 🕓 not started
+
+### The order of work
+
+```mermaid
+flowchart TB
+    A["Invitations, then teams and roles"] --> B["Name tags, the web cache"]
+    B --> C["Personal chats and notifications<br/>once the lawyer's text is ready"]
+    C --> D["Ownership, solo upgrade, plans, support access"]
+    D --> E["Lead threads, team numbers, live calls, budgets"]
+    E --> F["Clients, AI limits, do-not-call"]
+    F --> G["Scripts, call review, commission,<br/>pipeline, booking, email"]
+    G --> H["Protecting leads, setup, reports,<br/>integrations, forms, files"]
+    H --> I["Carrier registration, help, backups,<br/>monitoring, data requests"]
+    I --> J["Repository and releases"]
+    classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
+    classDef good fill:#DCFCE7,stroke:#16A34A,color:#14532D
+    classDef wait fill:#FEF3C7,stroke:#D97706,color:#78350F
+```
+
+Every step goes out behind its own switch and is tried by the owner before it is on for everyone.
+
+Every step in full: [the plan](../detailed/people-teams-chats-clients/README.md).
+
+---
+
+## Messaging, texting and calling, simply
+
+**Team chat, texts and calls with leads, built on what already exists. Telnyx is the first phone company.**
+
+**Nothing is finished yet.** Caller Whale is still being built: no part of it, the apps and the website included, is finished or launched.
+
+### The steps
+
+```mermaid
+flowchart TB
+    S0["Step 0: open the phone company account,<br/>start carrier registration"] --> S1["Step 1: team chat, live"]
+    S1 --> S2["Step 2: texting a lead,<br/>opt-out, quiet hours"]
+    S2 --> S3["Step 3: team notes beside<br/>the lead's messages"]
+    S3 --> S4["Step 4: calling from the browser,<br/>auto dialing, the call log"]
+    S4 --> S5["Step 5: group texts,<br/>only if customers ask"]
+    classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
+    classDef good fill:#DCFCE7,stroke:#16A34A,color:#14532D
+    classDef wait fill:#FEF3C7,stroke:#D97706,color:#78350F
+    class S1,S2,S4 wait
+```
+
+Amber: built on the server and tested with a pretend phone company, not finished. Blue: not started.
+
+### Three rules
+
+```mermaid
+mindmap
+  root((The rules))
+    A team note can never leave by text
+    The phone company never holds the history
+    Email stays on the Mail page for now
+```
+
+### Phone companies, in order
+
+```mermaid
+flowchart LR
+    T["Telnyx first"] --> W["Twilio second"]
+    W --> R["A route table picks the cheapest<br/>that can do the job"]
+```
+
+The whole plan, with its rules and costs: [the plan](../detailed/messaging-sms-voice.md) and [its detail](../detailed/messaging-sms-voice-detail.md).
+
+---
+
+## AI assistants and tool connections, simply
+
+**Use Caller Whale from Claude, ChatGPT or Gemini, and use other tools through Caller Whale.**
+
+**Nothing is finished yet.** Caller Whale is still being built: no part of it, the apps and the website included, is finished or launched.
+
+### What a person gets
+
+```mermaid
+flowchart LR
+    A["🤖 An AI assistant"] -->|"which leads have a callback today?"| C(("🐋 Caller Whale"))
+    C -->|"a task in ClickUp,<br/>a Google Meet"| T["🔌 Other tools"]
+
+    classDef hub fill:#1E3A8A,stroke:#172554,color:#FFFFFF
+    class C hub
+```
+
+### The phases
+
+```mermaid
+flowchart TB
+    P0["Phase 0: the decisions"] --> P1["Phase 1: the connector,<br/>sign-in and consent"]
+    P1 --> P2["Phase 2: CRM data for the connector:<br/>leads, notes, callbacks, tasks"]
+    P2 --> P3["Phase 3: other tools,<br/>ClickUp first"]
+    P3 --> P4["Phase 4: limits, an audit page,<br/>alerts, a kill switch"]
+    classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
+    classDef good fill:#DCFCE7,stroke:#16A34A,color:#14532D
+    classDef wait fill:#FEF3C7,stroke:#D97706,color:#78350F
+    class P1 good
+```
+
+Green: the connector (the `mcp` service) is built. The rest is not started.
+
+The whole plan: [AI assistants and tool connections](../detailed/ai-connectors.md).
+
+---
+
+## Provisioning service, simply
+
+**When a customer buys a plan, Caller Whale buys from the providers for them. Reserved: nothing is built.**
+
+**Nothing is finished yet.** Caller Whale is still being built: no part of it, the apps and the website included, is finished or launched.
+
+### What it would do
+
+```mermaid
+flowchart LR
+    P["💳 A customer pays for a plan"] --> B["Caller Whale buys a phone number<br/>and the minutes behind the plan"]
+    B --> R["📝 A record of what was bought<br/>and what it cost"]
+    Q["A workspace nears its allowance"] --> T["Extra minutes put in the bank<br/>before it runs out"]
+    F["A purchase fails"] --> V["It shows, and can be retried"]
+```
+
+The whole plan: [Provisioning service](../detailed/provisioning-service.md).
+
+---
+
+## Web rebuild, simply
+
+**A clear public website and a useful private dashboard, page by page. A draft for review: nothing in it is started.**
+
+**Nothing is finished yet.** Caller Whale is still being built: no part of it, the apps and the website included, is finished or launched.
+
+### The order
+
+```mermaid
+flowchart TB
+    A["Check every page:<br/>keep, improve or remake"] --> B["Decide, then design the home<br/>and the dashboard"]
+    B --> C["Colours, layouts, routes,<br/>navigation"]
+    C --> D["Public pages"]
+    D --> E["Sign-in, sign-up,<br/>recovery"]
+    E --> F["Dashboard: overview, usage,<br/>downloads, account"]
+    F --> G["Staff mode and monitoring"]
+    G --> H["Check everything, then release"]
+```
+
+### Who it is for
+
+```mermaid
+mindmap
+  root((The web))
+    Visitors
+      Understand the product
+      See what is really available
+    Customers
+      Reach their next task
+      Without the marketing pages
+    Staff
+      Their own mode
+      Monitoring
+```
+
+The whole plan, page by page: [Web rebuild](../detailed/web-rebuild/README.md).

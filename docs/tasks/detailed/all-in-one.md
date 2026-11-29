@@ -69,16 +69,16 @@ done tasks can move to a `done.md` beside it.
 
 ### Where tasks come from
 
-Most of the engineering tasks are what the [people, teams, chats and clients plan](../../history/old-docs/plans/people-teams-chats-clients/README.md)
+Most of the engineering tasks are what the [people, teams, chats and clients plan](../../plans/detailed/people-teams-chats-clients/README.md)
 lists as **Left** for each step: the server side of most steps is built, and their screens and outside setup are not. The rest
-come from the other [open plans](../../history/old-docs/plans/README.md) and from what the company needs before the first customer.
+come from the other [open plans](../../plans/detailed/README.md) and from what the company needs before the first customer.
 
 ---
 
 ## CRM backend (Go)
 
 `crm-core`, `crm-merge`, `crm-outbox`, `messaging`, `auth`, `authz`, `notifications`. Step numbers are from the
-[people, teams, chats and clients plan](../../history/old-docs/plans/people-teams-chats-clients/README.md#build-order).
+[people, teams, chats and clients plan](../../plans/detailed/people-teams-chats-clients/README.md#build-order).
 
 | ID | Task | Needs | Source | Taken by | Status |
 | --- | --- | --- | --- | --- | --- |
@@ -133,7 +133,7 @@ Built and tested. A done task is one piece of work; the part it belongs to may s
 
 ## Calls and texts
 
-`dialer-sms`, the six `telnyx-*` containers, `centrifugo`. Plan: [messaging, texting and calling](../../history/old-docs/plans/messaging-sms-voice.md).
+`dialer-sms`, the six `telnyx-*` containers, `centrifugo`. Plan: [messaging, texting and calling](../../plans/detailed/messaging-sms-voice.md).
 Nothing calls or texts a real lead until the dialer leaves simulate mode and 10DLC is approved.
 
 | ID | Task | Needs | Source | Taken by | Status |
@@ -178,8 +178,8 @@ Built and tested. A done task is one piece of work; the part it belongs to may s
 ## Web screens
 
 `apps/crm` (the CRM web app at app.callerwhale.com) and `apps/website` (callerwhale.com and its Dashboard). Most steps of the
-[people, teams, chats and clients plan](../../history/old-docs/plans/people-teams-chats-clients/README.md#build-order) have their server side built
-and are waiting for these screens. The website's own rebuild is the [web rebuild plan](../../history/old-docs/plans/web-rebuild/README.md).
+[people, teams, chats and clients plan](../../plans/detailed/people-teams-chats-clients/README.md#build-order) have their server side built
+and are waiting for these screens. The website's own rebuild is the [web rebuild plan](../../plans/detailed/web-rebuild/README.md).
 
 | ID | Task | Needs | Source | Taken by | Status |
 | --- | --- | --- | --- | --- | --- |
@@ -258,11 +258,11 @@ Built and tested. A done task is one piece of work; the part it belongs to may s
 
 ## AI and connections
 
-`assistant`, `mcp`. Plan: [AI assistants and tool connections](../../history/old-docs/plans/ai-connectors.md).
+`assistant`, `mcp`. Plan: [AI assistants and tool connections](../../plans/detailed/ai-connectors.md).
 
 | ID | Task | Needs | Source | Taken by | Status |
 | --- | --- | --- | --- | --- | --- |
-| AI-01 | The decisions the AI connections plan asks for, prepared as options | — | [AI connectors](../../history/old-docs/plans/ai-connectors.md), phase 0 | | open |
+| AI-01 | The decisions the AI connections plan asks for, prepared as options | — | [AI connectors](../../plans/detailed/ai-connectors.md), phase 0 | | open |
 | AI-02 | Connector skeleton: OAuth in auth, consent page, Connections tab with Connect and Revoke, first tools | AI-01 | Phase 1 | | open |
 | AI-03 | CRM data for the connector: leads, notes, callbacks, tasks | AI-02 | Phase 2 | | open |
 | AI-04 | Outside tools, ClickUp first | AI-03 | Phase 3 | | open |
@@ -270,7 +270,7 @@ Built and tested. A done task is one piece of work; the part it belongs to may s
 | AI-06 | The AI's price, and the shared-learning discount's final size | BIZ-08 | Steps 26, 45 | | open |
 | AI-07 | A test set for the assistant: real questions with the answer each must give, run before every prompt or model change | — | Team plan | | open |
 | AI-08 | The assistant's prompts kept in the repository, each change checked against AI-07 | AI-07 | Team plan | | open |
-| AI-09 | The MCP tools' names, descriptions and inputs, written so an AI picks the right one; checked with AI-07 | AI-02 | [AI connectors](../../history/old-docs/plans/ai-connectors.md) | | open |
+| AI-09 | The MCP tools' names, descriptions and inputs, written so an AI picks the right one; checked with AI-07 | AI-02 | [AI connectors](../../plans/detailed/ai-connectors.md) | | open |
 | AI-10 | The cost of each assistant answer (tokens per question), measured on AI-07 and given to Malaa for AI-06 | AI-07 | Steps 26, 45 | | open |
 | AI-15 | AI campaigns: a message per lead, sent in steps, replies read (`scaffolds/ai-campaigns`) | LAW-18 | [AI](../../product/detailed/ai.md) |  | open |
 
@@ -374,12 +374,12 @@ Built and tested. A done task is one piece of work; the part it belongs to may s
 
 ## Testing
 
-Every step is checked in the web app before the next one starts. The checks: [checks by hand](../../history/old-docs/plans/people-teams-chats-clients/checks-by-hand.md).
+Every step is checked in the web app before the next one starts. The checks: [checks by hand](../../plans/detailed/people-teams-chats-clients/checks-by-hand.md).
 
 | ID | Task | Needs | Source | Taken by | Status |
 | --- | --- | --- | --- | --- | --- |
 | QA-01 | Learn the CRM as each role sees it (owner, team lead, agent, client) using a test agency | — | Team plan | | open |
-| QA-02 | Run every check by hand on the current build and report what fails | QA-01 | [Checks by hand](../../history/old-docs/plans/people-teams-chats-clients/checks-by-hand.md) | | open |
+| QA-02 | Run every check by hand on the current build and report what fails | QA-01 | [Checks by hand](../../plans/detailed/people-teams-chats-clients/checks-by-hand.md) | | open |
 | QA-03 | A bug report template (steps, expected, actual, screenshot, role, browser) and where bugs go | — | Team plan | | open |
 | QA-04 | Write the checks for each new screen as it is built (WEB tasks) | QA-03 | Web screens | | open |
 | QA-05 | The release sign-off: the list that must pass before Magdy approves a release | QA-02 | Team plan | | open |
@@ -396,7 +396,7 @@ services share (`contracts/api-v1.yaml`, `contracts/events.md`). The code stays 
 | --- | --- | --- | --- | --- | --- |
 | SPEC-01 | Read `contracts/api-v1.yaml` and `contracts/events.md` against the running gateway; list what is missing or out of date | — | Team plan | | open |
 | SPEC-02 | A spec template: the problem, who it is for, the screens, the API calls, the acceptance checks Hussein tests | — | Team plan | | open |
-| SPEC-03 | Specs for the next web screens Reem builds, one per screen, from the [web rebuild](../../history/old-docs/plans/web-rebuild/README.md) | SPEC-02 | Web rebuild | | open |
+| SPEC-03 | Specs for the next web screens Reem builds, one per screen, from the [web rebuild](../../plans/detailed/web-rebuild/README.md) | SPEC-02 | Web rebuild | | open |
 | SPEC-04 | Every new endpoint added to `api-v1.yaml` before its code, and reviewed in the pull request | SPEC-01 | Team plan | | open |
 | SPEC-05 | The product numbers: sign-ups, active agencies, calls and texts per seat, as SQL queries with Omar, shown in Grafana with Eslam | — | Team plan | | open |
 | SPEC-06 | Learn enough Go to read the `assistant` and `mcp` services and change their prompts and tool lists, with Mohammed | — | Team plan | | open |
@@ -406,12 +406,12 @@ services share (`contracts/api-v1.yaml`, `contracts/events.md`). The code stays 
 ## Legal and compliance
 
 Research is done by the team; the wording itself is the lawyer's. What the lawyer is asked:
-[08-for-the-lawyer](../../history/old-docs/plans/people-teams-chats-clients/08-for-the-lawyer.md). Research so far: [legal/research](../../history/old-docs/legal/research).
+[08-for-the-lawyer](../../plans/detailed/people-teams-chats-clients/08-for-the-lawyer.md). Research so far: [legal/research](../../history/old-docs/legal/research).
 
 | ID | Task | Needs | Source | Taken by | Status |
 | --- | --- | --- | --- | --- | --- |
 | LAW-01 | Shortlist US lawyers who know TCPA, texting and privacy, with prices; Mohammed and Malaa choose | — | Team plan | | open |
-| LAW-02 | Send the lawyer the question list, grouped and with the research behind each | LAW-01 | [08-for-the-lawyer](../../history/old-docs/plans/people-teams-chats-clients/08-for-the-lawyer.md) | | open |
+| LAW-02 | Send the lawyer the question list, grouped and with the research behind each | LAW-01 | [08-for-the-lawyer](../../plans/detailed/people-teams-chats-clients/08-for-the-lawyer.md) | | open |
 | LAW-03 | Terms of service and privacy policy, covering personal chats, reports and shared learning | LAW-02 | Step 9 | | open |
 | LAW-04 | The data processing agreement owners accept at setup | LAW-02 | D308 | | open |
 | LAW-05 | The separate agreement and notice for shared AI learning | LAW-02 | Step 45, W-9, D326 | | open |
