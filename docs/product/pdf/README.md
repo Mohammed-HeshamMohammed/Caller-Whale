@@ -42,6 +42,16 @@ PDF is also named in words, by title and file name: "CRM (PDF: *Caller Whale: CR
 - **Things are said once.** "Nothing is finished yet" is said once, under the first title. The cover holds only the title. The colour
   lines under diagrams are gathered into one colour key at the start. The bold line under a page's title is left out, and
   a heading over a diagram becomes the diagram's own title, or is left out when the diagram has one. When a diagram gets a page of its own, the title and short text before it go on that page too.
+- **No page is left nearly empty.** Chrome counts the pages first, laying the text out in page-tall columns:
+  - A short part shares a page with the part before or after it.
+  - A short part, or a little text, next to a diagram's own page goes on that page, which grows to hold it.
+  - Short tables are kept whole on one page.
+  - When a run of pages would end on a nearly empty page, those pages are printed a little taller, so the last bit moves up.
+
+  After printing, the build reads from the PDF where each run of pages really ends. If one still ends nearly empty, the
+  build prints that PDF again with taller pages.
+- **Text is never shrunk.** Long words, paths and code wrap inside the page. Anything wider than the page would make Chrome
+  print every page of that PDF smaller.
 
 The Markdown pages keep all of these for reading on GitHub.
 
