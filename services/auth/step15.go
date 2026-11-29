@@ -30,10 +30,10 @@ func (s *server) keyedInvitationLink(ctx context.Context, id string) (string, er
 	return s.invitationLink(id) + "&" + invitationKeyParam + "=" + url.QueryEscape(key), nil
 }
 
-// openInvitation is a waiting invitation whose link key matches: the address it was sent to, who it is from, and (a management
-// invitation) the words for what it gives.
+// openInvitation is a waiting invitation whose link key matches: the address it was sent to ('' for an open link nobody has claimed),
+// who it is from, and (a management invitation) the words for what it gives.
 type openInvitation struct {
-	email, orgName, ownerName, inviter, scope, gives string
+	email, orgName, ownerName, inviter, inviterID, scope, gives string
 }
 
 func (s *server) invitationByKey(ctx context.Context, id, key string) (*openInvitation, error) {
@@ -43,10 +43,10 @@ func (s *server) invitationByKey(ctx context.Context, id, key string) (*openInvi
 	}
 	var inv openInvitation
 	var item invitation
-	err := s.db.QueryRow(ctx, `SELECT i.email, i.org_name, i.owner_name, coalesce(u.display_name, ''), i.scope, i.role, i.join_org_name, i.join_roles, i.give_agency
+	err := s.db.QueryRow(ctx, `SELECT i.email, i.org_name, i.owner_name, coalesce(u.display_name, ''), i.invited_by, i.scope, i.role, i.join_org_name, i.join_roles, i.give_agency
 		FROM access_invitations i LEFT JOIN users u ON u.id = i.invited_by
 		WHERE i.id = $1 AND i.link_key_hash = $2 AND i.accepted_at IS NULL AND i.revoked_at IS NULL AND i.expires_at > $3`,
-		id, sha256Hex(key), now()).Scan(&inv.email, &inv.orgName, &inv.ownerName, &inv.inviter, &inv.scope, &item.Role, &item.AgencyName, &item.AgencyRoles, &item.OwnAgency)
+		id, sha256Hex(key), now()).Scan(&inv.email, &inv.orgName, &inv.ownerName, &inv.inviter, &inv.inviterID, &inv.scope, &item.Role, &item.AgencyName, &item.AgencyRoles, &item.OwnAgency)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, nil
 	}
@@ -67,12 +67,17 @@ func (s *server) invitationPreview(w http.ResponseWriter, r *http.Request) error
 	if inv == nil {
 		return forbidden("This invitation link has ended or was already used. Ask for a new invitation.")
 	}
-	existing, err := s.userBy(r.Context(), "email", inv.email)
-	if err != nil {
-		return err
+	// An open link has no address yet: whoever opens it signs up with their own, or signs in.
+	exists := false
+	if inv.email != "" {
+		existing, err := s.userBy(r.Context(), "email", inv.email)
+		if err != nil {
+			return err
+		}
+		exists = existing != nil
 	}
-	writeJSON(w, http.StatusOK, map[string]any{"email": inv.email, "org_name": inv.orgName, "owner_name": inv.ownerName, "inviter_name": inv.inviter, "account_exists": existing != nil,
-		"scope": inv.scope, "gives": inv.gives})
+	writeJSON(w, http.StatusOK, map[string]any{"email": inv.email, "org_name": inv.orgName, "owner_name": inv.ownerName, "inviter_name": inv.inviter, "account_exists": exists,
+		"scope": inv.scope, "gives": inv.gives, "open": inv.email == ""})
 	return nil
 }
 

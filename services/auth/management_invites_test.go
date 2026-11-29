@@ -201,3 +201,130 @@ func TestOneLinkInvitesSomeoneIntoTheManagement(t *testing.T) {
 		t.Fatalf("an ended link: %d", a.status)
 	}
 }
+
+// An open link is made without an email address, for someone whose address the sender does not have. Its sender opening it (or
+// someone it cannot give its access to) never uses it; the first person who can use it claims it, signed in or signing up inside
+// it, and then it is theirs alone. It lasts a day until claimed.
+func TestAnOpenLinkIsClaimedOnceByWhoeverOpensItFirst(t *testing.T) {
+	fake := &mgmtAuthz{platform: map[string]string{}, owns: map[string]string{}, members: map[string]map[string][]string{mgmtOrg: {}}, teams: map[string][]string{}}
+	authz := httptest.NewServer(http.HandlerFunc(fake.serve))
+	t.Cleanup(authz.Close)
+	w := newWorld(t, func(c *config) { c.authzURL = authz.URL; c.authzToken = "token" })
+	owner := w.stepped("owner@example.com").access()
+	admin := w.stepped("admin@example.com").access()
+	member := w.confirmed("member@example.com").access()
+	w.s.cfg.publicSignup = false
+	fake.mu.Lock()
+	fake.platform[w.idOf("owner@example.com")] = "owner"
+	fake.platform[w.idOf("admin@example.com")] = "system_admin"
+	fake.owns[w.idOf("owner@example.com")] = mgmtOrg
+	fake.mu.Unlock()
+	keyOf := func(a answer) string {
+		link, err := url.Parse(a.str("link"))
+		if err != nil {
+			t.Fatal(err)
+		}
+		return link.Query().Get("key")
+	}
+	claim := func(token, id, key string) answer {
+		return w.call("POST", "/v1/me/invitations/"+id+"/claim", map[string]any{"key": key}, token)
+	}
+
+	sent := w.call("POST", "/v1/admin/invitations", map[string]any{"role": "tester", "agency_roles": []string{"caller"}, "agency_team_ids": []string{mgmtTeam}}, owner)
+	if sent.status != 201 || sent.str("delivery_state") != "link" || keyOf(sent) == "" {
+		t.Fatalf("an open link: %d %v", sent.status, sent.body)
+	}
+	if expires := int64(sent.body["expires_at"].(float64)); expires > now()+openLinkSeconds+60 || expires < now()+openLinkSeconds-60 {
+		t.Fatalf("it lasts a day: %d", expires-now())
+	}
+	id, key := sent.str("id"), keyOf(sent)
+	if a := w.call("POST", "/v1/admin/invitations", map[string]any{"role": "tester"}, owner); a.status != 201 {
+		t.Fatalf("any number of open links may wait: %d %v", a.status, a.body)
+	}
+	if a := w.call("POST", "/v1/admin/invitations", map[string]any{"role": "tester"}, admin); a.status != 201 {
+		t.Fatalf("a system admin makes an open tester link: %d %v", a.status, a.body)
+	}
+	if a := w.call("POST", "/v1/admin/invitations", map[string]any{"role": "system_admin"}, admin); a.status != 403 {
+		t.Fatalf("but only for testers: %d %v", a.status, a.body)
+	}
+	if p := w.call("GET", "/v1/invitations/"+id+"/preview?key="+url.QueryEscape(key), nil, ""); p.status != 200 || p.body["open"] != true || p.str("email") != "" || p.body["account_exists"] != false {
+		t.Fatalf("preview: %d %v", p.status, p.body)
+	}
+	// Its sender opening it, or staff it cannot be given to, does not use it.
+	if a := claim(owner, id, key); a.status != 409 || a.str("code") != "own_link" {
+		t.Fatalf("its sender: %d %v", a.status, a.body)
+	}
+	if a := claim(admin, id, key); a.status != 409 {
+		t.Fatalf("someone with a platform role: %d %v", a.status, a.body)
+	}
+	if a := claim(member, id, "wrong"); a.status != 403 {
+		t.Fatalf("the wrong key: %d %v", a.status, a.body)
+	}
+	if n := w.count("SELECT count(*) FROM access_invitations WHERE id=$1 AND email='' AND link_key_hash IS NOT NULL", id); n != 1 {
+		t.Fatal("still open")
+	}
+
+	// Someone new signs up inside it (sign-up is closed otherwise) with their own address: it is theirs, and nobody else's.
+	made := w.call("POST", "/v1/accounts", map[string]any{"name": "Omar", "email": "omar@example.com", "password": goodPassword, "birth_date": "1990-01-01",
+		"terms_version": termsVersion, "invitation_id": id, "invitation_key": key}, "")
+	if made.status != 201 {
+		t.Fatalf("sign up inside the open link: %d %v", made.status, made.body)
+	}
+	if n := w.count("SELECT count(*) FROM access_invitations WHERE id=$1 AND email='omar@example.com' AND claimed_at IS NOT NULL AND link_key_hash IS NULL AND expires_at>$2", id, now()+6*86400); n != 1 {
+		t.Fatal("claimed, its key used up, and seven days from now")
+	}
+	if p := w.call("GET", "/v1/invitations/"+id+"/preview?key="+url.QueryEscape(key), nil, ""); p.status != 403 {
+		t.Fatalf("the link after it was claimed: %d", p.status)
+	}
+	if a := claim(member, id, key); a.status != 410 || a.str("code") != "used" {
+		t.Fatalf("someone else after it was claimed: %d %v", a.status, a.body)
+	}
+	if a := claim(made.access(), id, key); a.status != 200 || a.body["claimed"] != true {
+		t.Fatalf("its claimer opening it again: %d %v", a.status, a.body)
+	}
+	// The link did not prove the address: it is confirmed first, then accepting gives the access.
+	if a := w.call("POST", "/v1/me/invitations/"+id+"/accept", nil, made.access()); a.status != 403 || a.str("code") != "email_unverified" {
+		t.Fatalf("before the address is confirmed: %d %v", a.status, a.body)
+	}
+	token := strings.TrimPrefix(w.mail.links[len(w.mail.links)-1], "http://landing.example/verify?token=")
+	if a := w.call("POST", "/v1/email/verify", map[string]any{"token": token}, ""); a.status != 200 {
+		t.Fatalf("confirm: %d", a.status)
+	}
+	omar := w.call("POST", "/v1/sessions/refresh", map[string]any{"refresh_token": made.refresh()}, "").access()
+	if a := w.call("GET", "/v1/me/invitations", nil, omar); a.status != 200 || len(a.body["invitations"].([]any)) != 1 || a.body["invitations"].([]any)[0].(map[string]any)["claimed_at"] == nil {
+		t.Fatalf("their invitation, marked claimed: %d %v", a.status, a.body)
+	}
+	if a := w.call("POST", "/v1/me/invitations/"+id+"/accept", nil, omar); a.status != 200 {
+		t.Fatalf("accept: %d %v", a.status, a.body)
+	}
+	fake.mu.Lock()
+	role, placed := fake.platform[w.idOf("omar@example.com")], fake.members[mgmtOrg][w.idOf("omar@example.com")]
+	fake.mu.Unlock()
+	if role != "tester" || len(placed) != 1 || placed[0] != "caller" {
+		t.Fatalf("what they got: %q %v", role, placed)
+	}
+
+	// Someone already signed in, with a confirmed address, claims another open link and accepts it at once.
+	second := w.call("POST", "/v1/admin/invitations", map[string]any{"role": "tester"}, owner)
+	if a := claim(member, second.str("id"), keyOf(second)); a.status != 200 || a.body["claimed"] != true {
+		t.Fatalf("claim while signed in: %d %v", a.status, a.body)
+	}
+	if a := w.call("POST", "/v1/me/invitations/"+second.str("id")+"/accept", nil, member); a.status != 200 {
+		t.Fatalf("accept the claimed link: %d %v", a.status, a.body)
+	}
+	// Its sender sees who claimed it; an email invitation is left as it is by a claim.
+	if a := w.call("GET", "/v1/admin/invitations", nil, owner); a.status != 200 {
+		t.Fatalf("list: %d", a.status)
+	}
+	bound := w.call("POST", "/v1/admin/invitations", map[string]any{"email": "bound@example.com", "role": "tester"}, owner)
+	if a := claim(member, bound.str("id"), keyOf(bound)); a.status != 200 || a.body["claimed"] != false {
+		t.Fatalf("an email invitation: %d %v", a.status, a.body)
+	}
+
+	// Unclaimed, it ends after a day.
+	third := w.call("POST", "/v1/admin/invitations", map[string]any{"role": "tester"}, owner)
+	clock = func() time.Time { return time.Now().Add(25 * time.Hour) }
+	if p := w.call("GET", "/v1/invitations/"+third.str("id")+"/preview?key="+url.QueryEscape(keyOf(third)), nil, ""); p.status != 403 {
+		t.Fatalf("an open link after a day: %d", p.status)
+	}
+}
