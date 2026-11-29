@@ -9,8 +9,8 @@ import { rememberInvitationLink } from "./invitation-link.ts";
 // invitation is from and what it gives, shows the steps (an account, a confirmed email, the access), and does each one it can:
 // signed in with the right account, the invitation is claimed (an open link) and accepted at once.
 
-type Preview = { id: string; named?: boolean; email: string; org_name: string; owner_name: string; inviter_name: string; account_exists: boolean; scope: string; gives: string; open: boolean; expires_at?: number };
-type About = { from: string; inviter: string; gives: string[]; expiresAt: number; email: string; open: boolean; accountExists: boolean; named?: boolean };
+type Preview = { id: string; named?: boolean; card_name?: string; card_message?: string; email: string; org_name: string; owner_name: string; inviter_name: string; account_exists: boolean; scope: string; gives: string; open: boolean; expires_at?: number };
+type About = { from: string; inviter: string; gives: string[]; expiresAt: number; email: string; open: boolean; accountExists: boolean; named?: boolean; cardName?: string; cardMessage?: string };
 type Phase =
   | { kind: "loading" }
   | { kind: "signed-out" }
@@ -63,7 +63,7 @@ export function InvitationPage({ me, auth, authBase }: { me: Me | null; auth: Au
       .then(async response => {
         const body: Preview = await response.json().catch(() => ({}));
         if (!response.ok) { if (!me || named) setPhase({ kind: "ended", message: (body as { error?: string }).error || "This invitation link has ended or was already used." }); return; }
-        setAbout({ from: fromOf(body.scope, body.org_name), inviter: body.inviter_name || body.owner_name, gives: splitGives(body.gives || ""), expiresAt: body.expires_at || 0, email: body.email, open: body.open, accountExists: Boolean(body.account_exists), named: Boolean(body.named) });
+        setAbout({ from: fromOf(body.scope, body.org_name), inviter: body.inviter_name || body.owner_name, gives: splitGives(body.gives || ""), expiresAt: body.expires_at || 0, email: body.email, open: body.open, accountExists: Boolean(body.account_exists), named: Boolean(body.named), cardName: body.card_name || "", cardMessage: body.card_message || "" });
         if (body.id) setId(body.id);
         if (!me) {
           // Signing in or up comes back here, with the key for an open link (it is claimed with it).
@@ -82,7 +82,7 @@ export function InvitationPage({ me, auth, authBase }: { me: Me | null; auth: Au
       if (key) { setPhase({ kind: "working", step: "Checking your invitation…" }); await ask(auth, authBase, "POST", `/v1/me/invitations/${encodeURIComponent(id)}/claim`, { key }); }
       setPhase({ kind: "working", step: "Checking your invitation…" });
       const item: Invitation = (await ask(auth, authBase, "GET", `/v1/me/invitations/${encodeURIComponent(id)}`)).invitation;
-      setAbout(current => ({ from: fromOf(item.scope, item.org_name || ""), inviter: item.inviter_name || item.owner_name || current?.inviter || "", gives: splitGives(givesWords(item)), expiresAt: item.expires_at, email: item.email, open: Boolean(item.open_link), accountExists: true }));
+      setAbout(current => ({ from: fromOf(item.scope, item.org_name || ""), inviter: item.inviter_name || item.owner_name || current?.inviter || "", gives: splitGives(givesWords(item)), expiresAt: item.expires_at, email: item.email, open: Boolean(item.open_link), accountExists: true, cardName: item.card_name || current?.cardName || "", cardMessage: item.card_message || current?.cardMessage || "" }));
       if (item.status === "blocked") { setPhase({ kind: "ended", message: `This invitation cannot be used yet: ${item.status_reason || "the agency has to fix something first."} Ask whoever invited you.` }); return; }
       setPhase({ kind: "working", step: "Giving you access…" });
       await ask(auth, authBase, "POST", `/v1/me/invitations/${encodeURIComponent(id)}/accept`);
@@ -132,8 +132,9 @@ export function InvitationPage({ me, auth, authBase }: { me: Me | null; auth: Au
       <header className="invite-head">
         <span className="invite-mark" aria-hidden="true">✉</span>
         <span className="eyebrow">Invitation</span>
-        <h1 id="invite-title">{phase.kind === "done" ? "You're in" : about ? `Join ${about.from}` : phase.kind === "ended" ? "This invitation can't be used" : phase.kind === "offline" ? "We couldn't open this invitation" : "You're invited"}</h1>
-        {about?.inviter && phase.kind !== "done" && <p className="muted">{about.inviter} invited you{about.email ? <> as <strong>{about.email}</strong></> : ""}.</p>}
+        <h1 id="invite-title">{phase.kind === "done" ? (about?.cardName ? `You're in, ${about.cardName}` : "You're in") : about?.cardName ? `${about.cardName}, you're invited` : about ? `Join ${about.from}` : phase.kind === "ended" ? "This invitation can't be used" : phase.kind === "offline" ? "We couldn't open this invitation" : "You're invited"}</h1>
+        {about?.inviter && phase.kind !== "done" && <p className="muted">{about.inviter} invited you{about.cardName ? ` to join ${about.from}` : ""}{about.email ? <> as <strong>{about.email}</strong></> : ""}.</p>}
+        {about?.cardMessage && phase.kind !== "ended" && <blockquote className="invite-message">“{about.cardMessage}”{about.inviter ? <footer className="muted"> — {about.inviter}</footer> : null}</blockquote>}
       </header>
 
       {gives.length > 0 && phase.kind !== "ended" && <div className="invite-gives">
