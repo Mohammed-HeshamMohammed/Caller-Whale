@@ -91,4 +91,4 @@ mindmap
 ---
 
 More: [what Caller Whale is](what-is-caller-whale.md) · [how it works](how-it-works.md) ·
-[a day with each person](../detailed/roles.md)
+[a day with each person](a-day.md)

@@ -14,16 +14,20 @@ import { tmpdir } from "node:os";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
-const out = join(root, "docs/product/pdf");
 
+// dir: where the PDF goes. short: one page of the docs on its own, without a cover or contents.
+const SIMPLE = "docs/product/simple/pdf";
+const short = (file, title, part) => ({ dir: SIMPLE, file, title, short: true, parts: [`docs/product/simple/${part}`] });
 const BOOKS = [
   {
+    dir: SIMPLE,
     file: "caller-whale-overview.pdf",
     title: "Caller Whale: overview",
     onePage: true,
     parts: ["docs/product/simple/one-page-overview.md"],
   },
   {
+    dir: SIMPLE,
     file: "caller-whale-simply.pdf",
     title: "Caller Whale, simply",
     parts: [
@@ -32,14 +36,23 @@ const BOOKS = [
       "docs/product/simple/how-it-works.md",
       "docs/product/simple/main-service.md",
       "docs/product/simple/other-features.md",
+      "docs/product/simple/a-day.md",
     ],
   },
   {
+    dir: SIMPLE,
     file: "caller-whale-explained-simply.pdf",
     title: "Caller Whale, explained simply",
     parts: ["docs/product/simple/explained-simply.md"],
   },
+  short("what-is-caller-whale.pdf", "What is Caller Whale", "what-is-caller-whale.md"),
+  short("who-it-is-for.pdf", "Who Caller Whale is for", "who-it-is-for.md"),
+  short("how-it-works.pdf", "How Caller Whale works", "how-it-works.md"),
+  short("calling-and-texting.pdf", "Caller Whale: calling and texting", "main-service.md"),
+  short("everything-else.pdf", "Caller Whale: everything else", "other-features.md"),
+  short("a-day.pdf", "A day with Caller Whale", "a-day.md"),
   {
+    dir: "docs/product/pdf",
     file: "caller-whale-product-guide.pdf",
     title: "Caller Whale: product guide",
     parts: [
@@ -48,6 +61,7 @@ const BOOKS = [
       "docs/product/simple/how-it-works.md",
       "docs/product/simple/main-service.md",
       "docs/product/simple/other-features.md",
+      "docs/product/simple/a-day.md",
       "docs/product/detailed/lists-and-importing.md",
       "docs/product/detailed/skip-tracing.md",
       "docs/product/detailed/dialer-and-sms.md",
@@ -142,7 +156,7 @@ const css = `
 
 function page(book, parts) {
   const data = JSON.stringify(parts).replace(/</g, "\\u003c");
-  const cover = book.onePage
+  const cover = book.onePage || book.short
     ? ""
     : `<section class="cover"><h1>${book.title}</h1>
        <div class="line">A place for real-estate and calling teams, with a dialer built in and the easiest workflow, so a team gets the most done.</div>
@@ -195,7 +209,6 @@ mermaid.run({ querySelector: ".mermaid" })
 const htmlOnly = process.argv.includes("--html");
 const work = join(tmpdir(), "callerwhale-docs-pdf");
 mkdirSync(work, { recursive: true });
-mkdirSync(out, { recursive: true });
 
 for (const book of BOOKS) {
   const parts = book.parts.map(path => ({ path, text: readFileSync(join(root, path), "utf8") }));
@@ -205,7 +218,9 @@ for (const book of BOOKS) {
     console.log(`html ${html}`);
     continue;
   }
-  const pdf = join(out, book.file);
+  const dir = join(root, book.dir);
+  mkdirSync(dir, { recursive: true });
+  const pdf = join(dir, book.file);
   execFileSync(browser(), [
     "--headless=new",
     "--disable-gpu",
