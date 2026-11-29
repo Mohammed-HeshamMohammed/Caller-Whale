@@ -293,10 +293,12 @@ func (s *server) signUp(w http.ResponseWriter, r *http.Request) error {
 			log.Printf("WARN open invitation %s was not claimed at sign-up: %v", body.InvitationID, err)
 		}
 	} else if invited != nil {
-		// Opening the emailed link proved the address. The link has done its work: its key is used up (the invitation itself stays,
-		// for the person to accept).
-		if _, err := s.db.Exec(ctx, "UPDATE users SET email_verified_at = COALESCE(email_verified_at, $1) WHERE id = $2", now(), u.id); err != nil {
-			return err
+		// Opening the emailed link proved the address (a named link proves nothing: it can be guessed, so the confirmation email
+		// goes out). The link has done its work: its key is used up (the invitation itself stays, for the person to accept).
+		if !invited.named {
+			if _, err := s.db.Exec(ctx, "UPDATE users SET email_verified_at = COALESCE(email_verified_at, $1) WHERE id = $2", now(), u.id); err != nil {
+				return err
+			}
 		}
 		if _, err := s.db.Exec(ctx, "UPDATE access_invitations SET link_key_hash = NULL WHERE id = $1", body.InvitationID); err != nil {
 			return err

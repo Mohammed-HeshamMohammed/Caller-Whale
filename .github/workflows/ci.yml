@@ -338,6 +338,20 @@ jobs:
       - run: npm run typecheck
       - run: npm test
       - run: npm run build
+      # The site's web server settings (nginx.conf) are tried with the same nginx the image runs, so a mistake never reaches the server:
+      # they must load, and an invitation link must get its preview title.
+      - name: Web server settings
+        env:
+          VITE_CALLERWHALE_AUTH_URL: https://auth.example.com # the headers need an address; the real one is set when the image is built
+        run: |
+          node scripts/security-headers.mjs "$RUNNER_TEMP/security-headers.conf" dist
+          docker run -d --name site -p 8080:8080 -v "$PWD/nginx.conf:/etc/nginx/conf.d/default.conf:ro" -v "$RUNNER_TEMP/security-headers.conf:/etc/nginx/security-headers.conf:ro" -v "$PWD/dist:/usr/share/nginx/html:ro" nginxinc/nginx-unprivileged:1.27-alpine
+          for i in $(seq 1 20); do curl -fsS http://127.0.0.1:8080/healthz >/dev/null 2>&1 && break; sleep 1; done
+          docker exec site nginx -t
+          curl -fsS "http://127.0.0.1:8080/Dashboard?invitation=rana-the-smartest.k7q2" | grep -F "content=\"rana the smartest, you're invited to Caller Whale\""
+          curl -fsS "http://127.0.0.1:8080/dashboard?invitation=11111111-1111-4111-8111-111111111111" | grep -F "content=\"You're invited to Caller Whale\""
+          curl -fsS "http://127.0.0.1:8080/dashboard?invitation=x%22%3E%3Cscript%3E" | grep -F "content=\"You're invited to Caller Whale\""
+          curl -fsS http://127.0.0.1:8080/pricing >/dev/null
 
   summary:
     # The check `main` requires. Passing means every part that had to run passed.

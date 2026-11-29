@@ -512,6 +512,9 @@ export function App({ path: first = "/" }) {
   // The CRM only asked whether someone is signed in here (`quiet`): nobody is, so straight back, where it shows its own sign-in.
   const quietCheck = fromCrm && typeof window !== "undefined" && paramOf(window.location.search, "quiet") === "1";
   useEffect(() => {
+    // Addresses typed with capitals (callerwhale.com/Dashboard?invitation=…) open the page they name.
+    const typed = cleanPath(path);
+    if (typed !== typed.toLowerCase() && routeFor(typed.toLowerCase()).key !== "notfound") { go(typed.toLowerCase() + window.location.search, { replace: true }); return; }
     if (me && fromCrm && !waitingForSecondStep(me)) { if (!setupStep(me)) void openCrm(); return; } // the setup steps (age, terms, work) come first
     if ((me === null || (me && waitingForSecondStep(me))) && quietCheck) { window.location.replace(crmUrl); return; }
     // /account is the older address of the same page: it goes to the person's own address once it is known.
