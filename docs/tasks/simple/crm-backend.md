@@ -5,11 +5,11 @@
 ## Left and done
 
 ```mermaid
-%%{init: {'themeVariables': {'pie1': '#2563EB', 'pie2': '#16A34A'}}}%%
+%%{init: {'themeVariables': {'pie1': '#16A34A', 'pie2': '#2563EB'}}}%%
 pie showData
     title CRM backend
-    "Left" : 19
     "Done" : 20
+    "Left" : 19
 ```
 
 ## Done
@@ -17,26 +17,26 @@ pie showData
 ```mermaid
 mindmap
   root((Done))
-    CRM-18 Leads
-    CRM-19 Handoffs that move only on accept
-    CRM-20 Clients
-    CRM-21 Reports and overviews
-    CRM-22 Website forms
-    CRM-23 Referring a lead to another agency
-    CRM-24 Merging leads with a 7-day undo
+    CRM-18 Leads, stages, tasks, notes, tags and files on the server, with virus checks on files
+    CRM-19 Handoffs that move only on accept, booking in a closer's free time, deals and commissions
+    CRM-20 Clients, what each one sees, and client approval of a list before calling
+    CRM-21 Reports and overviews, and the weekly or monthly report by email
+    CRM-22 Website forms, keys for outside tools, events out
+    CRM-23 Referring a lead to another agency, with the person's agreement
+    CRM-24 Merging leads with a 7-day undo, archiving, and the owner's keeping time
     CRM-25 Team chat on the server
-    CRM-26 Email with leads from the agency's own...
-    CRM-27 Sign-in
-    CRM-28 Roles and what each may see
-    CRM-29 Masked numbers
-    CRM-30 Data requests
-    CRM-31 Restoring one agency from a backup
+    CRM-26 Email with leads from the agency's own domain crm-core
+    CRM-27 Sign-in, the second step, sessions and invitations auth
+    CRM-28 Roles and what each may see, enforced on every request authz
+    CRM-29 Masked numbers, a record of who opened what, unusual-access alerts
+    CRM-30 Data requests: find, export or delete everything about one person
+    CRM-31 Restoring one agency from a backup, by staff with the owner's confirmation
     CRM-32 Billing
-    CRM-33 Caller Whale's own emails
-    CRM-34 Google Calendar for closers
-    CRM-35 Leads as CSV for the people allowed
-    CRM-08 Booking through the calendar counts...
-    CRM-09 A removed person's calendar events move...
+    CRM-33 Caller Whale's own emails: codes, invitations, reports notifications
+    CRM-34 Google Calendar for closers: busy times and the Caller Whale calendar server side
+    CRM-35 Leads as CSV for the people allowed, every export recorded, formulas written as text
+    CRM-08 Booking through the calendar counts once for commission
+    CRM-09 A removed person's calendar events move when their work is handed on
 ```
 
 ## Left (1 of 2)
@@ -45,15 +45,15 @@ mindmap
 mindmap
   root((Left))
     CRM-01 Personal chats
-    CRM-02 Message requests, block, report
-    CRM-03 Notification categories
-    CRM-04 The daily email during a plan's grace...
-    CRM-05 Deleting a closed agency's data after...
+    CRM-02 Message requests, block, report 90-day copies and limits
+    CRM-03 Notification categories, Read and Unread, per-category settings server side
+    CRM-04 The daily email during a plan's grace period
+    CRM-05 Deleting a closed agency's data after 30 days
     CRM-06 Clients
     CRM-07 Skip tracing use counted in budgets
-    CRM-10 Email
-    CRM-11 Unusual-access alerts sent to the owner...
-    CRM-12 Overview cards from billing
+    CRM-10 Email: the agency's own wait time, HTML email, bounces and complaints feeding the rates
+    CRM-11 Unusual-access alerts sent to the owner and admins as a notification
+    CRM-12 Overview cards from billing, auth and the dialer put together on the dashboard
 ```
 
 ## Left (2 of 2)
@@ -61,15 +61,15 @@ mindmap
 ```mermaid
 mindmap
   root((Left))
-    CRM-13 Notice to the team's leads when a...
-    CRM-14 Notice to the receiving owner when a...
-    CRM-15 The apps send idle_seconds and on_call...
-    CRM-16 Turn on the teams_v2 switch for a first...
-    CRM-17 Using the shared learning figures in...
-    CRM-36 Call lists
+    CRM-13 Notice to the team's leads when a website-form lead arrives
+    CRM-14 Notice to the receiving owner when a lead is sent from another agency
+    CRM-15 The apps send idle_seconds and on_call with each refresh
+    CRM-16 Turn on the teams_v2 switch for a first agency and watch it
+    CRM-17 Using the shared learning figures in the AI's suggestions
+    CRM-36 Call lists, mail lists and report files as PDF scaffolds/exports
     CRM-37 A whole workspace download
     CRM-38 A recycle bin for deleted lists
-    CRM-39 Texts
+    CRM-39 Texts, push and in-app notifications from the notification service
 ```
 
 ## What has to come first

@@ -7,7 +7,7 @@
 // No npm packages: each book becomes one HTML page that draws the Markdown with marked and the diagrams with Mermaid (both
 // pinned, from jsDelivr), and Chrome or Edge, headless, prints it. Set CHROME to the browser's path if it is not found.
 
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { execFileSync } from "node:child_process";
 import { dirname, join, relative, resolve } from "node:path";
 import { tmpdir } from "node:os";
@@ -233,6 +233,11 @@ const css = `
   a { color: #1D4ED8; text-decoration: underline; }
   .mermaid { text-align: center; margin: 8pt 0 10pt; page-break-inside: avoid; }
   .mermaid svg { max-width: 100%; height: auto; }
+  .chart-title { font-weight: 600; font-size: 12pt; color: #1E293B; margin: 0 0 5pt; text-align: center; }
+  .own-page { margin: 0; }
+  .key { font-size: 9.5pt; color: #334155; }
+  .key .item { display: inline-block; margin: 0 10pt 3pt 0; }
+  .key .sw { display: inline-block; width: 10pt; height: 10pt; border-radius: 2pt; vertical-align: -1pt; margin-right: 3pt; }
   h1, h2, h3 { break-after: avoid; page-break-after: avoid; }
   .part { page-break-before: always; }
   .cover { height: 250mm; display: flex; flex-direction: column; justify-content: center; }
@@ -248,20 +253,22 @@ const css = `
   .one-page th, .one-page td { padding: 2.5pt 4pt; }
 `;
 
-function page(book, parts) {
+function page(book, parts, keys) {
   const data = JSON.stringify(parts).replace(/</g, "\\u003c");
   const cover = book.onePage || book.short
     ? ""
     : `<section class="cover"><h1>${book.title}</h1>
        <div class="line">A place for real-estate and calling teams, with a dialer built in and the easiest workflow, so a team gets the most done.</div>
        <div class="meta">Nothing is finished yet: Caller Whale is still being built. Made from docs/product and docs/flow-charts; the Markdown is the source.</div></section>
-       <section class="toc"><h2>Contents</h2><ol id="toc"></ol></section>`;
+       <section class="toc"><h2>Contents</h2><ol id="toc"></ol>${keys.size ? "<h2>Colours</h2>" + keyHtml(keys) : ""}</section>`;
   return `<!doctype html><html lang="en" class="${book.onePage ? "one-page" : ""}"><head><meta charset="utf-8">
 <title>${book.title}</title><style>${css}</style>
 <script src="${MARKED}"></script><script src="${MERMAID}"></script></head>
 <body>${cover}<main id="book"></main>
 <script>
 const parts = ${data};
+const ONE_PAGE = ${Boolean(book.onePage)};
+const SHORT = ${Boolean(book.short)};
 const book = document.getElementById("book");
 const toc = document.getElementById("toc");
 const renderer = new marked.Renderer();
@@ -270,11 +277,12 @@ renderer.code = ({ text, lang }) => lang === "mermaid"
   : "<pre><code>" + text.replace(/&/g, "&amp;").replace(/</g, "&lt;") + "</code></pre>";
 renderer.link = function ({ href, tokens }) {
   const inner = this.parser.parseInline(tokens);
-  return /^(https?:|mailto:)/.test(href) ? '<a href="' + href + '">' + inner + "</a>" : inner;
+  return /^(https?:|mailto:|#)/.test(href) ? '<a href="' + href + '">' + inner + "</a>" : inner;
 };
 for (const [i, part] of parts.entries()) {
   const section = document.createElement("section");
   section.className = "part";
+  section.id = "part-" + i;
   section.innerHTML = marked.parse(part.text, { renderer });
   book.appendChild(section);
   // One part: its sections are the contents. Several: each part's title.
@@ -286,6 +294,8 @@ for (const [i, part] of parts.entries()) {
   }
 }
 // In a one-part book the first heading repeats the cover's title, and section rules (---) only matter on screen.
+// A PDF without a cover says once, under its title, that nothing is finished, with its colour key.
+if (!toc) book.querySelector("h1")?.insertAdjacentHTML("afterend", ${JSON.stringify("<p><strong>Nothing is finished yet.</strong> Caller Whale is still being built: no part of it, the apps and the website included, is finished or launched.</p>" + keyHtml(keys))});
 if (parts.length === 1 && toc) {
   book.querySelector("h1")?.remove();
   book.querySelectorAll("hr").forEach(rule => rule.remove());
@@ -297,36 +307,113 @@ mermaid.initialize({
   mindmap: { useMaxWidth: false }, timeline: { useMaxWidth: false },
   themeVariables: ${JSON.stringify(THEME)},
 });
-// Every diagram is drawn as large as the page allows, so its words stay readable: a flowchart is drawn both across and down,
-// and the one that prints larger is kept; small diagrams are scaled up, to at most GROW times their size.
-const PAGE = { width: 680, height: ${book.onePage ? 320 : book.short ? 800 : 870} }; // CSS pixels: the A4 text area, less room for a heading
-const GROW = 1.35;
-const scaleOf = svg => {
-  const [, , w, h] = (svg.match(/viewBox="([^"]+)"/)?.[1] ?? "0 0 1 1").split(" ").map(Number);
-  return { w, h, scale: Math.min(GROW, PAGE.width / w, PAGE.height / h) };
+// A mind map is drawn as a tree growing down the page, its branches in colour: Mermaid's own mind map layout lets long labels
+// run over each other.
+const toFlow = text => {
+  const NL = String.fromCharCode(10);
+  const lines = text.split(NL).filter(l => l.trim() && !l.trim().startsWith("%%") && !l.trim().startsWith("::icon") && !l.trim().startsWith(":::"));
+  if (!lines.length || lines[0].trim() !== "mindmap") return text;
+  const SHAPES = [["((", "))"], ["{{", "}}"], ["))", "(("], ["[", "]"], ["(", ")"], [")", "("]];
+  const label = raw => {
+    let t = raw.trim();
+    for (const [open, close] of SHAPES) {
+      const at = t.indexOf(open);
+      if (at >= 0 && t.endsWith(close) && !t.slice(0, at).includes(" ") && t.length >= at + open.length + close.length) {
+        t = t.slice(at + open.length, t.length - close.length);
+        break;
+      }
+    }
+    return t.split('"').join("#quot;");
+  };
+  const COL = [["#2563EB", "#DBEAFE"], ["#0D9488", "#CCFBF1"], ["#D97706", "#FEF3C7"], ["#9333EA", "#F3E8FF"], ["#16A34A", "#DCFCE7"],
+    ["#DB2777", "#FCE7F3"], ["#EA580C", "#FFEDD5"], ["#4F46E5", "#E0E7FF"], ["#0891B2", "#CFFAFE"], ["#DC2626", "#FEE2E2"]];
+  const out = ["flowchart LR"];
+  const links = [];
+  const stack = [];
+  let n = 0;
+  let branch = -1;
+  const deep = lines.slice(1).some(l => l.length - l.trimStart().length > (lines[2] || "").length - (lines[2] || "").trimStart().length);
+  for (const line of lines.slice(1)) {
+    const depth = line.length - line.trimStart().length;
+    while (stack.length && stack[stack.length - 1].depth >= depth) stack.pop();
+    const id = "m" + n++;
+    const level = stack.length;
+    if (level === 1) branch++;
+    const col = COL[Math.max(branch, 0) % COL.length];
+    const words = label(line);
+    if (level === 0) {
+      out.push("    " + id + '(("' + words + '"))', "    style " + id + " fill:#1E3A8A,stroke:#172554,color:#FFFFFF");
+    } else {
+      out.push("    " + stack[stack.length - 1].id + " --- " + id + '["' + words + '"]');
+      out.push("    style " + id + (level === 1 && deep
+        ? " fill:" + col[0] + ",stroke:" + col[0] + ",color:#FFFFFF"
+        : " fill:" + col[1] + ",stroke:" + col[0] + ",color:#0F172A"));
+      links.push("    linkStyle " + links.length + " stroke:" + col[0] + ",stroke-width:2px");
+    }
+    stack.push({ id, depth });
+  }
+  return out.concat(links).join(NL);
 };
+// Every diagram is drawn as large as the page allows, so its words stay readable: a flowchart is drawn both across and down,
+// and the one that prints larger is kept; small diagrams are scaled up, to at most GROW times their size. A diagram that would
+// have to shrink on an A4 page gets a page of its own: A4 turned sideways, or, when even that is too small, a page cut to the
+// diagram's full size. These are PDFs to read on a screen, so a page can be any size.
+const MM = 96 / 25.4;
+const PAGE = { width: 680, height: ONE_PAGE ? 320 : SHORT ? 800 : 870 }; // CSS pixels: the A4 text area, less room for a heading
+const LAND = { width: Math.round(267 * MM), height: Math.round(178 * MM) - 40 };
+const GROW = 1.35;
 const flip = text => text.trimStart().replace(/^((?:flowchart|graph) +)(LR|RL|TB|TD|BT)(?![A-Z])/, (all, head, dir) =>
   head + (dir === "LR" || dir === "RL" ? "TB" : "LR"));
+const pages = document.createElement("style");
+document.head.appendChild(pages);
 (async () => {
   let n = 0;
+  let named = 0;
   for (const pre of document.querySelectorAll("pre.mermaid")) {
-    const text = pre.textContent;
+    const text = toFlow(pre.textContent);
     const tries = [text];
     if (flip(text) !== text.trimStart()) tries.push(flip(text));
-    let best = null;
+    const drawn = [];
     for (const t of tries) {
       const { svg } = await mermaid.render("d" + n++, t);
-      const size = scaleOf(svg);
-      if (!best || size.scale > best.scale + 0.05) best = { svg, ...size };
+      const [, , w, h] = (svg.match(/viewBox="([^"]+)"/)?.[1] ?? "0 0 1 1").split(" ").map(Number);
+      drawn.push({ svg, w, h });
     }
+    const fit = (d, area) => Math.min(GROW, area.width / d.w, area.height / d.h);
+    const best = area => drawn.reduce((a, b) => (fit(b, area) > fit(a, area) + 0.05 ? b : a));
+    let pick = best(PAGE);
+    let scale = fit(pick, PAGE);
+    let size = null;
+    if (scale < 0.92 && !ONE_PAGE) {
+      const land = best(LAND);
+      if (fit(land, LAND) >= 0.92) {
+        pick = land;
+        scale = fit(land, LAND);
+        size = "297mm 210mm";
+      } else {
+        const over = d => Math.max(d.w / LAND.width, d.h / LAND.height);
+        pick = drawn.reduce((a, b) => (over(b) < over(a) ? b : a));
+        scale = 1;
+        const tall = pick.h > pick.w;
+        size = Math.max(tall ? 794 : 1123, Math.ceil(pick.w + 30 * MM + 24)) + "px " + Math.max(tall ? 1123 : 794, Math.ceil(pick.h + 32 * MM + 90)) + "px";
+      }
+    }
+    const cap = pre.previousElementSibling?.classList.contains("chart-title") ? pre.previousElementSibling : null;
     const box = document.createElement("div");
     box.className = "mermaid";
-    box.innerHTML = best.svg;
+    box.innerHTML = pick.svg;
     const el = box.querySelector("svg");
     el.removeAttribute("style");
-    el.setAttribute("width", Math.round(best.w * best.scale));
-    el.setAttribute("height", Math.round(best.h * best.scale));
+    el.setAttribute("width", Math.round(pick.w * scale));
+    el.setAttribute("height", Math.round(pick.h * scale));
     pre.replaceWith(box);
+    if (cap) box.prepend(cap);
+    if (size) {
+      const name = "cw" + named++;
+      pages.textContent += "@page " + name + " { size: " + size + "; margin: 16mm 15mm; } ";
+      box.style.page = name;
+      box.classList.add("own-page");
+    }
   }
 })()
   .then(() => { document.body.dataset.ready = "yes"; })
@@ -399,35 +486,117 @@ for (const b of BOOKS) if (b.allInOne) {
   const folder = unix(dirname(b.allInOne));
   for (const page of [`${folder}/README.md`, b.allInOne]) if (!PDF_OF.has(page)) PDF_OF.set(page, b);
 }
+// Links in a PDF work wherever the PDF goes: a page in the same PDF is a jump inside it, and any other page is a link to it on
+// GitHub. A page with its own PDF is linked as that PDF, and the PDF is also named, so it can be found without the link.
+const GITHUB = (() => {
+  try {
+    const url = execFileSync("git", ["config", "--get", "remote.origin.url"], { cwd: root, encoding: "utf8" }).trim();
+    const m = url.match(/github\.com[:/](.+?)(\.git)?$/);
+    return m ? `https://github.com/${m[1]}` : null;
+  } catch {
+    return null;
+  }
+})();
+const onGitHub = path => {
+  if (!GITHUB || !existsSync(join(root, path))) return null;
+  return `${GITHUB}/${statSync(join(root, path)).isDirectory() ? "tree" : "blob"}/main/${encodeURI(path)}`;
+};
 function linkify(book, index, text) {
   const base = dirname(book.parts[index]);
-  const inBook = new Set(book.parts);
   let fenced = false;
   return text.split(/\r?\n/).map(line => {
     if (line.startsWith("```")) fenced = !fenced;
     if (fenced || line.startsWith("```")) return line;
     return line.replace(/\[([^\]]*)\]\(([^)\s]+)\)/g, (all, words, href) => {
       if (/^(https?:|mailto:)/.test(href)) return all;
-      const path = href.split("#")[0];
+      const [path, hash] = href.split("#");
       if (!path) return words;
       const target = unix(join(base, path));
       if (target === book.parts[index]) return words;
-      if (inBook.has(target)) return `${words} (in this PDF)`;
+      const at = book.parts.indexOf(target);
+      if (at >= 0) return `[${words}](#part-${at})`;
       const other = PDF_OF.get(target);
-      return other ? `${words} (PDF: *${other.title}*, ${other.file})` : words;
+      if (other) {
+        const url = onGitHub(`${other.dir}/${other.file}`);
+        const name = `(PDF: *${other.title}*, ${other.file})`;
+        return url ? `[${words}](${url}) ${name}` : `${words} ${name}`;
+      }
+      const url = onGitHub(target);
+      return url ? `[${words}](${url}${hash ? "#" + hash : ""})` : words;
     });
   }).join("\n");
 }
+
+// A PDF says things once. "Nothing is finished" is on its cover (or under its title), colour keys are gathered into one key at
+// the start, the bold line under a page's title goes, and a heading over a diagram becomes the diagram's own title (or goes,
+// when the diagram has a title already), so it always prints on the same page as its diagram.
+const COLOURS = { Blue: "#2563EB", Amber: "#D97706", Green: "#16A34A", Red: "#DC2626", Teal: "#0D9488", Purple: "#7C3AED",
+  Grey: "#64748B", Gray: "#64748B", Orange: "#EA580C", Yellow: "#CA8A04", Pink: "#DB2777" };
+function tidy(text, keys) {
+  const lines = text.split(/\r?\n/);
+  const out = [];
+  let fenced = false;
+  let afterTitle = false;
+  for (let i = 0; i < lines.length; i++) {
+    let line = lines[i];
+    if (line.startsWith("```")) fenced = !fenced;
+    if (fenced || line.startsWith("```")) {
+      out.push(line);
+      continue;
+    }
+    line = line.replace(NOT_FINISHED, "").replace("**Nothing is finished yet.** ", "").trimEnd();
+    if (/^# /.test(line)) {
+      afterTitle = true;
+      out.push(line);
+      continue;
+    }
+    if (afterTitle && line.trim()) {
+      afterTitle = false;
+      if (/^\*\*[^*]+\*\*\.?$/.test(line.trim())) continue;
+    }
+    const sentences = line.trim().split(/(?<=\.)\s+/).filter(Boolean);
+    const pairs = sentences.map(s => s.match(/^([A-Z][a-z]+):\s*(.+?)\.?$/)).filter(m => m && COLOURS[m[1]]);
+    if (sentences.length && pairs.length === sentences.length) {
+      for (const [, colour, meaning] of pairs) {
+        if (!keys.has(colour)) keys.set(colour, new Set());
+        keys.get(colour).add(meaning.replace(/`/g, ""));
+      }
+      continue;
+    }
+    const heading = line.match(/^#{2,3} (.+)$/);
+    if (heading) {
+      let j = i + 1;
+      while (j < lines.length && !lines[j].trim()) j++;
+      if (lines[j]?.startsWith("```mermaid")) {
+        let k = j + 1;
+        let titled = false;
+        for (; k < lines.length && !lines[k].startsWith("```"); k++) if (/^\s*title[ :]/.test(lines[k])) titled = true;
+        // A mind map whose centre already says the heading has its title.
+        const body = lines.slice(j + 1, k).filter(l => l.trim() && !l.trim().startsWith("%%"));
+        if (body[0]?.trim() === "mindmap" && body[1]?.toLowerCase().includes(heading[1].toLowerCase())) titled = true;
+        if (!titled) out.push(`<div class="chart-title">${heading[1].replace(/</g, "&lt;")}</div>`);
+        continue;
+      }
+    }
+    out.push(line);
+  }
+  return out.join("\n");
+}
+const keyHtml = keys => keys.size
+  ? `<p class="key">${[...keys].map(([colour, meanings]) =>
+    `<span class="item"><span class="sw" style="background:${COLOURS[colour]}"></span><b>${colour}</b>: ${[...meanings].join("; ")}</span>`).join(" ")}</p>`
+  : "";
 
 const htmlOnly = process.argv.includes("--html");
 const work = join(tmpdir(), "callerwhale-docs-pdf");
 mkdirSync(work, { recursive: true });
 
 for (const book of BOOKS) {
-  const parts = book.parts.map((path, i) => ({ path, text: linkify(book, i, readFileSync(join(root, path), "utf8")) }));
+  const keys = new Map();
+  const parts = book.parts.map((path, i) => ({ path, text: tidy(linkify(book, i, readFileSync(join(root, path), "utf8")), keys) }));
   const html = join(work, book.file.replace(/\.pdf$/, ".html"));
   if (book.allInOne) allInOne(book);
-  writeFileSync(html, page(book, parts));
+  writeFileSync(html, page(book, parts, keys));
   if (htmlOnly) {
     console.log(`html ${html}`);
     continue;

@@ -53,7 +53,7 @@ def short(text, n=46):
     return t
 
 def mind(text):
-    return re.sub(r"[()\[\]{}]", "", short(text, 40))
+    return re.sub(r"[()\[\]{}]", "", short(text, 90))
 
 def M(body):
     return "```mermaid\n" + body.strip("\n") + "\n```\n"
@@ -80,10 +80,10 @@ for file, shortname, title in AREAS:
     rows = data[file]
     left, done, moving = counts(rows)
     out = [f"# {title}, simply", "", f"**{left} left, {done} done.** {NOT}", ""]
-    pie = [colours(BLUE, AMBER, GREEN) if moving else colours(BLUE, GREEN), "pie showData", f"    title {title}", f'    "Left" : {left - moving}']
-    if moving:
-        pie.append(f'    "Being worked on" : {moving}')
-    pie.append(f'    "Done" : {done}')
+    # Mermaid colours a pie's slices largest first, so the slices are listed largest first with their colours.
+    slices = [("Left", left - moving, BLUE)] + ([("Being worked on", moving, AMBER)] if moving else []) + [("Done", done, GREEN)]
+    slices.sort(key=lambda x: -x[1])
+    pie = [colours(*[c for _, _, c in slices]), "pie showData", f"    title {title}"] + [f'    "{n}" : {v}' for n, v, _ in slices]
     out += ["## Left and done", "", M(chr(10).join(pie))]
     lefts = [r for r in rows if r["status"] != "done"]
     dones = [r for r in rows if r["status"] == "done"]

@@ -17,15 +17,15 @@ pie showData
 ```mermaid
 mindmap
   root((Left))
-    BIZ-01 Research how to register the company in...
+    BIZ-01 Research how to register the company in the US
     BIZ-02 Register the US company and get its EIN
     BIZ-03 Open the company's bank account
-    BIZ-04 Find an accountant for US taxes and...
+    BIZ-04 Find an accountant for US taxes and bookkeeping
     BIZ-05 Monthly budget
-    BIZ-06 Set the spending limit Malaa may...
-    BIZ-07 Paddle seller account
-    BIZ-08 Final prices per tier
-    BIZ-09 List of 30 real-estate agencies or...
+    BIZ-06 Set the spending limit Malaa may approve without Mohammed
+    BIZ-07 Paddle seller account live and Stripe account, in the company's name
+    BIZ-08 Final prices per tier: what each tier holds and the margin on each feature
+    BIZ-09 List of 30 real-estate agencies or wholesalers to approach first
     BIZ-10 Beta programme
 ```
 
@@ -34,12 +34,12 @@ mindmap
 ```mermaid
 mindmap
   root((Left))
-    BIZ-11 Demo script and a demo agency with...
-    BIZ-12 Support routine
-    BIZ-13 Team onboarding pack
-    BIZ-14 Social accounts and the brand's voice...
-    BIZ-15 Weekly meeting and status format...
-    BIZ-16 Hiring
+    BIZ-11 Demo script and a demo agency with sample data
+    BIZ-12 Support routine: where questions arrive, who answers, how fast
+    BIZ-13 Team onboarding pack: what Caller Whale is, the repo, the docs, who to ask
+    BIZ-14 Social accounts and the brand's voice for posts
+    BIZ-15 Weekly meeting and status format between Mohammed and Magdy
+    BIZ-16 Hiring: the profile of a Go developer to help with the backend
 ```
 
 ## What has to come first

@@ -14,11 +14,11 @@ xychart-beta
 ```
 
 ```mermaid
-%%{init: {'themeVariables': {'pie1': '#DC2626', 'pie2': '#D97706', 'pie3': '#16A34A'}}}%%
+%%{init: {'themeVariables': {'pie1': '#D97706', 'pie2': '#DC2626', 'pie3': '#16A34A'}}}%%
 pie showData
     title 11 workstreams
-    "Red: blocked or not started" : 4
     "Amber: under way, with a problem" : 6
+    "Red: blocked or not started" : 4
     "Green: on track" : 1
 ```
 

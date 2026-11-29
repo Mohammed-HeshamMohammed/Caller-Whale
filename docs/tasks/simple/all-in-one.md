@@ -86,11 +86,11 @@ xychart-beta
 ### Left and done
 
 ```mermaid
-%%{init: {'themeVariables': {'pie1': '#2563EB', 'pie2': '#16A34A'}}}%%
+%%{init: {'themeVariables': {'pie1': '#16A34A', 'pie2': '#2563EB'}}}%%
 pie showData
     title CRM backend
-    "Left" : 19
     "Done" : 20
+    "Left" : 19
 ```
 
 ### Done
@@ -98,26 +98,26 @@ pie showData
 ```mermaid
 mindmap
   root((Done))
-    CRM-18 Leads
-    CRM-19 Handoffs that move only on accept
-    CRM-20 Clients
-    CRM-21 Reports and overviews
-    CRM-22 Website forms
-    CRM-23 Referring a lead to another agency
-    CRM-24 Merging leads with a 7-day undo
+    CRM-18 Leads, stages, tasks, notes, tags and files on the server, with virus checks on files
+    CRM-19 Handoffs that move only on accept, booking in a closer's free time, deals and commissions
+    CRM-20 Clients, what each one sees, and client approval of a list before calling
+    CRM-21 Reports and overviews, and the weekly or monthly report by email
+    CRM-22 Website forms, keys for outside tools, events out
+    CRM-23 Referring a lead to another agency, with the person's agreement
+    CRM-24 Merging leads with a 7-day undo, archiving, and the owner's keeping time
     CRM-25 Team chat on the server
-    CRM-26 Email with leads from the agency's own...
-    CRM-27 Sign-in
-    CRM-28 Roles and what each may see
-    CRM-29 Masked numbers
-    CRM-30 Data requests
-    CRM-31 Restoring one agency from a backup
+    CRM-26 Email with leads from the agency's own domain crm-core
+    CRM-27 Sign-in, the second step, sessions and invitations auth
+    CRM-28 Roles and what each may see, enforced on every request authz
+    CRM-29 Masked numbers, a record of who opened what, unusual-access alerts
+    CRM-30 Data requests: find, export or delete everything about one person
+    CRM-31 Restoring one agency from a backup, by staff with the owner's confirmation
     CRM-32 Billing
-    CRM-33 Caller Whale's own emails
-    CRM-34 Google Calendar for closers
-    CRM-35 Leads as CSV for the people allowed
-    CRM-08 Booking through the calendar counts...
-    CRM-09 A removed person's calendar events move...
+    CRM-33 Caller Whale's own emails: codes, invitations, reports notifications
+    CRM-34 Google Calendar for closers: busy times and the Caller Whale calendar server side
+    CRM-35 Leads as CSV for the people allowed, every export recorded, formulas written as text
+    CRM-08 Booking through the calendar counts once for commission
+    CRM-09 A removed person's calendar events move when their work is handed on
 ```
 
 ### Left (1 of 2)
@@ -126,15 +126,15 @@ mindmap
 mindmap
   root((Left))
     CRM-01 Personal chats
-    CRM-02 Message requests, block, report
-    CRM-03 Notification categories
-    CRM-04 The daily email during a plan's grace...
-    CRM-05 Deleting a closed agency's data after...
+    CRM-02 Message requests, block, report 90-day copies and limits
+    CRM-03 Notification categories, Read and Unread, per-category settings server side
+    CRM-04 The daily email during a plan's grace period
+    CRM-05 Deleting a closed agency's data after 30 days
     CRM-06 Clients
     CRM-07 Skip tracing use counted in budgets
-    CRM-10 Email
-    CRM-11 Unusual-access alerts sent to the owner...
-    CRM-12 Overview cards from billing
+    CRM-10 Email: the agency's own wait time, HTML email, bounces and complaints feeding the rates
+    CRM-11 Unusual-access alerts sent to the owner and admins as a notification
+    CRM-12 Overview cards from billing, auth and the dialer put together on the dashboard
 ```
 
 ### Left (2 of 2)
@@ -142,15 +142,15 @@ mindmap
 ```mermaid
 mindmap
   root((Left))
-    CRM-13 Notice to the team's leads when a...
-    CRM-14 Notice to the receiving owner when a...
-    CRM-15 The apps send idle_seconds and on_call...
-    CRM-16 Turn on the teams_v2 switch for a first...
-    CRM-17 Using the shared learning figures in...
-    CRM-36 Call lists
+    CRM-13 Notice to the team's leads when a website-form lead arrives
+    CRM-14 Notice to the receiving owner when a lead is sent from another agency
+    CRM-15 The apps send idle_seconds and on_call with each refresh
+    CRM-16 Turn on the teams_v2 switch for a first agency and watch it
+    CRM-17 Using the shared learning figures in the AI's suggestions
+    CRM-36 Call lists, mail lists and report files as PDF scaffolds/exports
     CRM-37 A whole workspace download
     CRM-38 A recycle bin for deleted lists
-    CRM-39 Texts
+    CRM-39 Texts, push and in-app notifications from the notification service
 ```
 
 ### What has to come first
@@ -257,12 +257,12 @@ Every task with its details and who has it: [CRM backend](../detailed/crm-backen
 ### Left and done
 
 ```mermaid
-%%{init: {'themeVariables': {'pie1': '#2563EB', 'pie2': '#D97706', 'pie3': '#16A34A'}}}%%
+%%{init: {'themeVariables': {'pie1': '#2563EB', 'pie2': '#16A34A', 'pie3': '#D97706'}}}%%
 pie showData
     title Calls and texts
     "Left" : 17
-    "Being worked on" : 1
     "Done" : 9
+    "Being worked on" : 1
 ```
 
 ### Done
@@ -270,15 +270,15 @@ pie showData
 ```mermaid
 mindmap
   root((Done))
-    TEL-16 Click to call and auto dialing
-    TEL-17 Machine detection
+    TEL-16 Click to call and auto dialing, tried with the simulator
+    TEL-17 Machine detection, voicemail drops and recording with its spoken notice
     TEL-18 Listen, whisper, take over and transfer
-    TEL-19 Incoming calls
+    TEL-19 Incoming calls: the lead's agent, then free agents, then team leads, then voicemail
     TEL-20 Texts
-    TEL-21 Consent to text
-    TEL-22 Budgets
-    TEL-23 Opt-outs by word rules
-    TEL-24 The built-in Telnyx simulator
+    TEL-21 Consent to text, contact hours, carrier registration and texting standing
+    TEL-22 Budgets: every call and text checked with billing before it goes and charged after
+    TEL-23 Opt-outs by word rules: stop texts, stop calls, both, or wait for a person; START lifts
+    TEL-24 The built-in Telnyx simulator, with the scenario tests every call plays
 ```
 
 ### Left (1 of 2)
@@ -287,15 +287,15 @@ mindmap
 mindmap
   root((Left))
     TEL-01 Learn the Telnyx setup as it runs today
-    TEL-02 Open the real Telnyx account in the...
+    TEL-02 Open the real Telnyx account in the company's name and start 10DLC brand registration
     TEL-03 Decide who registers with the carriers
-    TEL-04 10DLC campaign per agency
-    TEL-05 Move the dialer from simulate mode to...
-    TEL-06 Split traffic from dialer-sms onto the...
-    TEL-07 Each lead's own time zone for calling...
+    TEL-04 10DLC campaign per agency, with the lawyer's wording
+    TEL-05 Move the dialer from simulate mode to real calls, one test agency first
+    TEL-06 Split traffic from dialer-sms onto the six telnyx- containers
+    TEL-07 Each lead's own time zone for calling hours and scheduled texts
     TEL-08 Number checks and number health
-    TEL-09 Captions on incoming calls
-    TEL-10 Tune complaint and opt-out rate limits...
+    TEL-09 Captions on incoming calls; the agent's own words in captions; Spanish
+    TEL-10 Tune complaint and opt-out rate limits with real traffic
 ```
 
 ### Left (2 of 2)
@@ -305,12 +305,12 @@ mindmap
   root((Left))
     TEL-11 Budgets for bulk texts
     TEL-12 Opt-out and consent rules for texts
-    TEL-13 The AI reading replies and captions for...
-    TEL-14 Test the microphone and browser calling...
-    TEL-15 Wire the CRM's Calls screen to the... - Ahmed, in review
-    TEL-25 Several lines at once
-    TEL-26 A second carrier Twilio
-    TEL-27 Texts with leads in the Inbox
+    TEL-13 The AI reading replies and captions for opt-outs today: word rules
+    TEL-14 Test the microphone and browser calling inside the desktop app's window
+    TEL-15 Wire the CRM's Calls screen to the dialer, so a click calls through it - Ahmed, in review
+    TEL-25 Several lines at once, keeping dropped calls under 3%
+    TEL-26 A second carrier Twilio; the place for it is kept in the code
+    TEL-27 Texts with leads in the Inbox, beside the team's chats
 ```
 
 ### What has to come first
@@ -388,10 +388,10 @@ pie showData
 ```mermaid
 mindmap
   root((Done))
-    WEB-29 The CRM's screens
-    WEB-30 The website
-    WEB-31 The leads map in the apps
-    WEB-32 The sample workspace
+    WEB-29 The CRM's screens, the same in the desktop and web apps
+    WEB-30 The website: home and product pages, sign-in, account page, Dashboard, staff dashboard
+    WEB-31 The leads map in the apps, with pins, the list in view and grouping
+    WEB-32 The sample workspace: the desktop app with made-up leads and no server, for demos
     WEB-20 Files on leads
 ```
 
@@ -400,15 +400,15 @@ mindmap
 ```mermaid
 mindmap
   root((Left))
-    WEB-01 Inbox switch
-    WEB-02 Notification categories
-    WEB-03 The team switch in the CRM for agents...
-    WEB-04 Lead threads
+    WEB-01 Inbox switch, new-chat search, requests and block screens
+    WEB-02 Notification categories, Read and Unread tabs, per-category settings
+    WEB-03 The team switch in the CRM for agents in several teams
+    WEB-04 Lead threads: the CRM's screen for texts with a lead, takeover and reassignment
     WEB-05 Handing on a callback to someone else
     WEB-06 Budgets and requests to raise them
-    WEB-07 Clients' screens and the client's own...
-    WEB-08 Do-not-call screens for agencies and...
-    WEB-09 Scripts
+    WEB-07 Clients' screens and the client's own view
+    WEB-08 Do-not-call screens for agencies and staff
+    WEB-09 Scripts, call review and the assistant's screens
     WEB-10 Commission screen
 ```
 
@@ -417,13 +417,13 @@ mindmap
 ```mermaid
 mindmap
   root((Left))
-    WEB-11 Closers' availability and booking in...
-    WEB-12 Email screens for agency and client...
-    WEB-13 The call button that dials through the...
-    WEB-14 First setup for a new agency
+    WEB-11 Closers' availability and booking in the CRM, and the closer joining the call
+    WEB-12 Email screens for agency and client sending domains
+    WEB-13 The call button that dials through the dialer, and the export and access screens
+    WEB-14 First setup for a new agency, with its checklist, and the walk-through per role
     WEB-15 Overviews per role
-    WEB-16 Keys for outside tools and outgoing...
-    WEB-17 The CRM's outage banner
+    WEB-16 Keys for outside tools and outgoing events
+    WEB-17 The CRM's outage banner, from the same status as the website
     WEB-18 Website forms per client
     WEB-19 Sending a lead to another agency
     WEB-21 Carrier registration per agency
@@ -434,15 +434,15 @@ mindmap
 ```mermaid
 mindmap
   root((Left))
-    WEB-22 Feedback button and 'What's new' inside...
+    WEB-22 Feedback button and 'What's new' inside the CRM the website's Dashboard has both
     WEB-23 Data requests from leads
     WEB-24 Shared learning agreement screens
     WEB-25 Staff screen for incidents and notices
-    WEB-26 Web rebuild
-    WEB-27 Web rebuild
-    WEB-28 Web rebuild
-    WEB-33 Chat search
-    WEB-34 Drawing an area on the map and turning...
+    WEB-26 Web rebuild: baseline inventory of every page, section and route keep, improve or remake
+    WEB-27 Web rebuild: full home, sign-in and Dashboard layouts in both themes and sizes
+    WEB-28 Web rebuild: public pages, account pages, Dashboard pages, in the plan's order
+    WEB-33 Chat search, attachments and announcements in the Inbox
+    WEB-34 Drawing an area on the map and turning it into a call list
 ```
 
 ### What has to come first
@@ -561,8 +561,8 @@ mindmap
   root((Done))
     DAT-08 The import path
     DAT-09 Skip tracing on the computer
-    DAT-10 The learning store learning
-    DAT-07 Package the skip engine for the desktop...
+    DAT-10 The learning store learning: keyed hashes and shapes only, off by default
+    DAT-07 Package the skip engine for the desktop app as a sidecar
 ```
 
 ### Left
@@ -573,12 +573,12 @@ mindmap
     DAT-01 Learn the import path end to end
     DAT-02 Turn on the CRM's import check P-5
     DAT-03 US-only phone numbers at import
-    DAT-04 Skip tracing and its use counted in...
-    DAT-05 The learning store's switch-on
+    DAT-04 Skip tracing and its use counted in budgets
+    DAT-05 The learning store's switch-on, once the legal checklist is done
     DAT-06 Business numbers for Malaa and JooJoo
-    DAT-11 Skip tracing on the server
-    DAT-12 Exact locations and 'leads near here'...
-    DAT-13 Finding new numbers for an owner. Must...
+    DAT-11 Skip tracing on the server scaffolds/skip-tracing
+    DAT-12 Exact locations and 'leads near here' on the server scaffolds/leads-map
+    DAT-13 Finding new numbers for an owner. Must not be advertised until it is built
 ```
 
 ### What has to come first
@@ -653,10 +653,10 @@ pie showData
 ```mermaid
 mindmap
   root((Done))
-    AI-11 Live captions and suggestions on calls
-    AI-12 Lead summaries
-    AI-13 The website helper chat
-    AI-14 AI assistants connect at...
+    AI-11 Live captions and suggestions on calls, with signals that pre-select the wrap-up
+    AI-12 Lead summaries, drafted texts and emails, and 'How do I...' assistant
+    AI-13 The website helper chat: a written script first, then an AI that never states a price
+    AI-14 AI assistants connect at mcp.callerwhale.com
     AI-02 Connector skeleton
 ```
 
@@ -665,16 +665,16 @@ mindmap
 ```mermaid
 mindmap
   root((Left))
-    AI-01 The decisions the AI connections plan...
-    AI-03 CRM data for the connector
+    AI-01 The decisions the AI connections plan asks for, prepared as options
+    AI-03 CRM data for the connector: leads, notes, callbacks, tasks
     AI-04 Outside tools, ClickUp first
-    AI-05 Limits per connection
-    AI-06 The AI's price
+    AI-05 Limits per connection, owners' audit page, alerts, a kill switch per scope
+    AI-06 The AI's price, and the shared-learning discount's final size
     AI-07 A test set for the assistant
-    AI-08 The assistant's prompts kept in the...
-    AI-09 The MCP tools' names
+    AI-08 The assistant's prompts kept in the repository, each change checked against AI-07
+    AI-09 The MCP tools' names, descriptions and inputs, written so an AI picks the right one
     AI-10 The cost of each assistant answer
-    AI-15 AI campaigns
+    AI-15 AI campaigns: a message per lead, sent in steps, replies read scaffolds/ai-campaigns
 ```
 
 ### What has to come first
@@ -756,8 +756,8 @@ pie showData
 mindmap
   root((Done))
     SEC-13 The gateway's shield
-    SEC-14 Each agency sees only its own data
-    SEC-09 The web apps ship no source maps in...
+    SEC-14 Each agency sees only its own data, enforced by the database on every request
+    SEC-09 The web apps ship no source maps in production, and their code is minified
 ```
 
 ### Left (1 of 2)
@@ -766,12 +766,12 @@ mindmap
 mindmap
   root((Left))
     SEC-01 Read the security setup
-    SEC-02 Dismiss the withdrawn advisory on GitHub
-    SEC-03 Review the dialer before it leaves...
-    SEC-04 The monthly update review
-    SEC-05 The yearly secret change
-    SEC-06 Choose and book the outside security...
-    SEC-07 The breach procedure walked through...
+    SEC-02 Dismiss the withdrawn advisory on GitHub, with the reason
+    SEC-03 Review the dialer before it leaves simulate mode
+    SEC-04 The monthly update review Dependabot, written down each month
+    SEC-05 The yearly secret change, tried once now on one service to prove the procedure
+    SEC-06 Choose and book the outside security test before opening, with what it must cover
+    SEC-07 The breach procedure walked through once as a drill
     SEC-08 The glib fix with the desktop upgrade
     SEC-10 Limits against scraping
     SEC-11 The desktop app
@@ -846,9 +846,9 @@ pie showData
 ```mermaid
 mindmap
   root((Done))
-    INF-12 Production branches and the publish tool
-    INF-13 CI with the required CI summary check...
-    INF-14 Monitoring in Grafana
+    INF-12 Production branches and the publish tool, refreshed after every merge to main
+    INF-13 CI with the required CI summary check on every pull request
+    INF-14 Monitoring in Grafana, behind its own sign-in check grafana-proxy
 ```
 
 ### Left (1 of 2)
@@ -856,16 +856,16 @@ mindmap
 ```mermaid
 mindmap
   root((Left))
-    INF-01 Learn the setup
-    INF-02 Set up the daily off-server backups of...
-    INF-03 The first restore test
-    INF-04 Set up ntfy and the two alert settings
-    INF-05 The ClamAV container for scanning files...
-    INF-06 Amazon SES
-    INF-07 Google Cloud app for calendars
+    INF-01 Learn the setup: production branches, the image swap, each Coolify app
+    INF-02 Set up the daily off-server backups of every database in Coolify, kept 30 days
+    INF-03 The first restore test, then once a month
+    INF-04 Set up ntfy and the two alert settings; check the alert rules load in the deployed Grafana
+    INF-05 The ClamAV container for scanning files on leads
+    INF-06 Amazon SES: login, leaving the sandbox, the reply domain's MX record, the SNS topic
+    INF-07 Google Cloud app for calendars, and Google's verification of it
     INF-08 Delete the two old stopped Coolify apps
     INF-09 Tune alert lines with real traffic
-    INF-10 Set the agent
+    INF-10 Set the agent, assistant and billing settings in Coolify
 ```
 
 ### Left (2 of 2)
@@ -873,7 +873,7 @@ mindmap
 ```mermaid
 mindmap
   root((Left))
-    INF-11 A runbook for the on-call person
+    INF-11 A runbook for the on-call person: what each alert means and the first thing to do
 ```
 
 ### What has to come first
@@ -945,7 +945,7 @@ pie showData
 ```mermaid
 mindmap
   root((Done))
-    DSK-03 The desktop app wraps the CRM screens...
+    DSK-03 The desktop app wraps the CRM screens and runs the skip tracing engine
 ```
 
 ### Left
@@ -953,13 +953,13 @@ mindmap
 ```mermaid
 mindmap
   root((Left))
-    MOB-01 Learn Flutter on a small prototype...
-    MOB-02 Decide the mobile app's first scope
-    MOB-03 Decide whether the desktop app stays or...
-    DSK-01 Upgrade the desktop app's glib...
-    DSK-02 The older desktop app
+    MOB-01 Learn Flutter on a small prototype screen of the CRM
+    MOB-02 Decide the mobile app's first scope for example: leads, callbacks, calls on the go
+    MOB-03 Decide whether the desktop app stays or the mobile app takes its place
+    DSK-01 Upgrade the desktop app's glib dependency still 0.18.5; Tauri is on version 2
+    DSK-02 The older desktop app apps/lists-desktop: keep or archive
     DSK-04 The desktop app on Mac
-    MOB-04 Build the mobile app
+    MOB-04 Build the mobile app: calls, texts and follow-ups away from the desk
 ```
 
 ### What has to come first
@@ -1003,12 +1003,12 @@ pie showData
 ```mermaid
 mindmap
   root((Left))
-    QA-01 Learn the CRM as each role sees it
-    QA-02 Run every check by hand on the current...
+    QA-01 Learn the CRM as each role sees it owner, team lead, agent, client using a test agency
+    QA-02 Run every check by hand on the current build and report what fails
     QA-03 A bug report template
-    QA-04 Write the checks for each new screen as...
-    QA-05 The release sign-off
-    QA-06 First automated browser tests for...
+    QA-04 Write the checks for each new screen as it is built WEB tasks
+    QA-05 The release sign-off: the list that must pass before Magdy approves a release
+    QA-06 First automated browser tests for sign-in and the main CRM pages
 ```
 
 ### What has to come first
@@ -1062,12 +1062,12 @@ pie showData
 ```mermaid
 mindmap
   root((Left))
-    SPEC-01 Read contracts/api-v1.yaml and...
+    SPEC-01 Read contracts/api-v1.yaml and contracts/events.md against the running gateway
     SPEC-02 A spec template
-    SPEC-03 Specs for the next web screens Reem...
-    SPEC-04 Every new endpoint added to api-v1.yaml...
+    SPEC-03 Specs for the next web screens Reem builds, one per screen, from the web rebuild
+    SPEC-04 Every new endpoint added to api-v1.yaml before its code, and reviewed in the pull request
     SPEC-05 The product numbers
-    SPEC-06 Learn enough Go to read the assistant...
+    SPEC-06 Learn enough Go to read the assistant and mcp services and change their prompts and tool...
 ```
 
 ### What has to come first
@@ -1117,16 +1117,16 @@ pie showData
 ```mermaid
 mindmap
   root((Left))
-    LAW-01 Shortlist US lawyers who know TCPA
-    LAW-02 Send the lawyer the question list
-    LAW-03 Terms of service and privacy policy
-    LAW-04 The data processing agreement owners...
-    LAW-05 The separate agreement and notice for...
-    LAW-06 Recording and joining-a-call notices
+    LAW-01 Shortlist US lawyers who know TCPA, texting and privacy, with prices
+    LAW-02 Send the lawyer the question list, grouped and with the research behind each
+    LAW-03 Terms of service and privacy policy, covering personal chats, reports and shared learning
+    LAW-04 The data processing agreement owners accept at setup
+    LAW-05 The separate agreement and notice for shared AI learning
+    LAW-06 Recording and joining-a-call notices, by state
     LAW-07 Consent line on website forms
-    LAW-08 Consent before passing a lead to...
-    LAW-09 The opt-out word list for texts
-    LAW-10 10DLC campaign wording
+    LAW-08 Consent before passing a lead to another agency
+    LAW-09 The opt-out word list for texts, and what counts as an opt-out
+    LAW-10 10DLC campaign wording what the texts are for, sample messages, opt-in
 ```
 
 ### Left (2 of 3)
@@ -1134,15 +1134,15 @@ mindmap
 ```mermaid
 mindmap
   root((Left))
-    LAW-11 What is sent to a person who asks for...
-    LAW-12 Retention periods
-    LAW-13 A client leaving an agency
-    LAW-14 Registry checks
+    LAW-11 What is sent to a person who asks for their data
+    LAW-12 Retention periods: messages, recordings, records, stale leads, closed agencies
+    LAW-13 A client leaving an agency: what happens to their leads
+    LAW-14 Registry checks do not call through each agency's own access, and their cost
     LAW-15 The breach procedure: the lawyer's part
     LAW-16 Name the server's country in the terms
-    LAW-17 The learning store's switch-on checklist
-    LAW-18 Campaigns email and text
-    LAW-19 An end-user licence agreement
+    LAW-17 The learning store's switch-on checklist, checked item by item
+    LAW-18 Campaigns email and text: which states' rules apply and what they cost, kept current
+    LAW-19 An end-user licence agreement EULA for the desktop app
     LAW-20 Strengthen section 6 of the terms
 ```
 
@@ -1151,8 +1151,8 @@ mindmap
 ```mermaid
 mindmap
   root((Left))
-    LAW-21 Register the Caller Whale name and logo...
-    LAW-22 Everyone on the team signs an agreement...
+    LAW-21 Register the Caller Whale name and logo as a US trademark
+    LAW-22 Everyone on the team signs an agreement that the code and work belong to the company
 ```
 
 ### What has to come first
@@ -1241,15 +1241,15 @@ pie showData
 ```mermaid
 mindmap
   root((Left))
-    BIZ-01 Research how to register the company in...
+    BIZ-01 Research how to register the company in the US
     BIZ-02 Register the US company and get its EIN
     BIZ-03 Open the company's bank account
-    BIZ-04 Find an accountant for US taxes and...
+    BIZ-04 Find an accountant for US taxes and bookkeeping
     BIZ-05 Monthly budget
-    BIZ-06 Set the spending limit Malaa may...
-    BIZ-07 Paddle seller account
-    BIZ-08 Final prices per tier
-    BIZ-09 List of 30 real-estate agencies or...
+    BIZ-06 Set the spending limit Malaa may approve without Mohammed
+    BIZ-07 Paddle seller account live and Stripe account, in the company's name
+    BIZ-08 Final prices per tier: what each tier holds and the margin on each feature
+    BIZ-09 List of 30 real-estate agencies or wholesalers to approach first
     BIZ-10 Beta programme
 ```
 
@@ -1258,12 +1258,12 @@ mindmap
 ```mermaid
 mindmap
   root((Left))
-    BIZ-11 Demo script and a demo agency with...
-    BIZ-12 Support routine
-    BIZ-13 Team onboarding pack
-    BIZ-14 Social accounts and the brand's voice...
-    BIZ-15 Weekly meeting and status format...
-    BIZ-16 Hiring
+    BIZ-11 Demo script and a demo agency with sample data
+    BIZ-12 Support routine: where questions arrive, who answers, how fast
+    BIZ-13 Team onboarding pack: what Caller Whale is, the repo, the docs, who to ask
+    BIZ-14 Social accounts and the brand's voice for posts
+    BIZ-15 Weekly meeting and status format between Mohammed and Magdy
+    BIZ-16 Hiring: the profile of a Go developer to help with the backend
 ```
 
 ### What has to come first
@@ -1312,11 +1312,11 @@ Every task with its details and who has it: [Company and business](../detailed/b
 ### Left and done
 
 ```mermaid
-%%{init: {'themeVariables': {'pie1': '#2563EB', 'pie2': '#16A34A'}}}%%
+%%{init: {'themeVariables': {'pie1': '#16A34A', 'pie2': '#2563EB'}}}%%
 pie showData
     title Docs
-    "Left" : 1
     "Done" : 7
+    "Left" : 1
 ```
 
 ### Done
@@ -1324,12 +1324,12 @@ pie showData
 ```mermaid
 mindmap
   root((Done))
-    DOC-01 The simple product pages
+    DOC-01 The simple product pages, pictures first, with a PDF each and all in one
     DOC-02 The detailed product pages
-    DOC-03 Flow charts
-    DOC-04 The PDF tool
-    DOC-05 Every page says plainly that nothing is...
-    DOC-07 Tasks
+    DOC-03 Flow charts, simple and detailed, each with a PDF and all in one
+    DOC-04 The PDF tool: colours by meaning, diagrams drawn large enough to read
+    DOC-05 Every page says plainly that nothing is finished yet, and no page carries a creation date
+    DOC-07 Tasks, simple and detailed, with a PDF each and all in one
     DOC-08 Every task checked against the code
 ```
 

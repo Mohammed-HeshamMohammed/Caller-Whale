@@ -7,11 +7,11 @@
 ## Where the work stands
 
 ```mermaid
-%%{init: {'themeVariables': {'pie1': '#16A34A', 'pie2': '#2563EB'}}}%%
+%%{init: {'themeVariables': {'pie1': '#2563EB', 'pie2': '#16A34A'}}}%%
 pie showData
     title 222 tasks
-    "Done" : 57
     "Left" : 165
+    "Done" : 57
 ```
 
 A done task is one piece built and tested. The counts come from the task lists, checked against the code.

@@ -17,10 +17,10 @@ pie showData
 ```mermaid
 mindmap
   root((Done))
-    WEB-29 The CRM's screens
-    WEB-30 The website
-    WEB-31 The leads map in the apps
-    WEB-32 The sample workspace
+    WEB-29 The CRM's screens, the same in the desktop and web apps
+    WEB-30 The website: home and product pages, sign-in, account page, Dashboard, staff dashboard
+    WEB-31 The leads map in the apps, with pins, the list in view and grouping
+    WEB-32 The sample workspace: the desktop app with made-up leads and no server, for demos
     WEB-20 Files on leads
 ```
 
@@ -29,15 +29,15 @@ mindmap
 ```mermaid
 mindmap
   root((Left))
-    WEB-01 Inbox switch
-    WEB-02 Notification categories
-    WEB-03 The team switch in the CRM for agents...
-    WEB-04 Lead threads
+    WEB-01 Inbox switch, new-chat search, requests and block screens
+    WEB-02 Notification categories, Read and Unread tabs, per-category settings
+    WEB-03 The team switch in the CRM for agents in several teams
+    WEB-04 Lead threads: the CRM's screen for texts with a lead, takeover and reassignment
     WEB-05 Handing on a callback to someone else
     WEB-06 Budgets and requests to raise them
-    WEB-07 Clients' screens and the client's own...
-    WEB-08 Do-not-call screens for agencies and...
-    WEB-09 Scripts
+    WEB-07 Clients' screens and the client's own view
+    WEB-08 Do-not-call screens for agencies and staff
+    WEB-09 Scripts, call review and the assistant's screens
     WEB-10 Commission screen
 ```
 
@@ -46,13 +46,13 @@ mindmap
 ```mermaid
 mindmap
   root((Left))
-    WEB-11 Closers' availability and booking in...
-    WEB-12 Email screens for agency and client...
-    WEB-13 The call button that dials through the...
-    WEB-14 First setup for a new agency
+    WEB-11 Closers' availability and booking in the CRM, and the closer joining the call
+    WEB-12 Email screens for agency and client sending domains
+    WEB-13 The call button that dials through the dialer, and the export and access screens
+    WEB-14 First setup for a new agency, with its checklist, and the walk-through per role
     WEB-15 Overviews per role
-    WEB-16 Keys for outside tools and outgoing...
-    WEB-17 The CRM's outage banner
+    WEB-16 Keys for outside tools and outgoing events
+    WEB-17 The CRM's outage banner, from the same status as the website
     WEB-18 Website forms per client
     WEB-19 Sending a lead to another agency
     WEB-21 Carrier registration per agency
@@ -63,15 +63,15 @@ mindmap
 ```mermaid
 mindmap
   root((Left))
-    WEB-22 Feedback button and 'What's new' inside...
+    WEB-22 Feedback button and 'What's new' inside the CRM the website's Dashboard has both
     WEB-23 Data requests from leads
     WEB-24 Shared learning agreement screens
     WEB-25 Staff screen for incidents and notices
-    WEB-26 Web rebuild
-    WEB-27 Web rebuild
-    WEB-28 Web rebuild
-    WEB-33 Chat search
-    WEB-34 Drawing an area on the map and turning...
+    WEB-26 Web rebuild: baseline inventory of every page, section and route keep, improve or remake
+    WEB-27 Web rebuild: full home, sign-in and Dashboard layouts in both themes and sizes
+    WEB-28 Web rebuild: public pages, account pages, Dashboard pages, in the plan's order
+    WEB-33 Chat search, attachments and announcements in the Inbox
+    WEB-34 Drawing an area on the map and turning it into a call list
 ```
 
 ## What has to come first

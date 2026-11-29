@@ -34,11 +34,11 @@ Every page in one, made by `tools/docs-pdf.mjs` from the pages themselves: chang
 ### Where the work stands
 
 ```mermaid
-%%{init: {'themeVariables': {'pie1': '#16A34A', 'pie2': '#2563EB'}}}%%
+%%{init: {'themeVariables': {'pie1': '#2563EB', 'pie2': '#16A34A'}}}%%
 pie showData
     title 222 tasks
-    "Done" : 57
     "Left" : 165
+    "Done" : 57
 ```
 
 A done task is one piece built and tested. The counts come from the task lists, checked against the code.
@@ -785,11 +785,11 @@ xychart-beta
 ```
 
 ```mermaid
-%%{init: {'themeVariables': {'pie1': '#DC2626', 'pie2': '#D97706', 'pie3': '#16A34A'}}}%%
+%%{init: {'themeVariables': {'pie1': '#D97706', 'pie2': '#DC2626', 'pie3': '#16A34A'}}}%%
 pie showData
     title 11 workstreams
-    "Red: blocked or not started" : 4
     "Amber: under way, with a problem" : 6
+    "Red: blocked or not started" : 4
     "Green: on track" : 1
 ```
 

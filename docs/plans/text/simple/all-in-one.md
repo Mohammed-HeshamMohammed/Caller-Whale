@@ -60,12 +60,12 @@ flowchart TB
 ### Where the steps stand
 
 ```mermaid
-%%{init: {'themeVariables': {'pie1': '#16A34A', 'pie2': '#D97706', 'pie3': '#2563EB'}}}%%
+%%{init: {'themeVariables': {'pie1': '#16A34A', 'pie2': '#2563EB', 'pie3': '#D97706'}}}%%
 pie showData
     title 54 steps
     "Built" : 33
-    "Partly built" : 9
     "Not started" : 12
+    "Partly built" : 9
 ```
 
 Built means built and tested on the server; the screens and outside setup for many steps are still to come.
@@ -75,15 +75,15 @@ Built means built and tested on the server; the screens and outside setup for ma
 ```mermaid
 mindmap
   root((People and invitations))
-    ✅ 1 Invitation fixes that need no new...
-    ✅ 2 Inviter removed cancels pending...
-    ✅ 3 Invitations that carry teams;...
-    ✅ 4 Tag , search rules, and the three...
-    ✅ 13 Owner gone  and handing over ownership
-    ✅ 15 Sign-up inside the invitation link;...
-    ✅ 17 Solo workspace upgraded in place to...
-    ✅ 19 Support access granted by the owner...
-    🔨 35 Sign-in with Google, Microsoft and...
+    ✅ 1 Invitation fixes that need no new design
+    ✅ 2 Inviter removed cancels pending invitations; blocked state; held seats; resend and extend
+    ✅ 3 Invitations that carry teams
+    ✅ 4 Tag #id, search rules, and the three settings phone, find me, message me
+    ✅ 13 Owner gone agency paused and handing over ownership
+    ✅ 15 Sign-up inside the invitation link
+    ✅ 17 Solo workspace upgraded in place to an agency
+    ✅ 19 Support access granted by the owner for a set time, recorded
+    🔨 35 Sign-in with Google, Microsoft and Apple
 ```
 
 ### Teams and leads
@@ -91,12 +91,12 @@ mindmap
 ```mermaid
 mindmap
   root((Teams and leads))
-    ✅ 11 Teams and roles: several managers,...
-    ✅ 12 Hand-on screen for a leaving, removed...
-    🔨 16 Automatic team chats, the agency...
-    🔨 20 Leads and teams: moving leads,...
-    ✅ 30 Protecting an agency's leads: who can...
-    ✅ 44 Data requests from leads: the owner...
+    ✅ 11 Teams and roles: several managers, deputies, agents in several teams with the team switch
+    ✅ 12 Hand-on screen for a leaving, removed or suspended person's work; suspension holding
+    🔨 16 Automatic team chats, the agency directory, the 15-minute edit window
+    🔨 20 Leads and teams: moving leads, handoffs inside a team, imports into a team
+    ✅ 30 Protecting an agency's leads
+    ✅ 44 Data requests from leads
 ```
 
 ### Chats and notifications
@@ -104,12 +104,12 @@ mindmap
 ```mermaid
 mindmap
   root((Chats and notifications))
-    🕓 6 Personal chats: the second database,...
-    🕓 7 Message requests, block, report ,...
-    🕓 8 Inbox switch, new-chat search,...
-    🕓 9 Terms and privacy text for personal...
-    🔨 10 Lead threads: access by lead, one...
-    🕓 14 Notification categories, Read and...
+    🕓 6 Personal chats: the second database, personal routes in the messaging service
+    🕓 7 Message requests, block, report 90-day copies, limits
+    🕓 8 Inbox switch, new-chat search, requests and block screens
+    🕓 9 Terms and privacy text for personal chats and reports needs the lawyer
+    🔨 10 Lead threads: access by lead, one sender, takeover, reassignment, agent leaving
+    🕓 14 Notification categories, Read and Unread tabs, per-category settings
 ```
 
 ### Calls, budgets, do-not-call
@@ -117,12 +117,12 @@ mindmap
 ```mermaid
 mindmap
   root((Calls, budgets, do-not-call))
-    🔨 21 Team phone numbers, the number a...
-    ✅ 22 Budgets: agency pool, optional team...
-    ✅ 25 'Do not call': the three kinds,...
-    🔨 26 Scripts per client with a team's own...
-    ✅ 27 Commission tracking, optional per...
-    ✅ 39 Carrier registration per agency ,...
+    🔨 21 Team phone numbers, the number a moved lead keeps, recordings following the lead
+    ✅ 22 Budgets: agency pool, optional team budgets, limits set by managers, charging the lead's team
+    ✅ 25 "Do not call": the three kinds, Caller Whale's own database learning from every agency
+    🔨 26 Scripts per client with a team's own version
+    ✅ 27 Commission tracking, optional per agency if it can be built
+    ✅ 39 Carrier registration per agency 10DLC brand and campaign
 ```
 
 ### Clients, deals, email
@@ -130,12 +130,12 @@ mindmap
 ```mermaid
 mindmap
   root((Clients, deals, email))
-    🔨 23 Clients: every list and lead marked...
-    🔨 28 Pipeline stages per agency and...
-    ✅ 29 Email from the agency's or a client's...
-    ✅ 36 Website forms per client: link or...
-    ✅ 37 Sending a lead to another agency:...
-    ✅ 38 Files on leads: upload by whoever...
+    🔨 23 Clients: every list and lead marked with its client and who supplied it, the "own business" client
+    🔨 28 Pipeline stages per agency and client
+    ✅ 29 Email from the agency's or a client's sending domain, with replies returning to the lead's record
+    ✅ 36 Website forms per client
+    ✅ 37 Sending a lead to another agency
+    ✅ 38 Files on leads: upload by whoever holds the lead, sharing by team leads and above, scanning
 ```
 
 ### AI
@@ -143,8 +143,8 @@ mindmap
 ```mermaid
 mindmap
   root((AI))
-    ✅ 24 AI limits: the assistant and call...
-    ✅ 45 Shared learning by agreement: the...
+    ✅ 24 AI limits: the assistant and call helpers reach only what the person can
+    ✅ 45 Shared learning by agreement
 ```
 
 ### Running the platform
@@ -152,16 +152,16 @@ mindmap
 ```mermaid
 mindmap
   root((Running the platform))
-    ✅ 5 Web cache in the open tab: one agency...
-    🔨 18 Plan and billing effects on people:...
-    ✅ 31 First setup for a new agency , a...
-    ✅ 32 Overviews by role , scheduled report...
-    ✅ 33 Keys for outside tools  and outgoing...
-    ✅ 34 Public status page, outage banner and...
-    ✅ 40 Help and feedback: help pages, a...
-    ✅ 41 Backups and recovery: daily...
-    ✅ 42 Monitoring and alerts: Grafana checks...
-    ✅ 43 Security: fix the high-severity...
+    ✅ 5 Web cache in the open tab
+    🔨 18 Plan and billing effects on people
+    ✅ 31 First setup for a new agency guided, skippable, with a checklist, a walk-through per role
+    ✅ 32 Overviews by role owner
+    ✅ 33 Keys for outside tools limited, switchable, recorded
+    ✅ 34 Public status page, outage banner and owner emails
+    ✅ 40 Help and feedback
+    ✅ 41 Backups and recovery
+    ✅ 42 Monitoring and alerts
+    ✅ 43 Security: fix the high-severity library weaknesses GitHub reports before step 1
 ```
 
 ### Repository and releases
@@ -169,15 +169,15 @@ mindmap
 ```mermaid
 mindmap
   root((Repository and releases))
-    ✅ 46 Safety and protection: copy the...
-    ✅ 47 
-    🕓 48 Coolify moves to images, one resource...
-    🕓 49 npm workspaces: a root package.json...
-    🕓 50 Shared Go modules:...
-    🕓 51 Services move to services/<name> . By...
-    🕓 52 Apps and desktop move to apps/crm,...
-    🕓 53 The engine moves to...
-    🕓 54 Scaffolds to scaffolds/ and out of...
+    ✅ 46 Safety and protection
+    ✅ 47 Images built in CI beside the branches, pushed to the GitHub container registry
+    🕓 48 Coolify moves to images, one resource at a time
+    🕓 49 npm workspaces: a root package.json over apps/* and packages/*
+    🕓 50 Shared Go modules
+    🕓 51 Services move to services/<name>
+    🕓 52 Apps and desktop move to apps/crm, apps/crm-desktop, apps/crm-web, apps/website
+    🕓 53 The engine moves to engines/skip-engine with its own pyproject.toml and lock file
+    🕓 54 Scaffolds to scaffolds/ and out of the production compose
 ```
 
 ✅ built · 🔨 partly built · 🕓 not started

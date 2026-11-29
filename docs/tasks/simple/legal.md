@@ -17,16 +17,16 @@ pie showData
 ```mermaid
 mindmap
   root((Left))
-    LAW-01 Shortlist US lawyers who know TCPA
-    LAW-02 Send the lawyer the question list
-    LAW-03 Terms of service and privacy policy
-    LAW-04 The data processing agreement owners...
-    LAW-05 The separate agreement and notice for...
-    LAW-06 Recording and joining-a-call notices
+    LAW-01 Shortlist US lawyers who know TCPA, texting and privacy, with prices
+    LAW-02 Send the lawyer the question list, grouped and with the research behind each
+    LAW-03 Terms of service and privacy policy, covering personal chats, reports and shared learning
+    LAW-04 The data processing agreement owners accept at setup
+    LAW-05 The separate agreement and notice for shared AI learning
+    LAW-06 Recording and joining-a-call notices, by state
     LAW-07 Consent line on website forms
-    LAW-08 Consent before passing a lead to...
-    LAW-09 The opt-out word list for texts
-    LAW-10 10DLC campaign wording
+    LAW-08 Consent before passing a lead to another agency
+    LAW-09 The opt-out word list for texts, and what counts as an opt-out
+    LAW-10 10DLC campaign wording what the texts are for, sample messages, opt-in
 ```
 
 ## Left (2 of 3)
@@ -34,15 +34,15 @@ mindmap
 ```mermaid
 mindmap
   root((Left))
-    LAW-11 What is sent to a person who asks for...
-    LAW-12 Retention periods
-    LAW-13 A client leaving an agency
-    LAW-14 Registry checks
+    LAW-11 What is sent to a person who asks for their data
+    LAW-12 Retention periods: messages, recordings, records, stale leads, closed agencies
+    LAW-13 A client leaving an agency: what happens to their leads
+    LAW-14 Registry checks do not call through each agency's own access, and their cost
     LAW-15 The breach procedure: the lawyer's part
     LAW-16 Name the server's country in the terms
-    LAW-17 The learning store's switch-on checklist
-    LAW-18 Campaigns email and text
-    LAW-19 An end-user licence agreement
+    LAW-17 The learning store's switch-on checklist, checked item by item
+    LAW-18 Campaigns email and text: which states' rules apply and what they cost, kept current
+    LAW-19 An end-user licence agreement EULA for the desktop app
     LAW-20 Strengthen section 6 of the terms
 ```
 
@@ -51,8 +51,8 @@ mindmap
 ```mermaid
 mindmap
   root((Left))
-    LAW-21 Register the Caller Whale name and logo...
-    LAW-22 Everyone on the team signs an agreement...
+    LAW-21 Register the Caller Whale name and logo as a US trademark
+    LAW-22 Everyone on the team signs an agreement that the code and work belong to the company
 ```
 
 ## What has to come first

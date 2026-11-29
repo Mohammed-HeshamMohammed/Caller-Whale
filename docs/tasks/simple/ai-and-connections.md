@@ -17,10 +17,10 @@ pie showData
 ```mermaid
 mindmap
   root((Done))
-    AI-11 Live captions and suggestions on calls
-    AI-12 Lead summaries
-    AI-13 The website helper chat
-    AI-14 AI assistants connect at...
+    AI-11 Live captions and suggestions on calls, with signals that pre-select the wrap-up
+    AI-12 Lead summaries, drafted texts and emails, and 'How do I...' assistant
+    AI-13 The website helper chat: a written script first, then an AI that never states a price
+    AI-14 AI assistants connect at mcp.callerwhale.com
     AI-02 Connector skeleton
 ```
 
@@ -29,16 +29,16 @@ mindmap
 ```mermaid
 mindmap
   root((Left))
-    AI-01 The decisions the AI connections plan...
-    AI-03 CRM data for the connector
+    AI-01 The decisions the AI connections plan asks for, prepared as options
+    AI-03 CRM data for the connector: leads, notes, callbacks, tasks
     AI-04 Outside tools, ClickUp first
-    AI-05 Limits per connection
-    AI-06 The AI's price
+    AI-05 Limits per connection, owners' audit page, alerts, a kill switch per scope
+    AI-06 The AI's price, and the shared-learning discount's final size
     AI-07 A test set for the assistant
-    AI-08 The assistant's prompts kept in the...
-    AI-09 The MCP tools' names
+    AI-08 The assistant's prompts kept in the repository, each change checked against AI-07
+    AI-09 The MCP tools' names, descriptions and inputs, written so an AI picks the right one
     AI-10 The cost of each assistant answer
-    AI-15 AI campaigns
+    AI-15 AI campaigns: a message per lead, sent in steps, replies read scaffolds/ai-campaigns
 ```
 
 ## What has to come first
