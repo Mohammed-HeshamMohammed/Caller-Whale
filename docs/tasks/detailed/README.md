@@ -11,25 +11,26 @@ Every task was checked against the code. A done task's **Source** names the code
 one the code does not have yet, and a task that is partly built says only what is left. Tasks that need people, accounts or
 the server (business, legal, setup) cannot be seen in the code and stay open until someone marks them.
 
-**Nothing here is assigned yet.** Magdy assigns tasks from these lists, small ones first during each person's 2 to 4 week trial; the person who
-takes one writes their name in **Taken by**, and the task moves through the statuses below.
+**Every task has an owner**, from the team's roles (the [roles page](../../plans/project-management/roles.md) of the project plan):
+the person who answers for that kind of work. Magdy, who leads engineering day to day, hands tasks out; the person who takes one
+writes their name in **Taken by**, and the task moves through the statuses below.
 
 In all: **165 left** (open, taken or in review) and **57 done**.
 
-| Area | List | Left | Done | Usually for |
+| Area | List | Left | Done | Owners |
 | --- | --- | --- | --- | --- |
-| Company and business | [business.md](business.md) | 16 | 0 | Malaa, JooJoo, Geeha, Magdy |
+| Company and business | [business.md](business.md) | 16 | 0 | Mohammed (company, EIN, bank), JooJoo (sales, demos, support), Rana (US company research), Magdy (team) |
 | Legal and compliance | [legal.md](legal.md) | 22 | 0 | Rana, with the lawyer |
-| CRM backend (Go) | [crm-backend.md](crm-backend.md) | 19 | 20 | Mohammed, Reem as she learns Go |
-| Calls and texts | [calls-and-texts.md](calls-and-texts.md) | 18 | 9 | Malaa (leads the mobile network), Islam (carriers, SIP setup), Mohammed (code) |
+| CRM backend (Go) | [crm-backend.md](crm-backend.md) | 19 | 20 | Mohammed; Reem second reviewer as she learns Go |
+| Calls and texts | [calls-and-texts.md](calls-and-texts.md) | 18 | 9 | Mohammed (code); Rana (carriers, Telnyx, 10DLC, numbers, SIP); Ahmed (dialer security review, AI on calls) |
 | Web screens | [web-frontend.md](web-frontend.md) | 29 | 5 | Reem |
-| Data and imports | [data.md](data.md) | 9 | 4 | Omar (data), Mohammed and Reem (code for now) |
-| Infrastructure | [infrastructure.md](infrastructure.md) | 11 | 3 | Eslam |
-| Security | [security.md](security.md) | 11 | 3 | Joe (anti-cloning with Rana) |
-| Testing | [testing.md](testing.md) | 6 | 0 | Hussein |
-| AI and connections | [ai-and-connections.md](ai-and-connections.md) | 10 | 5 | Rana (prompts, tools, tests), Mohammed (Go) |
-| Product specs and the API contract | [product-specs.md](product-specs.md) | 6 | 0 | Rana |
-| Mobile (started) and desktop (parked) | [mobile-and-desktop.md](mobile-and-desktop.md) | 7 | 1 | Geeha (mobile) |
+| Data and imports | [data.md](data.md) | 9 | 4 | Reem (data quality), Mohammed (Go) |
+| Infrastructure | [infrastructure.md](infrastructure.md) | 11 | 3 | Magdy (servers) |
+| Security | [security.md](security.md) | 11 | 3 | Joe; Ahmed for the dialer review |
+| Testing | [testing.md](testing.md) | 6 | 0 | Reem (pre-merge checks, browser tests) |
+| AI and connections | [ai-and-connections.md](ai-and-connections.md) | 10 | 5 | Ahmed (AI, agentic work, prompts); Mohammed (Go) |
+| Product specs and the API contract | [product-specs.md](product-specs.md) | 6 | 0 | Rana; Ahmed for the AI prompts |
+| Mobile (started) and desktop (parked) | [mobile-and-desktop.md](mobile-and-desktop.md) | 7 | 1 | Geeha (mobile), Reem (desktop screens) |
 | Docs | [docs.md](docs.md) | 1 | 7 | Mohammed |
 
 ## How a task is written
@@ -40,6 +41,7 @@ In all: **165 left** (open, taken or in review) and **57 done**.
 | **Task** | What is done when it is finished, in one or two sentences |
 | **Needs** | Other task IDs, or a decision, that must come first |
 | **Source** | The plan, step or decision it comes from |
+| **Owner** | Who answers for it, from the team's roles |
 | **Taken by** | Empty until someone takes it |
 | **Status** | `open` → `taken` → `in review` → `done` (or `dropped`, with the reason) |
 

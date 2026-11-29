@@ -34,6 +34,32 @@ xychart-beta
     bar [20, 9, 5, 4, 5, 3, 3, 1, 0, 0, 0, 0, 7]
 ```
 
+## Tasks left, by owner
+
+```mermaid
+%%{init: {'themeVariables': {'xyChart': {'plotColorPalette': '#2563EB'}}}}%%
+xychart-beta
+    title "Tasks left, by owner"
+    x-axis ["Mohammed", "Ahmed", "Magdy", "Reem", "Rana", "JooJoo", "Geeha", "Joe"]
+    y-axis "Tasks" 0 --> 49
+    bar [42, 13, 14, 44, 33, 6, 3, 10]
+```
+
+## Each person
+
+Who owns each kind of work is on the [roles page](../../plans/project-management/roles.md) of the project plan.
+
+| Person | Left | Done |
+| --- | --- | --- |
+| Mohammed | 42 | 38 |
+| Ahmed | 13 | 4 |
+| Magdy | 14 | 3 |
+| Reem | 44 | 8 |
+| Rana | 33 | 1 |
+| JooJoo | 6 | 0 |
+| Geeha | 3 | 0 |
+| Joe | 10 | 3 |
+
 ## Each area
 
 | Area | Left | Done | Simply | In detail |

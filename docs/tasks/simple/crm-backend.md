@@ -44,16 +44,17 @@ mindmap
 ```mermaid
 mindmap
   root((Left))
-    CRM-01 Personal chats
-    CRM-02 Message requests, block, report 90-day copies and limits
-    CRM-03 Notification categories, Read and Unread, per-category settings server side
-    CRM-04 The daily email during a plan's grace period
-    CRM-05 Deleting a closed agency's data after 30 days
-    CRM-06 Clients
-    CRM-07 Skip tracing use counted in budgets
-    CRM-10 Email: the agency's own wait time, HTML email, bounces and complaints feeding the rates
-    CRM-11 Unusual-access alerts sent to the owner and admins as a notification
-    CRM-12 Overview cards from billing, auth and the dialer put together on the dashboard
+    Mohammed
+      CRM-01 Personal chats
+      CRM-02 Message requests, block, report 90-day copies and limits
+      CRM-03 Notification categories, Read and Unread, per-category settings server side
+      CRM-04 The daily email during a plan's grace period
+      CRM-05 Deleting a closed agency's data after 30 days
+      CRM-06 Clients
+      CRM-07 Skip tracing use counted in budgets
+      CRM-10 Email: the agency's own wait time, HTML email, bounces and complaints feeding the rates
+      CRM-11 Unusual-access alerts sent to the owner and admins as a notification
+      CRM-12 Overview cards from billing, auth and the dialer put together on the dashboard
 ```
 
 ## Left (2 of 2)
@@ -61,15 +62,16 @@ mindmap
 ```mermaid
 mindmap
   root((Left))
-    CRM-13 Notice to the team's leads when a website-form lead arrives
-    CRM-14 Notice to the receiving owner when a lead is sent from another agency
-    CRM-15 The apps send idle_seconds and on_call with each refresh
-    CRM-16 Turn on the teams_v2 switch for a first agency and watch it
-    CRM-17 Using the shared learning figures in the AI's suggestions
-    CRM-36 Call lists, mail lists and report files as PDF scaffolds/exports
-    CRM-37 A whole workspace download
-    CRM-38 A recycle bin for deleted lists
-    CRM-39 Texts, push and in-app notifications from the notification service
+    Mohammed
+      CRM-13 Notice to the team's leads when a website-form lead arrives
+      CRM-14 Notice to the receiving owner when a lead is sent from another agency
+      CRM-15 The apps send idle_seconds and on_call with each refresh
+      CRM-16 Turn on the teams_v2 switch for a first agency and watch it
+      CRM-17 Using the shared learning figures in the AI's suggestions
+      CRM-36 Call lists, mail lists and report files as PDF scaffolds/exports
+      CRM-37 A whole workspace download
+      CRM-38 A recycle bin for deleted lists
+      CRM-39 Texts, push and in-app notifications from the notification service
 ```
 
 ## What has to come first

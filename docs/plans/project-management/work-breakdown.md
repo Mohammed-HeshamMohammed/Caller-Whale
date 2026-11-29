@@ -51,20 +51,20 @@ mindmap
 
 ## Work packages and their task lists
 
-| Work package | Task list (in the tasks PDFs) | Left | Done |
-| --- | --- | --- | --- |
-| CRM server | CRM backend | 19 | 20 |
-| Calls and texts | Calls and texts | 18 | 9 |
-| Screens and website | Web frontend | 29 | 5 |
-| Lists and skip tracing | Data | 9 | 4 |
-| AI | AI and connections | 10 | 5 |
-| Security | Security | 11 | 3 |
-| Hosting and releases | Infrastructure | 11 | 3 |
-| Desktop app | Mobile and desktop | 7 | 1 |
-| Checks | Testing | 6 | 0 |
-| Specs | Product specs | 6 | 0 |
-| Legal | Legal | 22 | 0 |
-| Business | Business | 16 | 0 |
-| Docs | Docs | 1 | 7 |
+| Work package | Owner | Task list (in the tasks PDFs) | Left | Done |
+| --- | --- | --- | --- | --- |
+| CRM server | Mohammed | CRM backend | 19 | 20 |
+| Calls and texts | Rana (carriers), Mohammed (code) | Calls and texts | 18 | 9 |
+| Screens and website | Reem | Web frontend | 29 | 5 |
+| Lists and skip tracing | Reem | Data | 9 | 4 |
+| AI | Ahmed | AI and connections | 10 | 5 |
+| Security | Joe | Security | 11 | 3 |
+| Hosting and releases | Magdy | Infrastructure | 11 | 3 |
+| Desktop app | Reem (screens), Geeha (mobile) | Mobile and desktop | 7 | 1 |
+| Checks | Reem | Testing | 6 | 0 |
+| Specs | Rana | Product specs | 6 | 0 |
+| Legal | Rana, with the lawyer | Legal | 22 | 0 |
+| Business | Mohammed, JooJoo | Business | 16 | 0 |
+| Docs | Mohammed | Docs | 1 | 7 |
 
 Every task, with its ID: *Caller Whale: tasks in detail* (caller-whale-tasks-in-detail.pdf).

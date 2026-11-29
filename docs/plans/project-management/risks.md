@@ -31,13 +31,13 @@ Top right: likely and harmful, acted on now.
 
 | # | Risk | Likely | Harm | What is done | Owner | Status |
 | --- | --- | --- | --- | --- | --- | --- |
-| R1 | Carrier registration slow or refused | High | High | Start it in week 1; Twilio as the backup | Owner | Open |
-| R2 | The lawyer's text comes late | Medium | High | Send the questions early; build what does not depend on it first | Owner | Open |
-| R3 | A small team: one person away stops work | High | High | Small steps behind switches; every task written down | Owner | Open |
-| R4 | The desktop window blocks the microphone | Medium | High | Test a call from the desktop app in week 1 | Server team | Open |
-| R5 | Calls marked as spam | Medium | High | Registered numbers; number standing watched | Server team | Open |
-| R6 | Calling or texting law changes | Medium | Medium | Rules by state kept in code; the lawyer reviews | Lawyer | Open |
-| R7 | Telnyx prices or limits differ from its web pages | Medium | Medium | Budgets cap spend; check on our own account | Owner | Open |
-| R8 | A security problem found late | Low | High | Security review before the pilot | Server team | Open |
-| R9 | Screens take longer than planned | Medium | Medium | Screens ship one by one; the web rebuild can follow launch | Web team | Open |
-| R10 | Google verification takes weeks | Medium | Low | Only needed after launch, for AI phase 3 | Owner | Open |
+| R1 | Carrier registration slow or refused | High | High | Start it in week 1; Twilio as the backup | Rana | Open |
+| R2 | The lawyer's text comes late | Medium | High | Send the questions early; build what does not depend on it first | Rana | Open |
+| R3 | A small team: one person away stops work | High | High | Small steps behind switches; every task written down | Magdy | Open |
+| R4 | The desktop window blocks the microphone | Medium | High | Test a call from the desktop app in week 1 | Reem | Open |
+| R5 | Calls marked as spam | Medium | High | Registered numbers; number standing watched | Rana | Open |
+| R6 | Calling or texting law changes | Medium | Medium | Rules by state kept in code; the lawyer reviews | Rana, with the lawyer | Open |
+| R7 | Telnyx prices or limits differ from its web pages | Medium | Medium | Budgets cap spend; check on our own account | Rana | Open |
+| R8 | A security problem found late | Low | High | Security review before the pilot | Joe | Open |
+| R9 | Screens take longer than planned | Medium | Medium | Screens ship one by one; the web rebuild can follow launch | Reem | Open |
+| R10 | Google verification takes weeks | Medium | Low | Only needed after launch, for AI phase 3 | Ahmed | Open |

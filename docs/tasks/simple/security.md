@@ -22,21 +22,32 @@ mindmap
     SEC-09 The web apps ship no source maps in production, and their code is minified
 ```
 
+## Who owns what is left
+
+```mermaid
+%%{init: {'themeVariables': {'pie1': '#4F46E5', 'pie2': '#0D9488'}}}%%
+pie showData
+    title Left, by owner
+    "Joe" : 10
+    "Ahmed" : 1
+```
+
 ## Left (1 of 2)
 
 ```mermaid
 mindmap
   root((Left))
-    SEC-01 Read the security setup
-    SEC-02 Dismiss the withdrawn advisory on GitHub, with the reason
-    SEC-03 Review the dialer before it leaves simulate mode
-    SEC-04 The monthly update review Dependabot, written down each month
-    SEC-05 The yearly secret change, tried once now on one service to prove the procedure
-    SEC-06 Choose and book the outside security test before opening, with what it must cover
-    SEC-07 The breach procedure walked through once as a drill
-    SEC-08 The glib fix with the desktop upgrade
-    SEC-10 Limits against scraping
-    SEC-11 The desktop app
+    Joe
+      SEC-01 Read the security setup
+      SEC-02 Dismiss the withdrawn advisory on GitHub, with the reason
+      SEC-04 The monthly update review Dependabot, written down each month
+      SEC-05 The yearly secret change, tried once now on one service to prove the procedure
+      SEC-06 Choose and book the outside security test before opening, with what it must cover
+      SEC-07 The breach procedure walked through once as a drill
+      SEC-08 The glib fix with the desktop upgrade
+      SEC-10 Limits against scraping
+      SEC-11 The desktop app
+      SEC-12 Who can read the repository
 ```
 
 ## Left (2 of 2)
@@ -44,7 +55,8 @@ mindmap
 ```mermaid
 mindmap
   root((Left))
-    SEC-12 Who can read the repository
+    Ahmed
+      SEC-03 Review the dialer before it leaves simulate mode
 ```
 
 ## What has to come first

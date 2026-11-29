@@ -24,21 +24,33 @@ mindmap
     AI-02 Connector skeleton
 ```
 
+## Who owns what is left
+
+```mermaid
+%%{init: {'themeVariables': {'pie1': '#0D9488', 'pie2': '#2563EB'}}}%%
+pie showData
+    title Left, by owner
+    "Ahmed" : 9
+    "Mohammed" : 1
+```
+
 ## Left
 
 ```mermaid
 mindmap
   root((Left))
-    AI-01 The decisions the AI connections plan asks for, prepared as options
-    AI-03 CRM data for the connector: leads, notes, callbacks, tasks
-    AI-04 Outside tools, ClickUp first
-    AI-05 Limits per connection, owners' audit page, alerts, a kill switch per scope
-    AI-06 The AI's price, and the shared-learning discount's final size
-    AI-07 A test set for the assistant
-    AI-08 The assistant's prompts kept in the repository, each change checked against AI-07
-    AI-09 The MCP tools' names, descriptions and inputs, written so an AI picks the right one
-    AI-10 The cost of each assistant answer
-    AI-15 AI campaigns: a message per lead, sent in steps, replies read scaffolds/ai-campaigns
+    Ahmed
+      AI-01 The decisions the AI connections plan asks for, prepared as options
+      AI-03 CRM data for the connector: leads, notes, callbacks, tasks
+      AI-04 Outside tools, ClickUp first
+      AI-05 Limits per connection, owners' audit page, alerts, a kill switch per scope
+      AI-07 A test set for the assistant
+      AI-08 The assistant's prompts kept in the repository, each change checked against AI-07
+      AI-09 The MCP tools' names, descriptions and inputs, written so an AI picks the right one
+      AI-10 The cost of each assistant answer
+      AI-15 AI campaigns: a message per lead, sent in steps, replies read scaffolds/ai-campaigns
+    Mohammed
+      AI-06 The AI's price, and the shared-learning discount's final size
 ```
 
 ## What has to come first

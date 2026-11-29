@@ -304,6 +304,8 @@ for (const [i, part] of parts.entries()) {
 // are left as they are, so they copy cleanly; they may break anywhere instead.
 const ZWSP = String.fromCharCode(8203);
 for (const cell of book.querySelectorAll("td, th")) {
+  // A short code such as a task ID (WEB-29) never breaks.
+  if (cell.textContent.trim().length <= 10 && !/ /.test(cell.textContent.trim())) cell.style.whiteSpace = "nowrap";
   const walker = document.createTreeWalker(cell, NodeFilter.SHOW_TEXT);
   for (let node = walker.nextNode(); node; node = walker.nextNode()) if (!node.parentElement.closest("a, code")) node.data = node.data.split("/").join("/" + ZWSP).split("_").join("_" + ZWSP);
 }
@@ -493,11 +495,11 @@ function settle() {
   document.body.appendChild(marks);
   for (const [k, els] of runs.filter(r => r.length).entries()) {
     const now = count(els, ROOM);
-    // A page is too empty when its text stops in the top third: the last page, or one before a diagram too big to follow.
-    const empty = c => c.pages > 1 && Math.min(c.fill, c.least) < 0.3 * PH;
+    // A page is too empty when its text stops before 40% of the page: the last page, or one before a diagram too big to follow.
+    const empty = c => c.pages > 1 && Math.min(c.fill, c.least) < 0.4 * PH;
     let extra = 0;
     if (empty(now) || empty(count(els, PH))) {
-      for (let add = 8; add <= 0.45 * PH; add += 8) {
+      for (let add = 8; add <= 0.5 * PH; add += 8) {
         const then = count(els, ROOM + add);
         if (then.pages < now.pages && !empty(then)) { extra = add; break; }
       }
@@ -888,7 +890,7 @@ function print(args, pdf) {
 }
 
 // Where each run of pages starts and ends in the printed PDF, from the destinations Chrome writes for its marks: a run whose
-// last page holds less than a third of a page gets that much more height, spread over its other pages, in CSS pixels.
+// last page holds less than 40% of a page gets that much more height, spread over its other pages, in CSS pixels.
 function emptyEnds(pdf) {
   const text = readFileSync(pdf).toString("latin1");
   const starts = new Map([...text.matchAll(/(?:^|\n)(\d+) 0 obj/g)].map(m => [m[1], m.index + m[0].length]));
@@ -915,7 +917,7 @@ function emptyEnds(pdf) {
     const top = order[end.page].height - (order[start.page].height - start.y);
     const fill = (top - end.y) * 96 / 72;
     const room = (order[end.page].height * 96 / 72) - 32 * 96 / 25.4;
-    if (fill < 0.3 * room) more[k] = Math.ceil((fill + 60) / (end.page - start.page));
+    if (fill < 0.4 * room) more[k] = Math.ceil((fill + 60) / (end.page - start.page));
   }
   return more;
 }

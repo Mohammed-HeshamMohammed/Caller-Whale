@@ -12,17 +12,29 @@ pie showData
     "Done" : 0
 ```
 
+## Who owns what is left
+
+```mermaid
+%%{init: {'themeVariables': {'pie1': '#DB2777', 'pie2': '#0D9488'}}}%%
+pie showData
+    title Left, by owner
+    "Rana" : 5
+    "Ahmed" : 1
+```
+
 ## Left
 
 ```mermaid
 mindmap
   root((Left))
-    SPEC-01 Read contracts/api-v1.yaml and contracts/events.md against the running gateway
-    SPEC-02 A spec template
-    SPEC-03 Specs for the next web screens Reem builds, one per screen, from the web rebuild
-    SPEC-04 Every new endpoint added to api-v1.yaml before its code, and reviewed in the pull request
-    SPEC-05 The product numbers
-    SPEC-06 Learn enough Go to read the assistant and mcp services and change their prompts and tool...
+    Rana
+      SPEC-01 Read contracts/api-v1.yaml and contracts/events.md against the running gateway
+      SPEC-02 A spec template
+      SPEC-03 Specs for the next web screens Reem builds, one per screen, from the web rebuild
+      SPEC-04 Every new endpoint added to api-v1.yaml before its code, and reviewed in the pull request
+      SPEC-05 The product numbers
+    Ahmed
+      SPEC-06 Learn enough Go to read the assistant and mcp services and change their prompts and tool...
 ```
 
 ## What has to come first

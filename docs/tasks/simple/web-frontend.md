@@ -29,16 +29,17 @@ mindmap
 ```mermaid
 mindmap
   root((Left))
-    WEB-01 Inbox switch, new-chat search, requests and block screens
-    WEB-02 Notification categories, Read and Unread tabs, per-category settings
-    WEB-03 The team switch in the CRM for agents in several teams
-    WEB-04 Lead threads: the CRM's screen for texts with a lead, takeover and reassignment
-    WEB-05 Handing on a callback to someone else
-    WEB-06 Budgets and requests to raise them
-    WEB-07 Clients' screens and the client's own view
-    WEB-08 Do-not-call screens for agencies and staff
-    WEB-09 Scripts, call review and the assistant's screens
-    WEB-10 Commission screen
+    Reem
+      WEB-01 Inbox switch, new-chat search, requests and block screens
+      WEB-02 Notification categories, Read and Unread tabs, per-category settings
+      WEB-03 The team switch in the CRM for agents in several teams
+      WEB-04 Lead threads: the CRM's screen for texts with a lead, takeover and reassignment
+      WEB-05 Handing on a callback to someone else
+      WEB-06 Budgets and requests to raise them
+      WEB-07 Clients' screens and the client's own view
+      WEB-08 Do-not-call screens for agencies and staff
+      WEB-09 Scripts, call review and the assistant's screens
+      WEB-10 Commission screen
 ```
 
 ## Left (2 of 3)
@@ -46,16 +47,17 @@ mindmap
 ```mermaid
 mindmap
   root((Left))
-    WEB-11 Closers' availability and booking in the CRM, and the closer joining the call
-    WEB-12 Email screens for agency and client sending domains
-    WEB-13 The call button that dials through the dialer, and the export and access screens
-    WEB-14 First setup for a new agency, with its checklist, and the walk-through per role
-    WEB-15 Overviews per role
-    WEB-16 Keys for outside tools and outgoing events
-    WEB-17 The CRM's outage banner, from the same status as the website
-    WEB-18 Website forms per client
-    WEB-19 Sending a lead to another agency
-    WEB-21 Carrier registration per agency
+    Reem
+      WEB-11 Closers' availability and booking in the CRM, and the closer joining the call
+      WEB-12 Email screens for agency and client sending domains
+      WEB-13 The call button that dials through the dialer, and the export and access screens
+      WEB-14 First setup for a new agency, with its checklist, and the walk-through per role
+      WEB-15 Overviews per role
+      WEB-16 Keys for outside tools and outgoing events
+      WEB-17 The CRM's outage banner, from the same status as the website
+      WEB-18 Website forms per client
+      WEB-19 Sending a lead to another agency
+      WEB-21 Carrier registration per agency
 ```
 
 ## Left (3 of 3)
@@ -63,15 +65,16 @@ mindmap
 ```mermaid
 mindmap
   root((Left))
-    WEB-22 Feedback button and 'What's new' inside the CRM the website's Dashboard has both
-    WEB-23 Data requests from leads
-    WEB-24 Shared learning agreement screens
-    WEB-25 Staff screen for incidents and notices
-    WEB-26 Web rebuild: baseline inventory of every page, section and route keep, improve or remake
-    WEB-27 Web rebuild: full home, sign-in and Dashboard layouts in both themes and sizes
-    WEB-28 Web rebuild: public pages, account pages, Dashboard pages, in the plan's order
-    WEB-33 Chat search, attachments and announcements in the Inbox
-    WEB-34 Drawing an area on the map and turning it into a call list
+    Reem
+      WEB-22 Feedback button and 'What's new' inside the CRM the website's Dashboard has both
+      WEB-23 Data requests from leads
+      WEB-24 Shared learning agreement screens
+      WEB-25 Staff screen for incidents and notices
+      WEB-26 Web rebuild: baseline inventory of every page, section and route keep, improve or remake
+      WEB-27 Web rebuild: full home, sign-in and Dashboard layouts in both themes and sizes
+      WEB-28 Web rebuild: public pages, account pages, Dashboard pages, in the plan's order
+      WEB-33 Chat search, attachments and announcements in the Inbox
+      WEB-34 Drawing an area on the map and turning it into a call list
 ```
 
 ## What has to come first

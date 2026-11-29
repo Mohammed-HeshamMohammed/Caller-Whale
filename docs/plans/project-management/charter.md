@@ -67,6 +67,15 @@ flowchart TB
     class OK good
 ```
 
+## Who runs it
+
+| Part | Who |
+| --- | --- |
+| Answers for the project, approves production, says go or no-go | Mohammed, founder and CEO |
+| Co-leads it and directs the engineers | Ahmed |
+| Runs engineering day to day, merges, the servers | Magdy, co-founder and COO |
+| The team | Eight people: Mohammed, Ahmed, Magdy, Reem, Rana, JooJoo, Geeha and Joe. What each owns is on the [roles](roles.md) page |
+
 ## Constraints and assumptions
 
 | Kind | What |

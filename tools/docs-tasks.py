@@ -33,10 +33,9 @@ def parse(name):
         line = line.strip()
         if not re.match(r"^\| [A-Z]+-\d+ \|", line):
             continue
-        cells = [c.strip() for c in line.strip("|").split(" | ")]
-        if len(cells) != 6:
-            cells = [c.strip() for c in line[1:-1].split("|")]
-        rows.append(dict(id=cells[0], task=cells[1], needs=cells[2], who=cells[4], status=cells[5]))
+        # ID | Task | Needs | Source | Owner | Taken by | Status
+        cells = [c.strip() for c in line[1:-1].split("|")]
+        rows.append(dict(id=cells[0], task=cells[1], needs=cells[2], owner=cells[4], who=cells[5], status=cells[6]))
     return rows
 
 def plain(text):
@@ -63,6 +62,8 @@ def colours(*hexes):
 def bars(hexcode):
     return "%%{init: {'themeVariables': {'xyChart': {'plotColorPalette': '" + hexcode + "'}}}}%%"
 BLUE, AMBER, GREEN = "#2563EB", "#D97706", "#16A34A"
+OWNER_COLOURS = ["#2563EB", "#0D9488", "#D97706", "#9333EA", "#DB2777", "#16A34A", "#EA580C", "#4F46E5"]
+TEAM = ["Mohammed", "Ahmed", "Magdy", "Reem", "Rana", "JooJoo", "Geeha", "Joe"]  # the roles page of the project plan
 
 DEFS = """    classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
     classDef good fill:#DCFCE7,stroke:#16A34A,color:#14532D
@@ -89,11 +90,21 @@ for file, shortname, title in AREAS:
     dones = [r for r in rows if r["status"] == "done"]
     if dones:
         out += ["## Done", "", M("mindmap\n  root((Done))\n" + "\n".join(f"    {r['id']} {mind(r['task'])}" for r in dones))]
+    owners = Counter(r["owner"] for r in lefts)
+    if len(owners) > 1:
+        top = owners.most_common()
+        out += ["## Who owns what is left", "", M(colours(*[OWNER_COLOURS[TEAM.index(o)] for o, _ in top]) + "\npie showData\n    title Left, by owner\n" +
+            "\n".join(f'    "{o}" : {n}' for o, n in top))]
+    # The tasks left, grouped under their owner, ten to a picture.
+    lefts.sort(key=lambda r: (-owners[r["owner"]], r["owner"]))
+    leaf = lambda r: f"      {r['id']} {mind(r['task'])}" + (f" - {r['who']}, {r['status']}" if r["status"] != "open" else "")
     for i in range(0, len(lefts), 10):
         chunk = lefts[i:i + 10]
         part = f" ({i // 10 + 1} of {(len(lefts) + 9) // 10})" if len(lefts) > 10 else ""
-        out += [f"## Left{part}", "", M("mindmap\n  root((Left))\n" + "\n".join(
-            f"    {r['id']} {mind(r['task'])}" + (f" - {r['who']}, {r['status']}" if r["status"] != "open" else "") for r in chunk))]
+        tree = ["mindmap", "  root((Left))"]
+        for owner in dict.fromkeys(r["owner"] for r in chunk):
+            tree += [f"    {owner}"] + [leaf(r) for r in chunk if r["owner"] == owner]
+        out += [f"## Left{part}", "", M("\n".join(tree))]
     # what comes first: needs that name a task
     edges, nodes = [], {}
     for r in rows:
@@ -140,6 +151,11 @@ for file, shortname, title in AREAS:
 
 # overview
 tl = sum(p[2] for p in pages); td = sum(p[3] for p in pages)
+byowner = {p: [0, 0] for p in TEAM}
+for rows in data.values():
+    for r in rows:
+        assert r["owner"] in byowner, r
+        byowner[r["owner"]][r["status"] == "done"] += 1
 names = ", ".join(f'"{s}"' for _, s, _ in AREAS)
 lefts = ", ".join(str(counts(data[f])[0]) for f, _, _ in AREAS)
 dones = ", ".join(str(counts(data[f])[1]) for f, _, _ in AREAS)
@@ -165,6 +181,15 @@ xychart-beta
     y-axis "Tasks" 0 --> {top}
     bar [{dones}]
 '''),
+  "## Tasks left, by owner", "", M(bars(BLUE) + f'''
+xychart-beta
+    title "Tasks left, by owner"
+    x-axis [{", ".join(f'"{p}"' for p in TEAM)}]
+    y-axis "Tasks" 0 --> {max(byowner[p][0] for p in TEAM) + 5}
+    bar [{", ".join(str(byowner[p][0]) for p in TEAM)}]
+'''),
+  "## Each person", "", "Who owns each kind of work is on the [roles page](../../plans/project-management/roles.md) of the project plan.", "",
+  "| Person | Left | Done |", "| --- | --- | --- |"] + [f"| {p} | {byowner[p][0]} | {byowner[p][1]} |" for p in TEAM] + ["",
   "## Each area", "", "| Area | Left | Done | Simply | In detail |", "| --- | --- | --- | --- | --- |" ]
 for file, title, left, done in pages:
     ov.append(f"| {title} | {left} | {done} | [simply]({file}.md) | [in detail](../detailed/{file}.md) |")
