@@ -2,6 +2,45 @@
 
 Getting data out of Caller Whale, and getting it back when something goes wrong.
 
+## In pictures
+
+### Who may export leads
+
+```mermaid
+flowchart LR
+    E["Leads as CSV"] --> O["👑 Owner, admins:<br/>any leads"]
+    E --> T["🧭 Team lead:<br/>own team, if allowed"]
+    E -.-x C["📞 Callers: never"]
+    O --> R["📝 Every export recorded"]
+    T --> R
+    classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
+    classDef hub fill:#1E3A8A,stroke:#172554,color:#FFFFFF
+    classDef good fill:#DCFCE7,stroke:#16A34A,color:#14532D
+    classDef stop fill:#FEE2E2,stroke:#DC2626,color:#7F1D1D
+    classDef wait fill:#FEF3C7,stroke:#D97706,color:#78350F
+    classDef ask fill:#EDE9FE,stroke:#7C3AED,color:#4C1D95
+    classDef person fill:#CCFBF1,stroke:#0D9488,color:#134E4A
+    class O,T,C person
+```
+
+### Getting things back
+
+```mermaid
+flowchart LR
+    M["A merge"] -->|"undo within 7 days"| B["Back"]
+    I["A fresh import"] -->|"remove within 24 hours"| B
+    A["An archived lead"] -->|"one action"| B
+    G["A whole agency"] -->|"restored by staff,<br/>owner confirms"| B
+    D["A deleted list"] -.->|"recycle bin, 30 days:<br/>scaffold"| B
+    classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
+    classDef hub fill:#1E3A8A,stroke:#172554,color:#FFFFFF
+    classDef good fill:#DCFCE7,stroke:#16A34A,color:#14532D
+    classDef stop fill:#FEE2E2,stroke:#DC2626,color:#7F1D1D
+    classDef wait fill:#FEF3C7,stroke:#D97706,color:#78350F
+    classDef ask fill:#EDE9FE,stroke:#7C3AED,color:#4C1D95
+    classDef person fill:#CCFBF1,stroke:#0D9488,color:#134E4A
+```
+
 ## Exports
 
 | Export | Who may | State |

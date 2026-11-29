@@ -14,6 +14,58 @@ and it never spends money.
 | **AI assistants (MCP)** | Connect Claude, ChatGPT or Gemini to Caller Whale at `mcp.callerwhale.com`. The person picks which tools it may use; nothing it does can call, text or spend. | Built |
 | **AI campaigns** | AI writes a message for each lead, sends in steps and reads the replies. | Scaffold (`scaffolds/ai-campaigns`) |
 
+## In pictures
+
+### The rule: AI helps, a person acts
+
+```mermaid
+flowchart LR
+    A["✨ AI suggests,<br/>drafts or summarises"] --> P["A person reads<br/>and changes it"]
+    P --> S["The person sends"]
+    A -.-x|"never"| X["⛔ Acting on a lead alone,<br/>spending money"]
+    classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
+    classDef hub fill:#1E3A8A,stroke:#172554,color:#FFFFFF
+    classDef good fill:#DCFCE7,stroke:#16A34A,color:#14532D
+    classDef stop fill:#FEE2E2,stroke:#DC2626,color:#7F1D1D
+    classDef wait fill:#FEF3C7,stroke:#D97706,color:#78350F
+    classDef ask fill:#EDE9FE,stroke:#7C3AED,color:#4C1D95
+    classDef person fill:#CCFBF1,stroke:#0D9488,color:#134E4A
+    class X stop
+```
+
+### What the AI is sent
+
+```mermaid
+flowchart LR
+    L["What the person<br/>may see"] --> F["Phone, email and<br/>address taken out"]
+    F --> AI["✨ The AI"]
+    classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
+    classDef hub fill:#1E3A8A,stroke:#172554,color:#FFFFFF
+    classDef good fill:#DCFCE7,stroke:#16A34A,color:#14532D
+    classDef stop fill:#FEE2E2,stroke:#DC2626,color:#7F1D1D
+    classDef wait fill:#FEF3C7,stroke:#D97706,color:#78350F
+    classDef ask fill:#EDE9FE,stroke:#7C3AED,color:#4C1D95
+    classDef person fill:#CCFBF1,stroke:#0D9488,color:#134E4A
+```
+
+### Where it stands
+
+```mermaid
+mindmap
+  root((AI))
+    Built
+      Live captions
+      Suggestions on a call
+      Lead summary
+      Drafted texts and emails
+      How do I
+      AI assistants via MCP
+    In progress
+      Website helper
+    Scaffold
+      AI campaigns
+```
+
 ## What the AI is sent
 
 Only what the person may see, and **never** the lead's phone, email or address. Message text on the website helper is never

@@ -18,6 +18,17 @@ const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 // dir: where the PDF goes. short: one page of the docs on its own, without a cover or contents.
 const SIMPLE = "docs/product/simple/pdf";
 const short = (file, title, part) => ({ dir: SIMPLE, file, title, short: true, parts: [`docs/product/simple/${part}`] });
+const DETAILED = "docs/product/detailed/pdf";
+const DETAILED_PAGES = [
+  ["lists-and-importing", "Lists and importing"], ["skip-tracing", "Skip tracing"], ["dialer-and-sms", "Dialer and SMS"],
+  ["crm", "CRM"], ["team-chat-and-inbox", "Team chat and inbox"], ["leads-map", "Leads map"], ["ai", "AI"],
+  ["exports-backup-restore", "Exports, backup and restore"], ["accounts-security-billing", "Accounts, security and billing"],
+  ["the-apps", "The apps"], ["roles", "A day with each role"], ["status", "Where each part stands"], ["glossary", "Words we use"],
+];
+const detailed = ([name, title]) => ({
+  dir: DETAILED, file: `${name}.pdf`, title: `Caller Whale: ${title}`, short: true,
+  parts: [`docs/product/detailed/${name}.md`],
+});
 const BOOKS = [
   {
     dir: SIMPLE,
@@ -51,6 +62,13 @@ const BOOKS = [
   short("calling-and-texting.pdf", "Caller Whale: calling and texting", "main-service.md"),
   short("everything-else.pdf", "Caller Whale: everything else", "other-features.md"),
   short("a-day.pdf", "A day with Caller Whale", "a-day.md"),
+  {
+    dir: DETAILED,
+    file: "caller-whale-in-detail.pdf",
+    title: "Caller Whale in detail",
+    parts: DETAILED_PAGES.map(([name]) => `docs/product/detailed/${name}.md`),
+  },
+  ...DETAILED_PAGES.map(detailed),
   {
     dir: "docs/product/pdf",
     file: "caller-whale-product-guide.pdf",
@@ -113,6 +131,9 @@ const THEME = {
   secondaryColor: "#FEF3C7", tertiaryColor: "#F1F5F9",
   lineColor: "#475569", textColor: "#1E293B",
   clusterBkg: "#F8FAFC", clusterBorder: "#94A3B8", edgeLabelBackground: "#FFFFFF",
+  pie1: "#2563EB", pie2: "#D97706", pie3: "#0D9488", pie4: "#0891B2", pie5: "#9333EA", pie6: "#64748B",
+  pieStrokeColor: "#FFFFFF", pieOuterStrokeColor: "#FFFFFF", pieSectionTextColor: "#FFFFFF", pieSectionTextSize: "16px",
+  pieLegendTextSize: "16px", pieTitleTextSize: "20px",
   actorBkg: "#E0F2FE", actorBorder: "#0284C7", signalColor: "#334155", noteBkgColor: "#FEF3C7", noteBorderColor: "#D97706",
   ...Object.fromEntries(["#1E3A8A", "#2563EB", "#0D9488", "#D97706", "#9333EA", "#16A34A", "#DB2777", "#EA580C", "#4F46E5",
     "#059669", "#0891B2", "#7C3AED"].flatMap((colour, i) => [[`cScale${i}`, colour], [`cScaleLabel${i}`, "#FFFFFF"]])),

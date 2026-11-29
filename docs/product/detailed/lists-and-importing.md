@@ -5,6 +5,75 @@ How a list of leads gets into Caller Whale: upload, say what each column is, tid
 **State:** in progress, not finished, in the desktop and web apps. Code: `services/importing-lists` (takes the upload),
 `services/importing-worker` (reads and cleans it), `services/crm-core` (turns rows into leads).
 
+## In pictures
+
+### A list, from file to leads
+
+```mermaid
+flowchart TB
+    A["📄 Upload a CSV or Excel file<br/>sent in small checked pieces"] --> B["Say what each column is<br/>Caller Whale guesses, the person confirms"]
+    B --> C["Read again: only the kept<br/>columns are stored, already tidied"]
+    C --> D{"Same lead?"}
+    D -->|"Surely"| E["Merged"]
+    D -->|"Maybe"| F["The person decides,<br/>side by side"]
+    D -->|"Another team holds it"| G["Waits: the owner or<br/>an admin decides"]
+    D -->|"No"| H["A new lead"]
+    E --> P["✅ Leads ready in the team,<br/>unassigned"]
+    F --> P
+    G --> P
+    H --> P
+    classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
+    classDef hub fill:#1E3A8A,stroke:#172554,color:#FFFFFF
+    classDef good fill:#DCFCE7,stroke:#16A34A,color:#14532D
+    classDef stop fill:#FEE2E2,stroke:#DC2626,color:#7F1D1D
+    classDef wait fill:#FEF3C7,stroke:#D97706,color:#78350F
+    classDef ask fill:#EDE9FE,stroke:#7C3AED,color:#4C1D95
+    classDef person fill:#CCFBF1,stroke:#0D9488,color:#134E4A
+    class P good
+    class G wait
+    class D ask
+```
+
+### What happens to the rows
+
+```mermaid
+mindmap
+  root((The rows))
+    Tidy phones
+      Made-up numbers left out
+      Type from the heading
+    Best number first
+      Mobile
+      then landline
+      then VoIP
+    Two owners in one cell
+      John and Mary Smith become two owners
+    Repeats
+      Same name and phone, email or address
+      Street equals St
+    Do-not-call
+      Blocked numbers come in blocked
+```
+
+### Safe by design
+
+```mermaid
+flowchart LR
+    U["Upload"] --> O["Original file kept<br/>30 days, never changed"]
+    U --> X["Unkept columns<br/>never stored"]
+    U --> R["Undo a fresh import<br/>within 24 hours"]
+    U --> C["Consent to text<br/>for the whole list"]
+    U --> A["Client approval<br/>before anyone calls"]
+    classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
+    classDef hub fill:#1E3A8A,stroke:#172554,color:#FFFFFF
+    classDef good fill:#DCFCE7,stroke:#16A34A,color:#14532D
+    classDef stop fill:#FEE2E2,stroke:#DC2626,color:#7F1D1D
+    classDef wait fill:#FEF3C7,stroke:#D97706,color:#78350F
+    classDef ask fill:#EDE9FE,stroke:#7C3AED,color:#4C1D95
+    classDef person fill:#CCFBF1,stroke:#0D9488,color:#134E4A
+    class A person
+```
+
 ## What a person does
 
 1. **Upload.** Pick a file: CSV or Excel, from a county, PropStream, another dialer, anywhere. Big files are sent in small checked

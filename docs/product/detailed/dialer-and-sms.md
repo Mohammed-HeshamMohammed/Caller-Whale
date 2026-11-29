@@ -6,6 +6,84 @@ Calling and texting leads from inside Caller Whale. The main service: the part p
 call yet. The CRM's Calls screen still shows its demo; wiring it to the server is the next step. Code: `services/telnyx` (runs as
 one program, `dialer-sms`, until it is split into six containers).
 
+## In pictures
+
+### Where it stands
+
+```mermaid
+mindmap
+  root((Calls and texts))
+    Built, tried with the simulator
+      Click to call, auto dialing
+      Machine detection, voicemail drops
+      Recording
+      Listen, whisper, take over, transfer
+      Incoming calls
+      Texts, threads, templates
+    Built
+      Captions and suggestions
+      Consent, contact hours
+      Carrier registration
+    In progress
+      Do-not-call
+    Planned
+      Several lines at once
+      The lead's time zone and state rules
+      Number health, a second carrier
+```
+
+### After a call: what the carrier says
+
+```mermaid
+flowchart LR
+    C["The carrier says"] --> P["A person answered"] --> P2["What the caller picked"]
+    C --> M["Answering machine"] --> M2["Voicemail"]
+    C --> N["Rang out"] --> N2["No answer"]
+    C --> B["Busy, rejected"] --> B2["Not available"]
+    C --> D["Not in service"] --> D2["Disconnected"]
+    C --> T["Passed to a closer<br/>who answered"] --> T2["Transfer"]
+    classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
+    classDef hub fill:#1E3A8A,stroke:#172554,color:#FFFFFF
+    classDef good fill:#DCFCE7,stroke:#16A34A,color:#14532D
+    classDef stop fill:#FEE2E2,stroke:#DC2626,color:#7F1D1D
+    classDef wait fill:#FEF3C7,stroke:#D97706,color:#78350F
+    classDef ask fill:#EDE9FE,stroke:#7C3AED,color:#4C1D95
+    classDef person fill:#CCFBF1,stroke:#0D9488,color:#134E4A
+```
+
+### A lead calls back
+
+```mermaid
+flowchart LR
+    L["📞 A lead calls"] --> A["Their own agent"]
+    A -->|"busy or away"| B["The team's other<br/>free agents"]
+    B -->|"nobody free"| C["The team leads"]
+    C -->|"nobody free"| V["Voicemail"]
+    classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
+    classDef hub fill:#1E3A8A,stroke:#172554,color:#FFFFFF
+    classDef good fill:#DCFCE7,stroke:#16A34A,color:#14532D
+    classDef stop fill:#FEE2E2,stroke:#DC2626,color:#7F1D1D
+    classDef wait fill:#FEF3C7,stroke:#D97706,color:#78350F
+    classDef ask fill:#EDE9FE,stroke:#7C3AED,color:#4C1D95
+    classDef person fill:#CCFBF1,stroke:#0D9488,color:#134E4A
+```
+
+### Texting standing, over 30 days
+
+```mermaid
+flowchart LR
+    O["Too many opt-outs<br/>or complaints"] --> W["⚠️ Warned"] --> L["⏸️ Limited"] --> S["⛔ Suspended"]
+    classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
+    classDef hub fill:#1E3A8A,stroke:#172554,color:#FFFFFF
+    classDef good fill:#DCFCE7,stroke:#16A34A,color:#14532D
+    classDef stop fill:#FEE2E2,stroke:#DC2626,color:#7F1D1D
+    classDef wait fill:#FEF3C7,stroke:#D97706,color:#78350F
+    classDef ask fill:#EDE9FE,stroke:#7C3AED,color:#4C1D95
+    classDef person fill:#CCFBF1,stroke:#0D9488,color:#134E4A
+    class S stop
+    class W,L wait
+```
+
 ## Calls
 
 | Feature | What it does | State |

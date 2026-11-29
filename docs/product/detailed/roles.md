@@ -3,6 +3,46 @@
 What a normal day looks like for each person on a calling team. It describes the product as designed; where a part is not
 finished yet, [where each part stands](status.md) says so.
 
+## In pictures
+
+### How the work passes between people
+
+```mermaid
+flowchart LR
+    R["🔎 Researcher<br/>a clean list"] -->|"leads in the pool"| M["🧭 Team lead<br/>shares them out"]
+    M -->|"leads to call"| C["📞 Caller<br/>calls and texts"]
+    C -->|"an interested lead"| CL["🤝 Closer<br/>works the deal"]
+    CL --> W["✅ Closed won"]
+    O["👑 Owner<br/>sets it all up"] -.-> M
+    classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
+    classDef hub fill:#1E3A8A,stroke:#172554,color:#FFFFFF
+    classDef good fill:#DCFCE7,stroke:#16A34A,color:#14532D
+    classDef stop fill:#FEE2E2,stroke:#DC2626,color:#7F1D1D
+    classDef wait fill:#FEF3C7,stroke:#D97706,color:#78350F
+    classDef ask fill:#EDE9FE,stroke:#7C3AED,color:#4C1D95
+    classDef person fill:#CCFBF1,stroke:#0D9488,color:#134E4A
+    class W good
+    class R,M,C,CL,O person
+```
+
+### The day
+
+```mermaid
+flowchart TB
+    T1["08.30 · 🔎 Researcher<br/>brings a list in, checks the numbers"] --> T2["09.00 · 🧭 Team lead<br/>shares the leads out"]
+    T2 --> T3["09.15 · 📞 Caller<br/>starts the dialer"] --> T4["11.00 · 🧭 Team lead<br/>listens in, scores a call"]
+    T4 --> T5["14.00 · 📞 Caller<br/>books a meeting"] --> T6["15.30 · 🤝 Closer<br/>accepts handoffs, moves a deal"]
+    T6 --> T7["17.00 · 👑 Owner<br/>looks at the day"]
+    classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
+    classDef hub fill:#1E3A8A,stroke:#172554,color:#FFFFFF
+    classDef good fill:#DCFCE7,stroke:#16A34A,color:#14532D
+    classDef stop fill:#FEE2E2,stroke:#DC2626,color:#7F1D1D
+    classDef wait fill:#FEF3C7,stroke:#D97706,color:#78350F
+    classDef ask fill:#EDE9FE,stroke:#7C3AED,color:#4C1D95
+    classDef person fill:#CCFBF1,stroke:#0D9488,color:#134E4A
+    class T1,T2,T3,T4,T5,T6,T7 person
+```
+
 ## The caller
 
 1. Signs in on the desktop app. **Overview** shows "needs you today": three callbacks due this morning, one text waiting.

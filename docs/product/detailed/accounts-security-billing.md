@@ -2,6 +2,61 @@
 
 Who someone is, what they may do, how the leads are kept safe, and how an agency pays.
 
+## In pictures
+
+### Layers that keep the leads safe
+
+```mermaid
+flowchart TB
+    U["A person"] --> G["🚪 The gateway<br/>robot check, rate limits"]
+    G --> S["🔑 Password or Google,<br/>then a second step"]
+    S --> A["🏢 Only their agency's data,<br/>enforced by the database"]
+    A --> R["👤 Only their role's leads"]
+    R --> M["••• 1234 masked numbers"]
+    M --> W["📝 Every open and export recorded,<br/>unusual access raises an alert"]
+    classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
+    classDef hub fill:#1E3A8A,stroke:#172554,color:#FFFFFF
+    classDef good fill:#DCFCE7,stroke:#16A34A,color:#14532D
+    classDef stop fill:#FEE2E2,stroke:#DC2626,color:#7F1D1D
+    classDef wait fill:#FEF3C7,stroke:#D97706,color:#78350F
+    classDef ask fill:#EDE9FE,stroke:#7C3AED,color:#4C1D95
+    classDef person fill:#CCFBF1,stroke:#0D9488,color:#134E4A
+```
+
+### Sessions and the second step
+
+```mermaid
+mindmap
+  root((Signing in))
+    Second step
+      Authenticator app
+      Code by email or Telegram
+      Approval on another device
+      Recovery codes
+    Again every 7 days
+      Owners, admins, team leads, staff
+    Sessions
+      30 days
+      12 hours on a shared computer
+      Never signed out on a call
+```
+
+### How money moves
+
+```mermaid
+flowchart LR
+    A["🏢 The agency pays"] --> P["Paddle,<br/>the payment provider"]
+    P -->|"tells Caller Whale"| C["Caller Whale records it:<br/>money never passes through"]
+    classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
+    classDef hub fill:#1E3A8A,stroke:#172554,color:#FFFFFF
+    classDef good fill:#DCFCE7,stroke:#16A34A,color:#14532D
+    classDef stop fill:#FEE2E2,stroke:#DC2626,color:#7F1D1D
+    classDef wait fill:#FEF3C7,stroke:#D97706,color:#78350F
+    classDef ask fill:#EDE9FE,stroke:#7C3AED,color:#4C1D95
+    classDef person fill:#CCFBF1,stroke:#0D9488,color:#134E4A
+    class C person
+```
+
 ## Accounts and sign-in
 
 **State:** in progress, not finished. Code: `services/auth` (who someone is), `services/authz` (what they may do), `services/gateway`

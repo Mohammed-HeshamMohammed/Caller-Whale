@@ -6,6 +6,43 @@ The leads on a map, so a team can plan calls and visits by area.
 OpenStreetMap's tiles. The server service for exact locations, reverse lookups and "leads near here" (`scaffolds/leads-map`) is a
 scaffold.
 
+## In pictures
+
+### How a lead gets on the map
+
+```mermaid
+flowchart LR
+    L["A lead"] --> A{"Has its own<br/>coordinates?"}
+    A -->|"Yes"| P["📍 Placed exactly"]
+    A -->|"No"| B{"Address looked up?<br/>once, when asked"}
+    B -->|"Yes"| P
+    B -->|"Not yet"| Z["📍 ZIP code centre,<br/>marked approximate"]
+    classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
+    classDef hub fill:#1E3A8A,stroke:#172554,color:#FFFFFF
+    classDef good fill:#DCFCE7,stroke:#16A34A,color:#14532D
+    classDef stop fill:#FEE2E2,stroke:#DC2626,color:#7F1D1D
+    classDef wait fill:#FEF3C7,stroke:#D97706,color:#78350F
+    classDef ask fill:#EDE9FE,stroke:#7C3AED,color:#4C1D95
+    classDef person fill:#CCFBF1,stroke:#0D9488,color:#134E4A
+    class A,B ask
+```
+
+### What it does, and not yet
+
+```mermaid
+mindmap
+  root((Leads map))
+    Does
+      A pin for every lead
+      The list of what is in view
+      Pins grouped when zoomed out
+      Do-not-call marked
+    Not yet
+      Exact locations on the server
+      Leads near here
+      Draw an area, make a call list
+```
+
 ## What a person does
 
 - Open the map, like a property search map: a pin for every lead they may see, and beside it a list of what is in view. Moving

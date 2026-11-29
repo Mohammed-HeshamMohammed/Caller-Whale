@@ -7,6 +7,116 @@ works from it.
 `services/crm-core` (the server, which also runs as `crm-merge` and `crm-outbox` for its background work). Changes appear for the
 rest of the team as they happen.
 
+## In pictures
+
+### The screens
+
+```mermaid
+mindmap
+  root((The CRM))
+    Every day
+      Overview: needs you today
+      Tasks
+      Calendar
+    Leads
+      Leads
+      Source lists
+      Skip Tracing
+    Talking
+      Calls
+      Inbox
+      Mail
+    Closing
+      Handoffs
+      Deals
+    Running the team
+      Team
+      Reports
+```
+
+### A lead's life
+
+```mermaid
+flowchart TB
+    P["The team's pool"] -->|"shared out or claimed"| O["One owner"]
+    O --> R["A call result:<br/>stage moves, next step dated"]
+    R -->|"call back"| T["A callback task"]
+    T --> R
+    R -->|"interested"| H{"Hand off<br/>or book?"}
+    H -->|"hand off"| W["⏸️ Waits until<br/>the closer accepts"]
+    H -->|"book"| K["📅 A meeting in<br/>the closer's free time"]
+    W --> D["A deal through its stages"]
+    K --> D
+    D --> G["✅ Closed won: closer and<br/>caller both credited"]
+    D --> X["❌ Closed lost"]
+    classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
+    classDef hub fill:#1E3A8A,stroke:#172554,color:#FFFFFF
+    classDef good fill:#DCFCE7,stroke:#16A34A,color:#14532D
+    classDef stop fill:#FEE2E2,stroke:#DC2626,color:#7F1D1D
+    classDef wait fill:#FEF3C7,stroke:#D97706,color:#78350F
+    classDef ask fill:#EDE9FE,stroke:#7C3AED,color:#4C1D95
+    classDef person fill:#CCFBF1,stroke:#0D9488,color:#134E4A
+    class G good
+    class X stop
+    class W wait
+    class H ask
+```
+
+### Who may do what
+
+```mermaid
+flowchart TB
+    OW["👑 Owner<br/>everything, billing, deleting for good"] --> AD["Admin<br/>people, teams, clients, settings"]
+    AD --> TL["🧭 Team lead and deputy<br/>their own teams"]
+    TL --> CL["🤝 Closer<br/>handed-off and booked leads"]
+    TL --> CA["📞 Caller<br/>their own leads"]
+    TL --> RE["🔎 Researcher<br/>lists in, checked"]
+    OW -.->|"chooses what to share"| CI["👀 Client<br/>only what is shared"]
+    classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
+    classDef hub fill:#1E3A8A,stroke:#172554,color:#FFFFFF
+    classDef good fill:#DCFCE7,stroke:#16A34A,color:#14532D
+    classDef stop fill:#FEE2E2,stroke:#DC2626,color:#7F1D1D
+    classDef wait fill:#FEF3C7,stroke:#D97706,color:#78350F
+    classDef ask fill:#EDE9FE,stroke:#7C3AED,color:#4C1D95
+    classDef person fill:#CCFBF1,stroke:#0D9488,color:#134E4A
+    class OW,TL,CL,CA,RE,CI person
+```
+
+### Leads in, and out
+
+```mermaid
+flowchart LR
+    F["🌐 Website forms"] --> L["Leads"]
+    K["🔌 Keys for outside tools<br/>never call, text or spend"] --> L
+    R["🏢 Another agency,<br/>with the person's agreement"] --> L
+    L --> E["Events out:<br/>booked, won"]
+    classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
+    classDef hub fill:#1E3A8A,stroke:#172554,color:#FFFFFF
+    classDef good fill:#DCFCE7,stroke:#16A34A,color:#14532D
+    classDef stop fill:#FEE2E2,stroke:#DC2626,color:#7F1D1D
+    classDef wait fill:#FEF3C7,stroke:#D97706,color:#78350F
+    classDef ask fill:#EDE9FE,stroke:#7C3AED,color:#4C1D95
+    classDef person fill:#CCFBF1,stroke:#0D9488,color:#134E4A
+```
+
+### A person's data request
+
+```mermaid
+flowchart LR
+    Q["Someone asks"] --> F["The owner or an admin finds<br/>every record by phone or email"]
+    F --> X["Export it as one file"]
+    F --> D["Or delete all of it"]
+    D --> B["⛔ Their number<br/>stays blocked"]
+    classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
+    classDef hub fill:#1E3A8A,stroke:#172554,color:#FFFFFF
+    classDef good fill:#DCFCE7,stroke:#16A34A,color:#14532D
+    classDef stop fill:#FEE2E2,stroke:#DC2626,color:#7F1D1D
+    classDef wait fill:#FEF3C7,stroke:#D97706,color:#78350F
+    classDef ask fill:#EDE9FE,stroke:#7C3AED,color:#4C1D95
+    classDef person fill:#CCFBF1,stroke:#0D9488,color:#134E4A
+    class B stop
+```
+
 ## The screens
 
 | Screen | What it is for |

@@ -3,6 +3,62 @@
 The team talks beside the leads: chats and groups in the **Inbox**, and email with leads in **Mail**. Chat and email are kept
 apart on purpose: email keeps its own mailbox, threads and replies.
 
+## In pictures
+
+### How a chat message travels
+
+```mermaid
+flowchart LR
+    A["A person writes"] --> M["messaging service<br/>stores it"]
+    M --> L["live server<br/>pushes it at once"]
+    L --> B["The team's Inbox"]
+    M -.->|"if the live link drops:<br/>asks every few seconds"| B
+    classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
+    classDef hub fill:#1E3A8A,stroke:#172554,color:#FFFFFF
+    classDef good fill:#DCFCE7,stroke:#16A34A,color:#14532D
+    classDef stop fill:#FEE2E2,stroke:#DC2626,color:#7F1D1D
+    classDef wait fill:#FEF3C7,stroke:#D97706,color:#78350F
+    classDef ask fill:#EDE9FE,stroke:#7C3AED,color:#4C1D95
+    classDef person fill:#CCFBF1,stroke:#0D9488,color:#134E4A
+```
+
+### An email with a lead
+
+```mermaid
+flowchart TB
+    D["The agency's domain,<br/>checked once"] --> S["Email sent: plain text, signed,<br/>postal address, unsubscribe link"]
+    S --> R["The reply lands on the lead"]
+    R -->|"no answer in 15 minutes"| T["A task for the team lead"]
+    S -->|"unsubscribe"| X["⛔ Address blocked<br/>for the whole agency"]
+    classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
+    classDef hub fill:#1E3A8A,stroke:#172554,color:#FFFFFF
+    classDef good fill:#DCFCE7,stroke:#16A34A,color:#14532D
+    classDef stop fill:#FEE2E2,stroke:#DC2626,color:#7F1D1D
+    classDef wait fill:#FEF3C7,stroke:#D97706,color:#78350F
+    classDef ask fill:#EDE9FE,stroke:#7C3AED,color:#4C1D95
+    classDef person fill:#CCFBF1,stroke:#0D9488,color:#134E4A
+    class X stop
+```
+
+### Where it stands
+
+```mermaid
+mindmap
+  root((Chat and mail))
+    In progress
+      Chats and groups
+      Replies, mentions, reactions
+      Polls, unread counts
+      Caller Whale's own emails
+    Built
+      Email with leads, needs SES
+      Announcements on the server
+    Planned
+      Search, attachments
+      Notifications when closed
+      Texts in the Inbox
+```
+
 ## Team chat (Inbox)
 
 **State:** in progress, not finished. The CRM's Inbox reads and sends through the messaging service (`services/messaging`), and new

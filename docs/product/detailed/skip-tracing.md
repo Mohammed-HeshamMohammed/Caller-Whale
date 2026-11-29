@@ -8,6 +8,74 @@ the app). The server version (`scaffolds/skip-tracing`) is a scaffold.
 > **What it is not.** Caller Whale's skip tracing checks the numbers a list already has. It does not find new numbers for an
 > owner. Finding new numbers is planned, and must not be advertised until it is built.
 
+## In pictures
+
+### The five steps
+
+```mermaid
+flowchart TB
+    A["Step 1: Phone columns<br/>which columns hold phones"] --> B["Step 2: Call outcomes<br/>earlier results, any dialer"]
+    B --> C["Step 3: Warning signs<br/>what counts against a number"]
+    C --> D["Step 4: Results<br/>a verdict and a reason each"]
+    D --> E["Step 5: Save a checked copy<br/>the original is never changed"]
+    classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
+    classDef hub fill:#1E3A8A,stroke:#172554,color:#FFFFFF
+    classDef good fill:#DCFCE7,stroke:#16A34A,color:#14532D
+    classDef stop fill:#FEE2E2,stroke:#DC2626,color:#7F1D1D
+    classDef wait fill:#FEF3C7,stroke:#D97706,color:#78350F
+    classDef ask fill:#EDE9FE,stroke:#7C3AED,color:#4C1D95
+    classDef person fill:#CCFBF1,stroke:#0D9488,color:#134E4A
+```
+
+### How one number is judged
+
+```mermaid
+flowchart TB
+    N["A number on the list"] --> A{"On the registry or<br/>the agency's block list?"}
+    A -->|"Yes"| X["⛔ Blocked, always"]
+    A -->|"No"| B{"Earlier calls?"}
+    B -->|"Wrong number,<br/>disconnected"| L["⚠️ Counts against it"]
+    B -->|"Voicemail, no answer"| S["Activity only,<br/>proves nothing"]
+    B -->|"None"| C{"In a block never<br/>handed out?"}
+    C -->|"Yes"| L
+    C -->|"No"| OK["No warning"]
+    L --> V["A verdict and a reason;<br/>each lead's best number marked"]
+    S --> V
+    OK --> V
+    classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
+    classDef hub fill:#1E3A8A,stroke:#172554,color:#FFFFFF
+    classDef good fill:#DCFCE7,stroke:#16A34A,color:#14532D
+    classDef stop fill:#FEE2E2,stroke:#DC2626,color:#7F1D1D
+    classDef wait fill:#FEF3C7,stroke:#D97706,color:#78350F
+    classDef ask fill:#EDE9FE,stroke:#7C3AED,color:#4C1D95
+    classDef person fill:#CCFBF1,stroke:#0D9488,color:#134E4A
+    class X stop
+    class L wait
+    class A,B,C ask
+```
+
+### How a call status is read
+
+```mermaid
+flowchart LR
+    W["A dialer's words:<br/>LVM, NI, RCB, Disco"] --> A{"The agency decided<br/>this wording before?"}
+    A -->|"Yes"| D["✅ That decision wins"]
+    A -->|"No"| B{"Every word<br/>understood by the rules?"}
+    B -->|"Yes"| D2["✅ Settled"]
+    B -->|"No"| C["A small model on the computer<br/>can only confirm or flag"]
+    C --> P["A person decides"]
+    W -.->|"DNC with anything else"| P
+    classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
+    classDef hub fill:#1E3A8A,stroke:#172554,color:#FFFFFF
+    classDef good fill:#DCFCE7,stroke:#16A34A,color:#14532D
+    classDef stop fill:#FEE2E2,stroke:#DC2626,color:#7F1D1D
+    classDef wait fill:#FEF3C7,stroke:#D97706,color:#78350F
+    classDef ask fill:#EDE9FE,stroke:#7C3AED,color:#4C1D95
+    classDef person fill:#CCFBF1,stroke:#0D9488,color:#134E4A
+    class D,D2 good
+    class A,B ask
+```
+
 ## What a person does
 
 The Skip Tracing screen goes in five steps:
