@@ -1,6 +1,6 @@
 # Docs, simply
 
-**1 left, 6 done.** **Nothing is finished yet.** A done task is one piece that is built and tested; the part it belongs to can still be in progress.
+**1 left, 7 done.** **Nothing is finished yet.** A done task is one piece that is built and tested; the part it belongs to can still be in progress.
 
 ## Left and done
 
@@ -9,7 +9,7 @@
 pie showData
     title Docs
     "Left" : 1
-    "Done" : 6
+    "Done" : 7
 ```
 
 ## Done
@@ -23,6 +23,7 @@ mindmap
     DOC-04 The PDF tool
     DOC-05 Every page says plainly that nothing is...
     DOC-07 Tasks
+    DOC-08 Every task checked against the code
 ```
 
 ## Left

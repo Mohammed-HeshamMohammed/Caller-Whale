@@ -25,7 +25,7 @@ Every page in one, made by `tools/docs-pdf.mjs` from the pages themselves: chang
 
 ## All the tasks, simply
 
-**171 left, 50 done.** **Nothing is finished yet.** A done task is one piece that is built and tested; the part it belongs to can still be in progress.
+**165 left, 57 done.** **Nothing is finished yet.** A done task is one piece that is built and tested; the part it belongs to can still be in progress.
 
 ### Left and done
 
@@ -33,8 +33,8 @@ Every page in one, made by `tools/docs-pdf.mjs` from the pages themselves: chang
 %%{init: {'themeVariables': {'pie1': '#2563EB', 'pie2': '#16A34A'}}}%%
 pie showData
     title Every task
-    "Left" : 171
-    "Done" : 50
+    "Left" : 165
+    "Done" : 57
 ```
 
 ### Tasks left, by area
@@ -44,8 +44,8 @@ pie showData
 xychart-beta
     title "Tasks left"
     x-axis ["CRM", "Calls", "Web", "Data", "AI", "Security", "Infra", "Apps", "Testing", "Specs", "Legal", "Business", "Docs"]
-    y-axis "Tasks" 0 --> 35
-    bar [21, 18, 30, 10, 11, 12, 11, 7, 6, 6, 22, 16, 1]
+    y-axis "Tasks" 0 --> 34
+    bar [19, 18, 29, 9, 10, 11, 11, 7, 6, 6, 22, 16, 1]
 ```
 
 ### Tasks done, by area
@@ -55,33 +55,33 @@ xychart-beta
 xychart-beta
     title "Tasks done"
     x-axis ["CRM", "Calls", "Web", "Data", "AI", "Security", "Infra", "Apps", "Testing", "Specs", "Legal", "Business", "Docs"]
-    y-axis "Tasks" 0 --> 35
-    bar [18, 9, 4, 3, 4, 2, 3, 1, 0, 0, 0, 0, 6]
+    y-axis "Tasks" 0 --> 34
+    bar [20, 9, 5, 4, 5, 3, 3, 1, 0, 0, 0, 0, 7]
 ```
 
 ### Each area
 
 | Area | Left | Done | Simply | In detail |
 | --- | --- | --- | --- | --- |
-| CRM backend | 21 | 18 | [simply](crm-backend.md) | [in detail](../detailed/crm-backend.md) |
+| CRM backend | 19 | 20 | [simply](crm-backend.md) | [in detail](../detailed/crm-backend.md) |
 | Calls and texts | 18 | 9 | [simply](calls-and-texts.md) | [in detail](../detailed/calls-and-texts.md) |
-| Web screens | 30 | 4 | [simply](web-frontend.md) | [in detail](../detailed/web-frontend.md) |
-| Data and imports | 10 | 3 | [simply](data.md) | [in detail](../detailed/data.md) |
-| AI and connections | 11 | 4 | [simply](ai-and-connections.md) | [in detail](../detailed/ai-and-connections.md) |
-| Security | 12 | 2 | [simply](security.md) | [in detail](../detailed/security.md) |
+| Web screens | 29 | 5 | [simply](web-frontend.md) | [in detail](../detailed/web-frontend.md) |
+| Data and imports | 9 | 4 | [simply](data.md) | [in detail](../detailed/data.md) |
+| AI and connections | 10 | 5 | [simply](ai-and-connections.md) | [in detail](../detailed/ai-and-connections.md) |
+| Security | 11 | 3 | [simply](security.md) | [in detail](../detailed/security.md) |
 | Infrastructure | 11 | 3 | [simply](infrastructure.md) | [in detail](../detailed/infrastructure.md) |
 | Mobile and desktop | 7 | 1 | [simply](mobile-and-desktop.md) | [in detail](../detailed/mobile-and-desktop.md) |
 | Testing | 6 | 0 | [simply](testing.md) | [in detail](../detailed/testing.md) |
 | Product specs | 6 | 0 | [simply](product-specs.md) | [in detail](../detailed/product-specs.md) |
 | Legal and compliance | 22 | 0 | [simply](legal.md) | [in detail](../detailed/legal.md) |
 | Company and business | 16 | 0 | [simply](business.md) | [in detail](../detailed/business.md) |
-| Docs | 1 | 6 | [simply](docs.md) | [in detail](../detailed/docs.md) |
+| Docs | 1 | 7 | [simply](docs.md) | [in detail](../detailed/docs.md) |
 
 ---
 
 ## CRM backend, simply
 
-**21 left, 18 done.** **Nothing is finished yet.** A done task is one piece that is built and tested; the part it belongs to can still be in progress.
+**19 left, 20 done.** **Nothing is finished yet.** A done task is one piece that is built and tested; the part it belongs to can still be in progress.
 
 ### Left and done
 
@@ -89,8 +89,8 @@ xychart-beta
 %%{init: {'themeVariables': {'pie1': '#2563EB', 'pie2': '#16A34A'}}}%%
 pie showData
     title CRM backend
-    "Left" : 21
-    "Done" : 18
+    "Left" : 19
+    "Done" : 20
 ```
 
 ### Done
@@ -116,9 +116,11 @@ mindmap
     CRM-33 Caller Whale's own emails
     CRM-34 Google Calendar for closers
     CRM-35 Leads as CSV for the people allowed
+    CRM-08 Booking through the calendar counts...
+    CRM-09 A removed person's calendar events move...
 ```
 
-### Left (1 of 3)
+### Left (1 of 2)
 
 ```mermaid
 mindmap
@@ -129,19 +131,17 @@ mindmap
     CRM-04 The daily email during a plan's grace...
     CRM-05 Deleting a closed agency's data after...
     CRM-06 Clients
-    CRM-07 Budgets
-    CRM-08 Booking through the calendar counts...
-    CRM-09 A removed person's calendar events move...
+    CRM-07 Skip tracing use counted in budgets
     CRM-10 Email
+    CRM-11 Unusual-access alerts sent to the owner...
+    CRM-12 Overview cards from billing
 ```
 
-### Left (2 of 3)
+### Left (2 of 2)
 
 ```mermaid
 mindmap
   root((Left))
-    CRM-11 Unusual-access alerts sent to the owner...
-    CRM-12 Overview cards from billing
     CRM-13 Notice to the team's leads when a...
     CRM-14 Notice to the receiving owner when a...
     CRM-15 The apps send idle_seconds and on_call...
@@ -150,13 +150,6 @@ mindmap
     CRM-36 Call lists
     CRM-37 A whole workspace download
     CRM-38 A recycle bin for deleted lists
-```
-
-### Left (3 of 3)
-
-```mermaid
-mindmap
-  root((Left))
     CRM-39 Texts
 ```
 
@@ -205,7 +198,7 @@ flowchart LR
 ```mermaid
 flowchart LR
     CRM_06["CRM-06<br/>Clients"]
-    CRM_07["CRM-07<br/>Budgets"]
+    CRM_07["CRM-07<br/>Skip tracing use counted..."]
     CRM_06 --> CRM_07
     classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
     classDef good fill:#DCFCE7,stroke:#16A34A,color:#14532D
@@ -224,7 +217,7 @@ flowchart LR
 
 ```mermaid
 flowchart LR
-    WEB_03["WEB-03<br/>Teams and roles screens"]
+    WEB_03["WEB-03<br/>The team switch in the..."]
     CRM_16["CRM-16<br/>Turn on the teams_v2..."]
     WEB_03 --> CRM_16
     classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
@@ -378,7 +371,7 @@ Every task with its details and who has it: [Calls and texts](../detailed/calls-
 
 ## Web screens, simply
 
-**30 left, 4 done.** **Nothing is finished yet.** A done task is one piece that is built and tested; the part it belongs to can still be in progress.
+**29 left, 5 done.** **Nothing is finished yet.** A done task is one piece that is built and tested; the part it belongs to can still be in progress.
 
 ### Left and done
 
@@ -386,8 +379,8 @@ Every task with its details and who has it: [Calls and texts](../detailed/calls-
 %%{init: {'themeVariables': {'pie1': '#2563EB', 'pie2': '#16A34A'}}}%%
 pie showData
     title Web screens
-    "Left" : 30
-    "Done" : 4
+    "Left" : 29
+    "Done" : 5
 ```
 
 ### Done
@@ -399,6 +392,7 @@ mindmap
     WEB-30 The website
     WEB-31 The leads map in the apps
     WEB-32 The sample workspace
+    WEB-20 Files on leads
 ```
 
 ### Left (1 of 3)
@@ -408,7 +402,7 @@ mindmap
   root((Left))
     WEB-01 Inbox switch
     WEB-02 Notification categories
-    WEB-03 Teams and roles screens
+    WEB-03 The team switch in the CRM for agents...
     WEB-04 Lead threads
     WEB-05 Handing on a callback to someone else
     WEB-06 Budgets and requests to raise them
@@ -423,16 +417,16 @@ mindmap
 ```mermaid
 mindmap
   root((Left))
-    WEB-11 Pipeline
+    WEB-11 Closers' availability and booking in...
     WEB-12 Email screens for agency and client...
-    WEB-13 Masked phone numbers with a call button...
+    WEB-13 The call button that dials through the...
     WEB-14 First setup for a new agency
     WEB-15 Overviews per role
     WEB-16 Keys for outside tools and outgoing...
     WEB-17 The CRM's outage banner
     WEB-18 Website forms per client
     WEB-19 Sending a lead to another agency
-    WEB-20 Files on leads
+    WEB-21 Carrier registration per agency
 ```
 
 ### Left (3 of 3)
@@ -440,7 +434,6 @@ mindmap
 ```mermaid
 mindmap
   root((Left))
-    WEB-21 Carrier registration per agency
     WEB-22 Feedback button and 'What's new' inside...
     WEB-23 Data requests from leads
     WEB-24 Shared learning agreement screens
@@ -504,16 +497,6 @@ flowchart LR
 
 ```mermaid
 flowchart LR
-    INF_05["INF-05<br/>The ClamAV container for..."]
-    WEB_20["WEB-20<br/>Files on leads"]
-    INF_05 --> WEB_20
-    classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
-    classDef good fill:#DCFCE7,stroke:#16A34A,color:#14532D
-    classDef wait fill:#FEF3C7,stroke:#D97706,color:#78350F
-```
-
-```mermaid
-flowchart LR
     TEL_04["TEL-04<br/>10DLC campaign per agency"]
     WEB_21["WEB-21<br/>Carrier registration per..."]
     TEL_04 --> WEB_21
@@ -542,13 +525,24 @@ flowchart LR
     classDef wait fill:#FEF3C7,stroke:#D97706,color:#78350F
 ```
 
+```mermaid
+flowchart LR
+    INF_05["INF-05<br/>The ClamAV container for..."]
+    WEB_20["WEB-20<br/>Files on leads"]
+    INF_05 --> WEB_20
+    classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
+    classDef good fill:#DCFCE7,stroke:#16A34A,color:#14532D
+    classDef wait fill:#FEF3C7,stroke:#D97706,color:#78350F
+    class WEB_20 good
+```
+
 Every task with its details and who has it: [Web screens](../detailed/web-frontend.md).
 
 ---
 
 ## Data and imports, simply
 
-**10 left, 3 done.** **Nothing is finished yet.** A done task is one piece that is built and tested; the part it belongs to can still be in progress.
+**9 left, 4 done.** **Nothing is finished yet.** A done task is one piece that is built and tested; the part it belongs to can still be in progress.
 
 ### Left and done
 
@@ -556,8 +550,8 @@ Every task with its details and who has it: [Web screens](../detailed/web-fronte
 %%{init: {'themeVariables': {'pie1': '#2563EB', 'pie2': '#16A34A'}}}%%
 pie showData
     title Data and imports
-    "Left" : 10
-    "Done" : 3
+    "Left" : 9
+    "Done" : 4
 ```
 
 ### Done
@@ -568,6 +562,7 @@ mindmap
     DAT-08 The import path
     DAT-09 Skip tracing on the computer
     DAT-10 The learning store learning
+    DAT-07 Package the skip engine for the desktop...
 ```
 
 ### Left
@@ -581,7 +576,6 @@ mindmap
     DAT-04 Skip tracing and its use counted in...
     DAT-05 The learning store's switch-on
     DAT-06 Business numbers for Malaa and JooJoo
-    DAT-07 Package the skip engine for the desktop...
     DAT-11 Skip tracing on the server
     DAT-12 Exact locations and 'leads near here'...
     DAT-13 Finding new numbers for an owner. Must...
@@ -618,7 +612,7 @@ flowchart LR
 
 ```mermaid
 flowchart LR
-    CRM_07["CRM-07<br/>Budgets"]
+    CRM_07["CRM-07<br/>Skip tracing use counted..."]
     DAT_04["DAT-04<br/>Skip tracing and its use..."]
     CRM_07 --> DAT_04
     classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
@@ -642,7 +636,7 @@ Every task with its details and who has it: [Data and imports](../detailed/data.
 
 ## AI and connections, simply
 
-**11 left, 4 done.** **Nothing is finished yet.** A done task is one piece that is built and tested; the part it belongs to can still be in progress.
+**10 left, 5 done.** **Nothing is finished yet.** A done task is one piece that is built and tested; the part it belongs to can still be in progress.
 
 ### Left and done
 
@@ -650,8 +644,8 @@ Every task with its details and who has it: [Data and imports](../detailed/data.
 %%{init: {'themeVariables': {'pie1': '#2563EB', 'pie2': '#16A34A'}}}%%
 pie showData
     title AI and connections
-    "Left" : 11
-    "Done" : 4
+    "Left" : 10
+    "Done" : 5
 ```
 
 ### Done
@@ -663,15 +657,15 @@ mindmap
     AI-12 Lead summaries
     AI-13 The website helper chat
     AI-14 AI assistants connect at...
+    AI-02 Connector skeleton
 ```
 
-### Left (1 of 2)
+### Left
 
 ```mermaid
 mindmap
   root((Left))
     AI-01 The decisions the AI connections plan...
-    AI-02 Connector skeleton
     AI-03 CRM data for the connector
     AI-04 Outside tools, ClickUp first
     AI-05 Limits per connection
@@ -680,13 +674,6 @@ mindmap
     AI-08 The assistant's prompts kept in the...
     AI-09 The MCP tools' names
     AI-10 The cost of each assistant answer
-```
-
-### Left (2 of 2)
-
-```mermaid
-mindmap
-  root((Left))
     AI-15 AI campaigns
 ```
 
@@ -696,20 +683,21 @@ An arrow means the first task must be done before the next.
 
 ```mermaid
 flowchart LR
-    AI_01["AI-01<br/>The decisions the AI..."]
     AI_02["AI-02<br/>Connector skeleton"]
     AI_03["AI-03<br/>CRM data for the connector"]
     AI_04["AI-04<br/>Outside tools"]
     AI_05["AI-05<br/>Limits per connection"]
     AI_09["AI-09<br/>The MCP tools' names"]
-    AI_01 --> AI_02
+    AI_01["AI-01<br/>The decisions the AI..."]
     AI_02 --> AI_03
     AI_03 --> AI_04
     AI_04 --> AI_05
     AI_02 --> AI_09
+    AI_01 --> AI_02
     classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
     classDef good fill:#DCFCE7,stroke:#16A34A,color:#14532D
     classDef wait fill:#FEF3C7,stroke:#D97706,color:#78350F
+    class AI_02 good
 ```
 
 ```mermaid
@@ -750,7 +738,7 @@ Every task with its details and who has it: [AI and connections](../detailed/ai-
 
 ## Security, simply
 
-**12 left, 2 done.** **Nothing is finished yet.** A done task is one piece that is built and tested; the part it belongs to can still be in progress.
+**11 left, 3 done.** **Nothing is finished yet.** A done task is one piece that is built and tested; the part it belongs to can still be in progress.
 
 ### Left and done
 
@@ -758,8 +746,8 @@ Every task with its details and who has it: [AI and connections](../detailed/ai-
 %%{init: {'themeVariables': {'pie1': '#2563EB', 'pie2': '#16A34A'}}}%%
 pie showData
     title Security
-    "Left" : 12
-    "Done" : 2
+    "Left" : 11
+    "Done" : 3
 ```
 
 ### Done
@@ -769,6 +757,7 @@ mindmap
   root((Done))
     SEC-13 The gateway's shield
     SEC-14 Each agency sees only its own data
+    SEC-09 The web apps ship no source maps in...
 ```
 
 ### Left (1 of 2)
@@ -784,8 +773,8 @@ mindmap
     SEC-06 Choose and book the outside security...
     SEC-07 The breach procedure walked through...
     SEC-08 The glib fix with the desktop upgrade
-    SEC-09 The web apps ship no source maps in...
     SEC-10 Limits against scraping
+    SEC-11 The desktop app
 ```
 
 ### Left (2 of 2)
@@ -793,7 +782,6 @@ mindmap
 ```mermaid
 mindmap
   root((Left))
-    SEC-11 The desktop app
     SEC-12 Who can read the repository
 ```
 
@@ -968,7 +956,7 @@ mindmap
     MOB-01 Learn Flutter on a small prototype...
     MOB-02 Decide the mobile app's first scope
     MOB-03 Decide whether the desktop app stays or...
-    DSK-01 Upgrade the desktop app
+    DSK-01 Upgrade the desktop app's glib...
     DSK-02 The older desktop app
     DSK-04 The desktop app on Mac
     MOB-04 Build the mobile app
@@ -1319,7 +1307,7 @@ Every task with its details and who has it: [Company and business](../detailed/b
 
 ## Docs, simply
 
-**1 left, 6 done.** **Nothing is finished yet.** A done task is one piece that is built and tested; the part it belongs to can still be in progress.
+**1 left, 7 done.** **Nothing is finished yet.** A done task is one piece that is built and tested; the part it belongs to can still be in progress.
 
 ### Left and done
 
@@ -1328,7 +1316,7 @@ Every task with its details and who has it: [Company and business](../detailed/b
 pie showData
     title Docs
     "Left" : 1
-    "Done" : 6
+    "Done" : 7
 ```
 
 ### Done
@@ -1342,6 +1330,7 @@ mindmap
     DOC-04 The PDF tool
     DOC-05 Every page says plainly that nothing is...
     DOC-07 Tasks
+    DOC-08 Every task checked against the code
 ```
 
 ### Left

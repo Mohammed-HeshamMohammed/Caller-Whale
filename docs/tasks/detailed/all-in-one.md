@@ -32,26 +32,30 @@ them are in one [page](all-in-one.md) and one [PDF](pdf/caller-whale-tasks-in-de
 and tested; the part it belongs to can still be in progress. Each part's state is in
 [where each part stands](../../product/detailed/status.md).
 
+Every task was checked against the code. A done task's **Source** names the code that shows it is built; an open task is
+one the code does not have yet, and a task that is partly built says only what is left. Tasks that need people, accounts or
+the server (business, legal, setup) cannot be seen in the code and stay open until someone marks them.
+
 **Nothing here is assigned yet.** Magdy assigns tasks from these lists, small ones first during each person's 2 to 4 week trial; the person who
 takes one writes their name in **Taken by**, and the task moves through the statuses below.
 
-In all: **171 left** (open, taken or in review) and **50 done**.
+In all: **165 left** (open, taken or in review) and **57 done**.
 
 | Area | List | Left | Done | Usually for |
 | --- | --- | --- | --- | --- |
 | Company and business | [business.md](business.md) | 16 | 0 | Malaa, JooJoo, Geeha, Magdy |
 | Legal and compliance | [legal.md](legal.md) | 22 | 0 | Rana, with the lawyer |
-| CRM backend (Go) | [crm-backend.md](crm-backend.md) | 21 | 18 | Mohammed, Reem as she learns Go |
+| CRM backend (Go) | [crm-backend.md](crm-backend.md) | 19 | 20 | Mohammed, Reem as she learns Go |
 | Calls and texts | [calls-and-texts.md](calls-and-texts.md) | 18 | 9 | Malaa (leads the mobile network), Islam (carriers, SIP setup), Mohammed (code) |
-| Web screens | [web-frontend.md](web-frontend.md) | 30 | 4 | Reem |
-| Data and imports | [data.md](data.md) | 10 | 3 | Omar (data), Mohammed and Reem (code for now) |
+| Web screens | [web-frontend.md](web-frontend.md) | 29 | 5 | Reem |
+| Data and imports | [data.md](data.md) | 9 | 4 | Omar (data), Mohammed and Reem (code for now) |
 | Infrastructure | [infrastructure.md](infrastructure.md) | 11 | 3 | Eslam |
-| Security | [security.md](security.md) | 12 | 2 | Joe (anti-cloning with Rana) |
+| Security | [security.md](security.md) | 11 | 3 | Joe (anti-cloning with Rana) |
 | Testing | [testing.md](testing.md) | 6 | 0 | Hussein |
-| AI and connections | [ai-and-connections.md](ai-and-connections.md) | 11 | 4 | Rana (prompts, tools, tests), Mohammed (Go) |
+| AI and connections | [ai-and-connections.md](ai-and-connections.md) | 10 | 5 | Rana (prompts, tools, tests), Mohammed (Go) |
 | Product specs and the API contract | [product-specs.md](product-specs.md) | 6 | 0 | Rana |
 | Mobile (started) and desktop (parked) | [mobile-and-desktop.md](mobile-and-desktop.md) | 7 | 1 | Geeha (mobile) |
-| Docs | [docs.md](docs.md) | 1 | 6 | Mohammed |
+| Docs | [docs.md](docs.md) | 1 | 7 | Mohammed |
 
 ### How a task is written
 
@@ -88,9 +92,7 @@ come from the other [open plans](../../plans/detailed/README.md) and from what t
 | CRM-04 | The daily email during a plan's grace period | CRM-03 | Step 18 | | open |
 | CRM-05 | Deleting a closed agency's data after 30 days | LAW-12 | Step 18, D82, D206 | | open |
 | CRM-06 | Clients: the main contact inviting colleagues, the client conversation, partners, two agencies of one client | — | Step 23, D134, D137, D245, D246 | | open |
-| CRM-07 | Budgets: the lead's client in each charge; skip tracing and AI use counted | CRM-06 | Step 22, D218, D221 | | open |
-| CRM-08 | Booking through the calendar counts once for commission | — | Steps 27, 28 | | open |
-| CRM-09 | A removed person's calendar events move when their work is handed on | — | Step 28 | | open |
+| CRM-07 | Skip tracing use counted in budgets (the lead's client and AI use already are, in `services/billing`) | CRM-06 | Step 22, D218, D221 |  | open |
 | CRM-10 | Email: the agency's own wait time, HTML email, bounces and complaints feeding the rates | INF-06 | Steps 29, 39, D269 | | open |
 | CRM-11 | Unusual-access alerts sent to the owner and admins as a notification | CRM-03 | Step 30 | | open |
 | CRM-12 | Overview cards from billing, auth and the dialer put together on the dashboard | — | Step 32 | | open |
@@ -110,24 +112,26 @@ Built and tested. A done task is one piece of work; the part it belongs to may s
 
 | ID | Task | Needs | Source | Taken by | Status |
 | --- | --- | --- | --- | --- | --- |
-| CRM-18 | Leads, stages, tasks, notes, tags and files on the server, with virus checks on files | — | [CRM](../../product/detailed/crm.md) |  | done |
-| CRM-19 | Handoffs that move only on accept, booking in a closer's free time, deals and commissions | — | [A deal](../../flow-charts/detailed/a-deal.md) |  | done |
-| CRM-20 | Clients, what each one sees, and client approval of a list before calling | — | [Client approval](../../flow-charts/detailed/client-approval.md) |  | done |
-| CRM-21 | Reports and overviews, and the weekly or monthly report by email | — | [CRM](../../product/detailed/crm.md) |  | done |
-| CRM-22 | Website forms, keys for outside tools, events out | — | [Leads from outside](../../flow-charts/detailed/leads-from-outside.md) |  | done |
-| CRM-23 | Referring a lead to another agency, with the person's agreement | — | [Leads from outside](../../flow-charts/detailed/leads-from-outside.md) |  | done |
-| CRM-24 | Merging leads with a 7-day undo, archiving, and the owner's keeping time | — | [Merging and archiving](../../flow-charts/detailed/merge-and-archive.md) |  | done |
-| CRM-25 | Team chat on the server: chats, groups, replies, mentions, reactions, polls, unread counts (`messaging`, `live`) | — | [Team chat](../../flow-charts/detailed/team-chat.md) |  | done |
-| CRM-26 | Email with leads from the agency's own domain (`crm-core`) | — | [An email](../../flow-charts/detailed/an-email.md) |  | done |
-| CRM-27 | Sign-in, the second step, sessions and invitations (`auth`) | — | [Signing in](../../flow-charts/detailed/sign-in.md) |  | done |
-| CRM-28 | Roles and what each may see, enforced on every request (`authz`) | — | [Accounts and security](../../product/detailed/accounts-security-billing.md) |  | done |
-| CRM-29 | Masked numbers, a record of who opened what, unusual-access alerts | — | [Accounts and security](../../product/detailed/accounts-security-billing.md) |  | done |
-| CRM-30 | Data requests: find, export or delete everything about one person | — | [A data request](../../flow-charts/detailed/a-data-request.md) |  | done |
-| CRM-31 | Restoring one agency from a backup, by staff with the owner's confirmation | — | [Getting things back](../../flow-charts/detailed/getting-things-back.md) |  | done |
-| CRM-32 | Billing: plans, seats, budgets, usage counted (`billing`). Parked until the main steps are done | — | [Accounts and billing](../../product/detailed/accounts-security-billing.md) |  | done |
-| CRM-33 | Caller Whale's own emails: codes, invitations, reports (`notifications`) | — | [Team chat and inbox](../../product/detailed/team-chat-and-inbox.md) |  | done |
-| CRM-34 | Google Calendar for closers: busy times and the Caller Whale calendar (server side) | INF-07 | [CRM](../../product/detailed/crm.md) |  | done |
-| CRM-35 | Leads as CSV for the people allowed, every export recorded, formulas written as text | — | [An export](../../flow-charts/detailed/exports.md) |  | done |
+| CRM-18 | Leads, stages, tasks, notes, tags and files on the server, with virus checks on files | — | `services/crm-core/files.go`, `filescan.go`, `lead_extras.go` |  | done |
+| CRM-19 | Handoffs that move only on accept, booking in a closer's free time, deals and commissions | — | `services/crm-core/booking.go`, `commissions.go`, `ops.go` |  | done |
+| CRM-20 | Clients, what each one sees, and client approval of a list before calling | — | `services/crm-core/clients.go`, `client_work.go` |  | done |
+| CRM-21 | Reports and overviews, and the weekly or monthly report by email | — | `services/crm-core/overview.go`, `stats.go` |  | done |
+| CRM-22 | Website forms, keys for outside tools, events out | — | `services/crm-core/forms.go`, `keys.go`, `events.go` |  | done |
+| CRM-23 | Referring a lead to another agency, with the person's agreement | — | `services/crm-core/referrals.go` |  | done |
+| CRM-24 | Merging leads with a 7-day undo, archiving, and the owner's keeping time | — | `services/crm-core/lead_extras.go` (merge, undo within 7 days, keep_days) |  | done |
+| CRM-25 | Team chat on the server: chats, groups, replies, mentions, reactions, polls, unread counts (`messaging`, `live`) | — | `services/messaging`, `services/live` |  | done |
+| CRM-26 | Email with leads from the agency's own domain (`crm-core`) | — | `services/crm-core/email.go` |  | done |
+| CRM-27 | Sign-in, the second step, sessions and invitations (`auth`) | — | `services/auth` (mfa.go, invitations.go, security.go) |  | done |
+| CRM-28 | Roles and what each may see, enforced on every request (`authz`) | — | `services/authz` (engine.go, rules.go) |  | done |
+| CRM-29 | Masked numbers, a record of who opened what, unusual-access alerts | — | `services/crm-core/protect.go`, `leads.go` |  | done |
+| CRM-30 | Data requests: find, export or delete everything about one person | — | `services/crm-core/datarequests.go` |  | done |
+| CRM-31 | Restoring one agency from a backup, by staff with the owner's confirmation | — | `services/crm-core/restore.go` |  | done |
+| CRM-32 | Billing: plans, seats, budgets, usage counted (`billing`). Parked until the main steps are done | — | `services/billing/callerwhale_billing` |  | done |
+| CRM-33 | Caller Whale's own emails: codes, invitations, reports (`notifications`) | — | `services/notifications` (mail.go, queue.go) |  | done |
+| CRM-34 | Google Calendar for closers: busy times and the Caller Whale calendar (server side) | INF-07 | `services/crm-core/google.go` |  | done |
+| CRM-35 | Leads as CSV for the people allowed, every export recorded, formulas written as text | — | `services/crm-core/protect.go` (formulas kept as text) |  | done |
+| CRM-08 | Booking through the calendar counts once for commission | — | `services/crm-core/commissions.go`: a Transfer call by someone who also booked the lead is not counted again |  | done |
+| CRM-09 | A removed person's calendar events move when their work is handed on | — | `services/crm-core/handon.go`, `google.go` (moveAppointments) |  | done |
 
 ---
 
@@ -163,15 +167,15 @@ Built and tested. A done task is one piece of work; the part it belongs to may s
 
 | ID | Task | Needs | Source | Taken by | Status |
 | --- | --- | --- | --- | --- | --- |
-| TEL-16 | Click to call and auto dialing, tried with the simulator | — | [A call](../../flow-charts/detailed/a-call.md) |  | done |
-| TEL-17 | Machine detection, voicemail drops and recording with its spoken notice | — | [Dialer and SMS](../../product/detailed/dialer-and-sms.md) |  | done |
-| TEL-18 | Listen, whisper, take over and transfer | — | [Dialer and SMS](../../product/detailed/dialer-and-sms.md) |  | done |
-| TEL-19 | Incoming calls: the lead's agent, then free agents, then team leads, then voicemail | — | [A lead calls back](../../flow-charts/detailed/incoming-call.md) |  | done |
-| TEL-20 | Texts: one thread per lead, takeovers, notes, templates, scheduled and bulk texts, the unanswered-text alert | — | [A text thread](../../flow-charts/detailed/a-text-thread.md) |  | done |
-| TEL-21 | Consent to text, contact hours, carrier registration and texting standing | — | [Getting ready to call and text](../../flow-charts/detailed/carrier-registration.md) |  | done |
-| TEL-22 | Budgets: every call and text checked with billing before it goes and charged after | — | [Budgets](../../flow-charts/detailed/budgets.md) |  | done |
-| TEL-23 | Opt-outs by word rules: stop texts, stop calls, both, or wait for a person; START lifts | — | [Stopping texts and calls](../../flow-charts/detailed/stopping-texts-and-calls.md) |  | done |
-| TEL-24 | The built-in Telnyx simulator, with the scenario tests every call plays | — | `services/telnyx` |  | done |
+| TEL-16 | Click to call and auto dialing, tried with the simulator | — | `services/telnyx/calls.go` |  | done |
+| TEL-17 | Machine detection, voicemail drops and recording with its spoken notice | — | `services/telnyx/calls.go`, `outcome.go` |  | done |
+| TEL-18 | Listen, whisper, take over and transfer | — | `services/telnyx/calls.go`, `live.go` |  | done |
+| TEL-19 | Incoming calls: the lead's agent, then free agents, then team leads, then voicemail | — | `services/telnyx/calls.go` (incoming calls) |  | done |
+| TEL-20 | Texts: one thread per lead, takeovers, notes, templates, scheduled and bulk texts, the unanswered-text alert | — | `services/telnyx/threads.go`, `sms.go`, `schedule.go` |  | done |
+| TEL-21 | Consent to text, contact hours, carrier registration and texting standing | — | `services/telnyx/carrier.go`, `standing.go`, `schedule.go` |  | done |
+| TEL-22 | Budgets: every call and text checked with billing before it goes and charged after | — | `services/telnyx/budget.go`, `services/billing/callerwhale_billing/budgets.py` |  | done |
+| TEL-23 | Opt-outs by word rules: stop texts, stop calls, both, or wait for a person; START lifts | — | `services/telnyx/optout.go` |  | done |
+| TEL-24 | The built-in Telnyx simulator, with the scenario tests every call plays | — | `services/telnyx/sim.go`, `scenarios.go` |  | done |
 
 ---
 
@@ -185,7 +189,7 @@ and are waiting for these screens. The website's own rebuild is the [web rebuild
 | --- | --- | --- | --- | --- | --- |
 | WEB-01 | Inbox switch, new-chat search, requests and block screens; per-agency badges in the switcher | CRM-01, CRM-02 | Step 8 | | open |
 | WEB-02 | Notification categories, Read and Unread tabs, per-category settings | CRM-03 | Step 14 | | open |
-| WEB-03 | Teams and roles screens: several managers, deputies, team switch, seats per person | — | Step 11 | | open |
+| WEB-03 | The team switch in the CRM for agents in several teams (several team leads, deputies and seat requests are already on the website's access page) | — | Step 11 |  | open |
 | WEB-04 | Lead threads: the CRM's screen for texts with a lead, takeover and reassignment | — | Step 10 | | open |
 | WEB-05 | Handing on a callback to someone else | — | Step 21 | | open |
 | WEB-06 | Budgets and requests to raise them | — | Step 22 | | open |
@@ -193,18 +197,17 @@ and are waiting for these screens. The website's own rebuild is the [web rebuild
 | WEB-08 | Do-not-call screens for agencies and staff | — | Step 25 | | open |
 | WEB-09 | Scripts, call review and the assistant's screens | — | Step 26 | | open |
 | WEB-10 | Commission screen | — | Step 27 | | open |
-| WEB-11 | Pipeline, closers' availability and booking; the closer joining the call | — | Step 28 | | open |
+| WEB-11 | Closers' availability and booking in the CRM, and the closer joining the call (the deals pipeline screen exists) | — | Step 28 |  | open |
 | WEB-12 | Email screens for agency and client sending domains | — | Step 29 | | open |
-| WEB-13 | Masked phone numbers with a call button that dials through the dialer; export and access screens | — | Step 30 | | open |
+| WEB-13 | The call button that dials through the dialer, and the export and access screens (masked numbers are already on screen) | — | Step 30 |  | open |
 | WEB-14 | First setup for a new agency, with its checklist, and the walk-through per role | — | Step 31 | | open |
 | WEB-15 | Overviews per role | CRM-12 | Step 32 | | open |
 | WEB-16 | Keys for outside tools and outgoing events | — | Step 33 | | open |
 | WEB-17 | The CRM's outage banner, from the same status as the website | — | Step 34 | | open |
 | WEB-18 | Website forms per client | — | Step 36 | | open |
 | WEB-19 | Sending a lead to another agency | — | Step 37 | | open |
-| WEB-20 | Files on leads | INF-05 | Step 38 | | open |
 | WEB-21 | Carrier registration per agency | TEL-04 | Step 39 | | open |
-| WEB-22 | Feedback button and "What's new" inside the CRM; more help articles as screens are built | — | Step 40 | | open |
+| WEB-22 | Feedback button and "What's new" inside the CRM (the website's Dashboard has both); more help articles as screens are built | — | Step 40 |  | open |
 | WEB-23 | Data requests from leads | — | Step 44 | | open |
 | WEB-24 | Shared learning agreement screens | LAW-05 | Step 45 | | open |
 | WEB-25 | Staff screen for incidents and notices | — | Step 34 | | open |
@@ -220,10 +223,11 @@ Built and tested. A done task is one piece of work; the part it belongs to may s
 
 | ID | Task | Needs | Source | Taken by | Status |
 | --- | --- | --- | --- | --- | --- |
-| WEB-29 | The CRM's screens, the same in the desktop and web apps: Overview, Leads, Deals, Handoffs, Tasks, Calendar, Inbox, Mail, Source lists, Skip Tracing, Team, Reports | — | [The apps](../../product/detailed/the-apps.md) |  | done |
-| WEB-30 | The website: home and product pages, sign-in, account page, Dashboard, staff dashboard | — | [The apps](../../product/detailed/the-apps.md) |  | done |
-| WEB-31 | The leads map in the apps, with pins, the list in view and grouping | — | [The map](../../flow-charts/detailed/the-map.md) |  | done |
-| WEB-32 | The sample workspace: the desktop app with made-up leads and no server, for demos | — | [The apps](../../product/detailed/the-apps.md) |  | done |
+| WEB-29 | The CRM's screens, the same in the desktop and web apps: Overview, Leads, Deals, Handoffs, Tasks, Calendar, Inbox, Mail, Source lists, Skip Tracing, Team, Reports | — | `apps/crm/src` (Sidebar.jsx, Work.jsx, Leads.jsx, Management.jsx), `apps/crm-web` |  | done |
+| WEB-30 | The website: home and product pages, sign-in, account page, Dashboard, staff dashboard | — | `apps/website/src` (Home.tsx, Dashboard.tsx, Profile.tsx, OwnerViews.tsx) |  | done |
+| WEB-31 | The leads map in the apps, with pins, the list in view and grouping | — | `apps/crm/src/LeadsMap.jsx`, `PropertyMap.jsx` |  | done |
+| WEB-32 | The sample workspace: the desktop app with made-up leads and no server, for demos | — | `apps/crm/src/workspace-store.ts`, `data.ts` |  | done |
+| WEB-20 | Files on leads | INF-05 | `apps/crm/src/remote/api.ts`: lead files list, upload, download, delete |  | done |
 
 ---
 
@@ -239,7 +243,6 @@ Built and tested. A done task is one piece of work; the part it belongs to may s
 | DAT-04 | Skip tracing and its use counted in budgets | CRM-07 | Step 22, D218 | | open |
 | DAT-05 | The learning store's switch-on, once the legal checklist is done | LAW-17 | [Learning store compliance](../../history/old-docs/legal/research/learning-store-compliance.md) | | open |
 | DAT-06 | Business numbers for Malaa and JooJoo: what a sign-up, an import and a call cost us, from the real data | INF-02 | Team plan | | open |
-| DAT-07 | Package the skip engine for the desktop app as a sidecar | Desktop un-parked | Step 52, D388 | | open |
 | DAT-11 | Skip tracing on the server (`scaffolds/skip-tracing`) | — | [Skip tracing](../../product/detailed/skip-tracing.md) |  | open |
 | DAT-12 | Exact locations and "leads near here" on the server (`scaffolds/leads-map`) | — | [Leads map](../../product/detailed/leads-map.md) |  | open |
 | DAT-13 | Finding new numbers for an owner. Must not be advertised until it is built | — | [Skip tracing](../../product/detailed/skip-tracing.md) |  | open |
@@ -250,9 +253,10 @@ Built and tested. A done task is one piece of work; the part it belongs to may s
 
 | ID | Task | Needs | Source | Taken by | Status |
 | --- | --- | --- | --- | --- | --- |
-| DAT-08 | The import path: upload in pieces, column mapping, tidying, repeats, merge into leads (`importing-lists`, `importing-worker`, `crm-core`) | — | [A list import](../../flow-charts/detailed/list-import.md) |  | done |
-| DAT-09 | Skip tracing on the computer: the engine in the desktop app, verdicts, call statuses, do-not-call | — | [How a number is checked](../../flow-charts/detailed/skip-tracing.md) |  | done |
-| DAT-10 | The learning store (`learning`): keyed hashes and shapes only, off by default | LAW-17 | [AI](../../product/detailed/ai.md) |  | done |
+| DAT-08 | The import path: upload in pieces, column mapping, tidying, repeats, merge into leads (`importing-lists`, `importing-worker`, `crm-core`) | — | `services/importing-lists`, `services/importing-worker`, `services/crm-core/imports.go` |  | done |
+| DAT-09 | Skip tracing on the computer: the engine in the desktop app, verdicts, call statuses, do-not-call | — | `engines/skip-engine`, `apps/crm/src/engine.ts` |  | done |
+| DAT-10 | The learning store (`learning`): keyed hashes and shapes only, off by default | LAW-17 | `services/learning` |  | done |
+| DAT-07 | Package the skip engine for the desktop app as a sidecar | Desktop un-parked | `apps/crm-desktop/src/sidecar.rs`; `tauri.package.conf.json` ships `engines/skip-engine` |  | done |
 
 ---
 
@@ -263,7 +267,6 @@ Built and tested. A done task is one piece of work; the part it belongs to may s
 | ID | Task | Needs | Source | Taken by | Status |
 | --- | --- | --- | --- | --- | --- |
 | AI-01 | The decisions the AI connections plan asks for, prepared as options | — | [AI connectors](../../plans/detailed/ai-connectors.md), phase 0 | | open |
-| AI-02 | Connector skeleton: OAuth in auth, consent page, Connections tab with Connect and Revoke, first tools | AI-01 | Phase 1 | | open |
 | AI-03 | CRM data for the connector: leads, notes, callbacks, tasks | AI-02 | Phase 2 | | open |
 | AI-04 | Outside tools, ClickUp first | AI-03 | Phase 3 | | open |
 | AI-05 | Limits per connection, owners' audit page, alerts, a kill switch per scope | AI-04 | Phase 4 | | open |
@@ -280,10 +283,11 @@ Built and tested. A done task is one piece of work; the part it belongs to may s
 
 | ID | Task | Needs | Source | Taken by | Status |
 | --- | --- | --- | --- | --- | --- |
-| AI-11 | Live captions and suggestions on calls, with signals that pre-select the wrap-up | — | [AI](../../flow-charts/detailed/ai-help.md) |  | done |
-| AI-12 | Lead summaries, drafted texts and emails, and "How do I..." (`assistant`) | — | [AI](../../product/detailed/ai.md) |  | done |
-| AI-13 | The website helper chat: a written script first, then an AI that never states a price | — | [AI](../../product/detailed/ai.md) |  | done |
-| AI-14 | AI assistants connect at mcp.callerwhale.com; nothing they do can call, text or spend (`mcp`) | — | [AI](../../flow-charts/detailed/ai-help.md) |  | done |
+| AI-11 | Live captions and suggestions on calls, with signals that pre-select the wrap-up | — | `services/telnyx/captions.go`, `apps/crm/src/LiveCaptions.jsx` |  | done |
+| AI-12 | Lead summaries, drafted texts and emails, and "How do I..." (`assistant`) | — | `services/assistant/agent.go` (lead_summary, draft_text, draft_email, call_summary, howto) |  | done |
+| AI-13 | The website helper chat: a written script first, then an AI that never states a price | — | `services/assistant/script.go` |  | done |
+| AI-14 | AI assistants connect at mcp.callerwhale.com; nothing they do can call, text or spend (`mcp`) | — | `services/mcp`, `services/auth/connectors.go` |  | done |
+| AI-02 | Connector skeleton: OAuth in auth, consent page, Connections tab with Connect and Revoke, first tools | AI-01 | `services/auth/connectors.go`, `services/mcp` (whoami, plan_and_usage, list_people, request_change), the website's Connections tab |  | done |
 
 ---
 
@@ -302,9 +306,8 @@ Review of `gateway`, `auth`, `authz`, `grafana-proxy`; Cloudflare and firewall; 
 | SEC-06 | Choose and book the outside security test before opening, with what it must cover | SEC-01 | Step 43 | | open |
 | SEC-07 | The breach procedure walked through once as a drill | LAW-15 | Step 34 | | open |
 | SEC-08 | The glib fix with the desktop upgrade | Desktop un-parked | Step 43 | | open |
-| SEC-09 | The web apps ship no source maps in production, and their code is minified | — | Anti-cloning | | open |
 | SEC-10 | Limits against scraping: rate limits per account and per address at the gateway, alerts on bulk reads, Cloudflare bot rules | SEC-01 | Anti-cloning | | open |
-| SEC-11 | The desktop app: signed installers, a licence check against the account at start, and Rust built stripped of symbols | Desktop un-parked, LAW-19 | Anti-cloning | | open |
+| SEC-11 | The desktop app: code-signed installers, a licence check against the account at start, and Rust built stripped of symbols (updates are already signed) | Desktop un-parked, LAW-19 | Anti-cloning |  | open |
 | SEC-12 | Who can read the repository: least access per person, two-factor sign-in on GitHub required, access removed the day someone leaves | — | Anti-cloning | | open |
 
 ### Done
@@ -313,8 +316,9 @@ Built and tested. A done task is one piece of work; the part it belongs to may s
 
 | ID | Task | Needs | Source | Taken by | Status |
 | --- | --- | --- | --- | --- | --- |
-| SEC-13 | The gateway's shield: robot check on sign-up and sign-in, rate limits, pausing addresses that probe | — | [Keeping leads safe](../../product/detailed/accounts-security-billing.md) |  | done |
-| SEC-14 | Each agency sees only its own data, enforced by the database on every request | — | [Keeping leads safe](../../product/detailed/accounts-security-billing.md) |  | done |
+| SEC-13 | The gateway's shield: robot check on sign-up and sign-in, rate limits, pausing addresses that probe | — | `services/gateway/shield.go`, `human.go` |  | done |
+| SEC-14 | Each agency sees only its own data, enforced by the database on every request | — | `services/crm-core/migrations` (row security by cw_org()) |  | done |
+| SEC-09 | The web apps ship no source maps in production, and their code is minified | — | `apps/crm/vite.config.mjs`, `apps/website/vite.config.ts`: Vite's production defaults, no source maps, minified |  | done |
 
 ---
 
@@ -344,7 +348,7 @@ Built and tested. A done task is one piece of work; the part it belongs to may s
 | --- | --- | --- | --- | --- | --- |
 | INF-12 | Production branches and the publish tool, refreshed after every merge to main | — | `tools/publish-production.mjs` |  | done |
 | INF-13 | CI with the required CI summary check on every pull request | — | `.github/workflows/ci.yml` |  | done |
-| INF-14 | Monitoring in Grafana, behind its own sign-in check (`grafana-proxy`) | — | [The apps](../../product/detailed/the-apps.md) |  | done |
+| INF-14 | Monitoring in Grafana, behind its own sign-in check (`grafana-proxy`) | — | `services/grafana-proxy`, `deploy/monitoring` |  | done |
 
 ---
 
@@ -357,7 +361,7 @@ Geeha starts on the mobile app now, learning Flutter first. The desktop app wait
 | MOB-01 | Learn Flutter on a small prototype screen of the CRM | — | [Team](../../history/old-docs/team/README.md#not-covered-yet) | | open |
 | MOB-02 | Decide the mobile app's first scope (for example: leads, callbacks, calls on the go) | MOB-01, Rana's research | Team plan | | open |
 | MOB-03 | Decide whether the desktop app stays or the mobile app takes its place | MOB-02 | Team plan | | open |
-| DSK-01 | Upgrade the desktop app (Tauri) and its glib dependency | Desktop un-parked | Step 43 | | open |
+| DSK-01 | Upgrade the desktop app's glib dependency (still 0.18.5; Tauri is on version 2) | Desktop un-parked | Step 43 |  | open |
 | DSK-02 | The older desktop app (`apps/lists-desktop`): keep or archive | — | Step 53 | | open |
 | DSK-04 | The desktop app on Mac | — | [The apps](../../product/detailed/the-apps.md) |  | open |
 | MOB-04 | Build the mobile app: calls, texts and follow-ups away from the desk | MOB-02 | [The apps](../../product/detailed/the-apps.md) |  | open |
@@ -368,7 +372,7 @@ Built and tested. A done task is one piece of work; the part it belongs to may s
 
 | ID | Task | Needs | Source | Taken by | Status |
 | --- | --- | --- | --- | --- | --- |
-| DSK-03 | The desktop app wraps the CRM screens and runs the skip tracing engine, with its own updates (`apps/crm-desktop`) | — | [The apps](../../product/detailed/the-apps.md) |  | done |
+| DSK-03 | The desktop app wraps the CRM screens and runs the skip tracing engine, with its own updates (`apps/crm-desktop`) | — | `apps/crm-desktop/src/main.rs`, `sidecar.rs`, `.github/workflows/release-crm.yml` |  | done |
 
 ---
 
@@ -412,8 +416,8 @@ Research is done by the team; the wording itself is the lawyer's. What the lawye
 | --- | --- | --- | --- | --- | --- |
 | LAW-01 | Shortlist US lawyers who know TCPA, texting and privacy, with prices; Mohammed and Malaa choose | — | Team plan | | open |
 | LAW-02 | Send the lawyer the question list, grouped and with the research behind each | LAW-01 | [08-for-the-lawyer](../../plans/detailed/people-teams-chats-clients/08-for-the-lawyer.md) | | open |
-| LAW-03 | Terms of service and privacy policy, covering personal chats, reports and shared learning | LAW-02 | Step 9 | | open |
-| LAW-04 | The data processing agreement owners accept at setup | LAW-02 | D308 | | open |
+| LAW-03 | Terms of service and privacy policy, covering personal chats, reports and shared learning (drafts in `apps/website/src/legal/` need the lawyer; the governing state is still a placeholder) | LAW-02 | Step 9 |  | open |
+| LAW-04 | The data processing agreement owners accept at setup (a draft is in `apps/website/src/legal/dpa.md`) | LAW-02 | D308 |  | open |
 | LAW-05 | The separate agreement and notice for shared AI learning | LAW-02 | Step 45, W-9, D326 | | open |
 | LAW-06 | Recording and joining-a-call notices, by state | LAW-02 | Step 21, D276 | | open |
 | LAW-07 | Consent line on website forms | LAW-02 | Step 36, D247 | | open |
@@ -478,3 +482,4 @@ The product docs, flow charts and PDFs. How they are built: [product PDFs](../..
 | DOC-04 | The PDF tool: colours by meaning, diagrams drawn large enough to read | — | `tools/docs-pdf.mjs` | | done |
 | DOC-05 | Every page says plainly that nothing is finished yet, and no page carries a creation date | — | [Where each part stands](../../product/detailed/status.md) | | done |
 | DOC-07 | Tasks, simple and detailed, with a PDF each and all in one; the simple pages made from the lists by `tools/docs-tasks.py` | — | [Tasks](../README.md) | | done |
+| DOC-08 | Every task checked against the code: done tasks name the code that shows them, partly built tasks say what is left | — | `docs/tasks/detailed/` | | done |

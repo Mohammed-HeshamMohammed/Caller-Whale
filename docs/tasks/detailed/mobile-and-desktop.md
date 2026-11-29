@@ -7,7 +7,7 @@ Geeha starts on the mobile app now, learning Flutter first. The desktop app wait
 | MOB-01 | Learn Flutter on a small prototype screen of the CRM | — | [Team](../../history/old-docs/team/README.md#not-covered-yet) | | open |
 | MOB-02 | Decide the mobile app's first scope (for example: leads, callbacks, calls on the go) | MOB-01, Rana's research | Team plan | | open |
 | MOB-03 | Decide whether the desktop app stays or the mobile app takes its place | MOB-02 | Team plan | | open |
-| DSK-01 | Upgrade the desktop app (Tauri) and its glib dependency | Desktop un-parked | Step 43 | | open |
+| DSK-01 | Upgrade the desktop app's glib dependency (still 0.18.5; Tauri is on version 2) | Desktop un-parked | Step 43 |  | open |
 | DSK-02 | The older desktop app (`apps/lists-desktop`): keep or archive | — | Step 53 | | open |
 | DSK-04 | The desktop app on Mac | — | [The apps](../../product/detailed/the-apps.md) |  | open |
 | MOB-04 | Build the mobile app: calls, texts and follow-ups away from the desk | MOB-02 | [The apps](../../product/detailed/the-apps.md) |  | open |
@@ -18,4 +18,4 @@ Built and tested. A done task is one piece of work; the part it belongs to may s
 
 | ID | Task | Needs | Source | Taken by | Status |
 | --- | --- | --- | --- | --- | --- |
-| DSK-03 | The desktop app wraps the CRM screens and runs the skip tracing engine, with its own updates (`apps/crm-desktop`) | — | [The apps](../../product/detailed/the-apps.md) |  | done |
+| DSK-03 | The desktop app wraps the CRM screens and runs the skip tracing engine, with its own updates (`apps/crm-desktop`) | — | `apps/crm-desktop/src/main.rs`, `sidecar.rs`, `.github/workflows/release-crm.yml` |  | done |

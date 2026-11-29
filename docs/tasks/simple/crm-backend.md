@@ -1,6 +1,6 @@
 # CRM backend, simply
 
-**21 left, 18 done.** **Nothing is finished yet.** A done task is one piece that is built and tested; the part it belongs to can still be in progress.
+**19 left, 20 done.** **Nothing is finished yet.** A done task is one piece that is built and tested; the part it belongs to can still be in progress.
 
 ## Left and done
 
@@ -8,8 +8,8 @@
 %%{init: {'themeVariables': {'pie1': '#2563EB', 'pie2': '#16A34A'}}}%%
 pie showData
     title CRM backend
-    "Left" : 21
-    "Done" : 18
+    "Left" : 19
+    "Done" : 20
 ```
 
 ## Done
@@ -35,9 +35,11 @@ mindmap
     CRM-33 Caller Whale's own emails
     CRM-34 Google Calendar for closers
     CRM-35 Leads as CSV for the people allowed
+    CRM-08 Booking through the calendar counts...
+    CRM-09 A removed person's calendar events move...
 ```
 
-## Left (1 of 3)
+## Left (1 of 2)
 
 ```mermaid
 mindmap
@@ -48,19 +50,17 @@ mindmap
     CRM-04 The daily email during a plan's grace...
     CRM-05 Deleting a closed agency's data after...
     CRM-06 Clients
-    CRM-07 Budgets
-    CRM-08 Booking through the calendar counts...
-    CRM-09 A removed person's calendar events move...
+    CRM-07 Skip tracing use counted in budgets
     CRM-10 Email
+    CRM-11 Unusual-access alerts sent to the owner...
+    CRM-12 Overview cards from billing
 ```
 
-## Left (2 of 3)
+## Left (2 of 2)
 
 ```mermaid
 mindmap
   root((Left))
-    CRM-11 Unusual-access alerts sent to the owner...
-    CRM-12 Overview cards from billing
     CRM-13 Notice to the team's leads when a...
     CRM-14 Notice to the receiving owner when a...
     CRM-15 The apps send idle_seconds and on_call...
@@ -69,13 +69,6 @@ mindmap
     CRM-36 Call lists
     CRM-37 A whole workspace download
     CRM-38 A recycle bin for deleted lists
-```
-
-## Left (3 of 3)
-
-```mermaid
-mindmap
-  root((Left))
     CRM-39 Texts
 ```
 
@@ -124,7 +117,7 @@ flowchart LR
 ```mermaid
 flowchart LR
     CRM_06["CRM-06<br/>Clients"]
-    CRM_07["CRM-07<br/>Budgets"]
+    CRM_07["CRM-07<br/>Skip tracing use counted..."]
     CRM_06 --> CRM_07
     classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
     classDef good fill:#DCFCE7,stroke:#16A34A,color:#14532D
@@ -143,7 +136,7 @@ flowchart LR
 
 ```mermaid
 flowchart LR
-    WEB_03["WEB-03<br/>Teams and roles screens"]
+    WEB_03["WEB-03<br/>The team switch in the..."]
     CRM_16["CRM-16<br/>Turn on the teams_v2..."]
     WEB_03 --> CRM_16
     classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E

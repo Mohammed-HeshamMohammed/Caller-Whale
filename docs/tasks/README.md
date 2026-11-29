@@ -1,8 +1,9 @@
 # Tasks
 
-A task for every part of Caller Whale, done or not: **171 left, 50 done**.
+A task for every part of Caller Whale, done or not: **165 left, 57 done**.
 
-**Nothing is finished yet.** Caller Whale is still being built: no part of it, the apps and the website included, is finished or launched. A done task is one piece of work that is built and tested; the part it belongs to can still be in progress.
+**Nothing is finished yet.** Caller Whale is still being built: no part of it, the apps and the website included, is finished or launched. A done task is one piece of work that is built and tested; the part it belongs to can still be in progress. Every task was
+checked against the code: a done task names the code that shows it.
 
 | Folder | For | What is in it |
 | --- | --- | --- |

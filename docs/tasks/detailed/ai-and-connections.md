@@ -5,7 +5,6 @@
 | ID | Task | Needs | Source | Taken by | Status |
 | --- | --- | --- | --- | --- | --- |
 | AI-01 | The decisions the AI connections plan asks for, prepared as options | — | [AI connectors](../../plans/detailed/ai-connectors.md), phase 0 | | open |
-| AI-02 | Connector skeleton: OAuth in auth, consent page, Connections tab with Connect and Revoke, first tools | AI-01 | Phase 1 | | open |
 | AI-03 | CRM data for the connector: leads, notes, callbacks, tasks | AI-02 | Phase 2 | | open |
 | AI-04 | Outside tools, ClickUp first | AI-03 | Phase 3 | | open |
 | AI-05 | Limits per connection, owners' audit page, alerts, a kill switch per scope | AI-04 | Phase 4 | | open |
@@ -22,7 +21,8 @@ Built and tested. A done task is one piece of work; the part it belongs to may s
 
 | ID | Task | Needs | Source | Taken by | Status |
 | --- | --- | --- | --- | --- | --- |
-| AI-11 | Live captions and suggestions on calls, with signals that pre-select the wrap-up | — | [AI](../../flow-charts/detailed/ai-help.md) |  | done |
-| AI-12 | Lead summaries, drafted texts and emails, and "How do I..." (`assistant`) | — | [AI](../../product/detailed/ai.md) |  | done |
-| AI-13 | The website helper chat: a written script first, then an AI that never states a price | — | [AI](../../product/detailed/ai.md) |  | done |
-| AI-14 | AI assistants connect at mcp.callerwhale.com; nothing they do can call, text or spend (`mcp`) | — | [AI](../../flow-charts/detailed/ai-help.md) |  | done |
+| AI-11 | Live captions and suggestions on calls, with signals that pre-select the wrap-up | — | `services/telnyx/captions.go`, `apps/crm/src/LiveCaptions.jsx` |  | done |
+| AI-12 | Lead summaries, drafted texts and emails, and "How do I..." (`assistant`) | — | `services/assistant/agent.go` (lead_summary, draft_text, draft_email, call_summary, howto) |  | done |
+| AI-13 | The website helper chat: a written script first, then an AI that never states a price | — | `services/assistant/script.go` |  | done |
+| AI-14 | AI assistants connect at mcp.callerwhale.com; nothing they do can call, text or spend (`mcp`) | — | `services/mcp`, `services/auth/connectors.go` |  | done |
+| AI-02 | Connector skeleton: OAuth in auth, consent page, Connections tab with Connect and Revoke, first tools | AI-01 | `services/auth/connectors.go`, `services/mcp` (whoami, plan_and_usage, list_people, request_change), the website's Connections tab |  | done |

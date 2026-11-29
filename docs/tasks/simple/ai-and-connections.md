@@ -1,6 +1,6 @@
 # AI and connections, simply
 
-**11 left, 4 done.** **Nothing is finished yet.** A done task is one piece that is built and tested; the part it belongs to can still be in progress.
+**10 left, 5 done.** **Nothing is finished yet.** A done task is one piece that is built and tested; the part it belongs to can still be in progress.
 
 ## Left and done
 
@@ -8,8 +8,8 @@
 %%{init: {'themeVariables': {'pie1': '#2563EB', 'pie2': '#16A34A'}}}%%
 pie showData
     title AI and connections
-    "Left" : 11
-    "Done" : 4
+    "Left" : 10
+    "Done" : 5
 ```
 
 ## Done
@@ -21,15 +21,15 @@ mindmap
     AI-12 Lead summaries
     AI-13 The website helper chat
     AI-14 AI assistants connect at...
+    AI-02 Connector skeleton
 ```
 
-## Left (1 of 2)
+## Left
 
 ```mermaid
 mindmap
   root((Left))
     AI-01 The decisions the AI connections plan...
-    AI-02 Connector skeleton
     AI-03 CRM data for the connector
     AI-04 Outside tools, ClickUp first
     AI-05 Limits per connection
@@ -38,13 +38,6 @@ mindmap
     AI-08 The assistant's prompts kept in the...
     AI-09 The MCP tools' names
     AI-10 The cost of each assistant answer
-```
-
-## Left (2 of 2)
-
-```mermaid
-mindmap
-  root((Left))
     AI-15 AI campaigns
 ```
 
@@ -54,20 +47,21 @@ An arrow means the first task must be done before the next.
 
 ```mermaid
 flowchart LR
-    AI_01["AI-01<br/>The decisions the AI..."]
     AI_02["AI-02<br/>Connector skeleton"]
     AI_03["AI-03<br/>CRM data for the connector"]
     AI_04["AI-04<br/>Outside tools"]
     AI_05["AI-05<br/>Limits per connection"]
     AI_09["AI-09<br/>The MCP tools' names"]
-    AI_01 --> AI_02
+    AI_01["AI-01<br/>The decisions the AI..."]
     AI_02 --> AI_03
     AI_03 --> AI_04
     AI_04 --> AI_05
     AI_02 --> AI_09
+    AI_01 --> AI_02
     classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
     classDef good fill:#DCFCE7,stroke:#16A34A,color:#14532D
     classDef wait fill:#FEF3C7,stroke:#D97706,color:#78350F
+    class AI_02 good
 ```
 
 ```mermaid

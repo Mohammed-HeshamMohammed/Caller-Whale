@@ -16,3 +16,4 @@ The product docs, flow charts and PDFs. How they are built: [product PDFs](../..
 | DOC-04 | The PDF tool: colours by meaning, diagrams drawn large enough to read | — | `tools/docs-pdf.mjs` | | done |
 | DOC-05 | Every page says plainly that nothing is finished yet, and no page carries a creation date | — | [Where each part stands](../../product/detailed/status.md) | | done |
 | DOC-07 | Tasks, simple and detailed, with a PDF each and all in one; the simple pages made from the lists by `tools/docs-tasks.py` | — | [Tasks](../README.md) | | done |
+| DOC-08 | Every task checked against the code: done tasks name the code that shows them, partly built tasks say what is left | — | `docs/tasks/detailed/` | | done |

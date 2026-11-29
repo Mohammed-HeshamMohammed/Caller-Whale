@@ -1,6 +1,6 @@
 # Security, simply
 
-**12 left, 2 done.** **Nothing is finished yet.** A done task is one piece that is built and tested; the part it belongs to can still be in progress.
+**11 left, 3 done.** **Nothing is finished yet.** A done task is one piece that is built and tested; the part it belongs to can still be in progress.
 
 ## Left and done
 
@@ -8,8 +8,8 @@
 %%{init: {'themeVariables': {'pie1': '#2563EB', 'pie2': '#16A34A'}}}%%
 pie showData
     title Security
-    "Left" : 12
-    "Done" : 2
+    "Left" : 11
+    "Done" : 3
 ```
 
 ## Done
@@ -19,6 +19,7 @@ mindmap
   root((Done))
     SEC-13 The gateway's shield
     SEC-14 Each agency sees only its own data
+    SEC-09 The web apps ship no source maps in...
 ```
 
 ## Left (1 of 2)
@@ -34,8 +35,8 @@ mindmap
     SEC-06 Choose and book the outside security...
     SEC-07 The breach procedure walked through...
     SEC-08 The glib fix with the desktop upgrade
-    SEC-09 The web apps ship no source maps in...
     SEC-10 Limits against scraping
+    SEC-11 The desktop app
 ```
 
 ## Left (2 of 2)
@@ -43,7 +44,6 @@ mindmap
 ```mermaid
 mindmap
   root((Left))
-    SEC-11 The desktop app
     SEC-12 Who can read the repository
 ```
 
