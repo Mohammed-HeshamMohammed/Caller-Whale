@@ -395,6 +395,15 @@ func TestANamedLinkCarriesItsName(t *testing.T) {
 	if list := w.call("GET", "/v1/admin/invitations", nil, owner); list.status != 200 || strings.Contains(mustJSON(list.body), pending.str("id")) {
 		t.Fatalf("a withdrawn invitation is still listed: %d %v", list.status, list.body)
 	}
+	// The access history has what was done, newest first, with who did it.
+	history := w.call("GET", "/v1/admin/access-log", nil, owner)
+	seen := mustJSON(history.body)
+	if history.status != 200 || !strings.Contains(seen, `"invitation.withdrawn"`) || !strings.Contains(seen, `"invitation.sent"`) || !strings.Contains(seen, "sam@example.com") {
+		t.Fatalf("the access history: %d %v", history.status, history.body)
+	}
+	if w.count("SELECT count(*) FROM access_log WHERE scope='platform' AND action='invitation.withdrawn' AND actor_id=$1", w.idOf("owner@example.com")) != 1 {
+		t.Fatal("the withdrawal is not recorded against the owner")
+	}
 	if a := w.call("POST", "/v1/admin/invitations", map[string]any{"email": "sam2@example.com", "role": "tester", "link_name": "sam"}, owner); a.status != 201 {
 		t.Fatalf("a freed name: %d %v", a.status, a.body)
 	}

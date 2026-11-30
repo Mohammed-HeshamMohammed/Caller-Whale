@@ -497,6 +497,17 @@ func (s *server) createInvitation(w http.ResponseWriter, r *http.Request, scope,
 	} else if _, err := s.db.Exec(r.Context(), "UPDATE access_invitations SET delivery_state='link' WHERE id=$1", id); err != nil {
 		return err
 	}
+	made := map[string]any{"invitation_id": id, "role": role, "delivery": state}
+	if len(body.Roles) > 0 {
+		made["roles"] = body.Roles
+	}
+	if open {
+		made["open_link"] = true
+	}
+	if linkName != nil {
+		made["link_name"] = *linkName
+	}
+	s.logAccess(r.Context(), scope, org, c.Sub, "", email, "invitation.sent", made)
 	writeJSON(w, http.StatusCreated, map[string]any{"id": id, "delivery_state": state, "expires_at": expires, "link": link})
 	return nil
 }
@@ -845,6 +856,7 @@ func (s *server) acceptInvitation(w http.ResponseWriter, r *http.Request) error 
 	// A team lead's invitation names the teams they lead: those teams get them as a lead now. The
 	// membership is already in place; a team that cannot take them (deleted, or already led under the old rules) is reported.
 	notLed := s.leadTeamsOnAccept(r, item, c.Sub)
+	s.logInvitation(r.Context(), item, c.Sub, c.Sub, "invitation.accepted", nil)
 	// org_id lets the app open the agency just joined rather than the one used last (problem 17).
 	opened := item.OrgID
 	if ownOrg != "" {
@@ -900,8 +912,8 @@ func (s *server) revokeInvitation(w http.ResponseWriter, r *http.Request) error 
 	if _, err := uuid.Parse(id); err != nil {
 		return bad("Choose a valid invitation.")
 	}
-	var scope, org, invitedBy string
-	err := s.db.QueryRow(r.Context(), "SELECT scope,org_id,invited_by FROM access_invitations WHERE id=$1 AND accepted_at IS NULL AND revoked_at IS NULL", id).Scan(&scope, &org, &invitedBy)
+	var scope, org, invitedBy, email, role string
+	err := s.db.QueryRow(r.Context(), "SELECT scope,org_id,invited_by,email,role FROM access_invitations WHERE id=$1 AND accepted_at IS NULL AND revoked_at IS NULL", id).Scan(&scope, &org, &invitedBy, &email, &role)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return newError(http.StatusNotFound, "not_found", "Invitation not found.")
 	}
@@ -922,6 +934,9 @@ func (s *server) revokeInvitation(w http.ResponseWriter, r *http.Request) error 
 	_, err = s.db.Exec(r.Context(), "UPDATE access_invitations SET revoked_at=$1, revoked_reason='withdrawn', link_key_hash=NULL, link_name=NULL WHERE id=$2 AND accepted_at IS NULL AND revoked_at IS NULL", now(), id)
 	if err != nil {
 		return err
+	}
+	if who, err := s.person(r); err == nil {
+		s.logAccess(r.Context(), scope, org, who.Sub, "", email, "invitation.withdrawn", map[string]any{"invitation_id": id, "role": role, "open_link": email == ""})
 	}
 	writeJSON(w, http.StatusOK, map[string]any{"ok": true})
 	return nil
