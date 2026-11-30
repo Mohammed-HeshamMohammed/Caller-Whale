@@ -37,7 +37,11 @@ func (item *invitation) settle() {
 		item.Status = "cancelled"
 		if item.revokedReason == "inviter_removed" {
 			item.StatusReason = "The person who sent it can no longer invite."
+		} else if item.revokedReason == "denied" {
+			item.StatusReason = "The owner did not approve it."
 		}
+	case item.AwaitingApproval:
+		item.Status = "requested"
 	case item.inviterDisabled:
 		// A second guard (D7): an inviter whose account is closed cannot let anyone in.
 		item.Status, item.StatusReason = "cancelled", "The person who sent it can no longer invite."
@@ -91,11 +95,13 @@ func (s *server) markBlocked(r *http.Request, items []invitation) {
 type invitationSettings struct {
 	ValidDays int `json:"valid_days"`
 	DailyCap  int `json:"daily_cap"`
+	// Team leads' invitations wait for the owner's approval (invite_requests.go).
+	LeadsNeedApproval bool `json:"leads_need_approval"`
 }
 
 func (s *server) invitationSettings(ctx context.Context, org string) (invitationSettings, error) {
 	settings := invitationSettings{ValidDays: 7, DailyCap: 50}
-	err := s.db.QueryRow(ctx, "SELECT valid_days, daily_cap FROM workspace_invitation_settings WHERE org_id=$1", org).Scan(&settings.ValidDays, &settings.DailyCap)
+	err := s.db.QueryRow(ctx, "SELECT valid_days, daily_cap, leads_need_approval FROM workspace_invitation_settings WHERE org_id=$1", org).Scan(&settings.ValidDays, &settings.DailyCap, &settings.LeadsNeedApproval)
 	if errors.Is(err, pgx.ErrNoRows) {
 		err = nil
 	}
@@ -420,8 +426,9 @@ func (s *server) putWorkspaceInvitationSettings(w http.ResponseWriter, r *http.R
 		return forbidden("Only this workspace's owner can do this.")
 	}
 	var body struct {
-		ValidDays *int `json:"valid_days"`
-		DailyCap  *int `json:"daily_cap"`
+		ValidDays         *int  `json:"valid_days"`
+		DailyCap          *int  `json:"daily_cap"`
+		LeadsNeedApproval *bool `json:"leads_need_approval"`
 	}
 	if err := readJSON(w, r, &body); err != nil {
 		return err
@@ -445,8 +452,11 @@ func (s *server) putWorkspaceInvitationSettings(w http.ResponseWriter, r *http.R
 		}
 		settings.DailyCap = *body.DailyCap
 	}
-	if _, err := s.db.Exec(r.Context(), `INSERT INTO workspace_invitation_settings (org_id,valid_days,daily_cap,updated_at) VALUES ($1,$2,$3,$4)
-		ON CONFLICT (org_id) DO UPDATE SET valid_days=EXCLUDED.valid_days, daily_cap=EXCLUDED.daily_cap, updated_at=EXCLUDED.updated_at`, org, settings.ValidDays, settings.DailyCap, now()); err != nil {
+	if body.LeadsNeedApproval != nil {
+		settings.LeadsNeedApproval = *body.LeadsNeedApproval
+	}
+	if _, err := s.db.Exec(r.Context(), `INSERT INTO workspace_invitation_settings (org_id,valid_days,daily_cap,leads_need_approval,updated_at) VALUES ($1,$2,$3,$4,$5)
+		ON CONFLICT (org_id) DO UPDATE SET valid_days=EXCLUDED.valid_days, daily_cap=EXCLUDED.daily_cap, leads_need_approval=EXCLUDED.leads_need_approval, updated_at=EXCLUDED.updated_at`, org, settings.ValidDays, settings.DailyCap, settings.LeadsNeedApproval, now()); err != nil {
 		return err
 	}
 	writeJSON(w, http.StatusOK, settings)

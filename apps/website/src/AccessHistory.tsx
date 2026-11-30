@@ -5,9 +5,9 @@ import { PLATFORM_ROLES, prettyRole, workspaceRoleName } from "./roles.ts";
 /** One change to who can get in: an invitation, a role, a suspension, a team, a staff role or a membership. */
 export type HistoryEntry = { id: string | number; at: number; actor_id: string; actor_name?: string; target_id?: string; target_name?: string; target_email?: string; action: string; detail?: Record<string, unknown> };
 
-const kinds = { all: "Everything", invitations: "Invitations", people: "People and roles", teams: "Teams", staff: "Staff and memberships" } as const;
+const kinds = { all: "Everything", invitations: "Invitations", people: "People and roles", teams: "Teams", staff: "Staff and memberships", ends: "Access end dates" } as const;
 type Kind = keyof typeof kinds;
-const kindOf = (action: string): Kind => action.startsWith("invitation.") ? "invitations" : action.startsWith("team.") ? "teams" : action.startsWith("staff.") || action.startsWith("membership.") ? "staff" : "people";
+const kindOf = (action: string): Kind => action.startsWith("access.") ? "ends" : action.startsWith("invitation.") ? "invitations" : action.startsWith("team.") ? "teams" : action.startsWith("staff.") || action.startsWith("membership.") ? "staff" : "people";
 
 const list = (value: unknown) => Array.isArray(value) ? value.map(String).filter(Boolean) : [];
 const roleWords = (roles: string[]) => roles.map(role => workspaceRoleName(role)).join(", ");
@@ -30,6 +30,12 @@ export function describeEntry(e: HistoryEntry, scope: "platform" | "workspace"):
     case "invitation.accepted": return `${actor} accepted an invitation${as}`;
     case "invitation.claimed": return `${actor} opened an open link and claimed it${as}`;
     case "invitation.declined": return `${actor} declined an invitation${as}`;
+    case "invitation.requested": return `${actor} asked to invite ${target}${as}`;
+    case "invitation.approved": return `${actor} approved ${invited}`;
+    case "invitation.denied": return `${actor} denied ${invited}`;
+    case "access.end_set": return `${actor} set ${target}'s access to end on ${typeof d.ends_at === "number" ? new Date(d.ends_at * 1000).toLocaleString() : "a date"}`;
+    case "access.end_cleared": return `${actor} removed the end date from ${target}'s access`;
+    case "access.ended": return `${target}'s access ended on its date`;
     case "staff.role_set": return text(d.role) ? `${actor} made ${target} ${roleName(text(d.role))}` : `${actor} took away ${target}'s staff role`;
     case "membership.given": return `${actor} gave ${target} a membership (${prettyRole(text(d.plan))}, ${text(d.payment)})`;
     case "joined": return `${actor} added ${target}${list(d.roles).length ? ` as ${roleWords(list(d.roles))}` : ""}`;
