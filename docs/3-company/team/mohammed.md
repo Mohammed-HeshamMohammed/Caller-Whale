@@ -4,6 +4,8 @@
 
 **Nothing is finished yet.** Caller Whale is still being built: no part of it, the apps and the website included, is finished or launched.
 
+**Buddy: [Rana](rana.md).** Mohammed and Rana are buddies: whenever Mohammed teams up on a piece of work, it is with Rana. The buddies are on the [roles page](../../2-work/plans/project-management/roles.md#buddies).
+
 ## What Mohammed owns
 
 ```mermaid
@@ -12,6 +14,8 @@ mindmap
     Owns
       All Go code, architecture, production approval
       the company, EIN and bank
+    Buddy
+      Rana
     Answers for
       Open decisions
       Server features Go and architecture
