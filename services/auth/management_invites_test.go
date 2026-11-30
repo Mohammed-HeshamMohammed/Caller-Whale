@@ -385,7 +385,22 @@ func TestANamedLinkCarriesItsName(t *testing.T) {
 	if a := w.call("DELETE", "/v1/invitations/"+pending.str("id"), nil, owner); a.status != 200 {
 		t.Fatalf("withdraw: %d %v", a.status, a.body)
 	}
+	// A withdrawn invitation is gone: its link no longer opens and the list no longer shows it.
+	if a := w.call("GET", "/v1/invitations/sam/preview?key=sam", nil, ""); a.status != 403 {
+		t.Fatalf("a withdrawn link still opens: %d %v", a.status, a.body)
+	}
+	if n := w.count("SELECT count(*) FROM access_invitations WHERE id=$1 AND (link_key_hash IS NOT NULL OR link_name IS NOT NULL)", pending.str("id")); n != 0 {
+		t.Fatal("a withdrawn invitation keeps its link key")
+	}
+	if list := w.call("GET", "/v1/admin/invitations", nil, owner); list.status != 200 || strings.Contains(mustJSON(list.body), pending.str("id")) {
+		t.Fatalf("a withdrawn invitation is still listed: %d %v", list.status, list.body)
+	}
 	if a := w.call("POST", "/v1/admin/invitations", map[string]any{"email": "sam2@example.com", "role": "tester", "link_name": "sam"}, owner); a.status != 201 {
 		t.Fatalf("a freed name: %d %v", a.status, a.body)
 	}
+}
+
+func mustJSON(v any) string {
+	b, _ := json.Marshal(v)
+	return string(b)
 }

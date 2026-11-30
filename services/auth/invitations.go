@@ -230,10 +230,11 @@ func (s *server) workspaceActor(r *http.Request, org string) (claims, error) {
 }
 
 // listInvitations is what the agency sees: invitations still waiting, and those that ended in the last week without being
-// accepted (declined, cancelled, expired), so the sender sees what happened (D68) and can extend an expired one.
+// accepted (declined, cancelled, expired), so the sender sees what happened (D68) and can extend an expired one. One the sender
+// withdrew is gone from the list at once: they ended it themselves.
 func (s *server) listInvitations(w http.ResponseWriter, r *http.Request, scope, org, by string) error {
 	week := now() - int64(7*24*time.Hour/time.Second)
-	rows, err := s.db.Query(r.Context(), `SELECT `+invitationColumns+invitationFrom+`WHERE i.scope=$1 AND i.org_id=$2 AND ($4 = '' OR i.invited_by = $4) AND i.accepted_at IS NULL AND i.revoked_reason<>'replaced'
+	rows, err := s.db.Query(r.Context(), `SELECT `+invitationColumns+invitationFrom+`WHERE i.scope=$1 AND i.org_id=$2 AND ($4 = '' OR i.invited_by = $4) AND i.accepted_at IS NULL AND i.revoked_reason NOT IN ('replaced','withdrawn')
 		AND ((i.revoked_at IS NULL AND i.expires_at>$3) OR i.revoked_at>$3) ORDER BY i.created_at DESC LIMIT 200`, scope, org, week, by)
 	if err != nil {
 		return err
@@ -918,7 +919,7 @@ func (s *server) revokeInvitation(w http.ResponseWriter, r *http.Request) error 
 	} else if err := s.mayHandleInvitation(r, org, invitedBy); err != nil {
 		return err
 	}
-	_, err = s.db.Exec(r.Context(), "UPDATE access_invitations SET revoked_at=$1, revoked_reason='withdrawn' WHERE id=$2 AND accepted_at IS NULL AND revoked_at IS NULL", now(), id)
+	_, err = s.db.Exec(r.Context(), "UPDATE access_invitations SET revoked_at=$1, revoked_reason='withdrawn', link_key_hash=NULL, link_name=NULL WHERE id=$2 AND accepted_at IS NULL AND revoked_at IS NULL", now(), id)
 	if err != nil {
 		return err
 	}
