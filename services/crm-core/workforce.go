@@ -34,6 +34,13 @@ func (s *server) dialerStatus(w http.ResponseWriter, r *http.Request, ask dialer
 		return bad("status is available, break or off.")
 	}
 	ctx := r.Context()
+	// A workspace that has not opened the CRM yet has no row here: make it, as any first request does.
+	if _, ok := s.seenOrgs.Load(sc.orgID); !ok {
+		if _, err := s.st.db.Exec(ctx, `INSERT INTO orgs (id, name) VALUES ($1, 'Workspace') ON CONFLICT DO NOTHING`, sc.orgID); err != nil {
+			return err
+		}
+		s.seenOrgs.Store(sc.orgID, true)
+	}
 	tx, err := s.st.begin(ctx, sc)
 	if err != nil {
 		return err
