@@ -91,6 +91,8 @@ func (s *server) handler() http.Handler {
 	mux.Handle("GET /v1/admin/access-log", serve(s.adminAccessLog))
 	mux.Handle("GET /v1/admin/agencies", serve(s.adminAgencies))
 	mux.Handle("GET /v1/admin/agencies/{org}", serve(s.adminAgency))
+	mux.Handle("GET /v1/admin/approvals", serve(s.staffApprovals))
+	mux.Handle("POST /v1/admin/approvals/{id}/{decision}", serve(s.decideApproval))
 	mux.Handle("PUT /v1/admin/access-ends/{user}", serve(s.putAdminAccessEnd))
 	mux.Handle("PUT /v1/orgs/{org}/access-ends/{user}", serve(s.putWorkspaceAccessEnd))
 	mux.Handle("GET /v1/admin/members", serve(s.adminMembers))

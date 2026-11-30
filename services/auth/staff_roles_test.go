@@ -36,7 +36,7 @@ func TestSupportAndViewersInTheStaffDashboard(t *testing.T) {
 		code              string
 	}{
 		{"viewer@example.com", "GET", "/v1/admin/reset-requests", nil, 200, ""},
-		{"viewer@example.com", "GET", "/v1/admin/members", nil, 503, ""}, // allowed in; this authz keeps no staff list
+		{"viewer@example.com", "GET", "/v1/admin/members", nil, 200, ""},
 		{"viewer@example.com", "POST", incidents, incident, 403, "read_only"},
 		{"viewer@example.com", "POST", staff, map[string]any{"email": "new@example.com", "role": "tester"}, 403, "read_only"},
 		{"viewer@example.com", "GET", "/v1/admin/costs", nil, 403, "not_staff"},

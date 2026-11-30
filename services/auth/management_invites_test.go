@@ -44,6 +44,14 @@ func (f *mgmtAuthz) serve(w http.ResponseWriter, r *http.Request) {
 			}
 		}
 		_ = json.NewEncoder(w).Encode(map[string]any{"user_id": user, "platform_role": f.platform[user], "workspaces": spaces})
+	case r.Method == "GET" && path == "/v1/staff":
+		staff := []map[string]any{}
+		for user, role := range f.platform {
+			if role != "" {
+				staff = append(staff, map[string]any{"user_id": user, "role": role})
+			}
+		}
+		_ = json.NewEncoder(w).Encode(map[string]any{"staff": staff})
 	case r.Method == "PUT" && strings.HasPrefix(path, "/v1/staff/"):
 		f.platform[strings.TrimPrefix(path, "/v1/staff/")], _ = body["role"].(string)
 		_ = json.NewEncoder(w).Encode(map[string]any{"ok": true})

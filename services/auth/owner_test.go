@@ -240,7 +240,7 @@ func TestEveryOwnerActionAsksForAFreshSecondStep(t *testing.T) {
 		text.WriteByte('\n')
 	}
 	source := text.String()
-	for _, name := range []string{"assignStaff", "invitePlatform", "revokeInvitation", "addCost", "deleteCost", "addRate", "deleteRate", "giveMembership"} {
+	for _, name := range []string{"assignStaff", "invitePlatform", "revokeInvitation", "addCost", "deleteCost", "addRate", "deleteRate", "giveMembership", "decideApproval"} {
 		start := strings.Index(source, "func (s *server) "+name+"(")
 		if start < 0 {
 			t.Fatalf("%s is not in the source any more: update this list", name)

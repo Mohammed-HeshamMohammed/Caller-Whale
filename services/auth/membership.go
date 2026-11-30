@@ -173,9 +173,26 @@ func (s *server) giveMembership(w http.ResponseWriter, r *http.Request) error {
 	if problem := checkMembership(&body); problem != nil {
 		return problem
 	}
-	org, given, created, err := s.openAgency(r, body, actor.Email)
+	var email string
+	if err := s.db.QueryRow(r.Context(), "SELECT email FROM users WHERE id = $1", body.UserID).Scan(&email); err != nil {
+		return newError(http.StatusNotFound, "not_found", "That person has no account.")
+	}
+	if asked, err := s.askApproval(w, r, actor, actionMembership, "Give "+email+" the "+body.Plan+" plan ("+body.Payment+")", body); err != nil || asked {
+		return err
+	}
+	given, err := s.membershipGiven(r, actor, body)
 	if err != nil {
 		return err
+	}
+	writeJSON(w, http.StatusOK, given)
+	return nil
+}
+
+// membershipGiven opens the person's workspace with its plan as one member of staff (checked by the caller), and records it.
+func (s *server) membershipGiven(r *http.Request, actor claims, body membershipBody) (map[string]any, error) {
+	org, given, created, err := s.openAgency(r, body, actor.Email)
+	if err != nil {
+		return nil, err
 	}
 	var email, name string
 	_ = s.db.QueryRow(r.Context(), "SELECT email, display_name FROM users WHERE id = $1", body.UserID).Scan(&email, &name)
@@ -184,8 +201,7 @@ func (s *server) giveMembership(w http.ResponseWriter, r *http.Request) error {
 	given["workspace_created"] = created
 	given["role"] = body.Role
 	given["person"] = map[string]string{"id": body.UserID, "name": name, "email": email}
-	writeJSON(w, http.StatusOK, given)
-	return nil
+	return given, nil
 }
 
 // openAgency opens the person's own workspace with the role they hold in it (once: a person who already runs one keeps it and gets

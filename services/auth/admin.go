@@ -112,10 +112,7 @@ func (s *server) assignStaff(w http.ResponseWriter, r *http.Request) error {
 	if err != nil {
 		return err
 	}
-	var body struct {
-		Email string `json:"email"`
-		Role  string `json:"role"`
-	}
+	var body staffRoleBody
 	if err := readJSON(w, r, &body); err != nil {
 		return err
 	}
@@ -124,22 +121,54 @@ func (s *server) assignStaff(w http.ResponseWriter, r *http.Request) error {
 	if body.Email == "" || !assignableStaffRole(body.Role) {
 		return bad("Choose an account email and a staff role: system admin, support, viewer, tester, or none.")
 	}
-	var target string
-	if err := s.db.QueryRow(r.Context(), "SELECT id FROM users WHERE email = $1 AND disabled_at IS NULL", body.Email).Scan(&target); errors.Is(err, pgx.ErrNoRows) {
-		return newError(http.StatusNotFound, "account_not_found", "That account has not signed in to Caller Whale yet.")
-	} else if err != nil {
+	if _, err := s.staffTarget(r, body.Email); err != nil {
 		return err
+	}
+	// Making someone a system admin gives them nearly everything: another founder approves it first.
+	if body.Role == "system_admin" {
+		if asked, err := s.askApproval(w, r, c, actionSystemAdmin, "Make "+body.Email+" a system admin", body); err != nil || asked {
+			return err
+		}
+	}
+	done, err := s.setStaffRole(r, c, body)
+	if err != nil {
+		return err
+	}
+	writeJSON(w, http.StatusOK, done)
+	return nil
+}
+
+type staffRoleBody struct {
+	Email string `json:"email"`
+	Role  string `json:"role"`
+}
+
+// staffTarget is the working account of an email.
+func (s *server) staffTarget(r *http.Request, email string) (string, error) {
+	var target string
+	err := s.db.QueryRow(r.Context(), "SELECT id FROM users WHERE email = $1 AND disabled_at IS NULL", email).Scan(&target)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return "", newError(http.StatusNotFound, "account_not_found", "That account has not signed in to Caller Whale yet.")
+	}
+	return target, err
+}
+
+// setStaffRole gives or takes a staff role as one person (checked by the caller), and records it.
+func (s *server) setStaffRole(r *http.Request, c claims, body staffRoleBody) (map[string]any, error) {
+	target, err := s.staffTarget(r, body.Email)
+	if err != nil {
+		return nil, err
 	}
 	payload, _ := json.Marshal(map[string]any{"actor_id": c.Sub, "actor_second_step": c.MFA, "role": body.Role})
 	req, err := http.NewRequestWithContext(r.Context(), http.MethodPut, s.cfg.authzURL+"/v1/staff/"+target, bytes.NewReader(payload))
 	if err != nil {
-		return errAccessUnavailable
+		return nil, errAccessUnavailable
 	}
 	req.Header.Set("Authorization", "Bearer "+s.cfg.authzToken)
 	req.Header.Set("Content-Type", "application/json")
 	res, err := (&http.Client{Timeout: 4 * time.Second}).Do(req)
 	if err != nil {
-		return errAccessUnavailable
+		return nil, errAccessUnavailable
 	}
 	defer res.Body.Close()
 	if res.StatusCode != http.StatusOK {
@@ -150,20 +179,19 @@ func (s *server) assignStaff(w http.ResponseWriter, r *http.Request) error {
 		}
 		_ = json.NewDecoder(io.LimitReader(res.Body, 1<<16)).Decode(&refused)
 		if res.StatusCode >= 500 || refused.Error == "" {
-			return errAccessUnavailable
+			return nil, errAccessUnavailable
 		}
 		code := map[int]string{http.StatusForbidden: "staff_refused", http.StatusBadRequest: "bad_request", http.StatusNotFound: "not_found", http.StatusConflict: "conflict"}[res.StatusCode]
 		if code == "" {
 			code = "staff_refused"
 		}
-		return newError(res.StatusCode, code, refused.Error)
+		return nil, newError(res.StatusCode, code, refused.Error)
 	}
 	s.logAccess(r.Context(), "platform", "", c.Sub, target, body.Email, "staff.role_set", map[string]any{"role": body.Role})
 	if body.Role == "" {
 		_ = s.setAccessEnd(r.Context(), "platform", "", target, 0, c.Sub)
 	}
-	writeJSON(w, http.StatusOK, map[string]any{"ok": true})
-	return nil
+	return map[string]any{"ok": true}, nil
 }
 
 // assignableStaffRole is a staff role the dashboard may give or take: system admin, support, viewer, tester, or "" to take it away.

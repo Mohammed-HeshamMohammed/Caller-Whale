@@ -322,33 +322,61 @@ func (s *server) declineOwnership(w http.ResponseWriter, r *http.Request) error 
 // pauseWorkspace answers PUT /v1/admin/workspaces/{org}/paused {on}: staff pause an agency whose owner cannot be reached (D27), or
 // end the pause. The day it began is kept: an admin's takeover is approved only after 14 days of it.
 func (s *server) pauseWorkspace(w http.ResponseWriter, r *http.Request) error {
-	if _, err := s.staffActor(r, true); err != nil {
-		return err
-	}
-	org := r.PathValue("org")
-	if _, err := uuid.Parse(org); err != nil {
-		return bad("Choose a valid workspace.")
-	}
-	var body struct {
-		On bool `json:"on"`
-	}
-	if err := readJSON(w, r, &body); err != nil {
-		return err
-	}
-	if _, err := s.authzCall(r, http.MethodPut, "/v1/orgs/"+org+"/standing", map[string]any{"paused": body.On}, nil); err != nil {
-		return err
-	}
-	var err error
-	if body.On {
-		_, err = s.db.Exec(r.Context(), `INSERT INTO paused_workspaces (org_id, paused_at) VALUES ($1, $2) ON CONFLICT (org_id) DO NOTHING`, org, now())
-	} else {
-		_, err = s.db.Exec(r.Context(), `DELETE FROM paused_workspaces WHERE org_id = $1`, org)
-	}
+	c, err := s.staffActor(r, true)
 	if err != nil {
 		return err
 	}
-	writeJSON(w, http.StatusOK, map[string]any{"ok": true, "paused": body.On})
+	body := pauseBody{OrgID: r.PathValue("org")}
+	if _, err := uuid.Parse(body.OrgID); err != nil {
+		return bad("Choose a valid workspace.")
+	}
+	var asked struct {
+		On bool `json:"on"`
+	}
+	if err := readJSON(w, r, &asked); err != nil {
+		return err
+	}
+	body.On = asked.On
+	// Pausing stops everyone in the agency: another founder approves it first. Ending a pause never waits.
+	if body.On {
+		name, err := s.agencyName(r, body.OrgID)
+		if err != nil {
+			return err
+		}
+		if waits, err := s.askApproval(w, r, c, actionPause, "Pause "+name, body); err != nil || waits {
+			return err
+		}
+	}
+	done, err := s.setPaused(r, c, body)
+	if err != nil {
+		return err
+	}
+	writeJSON(w, http.StatusOK, done)
 	return nil
+}
+
+type pauseBody struct {
+	OrgID string `json:"org_id"`
+	On    bool   `json:"on"`
+}
+
+// setPaused pauses an agency or ends its pause, and records who did.
+func (s *server) setPaused(r *http.Request, c claims, body pauseBody) (map[string]any, error) {
+	if _, err := s.authzCall(r, http.MethodPut, "/v1/orgs/"+body.OrgID+"/standing", map[string]any{"paused": body.On}, nil); err != nil {
+		return nil, err
+	}
+	var err error
+	if body.On {
+		_, err = s.db.Exec(r.Context(), `INSERT INTO paused_workspaces (org_id, paused_at) VALUES ($1, $2) ON CONFLICT (org_id) DO NOTHING`, body.OrgID, now())
+	} else {
+		_, err = s.db.Exec(r.Context(), `DELETE FROM paused_workspaces WHERE org_id = $1`, body.OrgID)
+	}
+	if err != nil {
+		return nil, err
+	}
+	name, _ := s.agencyName(r, body.OrgID)
+	s.logAccess(r.Context(), "platform", "", c.Sub, "", "", "staff.pause_set", map[string]any{"org_id": body.OrgID, "org_name": name, "on": body.On})
+	return map[string]any{"ok": true, "paused": body.On}, nil
 }
 
 // askTakeover answers POST /v1/orgs/{org}/takeover: an admin of a paused agency asks to become its owner (D201).

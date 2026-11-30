@@ -50,6 +50,8 @@ func (f *fakeWorkspaceAuthz) serve(w http.ResponseWriter, r *http.Request) {
 	defer f.mu.Unlock()
 	w.Header().Set("Content-Type", "application/json")
 	switch {
+	case r.Method == "GET" && r.URL.Path == "/v1/staff":
+		_ = json.NewEncoder(w).Encode(map[string]any{"staff": []map[string]any{{"user_id": f.staff, "role": "owner"}}})
 	case r.Method == "GET" && strings.HasPrefix(r.URL.Path, "/v1/people/"):
 		user := strings.TrimPrefix(r.URL.Path, "/v1/people/")
 		spaces := []map[string]any{}
