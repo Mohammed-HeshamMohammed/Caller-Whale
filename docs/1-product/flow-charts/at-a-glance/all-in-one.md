@@ -12,6 +12,7 @@ Every page in one, made by `tools/docs-pdf.mjs` from the pages themselves: chang
 - [Checking the numbers](#checking-the-numbers)
 - [A call](#a-call)
 - [A lead calls back](#a-lead-calls-back)
+- [The phone in the app](#the-phone-in-the-app)
 - [A text](#a-text)
 - [When a lead says stop](#when-a-lead-says-stop)
 - [Getting ready to call and text](#getting-ready-to-call-and-text)
@@ -36,7 +37,7 @@ Every page in one, made by `tools/docs-pdf.mjs` from the pages themselves: chang
 
 ## All the flow charts at a glance
 
-**24 flows, one picture each, and how they fit together.**
+**25 flows, one picture each, and how they fit together.**
 
 **Nothing is finished yet.** Caller Whale is still being built: no part of it, the apps and the website included, is finished or launched.
 
@@ -45,9 +46,9 @@ Every page in one, made by `tools/docs-pdf.mjs` from the pages themselves: chang
 ```mermaid
 %%{init: {'themeVariables': {'pie1': '#2563EB', 'pie2': '#D97706', 'pie3': '#0D9488', 'pie4': '#16A34A'}}}%%
 pie showData
-    title 24 flows
+    title 25 flows
     "In progress, not finished" : 15
-    "Built, tested with a pretend phone company, to review" : 5
+    "Built, tested with a pretend phone company, to review" : 6
     "Built, not switched on yet, to review" : 2
     "Built, to review" : 2
 ```
@@ -82,6 +83,7 @@ flowchart TB
     READY["Getting ready<br/>to call and text"] -->|"opens"| CT["A call, a text"]
     BUDGET["Budgets"] -->|"limit"| CT
     BACK["A lead calls back"] -->|"becomes"| CT
+    SIP["The phone in the app"] -->|"carries the voice"| CT
     AI["AI helping"] -->|"helps"| CT
     AI -->|"helps"| MAIL["An email"]
     CT --> STOP["❌ When a lead says stop"]
@@ -91,7 +93,7 @@ flowchart TB
     classDef sim fill:#FEF3C7,stroke:#D97706,color:#78350F
     classDef off fill:#CCFBF1,stroke:#0D9488,color:#134E4A
     classDef built fill:#DCFCE7,stroke:#16A34A,color:#14532D
-    class READY,BACK,CT,STOP sim
+    class READY,BACK,CT,STOP,SIP sim
     class BUDGET,MAIL off
     class AI built
 ```
@@ -125,6 +127,7 @@ Blue: in progress. Amber: built and tested with a pretend phone company. Teal: b
 | | [The leads map](the-map.md) | In progress |
 | Calls and texts | [A call](a-call.md) | Built, tested with a pretend phone company, to review |
 | | [A lead calls back](a-lead-calls-back.md) | Built, tested with a pretend phone company, to review |
+| | [The phone in the app](the-browser-phone.md) | Built, tested with a pretend phone company, to review |
 | | [A text](a-text.md) | Built, tested with a pretend phone company, to review |
 | | [When a lead says stop](stopping-texts.md) | Built, tested with a pretend phone company, to review |
 | | [Getting ready to call and text](ready-to-text.md) | Built, tested with a pretend phone company, to review |
@@ -319,6 +322,44 @@ flowchart TB
 ```
 
 **Where it stands:** built and tested with a pretend phone company, needs work and review. More detail: [a lead calls back, in depth](../in-depth/incoming-call.md).
+
+---
+
+## The phone in the app
+
+**How your voice gets on a call.**
+
+```mermaid
+flowchart TB
+    A["Open the phone in the app"] --> B{"Allowed to call,<br/>and calling set up?"}
+    B -->|"No"| X["❌ Not connected,<br/>and told why"]
+    B -->|"Yes"| C["It signs in to the phone company<br/>with a login that soon ends"]
+    C --> D["✅ Ready"]
+    D --> Q{"What happens?"}
+    Q -->|"Your lead answers"| P["You are put through"]
+    Q -->|"A lead calls back"| R{"You pick up?"}
+    Q -->|"A team lead joins"| J["You see who joined"]
+    R -->|"Yes"| T["✅ You talk"]
+    R -->|"No"| M["The call ends"] --> D
+    P --> T
+    T --> H["Hang up, and say how it went"]
+    J --> T
+    H --> D
+    classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
+    classDef good fill:#DCFCE7,stroke:#16A34A,color:#14532D
+    classDef stop fill:#FEE2E2,stroke:#DC2626,color:#7F1D1D
+    classDef wait fill:#FEF3C7,stroke:#D97706,color:#78350F
+    classDef ask fill:#EDE9FE,stroke:#7C3AED,color:#4C1D95
+    classDef person fill:#CCFBF1,stroke:#0D9488,color:#134E4A
+    classDef hub fill:#1E3A8A,stroke:#172554,color:#FFFFFF
+    class D,T good
+    class X stop
+    class B,Q,R ask
+```
+
+Your voice goes straight to the phone company, not through Caller Whale's servers.
+
+**Where it stands:** built and tested with a pretend phone company, with no real voice yet, needs work and review. More detail: [SIP and the browser phone, in depth](../in-depth/sip-and-the-browser-phone.md).
 
 ---
 
@@ -896,7 +937,8 @@ flowchart TB
     MB -.-> G
     G --> K & C & P & T
     P -->|"asks: may I call this lead?"| C
-    P <--> X["Telnyx,<br/>the phone company"]
+    P <-->|"calls, texts"| X["Telnyx,<br/>the phone company"]
+    D & W <-->|"your voice"| X
     classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
     classDef good fill:#DCFCE7,stroke:#16A34A,color:#14532D
     classDef stop fill:#FEE2E2,stroke:#DC2626,color:#7F1D1D

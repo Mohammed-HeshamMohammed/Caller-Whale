@@ -23,7 +23,8 @@ flowchart TB
     MB -.-> G
     G --> K & C & P & T
     P -->|"asks: may I call this lead?"| C
-    P <--> X["Telnyx,<br/>the phone company"]
+    P <-->|"calls, texts"| X["Telnyx,<br/>the phone company"]
+    D & W <-->|"your voice"| X
     classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
     classDef good fill:#DCFCE7,stroke:#16A34A,color:#14532D
     classDef stop fill:#FEE2E2,stroke:#DC2626,color:#7F1D1D

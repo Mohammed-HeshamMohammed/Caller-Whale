@@ -96,6 +96,7 @@ mindmap
       The lead's own time zone
     Built, to review
       Calling from the CRM
+      The phone in the app
       Live board
     ❌ Planned
       Several lines at once

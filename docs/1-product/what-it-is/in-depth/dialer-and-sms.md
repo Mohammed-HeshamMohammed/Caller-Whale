@@ -19,6 +19,7 @@ mindmap
       Recording
       Listen, whisper, take over, transfer
       Incoming calls
+      SIP logins, legs and codes
       Texts, threads, templates
     Built, to review
       Captions and suggestions
@@ -142,6 +143,20 @@ The two ways use different settings and different code (`calling.ts` and `remote
 for the [review](../../../2-work/reviews/to-review.md). Nothing yet stops the same call being placed twice after a lost answer or
 from two tabs.
 
+### SIP and the browser phone
+
+| Part | What it does | State |
+| --- | --- | --- |
+| **SIP login** | Each person gets one at Telnyx, made the first time their phone starts. The browser gets only a short-lived token, never the account key. | Built, simulator, to review; live needs the SIP connection |
+| **Browser phone** | Signs in to Telnyx and carries the voice straight to it. It has no reconnect of its own: when the connection closes it is off until started again. | Built, to review; never had real voice |
+| **SIP legs** | The agent, a closer and a team lead each join a call on their own leg. | Built, simulator, to review |
+| **Transfer** | To a phone number or a SIP address. | Built, simulator, to review; the target is not limited |
+| **SIP codes** | Busy, rejected, not in service and carrier failures become results on the lead. | Built, simulator, to review |
+| **Webhook handler** | Checks each message's signature and age, keeps each event once, and reacts to it. | Built, simulator, to review |
+| **Our own SIP server, wholesale carriers** | Asterisk or similar, our own machine detection, cheapest route first. | Planned |
+
+Every step, leg and code: [SIP and the browser phone](../../flow-charts/in-depth/sip-and-the-browser-phone.md).
+
 ### What happens after a call
 
 A few seconds after hang-up, Caller Whale decides the result from everything the carrier said, and the caller picks the rest
@@ -194,4 +209,4 @@ had been logged by hand: stage, next step, callback task, do-not-call, the team'
 
 ## Diagrams
 
-[A call](../../flow-charts/in-depth/a-call.md) and [a text](../../flow-charts/in-depth/a-text.md).
+[A call](../../flow-charts/in-depth/a-call.md), [SIP and the browser phone](../../flow-charts/in-depth/sip-and-the-browser-phone.md) and [a text](../../flow-charts/in-depth/a-text.md).

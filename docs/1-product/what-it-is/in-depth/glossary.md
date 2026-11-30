@@ -20,6 +20,7 @@ mindmap
       Dialer, auto dialing
       Do-not-call, consent
       Voicemail drop
+      SIP login, leg, webhook
     Running it
       Goal, scorecard, timesheet
       Founder, legal hold
@@ -60,6 +61,16 @@ mindmap
 | **10DLC** | The US carriers' registration for texting from ordinary ten-digit numbers. Every agency registers its own brand. |
 | **Auto dialing** | Calling the next lead as soon as the last call is wrapped up. |
 | **Several lines at once** | Dialing a few leads together and connecting to the first who answers. In the industry: *power* or *parallel dialing*. |
+| **SIP** | The standard way phone systems set up calls over the internet. Caller Whale uses it to reach a person's browser phone. |
+| **SIP login** | A person's own sign-in at the carrier for the browser phone. In the code: *agent credential*, *telephony credential*. |
+| **SIP connection** | The place at Telnyx that SIP logins belong to. |
+| **SIP address** | Where a SIP leg rings, like `sip:name@sip.telnyx.com`. |
+| **SIP code** | The number a failed call comes back with: 486 busy, 404 not in service, and so on. |
+| **SIP trunk** | A plain phone line bought over SIP. Planned, with our own SIP server. |
+| **Leg** | One side of a call: the lead's, the agent's, a closer's, a team lead's. |
+| **Browser phone** | The phone inside the app, over WebRTC (voice in the browser). |
+| **Call Control** | Telnyx's way to dial, answer, transfer and hang up by request. |
+| **Webhook** | A signed message the carrier sends when something happens. |
 | **Wrap-up** | The moment after a call when the caller picks the result and the next step. |
 | **Result** | What happened on a call: reached, no answer, voicemail, not interested, callback, do not call, transfer... In the code: *disposition* or *outcome*. |
 | **Voicemail drop** | A recorded message left on an answering machine in one click. |
