@@ -46,7 +46,7 @@ flowchart LR
 
 ```mermaid
 flowchart LR
-    S["A text with a send time"] --> H{"Inside 8:00 to 21:00,<br/>agency time?"}
+    S["A text with a send time"] --> H{"Inside 8:00 to 21:00,<br/>the lead's time?"}
     H -->|"Yes"| G["Sent"]
     H -->|"No"| Q["Waits for the hours"]
     S --> B{"Number blocked<br/>meanwhile?"}

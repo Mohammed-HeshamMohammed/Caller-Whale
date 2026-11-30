@@ -23,6 +23,7 @@ The in-depth pages as PDFs, for the team: every rule and its state, with picture
 | [ai.pdf](ai.pdf) | AI. Made from [ai.md](../../../1-product/what-it-is/in-depth/ai.md). |
 | [exports-backup-restore.pdf](exports-backup-restore.pdf) | Exports, backup and restore. Made from [exports-backup-restore.md](../../../1-product/what-it-is/in-depth/exports-backup-restore.md). |
 | [accounts-security-billing.pdf](accounts-security-billing.pdf) | Accounts, security and billing. Made from [accounts-security-billing.md](../../../1-product/what-it-is/in-depth/accounts-security-billing.md). |
+| [staff-dashboard.pdf](staff-dashboard.pdf) | The staff dashboard. Made from [staff-dashboard.md](../../../1-product/what-it-is/in-depth/staff-dashboard.md). |
 | [the-apps.pdf](the-apps.pdf) | The apps. Made from [the-apps.md](../../../1-product/what-it-is/in-depth/the-apps.md). |
 | [roles.pdf](roles.pdf) | A day with each role. Made from [roles.md](../../../1-product/what-it-is/in-depth/roles.md). |
 | [status.pdf](status.pdf) | Where each part stands. Made from [status.md](../../../1-product/what-it-is/in-depth/status.md). |

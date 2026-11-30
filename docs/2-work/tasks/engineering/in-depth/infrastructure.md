@@ -20,6 +20,8 @@ Coolify and the VPS, CI and images, production branches, monitoring, backups, da
 | INF-09 | Tune alert lines with real traffic | [4](../../../plans/project-management/phases.md#what-each-phase-delivers) | TEL-05 | [Steps 39, 42](../../../plans/in-depth/people-teams-chats-clients/README.md#build-order) | Magdy |  |  | open |
 | INF-10 | Set the agent, assistant and billing settings in Coolify (`AGENT_TOKEN`, `ASSISTANT_*`, crm-core's `BILLING_*`) | [1](../../../plans/project-management/phases.md#what-each-phase-delivers) | — | [Step 26](../../../plans/in-depth/people-teams-chats-clients/README.md#build-order) | Magdy |  |  | open |
 | INF-11 | A runbook for the on-call person: what each alert means and the first thing to do | [5](../../../plans/project-management/phases.md#what-each-phase-delivers) | INF-04 | [Step 42](../../../plans/in-depth/people-teams-chats-clients/README.md#build-order) | Magdy |  |  | open |
+| INF-26 | Set the tokens for heartbeats and monitoring, have backups and restore tests report in, and try the monitoring screens against the real Prometheus and Loki | [1](../../../plans/project-management/phases.md#what-each-phase-delivers) | — | [Owner settings](../../../owner-settings.md) | Magdy |  |  | open |
+| INF-27 | Finish the owner settings for calling from the CRM and the invitation card | [1](../../../plans/project-management/phases.md#what-each-phase-delivers) | — | [Owner settings](../../../owner-settings.md) | Mohammed | Rana |  | open |
 
 ## Built, needs work and review
 
@@ -35,3 +37,4 @@ In the code and tested, but not done: each still needs work and review before it
 | INF-12 | Production branches and the publish tool, refreshed after every merge to main | [1](../../../plans/project-management/phases.md#what-each-phase-delivers) | — | `tools/publish-production.mjs` | Magdy |  |  | built |
 | INF-13 | CI with the required CI summary check on every pull request | [1](../../../plans/project-management/phases.md#what-each-phase-delivers) | — | `.github/workflows/ci.yml` | Magdy |  |  | built |
 | INF-14 | Monitoring in Grafana, behind its own sign-in check (`grafana-proxy`) | [1](../../../plans/project-management/phases.md#what-each-phase-delivers) | — | `services/grafana-proxy`, `deploy/monitoring` | Magdy |  |  | built |
+| INF-25 | The monitoring screens' numbers: fixed questions to Prometheus and Loki through `alert-relay` | [1](../../../plans/project-management/phases.md#what-each-phase-delivers) | — | `services/alert-relay/monitor.go`, `services/auth/monitoring.go`, [Turf#242](https://github.com/Mohammed-HeshamMohammed/Turf/pull/242) | Magdy |  |  | built |

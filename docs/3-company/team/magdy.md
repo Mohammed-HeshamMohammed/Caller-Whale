@@ -1,6 +1,6 @@
 # Magdy
 
-**Co-founder · COO.** 24 tasks: 18 not built, 6 built and waiting for work and review.
+**Co-founder · COO.** 26 tasks: 19 not built, 7 built and waiting for work and review.
 
 **Nothing is finished yet.** Caller Whale is still being built: no part of it, the apps and the website included, is finished or launched.
 
@@ -25,8 +25,8 @@ mindmap
 %%{init: {'themeVariables': {'pie1': '#2563EB', 'pie2': '#0D9488'}}}%%
 pie showData
     title Magdy's tasks
-    "Not built" : 18
-    "Built, to review" : 6
+    "Not built" : 19
+    "Built, to review" : 7
 ```
 
 ## In the RACI chart
@@ -62,11 +62,13 @@ R does the work, A answers for it, C is asked first, I is told. The whole chart 
 | INF-21 | Billing stops restarting: the short core-api= token leaves BILLING_TOKENS | [Infrastructure](../../2-work/tasks/engineering/in-depth/infrastructure.md) | [1 Finish the server](../../2-work/tasks/by-phase.md#1-finish-the-server) | Not built |
 | INF-23 | Delete the old build caches and leftovers (Caller Whale CRM/target/, Turf/), with the owner's approval | [Infrastructure](../../2-work/tasks/engineering/in-depth/infrastructure.md) | [1 Finish the server](../../2-work/tasks/by-phase.md#1-finish-the-server) | Not built |
 | INF-24 | The provisioning service: its plan is reserved, nothing is built | [Infrastructure](../../2-work/tasks/engineering/in-depth/infrastructure.md) | [6 After launch](../../2-work/tasks/by-phase.md#6-after-launch) | Not built |
+| INF-26 | Set the tokens for heartbeats and monitoring, have backups and restore tests report in, and try the monitoring screens against the real Prometheus and Loki | [Infrastructure](../../2-work/tasks/engineering/in-depth/infrastructure.md) | [1 Finish the server](../../2-work/tasks/by-phase.md#1-finish-the-server) | Not built |
 | INF-12 | Production branches and the publish tool, refreshed after every merge to main | [Infrastructure](../../2-work/tasks/engineering/in-depth/infrastructure.md) | [1 Finish the server](../../2-work/tasks/by-phase.md#1-finish-the-server) | Built, to review |
 | INF-13 | CI with the required CI summary check on every pull request | [Infrastructure](../../2-work/tasks/engineering/in-depth/infrastructure.md) | [1 Finish the server](../../2-work/tasks/by-phase.md#1-finish-the-server) | Built, to review |
 | INF-14 | Monitoring in Grafana, behind its own sign-in check (grafana-proxy) | [Infrastructure](../../2-work/tasks/engineering/in-depth/infrastructure.md) | [1 Finish the server](../../2-work/tasks/by-phase.md#1-finish-the-server) | Built, to review |
 | INF-15 | Safety and protection: main's ruleset, one CI workflow that always runs, desktop apps with their own workflows | [Infrastructure](../../2-work/tasks/engineering/in-depth/infrastructure.md) | [1 Finish the server](../../2-work/tasks/by-phase.md#1-finish-the-server) | Built, to review |
 | INF-16 | Images built in CI on main, pushed to the GitHub container registry, tagged with the commit | [Infrastructure](../../2-work/tasks/engineering/in-depth/infrastructure.md) | [1 Finish the server](../../2-work/tasks/by-phase.md#1-finish-the-server) | Built, to review |
 | INF-17 | Coolify runs every service from its image, pinned by digest, deployed after approval | [Infrastructure](../../2-work/tasks/engineering/in-depth/infrastructure.md) | [1 Finish the server](../../2-work/tasks/by-phase.md#1-finish-the-server) | Built, to review |
+| INF-25 | The monitoring screens' numbers: fixed questions to Prometheus and Loki through alert-relay | [Infrastructure](../../2-work/tasks/engineering/in-depth/infrastructure.md) | [1 Finish the server](../../2-work/tasks/by-phase.md#1-finish-the-server) | Built, to review |
 
 This page is made by `tools/docs-tasks.py` from the roles page and the task lists: change those, then run `python tools/docs-tasks.py`.

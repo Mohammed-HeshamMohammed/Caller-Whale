@@ -1,6 +1,6 @@
 # CRM backend at a glance
 
-**19 not built, 20 built and waiting for work and review.** **Nothing is finished yet, and no task is done.** A built task is in the code and tested, but still needs work and review before it is done.
+**21 not built, 28 built and waiting for work and review.** **Nothing is finished yet, and no task is done.** A built task is in the code and tested, but still needs work and review before it is done.
 
 ## Where the tasks stand
 
@@ -8,8 +8,8 @@
 %%{init: {'themeVariables': {'pie1': '#0D9488', 'pie2': '#2563EB'}}}%%
 pie showData
     title CRM backend
-    "Built, to review" : 20
-    "Not built" : 19
+    "Built, to review" : 28
+    "Not built" : 21
 ```
 
 ## Not built, by phase
@@ -20,7 +20,7 @@ xychart-beta
     title "Not built, by phase"
     x-axis ["0", "1", "2", "3", "4", "5", "6"]
     y-axis "Tasks" 0 --> 16
-    bar [0, 14, 0, 0, 1, 0, 4]
+    bar [0, 14, 0, 1, 1, 0, 5]
 ```
 
 The phases of the [project plan](../../../plans/project-management/phases.md): **0** Start and decisions · **1** Finish the server · **2** Outside setup and legal · **3** Screens and web rebuild · **4** Testing and pilot · **5** Launch · **6** After launch. Every task by phase: [by phase](../../by-phase.md).
@@ -50,9 +50,17 @@ mindmap
     CRM-35 Leads as CSV for the people allowed, every export recorded, formulas written as text
     CRM-08 Booking through the calendar counts once for commission
     CRM-09 A removed person's calendar events move when their work is handed on
+    CRM-40 Goals per agency, team and person, with each person's progress
+    CRM-41 QA scorecards: calls scored against a checklist with points
+    CRM-42 Shifts, attendance and timesheets, counted from each person's status
+    CRM-43 Staff stops and caps per agency
+    CRM-44 Invitation links that give the access
+    CRM-45 Access history, access that ends on a date, invite requests, the access check-up
+    CRM-46 Staff roles Support and Viewer
+    CRM-47 The staff dashboard's server
 ```
 
-## Left (1 of 2)
+## Left (1 of 3)
 
 ```mermaid
 mindmap
@@ -70,7 +78,7 @@ mindmap
       CRM-12 Overview cards from billing, auth and the dialer put together on the dashboard
 ```
 
-## Left (2 of 2)
+## Left (2 of 3)
 
 ```mermaid
 mindmap
@@ -85,6 +93,16 @@ mindmap
       CRM-37 A whole workspace download
       CRM-38 A recycle bin for deleted lists
       CRM-39 Texts, push and in-app notifications from the notification service
+      CRM-48 What the staff dashboard still leaves to build, each part once what it waits for is there
+```
+
+## Left (3 of 3)
+
+```mermaid
+mindmap
+  root((Left))
+    Mohammed
+      CRM-49 Decide whether call reviews
 ```
 
 ## What has to come first

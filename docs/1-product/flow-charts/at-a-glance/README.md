@@ -7,7 +7,7 @@ the system are in [in depth](../in-depth/README.md).
 
 | Flow | Shows | PDF |
 | --- | --- | --- |
-| [All the flow charts](overview.md) | Where the 23 flows stand, how they fit together, every flow by area | [PDF](../../../pdf-library/flow-charts/at-a-glance/overview.pdf) |
+| [All the flow charts](overview.md) | Where the 24 flows stand, how they fit together, every flow by area | [PDF](../../../pdf-library/flow-charts/at-a-glance/overview.pdf) |
 | [The path of a lead](lead-journey.md) | Every lead takes the same path, from a list to a deal. | [PDF](../../../pdf-library/flow-charts/at-a-glance/lead-journey.pdf) |
 | [A list comes in](a-list-comes-in.md) | From a file to clean leads, ready to call. | [PDF](../../../pdf-library/flow-charts/at-a-glance/a-list-comes-in.pdf) |
 | [Checking the numbers](checking-numbers.md) | Before calling, every number on a list is checked. | [PDF](../../../pdf-library/flow-charts/at-a-glance/checking-numbers.pdf) |
@@ -21,6 +21,7 @@ the system are in [in depth](../in-depth/README.md).
 | [A deal](a-deal.md) | A deal moves stage by stage until it is won or lost. | [PDF](../../../pdf-library/flow-charts/at-a-glance/a-deal.pdf) |
 | [An email](an-email.md) | Write to a lead from the agency's own address. | [PDF](../../../pdf-library/flow-charts/at-a-glance/an-email.pdf) |
 | [Team chat](team-chat.md) | The team talks beside the leads. | [PDF](../../../pdf-library/flow-charts/at-a-glance/team-chat.pdf) |
+| [An invitation](an-invitation.md) | One link gives the access. | [PDF](../../../pdf-library/flow-charts/at-a-glance/an-invitation.pdf) |
 | [Signing in](signing-in.md) | A password, then a second step. | [PDF](../../../pdf-library/flow-charts/at-a-glance/signing-in.pdf) |
 | [Keeping the leads safe](keeping-leads-safe.md) | Every look at a lead passes through these layers. | [PDF](../../../pdf-library/flow-charts/at-a-glance/keeping-leads-safe.pdf) |
 | [Taking leads out](exporting.md) | Only some people may export leads, and every export is recorded. | [PDF](../../../pdf-library/flow-charts/at-a-glance/exporting.pdf) |

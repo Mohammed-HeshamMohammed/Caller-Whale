@@ -3,7 +3,7 @@
 **Nothing is finished yet.** Caller Whale is still being built: no part of it, the apps and the website included, is finished or launched.
 
 Every part of Caller Whale and its state, in one table. The words are explained in
-[the product README](../README.md#the-words-for-a-parts-state). Checked against the code. Update this page when a part changes
+[the product README](../README.md#the-words-for-a-parts-state). Checked against the code. Nothing here has been reviewed: what waits is in [to review](../../../2-work/reviews/to-review.md). Update this page when a part changes
 state.
 
 > This page says what is **built**. Built is not done: everything built still needs work and review. Whether each server is running on the live server right now is in
@@ -15,12 +15,12 @@ state.
 
 ```mermaid
 pie showData
-    title The 46 parts on this page, none done
+    title The 63 parts on this page, none done
+    "Built, to review" : 25
     "In progress" : 21
-    "Planned" : 9
-    "Built, to review" : 7
-    "Built, simulator, to review" : 4
+    "Planned" : 8
     "Scaffold" : 4
+    "Built, simulator, to review" : 4
     "Built, parked, to review" : 1
 ```
 
@@ -47,6 +47,9 @@ pie showData
 | Clients and client approval | In progress | |
 | Google Calendar for closers | Built, to review | Needs Google's sign-in set up. |
 | Reports and overviews | In progress | |
+| Goals for the agency, a team or a person | Built, to review | |
+| QA scorecards | Built, to review | Beside the older call reviews. |
+| Shifts, attendance, timesheets | Built, to review | Counts once people set their status. |
 | Website forms, keys, events out | In progress | |
 | Referring a lead to another agency | In progress | |
 | Leads map | In progress | Server lookups are a scaffold. |
@@ -55,17 +58,22 @@ pie showData
 
 | Part | State | Notes |
 | --- | --- | --- |
-| Click to call, auto dialing | Built, simulator, to review | The Calls screen still shows its demo. |
+| Click to call, auto dialing | Built, simulator, to review | |
+| Calls screen through the dialer | Built, to review | The web build is given the dialer's address; the dialer there runs the simulator. |
+| Phone panel, Call button, live board | Built, to review | Says "not connected yet" until its own address is set. |
+| Real calls to the team's own phones (Option B) | Built, to review | A demo shortcut, off until its numbers are set. |
 | Several lines at once | Planned | |
 | Recording, voicemail drops, machine detection | Built, simulator, to review | |
 | Listen, whisper, take over, transfer | Built, simulator, to review | |
 | Texts, threads, templates, scheduled and bulk | Built, simulator, to review | |
 | Do-not-call | In progress | |
 | Consent to text, contact hours, carrier registration | Built, to review | |
-| The lead's own time zone and state rules | Planned | |
+| Calling hours in the lead's own time zone | Built, to review | By the number's area code. |
+| Calling rules by area code | Built, to review | Empty until the lawyer's list is entered. |
+| Stops and caps per agency, closed countries, texts that may not go out | Built, to review | |
 | Number health and rotation | Planned | |
 | Second carrier (Twilio) | Planned | |
-| Real calls through Telnyx | Planned | Next, after the Calls screen is wired. |
+| Real calls through Telnyx | Planned | Next. |
 
 ## Talking and AI
 
@@ -78,6 +86,7 @@ pie showData
 | Texts, push and in-app notifications | Planned | |
 | Live captions, suggestions, summaries, drafts | Built, to review | |
 | Website helper chat | In progress | |
+| Drafted support replies | Built, to review | For staff. Off until set up. |
 | AI assistants (MCP) | Built, to review | |
 | AI campaigns | Scaffold | |
 
@@ -86,6 +95,8 @@ pie showData
 | Part | State | Notes |
 | --- | --- | --- |
 | Sign-in, second step, sessions, invitations | In progress | |
+| Invitation links, open links, names and cards | Built, to review | |
+| Access history, end dates, requests, check-up | Built, to review | |
 | Roles and what each may see | In progress | |
 | Masked numbers, who-opened-what, unusual access | In progress | |
 | Leads as CSV | In progress | |
@@ -93,4 +104,15 @@ pie showData
 | Restoring one agency (by staff) | Built, to review | |
 | Recycle bin, point-in-time restore | Scaffold | |
 | Data requests (access and delete) | In progress | |
+| Legal hold | Built, to review | |
 | Billing, plans, budgets | Built, parked, to review | Checkout is not open. |
+
+## Looking after the agencies
+
+| Part | State | Notes |
+| --- | --- | --- |
+| Staff dashboard: agencies, people, reviews, search, switches, announcements | Built, to review | See [the staff dashboard](staff-dashboard.md). |
+| Staff roles Support and Viewer; second approval | Built, to review | |
+| Staff work, customer health, usage and money | Built, to review | Records and reminders; they do not do the thing. |
+| Backups and tests that report in | Built, to review | Off until its token is set. |
+| Monitoring screens | Built, to review | Off until its token is set. |

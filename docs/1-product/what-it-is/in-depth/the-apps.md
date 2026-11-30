@@ -64,8 +64,9 @@ callerwhale.com (`apps/website`):
 - **Home page and product pages** for visitors. Sign-up says "by invitation" for now.
 - **Sign in, recovery and the account page:** name, phone, picture, linked Google or Apple sign-in, and the person's roles.
 - **The dashboard:** the person's agencies and invitations; "Open the CRM".
-- **The staff dashboard:** for Caller Whale's owner, cofounder and system admins, after their second step: staff roles,
-  invitation reports, and monitoring (Grafana, behind its own sign-in check).
+- **The invitation page:** one page for every invitation link. Built, to review.
+- **The staff dashboard:** for Caller Whale's founders, system admins, support and viewers, after their second step: agencies,
+  people, reviews, work, money, calling and monitoring. Built, to review; see [the staff dashboard](staff-dashboard.md).
 - **The helper chat** at the bottom right. See [AI](ai.md).
 
 ## Behind the apps

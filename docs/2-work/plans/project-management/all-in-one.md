@@ -257,12 +257,12 @@ Each task's **Phase** column says which phase it belongs to: its scope.
 | Phase | Tasks not built | Built, to review |
 | --- | --- | --- |
 | [0 Start and decisions](../../tasks/by-phase.md#0-start-and-decisions) | 23 | 7 |
-| [1 Finish the server](../../tasks/by-phase.md#1-finish-the-server) | 37 | 47 |
+| [1 Finish the server](../../tasks/by-phase.md#1-finish-the-server) | 38 | 60 |
 | [2 Outside setup and legal](../../tasks/by-phase.md#2-outside-setup-and-legal) | 32 | 0 |
-| [3 Screens and web rebuild](../../tasks/by-phase.md#3-screens-and-web-rebuild) | 38 | 8 |
-| [4 Testing and pilot](../../tasks/by-phase.md#4-testing-and-pilot) | 16 | 0 |
+| [3 Screens and web rebuild](../../tasks/by-phase.md#3-screens-and-web-rebuild) | 40 | 13 |
+| [4 Testing and pilot](../../tasks/by-phase.md#4-testing-and-pilot) | 18 | 0 |
 | [5 Launch](../../tasks/by-phase.md#5-launch) | 6 | 0 |
-| [6 After launch](../../tasks/by-phase.md#6-after-launch) | 18 | 0 |
+| [6 After launch](../../tasks/by-phase.md#6-after-launch) | 19 | 0 |
 <!-- /phase counts -->
 
 Phases overlap: the server, outside setup and legal all start in week 1, because the lawyer and the carriers take weeks.
@@ -475,15 +475,15 @@ mindmap
 <!-- work packages: written by tools/docs-tasks.py -->
 | Work package | Owner | Task list | Not built | Built, to review |
 | --- | --- | --- | --- | --- |
-| CRM server | Mohammed | [CRM backend](../../tasks/engineering/in-depth/crm-backend.md) | 19 | 20 |
-| Calls and texts | Rana (carriers), Mohammed (code) | [Calls and texts](../../tasks/engineering/in-depth/calls-and-texts.md) | 18 | 9 |
-| Screens and website | Reem | [Web screens](../../tasks/engineering/in-depth/web-frontend.md) | 29 | 5 |
+| CRM server | Mohammed | [CRM backend](../../tasks/engineering/in-depth/crm-backend.md) | 21 | 28 |
+| Calls and texts | Rana (carriers), Mohammed (code) | [Calls and texts](../../tasks/engineering/in-depth/calls-and-texts.md) | 19 | 13 |
+| Screens and website | Reem | [Web screens](../../tasks/engineering/in-depth/web-frontend.md) | 28 | 9 |
 | Lists and skip tracing | Reem | [Data and imports](../../tasks/engineering/in-depth/data.md) | 9 | 4 |
-| AI | Ahmed | [AI and connections](../../tasks/engineering/in-depth/ai-and-connections.md) | 10 | 5 |
-| Security | Joe | [Security](../../tasks/engineering/in-depth/security.md) | 11 | 3 |
-| Hosting and releases | Magdy | [Infrastructure](../../tasks/engineering/in-depth/infrastructure.md) | 16 | 8 |
+| AI | Ahmed | [AI and connections](../../tasks/engineering/in-depth/ai-and-connections.md) | 10 | 6 |
+| Security | Joe | [Security](../../tasks/engineering/in-depth/security.md) | 12 | 3 |
+| Hosting and releases | Magdy | [Infrastructure](../../tasks/engineering/in-depth/infrastructure.md) | 18 | 9 |
 | Desktop app | Reem (screens), Geeha (mobile) | [Mobile and desktop](../../tasks/engineering/in-depth/mobile-and-desktop.md) | 7 | 1 |
-| Checks | Reem | [Testing](../../tasks/engineering/in-depth/testing.md) | 6 | 0 |
+| Checks | Reem | [Testing](../../tasks/engineering/in-depth/testing.md) | 7 | 0 |
 | Specs | Rana | [Product specs](../../tasks/product/in-depth/product-specs.md) | 6 | 0 |
 | Legal | Rana, with the lawyer | [Legal and compliance](../../tasks/company/in-depth/legal.md) | 22 | 0 |
 | Business | Mohammed with Rana (buddies), JooJoo | [Company and business](../../tasks/company/in-depth/business.md) | 16 | 0 |
@@ -884,7 +884,7 @@ xychart-beta
     title "Share of tasks built, waiting for review, %"
     x-axis ["CRM", "Calls", "Screens", "Lists", "AI", "Security", "Hosting", "Desktop", "Checks", "Legal", "Business"]
     y-axis "Built, %" 0 --> 100
-    bar [51, 33, 15, 31, 33, 21, 21, 12, 0, 0, 0]
+    bar [57, 41, 24, 31, 38, 20, 33, 12, 0, 0, 0]
 ```
 
 ```mermaid
@@ -897,15 +897,15 @@ pie showData
 
 | Workstream | Built, to review | Of | Status | Why |
 | --- | --- | --- | --- | --- |
-| CRM server | 20 | 39 | Amber | Personal chats wait for the lawyer; what is built needs review |
-| Calls and texts | 9 | 27 | Amber | Built against the pretend phone company; registration not started |
-| Screens and website | 5 | 34 | Red | Most CRM screens still use demo data |
+| CRM server | 28 | 49 | Amber | Personal chats wait for the lawyer; what is built needs review |
+| Calls and texts | 13 | 32 | Amber | Built against the pretend phone company, calling screens included; registration not started |
+| Screens and website | 9 | 37 | Red | Calling, manager and staff screens built and not reviewed; many CRM screens still to come |
 | Lists and skip tracing | 4 | 13 | Amber | Skip tracing not in budgets |
-| AI | 5 | 15 | Amber | The connector is built but needs work and review; the rest is after launch |
-| Security | 3 | 14 | Amber | Review not started |
-| Hosting and releases | 8 | 24 | Amber | Repository moves built and to review; backups, alerts and the billing restart left |
+| AI | 6 | 16 | Amber | The connector is built but needs work and review; the rest is after launch |
+| Security | 3 | 15 | Amber | Review not started |
+| Hosting and releases | 9 | 27 | Amber | Repository moves built and to review; backups, alerts and the billing restart left |
 | Desktop app | 1 | 8 | Amber | Signing and licence check left |
-| Checks | 0 | 6 | Red | Not started |
+| Checks | 0 | 7 | Red | Not started |
 | Legal | 0 | 22 | Red | Questions not yet sent; blocks launch |
 | Business | 0 | 16 | Red | Not started |
 
@@ -916,6 +916,7 @@ Green: on track. Amber: under way with a problem. Red: blocked or not started. T
 1. Send the lawyer the questions: the legal text is on the critical path.
 2. Open the Telnyx account and send the carrier registration.
 3. Answer the open decisions.
+4. Review what is built: nothing has been reviewed, and [the list](../../reviews/to-review.md) is growing.
 
 ---
 
@@ -988,7 +989,8 @@ None of these is true yet.
 | Area | Must be true | Proven by | Status |
 | --- | --- | --- | --- |
 | Legal | The lawyer approved terms, privacy and the DPA | The lawyer's sign-off | Not yet |
-| Legal | Quiet hours, opt-out and do-not-call enforced by state | Tests and checks by hand | Built on the server; not checked by hand |
+| Reviews | Everything in [to review](../../reviews/to-review.md) has been reviewed | The reviews | Not yet |
+| Legal | Quiet hours, opt-out and do-not-call enforced by state | Tests and checks by hand | Built on the server, with rules by area code still empty; not reviewed or checked by hand |
 | Phones | Carrier registration accepted | The Telnyx account | Not yet |
 | Phones | A real call and a real text from the CRM | Real phone tests | Not yet |
 | Product | Every CRM screen uses the real server | Checks by hand | Not yet |

@@ -1,0 +1,97 @@
+# The staff dashboard
+
+Where Caller Whale's own people look after the agencies. It is part of the website, after the second step.
+
+**State:** built, needs work and review. Nothing on this page has been reviewed, and most screens were only looked at with made-up
+data. Code: `apps/website` (the screens), `services/auth`, `services/crm-core`, `services/billing` and `services/alert-relay`.
+What is left to build is in [the plan](../../../2-work/plans/in-depth/staff-dashboard.md).
+
+## In pictures
+
+### What is in it
+
+```mermaid
+mindmap
+  root((Staff dashboard))
+    Agencies
+      Every agency, one page each
+      Who may need a call
+      Stops, caps, legal hold
+    People
+      One page per person
+      Disable, sign out everywhere
+      Staff roles and access history
+    Reviews
+      Account resets
+      Reported invitations
+      Shared do-not-call
+      Status page, breach notices
+      Second approvals
+    Work
+      Sales inbox, tasks, renewals
+      Abuse, traceback, privacy requests
+      Contracts, outages, on call
+    Money
+      Usage, profit, payments
+      Plans ending, retention
+    Running
+      Monitoring
+      Feature switches
+      Announcements
+      Keys, webhooks, connected apps
+```
+
+### A dangerous action
+
+```mermaid
+flowchart LR
+    A["A founder or system admin asks"] --> B{"Another founder<br/>to ask?"}
+    B -->|"No, and a founder asks"| R["Done at once"]
+    B -->|"Yes"| W["Waits, up to 7 days"]
+    W --> D{"Another founder<br/>decides"}
+    D -->|"Approves"| R2["Done once, as the person who asked"]
+    D -->|"Refuses"| X["❌ Not done"]
+    classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
+    classDef good fill:#DCFCE7,stroke:#16A34A,color:#14532D
+    classDef stop fill:#FEE2E2,stroke:#DC2626,color:#7F1D1D
+    classDef wait fill:#FEF3C7,stroke:#D97706,color:#78350F
+    classDef ask fill:#EDE9FE,stroke:#7C3AED,color:#4C1D95
+    classDef person fill:#CCFBF1,stroke:#0D9488,color:#134E4A
+    class R,R2 good
+    class X stop
+    class W wait
+    class B,D ask
+```
+
+## Who may open it
+
+| Role | May |
+| --- | --- |
+| **Owner, cofounder** (founders) | Everything. |
+| **System admin** | Manage, but never approve a dangerous action. |
+| **Support** | Work in it: incidents, invitation reports, support conversations, do-not-call. Manages nothing: no roles, money, agencies or announcements. |
+| **Viewer** | Read the same pages; every change is refused. |
+
+## The parts
+
+| Part | What it does |
+| --- | --- |
+| **Agencies** | Every agency with search and filters, the ones that may need a call first. Each page: owner, plan, seats, people, teams, support, history, and calls, reached, callers and minutes over 30 days. |
+| **People** | One page per person: account, second steps, devices, agencies. Disable, enable or sign out everywhere; never oneself or a founder. |
+| **Reviews** | Account resets, reported invitations, shared do-not-call, status page incidents and planned maintenance, breach notices, second approvals. |
+| **Second approval** | Pausing an agency, giving a membership, breach notices, making a system admin, and management invitations that give system admin or an agency. |
+| **Calling and data** | Stop an agency's calls or texts, caps, legal hold, calling rules by area code, carrier standing, restores, shared learning, practice agencies (24 made-up leads, calls and texts stopped). |
+| **Work** | The sales inbox (contact form messages come in by themselves, kept 180 days), tasks, renewals, abuse, traceback, privacy requests, business checks, contracts, agencies leaving, number transfers, outage reviews, on call, partner companies, playbooks. These are records and reminders: they do not do the thing. |
+| **Customer health** | A score, the first 90 days, plans ending. |
+| **Usage and money** | Usage by agency and month, profit, payments and failed payments, revenue movement, retention, CSV. |
+| **Search** | Ctrl+K: agencies, members, staff, invitations, support conversations. |
+| **Feature switches** | Every switch, which agencies have it on, and a change log. |
+| **Announcements** | To everyone, trials, one plan or chosen agencies. |
+| **Connections and checks** | Keys, webhooks and connected apps across agencies with an off switch, shared devices, terms accepted, the sign-in service's missing settings. |
+| **Heartbeats** | Backups, restore tests and test calls report in; a failure or a silence is emailed. Off until its token is set. |
+| **Monitoring** | Server, containers, services, traffic, logs and alerts, with Grafana in the last tab. Grafana still decides the alerts. Off until its token is set; not tried against a real Prometheus or Loki. |
+| **Support and feedback** | Help articles written by staff, drafted replies, "would you recommend us" answers. |
+| **History** | Staff actions and access changes, kept two years. A word searched in the logs is recorded too. |
+| **Emails to the founders** | Sensitive staff actions, an agency near its minutes, and a weekly summary. |
+
+What the owner must still set: [owner settings](../../../2-work/owner-settings.md).

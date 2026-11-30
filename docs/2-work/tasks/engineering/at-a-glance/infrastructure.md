@@ -1,6 +1,6 @@
 # Infrastructure at a glance
 
-**16 not built, 8 built and waiting for work and review.** **Nothing is finished yet, and no task is done.** A built task is in the code and tested, but still needs work and review before it is done.
+**18 not built, 9 built and waiting for work and review.** **Nothing is finished yet, and no task is done.** A built task is in the code and tested, but still needs work and review before it is done.
 
 ## Where the tasks stand
 
@@ -8,8 +8,8 @@
 %%{init: {'themeVariables': {'pie1': '#2563EB', 'pie2': '#0D9488'}}}%%
 pie showData
     title Infrastructure
-    "Not built" : 16
-    "Built, to review" : 8
+    "Not built" : 18
+    "Built, to review" : 9
 ```
 
 ## Not built, by phase
@@ -19,8 +19,8 @@ pie showData
 xychart-beta
     title "Not built, by phase"
     x-axis ["0", "1", "2", "3", "4", "5", "6"]
-    y-axis "Tasks" 0 --> 10
-    bar [2, 8, 2, 1, 1, 1, 1]
+    y-axis "Tasks" 0 --> 12
+    bar [2, 10, 2, 1, 1, 1, 1]
 ```
 
 The phases of the [project plan](../../../plans/project-management/phases.md): **0** Start and decisions · **1** Finish the server · **2** Outside setup and legal · **3** Screens and web rebuild · **4** Testing and pilot · **5** Launch · **6** After launch. Every task by phase: [by phase](../../by-phase.md).
@@ -38,6 +38,7 @@ mindmap
     INF-12 Production branches and the publish tool, refreshed after every merge to main
     INF-13 CI with the required CI summary check on every pull request
     INF-14 Monitoring in Grafana, behind its own sign-in check grafana-proxy
+    INF-25 The monitoring screens' numbers
 ```
 
 ## Who owns what is left
@@ -46,8 +47,8 @@ mindmap
 %%{init: {'themeVariables': {'pie1': '#D97706', 'pie2': '#2563EB'}}}%%
 pie showData
     title Left, by owner
-    "Magdy" : 15
-    "Mohammed" : 1
+    "Magdy" : 16
+    "Mohammed" : 2
 ```
 
 ## Left (1 of 2)
@@ -79,8 +80,10 @@ mindmap
       INF-09 Tune alert lines with real traffic
       INF-10 Set the agent, assistant and billing settings in Coolify
       INF-11 A runbook for the on-call person: what each alert means and the first thing to do
+      INF-26 Set the tokens for heartbeats and monitoring
     Mohammed
       INF-22 Decide whether to retire the production branches
+      INF-27 Finish the owner settings for calling from the CRM and the invitation card
 ```
 
 ## What has to come first

@@ -17,6 +17,7 @@ of them are in one [page](all-in-one.md) and one [PDF](../../../pdf-library/prod
 | [AI](ai.md) | Captions, suggestions, summaries, drafts, AI assistants, campaigns |
 | [Exports, backup and restore](exports-backup-restore.md) | Getting data out, and getting it back |
 | [Accounts, security and billing](accounts-security-billing.md) | Sign-in, roles, protecting leads, plans and payments |
+| [The staff dashboard](staff-dashboard.md) | Where Caller Whale's own people look after the agencies |
 | [The apps](the-apps.md) | Desktop, web, mobile and the website: what each one is for |
 
 ## Reference

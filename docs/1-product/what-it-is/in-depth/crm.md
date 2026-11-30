@@ -123,7 +123,7 @@ flowchart LR
 | --- | --- |
 | **Overview** | "Needs you today": overdue callbacks, work to hand on, emails waiting, lists a client asked to change. Then today's results. |
 | **Leads** | Every lead the person may see, with search, filters, tags and stages. Opening one shows its details, history and next step. |
-| **Calls** | The dialer and the call log. (The dialer still shows its demo; see [dialer and SMS](dialer-and-sms.md).) |
+| **Calls** | The dialer and the call log. Calls go through the dialer where it is set up (built, to review); see [calling from the CRM](dialer-and-sms.md#calling-from-the-crm). |
 | **Deals** | The pipeline: each deal in its stage, up to "Closed won" or "Closed lost". |
 | **Handoffs** | Leads passed between people, waiting to be accepted or declined. |
 | **Tasks** | Callbacks, follow-ups and appointments, with dates. |
@@ -182,8 +182,18 @@ people: a lead, a call, a deal, a file. A client who wants to approve lists firs
 
 ## For managers
 
-- **Live team view:** who is available, on a call or on a break.
-- **Call review:** team leads score a call against the agency's checklist (1 to 5 per item) and leave a comment.
+- **Live board:** who is available, on a call or on a break, today's numbers, and live calls to join. Built, to review; it needs the
+  phone's address.
+- **Goals:** a number to reach per day, week or month, for the agency, a team or one person: calls, people reached, qualified,
+  callbacks, tasks done, leads worked. A person's goal beats the team's, which beats the agency's. The owner and admins set any;
+  team leads set their teams' and their people's. Built, to review.
+- **Call reviews:** team leads score a call against the agency's checklist (1 to 5 per item) and leave a comment.
+- **QA scorecards:** a second, newer way to score: a scorecard with points, the recent calls of the people someone manages (30 days,
+  with the recording), 30-day averages, and the caller marks each review as seen. Nobody reviews themselves. Built, to review.
+  Older recordings may not play: the carrier's links can expire.
+- **Shifts, attendance and timesheets:** worked and break minutes per day from each person's status, start time against their shift,
+  late minutes, absences; a manager corrects a day with a reason and approves it; CSV download. A status left on counts 12 hours at
+  most. Built, to review; time only counts once people set their status in the phone panel.
 - **Scripts:** one per client, with a team's own version if it wants one. Callers read them; they don't change them.
 - **Weekly or monthly reports** by email: calls, reached, appointments, deals won. Never a lead's details.
 - **Training material** assigned to people, with a due date and progress.

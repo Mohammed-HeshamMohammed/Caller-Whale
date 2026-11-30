@@ -3,7 +3,7 @@
 Calling and texting leads from inside Caller Whale. The main service: the part people pay for.
 
 **State:** the server side is built and tried end to end with a built-in simulator of Telnyx, and still needs work and review. It has not made a real
-call yet. The CRM's Calls screen still shows its demo; wiring it to the server is the next step. Code: `services/telnyx` (runs as
+call to a lead. The CRM has two ways to call it, the Calls screen and the phone panel ([below](#calling-from-the-crm)), both built and neither reviewed. Code: `services/telnyx` (runs as
 one program, `dialer-sms`, until it is split into six containers).
 
 ## In pictures
@@ -23,12 +23,15 @@ mindmap
     Built, to review
       Captions and suggestions
       Consent, contact hours
+      The lead's time zone
+      Texts that may not go out
+      Phone panel, Call button, live board
+      Calling rules by area code
       Carrier registration
     In progress
       Do-not-call
     Planned
       Several lines at once
-      The lead's time zone and state rules
       Number health, a second carrier
 ```
 
@@ -100,6 +103,21 @@ flowchart LR
 | **Live captions and suggestions** | The call is written out as it happens; the AI may suggest what to say. See [AI](ai.md). | Built, to review |
 | **Status** | Each caller is available, on a break or off. "On a call" is worked out by itself. | Built, to review |
 
+### Calling from the CRM
+
+| Part | What it does | State |
+| --- | --- | --- |
+| **Calls screen** | Places the call through the dialer when the build knows the dialer's address (`VITE_CALLERWHALE_DIALER_URL`), follows it once a second, and saves the result on the dialer, so it is logged once. The sample workspace and numbers that are not a lead stay a demo. | Built, to review |
+| **Phone panel** | On every page, not for clients: status (Available, Break, Off), the browser phone, the call with mute and hang up, incoming calls, and the wrap-up. "Practice mode" while the phone service simulates. | Built, to review; needs its own address (`VITE_CALLERWHALE_PHONE_URL`), until then it says calling is not connected yet |
+| **Call button** | On each lead, calls through the phone panel. | Built, to review; same address |
+| **Live board** | On the Team page, for managers: each person's status, today's calls and reached, live calls with Listen, Whisper and Take over. | Built, to review; same address |
+| **Caller's audio** | When a person answers an outgoing call, the caller's browser phone is joined to it. | Built, to review |
+| **Option B** | A demo shortcut: the browser itself calls one of the team's own phones through a Telnyx trial account. Only numbers listed when the app is built. | Built, to review |
+
+The two ways use different settings and different code (`calling.ts` and `remote/phone.ts`). Whether they become one is a question
+for the [review](../../../2-work/reviews/to-review.md). Nothing yet stops the same call being placed twice after a lost answer or
+from two tabs.
+
 ### What happens after a call
 
 A few seconds after hang-up, Caller Whale decides the result from everything the carrier said, and the caller picks the rest
@@ -133,8 +151,12 @@ had been logged by hand: stage, next step, callback task, do-not-call, the team'
 | --- | --- | --- |
 | **Do-not-call** | A blocked number is never called or texted, for the whole agency. | In progress |
 | **Consent to text** | Texting needs the lead to have texted first, consent recorded on a call or a form, or consent for the whole list. After 6 months without contact it is asked again. | Built, to review |
-| **Contact hours** | Calls and texts only between 8:00 and 21:00 in the agency's time zone, or shorter hours the agency sets. | Built, to review |
-| **The lead's own time zone and state rules** | Checked before each call. | Planned |
+| **Contact hours** | Calls and texts only between 8:00 and 21:00, or shorter hours the agency sets. | Built, to review |
+| **The lead's own time zone** | The hours are counted in the lead's time, from the number's area code. An area code in two time zones must fit both; an unknown one uses the agency's. It goes by the number, not by where the person lives. | Built, to review |
+| **Calling rules by area code** | Staff enter hours, days and calls in a day for an area code, and texts too if wanted. The list is empty until someone enters the lawyer's. | Built, to review |
+| **Other countries** | Numbers outside the US and Canada, and Caribbean and premium codes, are never called or texted unless opened (`TELNYX_ALLOWED_PREFIXES`). | Built, to review |
+| **Texts that may not go out** | A public link shortener, a topic carriers refuse, or a request for secrets stops the text. | Built, to review |
+| **Stops and caps by staff** | Staff can stop one agency's calls or texts, or cap its calls per lead, per day and at once. The owner is told. | Built, to review |
 | **Carrier registration (10DLC)** | Every agency registers its texting brand with the US carriers through Telnyx. Nobody calls until the brand is verified, or texts until the campaign is approved. | Built, to review |
 | **Texting standing** | Too many opt-outs or complaints over 30 days: warned, then limited, then suspended. | Built, to review |
 

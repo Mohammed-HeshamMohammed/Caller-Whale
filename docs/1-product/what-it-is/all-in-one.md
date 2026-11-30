@@ -21,6 +21,7 @@ Every page in one, made by `tools/docs-pdf.mjs` from the pages themselves: chang
 - [AI](#ai)
 - [Exports, backup and restore](#exports-backup-and-restore)
 - [Accounts, security and billing](#accounts-security-and-billing)
+- [The staff dashboard](#the-staff-dashboard)
 - [The apps](#the-apps-1)
 - [A day with Caller Whale](#a-day-with-caller-whale-1)
 - [Where each part stands](#where-each-part-stands)
@@ -39,6 +40,7 @@ Every page in one, made by `tools/docs-pdf.mjs` from the pages themselves: chang
 - [A deal](#a-deal)
 - [An email with a lead](#an-email-with-a-lead-1)
 - [A team chat message](#a-team-chat-message)
+- [An invitation](#an-invitation)
 - [Signing in](#signing-in)
 - [An export](#an-export)
 - [Getting things back](#getting-things-back-1)
@@ -525,12 +527,15 @@ mindmap
       Local numbers
       Live captions and tips
       Consent to text, calling hours
+      The lead's own time zone
+    Built, to review
+      Calling from the CRM
+      Live board
     ❌ Planned
       Several lines at once
-      The lead's own time zone and state rules
 ```
 
-A **simulator** is a pretend phone company. Real phone lines come next, through Telnyx; the calling screen is being connected.
+A **simulator** is a pretend phone company. Real phone lines come next, through Telnyx. The calling screens are built and wait for review and their settings.
 
 ### The calling rules
 
@@ -605,6 +610,8 @@ mindmap
       Email with leads
       AI helpers
       Restore by staff
+      Goals, scorecards, attendance
+      The staff dashboard
       Plans and payment
     ❌ Planned
       AI campaigns
@@ -624,6 +631,7 @@ mindmap
 | [Leads map](in-depth/leads-map.md) | Every lead as a pin, by area. |
 | [AI](in-depth/ai.md) | Captions and tips on calls, summaries, drafted texts and emails, AI assistants such as Claude. |
 | [Exports, backup and restore](in-depth/exports-backup-restore.md) | Leads out as CSV; an agency restored from a backup. |
+| [The staff dashboard](in-depth/staff-dashboard.md) | Where Caller Whale's own people look after the agencies. |
 | [Accounts, security and billing](in-depth/accounts-security-billing.md) | Two-step sign-in, roles, hidden numbers, plans. |
 
 The words In progress, Built and Planned are explained in [the product README](README.md#the-words-for-a-parts-state).
@@ -1041,7 +1049,7 @@ Dialers write results in their own words ("LVM", "NI", "RCB", "Disco"...). Calle
 Calling and texting leads from inside Caller Whale. The main service: the part people pay for.
 
 **State:** the server side is built and tried end to end with a built-in simulator of Telnyx, and still needs work and review. It has not made a real
-call yet. The CRM's Calls screen still shows its demo; wiring it to the server is the next step. Code: `services/telnyx` (runs as
+call to a lead. The CRM has two ways to call it, the Calls screen and the phone panel ([below](#calling-from-the-crm)), both built and neither reviewed. Code: `services/telnyx` (runs as
 one program, `dialer-sms`, until it is split into six containers).
 
 ### In pictures
@@ -1061,12 +1069,15 @@ mindmap
     Built, to review
       Captions and suggestions
       Consent, contact hours
+      The lead's time zone
+      Texts that may not go out
+      Phone panel, Call button, live board
+      Calling rules by area code
       Carrier registration
     In progress
       Do-not-call
     Planned
       Several lines at once
-      The lead's time zone and state rules
       Number health, a second carrier
 ```
 
@@ -1138,6 +1149,21 @@ flowchart LR
 | **Live captions and suggestions** | The call is written out as it happens; the AI may suggest what to say. See [AI](in-depth/ai.md). | Built, to review |
 | **Status** | Each caller is available, on a break or off. "On a call" is worked out by itself. | Built, to review |
 
+#### Calling from the CRM
+
+| Part | What it does | State |
+| --- | --- | --- |
+| **Calls screen** | Places the call through the dialer when the build knows the dialer's address (`VITE_CALLERWHALE_DIALER_URL`), follows it once a second, and saves the result on the dialer, so it is logged once. The sample workspace and numbers that are not a lead stay a demo. | Built, to review |
+| **Phone panel** | On every page, not for clients: status (Available, Break, Off), the browser phone, the call with mute and hang up, incoming calls, and the wrap-up. "Practice mode" while the phone service simulates. | Built, to review; needs its own address (`VITE_CALLERWHALE_PHONE_URL`), until then it says calling is not connected yet |
+| **Call button** | On each lead, calls through the phone panel. | Built, to review; same address |
+| **Live board** | On the Team page, for managers: each person's status, today's calls and reached, live calls with Listen, Whisper and Take over. | Built, to review; same address |
+| **Caller's audio** | When a person answers an outgoing call, the caller's browser phone is joined to it. | Built, to review |
+| **Option B** | A demo shortcut: the browser itself calls one of the team's own phones through a Telnyx trial account. Only numbers listed when the app is built. | Built, to review |
+
+The two ways use different settings and different code (`calling.ts` and `remote/phone.ts`). Whether they become one is a question
+for the [review](../../2-work/reviews/to-review.md). Nothing yet stops the same call being placed twice after a lost answer or
+from two tabs.
+
 #### What happens after a call
 
 A few seconds after hang-up, Caller Whale decides the result from everything the carrier said, and the caller picks the rest
@@ -1171,8 +1197,12 @@ had been logged by hand: stage, next step, callback task, do-not-call, the team'
 | --- | --- | --- |
 | **Do-not-call** | A blocked number is never called or texted, for the whole agency. | In progress |
 | **Consent to text** | Texting needs the lead to have texted first, consent recorded on a call or a form, or consent for the whole list. After 6 months without contact it is asked again. | Built, to review |
-| **Contact hours** | Calls and texts only between 8:00 and 21:00 in the agency's time zone, or shorter hours the agency sets. | Built, to review |
-| **The lead's own time zone and state rules** | Checked before each call. | Planned |
+| **Contact hours** | Calls and texts only between 8:00 and 21:00, or shorter hours the agency sets. | Built, to review |
+| **The lead's own time zone** | The hours are counted in the lead's time, from the number's area code. An area code in two time zones must fit both; an unknown one uses the agency's. It goes by the number, not by where the person lives. | Built, to review |
+| **Calling rules by area code** | Staff enter hours, days and calls in a day for an area code, and texts too if wanted. The list is empty until someone enters the lawyer's. | Built, to review |
+| **Other countries** | Numbers outside the US and Canada, and Caribbean and premium codes, are never called or texted unless opened (`TELNYX_ALLOWED_PREFIXES`). | Built, to review |
+| **Texts that may not go out** | A public link shortener, a topic carriers refuse, or a request for secrets stops the text. | Built, to review |
+| **Stops and caps by staff** | Staff can stop one agency's calls or texts, or cap its calls per lead, per day and at once. The owner is told. | Built, to review |
 | **Carrier registration (10DLC)** | Every agency registers its texting brand with the US carriers through Telnyx. Nobody calls until the brand is verified, or texts until the campaign is approved. | Built, to review |
 | **Texting standing** | Too many opt-outs or complaints over 30 days: warned, then limited, then suspended. | Built, to review |
 
@@ -1315,7 +1345,7 @@ flowchart LR
 | --- | --- |
 | **Overview** | "Needs you today": overdue callbacks, work to hand on, emails waiting, lists a client asked to change. Then today's results. |
 | **Leads** | Every lead the person may see, with search, filters, tags and stages. Opening one shows its details, history and next step. |
-| **Calls** | The dialer and the call log. (The dialer still shows its demo; see [dialer and SMS](in-depth/dialer-and-sms.md).) |
+| **Calls** | The dialer and the call log. Calls go through the dialer where it is set up (built, to review); see [calling from the CRM](in-depth/dialer-and-sms.md#calling-from-the-crm). |
 | **Deals** | The pipeline: each deal in its stage, up to "Closed won" or "Closed lost". |
 | **Handoffs** | Leads passed between people, waiting to be accepted or declined. |
 | **Tasks** | Callbacks, follow-ups and appointments, with dates. |
@@ -1374,8 +1404,18 @@ people: a lead, a call, a deal, a file. A client who wants to approve lists firs
 
 ### For managers
 
-- **Live team view:** who is available, on a call or on a break.
-- **Call review:** team leads score a call against the agency's checklist (1 to 5 per item) and leave a comment.
+- **Live board:** who is available, on a call or on a break, today's numbers, and live calls to join. Built, to review; it needs the
+  phone's address.
+- **Goals:** a number to reach per day, week or month, for the agency, a team or one person: calls, people reached, qualified,
+  callbacks, tasks done, leads worked. A person's goal beats the team's, which beats the agency's. The owner and admins set any;
+  team leads set their teams' and their people's. Built, to review.
+- **Call reviews:** team leads score a call against the agency's checklist (1 to 5 per item) and leave a comment.
+- **QA scorecards:** a second, newer way to score: a scorecard with points, the recent calls of the people someone manages (30 days,
+  with the recording), 30-day averages, and the caller marks each review as seen. Nobody reviews themselves. Built, to review.
+  Older recordings may not play: the carrier's links can expire.
+- **Shifts, attendance and timesheets:** worked and break minutes per day from each person's status, start time against their shift,
+  late minutes, absences; a manager corrects a day with a reason and approves it; CSV download. A status left on counts 12 hours at
+  most. Built, to review; time only counts once people set their status in the phone panel.
 - **Scripts:** one per client, with a team's own version if it wants one. Callers read them; they don't change them.
 - **Weekly or monthly reports** by email: calls, reached, appointments, deals won. Never a lead's details.
 - **Training material** assigned to people, with a due date and progress.
@@ -1581,6 +1621,7 @@ and it never spends money.
 | **Lead summary** | A short summary of a lead's history. | Built, to review |
 | **Drafted texts and emails** | The AI drafts; the person reads, changes and sends. Never a text to a blocked number. | Built, to review |
 | **"How do I..."** | Ask how to do something in Caller Whale. Private, not kept. | Built, to review |
+| **Drafted support replies** | In the staff dashboard, a drafted answer to a support conversation, never sent by itself, at most 200 a day. The conversation goes to the AI. Off until it is set up. | Built, to review |
 | **Website helper** | The round button on callerwhale.com: common questions answered from a written script, the rest by an AI that sticks to Caller Whale and never states a price. | In progress |
 | **AI assistants (MCP)** | Connect Claude, ChatGPT or Gemini to Caller Whale at `mcp.callerwhale.com`. The person picks which tools it may use; nothing it does can call, text or spend. | Built, to review |
 | **AI campaigns** | AI writes a message for each lead, sends in steps and reads the replies. | Scaffold (`scaffolds/ai-campaigns`) |
@@ -1629,6 +1670,7 @@ mindmap
       Suggestions on a call
       Lead summary
       Drafted texts and emails
+      Drafted support replies
       How do I
       AI assistants via MCP
     In progress
@@ -1798,7 +1840,7 @@ flowchart LR
 
 - **Sign in** with email and password, or with Google. The desktop app signs in through the person's own browser, never inside
   its window.
-- **Sign-up is by invitation** for now. An invitation is tied to one email address and lasts an hour.
+- **Sign-up is by invitation** for now. See [invitations](#invitations) below.
 - **A second step:** an authenticator app, a code by email or Telegram, or approval on another device. Recovery codes for a lost
   phone. Owners, admins, team leads and staff give it again every 7 days. The owner can require it of everyone.
 - **Sessions** last 30 days, or 12 hours on a shared computer. The owner sets an idle limit (8 hours by default). A caller on a
@@ -1807,6 +1849,30 @@ flowchart LR
 - **One person, several agencies:** a person can belong to more than one agency and pick which one to work in.
 - **Ownership** can be handed to another member, who must accept.
 - **Support access:** Caller Whale's support can only look into an agency the owner opened to them, for the hours the owner chose.
+
+### Invitations
+
+**State:** built, to review. Drawn in [an invitation](../flow-charts/in-depth/an-invitation.md).
+
+| Part | What it does |
+| --- | --- |
+| **The link gives the access** | Opening it and signing in, or signing up inside it, is enough. Every link opens one page that says who invites, what it gives and the steps left. |
+| **Agency invitations** | Tied to one email address. They last 7 days, or the 1 to 30 days the owner picks. |
+| **Management invitations** | A staff role, and from the owner or cofounder also a place in their agency or an agency of the person's own. With an email: one person, once, 7 days. At most 50 a day. System admins invite testers only. |
+| **Open links** | A management invitation without an email: the first person to open it and sign in gets it, once, within 24 hours. A new account confirms its email first. |
+| **Link name, card, message** | The link can carry a name; the preview in a chat shows the person's name and a message. |
+| **Withdrawing** | The invitation leaves the list and its link is wiped. |
+| **Team leads' invitations** | The owner can make them wait for an approval before they are sent. |
+| **Access that ends** | An invitation, a staff role or a place in an agency can end after 1 to 365 days. Both people are emailed two days before. Never the owner or a founder. |
+| **Second approval** | A management invitation that gives system admin or an agency does nothing until another founder approves it. |
+| **Access history** | Who was invited, accepted, changed or removed, and when; kept two years. |
+| **Access check-up** | Who has not been active for 30 days or more, and testers with no end date. |
+
+### Caller Whale's staff
+
+Founders, system admins, **Support** (works in the staff dashboard, manages nothing), **Viewer** (reads only) and testers.
+Pausing an agency, giving a membership, sending breach notices and making a system admin wait for a second founder, unless there is
+only one. Built, to review: see [the staff dashboard](in-depth/staff-dashboard.md).
 
 ### Protecting the leads
 
@@ -1818,6 +1884,7 @@ flowchart LR
 | **Who opened what** | Opening a lead and every export are recorded, kept 90 days by default. | In progress |
 | **Unusual access** | Someone opening far more leads than usual raises an alert for the owner and is slowed down. Nothing is blocked. | In progress |
 | **Bot protection** | The gateway checks for robots on sign-up and sign-in, rate-limits everyone, and pauses addresses that probe for things that are not there. | In progress |
+| **Legal hold** | Staff can hold an agency: the database refuses every deletion of its leads, by any path. | Built, to review |
 | **Virus scan on files** | Every file on a lead is scanned before anyone can open it. | In progress |
 
 ### Billing
@@ -1829,11 +1896,112 @@ flowchart LR
   [pricing and market](../pricing-and-market/README.md).
 - **Call minutes, texts and AI use** are counted against the plan and against monthly budgets per team, person or client.
 - **Seats:** when a smaller plan leaves more people than seats, the owner picks who stays.
+- **Usage alerts:** the founders are emailed when an agency passes 80% or all of its minutes. Built, to review.
 - **Closing an agency** (by the owner) can be undone within 30 days.
 
 ### Diagram
 
 [Signing in](../flow-charts/in-depth/sign-in.md).
+
+---
+
+## The staff dashboard
+
+Where Caller Whale's own people look after the agencies. It is part of the website, after the second step.
+
+**State:** built, needs work and review. Nothing on this page has been reviewed, and most screens were only looked at with made-up
+data. Code: `apps/website` (the screens), `services/auth`, `services/crm-core`, `services/billing` and `services/alert-relay`.
+What is left to build is in [the plan](../../2-work/plans/in-depth/staff-dashboard.md).
+
+### In pictures
+
+#### What is in it
+
+```mermaid
+mindmap
+  root((Staff dashboard))
+    Agencies
+      Every agency, one page each
+      Who may need a call
+      Stops, caps, legal hold
+    People
+      One page per person
+      Disable, sign out everywhere
+      Staff roles and access history
+    Reviews
+      Account resets
+      Reported invitations
+      Shared do-not-call
+      Status page, breach notices
+      Second approvals
+    Work
+      Sales inbox, tasks, renewals
+      Abuse, traceback, privacy requests
+      Contracts, outages, on call
+    Money
+      Usage, profit, payments
+      Plans ending, retention
+    Running
+      Monitoring
+      Feature switches
+      Announcements
+      Keys, webhooks, connected apps
+```
+
+#### A dangerous action
+
+```mermaid
+flowchart LR
+    A["A founder or system admin asks"] --> B{"Another founder<br/>to ask?"}
+    B -->|"No, and a founder asks"| R["Done at once"]
+    B -->|"Yes"| W["Waits, up to 7 days"]
+    W --> D{"Another founder<br/>decides"}
+    D -->|"Approves"| R2["Done once, as the person who asked"]
+    D -->|"Refuses"| X["❌ Not done"]
+    classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
+    classDef good fill:#DCFCE7,stroke:#16A34A,color:#14532D
+    classDef stop fill:#FEE2E2,stroke:#DC2626,color:#7F1D1D
+    classDef wait fill:#FEF3C7,stroke:#D97706,color:#78350F
+    classDef ask fill:#EDE9FE,stroke:#7C3AED,color:#4C1D95
+    classDef person fill:#CCFBF1,stroke:#0D9488,color:#134E4A
+    class R,R2 good
+    class X stop
+    class W wait
+    class B,D ask
+```
+
+### Who may open it
+
+| Role | May |
+| --- | --- |
+| **Owner, cofounder** (founders) | Everything. |
+| **System admin** | Manage, but never approve a dangerous action. |
+| **Support** | Work in it: incidents, invitation reports, support conversations, do-not-call. Manages nothing: no roles, money, agencies or announcements. |
+| **Viewer** | Read the same pages; every change is refused. |
+
+### The parts
+
+| Part | What it does |
+| --- | --- |
+| **Agencies** | Every agency with search and filters, the ones that may need a call first. Each page: owner, plan, seats, people, teams, support, history, and calls, reached, callers and minutes over 30 days. |
+| **People** | One page per person: account, second steps, devices, agencies. Disable, enable or sign out everywhere; never oneself or a founder. |
+| **Reviews** | Account resets, reported invitations, shared do-not-call, status page incidents and planned maintenance, breach notices, second approvals. |
+| **Second approval** | Pausing an agency, giving a membership, breach notices, making a system admin, and management invitations that give system admin or an agency. |
+| **Calling and data** | Stop an agency's calls or texts, caps, legal hold, calling rules by area code, carrier standing, restores, shared learning, practice agencies (24 made-up leads, calls and texts stopped). |
+| **Work** | The sales inbox (contact form messages come in by themselves, kept 180 days), tasks, renewals, abuse, traceback, privacy requests, business checks, contracts, agencies leaving, number transfers, outage reviews, on call, partner companies, playbooks. These are records and reminders: they do not do the thing. |
+| **Customer health** | A score, the first 90 days, plans ending. |
+| **Usage and money** | Usage by agency and month, profit, payments and failed payments, revenue movement, retention, CSV. |
+| **Search** | Ctrl+K: agencies, members, staff, invitations, support conversations. |
+| **Feature switches** | Every switch, which agencies have it on, and a change log. |
+| **Announcements** | To everyone, trials, one plan or chosen agencies. |
+| **Connections and checks** | Keys, webhooks and connected apps across agencies with an off switch, shared devices, terms accepted, the sign-in service's missing settings. |
+| **Heartbeats** | Backups, restore tests and test calls report in; a failure or a silence is emailed. Off until its token is set. |
+| **Monitoring** | Server, containers, services, traffic, logs and alerts, with Grafana in the last tab. Grafana still decides the alerts. Off until its token is set; not tried against a real Prometheus or Loki. |
+| **Support and feedback** | Help articles written by staff, drafted replies, "would you recommend us" answers. |
+| **History** | Staff actions and access changes, kept two years. A word searched in the logs is recorded too. |
+| **Emails to the founders** | Sensitive staff actions, an agency near its minutes, and a weekly summary. |
+
+What the owner must still set: [owner settings](../../2-work/owner-settings.md).
 
 ---
 
@@ -1903,8 +2071,9 @@ callerwhale.com (`apps/website`):
 - **Home page and product pages** for visitors. Sign-up says "by invitation" for now.
 - **Sign in, recovery and the account page:** name, phone, picture, linked Google or Apple sign-in, and the person's roles.
 - **The dashboard:** the person's agencies and invitations; "Open the CRM".
-- **The staff dashboard:** for Caller Whale's owner, cofounder and system admins, after their second step: staff roles,
-  invitation reports, and monitoring (Grafana, behind its own sign-in check).
+- **The invitation page:** one page for every invitation link. Built, to review.
+- **The staff dashboard:** for Caller Whale's founders, system admins, support and viewers, after their second step: agencies,
+  people, reviews, work, money, calling and monitoring. Built, to review; see [the staff dashboard](in-depth/staff-dashboard.md).
 - **The helper chat** at the bottom right. See [AI](in-depth/ai.md).
 
 ### Behind the apps
@@ -2021,7 +2190,7 @@ deal, a file. Approves new lists before they are called, if they asked for that.
 **Nothing is finished yet.** Caller Whale is still being built: no part of it, the apps and the website included, is finished or launched.
 
 Every part of Caller Whale and its state, in one table. The words are explained in
-[the product README](README.md#the-words-for-a-parts-state). Checked against the code. Update this page when a part changes
+[the product README](README.md#the-words-for-a-parts-state). Checked against the code. Nothing here has been reviewed: what waits is in [to review](../../2-work/reviews/to-review.md). Update this page when a part changes
 state.
 
 > This page says what is **built**. Built is not done: everything built still needs work and review. Whether each server is running on the live server right now is in
@@ -2033,12 +2202,12 @@ state.
 
 ```mermaid
 pie showData
-    title The 46 parts on this page, none done
+    title The 63 parts on this page, none done
+    "Built, to review" : 25
     "In progress" : 21
-    "Planned" : 9
-    "Built, to review" : 7
-    "Built, simulator, to review" : 4
+    "Planned" : 8
     "Scaffold" : 4
+    "Built, simulator, to review" : 4
     "Built, parked, to review" : 1
 ```
 
@@ -2065,6 +2234,9 @@ pie showData
 | Clients and client approval | In progress | |
 | Google Calendar for closers | Built, to review | Needs Google's sign-in set up. |
 | Reports and overviews | In progress | |
+| Goals for the agency, a team or a person | Built, to review | |
+| QA scorecards | Built, to review | Beside the older call reviews. |
+| Shifts, attendance, timesheets | Built, to review | Counts once people set their status. |
 | Website forms, keys, events out | In progress | |
 | Referring a lead to another agency | In progress | |
 | Leads map | In progress | Server lookups are a scaffold. |
@@ -2073,17 +2245,22 @@ pie showData
 
 | Part | State | Notes |
 | --- | --- | --- |
-| Click to call, auto dialing | Built, simulator, to review | The Calls screen still shows its demo. |
+| Click to call, auto dialing | Built, simulator, to review | |
+| Calls screen through the dialer | Built, to review | The web build is given the dialer's address; the dialer there runs the simulator. |
+| Phone panel, Call button, live board | Built, to review | Says "not connected yet" until its own address is set. |
+| Real calls to the team's own phones (Option B) | Built, to review | A demo shortcut, off until its numbers are set. |
 | Several lines at once | Planned | |
 | Recording, voicemail drops, machine detection | Built, simulator, to review | |
 | Listen, whisper, take over, transfer | Built, simulator, to review | |
 | Texts, threads, templates, scheduled and bulk | Built, simulator, to review | |
 | Do-not-call | In progress | |
 | Consent to text, contact hours, carrier registration | Built, to review | |
-| The lead's own time zone and state rules | Planned | |
+| Calling hours in the lead's own time zone | Built, to review | By the number's area code. |
+| Calling rules by area code | Built, to review | Empty until the lawyer's list is entered. |
+| Stops and caps per agency, closed countries, texts that may not go out | Built, to review | |
 | Number health and rotation | Planned | |
 | Second carrier (Twilio) | Planned | |
-| Real calls through Telnyx | Planned | Next, after the Calls screen is wired. |
+| Real calls through Telnyx | Planned | Next. |
 
 ### Talking and AI
 
@@ -2096,6 +2273,7 @@ pie showData
 | Texts, push and in-app notifications | Planned | |
 | Live captions, suggestions, summaries, drafts | Built, to review | |
 | Website helper chat | In progress | |
+| Drafted support replies | Built, to review | For staff. Off until set up. |
 | AI assistants (MCP) | Built, to review | |
 | AI campaigns | Scaffold | |
 
@@ -2104,6 +2282,8 @@ pie showData
 | Part | State | Notes |
 | --- | --- | --- |
 | Sign-in, second step, sessions, invitations | In progress | |
+| Invitation links, open links, names and cards | Built, to review | |
+| Access history, end dates, requests, check-up | Built, to review | |
 | Roles and what each may see | In progress | |
 | Masked numbers, who-opened-what, unusual access | In progress | |
 | Leads as CSV | In progress | |
@@ -2111,7 +2291,18 @@ pie showData
 | Restoring one agency (by staff) | Built, to review | |
 | Recycle bin, point-in-time restore | Scaffold | |
 | Data requests (access and delete) | In progress | |
+| Legal hold | Built, to review | |
 | Billing, plans, budgets | Built, parked, to review | Checkout is not open. |
+
+### Looking after the agencies
+
+| Part | State | Notes |
+| --- | --- | --- |
+| Staff dashboard: agencies, people, reviews, search, switches, announcements | Built, to review | See [the staff dashboard](in-depth/staff-dashboard.md). |
+| Staff roles Support and Viewer; second approval | Built, to review | |
+| Staff work, customer health, usage and money | Built, to review | Records and reminders; they do not do the thing. |
+| Backups and tests that report in | Built, to review | Off until its token is set. |
+| Monitoring screens | Built, to review | Off until its token is set. |
 
 ---
 
@@ -2422,7 +2613,7 @@ Do-not-call is never dropped on a guess.
 What happens when a caller calls a lead, from the click to the result on the lead. The product side is in
 [dialer and SMS](in-depth/dialer-and-sms.md).
 
-**State:** built and tried with the simulator, needs work and review. The Calls screen still shows its demo; real Telnyx calls are next.
+**State:** built and tried with the simulator, needs work and review. The CRM's calling screens are built, to review; real Telnyx calls are next.
 
 ### The checks before it rings
 
@@ -2434,9 +2625,11 @@ flowchart TD
     C -->|"Yes"| X
     C -->|"No"| D["Agency's brand<br/>registered?"]
     D -->|"No"| X
-    D -->|"Yes"| E["Inside contact hours<br/>(8:00-21:00)?"]
+    D -->|"Yes"| E["Inside contact hours<br/>(8:00-21:00, the lead's time),<br/>and the area code's rules?"]
     E -->|"No"| X
-    E -->|"Yes"| F["List waiting for<br/>client approval?"]
+    E -->|"Yes"| K["Calls stopped or capped<br/>for this agency?"]
+    K -->|"Yes"| X
+    K -->|"No"| F["List waiting for<br/>client approval?"]
     F -->|"Yes"| X
     F -->|"No"| G["Minutes left<br/>in the budget?"]
     G -->|"No"| X
@@ -2449,7 +2642,7 @@ flowchart TD
     classDef ask fill:#EDE9FE,stroke:#7C3AED,color:#4C1D95
     classDef person fill:#CCFBF1,stroke:#0D9488,color:#134E4A
     class X stop
-    class B,C,D,E,F,G ask
+    class B,C,D,E,F,G,K ask
     class A person
 ```
 
@@ -2472,6 +2665,7 @@ sequenceDiagram
     T->>L: Rings
     alt A person answers
         T-->>D: Answered (signed message)
+        D->>T: Join the caller's browser phone
         D->>T: Record, if the agency asked
         C->>L: Talk
         C->>App: Wrap-up: result, note, next step
@@ -2668,7 +2862,7 @@ flowchart LR
 
 ```mermaid
 flowchart LR
-    S["A text with a send time"] --> H{"Inside 8:00 to 21:00,<br/>agency time?"}
+    S["A text with a send time"] --> H{"Inside 8:00 to 21:00,<br/>the lead's time?"}
     H -->|"Yes"| G["Sent"]
     H -->|"No"| Q["Waits for the hours"]
     S --> B{"Number blocked<br/>meanwhile?"}
@@ -3051,6 +3245,78 @@ flowchart LR
     classDef ask fill:#EDE9FE,stroke:#7C3AED,color:#4C1D95
     classDef person fill:#CCFBF1,stroke:#0D9488,color:#134E4A
 ```
+
+---
+
+## An invitation
+
+From making the link to the access ending. The product side is in
+[accounts, security and billing](in-depth/accounts-security-billing.md#invitations).
+
+**State:** built, needs work and review. The signed-in steps of the invitation page were not clicked through when it was built.
+
+### Before the link works
+
+```mermaid
+flowchart TD
+    A["An invitation is made"] --> K{"Which kind?"}
+    K -->|"Into an agency,<br/>by a team lead"| S{"Does the owner want<br/>to approve these?"}
+    S -->|"Yes"| W["Waits for the owner or an admin:<br/>not emailed, the link answers not found"]
+    S -->|"No"| L["The link works"]
+    K -->|"Into an agency,<br/>by the owner or an admin"| L
+    K -->|"Into the management, giving<br/>system admin or an agency"| F{"Another founder<br/>to ask?"}
+    F -->|"Yes"| W2["Waits for the other founder"]
+    F -->|"No"| L
+    K -->|"Into the management,<br/>anything else"| L
+    W -->|"Approved"| L
+    W2 -->|"Approved"| L
+    W -->|"Refused"| X["❌ Ended"]
+    W2 -->|"Refused"| X
+    classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
+    classDef good fill:#DCFCE7,stroke:#16A34A,color:#14532D
+    classDef stop fill:#FEE2E2,stroke:#DC2626,color:#7F1D1D
+    classDef wait fill:#FEF3C7,stroke:#D97706,color:#78350F
+    classDef ask fill:#EDE9FE,stroke:#7C3AED,color:#4C1D95
+    classDef person fill:#CCFBF1,stroke:#0D9488,color:#134E4A
+    class L good
+    class X stop
+    class W,W2 wait
+    class K,S,F ask
+```
+
+### Opening the link
+
+```mermaid
+flowchart TD
+    A["Open the link"] --> B{"Email on the<br/>invitation?"}
+    B -->|"Yes"| C{"Signed in with<br/>that address?"}
+    C -->|"Yes"| OK["✅ Access given"]
+    C -->|"No, signed out"| D["Sign in or sign up,<br/>the address filled in and locked"] --> OK
+    C -->|"Someone else"| E["Nothing given:<br/>sign out and switch"]
+    B -->|"No, an open link"| G{"First to use it?"}
+    G -->|"No"| X["❌ Already used"]
+    G -->|"Yes"| H["Claimed; a new account<br/>confirms its email first"] --> OK
+    classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
+    classDef good fill:#DCFCE7,stroke:#16A34A,color:#14532D
+    classDef stop fill:#FEE2E2,stroke:#DC2626,color:#7F1D1D
+    classDef wait fill:#FEF3C7,stroke:#D97706,color:#78350F
+    classDef ask fill:#EDE9FE,stroke:#7C3AED,color:#4C1D95
+    classDef person fill:#CCFBF1,stroke:#0D9488,color:#134E4A
+    class OK good
+    class X stop
+    class E wait
+    class B,C,G ask
+```
+
+### Rules
+
+- Agency invitations last 7 days, or the 1 to 30 days the owner picks. Management ones last 7 days; an open link 24 hours until claimed.
+- Only the hash of a link's key is kept. Withdrawing wipes the key and the link's name.
+- Opening your own open link, or opening it as a founder or staff, never uses it.
+- A named link does not prove the email: a new account confirms it first.
+- Creating or withdrawing a management invitation needs a second step from the last 5 minutes.
+- Access can end after 1 to 365 days, counted from accepting. Both people are emailed two days before; the server then takes it away.
+- Everything is written in the access history, kept two years.
 
 ---
 
@@ -3583,6 +3849,8 @@ flowchart LR
     Auth -->|"codes, invitations"| Notif
     Core --> Learn["learning"]
     Msg["messaging"] --> Live["live"]
+    Tel -->|"status changes"| Core
+    Auth -->|"monitoring numbers"| Relay["alert-relay"]
     classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
     classDef hub fill:#1E3A8A,stroke:#172554,color:#FFFFFF
     classDef good fill:#DCFCE7,stroke:#16A34A,color:#14532D
@@ -3597,7 +3865,7 @@ flowchart LR
 | Part | What it is | State |
 | --- | --- | --- |
 | ai-campaigns, exports, backup-restore, leads-map, skip-tracing (server) | Future services in `scaffolds/` | Scaffolds, never deployed |
-| Grafana, Prometheus, Loki, grafana-proxy, alert-relay | Watching the system run; staff only, behind their own sign-in check | Built, to review |
+| Grafana, Prometheus, Loki, grafana-proxy, alert-relay | Watching the system run; staff only, behind their own sign-in check. The staff dashboard's monitoring screens read through alert-relay | Built, to review |
 
 ### The rules the map follows
 

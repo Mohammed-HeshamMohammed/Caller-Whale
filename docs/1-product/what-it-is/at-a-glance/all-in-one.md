@@ -488,12 +488,15 @@ mindmap
       Local numbers
       Live captions and tips
       Consent to text, calling hours
+      The lead's own time zone
+    Built, to review
+      Calling from the CRM
+      Live board
     ❌ Planned
       Several lines at once
-      The lead's own time zone and state rules
 ```
 
-A **simulator** is a pretend phone company. Real phone lines come next, through Telnyx; the calling screen is being connected.
+A **simulator** is a pretend phone company. Real phone lines come next, through Telnyx. The calling screens are built and wait for review and their settings.
 
 ### The calling rules
 
@@ -568,6 +571,8 @@ mindmap
       Email with leads
       AI helpers
       Restore by staff
+      Goals, scorecards, attendance
+      The staff dashboard
       Plans and payment
     ❌ Planned
       AI campaigns
@@ -587,6 +592,7 @@ mindmap
 | [Leads map](../in-depth/leads-map.md) | Every lead as a pin, by area. |
 | [AI](../in-depth/ai.md) | Captions and tips on calls, summaries, drafted texts and emails, AI assistants such as Claude. |
 | [Exports, backup and restore](../in-depth/exports-backup-restore.md) | Leads out as CSV; an agency restored from a backup. |
+| [The staff dashboard](../in-depth/staff-dashboard.md) | Where Caller Whale's own people look after the agencies. |
 | [Accounts, security and billing](../in-depth/accounts-security-billing.md) | Two-step sign-in, roles, hidden numbers, plans. |
 
 The words In progress, Built and Planned are explained in [the product README](../README.md#the-words-for-a-parts-state).
