@@ -44,10 +44,10 @@ def parse(name):
         line = line.strip()
         if not re.match(r"^\| [A-Z]+-\d+ \|", line):
             continue
-        # ID | Task | Phase | Needs | Source | Owner | Taken by | Status
+        # ID | Task | Phase | Needs | Source | Owner | Buddy | Taken by | Status
         cells = [c.strip() for c in line[1:-1].split("|")]
         phase = int(re.match(r"\[?(\d)", cells[2]).group(1))
-        rows.append(dict(id=cells[0], task=cells[1], phase=phase, needs=cells[3], owner=cells[5], who=cells[6], status=cells[7], area=name))
+        rows.append(dict(id=cells[0], task=cells[1], phase=phase, needs=cells[3], owner=cells[5], buddy=cells[6], who=cells[7], status=cells[8], area=name))
     return rows
 
 def plain(text):
@@ -262,9 +262,11 @@ bp.append("")
 order = {"in review": 0, "taken": 1, "open": 2, "built": 3, "done": 4}
 for i in range(7):
     rows = sorted([r for r in allrows.values() if r["phase"] == i], key=lambda r: (order.get(r["status"], 9), r["id"]))
-    bp += [f"## {i} {PHASES[i]}", "", "| ID | Task | Area | Owner | Status |", "| --- | --- | --- | --- | --- |"]
+    bp += [f"## {i} {PHASES[i]}", "", "| ID | Task | Area | Owner | Buddy | Status |", "| --- | --- | --- | --- | --- | --- |"]
     bp += [f"| {r['id']} | {plain(r['task'])} | [{ATITLE[r['area']]}]({FIELD_OF[r['area']]}/in-depth/{r['area']}.md) | "
-           f"[{r['owner']}](../../3-company/team/{r['owner'].lower()}.md) | {WORD.get(r['status'], r['status'])} |" for r in rows]
+           f"[{r['owner']}](../../3-company/team/{r['owner'].lower()}.md) | "
+           f"{('[' + r['buddy'] + '](../../3-company/team/' + r['buddy'].lower() + '.md)') if r['buddy'] else ''} | "
+           f"{WORD.get(r['status'], r['status'])} |" for r in rows]
     bp.append("")
 bp += ["This page is made by `tools/docs-tasks.py` from the task lists.", ""]
 open(TASKS + "by-phase.md", "w", encoding="utf-8", newline="\n").write("\n".join(bp))
@@ -334,6 +336,14 @@ pie showData
             out.append(f"| {r['id']} | {plain(r['task'])} | [{AREA_TITLE[f]}](../../2-work/tasks/{FIELD_OF[f]}/in-depth/{f}.md) | "
                        f"[{r['phase']} {PHASES[r['phase']]}](../../2-work/tasks/by-phase.md#{anchor(r['phase'])}) | {STATUS_WORD.get(r['status'], r['status'])} |")
         out.append("")
+    theirs = [(f, r) for f in data for r in data[f] if r["buddy"] == p]
+    if theirs:
+        out += [f"## Buddy on", "", f"{p} is the buddy on {len(theirs)} tasks owned by {theirs[0][1]['owner']}: "
+                f"{sum(r['status'] not in ('built', 'done') for _, r in theirs)} not built, {sum(r['status'] == 'built' for _, r in theirs)} built and waiting for work and review.", "",
+                "| ID | Task | Area | Status |", "| --- | --- | --- | --- |"]
+        for f, r in sorted(theirs, key=lambda x: (order.get(x[1]["status"], 9), x[1]["id"])):
+            out.append(f"| {r['id']} | {plain(r['task'])} | [{AREA_TITLE[f]}](../../2-work/tasks/{FIELD_OF[f]}/in-depth/{f}.md) | {STATUS_WORD.get(r['status'], r['status'])} |")
+        out.append("")
     out += ["This page is made by `tools/docs-tasks.py` from the roles page and the task lists: change those, then run "
             "`python tools/docs-tasks.py`.", ""]
     open(TEAMDIR + slug(p) + ".md", "w", encoding="utf-8", newline="\n").write("\n".join(out))
@@ -387,11 +397,12 @@ print("team", {p: per[p] for p in TEAM})
 # The counts on the tasks page, between its markers, so the hand-written page never shows old numbers.
 TOTAL = len(allrows)
 counts_md = [f"In all: **{TOTAL} tasks**. **{tl}** are not built yet (open, taken or in review), and **{td}** are built but need work and review. None is done.", "",
-             "| Field | Area | Not built | Built, to review | Owners |", "| --- | --- | --- | --- | --- |"]
+             "| Field | Area | Not built | Built, to review | Owners | Buddies |", "| --- | --- | --- | --- | --- | --- |"]
 for file, title, left, done in pages:
     fd = FIELD_OF[file]
     owners = ", ".join(f"[{o}](../../3-company/team/{o.lower()}.md)" for o, _ in Counter(r["owner"] for r in data[file]).most_common())
-    counts_md.append(f"| [{FTITLE[fd]}]({fd}/README.md) | [{title}]({fd}/in-depth/{file}.md) ([at a glance]({fd}/at-a-glance/{file}.md)) | {left} | {done} | {owners} |")
+    buddies = ", ".join(f"[{o}](../../3-company/team/{o.lower()}.md)" for o, _ in Counter(r["buddy"] for r in data[file] if r["buddy"]).most_common())
+    counts_md.append(f"| [{FTITLE[fd]}]({fd}/README.md) | [{title}]({fd}/in-depth/{file}.md) ([at a glance]({fd}/at-a-glance/{file}.md)) | {left} | {done} | {owners} | {buddies} |")
 readme_path = TASKS + "README.md"
 text = open(readme_path, encoding="utf-8").read()
 a = text.index("<!-- counts: written by tools/docs-tasks.py -->"); b = text.index("<!-- /counts -->")
