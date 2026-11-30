@@ -423,14 +423,17 @@ func (s *server) listTextConsent(q *req) error {
 	return nil
 }
 
-// staff lets Caller Whale's own staff through.
+// staff lets Caller Whale's own staff through: not testers, and a viewer only to read.
 func (s *server) staff(q *req) error {
 	p, err := s.rules.people(q.r.Context(), q.c.Sub)
 	if err != nil {
 		return err
 	}
-	if p.PlatformRole == "" {
+	if p.PlatformRole == "" || p.PlatformRole == "tester" {
 		return forbidden("Only Caller Whale staff see this.")
+	}
+	if p.PlatformRole == "viewer" && q.r.Method != http.MethodGet {
+		return forbidden("Your account has the viewer role: it is read-only.")
 	}
 	return nil
 }

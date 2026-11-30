@@ -83,7 +83,7 @@ func (s *server) getAnnouncement(w http.ResponseWriter, r *http.Request) error {
 }
 
 func (s *server) setAnnouncement(w http.ResponseWriter, r *http.Request) error {
-	if _, err := s.staffActor(r, false); err != nil {
+	if _, err := s.staffActor(r, true); err != nil {
 		return err
 	}
 	var a announcement

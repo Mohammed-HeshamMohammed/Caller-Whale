@@ -21,6 +21,8 @@ export const PLATFORM_ROLES: RoleEntry[] = [
   { key: "owner", name: "Platform owner" },
   { key: "cofounder", name: "Cofounder" },
   { key: "system_admin", name: "System admin" },
+  { key: "support", name: "Support" },
+  { key: "viewer", name: "Viewer" },
   { key: "tester", name: "Tester" },
 ];
 

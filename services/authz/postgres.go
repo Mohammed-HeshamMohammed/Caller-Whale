@@ -52,7 +52,7 @@ func (p *postgres) setup(ctx context.Context) error {
 		`CREATE TABLE IF NOT EXISTS authz_staff (user_id text PRIMARY KEY, role text NOT NULL CHECK (role IN ('owner', 'admin')))`,
 		`ALTER TABLE authz_staff DROP CONSTRAINT IF EXISTS authz_staff_role_check`,
 		`UPDATE authz_staff SET role='system_admin' WHERE role='admin'`,
-		`ALTER TABLE authz_staff ADD CONSTRAINT authz_staff_role_check CHECK (role IN ('owner', 'cofounder', 'system_admin', 'tester'))`,
+		`ALTER TABLE authz_staff ADD CONSTRAINT authz_staff_role_check CHECK (role IN ('owner', 'cofounder', 'system_admin', 'support', 'viewer', 'tester'))`,
 		`CREATE UNIQUE INDEX IF NOT EXISTS authz_one_owner_idx ON authz_staff (role) WHERE role = 'owner'`,
 		`CREATE UNIQUE INDEX IF NOT EXISTS authz_one_cofounder_idx ON authz_staff (role) WHERE role = 'cofounder'`,
 		`CREATE OR REPLACE FUNCTION authz_protect_owner() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN IF OLD.role IN ('owner', 'cofounder') THEN RAISE EXCEPTION 'the platform owner and cofounder cannot be changed or deleted'; END IF; IF TG_OP = 'DELETE' THEN RETURN OLD; END IF; RETURN NEW; END $$`,
@@ -401,7 +401,7 @@ func (p *postgres) staffRole(ctx context.Context, user string) (string, error) {
 }
 
 func (p *postgres) staffMembers(ctx context.Context) ([]staffMember, error) {
-	rows, err := p.db.Query(ctx, `SELECT user_id, role FROM authz_staff ORDER BY CASE role WHEN 'owner' THEN 0 WHEN 'cofounder' THEN 1 WHEN 'system_admin' THEN 2 ELSE 3 END, user_id`)
+	rows, err := p.db.Query(ctx, `SELECT user_id, role FROM authz_staff ORDER BY CASE role WHEN 'owner' THEN 0 WHEN 'cofounder' THEN 1 WHEN 'system_admin' THEN 2 WHEN 'support' THEN 3 WHEN 'viewer' THEN 4 ELSE 5 END, user_id`)
 	if err != nil {
 		return nil, err
 	}
@@ -419,13 +419,13 @@ func (p *postgres) staffMembers(ctx context.Context) ([]staffMember, error) {
 
 func (p *postgres) setStaff(ctx context.Context, user, staffRole string) error {
 	if staffRole == "" {
-		_, err := p.db.Exec(ctx, `DELETE FROM authz_staff WHERE user_id=$1 AND role IN ('system_admin','tester')`, user)
+		_, err := p.db.Exec(ctx, `DELETE FROM authz_staff WHERE user_id=$1 AND role = ANY($2)`, user, assignableStaff)
 		return err
 	}
-	if !slices.Contains([]string{"system_admin", "tester"}, staffRole) {
+	if !slices.Contains(assignableStaff, staffRole) {
 		return errors.New("unknown platform role")
 	}
-	_, err := p.db.Exec(ctx, `INSERT INTO authz_staff (user_id,role) VALUES ($1,$2) ON CONFLICT (user_id) DO UPDATE SET role=EXCLUDED.role WHERE authz_staff.role IN ('system_admin','tester')`, user, staffRole)
+	_, err := p.db.Exec(ctx, `INSERT INTO authz_staff (user_id,role) VALUES ($1,$2) ON CONFLICT (user_id) DO UPDATE SET role=EXCLUDED.role WHERE authz_staff.role = ANY($3)`, user, staffRole, assignableStaff)
 	return err
 }
 

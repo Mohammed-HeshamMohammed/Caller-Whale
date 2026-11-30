@@ -32,6 +32,13 @@ func (s *server) staffActor(r *http.Request, manage bool) (claims, error) {
 	if err != nil {
 		return claims{}, errAccessUnavailable
 	}
+	// A viewer looks and never changes anything, whatever a route asks for; support works in the dashboard but does not manage it.
+	if profile.PlatformRole == "viewer" && r.Method != http.MethodGet && r.Method != http.MethodHead {
+		return claims{}, newError(http.StatusForbidden, "read_only", "Your account has the viewer role: it is read-only.")
+	}
+	if !manage && dashboardStaff(profile.PlatformRole) {
+		return c, nil
+	}
 	if !platformStaff(profile.PlatformRole) {
 		held := "no staff role"
 		if profile.PlatformRole != "" {
@@ -113,9 +120,9 @@ func (s *server) assignStaff(w http.ResponseWriter, r *http.Request) error {
 		return err
 	}
 	body.Email = strings.ToLower(strings.TrimSpace(body.Email))
-	// System admins (back, D391) and testers; the owner and cofounder are permanent and never given here.
+	// System admins (back, D391), support, viewers and testers; the owner and cofounder are permanent and never given here.
 	if body.Email == "" || !assignableStaffRole(body.Role) {
-		return bad("Choose an account email and a staff role: system admin, tester, or none.")
+		return bad("Choose an account email and a staff role: system admin, support, viewer, tester, or none.")
 	}
 	var target string
 	if err := s.db.QueryRow(r.Context(), "SELECT id FROM users WHERE email = $1 AND disabled_at IS NULL", body.Email).Scan(&target); errors.Is(err, pgx.ErrNoRows) {
@@ -159,5 +166,13 @@ func (s *server) assignStaff(w http.ResponseWriter, r *http.Request) error {
 	return nil
 }
 
-// assignableStaffRole is a staff role the dashboard may give or take: system admin, tester, or "" to take it away.
-func assignableStaffRole(role string) bool { return role == "" || role == "system_admin" || role == "tester" }
+// assignableStaffRole is a staff role the dashboard may give or take: system admin, support, viewer, tester, or "" to take it away.
+func assignableStaffRole(role string) bool { return role == "" || endableStaffRole(role) }
+
+// endableStaffRole is a staff role that can end on a date: every one but the owner's and cofounder's, which are permanent.
+func endableStaffRole(role string) bool {
+	return role == "system_admin" || role == "support" || role == "viewer" || role == "tester"
+}
+
+// dashboardStaff may open the staff dashboard: platformStaff, support (works there, manages nothing) and viewers (read only).
+func dashboardStaff(role string) bool { return platformStaff(role) || role == "support" || role == "viewer" }

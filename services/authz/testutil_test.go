@@ -414,7 +414,7 @@ func (m *memEngine) setStaff(_ context.Context, user, staffRole string) error {
 	if m.staff[user] == "owner" || m.staff[user] == "cofounder" {
 		return nil
 	}
-	if staffRole != "" && staffRole != "system_admin" && staffRole != "tester" {
+	if staffRole != "" && !slices.Contains(assignableStaff, staffRole) {
 		return errors.New("unknown platform role")
 	}
 	if staffRole == "" {

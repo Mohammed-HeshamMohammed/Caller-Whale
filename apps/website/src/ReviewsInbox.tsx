@@ -36,7 +36,7 @@ export async function reviewsWaiting(request: Api, auth: Auth): Promise<number> 
 
 /** The Reviews inbox: everything that waits for Caller Whale staff in one place. Account resets after a lost authenticator, reported
  * invitations, the shared do-not-call database, the status page's incidents and breach notices to agency owners. */
-export function ReviewsInbox({ request, auth, canManage }: { request: Api; auth: Auth; canManage: boolean }) {
+export function ReviewsInbox({ request, auth, canManage, canAct }: { request: Api; auth: Auth; canManage: boolean; canAct: boolean }) {
   const [tab, setTab] = useState<Tab>("resets");
   const [again, setAgain] = useState(0);
   const [message, setMessage] = useState("");
@@ -91,28 +91,28 @@ export function ReviewsInbox({ request, auth, canManage }: { request: Api; auth:
     </tbody></table></div>)}
 
     {tab === "reports" && (reports === null ? <p className="muted" role="status">Loading…</p> : reports.length === 0 ? <p className="muted">No invitation was reported.</p> : <div className="admin-table-wrap"><table className="admin-table"><thead><tr><th>Agency</th><th>Sent by</th><th>Why it was reported</th><th>Reported</th><th>Done</th></tr></thead><tbody>
-      {reports.map(item => <tr key={item.invitation_id + item.reporter_id}><td>{item.org_name || "Management"}<small className="admin-member-email">{item.owner_name}</small></td><td>{item.inviter_name || "—"}</td><td className="reviews-text">{item.reason || "No reason given"}</td><td>{when(item.reported_at)}</td><td>{item.handled_at ? <span title={item.handled_note}>Closed {when(item.handled_at)}</span> : <button type="button" className="staff-text-button" disabled={busy} onClick={() => { const note = ask("What was done? (looked and found nothing, warned the agency, ...)"); if (note) void act(() => request("POST", `/v1/admin/invitation-reports/${item.invitation_id}/${item.reporter_id}/handled`, { note }), "Report closed."); }}>Close</button>}</td></tr>)}
+      {reports.map(item => <tr key={item.invitation_id + item.reporter_id}><td>{item.org_name || "Management"}<small className="admin-member-email">{item.owner_name}</small></td><td>{item.inviter_name || "—"}</td><td className="reviews-text">{item.reason || "No reason given"}</td><td>{when(item.reported_at)}</td><td>{item.handled_at ? <span title={item.handled_note}>Closed {when(item.handled_at)}</span> : <button type="button" className="staff-text-button" disabled={busy || !canAct} onClick={() => { const note = ask("What was done? (looked and found nothing, warned the agency, ...)"); if (note) void act(() => request("POST", `/v1/admin/invitation-reports/${item.invitation_id}/${item.reporter_id}/handled`, { note }), "Report closed."); }}>Close</button>}</td></tr>)}
     </tbody></table></div>)}
 
     {tab === "dnc" && (dnc === null ? <p className="muted" role="status">Loading…</p> : dnc.error ? <p role="alert">The shared do-not-call database cannot be reached right now.</p> : <>
       <h3>Numbers waiting to be confirmed</h3>
       {(dnc.waiting || []).length === 0 ? <p className="muted">None.</p> : <div className="admin-table-wrap"><table className="admin-table"><thead><tr><th>Number</th><th>Kind</th><th>Marked by</th><th>Since</th><th>Decision</th></tr></thead><tbody>
         {(dnc.waiting || []).map((item: any) => <tr key={item.id}><td>{phoneWords(item.phone_key)}</td><td>{item.kind === "complainer" ? "Known complainer" : "No calls from anyone"}</td><td>{(item.marks || []).length} {(item.marks || []).length === 1 ? "agency" : "agencies"}{(item.marks || [])[0]?.note ? <small className="admin-member-email">“{item.marks[0].note}”</small> : null}</td><td>{whenIso(item.created_at)}</td><td><span className="invitation-row-actions">
-          <button type="button" className="staff-text-button" disabled={busy} onClick={() => void act(() => gatewayCall(auth, "POST", `/api/v1/platform/do-not-call/${item.id}/confirm`), "Number confirmed for every agency.")}>Confirm</button>
-          <button type="button" className="staff-text-button" disabled={busy} onClick={() => { const reason = ask("Why is it removed?"); if (reason) void act(() => gatewayCall(auth, "POST", `/api/v1/platform/do-not-call/${item.id}/remove`, { reason }), "Number removed."); }}>Remove</button>
+          <button type="button" className="staff-text-button" disabled={busy || !canAct} onClick={() => void act(() => gatewayCall(auth, "POST", `/api/v1/platform/do-not-call/${item.id}/confirm`), "Number confirmed for every agency.")}>Confirm</button>
+          <button type="button" className="staff-text-button" disabled={busy || !canAct} onClick={() => { const reason = ask("Why is it removed?"); if (reason) void act(() => gatewayCall(auth, "POST", `/api/v1/platform/do-not-call/${item.id}/remove`, { reason }), "Number removed."); }}>Remove</button>
         </span></td></tr>)}
       </tbody></table></div>}
       <h3>Agencies asking for a review</h3>
       {(dnc.reviews || []).length === 0 ? <p className="muted">None.</p> : <div className="admin-table-wrap"><table className="admin-table"><thead><tr><th>Number</th><th>Their reason</th><th>Asked</th><th>Decision</th></tr></thead><tbody>
         {(dnc.reviews || []).map((item: any) => <tr key={item.id}><td>{phoneWords(item.phone_key)}</td><td className="reviews-text">{item.reason}</td><td>{whenIso(item.at)}</td><td><span className="invitation-row-actions">
-          <button type="button" className="staff-text-button" disabled={busy} onClick={() => { const note = ask("Why does it stay?"); if (note) void act(() => gatewayCall(auth, "POST", `/api/v1/platform/do-not-call/reviews/${item.id}/keep`, { note }), "The number stays blocked."); }}>Keep blocked</button>
-          <button type="button" className="staff-text-button" disabled={busy} onClick={() => { const reason = ask("Why is it removed?"); if (reason) void act(() => gatewayCall(auth, "POST", `/api/v1/platform/do-not-call/${item.block_id}/remove`, { reason }), "Number removed."); }}>Remove</button>
+          <button type="button" className="staff-text-button" disabled={busy || !canAct} onClick={() => { const note = ask("Why does it stay?"); if (note) void act(() => gatewayCall(auth, "POST", `/api/v1/platform/do-not-call/reviews/${item.id}/keep`, { note }), "The number stays blocked."); }}>Keep blocked</button>
+          <button type="button" className="staff-text-button" disabled={busy || !canAct} onClick={() => { const reason = ask("Why is it removed?"); if (reason) void act(() => gatewayCall(auth, "POST", `/api/v1/platform/do-not-call/${item.block_id}/remove`, { reason }), "Number removed."); }}>Remove</button>
         </span></td></tr>)}
       </tbody></table></div>}
       {(dnc.heavy_markers || []).length > 0 && <p className="notice" role="note"><strong>Marking unusually many numbers today:</strong> {(dnc.heavy_markers || []).map((row: any) => `${row.marks} by one person`).join(", ")}. Look at their agency before confirming their numbers.</p>}
     </>)}
 
-    {tab === "status" && <StatusIncidents request={request} status={status} busy={busy} act={act} />}
+    {tab === "status" && <StatusIncidents request={request} status={status} busy={busy || !canAct} act={act} />}
 
     {tab === "breach" && <BreachNotices request={request} notices={notices} busy={busy} act={act} canManage={canManage} />}
   </section>;

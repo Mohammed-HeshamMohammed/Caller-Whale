@@ -128,6 +128,12 @@ func TestPostgres(t *testing.T) {
 		t.Errorf("workspaces: %v %v", spaces, err)
 	}
 	must(s.removeMember(ctx, org1, callerID))
+	must(s.setStaff(ctx, strangerID, "viewer"))
+	must(s.setStaff(ctx, strangerID, "support"))
+	if r, _ := s.staffRole(ctx, strangerID); r != "support" {
+		t.Errorf("support: %q", r)
+	}
+	must(s.setup(ctx)) // starting again with a support person stored is fine
 	must(s.setStaff(ctx, strangerID, "system_admin"))
 	if r, _ := s.staffRole(ctx, strangerID); r != "system_admin" {
 		t.Errorf("staff: %q", r)
