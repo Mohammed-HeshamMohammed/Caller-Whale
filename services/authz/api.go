@@ -61,6 +61,7 @@ func (s *server) handler() http.Handler {
 	mux.Handle("PUT /v1/orgs/{org}/support", s.only("manage_members", s.putSupport))
 	mux.Handle("DELETE /v1/orgs/{org}/support", s.only("manage_members", s.putSupport))
 	mux.Handle("GET /v1/support", s.only("read", s.supportList))
+	mux.Handle("GET /v1/orgs", s.only("read", s.listAgencies))
 	mux.Handle("GET /v1/orgs/{org}", s.only("read", s.workspaceAbout))
 	mux.Handle("PUT /v1/orgs/{org}/name", s.only("manage", s.nameWorkspace))
 	mux.Handle("PUT /v1/orgs/{org}/features/{name}", s.only("manage_staff", s.putFeature))

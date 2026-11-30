@@ -43,6 +43,23 @@ type invitation struct {
 	Roles       []string `json:"roles"`
 	TeamIDs     []string `json:"team_ids"`
 	LeadTeamIDs []string `json:"lead_team_ids"`
+	// A management invitation can also place the person in its inviter's own agency, and give them an agency of their own
+	// (management_invites.go). Applied together with the staff role when they accept.
+	AgencyOrgID   string      `json:"agency_org_id"`
+	AgencyName    string      `json:"agency_name"`
+	AgencyRoles   []string    `json:"agency_roles"`
+	AgencyTeamIDs []string    `json:"agency_team_ids"`
+	OwnAgency     *agencyGift `json:"own_agency"`
+	// An open link was made without an email address: whoever opens it first claims it (open_links.go). Email is '' until then.
+	OpenLink  bool  `json:"open_link"`
+	ClaimedAt int64 `json:"claimed_at,omitempty"`
+	// The name its sender chose for its link (link_names.go), or ''.
+	LinkName string `json:"link_name,omitempty"`
+	// The invited person's name and a short message, for the link's preview card and its page (invitation_card.go).
+	CardName    string `json:"card_name,omitempty"`
+	CardMessage string `json:"card_message,omitempty"`
+	// A team lead's invitation waiting for the owner's approval (invite_requests.go).
+	AwaitingApproval bool `json:"awaiting_approval,omitempty"`
 
 	revokedReason   string
 	resent          int
@@ -56,17 +73,17 @@ type invitation struct {
 // invitationColumns are read for every invitation shown; scanInvitation fills them in the same order.
 const invitationColumns = `i.id,i.scope,i.org_id,i.email,i.role,i.team_id,i.invited_by,i.expires_at,i.created_at,i.delivery_state,i.org_name,i.owner_name,coalesce(u.display_name,''),` +
 	`i.revoked_reason,i.resent_count,i.extended_count,coalesce(i.last_sent_at,i.created_at),i.accepted_at,i.revoked_at,coalesce(u.disabled_at IS NOT NULL,false),` +
-	`i.roles,i.team_ids,i.lead_team_ids`
+	`i.roles,i.team_ids,i.lead_team_ids,i.join_org_id,i.join_org_name,i.join_roles,i.join_team_ids,i.give_agency,i.open_link,coalesce(i.claimed_at,0),coalesce(i.link_name,''),i.card_name,i.card_message,i.awaiting_approval`
 const invitationFrom = ` FROM access_invitations i LEFT JOIN users u ON u.id = i.invited_by `
 
 func scanInvitation(row pgx.Row) (invitation, error) {
 	var item invitation
 	err := row.Scan(&item.ID, &item.Scope, &item.OrgID, &item.Email, &item.Role, &item.TeamID, &item.InvitedBy, &item.ExpiresAt, &item.CreatedAt, &item.DeliveryState, &item.OrgName, &item.OwnerName, &item.InviterName,
 		&item.revokedReason, &item.resent, &item.extended, &item.lastSentAt, &item.acceptedAt, &item.revokedAt, &item.inviterDisabled,
-		&item.Roles, &item.TeamIDs, &item.LeadTeamIDs)
+		&item.Roles, &item.TeamIDs, &item.LeadTeamIDs, &item.AgencyOrgID, &item.AgencyName, &item.AgencyRoles, &item.AgencyTeamIDs, &item.OwnAgency, &item.OpenLink, &item.ClaimedAt, &item.LinkName, &item.CardName, &item.CardMessage, &item.AwaitingApproval)
 	if err == nil {
-		// Written before invitations carried lists: the one role and team.
-		if len(item.Roles) == 0 {
+		// Written before invitations carried lists: the one role and team. A management invitation may give no staff role.
+		if len(item.Roles) == 0 && item.Role != "" {
 			item.Roles = []string{item.Role}
 		}
 		if len(item.TeamIDs) == 0 && item.TeamID != "" {
@@ -78,6 +95,7 @@ func scanInvitation(row pgx.Row) (invitation, error) {
 		if item.LeadTeamIDs == nil {
 			item.LeadTeamIDs = []string{}
 		}
+		item.Roles, item.AgencyRoles, item.AgencyTeamIDs = nonNilStrings(item.Roles), nonNilStrings(item.AgencyRoles), nonNilStrings(item.AgencyTeamIDs)
 		item.settle()
 	}
 	return item, err
@@ -106,13 +124,13 @@ func (s *server) invitationLink(id string) string {
 	return s.cfg.landingURL + "/dashboard?invitation=" + id
 }
 
-// invitationDeadline is when an invitation stops working: a platform (staff) invitation after one hour, a workspace invitation after
-// the days its agency chose (D41, 7 unless changed). Extending a workspace invitation starts that length again from now.
+// invitationDeadline is when an invitation stops working: a management (platform) invitation after managementValidDays, a workspace
+// invitation after the days its agency chose (D41, 7 unless changed). Extending one starts that length again from now.
 func invitationDeadline(scope string, from int64, validDays int) int64 {
-	if scope == "workspace" {
-		return from + int64(validDays)*int64(24*time.Hour/time.Second)
+	if scope != "workspace" {
+		validDays = managementValidDays
 	}
-	return from + int64(time.Hour/time.Second)
+	return from + int64(validDays)*int64(24*time.Hour/time.Second)
 }
 
 func (s *server) authzCall(r *http.Request, method, path string, body any, out any) (int, error) {
@@ -214,10 +232,11 @@ func (s *server) workspaceActor(r *http.Request, org string) (claims, error) {
 }
 
 // listInvitations is what the agency sees: invitations still waiting, and those that ended in the last week without being
-// accepted (declined, cancelled, expired), so the sender sees what happened (D68) and can extend an expired one.
+// accepted (declined, cancelled, expired), so the sender sees what happened (D68) and can extend an expired one. One the sender
+// withdrew is gone from the list at once: they ended it themselves.
 func (s *server) listInvitations(w http.ResponseWriter, r *http.Request, scope, org, by string) error {
 	week := now() - int64(7*24*time.Hour/time.Second)
-	rows, err := s.db.Query(r.Context(), `SELECT `+invitationColumns+invitationFrom+`WHERE i.scope=$1 AND i.org_id=$2 AND ($4 = '' OR i.invited_by = $4) AND i.accepted_at IS NULL AND i.revoked_reason<>'replaced'
+	rows, err := s.db.Query(r.Context(), `SELECT `+invitationColumns+invitationFrom+`WHERE i.scope=$1 AND i.org_id=$2 AND ($4 = '' OR i.invited_by = $4) AND i.accepted_at IS NULL AND i.revoked_reason NOT IN ('replaced','withdrawn')
 		AND ((i.revoked_at IS NULL AND i.expires_at>$3) OR i.revoked_at>$3) ORDER BY i.created_at DESC LIMIT 200`, scope, org, week, by)
 	if err != nil {
 		return err
@@ -269,6 +288,14 @@ func (s *server) createInvitation(w http.ResponseWriter, r *http.Request, scope,
 		Roles       []string `json:"roles"`
 		TeamIDs     []string `json:"team_ids"`
 		LeadTeamIDs []string `json:"lead_team_ids"`
+		// A name for the link instead of the random one (link_names.go); management invitations only.
+		LinkName string `json:"link_name"`
+		// The invited person's name and a short message for the link's preview card and page (invitation_card.go).
+		CardName    string `json:"card_name"`
+		CardMessage string `json:"card_message"`
+		// How many days the access lasts once accepted (access_ends.go); 0 for no end.
+		AccessDays int `json:"access_days"`
+		managementExtras
 	}
 	if err := readJSON(w, r, &body); err != nil {
 		return err
@@ -282,6 +309,9 @@ func (s *server) createInvitation(w http.ResponseWriter, r *http.Request, scope,
 	if body.LeadTeamIDs == nil {
 		body.LeadTeamIDs = []string{}
 	}
+	if body.AccessDays < 0 || body.AccessDays > maxAccessDays {
+		return bad("Choose how long the access lasts: 1 to 365 days, or no end.")
+	}
 	if len(body.Roles) > 4 || len(body.TeamIDs) > 5 || len(body.LeadTeamIDs) > 20 {
 		return bad("Choose up to four roles, five teams and twenty teams to lead.")
 	}
@@ -290,11 +320,47 @@ func (s *server) createInvitation(w http.ResponseWriter, r *http.Request, scope,
 			return bad("Choose teams of this workspace.")
 		}
 	}
-	email, err := normalEmail(body.Email)
+	// A management invitation without an email address is an open link: whoever opens it first claims it (open_links.go).
+	open := scope == "platform" && strings.TrimSpace(body.Email) == ""
+	email := ""
+	var err error
+	if !open {
+		if email, err = normalEmail(body.Email); err != nil {
+			return err
+		}
+	}
+	var linkName *string
+	if strings.TrimSpace(body.LinkName) != "" {
+		if scope != "platform" {
+			return bad("Only management invitations have a link name.")
+		}
+		name, err := linkNameOf(body.LinkName)
+		if err != nil {
+			return err
+		}
+		if open {
+			name += "." + openLinkSuffix() // anyone holding an open link can use it, so it must not be guessable
+		}
+		linkName = &name
+	}
+	cardName, err := cardText(body.CardName, cardNameMax, "Their name")
 	if err != nil {
 		return err
 	}
-	settings := invitationSettings{ValidDays: 7, DailyCap: 50}
+	cardMessage, err := cardText(body.CardMessage, cardMessageMax, "The message")
+	if err != nil {
+		return err
+	}
+	settings := invitationSettings{ValidDays: managementValidDays, DailyCap: managementDailyCap}
+	if scope == "platform" {
+		var today int
+		if err := s.db.QueryRow(r.Context(), "SELECT count(*) FROM access_invitations WHERE scope='platform' AND created_at>$1", now()-int64(24*time.Hour/time.Second)).Scan(&today); err != nil {
+			return err
+		}
+		if today >= settings.DailyCap {
+			return newError(http.StatusTooManyRequests, "daily_cap", fmt.Sprintf("%d management invitations were sent in the last 24 hours, the daily limit. Try again later.", settings.DailyCap))
+		}
+	}
 	if scope == "workspace" {
 		if settings, err = s.invitationSettings(r.Context(), org); err != nil {
 			return err
@@ -324,75 +390,23 @@ func (s *server) createInvitation(w http.ResponseWriter, r *http.Request, scope,
 	if len(body.TeamIDs) > 0 {
 		teamID = body.TeamIDs[0]
 	}
+	var extras managementPlan
 	if scope == "platform" {
-		if role == "" || !assignableStaffRole(role) || len(body.Roles) > 1 || len(body.TeamIDs) > 0 || len(body.LeadTeamIDs) > 0 {
-			return bad("Choose system admin or tester.")
+		if !assignableStaffRole(role) || len(body.Roles) > 1 || len(body.TeamIDs) > 0 || len(body.LeadTeamIDs) > 0 {
+			return bad("Choose system admin, tester, or no staff role.")
 		}
-	} else {
-		var listed struct {
-			Roles []struct {
-				Key string `json:"key"`
-			} `json:"roles"`
-		}
-		if _, err := s.authzCall(r, http.MethodGet, "/v1/orgs/"+org+"/roles", nil, &listed); err != nil {
+		if extras, err = s.checkManagementInvite(r, c, email, role, body.managementExtras); err != nil {
 			return err
 		}
-		seen := map[string]bool{}
-		for i, wanted := range body.Roles {
-			wanted = strings.TrimSpace(wanted)
-			body.Roles[i] = wanted
-			if wanted == "owner" || wanted == "solo" || wanted == "" || seen[wanted] {
-				return bad("Choose workspace member roles, each once.")
-			}
-			seen[wanted] = true
-			if !slices.ContainsFunc(listed.Roles, func(item struct {
-				Key string `json:"key"`
-			}) bool {
-				return item.Key == wanted
-			}) {
-				return bad("That role is not available in this workspace.")
-			}
-		}
-		if len(body.Roles) == 0 {
-			return bad("Choose a workspace member role.")
-		}
-		// The team tree and the plan's seats: authz says whether this person may invite these roles into these teams (and to
-		// lead those), counting the invitations already waiting as taken seats.
-		var pending int
-		clientOnly := len(body.Roles) == 1 && role == "client"
-		if err := s.db.QueryRow(r.Context(), `SELECT count(*) FROM access_invitations WHERE scope='workspace' AND org_id=$1 AND accepted_at IS NULL AND revoked_at IS NULL AND expires_at>$2 AND (role='client' AND cardinality(roles) <= 1) = $3`, org, now(), clientOnly).Scan(&pending); err != nil {
-			return err
-		}
-		var verdict struct {
-			Allowed bool   `json:"allowed"`
-			Code    string `json:"code"`
-			Reason  string `json:"reason"`
-		}
-		asked := invitation{Role: role, TeamID: teamID, Roles: body.Roles, TeamIDs: body.TeamIDs, LeadTeamIDs: body.LeadTeamIDs}
-		if _, err := s.authzCall(r, http.MethodPost, "/v1/orgs/"+org+"/relations/check", invitationCheck(c.Sub, c.MFA, asked, pending), &verdict); err != nil {
-			return err
-		}
-		if !verdict.Allowed {
-			status := http.StatusForbidden
-			switch verdict.Code {
-			case "seats_full", "clients_full", "conflict":
-				status = http.StatusConflict
-			case "bad_request":
-				status = http.StatusBadRequest
-			}
-			if verdict.Code == "seats_full" {
-				// A team lead with no free seat asks the owner for one (D71); nothing is charged without the owner.
-				if asked, err := s.askForSeat(r, org, c.Sub, email); err == nil && asked {
-					return newError(status, verdict.Code, "Every seat is taken. Your agency owner has been asked to add one; nothing is charged until they do.")
-				}
-			}
-			return newError(status, verdict.Code, verdict.Reason)
-		}
+	} else if err := s.checkWorkspaceInvite(r, org, c, email, body.Roles, body.TeamIDs, body.LeadTeamIDs); err != nil {
+		return err
 	}
 	var existing string
-	err = s.db.QueryRow(r.Context(), "SELECT id FROM users WHERE email=$1 AND disabled_at IS NULL", email).Scan(&existing)
-	if err != nil && !errors.Is(err, pgx.ErrNoRows) {
-		return err
+	if !open {
+		err = s.db.QueryRow(r.Context(), "SELECT id FROM users WHERE email=$1 AND disabled_at IS NULL", email).Scan(&existing)
+		if err != nil && !errors.Is(err, pgx.ErrNoRows) {
+			return err
+		}
 	}
 	if existing == c.Sub {
 		return bad("You cannot invite yourself.")
@@ -403,8 +417,8 @@ func (s *server) createInvitation(w http.ResponseWriter, r *http.Request, scope,
 			if err != nil {
 				return errAccessUnavailable
 			}
-			if profile.PlatformRole != "" {
-				return conflict("This person already has a platform role. Change it in the staff directory.")
+			if err := extras.fitsAccount(role, profile); err != nil {
+				return err
 			}
 		}
 		if scope == "workspace" {
@@ -449,22 +463,159 @@ func (s *server) createInvitation(w http.ResponseWriter, r *http.Request, scope,
 	id := uuid.NewString()
 	createdAt := now()
 	expires := invitationDeadline(scope, createdAt, settings.ValidDays)
-	if _, err := s.db.Exec(r.Context(), "UPDATE access_invitations SET revoked_at=$1, revoked_reason='replaced' WHERE scope=$2 AND org_id=$3 AND email=$4 AND accepted_at IS NULL AND revoked_at IS NULL AND expires_at<=$1", now(), scope, org, email); err != nil {
+	if open {
+		expires = createdAt + openLinkSeconds
+	} else if _, err := s.db.Exec(r.Context(), "UPDATE access_invitations SET revoked_at=$1, revoked_reason='replaced' WHERE scope=$2 AND org_id=$3 AND email=$4 AND accepted_at IS NULL AND revoked_at IS NULL AND expires_at<=$1", now(), scope, org, email); err != nil {
 		return err
 	}
-	_, err = s.db.Exec(r.Context(), `INSERT INTO access_invitations (id,scope,org_id,email,role,team_id,invited_by,created_at,expires_at,org_name,owner_name,last_sent_at,roles,team_ids,lead_team_ids)
-		VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$8,$12,$13,$14)`, id, scope, org, email, role, teamID, c.Sub, createdAt, expires, orgName, ownerName, body.Roles, nonNilStrings(body.TeamIDs), body.LeadTeamIDs)
+	if linkName != nil {
+		// A name held by an invitation that has ended is free again.
+		if _, err := s.db.Exec(r.Context(), "UPDATE access_invitations SET link_name=NULL WHERE link_name=$1 AND accepted_at IS NULL AND revoked_at IS NULL AND expires_at<=$2", *linkName, now()); err != nil {
+			return err
+		}
+	}
+	_, err = s.db.Exec(r.Context(), `INSERT INTO access_invitations (id,scope,org_id,email,role,team_id,invited_by,created_at,expires_at,org_name,owner_name,last_sent_at,roles,team_ids,lead_team_ids,
+		join_org_id,join_org_name,join_roles,join_team_ids,give_agency,open_link,link_name,card_name,card_message)
+		VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$8,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21,$22,$23)`, id, scope, org, email, role, teamID, c.Sub, createdAt, expires, orgName, ownerName, nonNilStrings(body.Roles), nonNilStrings(body.TeamIDs), body.LeadTeamIDs,
+		extras.orgID, extras.orgName, nonNilStrings(extras.roles), nonNilStrings(extras.teamIDs), extras.gift, open, linkName, cardName, cardMessage)
 	if err != nil {
 		if strings.Contains(err.Error(), "access_invitations_open") {
 			return conflict("An invitation is already pending for this email.")
 		}
+		if strings.Contains(err.Error(), "access_invitations_link_name") {
+			return conflict("That link name is used by another waiting invitation. Choose another.")
+		}
 		return err
 	}
-	state, err := s.emailInvitation(r.Context(), id, c.Sub, email, orgName, role, scope, settings.ValidDays)
-	if err != nil {
+	if body.AccessDays > 0 {
+		if _, err := s.db.Exec(r.Context(), "UPDATE access_invitations SET access_days=$1 WHERE id=$2", body.AccessDays, id); err != nil {
+			return err
+		}
+	}
+	// A team lead's invitation waits for the owner when the owner asked for that (invite_requests.go).
+	needsApproval := false
+	if scope == "workspace" && settings.LeadsNeedApproval {
+		seat, err := s.workspaceSeat(r, org)
+		if err != nil {
+			return err
+		}
+		needsApproval = !seat.owner && !seat.staff
+	}
+	if needsApproval {
+		if _, err := s.db.Exec(r.Context(), "UPDATE access_invitations SET awaiting_approval=true, delivery_state='awaiting_approval' WHERE id=$1", id); err != nil {
+			return err
+		}
+	}
+	// A management invitation's link is the keyed one, shown to its sender to copy and send any way they like: it opens sign-up with
+	// the address filled in and locked. The agency's copy of a workspace invitation stays the plain link (the email carries the key).
+	link, emailed := s.invitationLink(id), ""
+	if scope == "platform" {
+		if link, err = s.keyedInvitationLink(r.Context(), id); err != nil {
+			return err
+		}
+		emailed = link
+	}
+	state := "link"
+	if needsApproval {
+		state = "awaiting_approval"
+	} else if !open {
+		if state, err = s.emailInvitation(r.Context(), id, c.Sub, email, orgName, role, scope, settings.ValidDays, extras.words(role), emailed); err != nil {
+			return err
+		}
+	} else if _, err := s.db.Exec(r.Context(), "UPDATE access_invitations SET delivery_state='link' WHERE id=$1", id); err != nil {
 		return err
 	}
-	writeJSON(w, http.StatusCreated, map[string]any{"id": id, "delivery_state": state, "expires_at": expires, "link": s.invitationLink(id)})
+	made := map[string]any{"invitation_id": id, "role": role, "delivery": state}
+	if len(body.Roles) > 0 {
+		made["roles"] = body.Roles
+	}
+	if open {
+		made["open_link"] = true
+	}
+	if linkName != nil {
+		made["link_name"] = *linkName
+	}
+	if body.AccessDays > 0 {
+		made["access_days"] = body.AccessDays
+	}
+	sent := "invitation.sent"
+	if needsApproval {
+		sent = "invitation.requested"
+	}
+	s.logAccess(r.Context(), scope, org, c.Sub, "", email, sent, made)
+	writeJSON(w, http.StatusCreated, map[string]any{"id": id, "delivery_state": state, "expires_at": expires, "link": link})
+	return nil
+}
+
+// checkWorkspaceInvite asks whether this person may invite these roles into these teams of the workspace (and to lead those): each
+// role once, one the workspace has, and authz's rule for the inviter, with the invitations already waiting holding their seats.
+func (s *server) checkWorkspaceInvite(r *http.Request, org string, c claims, email string, roles, teamIDs, leadTeamIDs []string) error {
+	role, teamID := "", ""
+	if len(roles) > 0 {
+		role = strings.TrimSpace(roles[0])
+	}
+	if len(teamIDs) > 0 {
+		teamID = teamIDs[0]
+	}
+	var listed struct {
+		Roles []struct {
+			Key string `json:"key"`
+		} `json:"roles"`
+	}
+	if _, err := s.authzCall(r, http.MethodGet, "/v1/orgs/"+org+"/roles", nil, &listed); err != nil {
+		return err
+	}
+	seen := map[string]bool{}
+	for i, wanted := range roles {
+		wanted = strings.TrimSpace(wanted)
+		roles[i] = wanted
+		if wanted == "owner" || wanted == "solo" || wanted == "" || seen[wanted] {
+			return bad("Choose workspace member roles, each once.")
+		}
+		seen[wanted] = true
+		if !slices.ContainsFunc(listed.Roles, func(item struct {
+			Key string `json:"key"`
+		}) bool {
+			return item.Key == wanted
+		}) {
+			return bad("That role is not available in this workspace.")
+		}
+	}
+	if len(roles) == 0 {
+		return bad("Choose a workspace member role.")
+	}
+	// The team tree and the plan's seats: authz says whether this person may invite these roles into these teams (and to
+	// lead those), counting the invitations already waiting as taken seats.
+	var pending int
+	clientOnly := len(roles) == 1 && role == "client"
+	if err := s.db.QueryRow(r.Context(), `SELECT count(*) FROM access_invitations WHERE scope='workspace' AND org_id=$1 AND accepted_at IS NULL AND revoked_at IS NULL AND expires_at>$2 AND (role='client' AND cardinality(roles) <= 1) = $3`, org, now(), clientOnly).Scan(&pending); err != nil {
+		return err
+	}
+	var verdict struct {
+		Allowed bool   `json:"allowed"`
+		Code    string `json:"code"`
+		Reason  string `json:"reason"`
+	}
+	asked := invitation{Role: role, TeamID: teamID, Roles: roles, TeamIDs: teamIDs, LeadTeamIDs: leadTeamIDs}
+	if _, err := s.authzCall(r, http.MethodPost, "/v1/orgs/"+org+"/relations/check", invitationCheck(c.Sub, c.MFA, asked, pending), &verdict); err != nil {
+		return err
+	}
+	if !verdict.Allowed {
+		status := http.StatusForbidden
+		switch verdict.Code {
+		case "seats_full", "clients_full", "conflict":
+			status = http.StatusConflict
+		case "bad_request":
+			status = http.StatusBadRequest
+		}
+		if verdict.Code == "seats_full" {
+			// A team lead with no free seat asks the owner for one (D71); nothing is charged without the owner.
+			if asked, err := s.askForSeat(r, org, c.Sub, email); err == nil && asked {
+				return newError(status, verdict.Code, "Every seat is taken. Your agency owner has been asked to add one; nothing is charged until they do.")
+			}
+		}
+		return newError(status, verdict.Code, verdict.Reason)
+	}
 	return nil
 }
 
@@ -508,13 +659,13 @@ func (s *server) myInvitations(w http.ResponseWriter, r *http.Request) error {
 	if !c.EmailVerified {
 		// Nothing about the invitation is shown before the address is confirmed, only that one waits (problem 7).
 		var waiting bool
-		if err := s.db.QueryRow(r.Context(), `SELECT EXISTS (SELECT 1 FROM access_invitations WHERE email=$1 AND accepted_at IS NULL AND revoked_at IS NULL AND expires_at>$2)`, strings.ToLower(c.Email), now()).Scan(&waiting); err != nil {
+		if err := s.db.QueryRow(r.Context(), `SELECT EXISTS (SELECT 1 FROM access_invitations WHERE email=$1 AND accepted_at IS NULL AND revoked_at IS NULL AND NOT awaiting_approval AND expires_at>$2)`, strings.ToLower(c.Email), now()).Scan(&waiting); err != nil {
 			return err
 		}
 		writeJSON(w, http.StatusOK, map[string]any{"invitations": []invitation{}, "waiting": waiting, "email_verified": false})
 		return nil
 	}
-	rows, err := s.db.Query(r.Context(), `SELECT `+invitationColumns+invitationFrom+`WHERE i.email=$1 AND i.accepted_at IS NULL AND i.revoked_at IS NULL AND i.expires_at>$2 ORDER BY i.created_at DESC LIMIT 50`, strings.ToLower(c.Email), now())
+	rows, err := s.db.Query(r.Context(), `SELECT `+invitationColumns+invitationFrom+`WHERE i.email=$1 AND i.accepted_at IS NULL AND i.revoked_at IS NULL AND NOT i.awaiting_approval AND i.expires_at>$2 ORDER BY i.created_at DESC LIMIT 50`, strings.ToLower(c.Email), now())
 	if err != nil {
 		return err
 	}
@@ -563,6 +714,9 @@ func (s *server) readMyInvitation(r *http.Request, q interface {
 		return invitation{}, newError(http.StatusForbidden, "email_unverified", "An invitation is waiting. Confirm your email to see it.")
 	}
 	switch item.Status {
+	case "requested":
+		// Not sent yet: the agency's owner has not approved it.
+		return invitation{}, newError(http.StatusNotFound, "not_found", "Invitation not found.")
 	case "accepted":
 		return invitation{}, newError(http.StatusConflict, "accepted", "You already accepted this invitation.")
 	case "declined":
@@ -634,12 +788,41 @@ func (s *server) reportInvitation(w http.ResponseWriter, r *http.Request) error 
 	return nil
 }
 
+// handleInvitationReport is POST /v1/admin/invitation-reports/{invitation}/{reporter}/handled {note}: staff close a report.
+func (s *server) handleInvitationReport(w http.ResponseWriter, r *http.Request) error {
+	c, err := s.staffActor(r, false)
+	if err != nil {
+		return err
+	}
+	var body struct {
+		Note string `json:"note"`
+	}
+	if err := readJSON(w, r, &body); err != nil {
+		return err
+	}
+	note := strings.TrimSpace(body.Note)
+	if note == "" || len(note) > 2000 {
+		return bad("Say what was done (up to 2,000 characters).")
+	}
+	tag, err := s.db.Exec(r.Context(), `UPDATE invitation_reports SET handled_at=$3, handled_by=$4, handled_note=$5 WHERE invitation_id=$1 AND reporter_id=$2 AND handled_at IS NULL`,
+		r.PathValue("invitation"), r.PathValue("reporter"), now(), c.Sub, note)
+	if err != nil {
+		return err
+	}
+	if tag.RowsAffected() == 0 {
+		return newError(http.StatusNotFound, "not_found", "No open report under that id.")
+	}
+	s.logAccess(r.Context(), "platform", "", c.Sub, "", "", "review.invitation_report", map[string]any{"invitation_id": r.PathValue("invitation"), "note": note})
+	writeJSON(w, http.StatusOK, map[string]any{"ok": true})
+	return nil
+}
+
 // invitationReports lists reported invitations for Caller Whale staff, newest first.
 func (s *server) invitationReports(w http.ResponseWriter, r *http.Request) error {
 	if _, err := s.staffActor(r, false); err != nil {
 		return err
 	}
-	rows, err := s.db.Query(r.Context(), `SELECT p.invitation_id,p.reason,p.created_at,i.org_id,i.org_name,i.owner_name,coalesce(u.display_name,''),i.invited_by,i.created_at FROM invitation_reports p JOIN access_invitations i ON i.id=p.invitation_id LEFT JOIN users u ON u.id=i.invited_by ORDER BY p.created_at DESC LIMIT 200`)
+	rows, err := s.db.Query(r.Context(), `SELECT p.invitation_id,p.reason,p.created_at,i.org_id,i.org_name,i.owner_name,coalesce(u.display_name,''),i.invited_by,i.created_at,coalesce(p.handled_at,0),p.handled_note,p.reporter_id FROM invitation_reports p JOIN access_invitations i ON i.id=p.invitation_id LEFT JOIN users u ON u.id=i.invited_by ORDER BY p.created_at DESC LIMIT 200`)
 	if err != nil {
 		return err
 	}
@@ -654,11 +837,14 @@ func (s *server) invitationReports(w http.ResponseWriter, r *http.Request) error
 		InviterName  string `json:"inviter_name"`
 		InviterID    string `json:"inviter_id"`
 		SentAt       int64  `json:"sent_at"`
+		HandledAt    int64  `json:"handled_at"`
+		HandledNote  string `json:"handled_note"`
+		ReporterID   string `json:"reporter_id"`
 	}
 	items := []report{}
 	for rows.Next() {
 		var item report
-		if err := rows.Scan(&item.InvitationID, &item.Reason, &item.ReportedAt, &item.OrgID, &item.OrgName, &item.OwnerName, &item.InviterName, &item.InviterID, &item.SentAt); err != nil {
+		if err := rows.Scan(&item.InvitationID, &item.Reason, &item.ReportedAt, &item.OrgID, &item.OrgName, &item.OwnerName, &item.InviterName, &item.InviterID, &item.SentAt, &item.HandledAt, &item.HandledNote, &item.ReporterID); err != nil {
 			return err
 		}
 		items = append(items, item)
@@ -689,8 +875,9 @@ func (s *server) acceptInvitation(w http.ResponseWriter, r *http.Request) error 
 	if err != nil {
 		return errAccessUnavailable
 	}
-	alreadyApplied := false
-	if item.Scope == "platform" && profile.PlatformRole != "" {
+	// A management invitation may give no staff role, only a place in an agency or an agency of their own.
+	alreadyApplied := item.Scope == "platform" && item.Role == ""
+	if item.Scope == "platform" && item.Role != "" && profile.PlatformRole != "" {
 		if profile.PlatformRole != item.Role {
 			return conflict("You already have a different platform role.")
 		}
@@ -723,6 +910,12 @@ func (s *server) acceptInvitation(w http.ResponseWriter, r *http.Request) error 
 			return err
 		}
 	}
+	// The rest of a management invitation: the place in the inviter's agency and an agency of their own. Until all of it is in
+	// place the invitation stays open, so accepting again finishes it.
+	ownOrg, err := s.giveManagementExtras(r, item, c.Sub, profile)
+	if err != nil {
+		return err
+	}
 	_, err = tx.Exec(r.Context(), "UPDATE access_invitations SET accepted_at=$1 WHERE id=$2", now(), id)
 	if err != nil {
 		return err
@@ -733,8 +926,18 @@ func (s *server) acceptInvitation(w http.ResponseWriter, r *http.Request) error 
 	// A team lead's invitation names the teams they lead: those teams get them as a lead now. The
 	// membership is already in place; a team that cannot take them (deleted, or already led under the old rules) is reported.
 	notLed := s.leadTeamsOnAccept(r, item, c.Sub)
+	s.logInvitation(r.Context(), item, c.Sub, c.Sub, "invitation.accepted", nil)
+	if item.Scope == "workspace" || item.Role != "" {
+		s.startInvitedAccessEnd(r.Context(), item, c.Sub)
+	}
 	// org_id lets the app open the agency just joined rather than the one used last (problem 17).
-	writeJSON(w, http.StatusOK, map[string]any{"ok": true, "scope": item.Scope, "org_id": item.OrgID, "teams_not_led": notLed})
+	opened := item.OrgID
+	if ownOrg != "" {
+		opened = ownOrg
+	} else if item.AgencyOrgID != "" {
+		opened = item.AgencyOrgID
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"ok": true, "scope": item.Scope, "org_id": opened, "teams_not_led": notLed})
 	return nil
 }
 
@@ -782,8 +985,8 @@ func (s *server) revokeInvitation(w http.ResponseWriter, r *http.Request) error 
 	if _, err := uuid.Parse(id); err != nil {
 		return bad("Choose a valid invitation.")
 	}
-	var scope, org, invitedBy string
-	err := s.db.QueryRow(r.Context(), "SELECT scope,org_id,invited_by FROM access_invitations WHERE id=$1 AND accepted_at IS NULL AND revoked_at IS NULL", id).Scan(&scope, &org, &invitedBy)
+	var scope, org, invitedBy, email, role string
+	err := s.db.QueryRow(r.Context(), "SELECT scope,org_id,invited_by,email,role FROM access_invitations WHERE id=$1 AND accepted_at IS NULL AND revoked_at IS NULL", id).Scan(&scope, &org, &invitedBy, &email, &role)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return newError(http.StatusNotFound, "not_found", "Invitation not found.")
 	}
@@ -791,15 +994,22 @@ func (s *server) revokeInvitation(w http.ResponseWriter, r *http.Request) error 
 		return err
 	}
 	if scope == "platform" {
-		if _, err := s.ownerActor(r); err != nil {
+		c, err := s.ownerActor(r)
+		if err != nil {
+			return err
+		}
+		if err := s.founderOrSender(r, c, invitedBy); err != nil {
 			return err
 		}
 	} else if err := s.mayHandleInvitation(r, org, invitedBy); err != nil {
 		return err
 	}
-	_, err = s.db.Exec(r.Context(), "UPDATE access_invitations SET revoked_at=$1, revoked_reason='withdrawn' WHERE id=$2 AND accepted_at IS NULL AND revoked_at IS NULL", now(), id)
+	_, err = s.db.Exec(r.Context(), "UPDATE access_invitations SET revoked_at=$1, revoked_reason='withdrawn', link_key_hash=NULL, link_name=NULL WHERE id=$2 AND accepted_at IS NULL AND revoked_at IS NULL", now(), id)
 	if err != nil {
 		return err
+	}
+	if who, err := s.person(r); err == nil {
+		s.logAccess(r.Context(), scope, org, who.Sub, "", email, "invitation.withdrawn", map[string]any{"invitation_id": id, "role": role, "open_link": email == ""})
 	}
 	writeJSON(w, http.StatusOK, map[string]any{"ok": true})
 	return nil
@@ -817,6 +1027,9 @@ type member struct {
 	Name            string   `json:"name,omitempty"`
 	Tag             string   `json:"tag,omitempty"`
 	Phone           string   `json:"phone,omitempty"` // only where the person's own setting lets this viewer see it (D3)
+	AccessEndsAt    int64    `json:"access_ends_at,omitempty"`
+	// When they last used Caller Whale (access_checkup.go), for the owner and leads; 0 when never.
+	LastActiveAt int64 `json:"last_active_at"`
 }
 
 // team is one team of a workspace with its leads and deputies, as authz keeps it. ManagerID is the first lead.
@@ -925,6 +1138,21 @@ func (s *server) workspaceMembers(w http.ResponseWriter, r *http.Request) error 
 		_ = s.db.QueryRow(r.Context(), "SELECT email,display_name,tag,phone,phone_visible FROM users WHERE id=$1", shown[i].UserID).Scan(&shown[i].Email, &shown[i].Name, &shown[i].Tag, &phone, &visible)
 		if shown[i].UserID == seat.c.Sub || (phoneShown(visible, leadOrAbove) && !(seat.staff && !seat.owner)) {
 			shown[i].Phone = phone
+		}
+	}
+	// When anyone's access is set to end (access_ends.go), and when each person was last active (access_checkup.go).
+	if ends, err := s.accessEndsIn(r.Context(), "workspace", org); err == nil {
+		for i := range shown {
+			shown[i].AccessEndsAt = ends[shown[i].UserID]
+		}
+	}
+	ids := make([]string, 0, len(shown))
+	for _, m := range shown {
+		ids = append(ids, m.UserID)
+	}
+	if seen, err := s.lastActive(r.Context(), ids); err == nil {
+		for i := range shown {
+			shown[i].LastActiveAt = seen[shown[i].UserID]
 		}
 	}
 	// The switches on for this workspace (D104), so the screens offer several leads, deputies and admins only when they work.

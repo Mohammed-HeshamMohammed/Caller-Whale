@@ -1,0 +1,96 @@
+# Team chat and inbox
+
+The team talks beside the leads: chats and groups in the **Inbox**, and email with leads in **Mail**. Chat and email are kept
+apart on purpose: email keeps its own mailbox, threads and replies.
+
+## In pictures
+
+### How a chat message travels
+
+```mermaid
+flowchart LR
+    A["A person writes"] --> M["messaging service<br/>stores it"]
+    M --> L["live server<br/>pushes it at once"]
+    L --> B["The team's Inbox"]
+    M -.->|"if the live link drops:<br/>asks every few seconds"| B
+    classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
+    classDef hub fill:#1E3A8A,stroke:#172554,color:#FFFFFF
+    classDef good fill:#DCFCE7,stroke:#16A34A,color:#14532D
+    classDef stop fill:#FEE2E2,stroke:#DC2626,color:#7F1D1D
+    classDef wait fill:#FEF3C7,stroke:#D97706,color:#78350F
+    classDef ask fill:#EDE9FE,stroke:#7C3AED,color:#4C1D95
+    classDef person fill:#CCFBF1,stroke:#0D9488,color:#134E4A
+```
+
+### An email with a lead
+
+```mermaid
+flowchart TB
+    D["The agency's domain,<br/>checked once"] --> S["Email sent: plain text, signed,<br/>postal address, unsubscribe link"]
+    S --> R["The reply lands on the lead"]
+    R -->|"no answer in 15 minutes"| T["A task for the team lead"]
+    S -->|"unsubscribe"| X["❌ Address blocked<br/>for the whole agency"]
+    classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
+    classDef hub fill:#1E3A8A,stroke:#172554,color:#FFFFFF
+    classDef good fill:#DCFCE7,stroke:#16A34A,color:#14532D
+    classDef stop fill:#FEE2E2,stroke:#DC2626,color:#7F1D1D
+    classDef wait fill:#FEF3C7,stroke:#D97706,color:#78350F
+    classDef ask fill:#EDE9FE,stroke:#7C3AED,color:#4C1D95
+    classDef person fill:#CCFBF1,stroke:#0D9488,color:#134E4A
+    class X stop
+```
+
+### Where it stands
+
+```mermaid
+mindmap
+  root((Chat and mail))
+    In progress
+      Chats and groups
+      Replies, mentions, reactions
+      Polls, unread counts
+      Caller Whale's own emails
+    Built, to review
+      Email with leads, needs SES
+      Announcements on the server
+    Planned
+      Search, attachments
+      Notifications when closed
+      Texts in the Inbox
+```
+
+## Team chat (Inbox)
+
+**State:** in progress, not finished. The CRM's Inbox reads and sends through the messaging service (`services/messaging`), and new
+messages arrive live through the live server (`services/live`, Centrifugo). If the live connection drops, the Inbox asks again
+every few seconds, so a missed message is only a short delay.
+
+| Feature | State |
+| --- | --- |
+| Direct chats between two people of the agency | In progress |
+| Groups | In progress |
+| Replies, mentions, reactions, edits, deletes | In progress |
+| Polls | In progress |
+| Unread counts | In progress |
+| Announcements | Built on the server, to review; screens planned |
+| Search | Planned |
+| Attachments | Planned |
+| Notifications when the app is closed | Planned |
+| Texts with leads in the same Inbox | Planned (texts live in the dialer for now; see [dialer and SMS](dialer-and-sms.md)) |
+
+## Email with leads (Mail)
+
+**State:** built in `services/crm-core`, needs work and review. It needs Amazon's email service (SES) set up before it sends.
+
+- **From the agency's own domain.** The owner or an admin adds the agency's domain (or a client's) and the DNS records Caller
+  Whale gives them; once checked, emails go out from it.
+- **Plain text, signed** "name | agency", ending with the agency's postal address and an unsubscribe link, as the law asks.
+- **Replies land on the lead**, without the quoted email. A reply nobody answers within 15 minutes becomes a task for the team lead.
+- **Clicks are counted; opens are never tracked.**
+- **Unsubscribe** blocks the address for the whole agency.
+
+## Email from Caller Whale itself
+
+Sign-in codes, invitations, address confirmations and scheduled reports are sent by the notification service
+(`services/notifications`), the only part of Caller Whale that holds a mail login. **In progress.** Texts, push and in-app notifications
+from that service are planned.

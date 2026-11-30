@@ -149,7 +149,7 @@ func (s *server) placeCall(ctx context.Context, sc scope, ask dialAsk) (*callRow
 		return nil, conflictErr("The lead's phone number is not a number that can be dialled.")
 	}
 	// Only inside the hours leads may be called (D151), from the number the lead knows or their team's (D116, D117).
-	if err := s.mayContactNow(ctx, sc.orgID); err != nil {
+	if err := s.mayContactNow(ctx, sc.orgID, to); err != nil {
 		return nil, err
 	}
 	// Within the lead's team's, the person's and the agency's budgets.
@@ -435,6 +435,18 @@ func (s *server) react(ctx context.Context, ev event, c *callRow) {
 		s.settleSoon(c.ID)
 	case ev.EventType == "call.recording.saved" && c.ReportState == "reported" && !c.RecordingReported && c.RecordingURL != "":
 		s.reportRecording(ctx, c)
+	}
+	// A person answered a call the caller placed: connect the caller's browser phone to them. With machine detection on, that waits
+	// for its answer, so a machine is never put through to the caller.
+	if c.Direction == "outgoing" && leg == "" && live && c.TransferTo == "" &&
+		((ev.EventType == "call.answered" && c.AMDMode == "") || (strings.HasSuffix(ev.EventType, "detection.ended") && c.AMDResult == "human")) {
+		var username string
+		_ = s.st.db.QueryRow(ctx, `SELECT sip_username FROM agent_credentials WHERE user_id = $1`, c.UserID).Scan(&username)
+		if username == "" {
+			log.Printf("WARN call %s: the caller has no browser phone login, so nobody hears the lead", c.ID)
+			return
+		}
+		do("transfer", map[string]any{"to": "sip:" + username + "@sip.telnyx.com", "client_state": base64.StdEncoding.EncodeToString([]byte(c.ID + ":agent"))})
 	}
 }
 

@@ -1,0 +1,109 @@
+import { useEffect, useMemo, useState } from "react";
+import type { Auth } from "@callerwhale/auth-client";
+import type { Api } from "./OwnerViews.tsx";
+import { describeEntry, type HistoryEntry } from "./AccessHistory.tsx";
+import { workspaceRoleName } from "./roles.ts";
+import { needsSecondStep, useSecondStep } from "./SecondStep.tsx";
+
+type Agency = { org_id: string; owner_id: string; name: string; features: string[]; members: number; paused: boolean; unpaid_since: number | null; closed_at: number | null;
+  owner_name: string; owner_email: string; owner_last_active: number; plan: string; plan_status: string; period_end: number; created_at: number };
+const DAY = 24 * 60 * 60;
+const date = (seconds?: number | null) => (seconds ? new Date(seconds * 1000).toLocaleDateString([], { dateStyle: "medium" }) : "—");
+const ago = (seconds?: number) => { if (!seconds) return "Never"; const days = Math.floor((Date.now() / 1000 - seconds) / DAY); return days <= 0 ? "Today" : days === 1 ? "Yesterday" : `${days} days ago`; };
+const FEATURES: Record<string, string> = { teams_v2: "New team rules (several leads, deputies, admins)" };
+
+/** Why an agency may need a call from Caller Whale: the owner stopped signing in, nobody joined, its plan is about to end or ended,
+ * it is unpaid or paused. Newest problems first. */
+export function riskOf(a: Agency): string[] {
+  const now = Date.now() / 1000;
+  const out: string[] = [];
+  if (a.closed_at) return ["Closed by its owner"];
+  if (a.paused) out.push("Paused");
+  if (a.unpaid_since) out.push(`Unpaid since ${date(a.unpaid_since)}`);
+  if (a.period_end && a.period_end < now) out.push("Plan ended");
+  else if (a.period_end && a.period_end - now < 7 * DAY) out.push(`Plan ends ${date(a.period_end)}`);
+  if (!a.owner_last_active || now - a.owner_last_active > 14 * DAY) out.push(`Owner last active ${ago(a.owner_last_active).toLowerCase()}`);
+  if (a.members <= 1 && a.created_at && now - a.created_at > 7 * DAY) out.push("Nobody joined after a week");
+  return out;
+}
+
+/** Every agency, searchable, with the ones that may need a call first; one opens on its own page. */
+export function Agencies({ request, auth, canManage, openOrg, onOpen }: { request: Api; auth: Auth; canManage: boolean; openOrg: string; onOpen: (org: string) => void }) {
+  const [list, setList] = useState<Agency[] | null>(null);
+  const [error, setError] = useState("");
+  const [query, setQuery] = useState("");
+  const [filter, setFilter] = useState<"all" | "risk" | "trial" | "paused">("all");
+  useEffect(() => { request("GET", "/v1/admin/agencies").then(result => setList(result.agencies || []), reason => setError(reason instanceof Error ? reason.message : "Agencies could not be loaded.")); }, []);
+  const shown = useMemo(() => (list || []).filter(a => {
+    const text = `${a.name} ${a.owner_name} ${a.owner_email} ${a.org_id}`.toLowerCase();
+    if (query.trim() && !text.includes(query.trim().toLowerCase())) return false;
+    if (filter === "risk") return riskOf(a).length > 0;
+    if (filter === "trial") return a.plan_status === "trialing";
+    if (filter === "paused") return a.paused;
+    return true;
+  }).sort((a, b) => riskOf(b).length - riskOf(a).length || a.name.localeCompare(b.name)), [list, query, filter]);
+  if (openOrg) return <AgencyPage request={request} auth={auth} canManage={canManage} org={openOrg} onBack={() => onOpen("")} />;
+  const risky = (list || []).filter(a => riskOf(a).length > 0).length;
+  return <section className="admin-manage card" aria-label="Agencies">
+    <div><span className="eyebrow">Agencies</span><h2>Every agency</h2><p className="muted">{list ? `${list.length} agencies. ${risky} may need a call from you.` : "Loading…"}</p></div>
+    {error && <p role="alert">{error}</p>}
+    <div className="access-history-tools">
+      <label>Search<input type="search" value={query} onChange={event => setQuery(event.target.value)} placeholder="Agency, owner or email" /></label>
+      <label>Show<select value={filter} onChange={event => setFilter(event.target.value as typeof filter)}><option value="all">Every agency</option><option value="risk">May need a call</option><option value="trial">On a trial</option><option value="paused">Paused</option></select></label>
+    </div>
+    {list && <div className="admin-table-wrap"><table className="admin-table"><thead><tr><th>Agency</th><th>Owner</th><th>People</th><th>Plan</th><th>Needs attention</th></tr></thead><tbody>
+      {shown.map(a => <tr key={a.org_id}>
+        <td><button type="button" className="staff-text-button" onClick={() => onOpen(a.org_id)}>{a.name || "Unnamed agency"}</button></td>
+        <td>{a.owner_name || "—"}<small className="admin-member-email">{a.owner_email}</small></td>
+        <td>{a.members}</td>
+        <td>{a.plan ? `${a.plan}${a.plan_status === "trialing" ? " (trial)" : ""}` : "—"}{a.period_end ? <small className="admin-member-email">until {date(a.period_end)}</small> : null}</td>
+        <td>{riskOf(a).length ? <ul className="agency-risks">{riskOf(a).map(why => <li key={why}>{why}</li>)}</ul> : <span className="muted">Fine</span>}</td>
+      </tr>)}
+    </tbody></table></div>}
+  </section>;
+}
+
+/** One agency on one page: owner, plan, standing, people and when they were last active, teams, support, invitations and history. */
+function AgencyPage({ request, auth, canManage, org, onBack }: { request: Api; auth: Auth; canManage: boolean; org: string; onBack: () => void }) {
+  const [data, setData] = useState<any>(null);
+  const [error, setError] = useState("");
+  const [message, setMessage] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [again, setAgain] = useState(0);
+  const second = useSecondStep(auth, "This change needs a code entered just now.");
+  useEffect(() => { setData(null); request("GET", `/v1/admin/agencies/${org}`).then(setData, reason => setError(reason instanceof Error ? reason.message : "This agency could not be loaded.")); }, [org, again]);
+  const act = (work: () => Promise<unknown>, done: string) => second.guard(async () => {
+    setBusy(true); setMessage("");
+    try { await work(); setAgain(n => n + 1); setMessage(done); }
+    catch (reason) { if (needsSecondStep(reason)) { setBusy(false); throw reason; } setMessage(reason instanceof Error ? reason.message : "That could not be done."); }
+    setBusy(false);
+  });
+  const teamName = (id: string) => (data?.teams || []).find((team: any) => team.team_id === id)?.name || "";
+  return <section className="admin-manage card agency-page" aria-label="Agency">
+    <button type="button" className="staff-text-button" onClick={onBack}>← Every agency</button>
+    {error ? <p role="alert">{error}</p> : !data ? <p className="muted" role="status">Loading the agency…</p> : <>
+      <div><span className="eyebrow">Agency</span><h2>{data.name || "Unnamed agency"}</h2><p className="muted">Owner: {data.owner?.name || "—"} · {data.owner?.email} · <code>{data.org_id}</code></p></div>
+      {second.prompt}
+      {message && <p className="notice" role="status">{message}</p>}
+      <div className="agency-facts">
+        <div><span className="muted">Plan</span><strong>{data.plan?.plan || "None"}</strong><small>{data.plan?.status === "trialing" ? "Trial" : data.plan?.payment || ""}{data.plan?.period_end ? ` · until ${date(data.plan.period_end)}` : ""}</small></div>
+        <div><span className="muted">People</span><strong>{(data.people || []).length}</strong><small>{data.seats?.seats ? `${data.seats.used ?? ""} of ${data.seats.seats} seats` : ""}</small></div>
+        <div><span className="muted">Standing</span><strong>{data.standing?.paused ? "Paused" : data.standing?.stage || "Working"}</strong><small>{data.standing?.unpaid_since ? `Unpaid since ${date(data.standing.unpaid_since)}` : ""}</small></div>
+        <div><span className="muted">Support access</span><strong>{data.support?.until && data.support.until * 1000 > Date.now() ? "Open" : "Closed"}</strong><small>{data.support?.until && data.support.until * 1000 > Date.now() ? `until ${new Date(data.support.until * 1000).toLocaleString()}` : "The owner grants it"}</small></div>
+        <div><span className="muted">Invitations waiting</span><strong>{data.invitations_waiting}</strong></div>
+      </div>
+      {canManage && <div className="agency-actions">
+        <button type="button" className="button raised" disabled={busy} onClick={() => { const on = !data.standing?.paused; if (confirm(on ? "Pause this agency? Nobody in it can work until it is unpaused." : "Unpause this agency?")) void act(() => request("PUT", `/v1/admin/workspaces/${org}/paused`, { on }), on ? "The agency is paused." : "The agency works again."); }}>{data.standing?.paused ? "Unpause" : "Pause"}</button>
+        {Object.entries(FEATURES).map(([key, label]) => <label key={key} className="invite-approval"><input type="checkbox" checked={(data.features || []).includes(key)} disabled={busy} onChange={event => void act(() => request("PUT", `/v1/admin/workspaces/${org}/features/${key}`, { on: event.target.checked }), `${label}: ${event.target.checked ? "on" : "off"}.`)} /> {label}</label>)}
+      </div>}
+      <h3>People</h3>
+      <div className="admin-table-wrap"><table className="admin-table"><thead><tr><th>Person</th><th>Role</th><th>Team</th><th>Last active</th></tr></thead><tbody>
+        {(data.people || []).map((person: any) => <tr key={person.user_id}><td>{person.name || person.email}<small className="admin-member-email">{person.email}</small></td><td>{(person.roles || []).map(workspaceRoleName).join(", ")}{person.suspended_at ? " · suspended" : ""}</td><td>{(person.team_ids || []).map(teamName).filter(Boolean).join(", ") || "—"}</td><td className={!person.last_active_at || Date.now() / 1000 - person.last_active_at > 30 * DAY ? "reviews-bad" : ""}>{ago(person.last_active_at)}</td></tr>)}
+      </tbody></table></div>
+      {(data.support_threads || []).length > 0 && <><h3>Support conversations</h3><ul className="goals-set">{data.support_threads.map((thread: any) => <li key={thread.id}><strong>{thread.subject}</strong> <span className="muted">{thread.status}{thread.waiting_on ? ` · waiting on ${thread.waiting_on}` : ""} · {new Date(thread.updated_at).toLocaleString()}</span></li>)}</ul></>}
+      <h3>History, last 90 days</h3>
+      {(data.history || []).length === 0 ? <p className="muted">Nothing changed.</p> : <ol className="access-history-list">{(data.history as HistoryEntry[]).map(entry => <li key={String(entry.id)}><time>{new Date(entry.at * 1000).toLocaleString()}</time><span>{describeEntry(entry, "workspace")}</span></li>)}</ol>}
+      <p className="muted">Opening this page is recorded in the management's access history.</p>
+    </>}
+  </section>;
+}

@@ -1,0 +1,149 @@
+import { useSyncExternalStore } from "react";
+import { request } from "./api.ts";
+
+/** The phone service (calls, texts, statuses), fixed when the app is built (VITE_CALLERWHALE_PHONE_URL). Unset: calling is not
+ * connected yet, and the phone panel says so. */
+export function phoneBase(): string {
+  return (import.meta.env?.VITE_CALLERWHALE_PHONE_URL || "").replace(/\/$/, "");
+}
+export const phoneConnected = () => Boolean(phoneBase());
+
+const ask = (method: string, path: string, body?: unknown) => request(method, path, body, { base: phoneBase() });
+
+export const phoneApi = {
+  status: (): Promise<any> => ask("GET", "/api/v1/status"),
+  setStatus: (status: string): Promise<any> => ask("PUT", "/api/v1/status", { status }),
+  dial: (leadID: string): Promise<any> => ask("POST", "/api/v1/calls", { lead_id: leadID }),
+  call: (id: string): Promise<any> => ask("GET", `/api/v1/calls/${encodeURIComponent(id)}`),
+  calls: (): Promise<any> => ask("GET", "/api/v1/calls"),
+  hangup: (id: string): Promise<any> => ask("POST", `/api/v1/calls/${encodeURIComponent(id)}/hangup`),
+  wrapUp: (id: string, body: Record<string, unknown>): Promise<any> => ask("POST", `/api/v1/calls/${encodeURIComponent(id)}/disposition`, body),
+  join: (id: string, mode: string): Promise<any> => ask("POST", `/api/v1/calls/${encodeURIComponent(id)}/join`, { mode }),
+  token: (): Promise<any> => ask("POST", "/api/v1/calls/token"),
+};
+
+/** How a call went, the words the phone service takes (outcome.go). */
+export const DISPOSITIONS = ["Reached", "Not interested", "Callback", "Transfer", "Language barrier", "Wrong person", "Wrong number", "Do not call", "Dead call"];
+
+type PhoneCall = { id: string; leadID: string; leadName: string; state: string; startedAt: number; answered: boolean; error?: string };
+type PhoneState = {
+  device: "off" | "connecting" | "ready" | "simulated" | "error";
+  deviceError: string;
+  status: string;
+  call: PhoneCall | null;
+  wrapUp: { id: string; leadName: string } | null;
+  incoming: boolean;
+  muted: boolean;
+  expectRing: number; // until when a ring is ours to answer by itself (our own call, or a supervisor joining)
+};
+
+let state: PhoneState = { device: "off", deviceError: "", status: "off", call: null, wrapUp: null, incoming: false, muted: false, expectRing: 0 };
+const listeners = new Set<() => void>();
+const set = (change: Partial<PhoneState>) => {
+  state = { ...state, ...change };
+  listeners.forEach(listener => listener());
+};
+export function usePhone(): PhoneState {
+  return useSyncExternalStore(listener => { listeners.add(listener); return () => listeners.delete(listener); }, () => state);
+}
+
+// The browser phone (Telnyx WebRTC), loaded only when calling is set up.
+let client: any = null;
+let rtcCall: any = null;
+let audio: HTMLAudioElement | null = null;
+
+/** Starts the browser phone: a short-lived login from the phone service, never the account key. In simulate mode there is no audio. */
+export async function startPhone(): Promise<void> {
+  if (!phoneConnected() || client || state.device === "connecting") return;
+  set({ device: "connecting", deviceError: "" });
+  try {
+    const own = await phoneApi.status();
+    const mine = (own.people || [])[0];
+    if (mine) set({ status: mine.status === "on_call" ? "available" : mine.status });
+    const login = await phoneApi.token();
+    if (login.simulated) { set({ device: "simulated" }); return; }
+    const { TelnyxRTC } = await import("@telnyx/webrtc");
+    audio = audio || Object.assign(document.createElement("audio"), { autoplay: true });
+    client = new TelnyxRTC({ login_token: login.token });
+    client.remoteElement = audio;
+    client.on("telnyx.ready", () => set({ device: "ready" }));
+    client.on("telnyx.error", (error: any) => set({ device: "error", deviceError: error?.message || "The browser phone could not connect." }));
+    client.on("telnyx.socket.close", () => { client = null; set({ device: "off" }); });
+    client.on("telnyx.notification", (note: any) => {
+      if (note?.type !== "callUpdate" || !note.call) return;
+      const call = note.call;
+      if (call.state === "ringing") {
+        rtcCall = call;
+        // Our own call being put through, or a supervisor joining: answer by itself. Anything else rings.
+        if (Date.now() < state.expectRing) call.answer();
+        else set({ incoming: true });
+      }
+      if (call.state === "active") set({ incoming: false });
+      if (["hangup", "destroy"].includes(call.state)) { rtcCall = null; set({ incoming: false, muted: false }); }
+    });
+    client.connect();
+  } catch (error: any) {
+    client = null;
+    set({ device: "error", deviceError: error?.message || "The browser phone could not start." });
+  }
+}
+
+export async function setStatus(status: string): Promise<void> {
+  await phoneApi.setStatus(status);
+  set({ status });
+  if (status !== "off") void startPhone();
+}
+
+export function answerIncoming() { rtcCall?.answer(); set({ incoming: false }); }
+export function declineIncoming() { rtcCall?.hangup(); rtcCall = null; set({ incoming: false }); }
+export function toggleMute() {
+  if (!rtcCall) return;
+  if (state.muted) rtcCall.unmuteAudio(); else rtcCall.muteAudio();
+  set({ muted: !state.muted });
+}
+
+let polling: ReturnType<typeof setInterval> | null = null;
+
+/** Calls a lead: the phone service dials the CRM's number for them, and puts the call through to this browser when a person answers. */
+export async function dialLead(leadID: string, leadName: string): Promise<void> {
+  if (state.call) throw new Error("Finish the call you are on first.");
+  if (state.wrapUp) throw new Error("Say how the last call went first.");
+  void startPhone();
+  const placed = await phoneApi.dial(leadID);
+  set({ call: { id: placed.id, leadID, leadName, state: "dialing", startedAt: Date.now(), answered: false }, expectRing: Date.now() + 120000 });
+  if (polling) clearInterval(polling);
+  polling = setInterval(async () => {
+    const current = state.call;
+    if (!current) { if (polling) clearInterval(polling); return; }
+    try {
+      const fresh = await phoneApi.call(current.id);
+      const answered = Boolean(fresh.answered_at);
+      if (fresh.ended_at) {
+        if (polling) clearInterval(polling);
+        set({ call: null, expectRing: 0, wrapUp: answered ? { id: current.id, leadName: current.leadName } : null });
+        return;
+      }
+      set({ call: { ...current, state: answered ? "talking" : "ringing", answered } });
+    } catch { /* a missed poll: the next one tries again */ }
+  }, 2000);
+}
+
+export async function hangUp(): Promise<void> {
+  const current = state.call;
+  rtcCall?.hangup();
+  if (current) await phoneApi.hangup(current.id).catch(() => undefined);
+}
+
+export async function wrapUp(body: Record<string, unknown>): Promise<void> {
+  if (!state.wrapUp) return;
+  await phoneApi.wrapUp(state.wrapUp.id, body);
+  set({ wrapUp: null });
+}
+export function skipWrapUp() { set({ wrapUp: null }); }
+
+/** A team lead joins a live call: the phone service rings their browser phone, which answers by itself. */
+export async function joinCall(id: string, mode: string): Promise<void> {
+  await startPhone();
+  set({ expectRing: Date.now() + 60000 });
+  await phoneApi.join(id, mode);
+}

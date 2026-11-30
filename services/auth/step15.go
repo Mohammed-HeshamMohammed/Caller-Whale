@@ -23,6 +23,17 @@ const (
 // keyedInvitationLink is the link an invitation email carries: the invitation, with a new one-time key that proves whoever opens
 // it reads that mailbox. Sending again replaces the key, so only the newest email's link signs up.
 func (s *server) keyedInvitationLink(ctx context.Context, id string) (string, error) {
+	// A named link (link_names.go) keeps its name: the name is its key.
+	var name string
+	if err := s.db.QueryRow(ctx, "SELECT coalesce(link_name, '') FROM access_invitations WHERE id = $1", id).Scan(&name); err != nil {
+		return "", err
+	}
+	if name != "" {
+		if _, err := s.db.Exec(ctx, "UPDATE access_invitations SET link_key_hash = $2 WHERE id = $1", id, sha256Hex(name)); err != nil {
+			return "", err
+		}
+		return s.cfg.landingURL + "/dashboard?invitation=" + url.QueryEscape(name), nil
+	}
 	key, hash := newSecret()
 	if _, err := s.db.Exec(ctx, "UPDATE access_invitations SET link_key_hash = $2 WHERE id = $1", id, hash); err != nil {
 		return "", err
@@ -30,9 +41,13 @@ func (s *server) keyedInvitationLink(ctx context.Context, id string) (string, er
 	return s.invitationLink(id) + "&" + invitationKeyParam + "=" + url.QueryEscape(key), nil
 }
 
-// openInvitation is a waiting workspace invitation whose emailed key matches: the address it was sent to, and who it is from.
+// openInvitation is a waiting invitation whose link key matches: the address it was sent to (empty for an open link nobody has claimed),
+// who it is from, and (a management invitation) the words for what it gives.
 type openInvitation struct {
-	email, orgName, ownerName, inviter string
+	id, email, orgName, ownerName, inviter, inviterID, scope, gives string
+	cardName, cardMessage, linkName                                 string // what its preview card says (invitation_card.go)
+	expiresAt                                                       int64
+	named                                                           bool // a named link: guessable, so it proves nothing about the address
 }
 
 func (s *server) invitationByKey(ctx context.Context, id, key string) (*openInvitation, error) {
@@ -41,11 +56,18 @@ func (s *server) invitationByKey(ctx context.Context, id, key string) (*openInvi
 		return nil, nil
 	}
 	var inv openInvitation
-	err := s.db.QueryRow(ctx, `SELECT i.email, i.org_name, i.owner_name, coalesce(u.display_name, '') FROM access_invitations i LEFT JOIN users u ON u.id = i.invited_by
-		WHERE i.id = $1 AND i.scope = 'workspace' AND i.link_key_hash = $2 AND i.accepted_at IS NULL AND i.revoked_at IS NULL AND i.expires_at > $3`,
-		id, sha256Hex(key), now()).Scan(&inv.email, &inv.orgName, &inv.ownerName, &inv.inviter)
+	var item invitation
+	// A named link's address carries its name in place of the id, and the name is its key.
+	err := s.db.QueryRow(ctx, `SELECT i.id, i.link_name IS NOT NULL, i.card_name, i.card_message, coalesce(i.link_name, ''), i.email, i.org_name, i.owner_name, coalesce(u.display_name, ''), i.invited_by, i.scope, i.role, i.join_org_name, i.join_roles, i.give_agency, i.expires_at
+		FROM access_invitations i LEFT JOIN users u ON u.id = i.invited_by
+		WHERE (i.id = $1 OR i.link_name = lower($1)) AND i.link_key_hash = $2 AND i.accepted_at IS NULL AND i.revoked_at IS NULL AND NOT i.awaiting_approval AND i.expires_at > $3`,
+		id, sha256Hex(key), now()).Scan(&inv.id, &inv.named, &inv.cardName, &inv.cardMessage, &inv.linkName, &inv.email, &inv.orgName, &inv.ownerName, &inv.inviter, &inv.inviterID, &inv.scope, &item.Role, &item.AgencyName, &item.AgencyRoles, &item.OwnAgency, &inv.expiresAt)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, nil
+	}
+	if err == nil && inv.scope == "platform" {
+		item.Scope = "platform"
+		inv.gives = managementPlanOf(item).words(item.Role)
 	}
 	return &inv, err
 }
@@ -60,11 +82,17 @@ func (s *server) invitationPreview(w http.ResponseWriter, r *http.Request) error
 	if inv == nil {
 		return forbidden("This invitation link has ended or was already used. Ask for a new invitation.")
 	}
-	existing, err := s.userBy(r.Context(), "email", inv.email)
-	if err != nil {
-		return err
+	// An open link has no address yet: whoever opens it signs up with their own, or signs in.
+	exists := false
+	if inv.email != "" {
+		existing, err := s.userBy(r.Context(), "email", inv.email)
+		if err != nil {
+			return err
+		}
+		exists = existing != nil
 	}
-	writeJSON(w, http.StatusOK, map[string]any{"email": inv.email, "org_name": inv.orgName, "owner_name": inv.ownerName, "inviter_name": inv.inviter, "account_exists": existing != nil})
+	writeJSON(w, http.StatusOK, map[string]any{"id": inv.id, "named": inv.named, "card_name": inv.cardName, "card_message": inv.cardMessage, "email": inv.email, "org_name": inv.orgName, "owner_name": inv.ownerName, "inviter_name": inv.inviter, "account_exists": exists,
+		"scope": inv.scope, "gives": inv.gives, "open": inv.email == "", "expires_at": inv.expiresAt})
 	return nil
 }
 

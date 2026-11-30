@@ -53,6 +53,7 @@ const Sync = lazyPage(loadManagement, "Sync");
 const Team = lazyPage(loadTeam, "Team");
 const RemoteGate = lazyPage(() => import("./RemoteGate.jsx"), "RemoteGate");
 const Approvals = lazyPage(() => import("./SecondStep.jsx"), "Approvals");
+const PhonePanel = lazyPage(() => import("./PhonePanel.jsx"), "PhonePanel");
 const preloadPages = () => [loadLeads, loadWork, loadData, loadManagement, loadTeam, loadDashboard].forEach(load => load());
 
 // The product (the desktop app, or a build made with VITE_CALLERWHALE_REQUIRE_SIGN_IN=true) cannot be used without signing in
@@ -775,6 +776,11 @@ export function App() {
             </PageTransition>
           </main>
         </div>
+        {state.remote && state.role !== "client" && (
+          <Suspense fallback={null}>
+            <PhonePanel />
+          </Suspense>
+        )}
         {showFooter && (
         <footer className="app-footer">
           <span>{state.settings.workspace}</span>

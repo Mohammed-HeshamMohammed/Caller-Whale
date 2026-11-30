@@ -1,0 +1,22 @@
+# Product tasks
+
+Specs and the docs.
+
+**7 not built, 7 built and waiting for work and review.** **Nothing is finished yet, and no task is done.** A built task is in the code and tested, but still needs work and review before it is done.
+
+```mermaid
+%%{init: {'themeVariables': {'pie1': '#2563EB', 'pie2': '#0D9488'}}}%%
+pie showData
+    title Product
+    "Not built" : 7
+    "Built, to review" : 7
+```
+
+| Area | Not built | Built, to review | At a glance | In depth |
+| --- | --- | --- | --- | --- |
+| **Product specs** | 6 | 0 | [page](at-a-glance/product-specs.md), [PDF](../../../pdf-library/tasks/product/at-a-glance/product-specs.pdf) | [page](in-depth/product-specs.md), [PDF](../../../pdf-library/tasks/product/in-depth/product-specs.pdf) |
+| **Docs** | 1 | 7 | [page](at-a-glance/docs.md), [PDF](../../../pdf-library/tasks/product/at-a-glance/docs.pdf) | [page](in-depth/docs.md), [PDF](../../../pdf-library/tasks/product/in-depth/docs.pdf) |
+
+All of this field in one: at a glance ([page](at-a-glance/all-in-one.md), [PDF](../../../pdf-library/tasks/product/at-a-glance/product-tasks-at-a-glance.pdf)), in depth ([page](in-depth/all-in-one.md), [PDF](../../../pdf-library/tasks/product/in-depth/product-tasks-in-depth.pdf)).
+
+Each task's phase is its scope in the [project plan](../../plans/project-management/phases.md); every task by phase: [by phase](../by-phase.md). How tasks are taken, and their statuses: [tasks](../README.md).

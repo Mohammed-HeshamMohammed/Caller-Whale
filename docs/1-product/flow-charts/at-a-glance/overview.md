@@ -1,0 +1,93 @@
+# All the flow charts at a glance
+
+**23 flows, one picture each, and how they fit together.**
+
+**Nothing is finished yet.** Caller Whale is still being built: no part of it, the apps and the website included, is finished or launched.
+
+## Where the flows stand
+
+```mermaid
+%%{init: {'themeVariables': {'pie1': '#2563EB', 'pie2': '#D97706', 'pie3': '#0D9488', 'pie4': '#16A34A'}}}%%
+pie showData
+    title 23 flows
+    "In progress, not finished" : 15
+    "Built, tested with a pretend phone company, to review" : 5
+    "Built, not switched on yet, to review" : 2
+    "Built, to review" : 1
+```
+
+## How the flows fit together
+
+A lead's life from top to bottom, with the flows around it. The colour says where each flow stands.
+
+```mermaid
+flowchart TB
+    LIST["A list comes in"] --> CHECK["Checking the numbers"]
+    OUT["Leads from outside"] --> POOL
+    CHECK --> POOL["The team's leads"]
+    APPROVE["A client approves a list"] -.-> POOL
+    POOL --> CALL["A call"]
+    POOL --> TEXT["A text"]
+    READY["Getting ready to call and text"] -.-> CALL
+    BUDGET["Budgets"] -.-> CALL
+    BACK["A lead calls back"] --> CALL
+    TEXT --> STOP["❌ When a lead says stop"]
+    CALL --> STOP
+    CALL --> PASS["Passing a lead on"]
+    PASS --> DEAL["A deal"]
+    CALL -.-> AI["AI helping"]
+    classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
+    classDef sim fill:#FEF3C7,stroke:#D97706,color:#78350F
+    classDef off fill:#CCFBF1,stroke:#0D9488,color:#134E4A
+    classDef built fill:#DCFCE7,stroke:#16A34A,color:#14532D
+    class CALL,TEXT,READY,BACK,STOP sim
+    class BUDGET off
+    class AI built
+```
+
+And around everything:
+
+```mermaid
+flowchart LR
+    SYS["How it fits together"] --> SIGN["Signing in"]
+    SIGN --> SAFE["Keeping the leads safe"]
+    SAFE --> EXP["Taking leads out"]
+    SAFE --> REQ["A person asks about their data"]
+    SAFE --> UNDO["↩ Getting things back"]
+    CHAT["Team chat"] ~~~ MAIL["An email"] ~~~ MAP["The leads map"]
+    classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
+    classDef off fill:#CCFBF1,stroke:#0D9488,color:#134E4A
+    class MAIL off
+```
+
+Blue: in progress. Amber: built and tested with a pretend phone company. Teal: built, not switched on yet. Green: built.
+
+## Every flow, by area
+
+| Area | Flow | Where it stands |
+| --- | --- | --- |
+| Leads and lists | [The path of a lead](lead-journey.md) | In progress |
+| | [A list comes in](a-list-comes-in.md) | In progress |
+| | [Checking the numbers](checking-numbers.md) | In progress, in the desktop app |
+| | [Leads from outside](leads-from-outside.md) | In progress |
+| | [A client approves a list](a-client-approves.md) | In progress |
+| | [The leads map](the-map.md) | In progress |
+| Calls and texts | [A call](a-call.md) | Built, tested with a pretend phone company, to review |
+| | [A lead calls back](a-lead-calls-back.md) | Built, tested with a pretend phone company, to review |
+| | [A text](a-text.md) | Built, tested with a pretend phone company, to review |
+| | [When a lead says stop](stopping-texts.md) | Built, tested with a pretend phone company, to review |
+| | [Getting ready to call and text](ready-to-text.md) | Built, tested with a pretend phone company, to review |
+| | [Budgets](budgets.md) | Built, not switched on yet, to review |
+| Closing | [Passing a lead on](passing-a-lead-on.md) | In progress |
+| | [A deal](a-deal.md) | In progress |
+| Talking | [An email](an-email.md) | Built, not switched on yet, to review |
+| | [Team chat](team-chat.md) | In progress |
+| | [AI helping](ai-help.md) | Built, to review |
+| Safety and data | [Signing in](signing-in.md) | In progress |
+| | [Keeping the leads safe](keeping-leads-safe.md) | In progress |
+| | [Taking leads out](exporting.md) | In progress |
+| | [Getting things back](getting-things-back.md) | Partly in progress; the recycle bin is planned |
+| | [A person asks about their data](a-data-request.md) | In progress |
+| The whole | [How it fits together](the-system.md) | In progress |
+
+The same flows with every rule and every part of the system: [flow charts in depth](../in-depth/README.md).

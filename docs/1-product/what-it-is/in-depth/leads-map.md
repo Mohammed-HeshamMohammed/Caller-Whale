@@ -1,0 +1,66 @@
+# Leads map
+
+The leads on a map, so a team can plan calls and visits by area.
+
+**State:** in progress, not finished. The map is in the desktop and web apps (`apps/crm/src/LeadsMap.jsx`, `PropertyMap.jsx`), on
+OpenStreetMap's tiles. The server service for exact locations, reverse lookups and "leads near here" (`scaffolds/leads-map`) is a
+scaffold.
+
+## In pictures
+
+### How a lead gets on the map
+
+```mermaid
+flowchart LR
+    L["A lead"] --> A{"Has its own<br/>coordinates?"}
+    A -->|"Yes"| P["Placed exactly"]
+    A -->|"No"| B{"Address looked up?<br/>once, when asked"}
+    B -->|"Yes"| P
+    B -->|"Not yet"| Z["ZIP code centre,<br/>marked approximate"]
+    classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
+    classDef hub fill:#1E3A8A,stroke:#172554,color:#FFFFFF
+    classDef good fill:#DCFCE7,stroke:#16A34A,color:#14532D
+    classDef stop fill:#FEE2E2,stroke:#DC2626,color:#7F1D1D
+    classDef wait fill:#FEF3C7,stroke:#D97706,color:#78350F
+    classDef ask fill:#EDE9FE,stroke:#7C3AED,color:#4C1D95
+    classDef person fill:#CCFBF1,stroke:#0D9488,color:#134E4A
+    class A,B ask
+```
+
+### What it does, and not yet
+
+```mermaid
+mindmap
+  root((Leads map))
+    Does
+      A pin for every lead
+      The list of what is in view
+      Pins grouped when zoomed out
+      Do-not-call marked
+    Not yet
+      Exact locations on the server
+      Leads near here
+      Draw an area, make a call list
+```
+
+## What a person does
+
+- Open the map, like a property search map: a pin for every lead they may see, and beside it a list of what is in view. Moving
+  the map changes the list.
+- Zoomed out, nearby pins are grouped into a count. Do-not-call leads are marked.
+- Point at a card to light its pin; pick a pin to bring its card forward: owner, address, stage.
+- On a lead's own page, see where its property is.
+
+A lead is placed from its own coordinates, from its address (looked up once, when asked), or at once and roughly from its ZIP
+code's centre, marked "approximate".
+
+## What it does not do yet
+
+- **Exact locations** for every address, worked out on the server: planned (scaffold).
+- **"Leads near here"** search: planned (scaffold).
+- **Drawing an area** and turning it into a call list: planned.
+
+## In the older Lists desktop app
+
+The Lists app (`apps/lists-desktop`) shows areas a list covers, property pictures, and the FEMA flood zone of a property when its
+coordinates are known. Only the coordinates are sent to FEMA.

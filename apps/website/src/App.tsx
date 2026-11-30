@@ -6,6 +6,8 @@ import { redirectFor, waitingForSecondStep } from "./guard.ts";
 import { readProfile, writeProfile, type CachedProfile } from "./profile-cache.ts";
 import { applyMetadata, metadataFor } from "./metadata.ts";
 import { Link, go, useRoute } from "./nav.tsx";
+import { rememberInvitationLink, waitingInvitationLink } from "./invitation-link.ts";
+import { InvitationPage } from "./Invitation.tsx";
 import { Pricing } from "./Pricing.tsx";
 import { FeaturesIndex, FeaturePage } from "./Features.tsx";
 import { Security } from "./Security.tsx";
@@ -221,6 +223,7 @@ function SignIn({ onDone, notice, me }: { onDone: () => void; notice: string; me
       <form className="form card" onSubmit={submit}>
         <h1>Sign in</h1>
         {notice && <p className="notice" role="status">{notice}</p>}
+        {!notice && waitingInvitationLink() && <p className="notice" role="status">You opened an invitation. Sign in with the invited address and it is accepted straight away.</p>}
         <Field label="Email" type="email" autoComplete="email" required value={email} onChange={(e: ChangeEvent<HTMLInputElement>) => setEmail(e.target.value)} />
         <Field label="Password" type="password" autoComplete="current-password" required value={password} onChange={(e: ChangeEvent<HTMLInputElement>) => setPassword(e.target.value)} />
         <label className="check"><input type="checkbox" checked={!shared} onChange={(e: ChangeEvent<HTMLInputElement>) => setShared(!e.target.checked)} /> <span>Keep me signed in</span></label>
@@ -246,7 +249,7 @@ function SignUp({ onDone }: { onDone: () => void }) {
   const [again, setAgain] = useState("");
   // Opened from an invitation email (/signup?invitation=<id>&key=<key>): the address is the invited one, filled in and locked, and
   // confirmed by the link itself (D47, D368).
-  const [invited, setInvited] = useState<{ id: string; key: string; email: string; org: string; owner: string; exists: boolean } | null>(null);
+  const [invited, setInvited] = useState<{ id: string; key: string; email: string; org: string; owner: string; exists: boolean; management: boolean; gives: string; open: boolean } | null>(null);
   const [inviteProblem, setInviteProblem] = useState("");
   useEffect(() => {
     const search = typeof window === "undefined" ? "" : window.location.search;
@@ -256,10 +259,14 @@ function SignUp({ onDone }: { onDone: () => void }) {
       .then(async response => {
         const body = await response.json().catch(() => ({}));
         if (!response.ok) { setInviteProblem(body.error || "This invitation link cannot be used."); return; }
-        setInvited({ id, key, email: body.email, org: body.org_name, owner: body.owner_name, exists: Boolean(body.account_exists) });
-        setEmail(body.email);
-        // After the account is made, the invitation opens to be accepted.
-        try { window.sessionStorage.setItem("cw-after-signin", `/dashboard?invitation=${encodeURIComponent(id)}`); } catch { /* the dashboard lists it anyway */ }
+        setInvited({ id, key, email: body.email, org: body.org_name, owner: body.owner_name, exists: Boolean(body.account_exists), management: body.scope === "platform", gives: body.gives || "", open: Boolean(body.open) });
+        // An open link (made without an address) is for whoever opens it: they sign up with their own address, or sign in.
+        if (!body.open) setEmail(body.email);
+        // After the account is made (or, with an account already, after signing in), the dashboard opens the invitation and accepts it.
+        rememberInvitationLink(id);
+        // An open link is claimed with its key, so signing in instead comes back with it.
+        try { window.sessionStorage.setItem("cw-after-signin", `/dashboard?invitation=${encodeURIComponent(id)}${body.open ? `&key=${encodeURIComponent(key)}` : ""}`); } catch { /* the dashboard lists it anyway */ }
+        if (body.account_exists) go(`/signin?email=${encodeURIComponent(body.email)}`, { replace: true });
       })
       .catch(() => setInviteProblem("Cannot check this invitation right now. Try again in a moment."));
   }, []);
@@ -330,11 +337,11 @@ function SignUp({ onDone }: { onDone: () => void }) {
       {step === 1 ? (
         <form className="form card" onSubmit={next}>
           <h1>Create your account</h1>
-          {invited && <p className="notice" role="status">{invited.owner ? `${invited.owner} invited you to ${invited.org || "their agency"}.` : `You are invited to ${invited.org || "an agency"}.`} Create your account with the invited address; you can accept the invitation right after.</p>}
+          {invited && <p className="notice" role="status">{invited.management ? `You are invited to Caller Whale's management${invited.gives ? `: ${invited.gives}` : ""}.` : invited.owner ? `${invited.owner} invited you to ${invited.org || "their agency"}.` : `You are invited to ${invited.org || "an agency"}.`}{invited.open ? <> This link works once. Create your account below (we send you an email to confirm it, then the access is given), or <Link to="/signin">sign in</Link> if you already have one.</> : " Create your account with the invited address; the access is given as soon as it is made."}</p>}
           {invited?.exists && <div className="notice" role="alert"><strong>This address already has an account.</strong><p>Sign in to accept the invitation.</p><div className="notice-actions"><Link className="button primary" to={`/signin?email=${encodeURIComponent(invited.email)}`}>Sign in</Link></div></div>}
           {inviteProblem && <p className="notice bad" role="alert">{inviteProblem}</p>}
           <Field label="Display name" autoComplete="nickname" required value={name} onChange={(e: ChangeEvent<HTMLInputElement>) => setName(e.target.value)} />
-          <Field label="Email" type="email" autoComplete="email" required readOnly={Boolean(invited)} aria-readonly={invited ? true : undefined} aria-invalid={taken || undefined} aria-describedby={taken ? "email-used" : undefined} value={email} onChange={(e: ChangeEvent<HTMLInputElement>) => { if (!invited) setEmail(e.target.value); }} />
+          <Field label="Email" type="email" autoComplete="email" required readOnly={Boolean(invited && !invited.open)} aria-readonly={invited && !invited.open ? true : undefined} aria-invalid={taken || undefined} aria-describedby={taken ? "email-used" : undefined} value={email} onChange={(e: ChangeEvent<HTMLInputElement>) => { if (!invited || invited.open) setEmail(e.target.value); }} />
           {taken && (
             <div className="notice" id="email-used" role="alert">
               <strong>This email already has an account.</strong>
@@ -500,20 +507,21 @@ export function App({ path: first = "/" }) {
   useEffect(() => applyMetadata(metadataFor(ownPageName ? "profile" : routeFor(path).key)), [path, ownPageName]);
   // Pages are for the right state: signed in, nobody sees the sign-in forms; signed out, nobody sees the account page.
   const fromCrm = typeof window !== "undefined" && wantsCrm(window.location.search);
+  // An invitation link (/dashboard?invitation=<id>&key=<key>, emailed or copied) opens the invitation page instead of the dashboard.
+  const inviteOpen = cleanPath(path) === "/dashboard" && typeof window !== "undefined" && new URLSearchParams(window.location.search).has("invitation");
   // The CRM only asked whether someone is signed in here (`quiet`): nobody is, so straight back, where it shows its own sign-in.
   const quietCheck = fromCrm && typeof window !== "undefined" && paramOf(window.location.search, "quiet") === "1";
   useEffect(() => {
+    // Addresses typed with capitals (callerwhale.com/Dashboard?invitation=…) open the page they name.
+    const typed = cleanPath(path);
+    if (typed !== typed.toLowerCase() && routeFor(typed.toLowerCase()).key !== "notfound") { go(typed.toLowerCase() + window.location.search, { replace: true }); return; }
     if (me && fromCrm && !waitingForSecondStep(me)) { if (!setupStep(me)) void openCrm(); return; } // the setup steps (age, terms, work) come first
     if ((me === null || (me && waitingForSecondStep(me))) && quietCheck) { window.location.replace(crmUrl); return; }
     // /account is the older address of the same page: it goes to the person's own address once it is known.
     if (me && cleanPath(path) === "/profile" && !setupStep(me) && profilePath(me) !== "/account") { go(profilePath(me), { replace: true }); return; }
     if (me === null && ownPageName) { go("/signin", { replace: true }); return; }
-    // An emailed invitation link (it carries a key) opens sign-up inside the invitation; with an account, that page says sign in.
-    if (me === null && path.startsWith("/dashboard")) {
-      const query = new URLSearchParams(window.location.search);
-      if (query.has("invitation") && query.has("key")) { go(`/signup?invitation=${encodeURIComponent(query.get("invitation") || "")}&key=${encodeURIComponent(query.get("key") || "")}`, { replace: true }); return; }
-    }
-    const to = redirectFor(path, me);
+    // An invitation link opens its own page (Invitation.tsx), signed in or not; only an unfinished second step goes to /signin first.
+    const to = inviteOpen && !(me && waitingForSecondStep(me)) ? null : redirectFor(path, me);
     // An invitation link (/dashboard?invitation=<id>) also comes back to that invitation after signing in.
     if (to && !me && (path.startsWith("/connect") || (path.startsWith("/dashboard") && new URLSearchParams(window.location.search).has("invitation")))) { try { window.sessionStorage.setItem("cw-after-signin", window.location.pathname + window.location.search); } catch { /* signing in then opens the dashboard */ } }
     if (to) go(to, { replace: true });
@@ -557,12 +565,12 @@ export function App({ path: first = "/" }) {
     "/connect": secondStepOpen ? pending : me && setupStep(me) ? setup : me ? <Connect auth={auth} authBase={authBase} search={typeof window === "undefined" ? "" : window.location.search} /> : <AccountPending error={restoreError} onRetry={retrySession} />,
     "/account": secondStepOpen ? pending : me && setupStep(me) ? setup : me ? <Settings me={me} auth={auth} authBase={authBase} onSaved={() => { auth.me({ fresh: true }).then(setMe); }} /> : <AccountPending error={restoreError} onRetry={retrySession} />,
     "/profile": secondStepOpen ? pending : me && setupStep(me) ? setup : me ? <Profile me={me} auth={auth} authBase={authBase} onSaved={() => { auth.me({ fresh: true }).then(setMe); }} /> : <AccountPending error={restoreError} onRetry={retrySession} />,
-    "/dashboard": secondStepOpen ? pending : me && setupStep(me) ? setup : me ? <Dashboard me={me} auth={auth} authBase={authBase} onSaved={() => { auth.me({ fresh: true }).then(setMe); }} /> : <AccountPending error={restoreError} onRetry={retrySession} />,
+    "/dashboard": secondStepOpen ? pending : me && setupStep(me) ? setup : inviteOpen && me !== undefined ? <InvitationPage me={me} auth={auth} authBase={authBase} /> : me ? <Dashboard me={me} auth={auth} authBase={authBase} onSaved={() => { auth.me({ fresh: true }).then(setMe); }} /> : <AccountPending error={restoreError} onRetry={retrySession} />,
   };
   const ownPage = me === undefined || me === null ? <AccountPending error={restoreError} onRetry={retrySession} /> : setupStep(me) ? setup : String(me.username || "") === ownPageName ? pages["/profile"] : <NotFound />;
   const featureSlug = cleanPath(path).startsWith("/features/") ? cleanPath(path).slice("/features/".length) : "";
   return (
-    <div className={`page${cleanPath(path) === "/" ? " home-page" : ""}${cleanPath(path) === "/dashboard" ? " dashboard-shell" : ""}`}>
+    <div className={`page${cleanPath(path) === "/" ? " home-page" : ""}${cleanPath(path) === "/dashboard" && !inviteOpen ? " dashboard-shell" : ""}`}>
       {cleanPath(path) !== "/dashboard" && <AnnouncementBanner authBase={authBase} />}
       {cleanPath(path) !== "/status" && <OutageBanner authBase={authBase} />}
       <SiteHeader path={path} me={me} onSignOut={signOut} savedSession={savedSession} cached={cached} openCrm={crmLink ? openCrm : undefined} />

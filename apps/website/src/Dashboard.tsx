@@ -1,3 +1,5 @@
+import { ReviewsInbox, reviewsWaiting } from "./ReviewsInbox.tsx";
+import { Agencies } from "./Agencies.tsx";
 import { useEffect, useState } from "react";
 import type { Auth, Me } from "@callerwhale/auth-client";
 import { Link } from "./nav.tsx";
@@ -6,7 +8,8 @@ import { PLATFORM_ROLES } from "./roles.ts";
 import { ApiError, needsSecondStep, useSecondStep } from "./SecondStep.tsx";
 import { AnnouncementManager } from "./AnnouncementManager.tsx";
 import { CostsManager, MembersTable, PlatformOverview } from "./OwnerViews.tsx";
-import { InviteManager, PendingInvitations, WorkspaceManager, WorkspaceSecondStep } from "./AccessManagement.tsx";
+import { InviteManager, PendingInvitations, WorkspaceManager, WorkspaceSecondStep, activeWords, askAccessDays, idleDays, isIdle, lengthWords } from "./AccessManagement.tsx";
+import { AccessHistory } from "./AccessHistory.tsx";
 import { AIRequests, AgencyStanding, HandOver, SeatChoice, SupportAccess, SupportedAgencies, OfferedAgencies, OwnerlessAgencies, askTakeover } from "./Ownership.tsx";
 import { MonitoringPanel } from "./MonitoringPanel.tsx";
 import { Settings } from "./Settings.tsx";
@@ -15,7 +18,7 @@ import { profilePath } from "./profile-path.ts";
 import { WorkspaceDashboard } from "./WorkspaceDashboard.tsx";
 import { FeedbackButton, StaffHelp, WhatsNew } from "./Help.tsx";
 
-type StaffMember = { name: string; email?: string; role: string };
+type StaffMember = { name: string; email?: string; role: string; user_id?: string; access_ends_at?: number; last_active_at?: number };
 /** Up to two capital letters from a name or an email address: "Mohammed Hesham" is MH. */
 const initials = (text: string) => (text.split("@")[0].split(/[\s._-]+/).filter(Boolean).slice(0, 2).map(word => word[0]).join("") || "?").toUpperCase();
 /** Only the first name goes under the role in the sidebar: the saved one, or the first word of the display name. */
@@ -23,11 +26,13 @@ const firstNameOf = (me: { first_name?: unknown; name?: string; email: string })
 const roleNames: Record<string, string> = Object.fromEntries(PLATFORM_ROLES.map(role => [role.key, role.name]));
 
 const staffRoles = new Set(["owner", "cofounder", "system_admin"]); // the staff dashboard; system admins do what the founders do (D391)
-type AdminView = "overview" | "team" | "members" | "access" | "costs" | "announcement" | "help" | "monitoring" | "profile" | "account";
+type AdminView = "overview" | "team" | "members" | "agencies" | "reviews" | "access" | "costs" | "announcement" | "help" | "monitoring" | "profile" | "account";
 const viewFromHash = (hash: string): AdminView => {
   if (hash === "#team" || hash === "#admin-team") return "team";
   if (hash === "#access" || hash === "#admin-manage") return "access";
   if (hash === "#members") return "members";
+  if (hash === "#reviews") return "reviews";
+  if (hash === "#agencies") return "agencies";
   if (hash === "#costs") return "costs";
   if (hash === "#announcement") return "announcement";
   if (hash === "#help") return "help";
@@ -82,7 +87,7 @@ function UsageOverview({ access, auth, authBase, me }: { access: Access; auth: A
         <RoleBadges access={{ ...access, workspaces: [] }} />
       </section>
     </div>
-    {access.workspaces.filter(space => space.business_owner).map(space => <div className="workspace-access" key={space.org_id}><h2>Workspace access</h2><p className="muted">Manage the people in your workspace.</p>{me.mfa_passed === false ? <WorkspaceSecondStep auth={auth} me={me} /> : <><WorkspaceManager auth={auth} authBase={authBase} orgId={space.org_id} /><InviteManager auth={auth} authBase={authBase} scope="workspace" orgId={space.org_id} /><SeatChoice auth={auth} authBase={authBase} orgId={space.org_id} /><HandOver auth={auth} authBase={authBase} orgId={space.org_id} /><SupportAccess auth={auth} authBase={authBase} orgId={space.org_id} /></>}</div>)}
+    {access.workspaces.filter(space => space.business_owner).map(space => <div className="workspace-access" key={space.org_id}><h2>Workspace access</h2><p className="muted">Manage the people in your workspace.</p>{me.mfa_passed === false ? <WorkspaceSecondStep auth={auth} me={me} /> : <><WorkspaceManager auth={auth} authBase={authBase} orgId={space.org_id} /><InviteManager auth={auth} authBase={authBase} scope="workspace" orgId={space.org_id} /><SeatChoice auth={auth} authBase={authBase} orgId={space.org_id} /><HandOver auth={auth} authBase={authBase} orgId={space.org_id} /><SupportAccess auth={auth} authBase={authBase} orgId={space.org_id} /><AccessHistory auth={auth} authBase={authBase} scope="workspace" orgId={space.org_id} /></>}</div>)}
     {access.workspaces.filter(space => !space.business_owner && space.roles.includes("manager")).map(space => <div className="workspace-access" key={space.org_id}><h2>Your team</h2><p className="muted">Track and manage the callers and closers you run.</p><WorkspaceManager auth={auth} authBase={authBase} orgId={space.org_id} /></div>)}
   </div>;
 }
@@ -132,6 +137,9 @@ function StaffDashboard({ access, auth, authBase, me, onSaved }: { access: Acces
     const matchesText = `${person.name} ${person.email || ""}`.toLowerCase().includes(query.trim().toLowerCase());
     return matchesText && (roleFilter === "all" || person.role === roleFilter);
   }).sort((a, b) => (a.name || a.email || "").localeCompare(b.name || b.email || ""));
+  // The access check-up: managed staff not active for a while, and testers with no end date.
+  const idleStaff = staff.filter(person => (person.role === "system_admin" || person.role === "tester") && person.user_id && isIdle(person.last_active_at));
+  const openTesters = staff.filter(person => person.role === "tester" && person.user_id && !person.access_ends_at);
   const editRole = (person: StaffMember) => {
     if (!person.email) return;
     setEmail(person.email);
@@ -208,6 +216,22 @@ function StaffDashboard({ access, auth, authBase, me, onSaved }: { access: Acces
       setBusy(false);
     });
   };
+  const endStaffAccess = (person: StaffMember) => {
+    const days = askAccessDays(person.name || person.email || "This person", person.access_ends_at);
+    if (days === null || !person.user_id) return Promise.resolve();
+    return second.guard(async () => {
+      setBusy(true); setMessage("");
+      try {
+        await request("PUT", `/v1/admin/access-ends/${person.user_id}`, { days });
+        setMessage(days ? `End date saved: ${person.name || person.email}'s role ends in ${lengthWords(days)}. They and you get an email two days before.` : `End date removed: ${person.name || person.email}'s role has no end now.`);
+        await load();
+      } catch (error) {
+        if (needsSecondStep(error)) { setBusy(false); throw error; }
+        setMessage(error instanceof Error ? error.message : "Could not set the end.");
+      }
+      setBusy(false);
+    });
+  };
   const setup = async () => {
     setMessage(""); setBusy(true);
     try { setSetupDetails(await auth.setupMfa()); }
@@ -225,11 +249,17 @@ function StaffDashboard({ access, auth, authBase, me, onSaved }: { access: Acces
     } catch (error) { setMessage(error instanceof Error ? error.message : "That code could not be confirmed."); }
     setBusy(false);
   };
+  // How many things wait in Reviews, for the sidebar.
+  const [waitingReviews, setWaitingReviews] = useState(0);
+  const [openAgency, setOpenAgency] = useState("");
+  useEffect(() => { if (status === "ready") reviewsWaiting(request, auth).then(setWaitingReviews, () => setWaitingReviews(0)); }, [status, view]);
   const shownView = recovery.length ? "recovery" : view;
   const viewTitles = {
     overview: "Overview",
     team: "Platform team",
     members: "Members",
+    reviews: "Reviews",
+    agencies: "Agencies",
     access: "Manage access",
     costs: "Costs",
     announcement: "Announcement",
@@ -240,7 +270,7 @@ function StaffDashboard({ access, auth, authBase, me, onSaved }: { access: Acces
     recovery: "Save your recovery codes",
   };
   return <div className="admin-layout">
-    <div className="admin-sidebar-slot"><aside className="admin-sidebar" aria-label="Administration navigation"><div className="admin-sidebar-brand"><span className="admin-sidebar-mark" aria-hidden="true">{me.avatar ? <img src={String(me.avatar)} alt="" /> : initials(me.name || me.email)}</span><span><strong>{access.platform_role === "owner" ? "Owner" : roleNames[access.platform_role] || access.platform_label || "Staff"}</strong><small>{firstNameOf(me)}</small></span></div>{recovery.length ? <p className="admin-sidebar-note">Save your recovery codes to continue.</p> : <nav aria-label="Dashboard sections"><a href="#overview" aria-current={view === "overview" ? "page" : undefined} onClick={event => { event.preventDefault(); openView("overview"); }}>Overview</a><a href="#team" aria-current={view === "team" ? "page" : undefined} onClick={event => { event.preventDefault(); openView("team"); }}>Platform team</a><a href="#members" aria-current={view === "members" ? "page" : undefined} onClick={event => { event.preventDefault(); openView("members"); }}>Members</a>{canManage && <a href="#access" aria-current={view === "access" ? "page" : undefined} onClick={event => { event.preventDefault(); openView("access"); }}>Manage access</a>}{canManage && <a href="#costs" aria-current={view === "costs" ? "page" : undefined} onClick={event => { event.preventDefault(); openView("costs"); }}>Costs</a>}<a href="#announcement" aria-current={view === "announcement" ? "page" : undefined} onClick={event => { event.preventDefault(); openView("announcement"); }}>Announcement</a><a href="#help" aria-current={view === "help" ? "page" : undefined} onClick={event => { event.preventDefault(); openView("help"); }}>Support and feedback</a><a href="#monitoring" aria-current={view === "monitoring" ? "page" : undefined} onClick={event => { event.preventDefault(); openView("monitoring"); }}>Monitoring</a><a href="#profile" aria-current={view === "profile" ? "page" : undefined} onClick={event => { event.preventDefault(); openView("profile"); }}>Profile</a><a href="#account" aria-current={view === "account" ? "page" : undefined} onClick={event => { event.preventDefault(); openView("account"); }}>Settings</a></nav>}</aside></div>
+    <div className="admin-sidebar-slot"><aside className="admin-sidebar" aria-label="Administration navigation"><div className="admin-sidebar-brand"><span className="admin-sidebar-mark" aria-hidden="true">{me.avatar ? <img src={String(me.avatar)} alt="" /> : initials(me.name || me.email)}</span><span><strong>{access.platform_role === "owner" ? "Owner" : roleNames[access.platform_role] || access.platform_label || "Staff"}</strong><small>{firstNameOf(me)}</small></span></div>{recovery.length ? <p className="admin-sidebar-note">Save your recovery codes to continue.</p> : <nav aria-label="Dashboard sections"><a href="#overview" aria-current={view === "overview" ? "page" : undefined} onClick={event => { event.preventDefault(); openView("overview"); }}>Overview</a><a href="#team" aria-current={view === "team" ? "page" : undefined} onClick={event => { event.preventDefault(); openView("team"); }}>Platform team</a><a href="#members" aria-current={view === "members" ? "page" : undefined} onClick={event => { event.preventDefault(); openView("members"); }}>Members</a><a href="#agencies" aria-current={view === "agencies" ? "page" : undefined} onClick={event => { event.preventDefault(); setOpenAgency(""); openView("agencies"); }}>Agencies</a><a href="#reviews" aria-current={view === "reviews" ? "page" : undefined} onClick={event => { event.preventDefault(); openView("reviews"); }}>Reviews{waitingReviews > 0 && <span className="reviews-count" aria-label={`${waitingReviews} waiting`}>{waitingReviews}</span>}</a>{canManage && <a href="#access" aria-current={view === "access" ? "page" : undefined} onClick={event => { event.preventDefault(); openView("access"); }}>Manage access</a>}{canManage && <a href="#costs" aria-current={view === "costs" ? "page" : undefined} onClick={event => { event.preventDefault(); openView("costs"); }}>Costs</a>}<a href="#announcement" aria-current={view === "announcement" ? "page" : undefined} onClick={event => { event.preventDefault(); openView("announcement"); }}>Announcement</a><a href="#help" aria-current={view === "help" ? "page" : undefined} onClick={event => { event.preventDefault(); openView("help"); }}>Support and feedback</a><a href="#monitoring" aria-current={view === "monitoring" ? "page" : undefined} onClick={event => { event.preventDefault(); openView("monitoring"); }}>Monitoring</a><a href="#profile" aria-current={view === "profile" ? "page" : undefined} onClick={event => { event.preventDefault(); openView("profile"); }}>Profile</a><a href="#account" aria-current={view === "account" ? "page" : undefined} onClick={event => { event.preventDefault(); openView("account"); }}>Settings</a></nav>}</aside></div>
     <div className="admin-main"><section className={`admin-workspace admin-view-${shownView}`} aria-labelledby="dashboard-administration">
     <header className="admin-view-header"><h1 id="dashboard-administration">{viewTitles[shownView]}</h1></header>
     {shownView !== "account" && shownView !== "profile" && !recovery.length && status === "loading" && <div className="admin-feedback card" role="status">Loading platform staff…</div>}
@@ -279,13 +309,16 @@ function StaffDashboard({ access, auth, authBase, me, onSaved }: { access: Acces
     {canManage && status === "ready" && shownView === "costs" && <CostsManager request={request} auth={auth} saved={String(me.currency || "")} />}
     {status === "ready" && shownView === "announcement" && <AnnouncementManager request={request} auth={auth} />}
     {status === "ready" && shownView === "help" && <StaffHelp auth={auth} authBase={authBase} />}
+    {status === "ready" && shownView === "agencies" && <Agencies request={request} auth={auth} canManage={canManage} openOrg={openAgency} onOpen={setOpenAgency} />}
+    {status === "ready" && shownView === "reviews" && <ReviewsInbox request={request} auth={auth} canManage={canManage} />}
     {status === "ready" && shownView === "monitoring" && <MonitoringPanel auth={auth} />}
     {status === "ready" && shownView === "team" && <section className="admin-team card" aria-labelledby="admin-team-title"><div className="admin-section-heading"><div><span className="eyebrow">Access directory</span><h2 id="admin-team-title">Staff directory</h2><p className="muted">Owner and cofounder roles are permanent. System admin and tester roles can be managed here.</p></div><span className="admin-count">{query || roleFilter !== "all" ? `${visibleStaff.length} of ${staff.length}` : staff.length} {staff.length === 1 ? "person" : "people"}</span></div>
         <div className="admin-toolbar"><label>Search people<input type="search" placeholder="Name or email" value={query} onChange={event => setQuery(event.target.value)} /></label><label>Role<select value={roleFilter} onChange={event => setRoleFilter(event.target.value)}><option value="all">All roles</option><option value="owner">Owner</option><option value="cofounder">Cofounder</option><option value="system_admin">System admin</option><option value="tester">Tester</option></select></label></div>
-        {staff.length === 0 ? <div className="admin-empty"><h3>No staff to show yet</h3><p>When an account receives platform access, it will appear here.</p>{canManage && <button type="button" className="button primary" onClick={() => document.getElementById("staff-role-form")?.scrollIntoView({ block: "center", behavior: "smooth" })}>Assign a role</button>}</div> : visibleStaff.length === 0 ? <div className="admin-empty"><h3>No matches</h3><p>Try a different name, email, or role.</p><button type="button" className="button raised" onClick={() => { setQuery(""); setRoleFilter("all"); }}>Clear filters</button></div> : <div className="admin-table-wrap"><table className="admin-table"><thead><tr><th scope="col">Person</th><th scope="col">Role</th><th scope="col">Access</th><th scope="col"><span className="sr-only">Action</span></th></tr></thead><tbody>{visibleStaff.map((person, index) => <tr key={person.email || `${person.role}-${index}`}><td data-label="Person"><span className="admin-person"><span className="admin-person-avatar" aria-hidden="true">{(person.name || person.email || "?").charAt(0).toUpperCase()}</span><span><strong>{person.name || person.email}</strong>{person.email && <small>{person.email}</small>}</span></span></td><td data-label="Role"><span className={`staff-role staff-role-${person.role}`}>{roleNames[person.role] || person.role}</span></td><td data-label="Access">{person.role === "owner" || person.role === "cofounder" ? "Permanent" : "Managed"}</td><td data-label="Action">{canManage && person.email && (person.role === "system_admin" || person.role === "tester") && <button type="button" className="staff-text-button" onClick={() => editRole(person)}>Edit role</button>}</td></tr>)}</tbody></table></div>}
+        {canManage && (idleStaff.length > 0 || openTesters.length > 0) && <p className="notice" role="note"><strong>Access check-up:</strong> {idleStaff.length > 0 ? `${idleStaff.length === 1 ? "1 staff member has" : `${idleStaff.length} staff members have`} not been active for ${idleDays} days or more (${idleStaff.slice(0, 5).map(person => person.name || person.email).join(", ")}). ` : ""}{openTesters.length > 0 ? `${openTesters.length === 1 ? "1 tester has" : `${openTesters.length} testers have`} no end date. ` : ""}Remove the role or set an end date for anyone who no longer needs it.</p>}{staff.length === 0 ? <div className="admin-empty"><h3>No staff to show yet</h3><p>When an account receives platform access, it will appear here.</p>{canManage && <button type="button" className="button primary" onClick={() => document.getElementById("staff-role-form")?.scrollIntoView({ block: "center", behavior: "smooth" })}>Assign a role</button>}</div> : visibleStaff.length === 0 ? <div className="admin-empty"><h3>No matches</h3><p>Try a different name, email, or role.</p><button type="button" className="button raised" onClick={() => { setQuery(""); setRoleFilter("all"); }}>Clear filters</button></div> : <div className="admin-table-wrap"><table className="admin-table"><thead><tr><th scope="col">Person</th><th scope="col">Role</th><th scope="col">Access</th><th scope="col"><span className="sr-only">Action</span></th></tr></thead><tbody>{visibleStaff.map((person, index) => <tr key={person.email || `${person.role}-${index}`}><td data-label="Person"><span className="admin-person"><span className="admin-person-avatar" aria-hidden="true">{(person.name || person.email || "?").charAt(0).toUpperCase()}</span><span><strong>{person.name || person.email}</strong>{person.email && <small>{person.email}</small>}</span></span></td><td data-label="Role"><span className={`staff-role staff-role-${person.role}`}>{roleNames[person.role] || person.role}</span></td><td data-label="Access">{person.role === "owner" || person.role === "cofounder" ? "Permanent" : person.access_ends_at ? `Ends ${new Date(person.access_ends_at * 1000).toLocaleDateString()}` : "Until removed"}{person.user_id && <small className={`staff-last-active${isIdle(person.last_active_at) && person.role !== "owner" && person.role !== "cofounder" ? " idle-flag" : ""}`}>{activeWords(person.last_active_at)}</small>}</td><td data-label="Action">{canManage && person.email && (person.role === "system_admin" || person.role === "tester") && <span className="invitation-row-actions"><button type="button" className="staff-text-button" onClick={() => editRole(person)}>Edit role</button>{person.user_id && <button type="button" className="staff-text-button" disabled={busy} onClick={() => void endStaffAccess(person)}>{person.access_ends_at ? "Change end date" : "Set end date"}</button>}</span>}</td></tr>)}</tbody></table></div>}
       </section>}
     {canManage && status === "ready" && shownView === "team" && <section id="staff-role-form" className="admin-manage card" aria-labelledby="admin-manage-title"><div><span className="eyebrow">Role management</span><h2 id="admin-manage-title">Change current staff roles</h2><p className="muted">Select a person in the staff directory, or enter the email of an account that has already signed in. Founder roles are permanent.</p></div>{second.prompt}<form className="staff-form" onSubmit={assign}><div className="staff-fields"><label>Account email<input type="email" required value={email} onChange={event => setEmail(event.target.value)} placeholder="person@example.com" /></label><label>Role<select value={role} onChange={event => setRole(event.target.value)}><option value="system_admin">System admin</option><option value="tester">Tester</option><option value="">Remove role</option></select></label><button className="button primary" disabled={busy}>{busy ? "Saving…" : "Save access"}</button></div>{message && <p className={message.includes("saved") || message.includes("removed") ? "notice" : "notice bad"} role="status">{message}</p>}</form></section>}
-    {canManage && status === "ready" && shownView === "access" && <InviteManager auth={auth} authBase={authBase} scope="platform" />}
+    {canManage && status === "ready" && shownView === "access" && <InviteManager auth={auth} authBase={authBase} scope="platform" founder={access.platform_role === "owner" || access.platform_role === "cofounder"} myOrgId={access.workspaces.find(space => space.business_owner)?.org_id || ""} />}
+    {canManage && status === "ready" && shownView === "access" && <AccessHistory auth={auth} authBase={authBase} scope="platform" />}
     {canManage && status === "ready" && shownView === "access" && <OwnerlessAgencies auth={auth} authBase={authBase} />}
     {status === "ready" && shownView === "access" && <SupportedAgencies auth={auth} authBase={authBase} />}
     {shownView === "account" && <Settings embedded me={me} auth={auth} authBase={authBase} onSaved={onSaved} />}

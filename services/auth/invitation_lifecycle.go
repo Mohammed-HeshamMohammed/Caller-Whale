@@ -12,6 +12,8 @@ import (
 	"net/http"
 	"net/url"
 	"slices"
+	"sort"
+	"strconv"
 	"strings"
 
 	"github.com/google/uuid"
@@ -35,17 +37,21 @@ func (item *invitation) settle() {
 		item.Status = "cancelled"
 		if item.revokedReason == "inviter_removed" {
 			item.StatusReason = "The person who sent it can no longer invite."
+		} else if item.revokedReason == "denied" {
+			item.StatusReason = "The owner did not approve it."
 		}
+	case item.AwaitingApproval:
+		item.Status = "requested"
 	case item.inviterDisabled:
 		// A second guard (D7): an inviter whose account is closed cannot let anyone in.
 		item.Status, item.StatusReason = "cancelled", "The person who sent it can no longer invite."
-	case item.ExpiresAt <= now() || (item.Scope == "platform" && invitationDeadline("platform", item.CreatedAt, 0) <= now()):
+	case item.ExpiresAt <= now():
 		item.Status = "expired"
 	default:
 		item.Status = "pending"
 	}
 	open := item.Status == "pending" || item.Status == "expired"
-	if open && item.Scope == "workspace" {
+	if open {
 		item.ResendsLeft = max(0, maxResends-item.resent)
 		item.ExtendsLeft = max(0, maxExtends-item.extended)
 		item.NextResendAt = item.lastSentAt + resendSpacing
@@ -89,11 +95,13 @@ func (s *server) markBlocked(r *http.Request, items []invitation) {
 type invitationSettings struct {
 	ValidDays int `json:"valid_days"`
 	DailyCap  int `json:"daily_cap"`
+	// Team leads' invitations wait for the owner's approval (invite_requests.go).
+	LeadsNeedApproval bool `json:"leads_need_approval"`
 }
 
 func (s *server) invitationSettings(ctx context.Context, org string) (invitationSettings, error) {
 	settings := invitationSettings{ValidDays: 7, DailyCap: 50}
-	err := s.db.QueryRow(ctx, "SELECT valid_days, daily_cap FROM workspace_invitation_settings WHERE org_id=$1", org).Scan(&settings.ValidDays, &settings.DailyCap)
+	err := s.db.QueryRow(ctx, "SELECT valid_days, daily_cap, leads_need_approval FROM workspace_invitation_settings WHERE org_id=$1", org).Scan(&settings.ValidDays, &settings.DailyCap, &settings.LeadsNeedApproval)
 	if errors.Is(err, pgx.ErrNoRows) {
 		err = nil
 	}
@@ -102,9 +110,10 @@ func (s *server) invitationSettings(ctx context.Context, org string) (invitation
 
 // validWords is how long an invitation works, as an email says it.
 func validWords(scope string, days int) string {
+	if scope != "workspace" {
+		days = managementValidDays
+	}
 	switch {
-	case scope != "workspace":
-		return "one hour"
 	case days == 1:
 		return "1 day"
 	}
@@ -112,23 +121,26 @@ func validWords(scope string, days int) string {
 }
 
 // emailInvitation sends (or sends again) an invitation's email and records how it went: sent, failed (tried and refused), or
-// not_configured (email is switched off on this server; problem 9).
-func (s *server) emailInvitation(ctx context.Context, id, inviterID, email, orgName, role, scope string, validDays int) (string, error) {
+// not_configured (email is switched off on this server; problem 9). roleName is what the email says they get (the role's words when
+// empty), and link the keyed link to send (a new key is made when empty, so only the newest email's link signs up).
+func (s *server) emailInvitation(ctx context.Context, id, inviterID, email, orgName, role, scope string, validDays int, roleName, link string) (string, error) {
 	state := "not_configured"
 	if s.mail != nil {
 		var inviter string
 		if err := s.db.QueryRow(ctx, "SELECT display_name FROM users WHERE id=$1", inviterID).Scan(&inviter); err != nil {
 			return "", err
 		}
-		link := s.invitationLink(id)
-		if scope == "workspace" {
+		if link == "" {
 			keyed, err := s.keyedInvitationLink(ctx, id)
 			if err != nil {
 				return "", err
 			}
 			link = keyed
 		}
-		if err := s.mail.sendInvitation(ctx, email, inviter, orgName, role, roleWords(role), validWords(scope, validDays), link); err == nil {
+		if roleName == "" {
+			roleName = roleWords(role)
+		}
+		if err := s.mail.sendInvitation(ctx, email, inviter, orgName, role, roleName, validWords(scope, validDays), link); err == nil {
 			state = "sent"
 		} else {
 			log.Printf("WARN invitation %s was not emailed: %v", id, err)
@@ -172,10 +184,11 @@ func (s *server) agencyInvitation(r *http.Request) (invitation, error) {
 	if err != nil {
 		return invitation{}, err
 	}
-	if item.Scope != "workspace" {
-		return invitation{}, bad("Platform invitations last one hour; send a new one instead.")
-	}
-	if err := s.mayHandleInvitation(r, item.OrgID, item.InvitedBy); err != nil {
+	if item.Scope == "platform" {
+		if err := s.mayHandleManagementInvite(r, item.InvitedBy); err != nil {
+			return invitation{}, err
+		}
+	} else if err := s.mayHandleInvitation(r, item.OrgID, item.InvitedBy); err != nil {
 		return invitation{}, err
 	}
 	if item.Status != "pending" && item.Status != "expired" {
@@ -196,10 +209,11 @@ func (s *server) resendInvitation(w http.ResponseWriter, r *http.Request) error 
 	if item.resent >= maxResends {
 		return newError(http.StatusConflict, "resend_limit", "This invitation was resent three times already. Withdraw it and send a new one.")
 	}
-	if wait := item.lastSentAt + resendSpacing - now(); wait > 0 {
+	if wait := item.lastSentAt + resendSpacing - now(); wait > 0 && !(item.OpenLink && item.Email == "") {
 		return newError(http.StatusTooManyRequests, "resend_wait", fmt.Sprintf("It was sent less than an hour ago. Resend it in %d minutes.", (wait+59)/60))
 	}
-	if s.mail == nil {
+	unclaimed := item.OpenLink && item.Email == ""
+	if s.mail == nil && !unclaimed {
 		return newError(http.StatusConflict, "email_off", "Email sending is not set up yet, so it cannot be resent. Send the person its link another way.")
 	}
 	settings, err := s.invitationSettings(r.Context(), item.OrgID)
@@ -213,11 +227,30 @@ func (s *server) resendInvitation(w http.ResponseWriter, r *http.Request) error 
 	if tag.RowsAffected() == 0 {
 		return conflict("This invitation just changed. Look again.")
 	}
-	state, err := s.emailInvitation(r.Context(), item.ID, item.InvitedBy, item.Email, item.OrgName, item.Role, item.Scope, settings.ValidDays)
-	if err != nil {
+	// A management invitation's sender copies its link, so they get the new one: the earlier link no longer signs up.
+	link := ""
+	if item.Scope == "platform" {
+		if link, err = s.keyedInvitationLink(r.Context(), item.ID); err != nil {
+			return err
+		}
+	}
+	// An open link nobody has claimed has no address to email: its sender just gets a new link, and the old one stops working.
+	state := "link"
+	if !unclaimed {
+		if state, err = s.emailInvitation(r.Context(), item.ID, item.InvitedBy, item.Email, item.OrgName, item.Role, item.Scope, settings.ValidDays, managementPlanOf(item).words(item.Role), link); err != nil {
+			return err
+		}
+	} else if _, err := s.db.Exec(r.Context(), "UPDATE access_invitations SET last_sent_at=$1 WHERE id=$2", now(), item.ID); err != nil {
 		return err
 	}
-	writeJSON(w, http.StatusOK, map[string]any{"ok": true, "delivery_state": state, "resends_left": maxResends - item.resent - 1})
+	if who, err := s.person(r); err == nil {
+		s.logInvitation(r.Context(), item, who.Sub, "", "invitation.resent", nil)
+	}
+	answer := map[string]any{"ok": true, "delivery_state": state, "resends_left": maxResends - item.resent - 1}
+	if link != "" {
+		answer["link"] = link
+	}
+	writeJSON(w, http.StatusOK, answer)
 	return nil
 }
 
@@ -234,13 +267,19 @@ func (s *server) extendInvitation(w http.ResponseWriter, r *http.Request) error 
 	if err != nil {
 		return err
 	}
-	expires := invitationDeadline("workspace", now(), settings.ValidDays)
+	expires := invitationDeadline(item.Scope, now(), settings.ValidDays)
+	if item.OpenLink && item.Email == "" {
+		expires = now() + openLinkSeconds // an open link nobody has claimed stays short: anyone holding it can use it
+	}
 	tag, err := s.db.Exec(r.Context(), "UPDATE access_invitations SET expires_at=$1, extended_count=extended_count+1 WHERE id=$2 AND extended_count=$3 AND revoked_at IS NULL AND accepted_at IS NULL", expires, item.ID, item.extended)
 	if err != nil {
 		return err
 	}
 	if tag.RowsAffected() == 0 {
 		return conflict("This invitation just changed. Look again.")
+	}
+	if who, err := s.person(r); err == nil {
+		s.logInvitation(r.Context(), item, who.Sub, "", "invitation.extended", map[string]any{"until": expires})
 	}
 	writeJSON(w, http.StatusOK, map[string]any{"ok": true, "expires_at": expires, "extends_left": maxExtends - item.extended - 1})
 	return nil
@@ -267,6 +306,7 @@ func (s *server) declineInvitation(w http.ResponseWriter, r *http.Request) error
 	if err := tx.Commit(r.Context()); err != nil {
 		return err
 	}
+	s.logInvitation(r.Context(), item, c.Sub, c.Sub, "invitation.declined", nil)
 	writeJSON(w, http.StatusOK, map[string]any{"ok": true})
 	return nil
 }
@@ -386,8 +426,9 @@ func (s *server) putWorkspaceInvitationSettings(w http.ResponseWriter, r *http.R
 		return forbidden("Only this workspace's owner can do this.")
 	}
 	var body struct {
-		ValidDays *int `json:"valid_days"`
-		DailyCap  *int `json:"daily_cap"`
+		ValidDays         *int  `json:"valid_days"`
+		DailyCap          *int  `json:"daily_cap"`
+		LeadsNeedApproval *bool `json:"leads_need_approval"`
 	}
 	if err := readJSON(w, r, &body); err != nil {
 		return err
@@ -411,8 +452,11 @@ func (s *server) putWorkspaceInvitationSettings(w http.ResponseWriter, r *http.R
 		}
 		settings.DailyCap = *body.DailyCap
 	}
-	if _, err := s.db.Exec(r.Context(), `INSERT INTO workspace_invitation_settings (org_id,valid_days,daily_cap,updated_at) VALUES ($1,$2,$3,$4)
-		ON CONFLICT (org_id) DO UPDATE SET valid_days=EXCLUDED.valid_days, daily_cap=EXCLUDED.daily_cap, updated_at=EXCLUDED.updated_at`, org, settings.ValidDays, settings.DailyCap, now()); err != nil {
+	if body.LeadsNeedApproval != nil {
+		settings.LeadsNeedApproval = *body.LeadsNeedApproval
+	}
+	if _, err := s.db.Exec(r.Context(), `INSERT INTO workspace_invitation_settings (org_id,valid_days,daily_cap,leads_need_approval,updated_at) VALUES ($1,$2,$3,$4,$5)
+		ON CONFLICT (org_id) DO UPDATE SET valid_days=EXCLUDED.valid_days, daily_cap=EXCLUDED.daily_cap, leads_need_approval=EXCLUDED.leads_need_approval, updated_at=EXCLUDED.updated_at`, org, settings.ValidDays, settings.DailyCap, settings.LeadsNeedApproval, now()); err != nil {
 		return err
 	}
 	writeJSON(w, http.StatusOK, settings)
@@ -580,6 +624,32 @@ func (s *server) peopleLog(w http.ResponseWriter, r *http.Request) error {
 	if listed.Entries == nil {
 		listed.Entries = []map[string]any{}
 	}
+	// The invitations side of the history is kept here: all of it for those who see everything, a person's own invitations otherwise.
+	only := c.Sub
+	if listed.View == "all" {
+		only = ""
+	}
+	dayCount, _ := strconv.Atoi(days)
+	invites, err := s.readAccessLog(r.Context(), "workspace", org, only, dayCount)
+	if err != nil {
+		return err
+	}
+	for _, e := range invites {
+		listed.Entries = append(listed.Entries, map[string]any{"id": e.ID, "at": e.At, "actor_id": e.ActorID, "actor_name": e.ActorName, "target_id": e.TargetID,
+			"target_name": e.TargetName, "target_email": e.TargetEmail, "action": e.Action, "detail": e.Detail, "team_ids": []string{}})
+	}
+	sort.SliceStable(listed.Entries, func(i, j int) bool { return entryAt(listed.Entries[i]) > entryAt(listed.Entries[j]) })
 	writeJSON(w, http.StatusOK, map[string]any{"entries": listed.Entries, "view": listed.View})
 	return nil
+}
+
+// entryAt is when a history entry happened, whichever service wrote it.
+func entryAt(e map[string]any) int64 {
+	switch at := e["at"].(type) {
+	case float64:
+		return int64(at)
+	case int64:
+		return at
+	}
+	return 0
 }

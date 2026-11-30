@@ -7,6 +7,14 @@ test("CRM CSP permits its gateway WebSocket without permitting inline scripts", 
   assert.match(headers, /connect-src[^;]*https:\/\/gate\.callerwhale\.com wss:\/\/gate\.callerwhale\.com/);
   assert.match(headers, /script-src 'self'[^;]*;/);
   assert.doesNotMatch(headers, /script-src[^;]*'unsafe-inline'/);
+  assert.doesNotMatch(headers, /rtc\.telnyx\.com/);
+});
+
+test("with calling set up, the phone service and the carrier's browser phone may be reached, and recordings played", () => {
+  const headers = securityHeaders("https://auth.callerwhale.com", "https://gate.callerwhale.com", { phoneUrl: "https://phone.callerwhale.com" });
+  assert.match(headers, /connect-src[^;]*https:\/\/phone\.callerwhale\.com wss:\/\/rtc\.telnyx\.com/);
+  assert.match(headers, /media-src 'self' blob: data: https:/);
+  assert.throws(() => securityHeaders("https://auth.callerwhale.com", "https://gate.callerwhale.com", { phoneUrl: "http://phone.callerwhale.com" }), /https/);
 });
 
 test("CRM CSP lets the app call the dialer when one is configured, and only then", () => {

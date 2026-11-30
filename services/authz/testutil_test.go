@@ -292,6 +292,16 @@ func (m *memEngine) setOwner(_ context.Context, org, owner string) error {
 	return m.down()
 }
 
+func (m *memEngine) agencies(_ context.Context) ([]agencyRow, error) {
+	out := []agencyRow{}
+	for org, owner := range m.openOwner {
+		v, _ := m.standingOf(context.Background(), org)
+		out = append(out, agencyRow{OrgID: org, OwnerID: owner, Name: m.names[org], Features: m.switches[org], Members: len(m.people[org]), Paused: v.Paused, UnpaidSince: v.UnpaidSince, ClosedAt: v.ClosedAt})
+	}
+	slices.SortFunc(out, func(a, b agencyRow) int { return strings.Compare(a.OrgID, b.OrgID) })
+	return out, m.down()
+}
+
 func (m *memEngine) workspaceInfo(_ context.Context, org string) (string, string, bool, error) {
 	owner, ok := m.openOwner[org]
 	return owner, m.names[org], ok, m.down()

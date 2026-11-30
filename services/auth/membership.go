@@ -173,18 +173,36 @@ func (s *server) giveMembership(w http.ResponseWriter, r *http.Request) error {
 	if problem := checkMembership(&body); problem != nil {
 		return problem
 	}
+	org, given, created, err := s.openAgency(r, body, actor.Email)
+	if err != nil {
+		return err
+	}
+	var email, name string
+	_ = s.db.QueryRow(r.Context(), "SELECT email, display_name FROM users WHERE id = $1", body.UserID).Scan(&email, &name)
+	log.Printf("INFO membership given: workspace %s plan %s (%s) by %s", org, body.Plan, body.Payment, actor.Sub)
+	s.logAccess(r.Context(), "platform", "", actor.Sub, body.UserID, email, "membership.given", map[string]any{"org_id": org, "plan": body.Plan, "payment": body.Payment, "role": body.Role, "workspace_created": created})
+	given["workspace_created"] = created
+	given["role"] = body.Role
+	given["person"] = map[string]string{"id": body.UserID, "name": name, "email": email}
+	writeJSON(w, http.StatusOK, given)
+	return nil
+}
+
+// openAgency opens the person's own workspace with the role they hold in it (once: a person who already runs one keeps it and gets
+// the new plan there) and gives it its plan, in billing or kept here. It returns the workspace, what was given, and whether it is new.
+func (s *server) openAgency(r *http.Request, body membershipBody, givenBy string) (string, map[string]any, bool, error) {
 	ctx := r.Context()
 	var email, name string
 	var disabled bool
 	if err := s.db.QueryRow(ctx, "SELECT email, display_name, (disabled_at IS NOT NULL) FROM users WHERE id = $1", body.UserID).Scan(&email, &name, &disabled); err != nil {
-		return newError(http.StatusNotFound, "not_found", "That person has no account.")
+		return "", nil, false, newError(http.StatusNotFound, "not_found", "That person has no account.")
 	}
 	if disabled {
-		return forbidden("That account is disabled.")
+		return "", nil, false, forbidden("That account is disabled.")
 	}
 	profile, err := readAccess(ctx, s.cfg.authzURL, s.cfg.authzToken, body.UserID)
 	if err != nil {
-		return errAccessUnavailable
+		return "", nil, false, errAccessUnavailable
 	}
 	org, created := "", false
 	for _, space := range profile.Workspaces {
@@ -196,24 +214,19 @@ func (s *server) giveMembership(w http.ResponseWriter, r *http.Request) error {
 	if org == "" {
 		org, created = uuid.NewString(), true
 		if _, err := s.authzCall(r, http.MethodPut, "/v1/orgs/"+org+"/owner", map[string]any{"user_id": body.UserID, "role": body.Role}, nil); err != nil {
-			return err
+			return "", nil, false, err
 		}
 	}
 	var given map[string]any
 	if s.billingConnected() {
-		given, err = s.billingAssign(ctx, org, body, actor.Email)
+		given, err = s.billingAssign(ctx, org, body, givenBy)
 	} else {
-		given, err = s.assignHere(ctx, org, body.UserID, body, actor.Email)
+		given, err = s.assignHere(ctx, org, body.UserID, body, givenBy)
 	}
 	if err != nil {
-		return err
+		return "", nil, false, err
 	}
-	log.Printf("INFO membership given: workspace %s plan %s (%s) by %s", org, body.Plan, body.Payment, actor.Sub)
-	given["workspace_created"] = created
-	given["role"] = body.Role
-	given["person"] = map[string]string{"id": body.UserID, "name": name, "email": email}
-	writeJSON(w, http.StatusOK, given)
-	return nil
+	return org, given, created, nil
 }
 
 // billingAssign sets the workspace's plan in billing and returns what billing says. Billing's own refusals keep their words.

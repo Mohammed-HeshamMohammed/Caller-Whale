@@ -6,6 +6,7 @@ package telnyx
 import (
 	"context"
 	"errors"
+	"log"
 	"net/http"
 	"slices"
 	"time"
@@ -40,17 +41,26 @@ func (s *server) contactWindow(ctx context.Context, org string) (from, until int
 	return from, until, s.agencyZone(ctx, org)
 }
 
-// mayContactNow refuses a call or text outside those hours. Each lead's own time zone replaces the agency's once leads carry one.
-func (s *server) mayContactNow(ctx context.Context, org string) error {
+// mayContactNow refuses a call or text outside those hours in the lead's own time (lead_zones.go: from their number's area code, in
+// every zone it spans), or the agency's when the number does not say.
+func (s *server) mayContactNow(ctx context.Context, org, phone string) error {
 	if s.cfg.simulate && s.cfg.anyHours {
 		return nil
 	}
-	from, until, zone := s.contactWindow(ctx, org)
-	local := s.now().In(zone)
-	if local.Hour() < from || local.Hour() >= until {
-		return &apiError{http.StatusConflict, "outside_hours", "Leads are called and texted only between " + hourLabel(from) + " and " + hourLabel(until) + " their time."}
+	from, until, zones := s.leadWindow(ctx, org, phone)
+	if !insideHours(s.now(), zones, from, until) {
+		return &apiError{http.StatusConflict, "outside_hours", "It is " + s.now().In(zones[0]).Format("15:04") + " where this lead lives. Leads are called and texted only between " + hourLabel(from) + " and " + hourLabel(until) + " their time."}
 	}
 	return nil
+}
+
+// leadWindow is the hours and the zones that count for one lead's number.
+func (s *server) leadWindow(ctx context.Context, org, phone string) (from, until int, zones []*time.Location) {
+	from, until, zone := s.contactWindow(ctx, org)
+	if zones = leadZones(phone); len(zones) == 0 {
+		zones = []*time.Location{zone}
+	}
+	return from, until, zones
 }
 
 func hourLabel(h int) string { return time.Date(2000, 1, 1, h, 0, 0, 0, time.UTC).Format("15:04") }
@@ -92,9 +102,15 @@ func (s *server) setStatus(ctx context.Context, sc scope, status string) error {
 	if !slices.Contains([]string{"available", "break", "off"}, status) {
 		return bad("A status is available, break or off; on a call is set by itself.")
 	}
-	_, err := s.st.db.Exec(ctx, `INSERT INTO agent_status (org_id, user_id, status, updated_at) VALUES ($1, $2, $3, now())
-		ON CONFLICT (org_id, user_id) DO UPDATE SET status = EXCLUDED.status, updated_at = now()`, sc.orgID, sc.userID, status)
-	return err
+	if _, err := s.st.db.Exec(ctx, `INSERT INTO agent_status (org_id, user_id, status, updated_at) VALUES ($1, $2, $3, now())
+		ON CONFLICT (org_id, user_id) DO UPDATE SET status = EXCLUDED.status, updated_at = now()`, sc.orgID, sc.userID, status); err != nil {
+		return err
+	}
+	// The CRM keeps each change for attendance and timesheets; a failure there never stops the status.
+	if err := s.crm.status(ctx, sc.orgID, sc.userID, status); err != nil {
+		log.Printf("WARN telling the CRM a status change: %v", err)
+	}
+	return nil
 }
 
 // teamStatus is GET /api/v1/status: everyone's status for the owner, admins and team leads (who see their team's at work, D152);

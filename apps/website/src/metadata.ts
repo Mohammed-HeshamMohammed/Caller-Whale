@@ -12,6 +12,8 @@ export interface Metadata {
   robots: string;
   openGraph: Record<string, string>;
   jsonLd: Record<string, unknown> | null;
+  /** The website's server puts this page's own card in when it is sent (an invitation link's name and message, nginx.conf). */
+  serverCard?: boolean;
 }
 
 export function metadataFor(key: string, { origin = site.origin, indexable = true }: { origin?: string; indexable?: boolean } = {}): Metadata {
@@ -24,8 +26,10 @@ export function metadataFor(key: string, { origin = site.origin, indexable = tru
     description: route.description,
     canonical: url,
     robots: index ? "index, follow" : "noindex, nofollow",
-    openGraph: { type: "website", site_name: site.name, title: route.title, description: route.description, url },
+    openGraph: { type: "website", site_name: site.name, title: route.ogTitle || route.title, description: route.ogDescription || route.description, url,
+      ...(route.ogImage ? { image: base + route.ogImage, "image:width": "1200", "image:height": "630", "image:alt": route.ogTitle || route.title } : {}) },
     jsonLd: null,
+    serverCard: route.serverCard,
   };
   if (route.indexable) {
     const graph: Record<string, unknown>[] = [
@@ -48,14 +52,22 @@ const escape = (text: unknown) => String(text).replace(/&/g, "&amp;").replace(/<
 
 /** The <head> markup for a page, written into the HTML when the pages are built. */
 export function renderMetadata(meta: Metadata) {
-  const og = Object.entries(meta.openGraph).map(([name, value]) => `<meta property="og:${name}" content="${escape(value)}" />`);
+  const ogTag = (name: string, value: string) => `<meta property="og:${name}" content="${escape(value)}" />`;
+  const own = ["title", "description"];
+  // A page with a server card (an invitation link): the server asks for the link's card and sends it in place of the page's own
+  // title and description; nothing found, the page's own are sent. It has no canonical address and no og:url, since link previewers
+  // would fetch that plain address instead of the link they were given.
+  const og = Object.entries(meta.openGraph).filter(([name]) => !(meta.serverCard && (own.includes(name) || name === "url"))).map(([name, value]) => ogTag(name, value));
+  const words = [`<meta name="description" content="${escape(meta.description)}" />`, ...(meta.serverCard ? own.map(name => ogTag(name, meta.openGraph[name])) : [])];
   return [
     `<title>${escape(meta.title)}</title>`,
-    `<meta name="description" content="${escape(meta.description)}" />`,
+    ...(meta.serverCard
+      ? ['<!--# include virtual="/_invite_card?$args" set="invite_card" -->', '<!--# if expr="$invite_card" --><!--# echo var="invite_card" encoding="none" --><!--# else -->', ...words, "<!--# endif -->"]
+      : words),
     `<meta name="robots" content="${meta.robots}" />`,
-    `<link rel="canonical" href="${escape(meta.canonical)}" />`,
+    ...(meta.serverCard ? [] : [`<link rel="canonical" href="${escape(meta.canonical)}" />`]),
     ...og,
-    '<meta name="twitter:card" content="summary" />',
+    `<meta name="twitter:card" content="${meta.openGraph.image ? "summary_large_image" : "summary"}" />`,
     // Data inside a JSON script cannot close the tag: "<" is escaped.
     ...(meta.jsonLd ? [`<script type="application/ld+json">${JSON.stringify(meta.jsonLd).replace(/</g, "\\u003c")}</script>`] : []),
   ].join("\n    ");
