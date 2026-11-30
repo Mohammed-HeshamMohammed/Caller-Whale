@@ -68,17 +68,25 @@ func (s *server) adminStaff(w http.ResponseWriter, r *http.Request) error {
 	if err := json.NewDecoder(io.LimitReader(res.Body, 1<<20)).Decode(&listed); err != nil {
 		return errAccessUnavailable
 	}
-	staff := []map[string]string{}
+	ends, err := s.accessEndsIn(r.Context(), "platform", "")
+	if err != nil {
+		return err
+	}
+	staff := []map[string]any{}
 	for _, member := range listed.Staff {
 		var email, name string
 		if err := s.db.QueryRow(r.Context(), "SELECT email, display_name FROM users WHERE id = $1", member.UserID).Scan(&email, &name); errors.Is(err, pgx.ErrNoRows) {
 			// Bootstrap roles can refer to an account that has not yet signed in here.
-			staff = append(staff, map[string]string{"role": member.Role, "name": "Account not found in auth"})
+			staff = append(staff, map[string]any{"role": member.Role, "name": "Account not found in auth"})
 			continue
 		} else if err != nil {
 			return err
 		}
-		staff = append(staff, map[string]string{"role": member.Role, "name": name, "email": email})
+		person := map[string]any{"role": member.Role, "name": name, "email": email, "user_id": member.UserID}
+		if at := ends[member.UserID]; at > 0 {
+			person["access_ends_at"] = at
+		}
+		staff = append(staff, person)
 	}
 	writeJSON(w, http.StatusOK, map[string]any{"staff": staff})
 	return nil
@@ -136,6 +144,9 @@ func (s *server) assignStaff(w http.ResponseWriter, r *http.Request) error {
 		return newError(res.StatusCode, code, refused.Error)
 	}
 	s.logAccess(r.Context(), "platform", "", c.Sub, target, body.Email, "staff.role_set", map[string]any{"role": body.Role})
+	if body.Role == "" {
+		_ = s.setAccessEnd(r.Context(), "platform", "", target, 0, c.Sub)
+	}
 	writeJSON(w, http.StatusOK, map[string]any{"ok": true})
 	return nil
 }
