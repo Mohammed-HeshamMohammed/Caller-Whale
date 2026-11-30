@@ -135,6 +135,7 @@ func (s *server) assignStaff(w http.ResponseWriter, r *http.Request) error {
 		}
 		return newError(res.StatusCode, code, refused.Error)
 	}
+	s.logAccess(r.Context(), "platform", "", c.Sub, target, body.Email, "staff.role_set", map[string]any{"role": body.Role})
 	writeJSON(w, http.StatusOK, map[string]any{"ok": true})
 	return nil
 }

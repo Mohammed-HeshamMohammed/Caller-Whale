@@ -3,6 +3,7 @@ import type { Auth, Me } from "@callerwhale/auth-client";
 import { Link } from "./nav.tsx";
 import type { Access } from "./RoleBadges.tsx";
 import { InviteManager, PendingInvitations, WorkspaceManager } from "./AccessManagement.tsx";
+import { AccessHistory } from "./AccessHistory.tsx";
 import { Settings } from "./Settings.tsx";
 import { profilePath } from "./profile-path.ts";
 import { crmUrl, openCrm } from "./crm-url.ts";
@@ -144,6 +145,7 @@ export function WorkspaceDashboard({ access, auth, authBase, me, onSaved }: { ac
         {view === "overview" && <WorkspaceOverview key={space.org_id} auth={auth} authBase={authBase} orgId={space.org_id} owner={owner} open={open} />}
         {view === "team" && <WorkspaceManager key={space.org_id} auth={auth} authBase={authBase} orgId={space.org_id} />}
         {view === "invitations" && canInvite && <InviteManager key={space.org_id} auth={auth} authBase={authBase} scope="workspace" orgId={space.org_id} />}
+        {view === "invitations" && canInvite && <AccessHistory key={`history-${space.org_id}`} auth={auth} authBase={authBase} scope="workspace" orgId={space.org_id} />}
         {view === "activity" && <TeamActivity key={space.org_id} auth={auth} orgId={space.org_id} />}
         {view === "support" && owner && <SupportChats key={space.org_id} auth={auth} authBase={authBase} orgId={space.org_id} />}
         {view === "account" && <EarlyFeatures key={`early-${space.org_id}`} auth={auth} authBase={authBase} orgId={space.org_id} owner={Boolean(space.business_owner)} />}
