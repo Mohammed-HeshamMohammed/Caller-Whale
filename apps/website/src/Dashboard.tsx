@@ -4,6 +4,8 @@ import { StaffSearch } from "./StaffSearch.tsx";
 import type { Found } from "./staff-search.ts";
 import { Switches } from "./Switches.tsx";
 import { Person } from "./Person.tsx";
+import { StaffWork } from "./StaffWork.tsx";
+import { PlatformOps } from "./PlatformOps.tsx";
 import { useEffect, useState } from "react";
 import type { Auth, Me } from "@callerwhale/auth-client";
 import { Link } from "./nav.tsx";
@@ -31,7 +33,7 @@ const roleNames: Record<string, string> = Object.fromEntries(PLATFORM_ROLES.map(
 
 const managerRoles = new Set(["owner", "cofounder", "system_admin"]); // manage staff and the platform; system admins do what the founders do (D391)
 const staffRoles = new Set([...managerRoles, "support", "viewer"]); // the staff dashboard: support works in it, a viewer only reads it
-type AdminView = "overview" | "team" | "members" | "person" | "agencies" | "switches" | "reviews" | "access" | "costs" | "announcement" | "help" | "monitoring" | "profile" | "account";
+type AdminView = "overview" | "team" | "members" | "person" | "agencies" | "work" | "operations" | "switches" | "reviews" | "access" | "costs" | "announcement" | "help" | "monitoring" | "profile" | "account";
 const viewFromHash = (hash: string): AdminView => {
   if (hash === "#team" || hash === "#admin-team") return "team";
   if (hash === "#access" || hash === "#admin-manage") return "access";
@@ -40,6 +42,8 @@ const viewFromHash = (hash: string): AdminView => {
   if (hash === "#reviews") return "reviews";
   if (hash === "#agencies") return "agencies";
   if (hash === "#switches") return "switches";
+  if (hash === "#work") return "work";
+  if (hash === "#operations") return "operations";
   if (hash === "#costs") return "costs";
   if (hash === "#announcement") return "announcement";
   if (hash === "#help") return "help";
@@ -283,6 +287,8 @@ function StaffDashboard({ access, auth, authBase, me, onSaved }: { access: Acces
     reviews: "Reviews",
     agencies: "Agencies",
     switches: "Feature switches",
+    work: "Work",
+    operations: "Calling and data",
     access: "Manage access",
     costs: "Costs",
     announcement: "Announcement",
@@ -293,7 +299,7 @@ function StaffDashboard({ access, auth, authBase, me, onSaved }: { access: Acces
     recovery: "Save your recovery codes",
   };
   return <div className="admin-layout">
-    <div className="admin-sidebar-slot"><aside className="admin-sidebar" aria-label="Administration navigation"><div className="admin-sidebar-brand"><span className="admin-sidebar-mark" aria-hidden="true">{me.avatar ? <img src={String(me.avatar)} alt="" /> : initials(me.name || me.email)}</span><span><strong>{access.platform_role === "owner" ? "Owner" : roleNames[access.platform_role] || access.platform_label || "Staff"}</strong><small>{firstNameOf(me)}</small></span></div>{recovery.length ? <p className="admin-sidebar-note">Save your recovery codes to continue.</p> : <nav aria-label="Dashboard sections">{status === "ready" && <StaffSearch request={request} onOpen={openFound} />}<a href="#overview" aria-current={view === "overview" ? "page" : undefined} onClick={event => { event.preventDefault(); openView("overview"); }}>Overview</a><a href="#team" aria-current={view === "team" ? "page" : undefined} onClick={event => { event.preventDefault(); openView("team"); }}>Platform team</a><a href="#members" aria-current={view === "members" ? "page" : undefined} onClick={event => { event.preventDefault(); setFindMember(""); openView("members"); }}>Members</a><a href="#agencies" aria-current={view === "agencies" ? "page" : undefined} onClick={event => { event.preventDefault(); setOpenAgency(""); openView("agencies"); }}>Agencies</a><a href="#reviews" aria-current={view === "reviews" ? "page" : undefined} onClick={event => { event.preventDefault(); openView("reviews"); }}>Reviews{waitingReviews > 0 && <span className="reviews-count" aria-label={`${waitingReviews} waiting`}>{waitingReviews}</span>}</a>{canManage && <a href="#switches" aria-current={view === "switches" ? "page" : undefined} onClick={event => { event.preventDefault(); openView("switches"); }}>Feature switches</a>}{canManage && <a href="#access" aria-current={view === "access" ? "page" : undefined} onClick={event => { event.preventDefault(); openView("access"); }}>Manage access</a>}{canManage && <a href="#costs" aria-current={view === "costs" ? "page" : undefined} onClick={event => { event.preventDefault(); openView("costs"); }}>Costs</a>}{canManage && <a href="#announcement" aria-current={view === "announcement" ? "page" : undefined} onClick={event => { event.preventDefault(); openView("announcement"); }}>Announcement</a>}<a href="#help" aria-current={view === "help" ? "page" : undefined} onClick={event => { event.preventDefault(); setOpenChat(""); openView("help"); }}>Support and feedback</a>{canManage && <a href="#monitoring" aria-current={view === "monitoring" ? "page" : undefined} onClick={event => { event.preventDefault(); openView("monitoring"); }}>Monitoring</a>}<a href="#profile" aria-current={view === "profile" ? "page" : undefined} onClick={event => { event.preventDefault(); openView("profile"); }}>Profile</a><a href="#account" aria-current={view === "account" ? "page" : undefined} onClick={event => { event.preventDefault(); openView("account"); }}>Settings</a></nav>}</aside></div>
+    <div className="admin-sidebar-slot"><aside className="admin-sidebar" aria-label="Administration navigation"><div className="admin-sidebar-brand"><span className="admin-sidebar-mark" aria-hidden="true">{me.avatar ? <img src={String(me.avatar)} alt="" /> : initials(me.name || me.email)}</span><span><strong>{access.platform_role === "owner" ? "Owner" : roleNames[access.platform_role] || access.platform_label || "Staff"}</strong><small>{firstNameOf(me)}</small></span></div>{recovery.length ? <p className="admin-sidebar-note">Save your recovery codes to continue.</p> : <nav aria-label="Dashboard sections">{status === "ready" && <StaffSearch request={request} onOpen={openFound} />}<a href="#overview" aria-current={view === "overview" ? "page" : undefined} onClick={event => { event.preventDefault(); openView("overview"); }}>Overview</a><a href="#team" aria-current={view === "team" ? "page" : undefined} onClick={event => { event.preventDefault(); openView("team"); }}>Platform team</a><a href="#members" aria-current={view === "members" ? "page" : undefined} onClick={event => { event.preventDefault(); setFindMember(""); openView("members"); }}>Members</a><a href="#agencies" aria-current={view === "agencies" ? "page" : undefined} onClick={event => { event.preventDefault(); setOpenAgency(""); openView("agencies"); }}>Agencies</a><a href="#reviews" aria-current={view === "reviews" ? "page" : undefined} onClick={event => { event.preventDefault(); openView("reviews"); }}>Reviews{waitingReviews > 0 && <span className="reviews-count" aria-label={`${waitingReviews} waiting`}>{waitingReviews}</span>}</a><a href="#work" aria-current={view === "work" ? "page" : undefined} onClick={event => { event.preventDefault(); openView("work"); }}>Work</a><a href="#operations" aria-current={view === "operations" ? "page" : undefined} onClick={event => { event.preventDefault(); openView("operations"); }}>Calling and data</a>{canManage && <a href="#switches" aria-current={view === "switches" ? "page" : undefined} onClick={event => { event.preventDefault(); openView("switches"); }}>Feature switches</a>}{canManage && <a href="#access" aria-current={view === "access" ? "page" : undefined} onClick={event => { event.preventDefault(); openView("access"); }}>Manage access</a>}{canManage && <a href="#costs" aria-current={view === "costs" ? "page" : undefined} onClick={event => { event.preventDefault(); openView("costs"); }}>Costs</a>}{canManage && <a href="#announcement" aria-current={view === "announcement" ? "page" : undefined} onClick={event => { event.preventDefault(); openView("announcement"); }}>Announcement</a>}<a href="#help" aria-current={view === "help" ? "page" : undefined} onClick={event => { event.preventDefault(); setOpenChat(""); openView("help"); }}>Support and feedback</a>{canManage && <a href="#monitoring" aria-current={view === "monitoring" ? "page" : undefined} onClick={event => { event.preventDefault(); openView("monitoring"); }}>Monitoring</a>}<a href="#profile" aria-current={view === "profile" ? "page" : undefined} onClick={event => { event.preventDefault(); openView("profile"); }}>Profile</a><a href="#account" aria-current={view === "account" ? "page" : undefined} onClick={event => { event.preventDefault(); openView("account"); }}>Settings</a></nav>}</aside></div>
     <div className="admin-main"><section className={`admin-workspace admin-view-${shownView}`} aria-labelledby="dashboard-administration">
     <header className="admin-view-header"><h1 id="dashboard-administration">{viewTitles[shownView]}</h1></header>
     {shownView !== "account" && shownView !== "profile" && !recovery.length && status === "loading" && <div className="admin-feedback card" role="status">Loading platform staff…</div>}
@@ -333,8 +339,10 @@ function StaffDashboard({ access, auth, authBase, me, onSaved }: { access: Acces
     {canManage && status === "ready" && shownView === "costs" && <CostsManager request={request} auth={auth} saved={String(me.currency || "")} />}
     {canManage && status === "ready" && shownView === "announcement" && <AnnouncementManager request={request} auth={auth} />}
     {status === "ready" && shownView === "help" && <StaffHelp auth={auth} authBase={authBase} canAct={canAct} open={openChat} />}
+    {status === "ready" && shownView === "work" && <StaffWork request={request} auth={auth} canManage={canManage} canAct={canAct} onAgency={org => { setOpenAgency(org); openView("agencies"); }} />}
+    {status === "ready" && shownView === "operations" && <PlatformOps auth={auth} canManage={canManage} onAgency={org => { setOpenAgency(org); openView("agencies"); }} />}
     {canManage && status === "ready" && shownView === "switches" && <Switches request={request} auth={auth} onAgency={org => { setOpenAgency(org); openView("agencies"); }} />}
-    {status === "ready" && shownView === "agencies" && <Agencies request={request} auth={auth} canManage={canManage} openOrg={openAgency} onOpen={setOpenAgency} onPerson={showPerson} />}
+    {status === "ready" && shownView === "agencies" && <Agencies request={request} auth={auth} canManage={canManage} canAct={canAct} openOrg={openAgency} onOpen={setOpenAgency} onPerson={showPerson} />}
     {status === "ready" && shownView === "reviews" && <ReviewsInbox request={request} auth={auth} canManage={canManage} canAct={canAct} />}
     {canManage && status === "ready" && shownView === "monitoring" && <MonitoringPanel auth={auth} />}
     {status === "ready" && shownView === "team" && <section className="admin-team card" aria-labelledby="admin-team-title"><div className="admin-section-heading"><div><span className="eyebrow">Access directory</span><h2 id="admin-team-title">Staff directory</h2><p className="muted">Owner and cofounder roles are permanent. The other roles can be managed here.</p></div><span className="admin-count">{query || roleFilter !== "all" ? `${visibleStaff.length} of ${staff.length}` : staff.length} {staff.length === 1 ? "person" : "people"}</span></div>

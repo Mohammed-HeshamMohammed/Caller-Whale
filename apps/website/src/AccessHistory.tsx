@@ -45,6 +45,8 @@ export function describeEntry(e: HistoryEntry, scope: "platform" | "workspace"):
     case "staff.account_enabled": return `${actor} enabled ${target}'s account`;
     case "staff.signed_out": return `${actor} signed ${target} out everywhere`;
     case "staff.viewed_person": return `${actor} opened ${target}'s page`;
+    case "staff.record_added": return `${actor} added ${prettyRole(text(d.kind)).toLowerCase()}: ${text(d.title)}`;
+    case "staff.record_changed": return `${actor} changed ${prettyRole(text(d.kind)).toLowerCase()}: ${text(d.title)} (${prettyRole(text(d.status)).toLowerCase()})`;
     case "staff.reset_approve": return `${actor} approved ${target}'s account reset`;
     case "staff.reset_refuse": return `${actor} refused ${target}'s account reset`;
     case "staff.incident_opened": return `${actor} posted an incident: ${text(d.title)}`;

@@ -148,6 +148,18 @@ func (s *server) placeCall(ctx context.Context, sc scope, ask dialAsk) (*callRow
 	if to == "" {
 		return nil, conflictErr("The lead's phone number is not a number that can be dialled.")
 	}
+	if !numberAllowed(to, s.cfg.allowedPrefixes) {
+		return nil, conflictErr("Calls to this country are switched off.")
+	}
+	if lead.CallsAtOnce > 0 {
+		var live int
+		if err := s.st.db.QueryRow(ctx, `SELECT count(*) FROM calls WHERE org_id = $1 AND report_state = 'live' AND ended_at IS NULL AND created_at > now() - interval '4 hours'`, sc.orgID).Scan(&live); err != nil {
+			return nil, err
+		}
+		if live >= lead.CallsAtOnce {
+			return nil, conflictErr("Your agency already has as many calls going as it may.")
+		}
+	}
 	// Only inside the hours leads may be called (D151), from the number the lead knows or their team's (D116, D117).
 	if err := s.mayContactNow(ctx, sc.orgID, to); err != nil {
 		return nil, err

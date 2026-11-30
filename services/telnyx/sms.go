@@ -115,6 +115,9 @@ func (s *server) mayText(ctx context.Context, sc scope, ask textAsk, anySender b
 	if text == "" || len([]rune(text)) > 1600 {
 		return "", leadInfo{}, bad("Write a text of up to 1,600 characters.")
 	}
+	if why := textProblem(text); why != "" {
+		return "", leadInfo{}, conflictErr(why)
+	}
 	if !validID(ask.LeadID) {
 		return "", leadInfo{}, bad("Choose a lead (lead_id).")
 	}
@@ -141,6 +144,9 @@ func (s *server) mayText(ctx context.Context, sc scope, ask textAsk, anySender b
 	to := e164(lead.Phone)
 	if to == "" {
 		return "", lead, conflictErr("The lead's phone number cannot receive texts.")
+	}
+	if !numberAllowed(to, s.cfg.allowedPrefixes) {
+		return "", lead, conflictErr("Texts to this country are switched off.")
 	}
 	// Consent belongs to the agency, the lead's client and the number (D353, D366): the lead's own reply, a form, the agent marking it
 	// on a call, or the agency confirming it for the lead's list. Without contact for 6 months it is confirmed again on a call (D358).

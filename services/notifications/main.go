@@ -93,6 +93,7 @@ func (s *Server) mux() *http.ServeMux {
 		writeJSON(w, http.StatusOK, map[string]any{"service": service, "version": version})
 	})
 	mux.HandleFunc("POST /v1/mail", s.mail)
+	mux.HandleFunc("GET /v1/contact-messages", s.contactMessages)
 	mux.HandleFunc("POST "+contactPath, s.contact)
 	mux.HandleFunc("OPTIONS "+contactPath, s.contactPreflight)
 	mux.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) {
