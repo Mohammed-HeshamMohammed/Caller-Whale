@@ -4,6 +4,8 @@
 
 **Nothing is finished yet.** Caller Whale is still being built: no part of it, the apps and the website included, is finished or launched.
 
+**Buddy: [Mohammed](mohammed.md).** Rana and Mohammed are buddies: whenever Mohammed teams up on a piece of work, it is with Rana. The buddies are on the [roles page](../../2-work/plans/project-management/roles.md#buddies).
+
 ## What Rana owns
 
 ```mermaid
@@ -12,6 +14,8 @@ mindmap
     Owns
       Specs, the API contract, compliance
       US company research, carriers, the Telnyx account, 10DLC, numbers and SIP setup
+    Buddy
+      Mohammed
     Answers for
       Specs and the API contract
       Carriers, Telnyx, 10DLC, numbers, SIP
@@ -35,8 +39,8 @@ R does the work, A answers for it, C is asked first, I is told. The whole chart 
 | | Work |
 | --- | --- |
 | **Answers for** | Specs and the API contract; Carriers, Telnyx, 10DLC, numbers, SIP; Terms, privacy, compliance |
-| **Does** | Specs and the API contract; Carriers, Telnyx, 10DLC, numbers, SIP |
-| **Is asked first** | Open decisions; CRM screens and the website; Company, EIN and bank; Go / no-go |
+| **Does** | Open decisions; Specs and the API contract; Carriers, Telnyx, 10DLC, numbers, SIP; Company, EIN and bank; Pilot; Go / no-go |
+| **Is asked first** | CRM screens and the website |
 
 ## The tasks
 
