@@ -9,8 +9,8 @@ const whenIso = (value?: string) => (value ? new Date(value).toLocaleString([], 
 const phoneWords = (key: string) => (key.length === 10 ? `(${key.slice(0, 3)}) ${key.slice(3, 6)}-${key.slice(6)}` : key);
 const PARTS = [["sign_in", "Sign-in"], ["crm", "CRM"], ["calls", "Calls"], ["texts", "Texts"], ["chats", "Chats"], ["email", "Email"]];
 
-/** A request to the CRM's staff routes through the gateway (the shared do-not-call database lives there). */
-async function gatewayCall(auth: Auth, method: string, path: string, body?: object) {
+/** A request to the CRM's staff routes through the gateway (the shared do-not-call database and the CRM's numbers live there). */
+export async function gatewayCall(auth: Auth, method: string, path: string, body?: object) {
   const token = await auth.accessToken();
   if (!token) throw new Error("Sign in again to continue.");
   const response = await fetch(`${gateway}${path}`, { method, headers: { Authorization: `Bearer ${token}`, ...(body ? { "Content-Type": "application/json" } : {}) }, body: body ? JSON.stringify(body) : undefined });

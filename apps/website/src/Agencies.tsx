@@ -3,6 +3,7 @@ import type { Auth } from "@callerwhale/auth-client";
 import type { Api } from "./OwnerViews.tsx";
 import { describeEntry, type HistoryEntry } from "./AccessHistory.tsx";
 import { workspaceRoleName } from "./roles.ts";
+import { gatewayCall } from "./ReviewsInbox.tsx";
 import { needsSecondStep, useSecondStep } from "./SecondStep.tsx";
 
 type Agency = { org_id: string; owner_id: string; name: string; features: string[]; members: number; paused: boolean; unpaid_since: number | null; closed_at: number | null;
@@ -66,6 +67,9 @@ export function Agencies({ request, auth, canManage, openOrg, onOpen }: { reques
 /** One agency on one page: owner, plan, standing, people and when they were last active, teams, support, invitations and history. */
 function AgencyPage({ request, auth, canManage, org, onBack }: { request: Api; auth: Auth; canManage: boolean; org: string; onBack: () => void }) {
   const [data, setData] = useState<any>(null);
+  // The CRM keeps these: undefined while they load, null when the CRM cannot be reached.
+  const [numbers, setNumbers] = useState<{ calls: number; reached: number; callers: number; minutes: number } | null | undefined>();
+  useEffect(() => { let live = true; setNumbers(undefined); gatewayCall(auth, "GET", `/api/v1/platform/agencies/${org}/numbers`).then(result => live && setNumbers(result), () => live && setNumbers(null)); return () => { live = false; }; }, [auth, org]);
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
@@ -91,6 +95,8 @@ function AgencyPage({ request, auth, canManage, org, onBack }: { request: Api; a
         <div><span className="muted">Standing</span><strong>{data.standing?.paused ? "Paused" : data.standing?.stage || "Working"}</strong><small>{data.standing?.unpaid_since ? `Unpaid since ${date(data.standing.unpaid_since)}` : ""}</small></div>
         <div><span className="muted">Support access</span><strong>{data.support?.until && data.support.until * 1000 > Date.now() ? "Open" : "Closed"}</strong><small>{data.support?.until && data.support.until * 1000 > Date.now() ? `until ${new Date(data.support.until * 1000).toLocaleString()}` : "The owner grants it"}</small></div>
         <div><span className="muted">Invitations waiting</span><strong>{data.invitations_waiting}</strong></div>
+        <div><span className="muted">Calls, last 30 days</span><strong>{numbers ? numbers.calls.toLocaleString() : "—"}</strong><small>{numbers ? `${numbers.reached.toLocaleString()} reached · ${numbers.callers} ${numbers.callers === 1 ? "caller" : "callers"}` : numbers === null ? "The CRM cannot be reached" : "Loading…"}</small></div>
+        <div><span className="muted">Minutes, last 30 days</span><strong>{numbers ? numbers.minutes.toLocaleString() : "—"}</strong></div>
       </div>
       {canManage && <div className="agency-actions">
         <button type="button" className="button raised" disabled={busy} onClick={() => { const on = !data.standing?.paused; if (confirm(on ? "Pause this agency? Nobody in it can work until it is unpaused." : "Unpause this agency?")) void act(() => request("PUT", `/v1/admin/workspaces/${org}/paused`, { on }), on ? "The agency is paused." : "The agency works again."); }}>{data.standing?.paused ? "Unpause" : "Pause"}</button>

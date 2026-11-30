@@ -177,6 +177,7 @@ func (s *server) handler() http.Handler {
 	s.protectRoutes(mux)
 	s.setupRoutes(mux)
 	s.overviewRoutes(mux)
+	s.agencyNumberRoutes(mux)
 	s.keyRoutes(mux)
 	s.formRoutes(mux)
 	s.referralRoutes(mux)
