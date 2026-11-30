@@ -89,6 +89,12 @@ func TestTeamNumbersHoursStatusAndInboundRinging(t *testing.T) {
 		t.Fatal("nobody available: voicemail")
 	}
 	e.callAs(teamLead, "PUT", "/api/v1/status", map[string]any{"status": "available"})
+	e.crm.mu.Lock()
+	told := e.crm.statuses[teamLead]
+	e.crm.mu.Unlock()
+	if told != "available" {
+		t.Fatalf("the CRM is told the status for attendance: %q", told)
+	}
 	if ring() != teamLead {
 		t.Fatal("only the team's lead is available")
 	}
