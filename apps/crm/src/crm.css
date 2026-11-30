@@ -8160,6 +8160,21 @@ tbody tr.is-clickable { cursor: pointer; }
 
 /* Team monitoring (TeamMonitor.jsx) */
 .team-monitor { margin-bottom: 19px; }
+.goals-card { margin-bottom: 19px; }
+.goals-people { display: grid; gap: 14px; }
+.goals-person { display: grid; gap: 8px; }
+.goals-bars { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 10px; }
+.goal-bar { display: grid; grid-template-columns: 1fr auto; gap: 4px 8px; padding: 10px 12px; border-radius: 14px; background: var(--raised); }
+.goal-bar-label { color: var(--muted); }
+.goal-bar-count { font-variant-numeric: tabular-nums; font-weight: 600; }
+.goal-bar-track { grid-column: 1 / -1; height: 6px; border-radius: 6px; background: var(--well); overflow: hidden; }
+.goal-bar-track > span { display: block; height: 100%; background: var(--accent); }
+.goal-bar.reached .goal-bar-track > span { background: var(--good-ink); }
+.goals-form { display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: end; margin-top: 16px; }
+.goals-form label { display: grid; gap: 6px; flex: 1 1 150px; }
+.goals-form input { min-height: 40px; }
+.goals-set { list-style: none; margin: 12px 0 0; padding: 0; display: grid; gap: 8px; }
+.goals-set li { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 .team-monitor-sum { margin: 4px 0 0; }
 .team-monitor td > small { display: block; color: var(--muted); }
 .team-monitor tr.selected td { background: #f6f6f4; }
