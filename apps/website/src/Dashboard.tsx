@@ -1,4 +1,5 @@
 import { ReviewsInbox, reviewsWaiting } from "./ReviewsInbox.tsx";
+import { Agencies } from "./Agencies.tsx";
 import { useEffect, useState } from "react";
 import type { Auth, Me } from "@callerwhale/auth-client";
 import { Link } from "./nav.tsx";
@@ -25,12 +26,13 @@ const firstNameOf = (me: { first_name?: unknown; name?: string; email: string })
 const roleNames: Record<string, string> = Object.fromEntries(PLATFORM_ROLES.map(role => [role.key, role.name]));
 
 const staffRoles = new Set(["owner", "cofounder", "system_admin"]); // the staff dashboard; system admins do what the founders do (D391)
-type AdminView = "overview" | "team" | "members" | "reviews" | "access" | "costs" | "announcement" | "help" | "monitoring" | "profile" | "account";
+type AdminView = "overview" | "team" | "members" | "agencies" | "reviews" | "access" | "costs" | "announcement" | "help" | "monitoring" | "profile" | "account";
 const viewFromHash = (hash: string): AdminView => {
   if (hash === "#team" || hash === "#admin-team") return "team";
   if (hash === "#access" || hash === "#admin-manage") return "access";
   if (hash === "#members") return "members";
   if (hash === "#reviews") return "reviews";
+  if (hash === "#agencies") return "agencies";
   if (hash === "#costs") return "costs";
   if (hash === "#announcement") return "announcement";
   if (hash === "#help") return "help";
@@ -249,6 +251,7 @@ function StaffDashboard({ access, auth, authBase, me, onSaved }: { access: Acces
   };
   // How many things wait in Reviews, for the sidebar.
   const [waitingReviews, setWaitingReviews] = useState(0);
+  const [openAgency, setOpenAgency] = useState("");
   useEffect(() => { if (status === "ready") reviewsWaiting(request, auth).then(setWaitingReviews, () => setWaitingReviews(0)); }, [status, view]);
   const shownView = recovery.length ? "recovery" : view;
   const viewTitles = {
@@ -256,6 +259,7 @@ function StaffDashboard({ access, auth, authBase, me, onSaved }: { access: Acces
     team: "Platform team",
     members: "Members",
     reviews: "Reviews",
+    agencies: "Agencies",
     access: "Manage access",
     costs: "Costs",
     announcement: "Announcement",
@@ -266,7 +270,7 @@ function StaffDashboard({ access, auth, authBase, me, onSaved }: { access: Acces
     recovery: "Save your recovery codes",
   };
   return <div className="admin-layout">
-    <div className="admin-sidebar-slot"><aside className="admin-sidebar" aria-label="Administration navigation"><div className="admin-sidebar-brand"><span className="admin-sidebar-mark" aria-hidden="true">{me.avatar ? <img src={String(me.avatar)} alt="" /> : initials(me.name || me.email)}</span><span><strong>{access.platform_role === "owner" ? "Owner" : roleNames[access.platform_role] || access.platform_label || "Staff"}</strong><small>{firstNameOf(me)}</small></span></div>{recovery.length ? <p className="admin-sidebar-note">Save your recovery codes to continue.</p> : <nav aria-label="Dashboard sections"><a href="#overview" aria-current={view === "overview" ? "page" : undefined} onClick={event => { event.preventDefault(); openView("overview"); }}>Overview</a><a href="#team" aria-current={view === "team" ? "page" : undefined} onClick={event => { event.preventDefault(); openView("team"); }}>Platform team</a><a href="#members" aria-current={view === "members" ? "page" : undefined} onClick={event => { event.preventDefault(); openView("members"); }}>Members</a><a href="#reviews" aria-current={view === "reviews" ? "page" : undefined} onClick={event => { event.preventDefault(); openView("reviews"); }}>Reviews{waitingReviews > 0 && <span className="reviews-count" aria-label={`${waitingReviews} waiting`}>{waitingReviews}</span>}</a>{canManage && <a href="#access" aria-current={view === "access" ? "page" : undefined} onClick={event => { event.preventDefault(); openView("access"); }}>Manage access</a>}{canManage && <a href="#costs" aria-current={view === "costs" ? "page" : undefined} onClick={event => { event.preventDefault(); openView("costs"); }}>Costs</a>}<a href="#announcement" aria-current={view === "announcement" ? "page" : undefined} onClick={event => { event.preventDefault(); openView("announcement"); }}>Announcement</a><a href="#help" aria-current={view === "help" ? "page" : undefined} onClick={event => { event.preventDefault(); openView("help"); }}>Support and feedback</a><a href="#monitoring" aria-current={view === "monitoring" ? "page" : undefined} onClick={event => { event.preventDefault(); openView("monitoring"); }}>Monitoring</a><a href="#profile" aria-current={view === "profile" ? "page" : undefined} onClick={event => { event.preventDefault(); openView("profile"); }}>Profile</a><a href="#account" aria-current={view === "account" ? "page" : undefined} onClick={event => { event.preventDefault(); openView("account"); }}>Settings</a></nav>}</aside></div>
+    <div className="admin-sidebar-slot"><aside className="admin-sidebar" aria-label="Administration navigation"><div className="admin-sidebar-brand"><span className="admin-sidebar-mark" aria-hidden="true">{me.avatar ? <img src={String(me.avatar)} alt="" /> : initials(me.name || me.email)}</span><span><strong>{access.platform_role === "owner" ? "Owner" : roleNames[access.platform_role] || access.platform_label || "Staff"}</strong><small>{firstNameOf(me)}</small></span></div>{recovery.length ? <p className="admin-sidebar-note">Save your recovery codes to continue.</p> : <nav aria-label="Dashboard sections"><a href="#overview" aria-current={view === "overview" ? "page" : undefined} onClick={event => { event.preventDefault(); openView("overview"); }}>Overview</a><a href="#team" aria-current={view === "team" ? "page" : undefined} onClick={event => { event.preventDefault(); openView("team"); }}>Platform team</a><a href="#members" aria-current={view === "members" ? "page" : undefined} onClick={event => { event.preventDefault(); openView("members"); }}>Members</a><a href="#agencies" aria-current={view === "agencies" ? "page" : undefined} onClick={event => { event.preventDefault(); setOpenAgency(""); openView("agencies"); }}>Agencies</a><a href="#reviews" aria-current={view === "reviews" ? "page" : undefined} onClick={event => { event.preventDefault(); openView("reviews"); }}>Reviews{waitingReviews > 0 && <span className="reviews-count" aria-label={`${waitingReviews} waiting`}>{waitingReviews}</span>}</a>{canManage && <a href="#access" aria-current={view === "access" ? "page" : undefined} onClick={event => { event.preventDefault(); openView("access"); }}>Manage access</a>}{canManage && <a href="#costs" aria-current={view === "costs" ? "page" : undefined} onClick={event => { event.preventDefault(); openView("costs"); }}>Costs</a>}<a href="#announcement" aria-current={view === "announcement" ? "page" : undefined} onClick={event => { event.preventDefault(); openView("announcement"); }}>Announcement</a><a href="#help" aria-current={view === "help" ? "page" : undefined} onClick={event => { event.preventDefault(); openView("help"); }}>Support and feedback</a><a href="#monitoring" aria-current={view === "monitoring" ? "page" : undefined} onClick={event => { event.preventDefault(); openView("monitoring"); }}>Monitoring</a><a href="#profile" aria-current={view === "profile" ? "page" : undefined} onClick={event => { event.preventDefault(); openView("profile"); }}>Profile</a><a href="#account" aria-current={view === "account" ? "page" : undefined} onClick={event => { event.preventDefault(); openView("account"); }}>Settings</a></nav>}</aside></div>
     <div className="admin-main"><section className={`admin-workspace admin-view-${shownView}`} aria-labelledby="dashboard-administration">
     <header className="admin-view-header"><h1 id="dashboard-administration">{viewTitles[shownView]}</h1></header>
     {shownView !== "account" && shownView !== "profile" && !recovery.length && status === "loading" && <div className="admin-feedback card" role="status">Loading platform staff…</div>}
@@ -305,6 +309,7 @@ function StaffDashboard({ access, auth, authBase, me, onSaved }: { access: Acces
     {canManage && status === "ready" && shownView === "costs" && <CostsManager request={request} auth={auth} saved={String(me.currency || "")} />}
     {status === "ready" && shownView === "announcement" && <AnnouncementManager request={request} auth={auth} />}
     {status === "ready" && shownView === "help" && <StaffHelp auth={auth} authBase={authBase} />}
+    {status === "ready" && shownView === "agencies" && <Agencies request={request} auth={auth} canManage={canManage} openOrg={openAgency} onOpen={setOpenAgency} />}
     {status === "ready" && shownView === "reviews" && <ReviewsInbox request={request} auth={auth} canManage={canManage} />}
     {status === "ready" && shownView === "monitoring" && <MonitoringPanel auth={auth} />}
     {status === "ready" && shownView === "team" && <section className="admin-team card" aria-labelledby="admin-team-title"><div className="admin-section-heading"><div><span className="eyebrow">Access directory</span><h2 id="admin-team-title">Staff directory</h2><p className="muted">Owner and cofounder roles are permanent. System admin and tester roles can be managed here.</p></div><span className="admin-count">{query || roleFilter !== "all" ? `${visibleStaff.length} of ${staff.length}` : staff.length} {staff.length === 1 ? "person" : "people"}</span></div>
