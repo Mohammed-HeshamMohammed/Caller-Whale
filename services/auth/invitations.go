@@ -788,12 +788,41 @@ func (s *server) reportInvitation(w http.ResponseWriter, r *http.Request) error 
 	return nil
 }
 
+// handleInvitationReport is POST /v1/admin/invitation-reports/{invitation}/{reporter}/handled {note}: staff close a report.
+func (s *server) handleInvitationReport(w http.ResponseWriter, r *http.Request) error {
+	c, err := s.staffActor(r, false)
+	if err != nil {
+		return err
+	}
+	var body struct {
+		Note string `json:"note"`
+	}
+	if err := readJSON(w, r, &body); err != nil {
+		return err
+	}
+	note := strings.TrimSpace(body.Note)
+	if note == "" || len(note) > 2000 {
+		return bad("Say what was done (up to 2,000 characters).")
+	}
+	tag, err := s.db.Exec(r.Context(), `UPDATE invitation_reports SET handled_at=$3, handled_by=$4, handled_note=$5 WHERE invitation_id=$1 AND reporter_id=$2 AND handled_at IS NULL`,
+		r.PathValue("invitation"), r.PathValue("reporter"), now(), c.Sub, note)
+	if err != nil {
+		return err
+	}
+	if tag.RowsAffected() == 0 {
+		return newError(http.StatusNotFound, "not_found", "No open report under that id.")
+	}
+	s.logAccess(r.Context(), "platform", "", c.Sub, "", "", "review.invitation_report", map[string]any{"invitation_id": r.PathValue("invitation"), "note": note})
+	writeJSON(w, http.StatusOK, map[string]any{"ok": true})
+	return nil
+}
+
 // invitationReports lists reported invitations for Caller Whale staff, newest first.
 func (s *server) invitationReports(w http.ResponseWriter, r *http.Request) error {
 	if _, err := s.staffActor(r, false); err != nil {
 		return err
 	}
-	rows, err := s.db.Query(r.Context(), `SELECT p.invitation_id,p.reason,p.created_at,i.org_id,i.org_name,i.owner_name,coalesce(u.display_name,''),i.invited_by,i.created_at FROM invitation_reports p JOIN access_invitations i ON i.id=p.invitation_id LEFT JOIN users u ON u.id=i.invited_by ORDER BY p.created_at DESC LIMIT 200`)
+	rows, err := s.db.Query(r.Context(), `SELECT p.invitation_id,p.reason,p.created_at,i.org_id,i.org_name,i.owner_name,coalesce(u.display_name,''),i.invited_by,i.created_at,coalesce(p.handled_at,0),p.handled_note,p.reporter_id FROM invitation_reports p JOIN access_invitations i ON i.id=p.invitation_id LEFT JOIN users u ON u.id=i.invited_by ORDER BY p.created_at DESC LIMIT 200`)
 	if err != nil {
 		return err
 	}
@@ -808,11 +837,14 @@ func (s *server) invitationReports(w http.ResponseWriter, r *http.Request) error
 		InviterName  string `json:"inviter_name"`
 		InviterID    string `json:"inviter_id"`
 		SentAt       int64  `json:"sent_at"`
+		HandledAt    int64  `json:"handled_at"`
+		HandledNote  string `json:"handled_note"`
+		ReporterID   string `json:"reporter_id"`
 	}
 	items := []report{}
 	for rows.Next() {
 		var item report
-		if err := rows.Scan(&item.InvitationID, &item.Reason, &item.ReportedAt, &item.OrgID, &item.OrgName, &item.OwnerName, &item.InviterName, &item.InviterID, &item.SentAt); err != nil {
+		if err := rows.Scan(&item.InvitationID, &item.Reason, &item.ReportedAt, &item.OrgID, &item.OrgName, &item.OwnerName, &item.InviterName, &item.InviterID, &item.SentAt, &item.HandledAt, &item.HandledNote, &item.ReporterID); err != nil {
 			return err
 		}
 		items = append(items, item)
