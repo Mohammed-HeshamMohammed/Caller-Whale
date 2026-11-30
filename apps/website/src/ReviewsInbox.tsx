@@ -19,25 +19,27 @@ async function gatewayCall(auth: Auth, method: string, path: string, body?: obje
   return result;
 }
 
-type Tab = "resets" | "reports" | "dnc" | "status" | "breach";
+type Tab = "approvals" | "resets" | "reports" | "dnc" | "status" | "breach";
 type Counts = Record<Tab, number>;
 
 /** How many things wait for staff, for the sidebar's count. */
 export async function reviewsWaiting(request: Api, auth: Auth): Promise<number> {
-  const [resets, reports, dnc, status] = await Promise.all([
+  const [approvals, resets, reports, dnc, status] = await Promise.all([
+    request("GET", "/v1/admin/approvals").catch(() => ({ approvals: [] })),
     request("GET", "/v1/admin/reset-requests").catch(() => ({ requests: [] })),
     request("GET", "/v1/admin/invitation-reports").catch(() => ({ reports: [] })),
     gatewayCall(auth, "GET", "/api/v1/platform/do-not-call").catch(() => ({ waiting: [], reviews: [] })),
     request("GET", "/v1/status").catch(() => ({ open: [] })),
   ]);
-  return (resets.requests || []).filter((item: any) => !item.decided_at).length + (reports.reports || []).filter((item: any) => !item.handled_at).length
+  return (approvals.approvals || []).filter((item: any) => !item.decided_at).length + (resets.requests || []).filter((item: any) => !item.decided_at).length + (reports.reports || []).filter((item: any) => !item.handled_at).length
     + (dnc.waiting || []).length + (dnc.reviews || []).length + (status.open || []).length;
 }
 
 /** The Reviews inbox: everything that waits for Caller Whale staff in one place. Account resets after a lost authenticator, reported
  * invitations, the shared do-not-call database, the status page's incidents and breach notices to agency owners. */
 export function ReviewsInbox({ request, auth, canManage, canAct }: { request: Api; auth: Auth; canManage: boolean; canAct: boolean }) {
-  const [tab, setTab] = useState<Tab>("resets");
+  const [tab, setTab] = useState<Tab>(canManage ? "approvals" : "resets");
+  const [approvals, setApprovals] = useState<any[] | null>(null);
   const [again, setAgain] = useState(0);
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
@@ -49,6 +51,7 @@ export function ReviewsInbox({ request, auth, canManage, canAct }: { request: Ap
   const second = useSecondStep(auth, "This change needs a code entered just now.");
 
   useEffect(() => {
+    if (canManage) request("GET", "/v1/admin/approvals").then(result => setApprovals(result.approvals || []), () => setApprovals([]));
     request("GET", "/v1/admin/reset-requests").then(result => setResets(result.requests || []), () => setResets([]));
     request("GET", "/v1/admin/invitation-reports").then(result => setReports(result.reports || []), () => setReports([]));
     gatewayCall(auth, "GET", "/api/v1/platform/do-not-call").then(setDnc, () => setDnc({ waiting: [], reviews: [], heavy_markers: [], error: true }));
@@ -57,6 +60,7 @@ export function ReviewsInbox({ request, auth, canManage, canAct }: { request: Ap
   }, [again]);
 
   const counts: Counts = {
+    approvals: (approvals || []).filter(item => !item.decided_at).length,
     resets: (resets || []).filter(item => !item.decided_at).length,
     reports: (reports || []).filter(item => !item.handled_at).length,
     dnc: (dnc?.waiting || []).length + (dnc?.reviews || []).length,
@@ -74,7 +78,7 @@ export function ReviewsInbox({ request, auth, canManage, canAct }: { request: Ap
   });
   const ask = (question: string) => { const answer = prompt(question, ""); return answer && answer.trim() ? answer.trim() : null; };
 
-  const tabs: [Tab, string][] = [["resets", "Account resets"], ["reports", "Reported invitations"], ["dnc", "Do-not-call"], ["status", "Status page"], ["breach", "Breach notices"]];
+  const tabs: [Tab, string][] = [...(canManage ? [["approvals", "Approvals"] as [Tab, string]] : []), ["resets", "Account resets"], ["reports", "Reported invitations"], ["dnc", "Do-not-call"], ["status", "Status page"], ["breach", "Breach notices"]];
   return <section className="admin-manage card reviews-inbox" aria-label="Reviews">
     <div><span className="eyebrow">Reviews</span><h2>Waiting for staff</h2><p className="muted">Everything people asked Caller Whale to look at, in one place. Each decision is kept.</p></div>
     <div className="settings-tabs" role="tablist" aria-label="Reviews">
@@ -82,6 +86,15 @@ export function ReviewsInbox({ request, auth, canManage, canAct }: { request: Ap
     </div>
     {second.prompt}
     {message && <p className="notice" role="status">{message}</p>}
+
+    {tab === "approvals" && (approvals === null ? <p className="muted" role="status">Loading…</p> : approvals.length === 0 ? <p className="muted">Nothing waits for a second approval. Pausing an agency, giving a membership, breach notices and new system admins do.</p> : <div className="admin-table-wrap"><table className="admin-table"><thead><tr><th>What</th><th>Asked by</th><th>Asked</th><th>Decision</th></tr></thead><tbody>
+      {approvals.map(item => <tr key={item.id}><td className="reviews-text">{item.summary}<ApprovalDetail item={item} /></td><td>{item.asked_name || "—"}</td><td>{when(item.asked_at)}</td><td>{item.decided_at ? <>{item.decision === "approved" ? "Approved" : item.decision === "failed" ? "Approved, but it failed" : "Refused"} by {item.decided_name || "—"}<small className="admin-member-email">{item.failure || when(item.decided_at)}</small></> : <span className="invitation-row-actions">
+        {item.can_approve && <button type="button" className="staff-text-button" disabled={busy} onClick={() => { if (confirm(`Approve this? ${item.summary}. It happens at once.`)) void act(() => request("POST", `/v1/admin/approvals/${item.id}/approve`), "Approved and done."); }}>Approve</button>}
+        {item.can_refuse && <button type="button" className="staff-text-button" disabled={busy} onClick={() => { if (confirm(`${item.can_approve ? "Refuse this" : "Take this back"}? ${item.summary}.`)) void act(() => request("POST", `/v1/admin/approvals/${item.id}/refuse`), item.can_approve ? "Refused." : "Taken back."); }}>{item.can_approve ? "Refuse" : "Take back"}</button>}
+        {!item.can_refuse && "Waits for a founder"}
+        <small className="admin-member-email">lapses {when(item.ends_at)}</small>
+      </span>}</td></tr>)}
+    </tbody></table></div>)}
 
     {tab === "resets" && (resets === null ? <p className="muted" role="status">Loading…</p> : resets.length === 0 ? <p className="muted">No one asked for an account reset.</p> : <div className="admin-table-wrap"><table className="admin-table"><thead><tr><th>Account</th><th>What they said</th><th>Asked</th><th>Can be approved</th><th>Decision</th></tr></thead><tbody>
       {resets.map(item => <tr key={item.id}><td>{item.email}</td><td className="reviews-text">{item.reason}</td><td>{when(item.created_at)}</td><td>{when(item.ready_at)}</td><td>{item.decided_at ? `${item.decision === "approve" ? "Approved" : "Refused"} ${when(item.decided_at)}` : canManage ? <span className="invitation-row-actions">
@@ -116,6 +129,15 @@ export function ReviewsInbox({ request, auth, canManage, canAct }: { request: Ap
 
     {tab === "breach" && <BreachNotices request={request} notices={notices} busy={busy} act={act} canManage={canManage} />}
   </section>;
+}
+
+/** What exactly would happen, for the founder deciding: the parts of the request the summary leaves out. */
+function ApprovalDetail({ item }: { item: any }) {
+  const p = item.payload || {};
+  const lines = item.action === "breach_notice" ? [`Agencies: ${(p.org_ids || []).join(", ")}`, `Known since ${when(p.discovered_at)}`, `What happened: ${p.what}`, `What to do: ${p.to_do}`]
+    : item.action === "give_membership" ? [`Role: ${p.role === "solo" ? "Solo operator" : "Agency owner"}`, p.payment === "trial" ? `Trial of ${p.days} days` : `${p.months} months`, ...(p.amount_minor != null ? [`Amount paid (minor units): ${p.amount_minor}`] : []), ...(p.limits ? [`Limits: ${Object.entries(p.limits).map(([key, value]) => `${key} ${value ?? "unlimited"}`).join(", ")}`] : [])]
+    : item.action === "pause_agency" ? [`Agency ${p.org_id}`] : [];
+  return lines.length ? <details><summary>Details</summary>{lines.map(line => <p key={line}>{line}</p>)}</details> : null;
 }
 
 function StatusIncidents({ request, status, busy, act }: { request: Api; status: any; busy: boolean; act: (work: () => Promise<unknown>, done: string) => Promise<void> }) {

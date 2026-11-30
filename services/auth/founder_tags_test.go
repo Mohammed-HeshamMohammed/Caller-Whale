@@ -96,6 +96,16 @@ type staffAuthz struct {
 }
 
 func (f *staffAuthz) serve(w http.ResponseWriter, r *http.Request) {
+	if r.Method == http.MethodGet && r.URL.Path == "/v1/staff" {
+		f.mu.Lock()
+		defer f.mu.Unlock()
+		staff := []map[string]any{}
+		for user, role := range f.roles {
+			staff = append(staff, map[string]any{"user_id": user, "role": role})
+		}
+		_ = json.NewEncoder(w).Encode(map[string]any{"staff": staff})
+		return
+	}
 	if r.Method == http.MethodPut && strings.HasPrefix(r.URL.Path, "/v1/staff/") {
 		var body struct {
 			Role string `json:"role"`

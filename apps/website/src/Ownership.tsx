@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import type { Auth } from "@callerwhale/auth-client";
+import { refuseWaiting } from "./SecondStep.tsx";
 
 // Handing an agency to a new owner (D28, D70, D199, D200), and an agency whose owner is gone (D27, D201).
 
@@ -16,7 +17,7 @@ function useRequest(auth: Auth, authBase: string) {
     const response = await fetch(`${authBase}${path}`, { method, headers: { Authorization: `Bearer ${token}`, ...(body === undefined ? {} : { "Content-Type": "application/json" }) }, body: body === undefined ? undefined : JSON.stringify(body) });
     const result = await response.json().catch(() => ({}));
     if (!response.ok) throw Object.assign(new Error(result.error || "That did not work. Try again in a moment."), { code: result.code });
-    return result;
+    return refuseWaiting(response.status, result);
   }, [auth, authBase]);
 }
 

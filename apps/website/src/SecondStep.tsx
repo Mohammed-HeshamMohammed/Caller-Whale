@@ -10,6 +10,12 @@ export class ApiError extends Error {
   }
 }
 
+/** The answer to a dangerous staff action that waits for another founder (202). It is thrown, so no screen can mistake it for done. */
+export function refuseWaiting(status: number, result: any) {
+  if (status === 202 && result?.approval_id) throw new ApiError(`Sent for approval: ${result.summary || "this"}. It waits in Reviews until another founder approves it.`, "approval_waiting");
+  return result;
+}
+
 export const needsSecondStep = (error: unknown) => error instanceof ApiError && error.code === "step_up_required";
 
 /**

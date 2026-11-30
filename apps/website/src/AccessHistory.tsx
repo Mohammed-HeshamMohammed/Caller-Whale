@@ -36,6 +36,12 @@ export function describeEntry(e: HistoryEntry, scope: "platform" | "workspace"):
     case "access.end_set": return `${actor} set ${target}'s access to end on ${typeof d.ends_at === "number" ? new Date(d.ends_at * 1000).toLocaleString() : "a date"}`;
     case "access.end_cleared": return `${actor} removed the end date from ${target}'s access`;
     case "staff.viewed_agency": return `${actor} opened an agency's page`;
+    case "staff.approval_asked": return `${actor} asked for approval: ${text(d.what)}`;
+    case "staff.approval_approved": return `${actor} approved: ${text(d.what)}`;
+    case "staff.approval_refused": return `${actor} refused: ${text(d.what)}`;
+    case "staff.approval_failed": return `Approved, but it could not be done: ${text(d.what)}`;
+    case "staff.pause_set": return `${actor} ${d.on ? "paused" : "ended the pause of"} ${text(d.org_name) || "an agency"}`;
+    case "staff.breach_notice": return `${actor} sent breach notices to ${d.agencies === 1 ? "1 agency" : `${d.agencies} agencies`}`;
     case "review.invitation_report": return `${actor} closed a reported invitation`;
     case "access.ended": return `${target}'s access ended on its date`;
     case "staff.role_set": return text(d.role) ? `${actor} made ${target} ${roleName(text(d.role))}` : `${actor} took away ${target}'s staff role`;

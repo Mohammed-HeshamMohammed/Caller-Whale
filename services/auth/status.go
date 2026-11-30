@@ -350,12 +350,7 @@ func (s *server) sendBreachNotice(w http.ResponseWriter, r *http.Request) error 
 	if err != nil {
 		return err
 	}
-	var body struct {
-		OrgIDs       []string `json:"org_ids"`
-		DiscoveredAt int64    `json:"discovered_at"`
-		What         string   `json:"what"`
-		ToDo         string   `json:"to_do"`
-	}
+	var body breachBody
 	if err := readJSON(w, r, &body); err != nil {
 		return err
 	}
@@ -364,14 +359,46 @@ func (s *server) sendBreachNotice(w http.ResponseWriter, r *http.Request) error 
 		utf8.RuneCountInString(body.What) > 5000 || utf8.RuneCountInString(body.ToDo) > 5000 {
 		return bad("Name the agencies, when Caller Whale knew (discovered_at), what happened and what they should do.")
 	}
-	if s.mail == nil {
-		return newError(http.StatusServiceUnavailable, "mail_off", "The notification service is not set up, so no notice can be emailed.")
-	}
-	out := []map[string]any{}
 	for _, org := range body.OrgIDs {
 		if _, err := uuid.Parse(org); err != nil {
 			return bad("Each org id is an id.")
 		}
+	}
+	if s.mail == nil {
+		return errMailOff
+	}
+	noun := "agencies"
+	if len(body.OrgIDs) == 1 {
+		noun = "agency"
+	}
+	if asked, err := s.askApproval(w, r, c, actionBreach, fmt.Sprintf("Email a breach notice to the owners of %d %s", len(body.OrgIDs), noun), body); err != nil || asked {
+		return err
+	}
+	done, err := s.breachSent(r, c, body)
+	if err != nil {
+		return err
+	}
+	writeJSON(w, http.StatusOK, done)
+	return nil
+}
+
+type breachBody struct {
+	OrgIDs       []string `json:"org_ids"`
+	DiscoveredAt int64    `json:"discovered_at"`
+	What         string   `json:"what"`
+	ToDo         string   `json:"to_do"`
+}
+
+var errMailOff = newError(http.StatusServiceUnavailable, "mail_off", "The notification service is not set up, so no notice can be emailed.")
+
+// breachSent emails each agency's owner, keeps a row for each, and records who sent them.
+func (s *server) breachSent(r *http.Request, c claims, body breachBody) (map[string]any, error) {
+	if s.mail == nil {
+		return nil, errMailOff
+	}
+	s.logAccess(r.Context(), "platform", "", c.Sub, "", "", "staff.breach_notice", map[string]any{"agencies": len(body.OrgIDs)})
+	out := []map[string]any{}
+	for _, org := range body.OrgIDs {
 		id, t := uuid.NewString(), now()
 		to, failed := "", ""
 		owner, err := s.agencyOwnerEmail(r, org)
@@ -392,13 +419,12 @@ func (s *server) sendBreachNotice(w http.ResponseWriter, r *http.Request) error 
 		}
 		if _, err := s.db.Exec(r.Context(), `INSERT INTO breach_notices (id, org_id, discovered_at, what, to_do, created_by, created_at, sent_to, sent_at, failed)
 			VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)`, id, org, body.DiscoveredAt, body.What, body.ToDo, c.Sub, t, to, sent, failed); err != nil {
-			return err
+			return nil, err
 		}
 		out = append(out, map[string]any{"id": id, "org_id": org, "sent": failed == "", "failed": failed,
 			"within_72_hours": failed == "" && t-body.DiscoveredAt <= breachHours*3600})
 	}
-	writeJSON(w, http.StatusOK, map[string]any{"notices": out})
-	return nil
+	return map[string]any{"notices": out}, nil
 }
 
 // agencyOwnerEmail is the email of an agency's owner, as authz knows who owns it.
