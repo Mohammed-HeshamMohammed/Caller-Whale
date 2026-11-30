@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Builds the product PDFs in docs/product/pdf/ from the Markdown docs, so the PDFs never drift from the pages.
+// Builds every PDF in docs/pdf-library/ from the Markdown docs, so the PDFs never drift from the pages.
 //
 //   node tools/docs-pdf.mjs            build every PDF in BOOKS
 //   node tools/docs-pdf.mjs --html     write the HTML only (open it in a browser to check the diagrams)
@@ -16,9 +16,9 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 
 // dir: where the PDF goes. short: one page of the docs on its own, without a cover or contents.
-const SIMPLE = "docs/product/simple/pdf";
-const short = (file, title, part) => ({ dir: SIMPLE, file, title, short: true, parts: [`docs/product/simple/${part}`] });
-const DETAILED = "docs/product/detailed/pdf";
+const SIMPLE = "docs/pdf-library/product/at-a-glance";
+const short = (file, title, part) => ({ dir: SIMPLE, file, title, short: true, parts: [`docs/1-product/what-it-is/at-a-glance/${part}`] });
+const DETAILED = "docs/pdf-library/product/in-depth";
 const DETAILED_PAGES = [
   ["lists-and-importing", "Lists and importing"], ["skip-tracing", "Skip tracing"], ["dialer-and-sms", "Dialer and SMS"],
   ["crm", "CRM"], ["team-chat-and-inbox", "Team chat and inbox"], ["leads-map", "Leads map"], ["ai", "AI"],
@@ -27,17 +27,19 @@ const DETAILED_PAGES = [
 ];
 const detailed = ([name, title]) => ({
   dir: DETAILED, file: `${name}.pdf`, title: `Caller Whale: ${title}`, short: true,
-  parts: [`docs/product/detailed/${name}.md`],
+  parts: [`docs/1-product/what-it-is/in-depth/${name}.md`],
 });
 const FLOW_SIMPLE = ["overview", "lead-journey", "a-list-comes-in", "checking-numbers", "a-call", "a-lead-calls-back", "a-text", "stopping-texts", "ready-to-text", "budgets", "passing-a-lead-on", "a-deal", "an-email", "team-chat", "signing-in", "keeping-leads-safe", "exporting", "getting-things-back", "a-data-request", "leads-from-outside", "ai-help", "the-map", "a-client-approves", "the-system"];
 const FLOW_DETAILED = ["lead-journey", "list-import", "skip-tracing", "a-call", "incoming-call", "a-text", "a-text-thread", "stopping-texts-and-calls", "carrier-registration", "budgets", "a-handoff", "a-deal", "an-email", "team-chat", "sign-in", "exports", "getting-things-back", "a-data-request", "leads-from-outside", "ai-help", "merge-and-archive", "the-map", "client-approval", "system-map"];
 const titleOf = path => readFileSync(join(root, path), "utf8").split(String.fromCharCode(10))[0].replace(/^# /, "").trim();
-// A folder of pages: one PDF and one all-in-one page with all of them, and a short PDF of each.
+// A folder of pages: one PDF and one all-in-one page with all of them, and a short PDF of each. The PDFs go in the PDF library,
+// in the same place as the folder: docs/2-work/tasks/in-depth -> docs/pdf-library/tasks/in-depth.
+const libraryOf = base => base.replace(/^docs\/\d-[a-z]+\//, "docs/pdf-library/").replace("/what-it-is", "/product");
 const folderBooks = (base, names, title, all, first = []) => [
-  { dir: `${base}/pdf`, file: `${all}.pdf`, title, allInOne: `${base}/all-in-one.md`, parts: [...first, ...names].map(n => `${base}/${n}.md`) },
-  ...names.map(n => ({ dir: `${base}/pdf`, file: `${n.split("/").join("-")}.pdf`, short: true, title: titleOf(`${base}/${n}.md`), parts: [`${base}/${n}.md`] })),
+  { dir: libraryOf(base), file: `${all}.pdf`, title, allInOne: `${base}/all-in-one.md`, parts: [...first, ...names].map(n => `${base}/${n}.md`) },
+  ...names.map(n => ({ dir: libraryOf(base), file: `${n.split("/").join("-")}.pdf`, short: true, title: titleOf(`${base}/${n}.md`), parts: [`${base}/${n}.md`] })),
 ];
-const flowBooks = (folder, names, title, all) => folderBooks(`docs/flow-charts/${folder}`, names, title, all);
+const flowBooks = (folder, names, title, all) => folderBooks(`docs/1-product/flow-charts/${folder}`, names, title, all);
 const TASK_AREAS = ["crm-backend", "calls-and-texts", "web-frontend", "data", "ai-and-connections", "security", "infrastructure",
   "mobile-and-desktop", "testing", "product-specs", "legal", "business", "docs"];
 const PLANS_DETAILED = [
@@ -103,30 +105,30 @@ const PLANS_PM = ["overview", "charter", "phases", "time-plan", "milestones", "w
 const BOOKS = [
   {
     dir: SIMPLE,
-    file: "caller-whale-overview.pdf",
+    file: "one-page-overview.pdf",
     title: "Caller Whale: overview",
     onePage: true,
-    parts: ["docs/product/simple/one-page-overview.md"],
+    parts: ["docs/1-product/what-it-is/at-a-glance/one-page-overview.md"],
   },
   {
     dir: SIMPLE,
-    file: "caller-whale-simply.pdf",
-    allInOne: "docs/product/simple/all-in-one.md",
-    title: "Caller Whale, simply",
+    file: "product-at-a-glance.pdf",
+    allInOne: "docs/1-product/what-it-is/at-a-glance/all-in-one.md",
+    title: "Caller Whale at a glance",
     parts: [
-      "docs/product/simple/what-is-caller-whale.md",
-      "docs/product/simple/who-it-is-for.md",
-      "docs/product/simple/how-it-works.md",
-      "docs/product/simple/main-service.md",
-      "docs/product/simple/other-features.md",
-      "docs/product/simple/a-day.md",
+      "docs/1-product/what-it-is/at-a-glance/what-is-caller-whale.md",
+      "docs/1-product/what-it-is/at-a-glance/who-it-is-for.md",
+      "docs/1-product/what-it-is/at-a-glance/how-it-works.md",
+      "docs/1-product/what-it-is/at-a-glance/main-service.md",
+      "docs/1-product/what-it-is/at-a-glance/other-features.md",
+      "docs/1-product/what-it-is/at-a-glance/a-day.md",
     ],
   },
   {
     dir: SIMPLE,
-    file: "caller-whale-explained-simply.pdf",
+    file: "explained-simply.pdf",
     title: "Caller Whale, explained simply",
-    parts: ["docs/product/simple/explained-simply.md"],
+    parts: ["docs/1-product/what-it-is/at-a-glance/explained-simply.md"],
   },
   short("what-is-caller-whale.pdf", "What is Caller Whale", "what-is-caller-whale.md"),
   short("who-it-is-for.pdf", "Who Caller Whale is for", "who-it-is-for.md"),
@@ -136,46 +138,46 @@ const BOOKS = [
   short("a-day.pdf", "A day with Caller Whale", "a-day.md"),
   {
     dir: DETAILED,
-    file: "caller-whale-in-detail.pdf",
-    allInOne: "docs/product/detailed/all-in-one.md",
-    title: "Caller Whale in detail",
-    parts: DETAILED_PAGES.map(([name]) => `docs/product/detailed/${name}.md`),
+    file: "product-in-depth.pdf",
+    allInOne: "docs/1-product/what-it-is/in-depth/all-in-one.md",
+    title: "Caller Whale in depth",
+    parts: DETAILED_PAGES.map(([name]) => `docs/1-product/what-it-is/in-depth/${name}.md`),
   },
   ...DETAILED_PAGES.map(detailed),
-  ...flowBooks("simple", FLOW_SIMPLE, "Caller Whale: flow charts, simply", "caller-whale-flow-charts-simply"),
-  ...flowBooks("detailed", FLOW_DETAILED, "Caller Whale: flow charts in detail", "caller-whale-flow-charts-in-detail"),
-  ...folderBooks("docs/tasks/simple", ["overview", ...TASK_AREAS], "Caller Whale: tasks, simply", "caller-whale-tasks-simply"),
-  ...folderBooks("docs/tasks/detailed", TASK_AREAS, "Caller Whale: tasks in detail", "caller-whale-tasks-in-detail", ["README"]),
-  ...folderBooks("docs/plans/text/simple", ["overview", "people-teams-chats-clients", "messaging", "ai-connections", "provisioning", "web-rebuild"],
-    "Caller Whale: plans, simply", "caller-whale-plans-simply"),
-  ...folderBooks("docs/plans/text/detailed", PLANS_DETAILED, "Caller Whale: plans in detail", "caller-whale-plans-in-detail", ["README"]),
-  ...folderBooks("docs/plans/project-management", PLANS_PM, "Caller Whale: the project plan", "caller-whale-project-plan"),
+  ...flowBooks("at-a-glance", FLOW_SIMPLE, "Caller Whale: flow charts at a glance", "flow-charts-at-a-glance"),
+  ...flowBooks("in-depth", FLOW_DETAILED, "Caller Whale: flow charts in depth", "flow-charts-in-depth"),
+  ...folderBooks("docs/2-work/tasks/at-a-glance", ["overview", ...TASK_AREAS], "Caller Whale: tasks at a glance", "tasks-at-a-glance"),
+  ...folderBooks("docs/2-work/tasks/in-depth", TASK_AREAS, "Caller Whale: tasks in depth", "tasks-in-depth", ["README"]),
+  ...folderBooks("docs/2-work/plans/at-a-glance", ["overview", "people-teams-chats-clients", "messaging", "ai-connections", "provisioning", "web-rebuild"],
+    "Caller Whale: plans at a glance", "plans-at-a-glance"),
+  ...folderBooks("docs/2-work/plans/in-depth", PLANS_DETAILED, "Caller Whale: plans in depth", "plans-in-depth", ["README"]),
+  ...folderBooks("docs/2-work/plans/project-management", PLANS_PM, "Caller Whale: the project plan", "project-plan"),
   {
-    dir: "docs/product/pdf",
-    file: "caller-whale-product-guide.pdf",
-    allInOne: "docs/product/all-in-one.md",
+    dir: "docs/pdf-library/product",
+    file: "product-guide.pdf",
+    allInOne: "docs/1-product/what-it-is/all-in-one.md",
     title: "Caller Whale: product guide",
     parts: [
-      "docs/product/simple/what-is-caller-whale.md",
-      "docs/product/simple/who-it-is-for.md",
-      "docs/product/simple/how-it-works.md",
-      "docs/product/simple/main-service.md",
-      "docs/product/simple/other-features.md",
-      "docs/product/simple/a-day.md",
-      "docs/product/detailed/lists-and-importing.md",
-      "docs/product/detailed/skip-tracing.md",
-      "docs/product/detailed/dialer-and-sms.md",
-      "docs/product/detailed/crm.md",
-      "docs/product/detailed/team-chat-and-inbox.md",
-      "docs/product/detailed/leads-map.md",
-      "docs/product/detailed/ai.md",
-      "docs/product/detailed/exports-backup-restore.md",
-      "docs/product/detailed/accounts-security-billing.md",
-      "docs/product/detailed/the-apps.md",
-      "docs/product/detailed/roles.md",
-      "docs/product/detailed/status.md",
-      "docs/product/detailed/glossary.md",
-      ...FLOW_DETAILED.map(n => `docs/flow-charts/detailed/${n}.md`),
+      "docs/1-product/what-it-is/at-a-glance/what-is-caller-whale.md",
+      "docs/1-product/what-it-is/at-a-glance/who-it-is-for.md",
+      "docs/1-product/what-it-is/at-a-glance/how-it-works.md",
+      "docs/1-product/what-it-is/at-a-glance/main-service.md",
+      "docs/1-product/what-it-is/at-a-glance/other-features.md",
+      "docs/1-product/what-it-is/at-a-glance/a-day.md",
+      "docs/1-product/what-it-is/in-depth/lists-and-importing.md",
+      "docs/1-product/what-it-is/in-depth/skip-tracing.md",
+      "docs/1-product/what-it-is/in-depth/dialer-and-sms.md",
+      "docs/1-product/what-it-is/in-depth/crm.md",
+      "docs/1-product/what-it-is/in-depth/team-chat-and-inbox.md",
+      "docs/1-product/what-it-is/in-depth/leads-map.md",
+      "docs/1-product/what-it-is/in-depth/ai.md",
+      "docs/1-product/what-it-is/in-depth/exports-backup-restore.md",
+      "docs/1-product/what-it-is/in-depth/accounts-security-billing.md",
+      "docs/1-product/what-it-is/in-depth/the-apps.md",
+      "docs/1-product/what-it-is/in-depth/roles.md",
+      "docs/1-product/what-it-is/in-depth/status.md",
+      "docs/1-product/what-it-is/in-depth/glossary.md",
+      ...FLOW_DETAILED.map(n => `docs/1-product/flow-charts/in-depth/${n}.md`),
     ],
   },
 ];
@@ -197,7 +199,7 @@ function browser() {
   return found;
 }
 
-// Colour for the diagrams. Nodes are coloured by meaning with classDef in the Markdown (see docs/product/pdf/README.md); these
+// Colour for the diagrams. Nodes are coloured by meaning with classDef in the Markdown (see docs/pdf-library/product/README.md); these
 // are the defaults. cScale colours the branches of mind maps and timelines, in order from cScale1: so a "where it stands" map
 // listing In progress, Built, Planned comes out blue, teal, amber.
 const THEME = {

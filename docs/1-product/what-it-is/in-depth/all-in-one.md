@@ -1,0 +1,1407 @@
+# Caller Whale in depth, all in one
+
+**Nothing is finished yet.** Caller Whale is still being built: no part of it, the apps and the website included, is finished or launched.
+
+Every page in one, made by `tools/docs-pdf.mjs` from the pages themselves: change a page, never this file. The same as a PDF: [product-in-depth.pdf](../../../pdf-library/product/in-depth/product-in-depth.pdf).
+
+## Contents
+
+- [Lists and importing](#lists-and-importing)
+- [Skip tracing](#skip-tracing)
+- [Dialer and SMS](#dialer-and-sms)
+- [CRM](#crm)
+- [Team chat and inbox](#team-chat-and-inbox)
+- [Leads map](#leads-map)
+- [AI](#ai)
+- [Exports, backup and restore](#exports-backup-and-restore)
+- [Accounts, security and billing](#accounts-security-and-billing)
+- [The apps](#the-apps)
+- [A day with Caller Whale](#a-day-with-caller-whale)
+- [Where each part stands](#where-each-part-stands)
+- [Words we use](#words-we-use)
+
+---
+
+## Lists and importing
+
+How a list of leads gets into Caller Whale: upload, say what each column is, tidy, find repeats, merge into leads.
+
+**State:** in progress, not finished, in the desktop and web apps. Code: `services/importing-lists` (takes the upload),
+`services/importing-worker` (reads and cleans it), `services/crm-core` (turns rows into leads).
+
+### In pictures
+
+#### A list, from file to leads
+
+```mermaid
+flowchart TB
+    A["📄 Upload a CSV or Excel file<br/>sent in small checked pieces"] --> B["Say what each column is<br/>Caller Whale guesses, the person confirms"]
+    B --> C["Read again: only the kept<br/>columns are stored, already tidied"]
+    C --> D{"Same lead?"}
+    D -->|"Surely"| E["Merged"]
+    D -->|"Maybe"| F["The person decides,<br/>side by side"]
+    D -->|"Another team holds it"| G["Waits: the owner or<br/>an admin decides"]
+    D -->|"No"| H["A new lead"]
+    E --> P["✅ Leads ready in the team,<br/>unassigned"]
+    F --> P
+    G --> P
+    H --> P
+    classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
+    classDef hub fill:#1E3A8A,stroke:#172554,color:#FFFFFF
+    classDef good fill:#DCFCE7,stroke:#16A34A,color:#14532D
+    classDef stop fill:#FEE2E2,stroke:#DC2626,color:#7F1D1D
+    classDef wait fill:#FEF3C7,stroke:#D97706,color:#78350F
+    classDef ask fill:#EDE9FE,stroke:#7C3AED,color:#4C1D95
+    classDef person fill:#CCFBF1,stroke:#0D9488,color:#134E4A
+    class P good
+    class G wait
+    class D ask
+```
+
+#### What happens to the rows
+
+```mermaid
+mindmap
+  root((The rows))
+    Tidy phones
+      Made-up numbers left out
+      Type from the heading
+    Best number first
+      Mobile
+      then landline
+      then VoIP
+    Two owners in one cell
+      John and Mary Smith become two owners
+    Repeats
+      Same name and phone, email or address
+      Street equals St
+    Do-not-call
+      Blocked numbers come in blocked
+```
+
+#### Safe by design
+
+```mermaid
+flowchart LR
+    U["Upload"] --> O["Original file kept<br/>30 days, never changed"]
+    U --> X["Unkept columns<br/>never stored"]
+    U --> R["Undo a fresh import<br/>within 24 hours"]
+    U --> C["Consent to text<br/>for the whole list"]
+    U --> A["Client approval<br/>before anyone calls"]
+    classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
+    classDef hub fill:#1E3A8A,stroke:#172554,color:#FFFFFF
+    classDef good fill:#DCFCE7,stroke:#16A34A,color:#14532D
+    classDef stop fill:#FEE2E2,stroke:#DC2626,color:#7F1D1D
+    classDef wait fill:#FEF3C7,stroke:#D97706,color:#78350F
+    classDef ask fill:#EDE9FE,stroke:#7C3AED,color:#4C1D95
+    classDef person fill:#CCFBF1,stroke:#0D9488,color:#134E4A
+    class A person
+```
+
+### What a person does
+
+1. **Upload.** Pick a file: CSV or Excel, from a county, PropStream, another dialer, anywhere. Big files are sent in small checked
+   pieces, so a dropped connection carries on where it stopped.
+2. **Say what each column is.** Caller Whale reads the file once without storing it, shows each column with a sample, and guesses
+   what it is (owner name, mobile, landline, email, property address...). The person confirms or changes the guesses. Empty
+   columns and columns about relatives ("Relative 3 MOBILE 2") are not offered.
+3. **Wait a moment.** Caller Whale reads the file again and stores only the columns that were kept, already tidied.
+4. **Decide on repeats.** Rows that are clearly the same lead are merged. Rows that might be the same are shown side by side for
+   the person to decide.
+5. **Work the leads.** The new leads appear in the team the list went to, unassigned, ready to be shared out.
+
+### What Caller Whale does with the rows
+
+| Step | What happens |
+| --- | --- |
+| **Tidy phones** | Made-up numbers and area codes that do not exist are left out. Each number gets its type when the heading says it ("Owner MOBILE 1"). |
+| **Best number first** | A lead gets the best phone to call first: a mobile before a landline before an internet (VoIP) number. Every other phone and email stays on the lead. |
+| **Two owners in one cell** | "John & Mary Smith" becomes two owners of one lead. |
+| **Repeats** | A lead is an owner and a property. The same name with the same phone, email or address is a repeat, unless the rows are for different properties. Nearly the same names are asked about. "Street" and "St", "North" and "N" are the same address. |
+| **Another team's lead** | A row that matches a lead another team already holds does not change that lead. It waits, and the owner or an admin decides: keep theirs, keep both, or move it here. |
+| **Do-not-call** | A number already blocked in the agency comes in blocked. |
+
+### Safe by design
+
+- **The original is never changed.** The uploaded file is kept for 30 days, then deleted. The screens say until when.
+- **Undo a fresh import.** Within 24 hours, an import nobody has worked yet can be removed in one go by whoever imported it, a
+  team lead, an admin or the owner.
+- **Columns that were not kept are not stored at all.**
+- **Consent to text** can be recorded for the whole list while importing. Without it, the list's leads are called but not texted.
+- **Client approval.** A list for a client who wants to approve lists first is not called or texted until the client says yes.
+
+### The older Lists desktop app
+
+`apps/lists-desktop` is the first Caller Whale app: lists, areas and skip tracing on one computer, in a project folder. Its
+[README](../../../../apps/lists-desktop/README.md) has the full detail. It also combines lists, never adds the same list twice and
+shows property pictures and FEMA flood zones. The main CRM app took over importing; skip tracing still runs from this engine.
+
+### Diagram
+
+[A list import, step by step](../../flow-charts/in-depth/list-import.md).
+
+---
+
+## Skip tracing
+
+Checking the phone numbers a list already has, ranking them, and blocking the ones that must not be called.
+
+**State:** in progress, not finished in the desktop app, through the Skip Tracing engine (`engines/skip-engine`, Python, shipped inside
+the app). The server version (`scaffolds/skip-tracing`) is a scaffold.
+
+> **What it is not.** Caller Whale's skip tracing checks the numbers a list already has. It does not find new numbers for an
+> owner. Finding new numbers is planned, and must not be advertised until it is built.
+
+### In pictures
+
+#### The five steps
+
+```mermaid
+flowchart TB
+    A["Step 1: Phone columns<br/>which columns hold phones"] --> B["Step 2: Call outcomes<br/>earlier results, any dialer"]
+    B --> C["Step 3: Warning signs<br/>what counts against a number"]
+    C --> D["Step 4: Results<br/>a verdict and a reason each"]
+    D --> E["Step 5: Save a checked copy<br/>the original is never changed"]
+    classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
+    classDef hub fill:#1E3A8A,stroke:#172554,color:#FFFFFF
+    classDef good fill:#DCFCE7,stroke:#16A34A,color:#14532D
+    classDef stop fill:#FEE2E2,stroke:#DC2626,color:#7F1D1D
+    classDef wait fill:#FEF3C7,stroke:#D97706,color:#78350F
+    classDef ask fill:#EDE9FE,stroke:#7C3AED,color:#4C1D95
+    classDef person fill:#CCFBF1,stroke:#0D9488,color:#134E4A
+```
+
+#### How one number is judged
+
+```mermaid
+flowchart TB
+    N["A number on the list"] --> A{"On the registry or<br/>the agency's block list?"}
+    A -->|"Yes"| X["⛔ Blocked, always"]
+    A -->|"No"| B{"Earlier calls?"}
+    B -->|"Wrong number,<br/>disconnected"| L["⚠️ Counts against it"]
+    B -->|"Voicemail, no answer"| S["Activity only,<br/>proves nothing"]
+    B -->|"None"| C{"In a block never<br/>handed out?"}
+    C -->|"Yes"| L
+    C -->|"No"| OK["No warning"]
+    L --> V["A verdict and a reason;<br/>each lead's best number marked"]
+    S --> V
+    OK --> V
+    classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
+    classDef hub fill:#1E3A8A,stroke:#172554,color:#FFFFFF
+    classDef good fill:#DCFCE7,stroke:#16A34A,color:#14532D
+    classDef stop fill:#FEE2E2,stroke:#DC2626,color:#7F1D1D
+    classDef wait fill:#FEF3C7,stroke:#D97706,color:#78350F
+    classDef ask fill:#EDE9FE,stroke:#7C3AED,color:#4C1D95
+    classDef person fill:#CCFBF1,stroke:#0D9488,color:#134E4A
+    class X stop
+    class L wait
+    class A,B,C ask
+```
+
+#### How a call status is read
+
+```mermaid
+flowchart LR
+    W["A dialer's words:<br/>LVM, NI, RCB, Disco"] --> A{"The agency decided<br/>this wording before?"}
+    A -->|"Yes"| D["✅ That decision wins"]
+    A -->|"No"| B{"Every word<br/>understood by the rules?"}
+    B -->|"Yes"| D2["✅ Settled"]
+    B -->|"No"| C["A small model on the computer<br/>can only confirm or flag"]
+    C --> P["A person decides"]
+    W -.->|"DNC with anything else"| P
+    classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
+    classDef hub fill:#1E3A8A,stroke:#172554,color:#FFFFFF
+    classDef good fill:#DCFCE7,stroke:#16A34A,color:#14532D
+    classDef stop fill:#FEE2E2,stroke:#DC2626,color:#7F1D1D
+    classDef wait fill:#FEF3C7,stroke:#D97706,color:#78350F
+    classDef ask fill:#EDE9FE,stroke:#7C3AED,color:#4C1D95
+    classDef person fill:#CCFBF1,stroke:#0D9488,color:#134E4A
+    class D,D2 good
+    class A,B ask
+```
+
+### What a person does
+
+The Skip Tracing screen goes in five steps:
+
+1. **Phone columns.** Say which columns hold phones (Caller Whale proposes them, with samples).
+2. **Call outcomes.** Bring in the results of earlier calls, from Caller Whale or from another dialer's export (ReadyMode's call
+   log is read as it comes). Caller Whale reads what each call status means.
+3. **Warning signs.** Choose what should count against a number: old evidence, a number on many unrelated rows, a number in a
+   block nobody uses.
+4. **Results.** Every number gets a verdict and a reason, and the best number of each lead is marked. Repeated leads are shown.
+5. **Save a checked copy.** A new copy of the list with the verdicts added. The original is never changed.
+
+### What it checks
+
+| Check | What it means |
+| --- | --- |
+| **Do-not-call** | The National Do Not Call Registry file (downloaded by the agency, loaded on the computer) and the agency's own block list. A number on either is always blocked. |
+| **Earlier calls** | Wrong number, disconnected and do-not-call results count against a number. Voicemail and no answer only show activity; they prove nothing. |
+| **Number blocks (NANPA)** | A number in a block that was never handed out is suspicious. |
+| **Line type** | Mobile, landline or VoIP, from the list's headings, or from an optional paid Twilio lookup the agency sets up and pays for itself. |
+| **Repeated leads** | Rows that are the same lead are grouped; one owner with several properties is not a repeat. |
+
+### How call statuses are read
+
+Dialers write results in their own words ("LVM", "NI", "RCB", "Disco"...). Caller Whale reads them in this order:
+
+1. The agency's own earlier decisions for the same wording. These always win.
+2. Rules for common dialer wording. A status is settled only when every word is understood.
+3. A small model on the computer, which can only confirm or flag; it never guesses alone.
+
+**Do-not-call is never dropped on a guess.** A status like "DNC: interested" always waits for a person.
+
+### Diagram
+
+[How a number is checked](../../flow-charts/in-depth/skip-tracing.md).
+
+---
+
+## Dialer and SMS
+
+Calling and texting leads from inside Caller Whale. The main service: the part people pay for.
+
+**State:** the server side is built and tried end to end with a built-in simulator of Telnyx, and still needs work and review. It has not made a real
+call yet. The CRM's Calls screen still shows its demo; wiring it to the server is the next step. Code: `services/telnyx` (runs as
+one program, `dialer-sms`, until it is split into six containers).
+
+### In pictures
+
+#### Where it stands
+
+```mermaid
+mindmap
+  root((Calls and texts))
+    Built, tried with the simulator, to review
+      Click to call, auto dialing
+      Machine detection, voicemail drops
+      Recording
+      Listen, whisper, take over, transfer
+      Incoming calls
+      Texts, threads, templates
+    Built, to review
+      Captions and suggestions
+      Consent, contact hours
+      Carrier registration
+    In progress
+      Do-not-call
+    Planned
+      Several lines at once
+      The lead's time zone and state rules
+      Number health, a second carrier
+```
+
+#### After a call: what the carrier says
+
+```mermaid
+flowchart LR
+    C["The carrier says"] --> P["A person answered"] --> P2["What the caller picked"]
+    C --> M["Answering machine"] --> M2["Voicemail"]
+    C --> N["Rang out"] --> N2["No answer"]
+    C --> B["Busy, rejected"] --> B2["Not available"]
+    C --> D["Not in service"] --> D2["Disconnected"]
+    C --> T["Passed to a closer<br/>who answered"] --> T2["Transfer"]
+    classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
+    classDef hub fill:#1E3A8A,stroke:#172554,color:#FFFFFF
+    classDef good fill:#DCFCE7,stroke:#16A34A,color:#14532D
+    classDef stop fill:#FEE2E2,stroke:#DC2626,color:#7F1D1D
+    classDef wait fill:#FEF3C7,stroke:#D97706,color:#78350F
+    classDef ask fill:#EDE9FE,stroke:#7C3AED,color:#4C1D95
+    classDef person fill:#CCFBF1,stroke:#0D9488,color:#134E4A
+```
+
+#### A lead calls back
+
+```mermaid
+flowchart LR
+    L["📞 A lead calls"] --> A["Their own agent"]
+    A -->|"busy or away"| B["The team's other<br/>free agents"]
+    B -->|"nobody free"| C["The team leads"]
+    C -->|"nobody free"| V["Voicemail"]
+    classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
+    classDef hub fill:#1E3A8A,stroke:#172554,color:#FFFFFF
+    classDef good fill:#DCFCE7,stroke:#16A34A,color:#14532D
+    classDef stop fill:#FEE2E2,stroke:#DC2626,color:#7F1D1D
+    classDef wait fill:#FEF3C7,stroke:#D97706,color:#78350F
+    classDef ask fill:#EDE9FE,stroke:#7C3AED,color:#4C1D95
+    classDef person fill:#CCFBF1,stroke:#0D9488,color:#134E4A
+```
+
+#### Texting standing, over 30 days
+
+```mermaid
+flowchart LR
+    O["Too many opt-outs<br/>or complaints"] --> W["⚠️ Warned"] --> L["⏸️ Limited"] --> S["⛔ Suspended"]
+    classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
+    classDef hub fill:#1E3A8A,stroke:#172554,color:#FFFFFF
+    classDef good fill:#DCFCE7,stroke:#16A34A,color:#14532D
+    classDef stop fill:#FEE2E2,stroke:#DC2626,color:#7F1D1D
+    classDef wait fill:#FEF3C7,stroke:#D97706,color:#78350F
+    classDef ask fill:#EDE9FE,stroke:#7C3AED,color:#4C1D95
+    classDef person fill:#CCFBF1,stroke:#0D9488,color:#134E4A
+    class S stop
+    class W,L wait
+```
+
+### Calls
+
+| Feature | What it does | State |
+| --- | --- | --- |
+| **Click to call** | The caller clicks a lead and hears them through the computer. Caller Whale always dials its own copy of the lead's number, never one the screen sent. | Built, simulator, to review |
+| **Auto dialing** | The next lead is called as soon as the last call is wrapped up. | Built, simulator, to review |
+| **Several lines at once** | Dial a few leads together, connect the caller to the first person who answers, keep dropped calls under 3%. | Planned |
+| **Answering machine detection** | A machine is hung up on, or a recorded voicemail is left after the beep. | Built, simulator, to review |
+| **Voicemail drops** | Record a message once; leave it on any machine in one click. | Built, simulator, to review |
+| **Recording** | The owner turns it on for the agency or a team. A spoken notice plays first; the caller can pause it. | Built, simulator, to review |
+| **Listen, whisper, take over** | A team lead joins a live call: listen only, speak to the caller only, or take the call. | Built, simulator, to review |
+| **Transfer** | The caller passes a live lead to a closer. | Built, simulator, to review |
+| **Incoming calls** | A lead calling back rings their agent, then the team's other free agents, then the team leads. Nobody free: voicemail. | Built, simulator, to review |
+| **Live captions and suggestions** | The call is written out as it happens; the AI may suggest what to say. See [AI](ai.md). | Built, to review |
+| **Status** | Each caller is available, on a break or off. "On a call" is worked out by itself. | Built, to review |
+
+#### What happens after a call
+
+A few seconds after hang-up, Caller Whale decides the result from everything the carrier said, and the caller picks the rest
+(reached, not interested, call back, do not call, transfer...) in one click. The call is then saved on the lead exactly as if it
+had been logged by hand: stage, next step, callback task, do-not-call, the team's numbers.
+
+| What the carrier says | Result on the lead |
+| --- | --- |
+| A person answered | What the caller picked |
+| Answering machine | Voicemail |
+| Rang out, no answer | No answer |
+| Busy, rejected | Not available |
+| Not in service | Disconnected |
+| Passed to a closer who answered | Transfer |
+
+### Texts
+
+| Feature | What it does | State |
+| --- | --- | --- |
+| **One thread per lead** | All texts with a lead in one place, with one sender: the lead's agent, unless a team lead takes it over. | Built, simulator, to review |
+| **Internal notes** | Notes inside the thread that the lead never sees. | Built, simulator, to review |
+| **Unanswered texts** | A reply nobody answers within 15 minutes (the agency sets this) tells the team lead. | Built, simulator, to review |
+| **Templates** | Saved texts with the lead's name filled in. | Built, simulator, to review |
+| **Scheduled and bulk texts** | Send later, or one text to many leads (team leads and up). | Built, simulator, to review |
+| **Opt-out** | "STOP", "leave me alone" or "stop texting me" blocks at once. "Stop" inside a sentence waits for a person. | Built, simulator, to review |
+| **Texts in the Inbox** | Texts kept with the team's chats. | Planned |
+
+### Calling rules
+
+| Rule | What it does | State |
+| --- | --- | --- |
+| **Do-not-call** | A blocked number is never called or texted, for the whole agency. | In progress |
+| **Consent to text** | Texting needs the lead to have texted first, consent recorded on a call or a form, or consent for the whole list. After 6 months without contact it is asked again. | Built, to review |
+| **Contact hours** | Calls and texts only between 8:00 and 21:00 in the agency's time zone, or shorter hours the agency sets. | Built, to review |
+| **The lead's own time zone and state rules** | Checked before each call. | Planned |
+| **Carrier registration (10DLC)** | Every agency registers its texting brand with the US carriers through Telnyx. Nobody calls until the brand is verified, or texts until the campaign is approved. | Built, to review |
+| **Texting standing** | Too many opt-outs or complaints over 30 days: warned, then limited, then suspended. | Built, to review |
+
+### Numbers and budgets
+
+- **Local numbers.** Each team can have its own number; a lead is always called and texted from the number it already knows.
+- **Budgets.** Monthly minutes and texts per team, person or client. A call or text is checked before it goes and charged after.
+  When one runs out, the person can ask for more. (Billing is built and parked, and needs work and review; see [accounts, security and billing](accounts-security-billing.md).)
+- **Number health and rotation:** planned.
+- **A second carrier (Twilio):** planned. The place for it is kept in the code.
+
+### Diagrams
+
+[A call](../../flow-charts/in-depth/a-call.md) and [a text](../../flow-charts/in-depth/a-text.md).
+
+---
+
+## CRM
+
+Where the leads live: who owns each one, what happened, and what comes next. Every other part of Caller Whale feeds the CRM or
+works from it.
+
+**State:** in progress, not finished, in the desktop and web apps, on Caller Whale's own server. Code: `apps/crm` (the screens),
+`services/crm-core` (the server, which also runs as `crm-merge` and `crm-outbox` for its background work). Changes appear for the
+rest of the team as they happen.
+
+### In pictures
+
+#### The screens
+
+```mermaid
+mindmap
+  root((The CRM))
+    Every day
+      Overview: needs you today
+      Tasks
+      Calendar
+    Leads
+      Leads
+      Source lists
+      Skip Tracing
+    Talking
+      Calls
+      Inbox
+      Mail
+    Closing
+      Handoffs
+      Deals
+    Running the team
+      Team
+      Reports
+```
+
+#### A lead's life
+
+```mermaid
+flowchart TB
+    P["The team's pool"] -->|"shared out or claimed"| O["One owner"]
+    O --> R["A call result:<br/>stage moves, next step dated"]
+    R -->|"call back"| T["A callback task"]
+    T --> R
+    R -->|"interested"| H{"Hand off<br/>or book?"}
+    H -->|"hand off"| W["⏸️ Waits until<br/>the closer accepts"]
+    H -->|"book"| K["📅 A meeting in<br/>the closer's free time"]
+    W --> D["A deal through its stages"]
+    K --> D
+    D --> G["✅ Closed won: closer and<br/>caller both credited"]
+    D --> X["❌ Closed lost"]
+    classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
+    classDef hub fill:#1E3A8A,stroke:#172554,color:#FFFFFF
+    classDef good fill:#DCFCE7,stroke:#16A34A,color:#14532D
+    classDef stop fill:#FEE2E2,stroke:#DC2626,color:#7F1D1D
+    classDef wait fill:#FEF3C7,stroke:#D97706,color:#78350F
+    classDef ask fill:#EDE9FE,stroke:#7C3AED,color:#4C1D95
+    classDef person fill:#CCFBF1,stroke:#0D9488,color:#134E4A
+    class G good
+    class X stop
+    class W wait
+    class H ask
+```
+
+#### Who may do what
+
+```mermaid
+flowchart TB
+    OW["👑 Owner<br/>everything, billing, deleting for good"] --> AD["Admin<br/>people, teams, clients, settings"]
+    AD --> TL["🧭 Team lead and deputy<br/>their own teams"]
+    TL --> CL["🤝 Closer<br/>handed-off and booked leads"]
+    TL --> CA["📞 Caller<br/>their own leads"]
+    TL --> RE["🔎 Researcher<br/>lists in, checked"]
+    OW -.->|"chooses what to share"| CI["👀 Client<br/>only what is shared"]
+    classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
+    classDef hub fill:#1E3A8A,stroke:#172554,color:#FFFFFF
+    classDef good fill:#DCFCE7,stroke:#16A34A,color:#14532D
+    classDef stop fill:#FEE2E2,stroke:#DC2626,color:#7F1D1D
+    classDef wait fill:#FEF3C7,stroke:#D97706,color:#78350F
+    classDef ask fill:#EDE9FE,stroke:#7C3AED,color:#4C1D95
+    classDef person fill:#CCFBF1,stroke:#0D9488,color:#134E4A
+    class OW,TL,CL,CA,RE,CI person
+```
+
+#### Leads in, and out
+
+```mermaid
+flowchart LR
+    F["🌐 Website forms"] --> L["Leads"]
+    K["🔌 Keys for outside tools<br/>never call, text or spend"] --> L
+    R["🏢 Another agency,<br/>with the person's agreement"] --> L
+    L --> E["Events out:<br/>booked, won"]
+    classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
+    classDef hub fill:#1E3A8A,stroke:#172554,color:#FFFFFF
+    classDef good fill:#DCFCE7,stroke:#16A34A,color:#14532D
+    classDef stop fill:#FEE2E2,stroke:#DC2626,color:#7F1D1D
+    classDef wait fill:#FEF3C7,stroke:#D97706,color:#78350F
+    classDef ask fill:#EDE9FE,stroke:#7C3AED,color:#4C1D95
+    classDef person fill:#CCFBF1,stroke:#0D9488,color:#134E4A
+```
+
+#### A person's data request
+
+```mermaid
+flowchart LR
+    Q["Someone asks"] --> F["The owner or an admin finds<br/>every record by phone or email"]
+    F --> X["Export it as one file"]
+    F --> D["Or delete all of it"]
+    D --> B["⛔ Their number<br/>stays blocked"]
+    classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
+    classDef hub fill:#1E3A8A,stroke:#172554,color:#FFFFFF
+    classDef good fill:#DCFCE7,stroke:#16A34A,color:#14532D
+    classDef stop fill:#FEE2E2,stroke:#DC2626,color:#7F1D1D
+    classDef wait fill:#FEF3C7,stroke:#D97706,color:#78350F
+    classDef ask fill:#EDE9FE,stroke:#7C3AED,color:#4C1D95
+    classDef person fill:#CCFBF1,stroke:#0D9488,color:#134E4A
+    class B stop
+```
+
+### The screens
+
+| Screen | What it is for |
+| --- | --- |
+| **Overview** | "Needs you today": overdue callbacks, work to hand on, emails waiting, lists a client asked to change. Then today's results. |
+| **Leads** | Every lead the person may see, with search, filters, tags and stages. Opening one shows its details, history and next step. |
+| **Calls** | The dialer and the call log. (The dialer still shows its demo; see [dialer and SMS](dialer-and-sms.md).) |
+| **Deals** | The pipeline: each deal in its stage, up to "Closed won" or "Closed lost". |
+| **Handoffs** | Leads passed between people, waiting to be accepted or declined. |
+| **Tasks** | Callbacks, follow-ups and appointments, with dates. |
+| **Calendar** | Tasks and appointments by day. |
+| **Inbox** | Team chats and groups. See [team chat and inbox](team-chat-and-inbox.md). |
+| **Mail** | Email with leads. |
+| **Source lists** | The lists that were imported, and their imports. See [lists and importing](lists-and-importing.md). |
+| **Skip Tracing** | Checking a list's numbers. See [skip tracing](skip-tracing.md). |
+| **Team** | People, teams and roles; who is calling now; each person's numbers. |
+| **Reports** | Calls, people reached, appointments, deals won and their value, by person, team and client. |
+
+### A lead's life
+
+- **Owner.** Every lead belongs to one person. A team lead shares leads out, or lets callers claim them from the team's pool, up to
+  a limit of open leads each.
+- **Stage and next step.** Each call result moves the lead's stage, and the next step gets a date. A callback becomes a task.
+- **Notes, files and tags.** Notes on every lead; files (PDF, Word, Excel, photos up to 25 MB), each scanned for viruses before
+  anyone can open it; agency and team tags.
+- **Merge.** Two copies of the same person can be merged. Their notes, calls, tasks, deals and tags move to one. It can be undone
+  for 7 days.
+- **Archive.** Callers archive; only the owner or an admin deletes a lead for good.
+- **Keeping time.** The owner sets how long an unworked lead is kept. Nothing is deleted by itself: the owner removes what is due.
+
+### Handoffs, booking and deals
+
+- **Handoff.** A caller asks to pass a lead to someone else in the team. The lead only moves when that person accepts. Until then
+  it stays with the caller.
+- **Booking.** A caller books a meeting in a closer's free time. Closers set their hours; with Google Calendar connected, their busy
+  times are left out and the booking appears in a "Caller Whale" calendar of their own. Caller Whale never reads their other events.
+- **Deals.** A deal moves through the agency's stages (or a client's own). When it is "Closed won", the closer and the caller who
+  booked it are both credited, and the lead closes.
+- **Commissions** (optional, off until the owner turns them on): an amount per appointment and a share of each won deal, by role or
+  person. Caller Whale counts it; it never pays anyone.
+
+### Teams and roles
+
+| Role | May |
+| --- | --- |
+| **Owner** | Everything, including billing, deleting leads for good and closing the agency. One per agency. |
+| **Admin** | Run the agency: people, teams, clients, lists, settings. |
+| **Team lead** (manager), **deputy** | Run their own teams: share out leads, set tasks, join calls, see the team's numbers. |
+| **Closer** | Take handed-off and booked leads, work deals. |
+| **Caller** (agent) | Call and text their leads, write down results, book and hand off. |
+| **Researcher** | Bring lists in and check them. |
+| **Client** | See only what the agency chooses to share. |
+| **Solo** | One person doing it all, with a screen sized for one. |
+
+Team settings decide whether callers may claim leads, how many open leads one caller may hold, whether callers see each other's
+numbers, and whether they may see (but not change) all the team's leads.
+
+### Clients
+
+An agency often calls for someone else: an investor, a brokerage. Each one is a **client** in Caller Whale. A list and its leads
+can belong to a client; scripts and pipeline stages can be the client's own. The agency chooses what to share with the client's
+people: a lead, a call, a deal, a file. A client who wants to approve lists first gets them before anyone calls.
+
+### For managers
+
+- **Live team view:** who is available, on a call or on a break.
+- **Call review:** team leads score a call against the agency's checklist (1 to 5 per item) and leave a comment.
+- **Scripts:** one per client, with a team's own version if it wants one. Callers read them; they don't change them.
+- **Weekly or monthly reports** by email: calls, reached, appointments, deals won. Never a lead's details.
+- **Training material** assigned to people, with a due date and progress.
+- **Setup checklist** for a new agency: name, hours, first team, first client, invitations, two-step sign-in, the data agreement.
+
+### Getting leads in from elsewhere
+
+- **Website forms.** The agency makes a form and puts it on its own website. Each answer becomes a lead, with the consent wording
+  the person ticked.
+- **Keys for outside tools.** Another tool can add leads and read leads and deals. A key can never call, text or spend.
+- **Events out.** Caller Whale can tell another system when a lead is booked or a deal is won.
+- **Sending a lead to another agency.** With the person's agreement, a lead can be referred to another Caller Whale agency, which
+  accepts or declines it. Only the name, phone, email, address and a note go; any block on the number goes with them.
+
+### A person's data request
+
+When someone asks what an agency holds on them, or asks to be deleted, the owner or an admin finds every record with their phone
+or email, exports it as one file, or deletes all of it. Their number stays blocked so they are not called again.
+
+### Diagrams
+
+[A handoff](../../flow-charts/in-depth/a-handoff.md) and [the path of a lead](../../flow-charts/in-depth/lead-journey.md).
+
+---
+
+## Team chat and inbox
+
+The team talks beside the leads: chats and groups in the **Inbox**, and email with leads in **Mail**. Chat and email are kept
+apart on purpose: email keeps its own mailbox, threads and replies.
+
+### In pictures
+
+#### How a chat message travels
+
+```mermaid
+flowchart LR
+    A["A person writes"] --> M["messaging service<br/>stores it"]
+    M --> L["live server<br/>pushes it at once"]
+    L --> B["The team's Inbox"]
+    M -.->|"if the live link drops:<br/>asks every few seconds"| B
+    classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
+    classDef hub fill:#1E3A8A,stroke:#172554,color:#FFFFFF
+    classDef good fill:#DCFCE7,stroke:#16A34A,color:#14532D
+    classDef stop fill:#FEE2E2,stroke:#DC2626,color:#7F1D1D
+    classDef wait fill:#FEF3C7,stroke:#D97706,color:#78350F
+    classDef ask fill:#EDE9FE,stroke:#7C3AED,color:#4C1D95
+    classDef person fill:#CCFBF1,stroke:#0D9488,color:#134E4A
+```
+
+#### An email with a lead
+
+```mermaid
+flowchart TB
+    D["The agency's domain,<br/>checked once"] --> S["Email sent: plain text, signed,<br/>postal address, unsubscribe link"]
+    S --> R["The reply lands on the lead"]
+    R -->|"no answer in 15 minutes"| T["A task for the team lead"]
+    S -->|"unsubscribe"| X["⛔ Address blocked<br/>for the whole agency"]
+    classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
+    classDef hub fill:#1E3A8A,stroke:#172554,color:#FFFFFF
+    classDef good fill:#DCFCE7,stroke:#16A34A,color:#14532D
+    classDef stop fill:#FEE2E2,stroke:#DC2626,color:#7F1D1D
+    classDef wait fill:#FEF3C7,stroke:#D97706,color:#78350F
+    classDef ask fill:#EDE9FE,stroke:#7C3AED,color:#4C1D95
+    classDef person fill:#CCFBF1,stroke:#0D9488,color:#134E4A
+    class X stop
+```
+
+#### Where it stands
+
+```mermaid
+mindmap
+  root((Chat and mail))
+    In progress
+      Chats and groups
+      Replies, mentions, reactions
+      Polls, unread counts
+      Caller Whale's own emails
+    Built, to review
+      Email with leads, needs SES
+      Announcements on the server
+    Planned
+      Search, attachments
+      Notifications when closed
+      Texts in the Inbox
+```
+
+### Team chat (Inbox)
+
+**State:** in progress, not finished. The CRM's Inbox reads and sends through the messaging service (`services/messaging`), and new
+messages arrive live through the live server (`services/live`, Centrifugo). If the live connection drops, the Inbox asks again
+every few seconds, so a missed message is only a short delay.
+
+| Feature | State |
+| --- | --- |
+| Direct chats between two people of the agency | In progress |
+| Groups | In progress |
+| Replies, mentions, reactions, edits, deletes | In progress |
+| Polls | In progress |
+| Unread counts | In progress |
+| Announcements | Built on the server, to review; screens planned |
+| Search | Planned |
+| Attachments | Planned |
+| Notifications when the app is closed | Planned |
+| Texts with leads in the same Inbox | Planned (texts live in the dialer for now; see [dialer and SMS](dialer-and-sms.md)) |
+
+### Email with leads (Mail)
+
+**State:** built in `services/crm-core`, needs work and review. It needs Amazon's email service (SES) set up before it sends.
+
+- **From the agency's own domain.** The owner or an admin adds the agency's domain (or a client's) and the DNS records Caller
+  Whale gives them; once checked, emails go out from it.
+- **Plain text, signed** "name | agency", ending with the agency's postal address and an unsubscribe link, as the law asks.
+- **Replies land on the lead**, without the quoted email. A reply nobody answers within 15 minutes becomes a task for the team lead.
+- **Clicks are counted; opens are never tracked.**
+- **Unsubscribe** blocks the address for the whole agency.
+
+### Email from Caller Whale itself
+
+Sign-in codes, invitations, address confirmations and scheduled reports are sent by the notification service
+(`services/notifications`), the only part of Caller Whale that holds a mail login. **In progress.** Texts, push and in-app notifications
+from that service are planned.
+
+---
+
+## Leads map
+
+The leads on a map, so a team can plan calls and visits by area.
+
+**State:** in progress, not finished. The map is in the desktop and web apps (`apps/crm/src/LeadsMap.jsx`, `PropertyMap.jsx`), on
+OpenStreetMap's tiles. The server service for exact locations, reverse lookups and "leads near here" (`scaffolds/leads-map`) is a
+scaffold.
+
+### In pictures
+
+#### How a lead gets on the map
+
+```mermaid
+flowchart LR
+    L["A lead"] --> A{"Has its own<br/>coordinates?"}
+    A -->|"Yes"| P["📍 Placed exactly"]
+    A -->|"No"| B{"Address looked up?<br/>once, when asked"}
+    B -->|"Yes"| P
+    B -->|"Not yet"| Z["📍 ZIP code centre,<br/>marked approximate"]
+    classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
+    classDef hub fill:#1E3A8A,stroke:#172554,color:#FFFFFF
+    classDef good fill:#DCFCE7,stroke:#16A34A,color:#14532D
+    classDef stop fill:#FEE2E2,stroke:#DC2626,color:#7F1D1D
+    classDef wait fill:#FEF3C7,stroke:#D97706,color:#78350F
+    classDef ask fill:#EDE9FE,stroke:#7C3AED,color:#4C1D95
+    classDef person fill:#CCFBF1,stroke:#0D9488,color:#134E4A
+    class A,B ask
+```
+
+#### What it does, and not yet
+
+```mermaid
+mindmap
+  root((Leads map))
+    Does
+      A pin for every lead
+      The list of what is in view
+      Pins grouped when zoomed out
+      Do-not-call marked
+    Not yet
+      Exact locations on the server
+      Leads near here
+      Draw an area, make a call list
+```
+
+### What a person does
+
+- Open the map, like a property search map: a pin for every lead they may see, and beside it a list of what is in view. Moving
+  the map changes the list.
+- Zoomed out, nearby pins are grouped into a count. Do-not-call leads are marked.
+- Point at a card to light its pin; pick a pin to bring its card forward: owner, address, stage.
+- On a lead's own page, see where its property is.
+
+A lead is placed from its own coordinates, from its address (looked up once, when asked), or at once and roughly from its ZIP
+code's centre, marked "approximate".
+
+### What it does not do yet
+
+- **Exact locations** for every address, worked out on the server: planned (scaffold).
+- **"Leads near here"** search: planned (scaffold).
+- **Drawing an area** and turning it into a call list: planned.
+
+### In the older Lists desktop app
+
+The Lists app (`apps/lists-desktop`) shows areas a list covers, property pictures, and the FEMA flood zone of a property when its
+coordinates are known. Only the coordinates are sent to FEMA.
+
+---
+
+## AI
+
+Where Caller Whale uses AI, and the limits it keeps. The rule throughout: AI helps a person, it never acts on a lead by itself,
+and it never spends money.
+
+| Part | What it does | State |
+| --- | --- | --- |
+| **Live captions** | The call is written out while it happens, in a window beside the lead. The owner can require it for every call. | Built, to review |
+| **Suggestions on a call** | The AI suggests what to say next. The owner turns it on; a team lead can turn it off for the team; a person can hide it. | Built, to review |
+| **Lead summary** | A short summary of a lead's history. | Built, to review |
+| **Drafted texts and emails** | The AI drafts; the person reads, changes and sends. Never a text to a blocked number. | Built, to review |
+| **"How do I..."** | Ask how to do something in Caller Whale. Private, not kept. | Built, to review |
+| **Website helper** | The round button on callerwhale.com: common questions answered from a written script, the rest by an AI that sticks to Caller Whale and never states a price. | In progress |
+| **AI assistants (MCP)** | Connect Claude, ChatGPT or Gemini to Caller Whale at `mcp.callerwhale.com`. The person picks which tools it may use; nothing it does can call, text or spend. | Built, to review |
+| **AI campaigns** | AI writes a message for each lead, sends in steps and reads the replies. | Scaffold (`scaffolds/ai-campaigns`) |
+
+### In pictures
+
+#### The rule: AI helps, a person acts
+
+```mermaid
+flowchart LR
+    A["✨ AI suggests,<br/>drafts or summarises"] --> P["A person reads<br/>and changes it"]
+    P --> S["The person sends"]
+    A -.-x|"never"| X["⛔ Acting on a lead alone,<br/>spending money"]
+    classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
+    classDef hub fill:#1E3A8A,stroke:#172554,color:#FFFFFF
+    classDef good fill:#DCFCE7,stroke:#16A34A,color:#14532D
+    classDef stop fill:#FEE2E2,stroke:#DC2626,color:#7F1D1D
+    classDef wait fill:#FEF3C7,stroke:#D97706,color:#78350F
+    classDef ask fill:#EDE9FE,stroke:#7C3AED,color:#4C1D95
+    classDef person fill:#CCFBF1,stroke:#0D9488,color:#134E4A
+    class X stop
+```
+
+#### What the AI is sent
+
+```mermaid
+flowchart LR
+    L["What the person<br/>may see"] --> F["Phone, email and<br/>address taken out"]
+    F --> AI["✨ The AI"]
+    classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
+    classDef hub fill:#1E3A8A,stroke:#172554,color:#FFFFFF
+    classDef good fill:#DCFCE7,stroke:#16A34A,color:#14532D
+    classDef stop fill:#FEE2E2,stroke:#DC2626,color:#7F1D1D
+    classDef wait fill:#FEF3C7,stroke:#D97706,color:#78350F
+    classDef ask fill:#EDE9FE,stroke:#7C3AED,color:#4C1D95
+    classDef person fill:#CCFBF1,stroke:#0D9488,color:#134E4A
+```
+
+#### Where it stands
+
+```mermaid
+mindmap
+  root((AI))
+    Built, to review
+      Live captions
+      Suggestions on a call
+      Lead summary
+      Drafted texts and emails
+      How do I
+      AI assistants via MCP
+    In progress
+      Website helper
+    Scaffold
+      AI campaigns
+```
+
+### What the AI is sent
+
+Only what the person may see, and **never** the lead's phone, email or address. Message text on the website helper is never
+logged.
+
+### What it costs
+
+Each AI use is counted in billing: about a lead to its team and client, otherwise to the person. Budgets and a daily cap per
+person stop it. (Billing is built and parked, and needs work and review.)
+
+### Learning from lists
+
+Two separate things, both off by default:
+
+- **The learning store** (`services/learning`) keeps keyed hashes and shapes of imported data, never the leads themselves. An
+  agency can opt out; a person can be erased.
+- **Shared learning by agreement.** An owner can agree to share counts only: how often calls reach people at each hour of the week.
+  No agency, person, number, client or text. A figure is shown only when at least three agencies make it up. Agreeing gives a
+  discount on AI use.
+
+---
+
+## Exports, backup and restore
+
+Getting data out of Caller Whale, and getting it back when something goes wrong.
+
+### In pictures
+
+#### Who may export leads
+
+```mermaid
+flowchart LR
+    E["Leads as CSV"] --> O["👑 Owner, admins:<br/>any leads"]
+    E --> T["🧭 Team lead:<br/>own team, if allowed"]
+    E -.-x C["📞 Callers: never"]
+    O --> R["📝 Every export recorded"]
+    T --> R
+    classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
+    classDef hub fill:#1E3A8A,stroke:#172554,color:#FFFFFF
+    classDef good fill:#DCFCE7,stroke:#16A34A,color:#14532D
+    classDef stop fill:#FEE2E2,stroke:#DC2626,color:#7F1D1D
+    classDef wait fill:#FEF3C7,stroke:#D97706,color:#78350F
+    classDef ask fill:#EDE9FE,stroke:#7C3AED,color:#4C1D95
+    classDef person fill:#CCFBF1,stroke:#0D9488,color:#134E4A
+    class O,T,C person
+```
+
+#### Getting things back
+
+```mermaid
+flowchart LR
+    M["A merge"] -->|"undo within 7 days"| B["Back"]
+    I["A fresh import"] -->|"remove within 24 hours"| B
+    A["An archived lead"] -->|"one action"| B
+    G["A whole agency"] -->|"restored by staff,<br/>owner confirms"| B
+    D["A deleted list"] -.->|"recycle bin, 30 days:<br/>scaffold"| B
+    classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
+    classDef hub fill:#1E3A8A,stroke:#172554,color:#FFFFFF
+    classDef good fill:#DCFCE7,stroke:#16A34A,color:#14532D
+    classDef stop fill:#FEE2E2,stroke:#DC2626,color:#7F1D1D
+    classDef wait fill:#FEF3C7,stroke:#D97706,color:#78350F
+    classDef ask fill:#EDE9FE,stroke:#7C3AED,color:#4C1D95
+    classDef person fill:#CCFBF1,stroke:#0D9488,color:#134E4A
+```
+
+### Exports
+
+| Export | Who may | State |
+| --- | --- | --- |
+| **Leads as CSV** | The owner and admins, any leads. A team lead only their own team, and only if the owner allows it. Callers never. | In progress |
+| **A list's original file and its checked copy** | Whoever works the list, in the desktop app | In progress |
+| **One person's records** (a data request) | The owner or an admin | In progress |
+| **A person's own account data** | Anyone, for themselves | In progress |
+| **Call lists, mail lists, report files (PDF)** | | Scaffold (`scaffolds/exports`) |
+| **A whole workspace download** | | Scaffold |
+
+Every export of leads is recorded: who, when, which leads. Cells that look like spreadsheet formulas are written as plain text, so
+an export cannot run anything when it is opened.
+
+### Backup and restore
+
+| What | State |
+| --- | --- |
+| **Server backups** of every database, kept off the server | Run by Caller Whale; see [operations](../../../3-company/operations/README.md) |
+| **Restoring one agency** from a backup, by Caller Whale's staff with the agency owner's confirmation (both with their second step) | Built, to review |
+| **Archived leads** come back with one action | In progress |
+| **Undoing a merge** within 7 days | In progress |
+| **Removing a fresh import** within 24 hours | In progress |
+| **A recycle bin** for deleted lists, for 30 days | Scaffold (`scaffolds/backup-restore`) |
+| **Point-in-time restore** chosen by the agency | Scaffold |
+
+A person deleted on request stays deleted after a restore: the restore deletes them again.
+
+---
+
+## Accounts, security and billing
+
+Who someone is, what they may do, how the leads are kept safe, and how an agency pays.
+
+### In pictures
+
+#### Layers that keep the leads safe
+
+```mermaid
+flowchart TB
+    U["A person"] --> G["🚪 The gateway<br/>robot check, rate limits"]
+    G --> S["🔑 Password or Google,<br/>then a second step"]
+    S --> A["🏢 Only their agency's data,<br/>enforced by the database"]
+    A --> R["👤 Only their role's leads"]
+    R --> M["••• 1234 masked numbers"]
+    M --> W["📝 Every open and export recorded,<br/>unusual access raises an alert"]
+    classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
+    classDef hub fill:#1E3A8A,stroke:#172554,color:#FFFFFF
+    classDef good fill:#DCFCE7,stroke:#16A34A,color:#14532D
+    classDef stop fill:#FEE2E2,stroke:#DC2626,color:#7F1D1D
+    classDef wait fill:#FEF3C7,stroke:#D97706,color:#78350F
+    classDef ask fill:#EDE9FE,stroke:#7C3AED,color:#4C1D95
+    classDef person fill:#CCFBF1,stroke:#0D9488,color:#134E4A
+```
+
+#### Sessions and the second step
+
+```mermaid
+mindmap
+  root((Signing in))
+    Second step
+      Authenticator app
+      Code by email or Telegram
+      Approval on another device
+      Recovery codes
+    Again every 7 days
+      Owners, admins, team leads, staff
+    Sessions
+      30 days
+      12 hours on a shared computer
+      Never signed out on a call
+```
+
+#### How money moves
+
+```mermaid
+flowchart LR
+    A["🏢 The agency pays"] --> P["Paddle,<br/>the payment provider"]
+    P -->|"tells Caller Whale"| C["Caller Whale records it:<br/>money never passes through"]
+    classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
+    classDef hub fill:#1E3A8A,stroke:#172554,color:#FFFFFF
+    classDef good fill:#DCFCE7,stroke:#16A34A,color:#14532D
+    classDef stop fill:#FEE2E2,stroke:#DC2626,color:#7F1D1D
+    classDef wait fill:#FEF3C7,stroke:#D97706,color:#78350F
+    classDef ask fill:#EDE9FE,stroke:#7C3AED,color:#4C1D95
+    classDef person fill:#CCFBF1,stroke:#0D9488,color:#134E4A
+    class C person
+```
+
+### Accounts and sign-in
+
+**State:** in progress, not finished. Code: `services/auth` (who someone is), `services/authz` (what they may do), `services/gateway`
+(the one door to every server).
+
+- **Sign in** with email and password, or with Google. The desktop app signs in through the person's own browser, never inside
+  its window.
+- **Sign-up is by invitation** for now. An invitation is tied to one email address and lasts an hour.
+- **A second step:** an authenticator app, a code by email or Telegram, or approval on another device. Recovery codes for a lost
+  phone. Owners, admins, team leads and staff give it again every 7 days. The owner can require it of everyone.
+- **Sessions** last 30 days, or 12 hours on a shared computer. The owner sets an idle limit (8 hours by default). A caller on a
+  call is never signed out.
+- **Signing out of the website** signs the CRM out too.
+- **One person, several agencies:** a person can belong to more than one agency and pick which one to work in.
+- **Ownership** can be handed to another member, who must accept.
+- **Support access:** Caller Whale's support can only look into an agency the owner opened to them, for the hours the owner chose.
+
+### Protecting the leads
+
+| Protection | What it does | State |
+| --- | --- | --- |
+| **Each agency sees only its own data** | Enforced by the database itself on every request, not only by the screens. | In progress |
+| **Each role sees only its leads** | A caller sees their leads; a team lead their teams'. | In progress |
+| **Masked numbers** | Anyone below team lead sees "••• 1234". The dialer still calls the real number. The owner can show a team full numbers. | In progress |
+| **Who opened what** | Opening a lead and every export are recorded, kept 90 days by default. | In progress |
+| **Unusual access** | Someone opening far more leads than usual raises an alert for the owner and is slowed down. Nothing is blocked. | In progress |
+| **Bot protection** | The gateway checks for robots on sign-up and sign-in, rate-limits everyone, and pauses addresses that probe for things that are not there. | In progress |
+| **Virus scan on files** | Every file on a lead is scanned before anyone can open it. | In progress |
+
+### Billing
+
+**State:** built (`services/billing`), needs work and review, and parked until the main steps are done. Checkout is not open.
+
+- **Money never passes through Caller Whale.** The payment provider (Paddle) takes it; Caller Whale records what the provider says.
+- **Plans** are planned as Solo, Duo, Team and Pro, with a trial for a new agency. Prices are drafts: see
+  [pricing and market](../../pricing-and-market/README.md).
+- **Call minutes, texts and AI use** are counted against the plan and against monthly budgets per team, person or client.
+- **Seats:** when a smaller plan leaves more people than seats, the owner picks who stays.
+- **Closing an agency** (by the owner) can be undone within 30 days.
+
+### Diagram
+
+[Signing in](../../flow-charts/in-depth/sign-in.md).
+
+---
+
+## The apps
+
+Caller Whale comes as several apps on one account. A person signs in once and sees the same leads everywhere.
+
+| App | Where | What it is for | State |
+| --- | --- | --- | --- |
+| **Desktop app** | Windows (Mac later) | A full day of calling. The CRM, plus skip tracing on the computer. | In progress |
+| **Web app** | app.callerwhale.com | The same CRM in the browser, from any computer, without installing anything. Signing in is required. | In progress |
+| **Website** | callerwhale.com | Learning about Caller Whale, signing in, the account page, downloads, and the staff dashboard. | In progress |
+| **Mobile app** | iOS and Android | Calls, texts and follow-ups away from the desk. | Planned, not started |
+| **Lists app** (older) | Windows | Lists, areas and skip tracing on one computer, in a project folder. | Built, to review; replaced by the desktop app for most work |
+
+### In pictures
+
+#### One account, every app
+
+```mermaid
+flowchart TB
+    A(("One account,<br/>the same leads"))
+    A --> D["Desktop app<br/>Windows<br/>🔨 In progress"]
+    A --> W["Web app<br/>app.callerwhale.com<br/>🔨 In progress"]
+    A --> S["Website<br/>callerwhale.com<br/>🔨 In progress"]
+    A -.-> M["Mobile app<br/>🕓 Planned"]
+    classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
+    classDef hub fill:#1E3A8A,stroke:#172554,color:#FFFFFF
+    classDef good fill:#DCFCE7,stroke:#16A34A,color:#14532D
+    classDef stop fill:#FEE2E2,stroke:#DC2626,color:#7F1D1D
+    classDef wait fill:#FEF3C7,stroke:#D97706,color:#78350F
+    classDef ask fill:#EDE9FE,stroke:#7C3AED,color:#4C1D95
+    classDef person fill:#CCFBF1,stroke:#0D9488,color:#134E4A
+    class A hub
+    class M wait
+```
+
+#### Desktop and web: the same screens
+
+```mermaid
+flowchart TB
+    C["apps/crm<br/>the CRM screens"] --> D["apps/crm-desktop<br/>a window, plus skip tracing<br/>and updates"]
+    C --> W["apps/crm-web<br/>the browser"]
+    D --> G["🚪 The gateway"]
+    W --> G
+    classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
+    classDef hub fill:#1E3A8A,stroke:#172554,color:#FFFFFF
+    classDef good fill:#DCFCE7,stroke:#16A34A,color:#14532D
+    classDef stop fill:#FEE2E2,stroke:#DC2626,color:#7F1D1D
+    classDef wait fill:#FEF3C7,stroke:#D97706,color:#78350F
+    classDef ask fill:#EDE9FE,stroke:#7C3AED,color:#4C1D95
+    classDef person fill:#CCFBF1,stroke:#0D9488,color:#134E4A
+```
+
+### Desktop and web: one CRM
+
+The desktop and web apps are the **same screens** (`apps/crm`). The desktop app wraps them in a window (`apps/crm-desktop`, Tauri)
+and adds what only a computer can do: running the skip tracing engine on the computer, downloads, and its own updates. The web
+app packages the same screens for the browser (`apps/crm-web`).
+
+There is also a **sample workspace**: the desktop app opened with made-up leads and no server, for demos and trying things out.
+
+### The website
+
+callerwhale.com (`apps/website`):
+
+- **Home page and product pages** for visitors. Sign-up says "by invitation" for now.
+- **Sign in, recovery and the account page:** name, phone, picture, linked Google or Apple sign-in, and the person's roles.
+- **The dashboard:** the person's agencies and invitations; "Open the CRM".
+- **The staff dashboard:** for Caller Whale's owner, cofounder and system admins, after their second step: staff roles,
+  invitation reports, and monitoring (Grafana, behind its own sign-in check).
+- **The helper chat** at the bottom right. See [AI](ai.md).
+
+### Behind the apps
+
+Every app talks to Caller Whale's servers through one door, the gateway. The [system map](../../flow-charts/in-depth/system-map.md) shows
+every part and how they connect.
+
+---
+
+## A day with Caller Whale
+
+What a normal day looks like for each person on a calling team. It describes the product as designed; where a part is not
+finished yet, [where each part stands](status.md) says so.
+
+### In pictures
+
+#### How the work passes between people
+
+```mermaid
+flowchart LR
+    R["🔎 Researcher<br/>a clean list"] -->|"leads in the pool"| M["🧭 Team lead<br/>shares them out"]
+    M -->|"leads to call"| C["📞 Caller<br/>calls and texts"]
+    C -->|"an interested lead"| CL["🤝 Closer<br/>works the deal"]
+    CL --> W["✅ Closed won"]
+    O["👑 Owner<br/>sets it all up"] -.-> M
+    classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
+    classDef hub fill:#1E3A8A,stroke:#172554,color:#FFFFFF
+    classDef good fill:#DCFCE7,stroke:#16A34A,color:#14532D
+    classDef stop fill:#FEE2E2,stroke:#DC2626,color:#7F1D1D
+    classDef wait fill:#FEF3C7,stroke:#D97706,color:#78350F
+    classDef ask fill:#EDE9FE,stroke:#7C3AED,color:#4C1D95
+    classDef person fill:#CCFBF1,stroke:#0D9488,color:#134E4A
+    class W good
+    class R,M,C,CL,O person
+```
+
+#### The day
+
+```mermaid
+flowchart TB
+    T1["08.30 · 🔎 Researcher<br/>brings a list in, checks the numbers"] --> T2["09.00 · 🧭 Team lead<br/>shares the leads out"]
+    T2 --> T3["09.15 · 📞 Caller<br/>starts the dialer"] --> T4["11.00 · 🧭 Team lead<br/>listens in, scores a call"]
+    T4 --> T5["14.00 · 📞 Caller<br/>books a meeting"] --> T6["15.30 · 🤝 Closer<br/>accepts handoffs, moves a deal"]
+    T6 --> T7["17.00 · 👑 Owner<br/>looks at the day"]
+    classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
+    classDef hub fill:#1E3A8A,stroke:#172554,color:#FFFFFF
+    classDef good fill:#DCFCE7,stroke:#16A34A,color:#14532D
+    classDef stop fill:#FEE2E2,stroke:#DC2626,color:#7F1D1D
+    classDef wait fill:#FEF3C7,stroke:#D97706,color:#78350F
+    classDef ask fill:#EDE9FE,stroke:#7C3AED,color:#4C1D95
+    classDef person fill:#CCFBF1,stroke:#0D9488,color:#134E4A
+    class T1,T2,T3,T4,T5,T6,T7 person
+```
+
+### The caller
+
+1. Signs in on the desktop app. **Overview** shows "needs you today": three callbacks due this morning, one text waiting.
+2. Opens **Calls** and starts the dialer on their leads. Each lead's details, history, script and last notes are on screen as it
+   rings.
+3. A machine answers: Caller Whale leaves the recorded voicemail and moves on.
+4. A person answers. The caller talks, with captions and suggestions beside them if the agency has them on.
+5. After the call: one click for the result, a note, and the next step with a date. "Call back Thursday" becomes a task.
+6. A lead is interested. The caller books a meeting in a closer's free time, or hands the lead to a closer.
+7. Between calls, a reply comes in by text. The caller answers it in the lead's thread.
+8. At the end of the day, **Team** shows their numbers: calls, people reached, appointments.
+
+### The researcher
+
+1. Gets a new county export.
+2. In **Source lists**, uploads it, says what each column is, and decides on the rows that might be repeats.
+3. In **Skip Tracing**, checks the numbers: brings in last month's call results, loads this month's do-not-call file, reads the
+   verdicts and saves a checked copy.
+4. The clean leads are in the team's pool, the best number first, ready to be shared out.
+
+### The closer
+
+1. Opens **Tasks** and **Calendar**: today's booked meetings, with everything said before on each lead.
+2. Accepts two leads waiting in **Handoffs**.
+3. Calls the lead, moves the deal to the next stage in **Deals**.
+4. A deal is won: it is marked "Closed won", and both the closer and the caller who booked it are credited.
+
+### The team lead (manager)
+
+1. Opens **Overview** for the team: overdue callbacks, unassigned leads, emails waiting.
+2. Shares the new leads out to the callers, or opens the pool for them to claim.
+3. Watches **Team**: who is calling, who is on a break.
+4. Listens in on a new caller's call, whispers a tip, then scores the call against the checklist.
+5. Gets the weekly report by email on Monday.
+
+### The owner
+
+Everything a team lead does, for every team, plus:
+
+- Sets up the agency: hours, teams, clients, numbers, the carrier registration, two-step sign-in for everyone.
+- Invites people and gives them roles.
+- Decides what each client sees, and who may export.
+- Reads the alerts: unusual access, a client asking to change a list.
+- Pays for the plan and sets the monthly budgets.
+
+### The solo operator
+
+One person, all of it: brings in a list, checks it, calls it, closes the deal. Caller Whale shows a screen sized for one, without
+the team parts in the way.
+
+### The client
+
+Someone the agency calls for: an investor or a brokerage. Signs in and sees only what the agency shared: some leads, a call, a
+deal, a file. Approves new lists before they are called, if they asked for that.
+
+---
+
+## Where each part stands
+
+**Nothing is finished yet.** Caller Whale is still being built: no part of it, the apps and the website included, is finished or launched.
+
+Every part of Caller Whale and its state, in one table. The words are explained in
+[the product README](../README.md#the-words-for-a-parts-state). Checked against the code. Update this page when a part changes
+state.
+
+> This page says what is **built**. Built is not done: everything built still needs work and review. Whether each server is running on the live server right now is in
+> [operations](../../../3-company/operations/README.md).
+
+### In pictures
+
+#### Parts by state
+
+```mermaid
+pie showData
+    title The 46 parts on this page, none done
+    "In progress" : 21
+    "Planned" : 9
+    "Built, to review" : 7
+    "Built, simulator, to review" : 4
+    "Scaffold" : 4
+    "Built, parked, to review" : 1
+```
+
+### The apps
+
+| Part | State | Notes |
+| --- | --- | --- |
+| Desktop app | In progress | Windows. Mac later. |
+| Web app (app.callerwhale.com) | In progress | Same screens as the desktop app. |
+| Website (callerwhale.com) | In progress | Sign-up is by invitation. |
+| Mobile app | Planned | Not started. |
+| Lists app (older) | Built, to review | Replaced for most work by the desktop app. |
+
+### Lists and leads
+
+| Part | State | Notes |
+| --- | --- | --- |
+| Importing lists | In progress | Upload, column mapping, tidying, repeats. |
+| Skip tracing (on the computer) | In progress | Desktop app. |
+| Skip tracing (on the server) | Scaffold | |
+| Finding new numbers for an owner | Planned | Must not be advertised. |
+| Leads, tasks, notes, tags, files | In progress | |
+| Handoffs, booking, deals, commissions | In progress | |
+| Clients and client approval | In progress | |
+| Google Calendar for closers | Built, to review | Needs Google's sign-in set up. |
+| Reports and overviews | In progress | |
+| Website forms, keys, events out | In progress | |
+| Referring a lead to another agency | In progress | |
+| Leads map | In progress | Server lookups are a scaffold. |
+
+### Calls and texts
+
+| Part | State | Notes |
+| --- | --- | --- |
+| Click to call, auto dialing | Built, simulator, to review | The Calls screen still shows its demo. |
+| Several lines at once | Planned | |
+| Recording, voicemail drops, machine detection | Built, simulator, to review | |
+| Listen, whisper, take over, transfer | Built, simulator, to review | |
+| Texts, threads, templates, scheduled and bulk | Built, simulator, to review | |
+| Do-not-call | In progress | |
+| Consent to text, contact hours, carrier registration | Built, to review | |
+| The lead's own time zone and state rules | Planned | |
+| Number health and rotation | Planned | |
+| Second carrier (Twilio) | Planned | |
+| Real calls through Telnyx | Planned | Next, after the Calls screen is wired. |
+
+### Talking and AI
+
+| Part | State | Notes |
+| --- | --- | --- |
+| Team chat (Inbox) | In progress | |
+| Announcements, chat search, attachments | Planned | |
+| Email with leads (Mail) | Built, to review | Needs Amazon SES set up. |
+| Caller Whale's own emails (codes, invites, reports) | In progress | |
+| Texts, push and in-app notifications | Planned | |
+| Live captions, suggestions, summaries, drafts | Built, to review | |
+| Website helper chat | In progress | |
+| AI assistants (MCP) | Built, to review | |
+| AI campaigns | Scaffold | |
+
+### Safety, data and money
+
+| Part | State | Notes |
+| --- | --- | --- |
+| Sign-in, second step, sessions, invitations | In progress | |
+| Roles and what each may see | In progress | |
+| Masked numbers, who-opened-what, unusual access | In progress | |
+| Leads as CSV | In progress | |
+| Call lists, mail lists, PDF reports | Scaffold | |
+| Restoring one agency (by staff) | Built, to review | |
+| Recycle bin, point-in-time restore | Scaffold | |
+| Data requests (access and delete) | In progress | |
+| Billing, plans, budgets | Built, parked, to review | Checkout is not open. |
+
+---
+
+## Words we use
+
+The words Caller Whale uses, in its screens and its docs. Use these words, and use them this way.
+
+### The words, by kind
+
+```mermaid
+mindmap
+  root((Words we use))
+    People
+      Agency, owner, team
+      Team lead, deputy
+      Caller, closer, researcher
+      Client
+    Leads
+      Lead, list, import
+      Repeat, pool
+      Stage, next step
+    Calling
+      Dialer, auto dialing
+      Do-not-call, consent
+      Voicemail drop
+    Closing
+      Handoff, booking
+      Deal, pipeline
+```
+
+### Every word
+
+| Word | Means |
+| --- | --- |
+| **Agency** | One customer of Caller Whale: a calling team or company, with its owner, people, teams, leads and plan. In the code: *workspace* or *org*. |
+| **Owner** | The one person who owns an agency. |
+| **Team** | A group of people inside an agency, with its own team lead, leads and settings. |
+| **Team lead** | The manager of a team. A **deputy** helps them. |
+| **Caller** | Someone who calls and texts leads. In the code: *agent*. |
+| **Closer** | Someone who takes a ready lead forward to a deal. |
+| **Researcher** | Someone who brings lists in and checks them. |
+| **Client** | Someone the agency calls for (an investor, a brokerage), who sees only what the agency shares. |
+| **Lead** | An owner and a property: the person to call, about one property. One owner with three properties is three leads. |
+| **List** | A file of leads brought into Caller Whale. In the screens: *source list*. In the code: *project* or *import*. |
+| **Import** | Bringing a list in: upload, column mapping, tidying and repeats. |
+| **Repeat** | Two rows or leads that are the same owner and property. In the code: *duplicate*. |
+| **Pool** | A team's unassigned leads, which callers may claim when the team allows it. |
+| **Stage** | Where a lead is: New, Contacted, Interested, Qualified, Closed. A deal has its own stages (see *pipeline*). |
+| **Next step** | What happens next with a lead, and when. Every open lead has one. |
+| **Callback** | A promise to call a lead again at a time; it becomes a task. |
+| **Handoff** | Passing a lead to someone else. It moves only when they accept. |
+| **Appointment** | A meeting booked in a closer's free time. A call logged "Transfer" also counts as one. |
+| **Deal** | What a closer works towards, through the pipeline's stages to "Closed won" or "Closed lost". |
+| **Pipeline** | The stages a deal goes through. By default: Qualified, Appointment, Offer preparation, Offer sent, Negotiation, Under contract, then Closed won or Closed lost. The agency or a client can set their own. |
+| **Skip tracing** | In Caller Whale: checking and ranking the phone numbers a lead already has. Not finding new numbers. |
+| **Best number** | The phone Caller Whale puts first for a lead: a good mobile before a landline before VoIP. |
+| **Do-not-call (DNC)** | A number that must not be called (or texted). From the national registry, the agency's own block list, or Caller Whale's shared list. |
+| **Block** | A do-not-call mark on one number, for calls, texts or both. |
+| **Consent to text** | Proof that a lead agreed to get texts. Needed before any text goes. |
+| **10DLC** | The US carriers' registration for texting from ordinary ten-digit numbers. Every agency registers its own brand. |
+| **Auto dialing** | Calling the next lead as soon as the last call is wrapped up. |
+| **Several lines at once** | Dialing a few leads together and connecting to the first who answers. In the industry: *power* or *parallel dialing*. |
+| **Wrap-up** | The moment after a call when the caller picks the result and the next step. |
+| **Result** | What happened on a call: reached, no answer, voicemail, not interested, callback, do not call, transfer... In the code: *disposition* or *outcome*. |
+| **Voicemail drop** | A recorded message left on an answering machine in one click. |
+| **Masked number** | A phone shown as "••• 1234" to people who should not see it whole. |
+| **Second step** | The extra sign-in check after the password: an authenticator code, a code by email or Telegram, or approval on another device. In the code: *MFA*. |
+| **Simulator** | A pretend Telnyx inside Caller Whale, used to try calls and texts end to end without real phone lines. |
+| **Telnyx** | The phone carrier Caller Whale's calls and texts go through. |
+| **Scaffold** | A part of the code that exists as an empty service, with nothing it should do built yet. |
+| **Caller Whale** | Always two words, capital C and W. **Turf** is the old project name and stays inside the code only. |
