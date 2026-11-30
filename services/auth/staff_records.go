@@ -347,7 +347,7 @@ func (s *server) takeContactMessages(ctx context.Context) {
 			return err
 		}
 		req.Header.Set("Authorization", "Bearer "+s.cfg.notifyToken)
-		res, err := http.DefaultClient.Do(req)
+		res, err := (&http.Client{Timeout: 4 * time.Second}).Do(req)
 		if err != nil {
 			return err
 		}

@@ -186,6 +186,10 @@
 .ann-agencies { display: grid; gap: 8px; margin: 0; padding: 12px; border: 1px solid var(--line); border-radius: var(--inner); }
 .ann-agencies > div { display: grid; gap: 6px; max-height: 220px; overflow: auto; }
 .ann-agencies input[type="search"] { width: 100%; padding: 9px 12px; border: 1px solid var(--line); border-radius: var(--inner); font: inherit; background: var(--raised); }
+.health-dot { display: inline-grid; place-items: center; min-width: 40px; padding: 3px 8px; border-radius: 999px; font-weight: 650; }
+.health-green { background: var(--good); color: var(--good-ink); }
+.health-yellow { background: var(--accent-soft); color: var(--accent-ink); }
+.health-red { background: #f6dcd8; color: var(--danger-ink); }
 .work-fields { display: grid; gap: 14px; margin: 0; padding: 0; border: 0; min-width: 0; }
 .staff-search-open { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 6px; padding: 9px 10px; border: 1px solid #ffffff3d; border-radius: 10px; background: #ffffff14; color: #e4eae4; font: inherit; cursor: pointer; }
 .staff-search-open:hover, .staff-search-open:focus-visible { background: #ffffff26; color: #fff; }
@@ -461,7 +465,7 @@
 @media (prefers-reduced-motion: reduce) { .signup-preview { animation: none; } }
 .settings-tabs { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 16px; padding: 6px; border-radius: 999px; background: var(--card, #fff); box-shadow: 0 0 0 1px var(--line); width: fit-content; max-width: 100%; }
 .settings-tabs button { padding: 9px 18px; border: 0; border-radius: 999px; background: transparent; color: inherit; font: inherit; font-weight: 600; cursor: pointer; }
-.settings-tabs button.is-current { background: var(--accent); color: var(--ink); }
+.settings-tabs button.is-current, .settings-tabs button[aria-selected="true"] { background: var(--accent); color: var(--ink); }
 .settings-stack { display: grid; gap: 16px; max-width: 760px; }
 .settings-list { display: grid; gap: 4px; margin: 0; padding: 0; list-style: none; }
 .settings-list li { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 0; border-top: 1px solid var(--line); }

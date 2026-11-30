@@ -1,0 +1,152 @@
+package main
+
+import (
+	"context"
+	"net/http"
+	"net/http/httptest"
+	"testing"
+)
+
+func TestRevenueMovesBetweenMonths(t *testing.T) {
+	pay := func(org, at string, minor int64, first bool) paymentRow {
+		return paymentRow{OrgID: org, At: at, AmountMinor: minor, Currency: "USD", Status: "completed", First: first}
+	}
+	payments := []paymentRow{
+		pay("a", "2026-09-02", 100, true), pay("b", "2026-09-03", 100, true),
+		pay("a", "2026-10-02", 150, false), pay("c", "2026-10-09", 50, true),
+		pay("a", "2026-11-02", 120, false), pay("b", "2026-11-03", 100, false),
+		{OrgID: "a", At: "2026-11-04", AmountMinor: 900, Currency: "USD", Status: "failed"},
+		{OrgID: "a", At: "2026-11-04", AmountMinor: 900, Currency: "EUR", Status: "completed"},
+	}
+	months := []string{"2026-09", "2026-10", "2026-11"}
+	got := revenueMoves(payments, "USD", months)
+	want := []revenueMove{
+		{Month: "2026-09", New: 200, Total: 200, Agencies: 2},
+		{Month: "2026-10", New: 50, Grown: 50, Lost: 100, Total: 200, Agencies: 2},
+		{Month: "2026-11", Shrunk: 30, Lost: 50, Returning: 100, Total: 220, Agencies: 2},
+	}
+	for i := range want {
+		if got[i] != want[i] {
+			t.Errorf("%s: %+v, want %+v", months[i], got[i], want[i])
+		}
+	}
+	cohorts := paymentCohorts(payments, months)
+	if len(cohorts) != 2 || cohorts[0]["agencies"] != 2 || cohorts[0]["paid"].([]int)[1] != 1 || cohorts[0]["paid"].([]int)[2] != 2 || cohorts[1]["paid"].([]int)[1] != 0 {
+		t.Errorf("cohorts: %v", cohorts)
+	}
+}
+
+// The staff's usage view reads billing; the founders are emailed once when an agency passes its minutes.
+func TestUsageAndItsAlerts(t *testing.T) {
+	w, _, token := staffWorld(t, map[string]string{"owner@example.com": "owner", "support@example.com": "support"})
+	if a := w.call("GET", "/v1/admin/usage", nil, token["support@example.com"]); a.status != 403 {
+		t.Errorf("support reads the money: %d", a.status)
+	}
+	billing := httptest.NewServer(http.HandlerFunc(func(rw http.ResponseWriter, r *http.Request) {
+		rw.Header().Set("Content-Type", "application/json")
+		switch r.URL.Path {
+		case "/v1/admin/summary":
+			_, _ = rw.Write([]byte(`{"allowances":[{"org_id":"` + mgmtOrg + `","plan_key":"solo","allowed":1000,"used":850},{"org_id":"x","allowed":1000,"used":100}]}`))
+		default:
+			rw.WriteHeader(404)
+		}
+	}))
+	defer billing.Close()
+	w.s.cfg.billingURL, w.s.cfg.billingToken = billing.URL, "token"
+	alerts := func() (n int) {
+		w.mail.mu.Lock()
+		defer w.mail.mu.Unlock()
+		for _, tpl := range w.mail.templates {
+			if tpl == "staff_alert" {
+				n++
+			}
+		}
+		return n
+	}
+	w.s.usageAlerts(context.Background())
+	w.s.usageAlerts(context.Background())
+	if n := alerts(); n != 1 {
+		t.Errorf("alerts for one agency at 85%%: %d", n)
+	}
+}
+
+// A backup reports in; a failure and a silence are told once, to the founders.
+func TestHeartbeats(t *testing.T) {
+	w, _, token := staffWorld(t, map[string]string{"owner@example.com": "owner"})
+	beat := func(tok string, body any) int { return w.call("POST", "/v1/heartbeats/backup", body, tok).status }
+	if beat("", nil) != 401 || beat("anything", nil) != 401 {
+		t.Error("a heartbeat is taken before a token is set")
+	}
+	w.s.cfg.heartbeatToken = "a-long-heartbeat-token"
+	if beat("wrong", nil) != 401 || beat("a-long-heartbeat-token", map[string]any{"ok": true, "note": "12 GB"}) != 200 {
+		t.Error("the heartbeat's token")
+	}
+	w.s.silentHeartbeats(context.Background())
+	w.exec("UPDATE heartbeats SET at = at - 30 * 3600")
+	w.s.silentHeartbeats(context.Background())
+	w.s.silentHeartbeats(context.Background())
+	w.mail.mu.Lock()
+	told := len(w.mail.templates)
+	w.mail.mu.Unlock()
+	if told != 1 {
+		t.Errorf("told about one silence %d times", told)
+	}
+	a := w.call("GET", "/v1/admin/signals", nil, token["owner@example.com"])
+	beats, _ := a.body["heartbeats"].([]any)
+	if a.status != 200 || len(beats) != 1 || beats[0].(map[string]any)["silent"] != true {
+		t.Errorf("signals: %d %v", a.status, a.body)
+	}
+}
+
+// A founder signs an access review that decides for everyone; whoever is not kept loses the role.
+func TestAccessReview(t *testing.T) {
+	w, fake, token := staffWorld(t, map[string]string{"owner@example.com": "owner", "admin@example.com": "system_admin", "support@example.com": "support"})
+	owner := token["owner@example.com"]
+	admin, support := w.idOf("admin@example.com"), w.idOf("support@example.com")
+	keep := map[string]any{"user_id": admin, "keep": true, "note": "Runs the servers"}
+	if a := w.call("POST", "/v1/admin/access-reviews", map[string]any{"decisions": []any{keep}}, owner); a.status != 400 {
+		t.Errorf("someone is left out: %d", a.status)
+	}
+	both := map[string]any{"decisions": []any{keep, map[string]any{"user_id": support, "keep": false}}}
+	if a := w.call("POST", "/v1/admin/access-reviews", both, token["admin@example.com"]); a.status != 403 {
+		t.Errorf("a system admin signs it: %d", a.status)
+	}
+	if a := w.call("POST", "/v1/admin/access-reviews", both, owner); a.status != 201 || a.body["removed"] != float64(1) {
+		t.Fatalf("the review: %d %v", a.status, a.body)
+	}
+	fake.mu.Lock()
+	left := fake.platform[support]
+	fake.mu.Unlock()
+	if left != "" {
+		t.Errorf("still has the role %q", left)
+	}
+	if a := w.call("GET", "/v1/admin/access-reviews", nil, owner); len(a.body["reviews"].([]any)) != 1 {
+		t.Errorf("the record: %v", a.body)
+	}
+}
+
+// Planned maintenance is on the status page until it ends or is cancelled, and is not an outage.
+func TestPlannedMaintenance(t *testing.T) {
+	w, _, token := staffWorld(t, map[string]string{"support@example.com": "support", "viewer@example.com": "viewer"})
+	plan := map[string]any{"components": []string{"crm", "calls"}, "title": "Database upgrade", "starts_at": now() + 3600, "ends_at": now() + 7200}
+	if a := w.call("POST", "/v1/admin/status/maintenance", plan, token["viewer@example.com"]); a.status != 403 {
+		t.Errorf("a viewer plans it: %d", a.status)
+	}
+	if a := w.call("POST", "/v1/admin/status/maintenance", map[string]any{"components": []string{"crm"}, "title": "x", "starts_at": now() + 10, "ends_at": now() + 5}, token["support@example.com"]); a.status != 400 {
+		t.Errorf("it ends before it starts: %d", a.status)
+	}
+	made := w.call("POST", "/v1/admin/status/maintenance", plan, token["support@example.com"])
+	if made.status != 201 {
+		t.Fatalf("plan: %d %v", made.status, made.body)
+	}
+	page := w.call("GET", "/v1/status", nil, "")
+	if list, _ := page.body["maintenance"].([]any); len(list) != 1 || page.body["banner"] != nil {
+		t.Errorf("the status page: %v", page.body)
+	}
+	if a := w.call("DELETE", "/v1/admin/status/maintenance/"+made.str("id"), nil, token["support@example.com"]); a.status != 200 {
+		t.Errorf("cancel: %d", a.status)
+	}
+	if list, _ := w.call("GET", "/v1/status", nil, "").body["maintenance"].([]any); len(list) != 0 {
+		t.Errorf("cancelled, still there: %v", list)
+	}
+}

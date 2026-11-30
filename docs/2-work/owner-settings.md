@@ -16,6 +16,17 @@ Until these are done, the CRM's phone panel says calling is not connected yet.
 
 Follow "Switching from simulate to live Telnyx" in [services/telnyx/README.md](../../services/telnyx/README.md).
 
+## Backups and tests that report in
+
+1. Set `AUTH_HEARTBEAT_TOKEN` (32 or more random characters) on the sign-in service in Coolify.
+2. Have the backup, the restore test (`tools/restore-test.mjs`) and any test call send `POST https://auth.callerwhale.com/v1/heartbeats/backup` (or another name) with that token when they finish. `{"ok": false}` says it failed.
+
+Until then, Connections and checks says it is off.
+
+## Before the repository goes private
+
+The desktop app downloads its updates from this repository's releases, which stop working without signing in. Move them first.
+
 ## Call recordings
 
 Telnyx recording links from webhooks can expire, so QA playback of older calls may fail. The phone service could keep its own copy (a follow-up, not a setting).

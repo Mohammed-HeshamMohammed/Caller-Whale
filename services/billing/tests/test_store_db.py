@@ -50,6 +50,21 @@ class StoreTest(unittest.TestCase):
         self.assertEqual(conflict.exception.code, "conflict")
         self.assertEqual(self.store.standing(org, NOW)["minutes_used"], 60)
 
+    def test_the_staffs_usage_view(self):
+        org = uuid4()
+        self.store.start_trial(org, "starter", 14, NOW)
+        with self.pool.connection() as conn:
+            conn.execute("INSERT INTO billing.usage (org_id, kind, amount, request_id, at) VALUES (%s, 'texts', 3, %s, %s), (%s, 'texts', 4, %s, %s)",
+                         (org, uuid4(), NOW, org, uuid4(), NOW))
+            conn.execute("INSERT INTO billing.payments (org_id, provider, provider_payment_id, amount_minor, currency, status, at) VALUES "
+                         "(%s, 'paddle', %s, 4900, 'USD', 'failed', %s), (%s, 'paddle', %s, 4900, 'USD', 'completed', %s), (%s, 'paddle', %s, 4900, 'USD', 'completed', %s)",
+                         (org, str(uuid4()), NOW - timedelta(days=40), org, str(uuid4()), NOW - timedelta(days=30), org, str(uuid4()), NOW))
+            conn.commit()
+        seen = self.store.admin_usage(NOW)
+        self.assertEqual([(u["month"], u["kind"], u["amount"]) for u in seen["usage"] if u["org_id"] == str(org)], [("2026-11", "texts", 7)])
+        mine = [(p["status"], p["first"]) for p in seen["payments"] if p["org_id"] == str(org)]
+        self.assertEqual(mine, [("completed", False), ("completed", True), ("failed", False)])
+
     def test_a_discount_is_given_and_ended(self):
         org = uuid4()
         self.assertEqual(self.store.set_discount(org, "shared_learning", "ai", 20), {"ai": 20})
