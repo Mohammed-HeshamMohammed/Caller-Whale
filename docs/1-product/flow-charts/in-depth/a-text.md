@@ -5,7 +5,7 @@ Sending a text to a lead, and what happens when the lead replies. The product si
 
 **State:** built and tried with the simulator, needs work and review.
 
-## Sending
+## May it be sent?
 
 ```mermaid
 flowchart TD
@@ -21,18 +21,35 @@ flowchart TD
     W -->|"Yes"| X
     W -->|"No"| C{"Consent to text, and contact<br/>in the last 6 months?"}
     C -->|"No"| X
-    C -->|"Yes"| T{"Send now<br/>or later?"}
+    C -->|"Yes"| OK["✅ It may be sent"]
+    classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
+    classDef good fill:#DCFCE7,stroke:#16A34A,color:#14532D
+    classDef stop fill:#FEE2E2,stroke:#DC2626,color:#7F1D1D
+    classDef wait fill:#FEF3C7,stroke:#D97706,color:#78350F
+    classDef ask fill:#EDE9FE,stroke:#7C3AED,color:#4C1D95
+    classDef person fill:#CCFBF1,stroke:#0D9488,color:#134E4A
+    classDef hub fill:#1E3A8A,stroke:#172554,color:#FFFFFF
+    class X stop
+    class OK good
+    class R,P,S,B,W,C ask
+```
+
+## When it goes
+
+```mermaid
+flowchart TD
+    OK["It may be sent"] --> T{"Now or later?"}
+    T -->|"Now"| H{"Inside the<br/>lead's hours?"}
+    H -->|"No"| X["❌ Refused: schedule it"]
+    H -->|"Yes"| U{"Room in<br/>the budget?"}
+    U -->|"No"| X2["❌ Refused: ask for more"]
+    U -->|"Yes"| G["Sent through Telnyx"]
     T -->|"Later"| Q["Scheduled, moved<br/>inside the lead's hours"]
     Q -->|"its time comes"| RC{"Still allowed, and<br/>room in the budget?"}
     RC -->|"No"| CA["❌ Cancelled, with the reason"]
-    RC -->|"Yes"| G["Sent through Telnyx"]
-    T -->|"Now"| H{"Inside the<br/>lead's hours?"}
-    H -->|"No"| X
-    H -->|"Yes"| U{"Room in<br/>the budget?"}
-    U -->|"No"| X
-    U -->|"Yes"| G
+    RC -->|"Yes"| G
     G --> DL{"Delivered?"}
-    DL -->|"Yes"| OK["✅ Delivered"]
+    DL -->|"Yes"| D1["✅ Delivered"]
     DL -->|"No"| FA["❌ Failed, shown in the thread"]
     classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
     classDef good fill:#DCFCE7,stroke:#16A34A,color:#14532D
@@ -41,10 +58,10 @@ flowchart TD
     classDef ask fill:#EDE9FE,stroke:#7C3AED,color:#4C1D95
     classDef person fill:#CCFBF1,stroke:#0D9488,color:#134E4A
     classDef hub fill:#1E3A8A,stroke:#172554,color:#FFFFFF
-    class X,CA,FA stop
-    class OK good
+    class X,X2,CA,FA stop
+    class D1 good
     class Q wait
-    class R,P,S,B,W,C,T,RC,H,U,DL ask
+    class T,H,U,RC,DL ask
 ```
 
 ## A reply comes in

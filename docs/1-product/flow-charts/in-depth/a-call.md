@@ -59,7 +59,8 @@ sequenceDiagram
         T->>L: Rings
         alt A person answers
             T-->>D: Answered
-            D->>T: Put the caller's browser phone through
+            D->>T: Transfer to the caller's SIP address
+            T->>C: The SIP leg rings the browser phone, which answers
             D->>T: Play the notice and record, if switched on
             C->>L: They talk
             T-->>D: Hung up
@@ -130,3 +131,5 @@ flowchart TD
 | Busy, rejected | Not available |
 | Not in service | Disconnected |
 | Passed to a closer who answered | Transfer (counts as an appointment) |
+
+The SIP legs, the codes and the webhook handler behind this: [SIP and the browser phone](sip-and-the-browser-phone.md).

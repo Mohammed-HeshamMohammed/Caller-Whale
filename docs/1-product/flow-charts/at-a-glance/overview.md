@@ -1,6 +1,6 @@
 # All the flow charts at a glance
 
-**24 flows, one picture each, and how they fit together.**
+**25 flows, one picture each, and how they fit together.**
 
 **Nothing is finished yet.** Caller Whale is still being built: no part of it, the apps and the website included, is finished or launched.
 
@@ -9,9 +9,9 @@
 ```mermaid
 %%{init: {'themeVariables': {'pie1': '#2563EB', 'pie2': '#D97706', 'pie3': '#0D9488', 'pie4': '#16A34A'}}}%%
 pie showData
-    title 24 flows
+    title 25 flows
     "In progress, not finished" : 15
-    "Built, tested with a pretend phone company, to review" : 5
+    "Built, tested with a pretend phone company, to review" : 6
     "Built, not switched on yet, to review" : 2
     "Built, to review" : 2
 ```
@@ -46,6 +46,7 @@ flowchart TB
     READY["Getting ready<br/>to call and text"] -->|"opens"| CT["A call, a text"]
     BUDGET["Budgets"] -->|"limit"| CT
     BACK["A lead calls back"] -->|"becomes"| CT
+    SIP["The phone in the app"] -->|"carries the voice"| CT
     AI["AI helping"] -->|"helps"| CT
     AI -->|"helps"| MAIL["An email"]
     CT --> STOP["❌ When a lead says stop"]
@@ -55,7 +56,7 @@ flowchart TB
     classDef sim fill:#FEF3C7,stroke:#D97706,color:#78350F
     classDef off fill:#CCFBF1,stroke:#0D9488,color:#134E4A
     classDef built fill:#DCFCE7,stroke:#16A34A,color:#14532D
-    class READY,BACK,CT,STOP sim
+    class READY,BACK,CT,STOP,SIP sim
     class BUDGET,MAIL off
     class AI built
 ```
@@ -89,6 +90,7 @@ Blue: in progress. Amber: built and tested with a pretend phone company. Teal: b
 | | [The leads map](the-map.md) | In progress |
 | Calls and texts | [A call](a-call.md) | Built, tested with a pretend phone company, to review |
 | | [A lead calls back](a-lead-calls-back.md) | Built, tested with a pretend phone company, to review |
+| | [The phone in the app](the-browser-phone.md) | Built, tested with a pretend phone company, to review |
 | | [A text](a-text.md) | Built, tested with a pretend phone company, to review |
 | | [When a lead says stop](stopping-texts.md) | Built, tested with a pretend phone company, to review |
 | | [Getting ready to call and text](ready-to-text.md) | Built, tested with a pretend phone company, to review |

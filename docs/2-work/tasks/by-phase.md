@@ -9,19 +9,19 @@ Every task under the phase of the [project plan](../plans/project-management/pha
 xychart-beta
     title "Tasks not built, by phase"
     x-axis ["0", "1", "2", "3", "4", "5", "6"]
-    y-axis "Tasks" 0 --> 46
-    bar [23, 38, 32, 41, 18, 6, 19]
+    y-axis "Tasks" 0 --> 50
+    bar [23, 38, 33, 45, 18, 6, 20]
 ```
 
 | Phase | Not built | Built, to review |
 | --- | --- | --- |
 | [0 Start and decisions](#0-start-and-decisions) | 23 | 7 |
-| [1 Finish the server](#1-finish-the-server) | 38 | 60 |
-| [2 Outside setup and legal](#2-outside-setup-and-legal) | 32 | 0 |
-| [3 Screens and web rebuild](#3-screens-and-web-rebuild) | 41 | 13 |
+| [1 Finish the server](#1-finish-the-server) | 38 | 62 |
+| [2 Outside setup and legal](#2-outside-setup-and-legal) | 33 | 0 |
+| [3 Screens and web rebuild](#3-screens-and-web-rebuild) | 45 | 13 |
 | [4 Testing and pilot](#4-testing-and-pilot) | 18 | 0 |
 | [5 Launch](#5-launch) | 6 | 0 |
-| [6 After launch](#6-after-launch) | 19 | 0 |
+| [6 After launch](#6-after-launch) | 20 | 0 |
 
 ## 0 Start and decisions
 
@@ -160,6 +160,8 @@ xychart-beta
 | TEL-24 | The built-in Telnyx simulator, with the scenario tests every call plays | [Calls and texts](engineering/in-depth/calls-and-texts.md) | [Mohammed](../../3-company/team/mohammed.md) | [Rana](../../3-company/team/rana.md) | Built, to review |
 | TEL-28 | The caller's browser phone joined to an outgoing call when a person answers; status changes told to the CRM | [Calls and texts](engineering/in-depth/calls-and-texts.md) | [Mohammed](../../3-company/team/mohammed.md) | [Rana](../../3-company/team/rana.md) | Built, to review |
 | TEL-29 | Texts stopped before they go (link shorteners, refused topics, requests for secrets); numbers outside the US and Canada closed unless opened | [Calls and texts](engineering/in-depth/calls-and-texts.md) | [Mohammed](../../3-company/team/mohammed.md) | [Rana](../../3-company/team/rana.md) | Built, to review |
+| TEL-34 | SIP logins and short-lived tokens for the browser phone; the agent's, closer's and team lead's SIP legs | [Calls and texts](engineering/in-depth/calls-and-texts.md) | [Mohammed](../../3-company/team/mohammed.md) | [Rana](../../3-company/team/rana.md) | Built, to review |
+| TEL-35 | The carrier's webhook handler: signature and age checked, each event kept once, facts in any order; SIP codes read into results | [Calls and texts](engineering/in-depth/calls-and-texts.md) | [Mohammed](../../3-company/team/mohammed.md) | [Rana](../../3-company/team/rana.md) | Built, to review |
 
 ## 2 Outside setup and legal
 
@@ -197,6 +199,7 @@ xychart-beta
 | TEL-02 | Open the real Telnyx account in the company's name and start 10DLC brand registration | [Calls and texts](engineering/in-depth/calls-and-texts.md) | [Rana](../../3-company/team/rana.md) | [Mohammed](../../3-company/team/mohammed.md) | Not built |
 | TEL-03 | Decide who registers with the carriers: each customer's business under our account, and what we collect at sign-up | [Calls and texts](engineering/in-depth/calls-and-texts.md) | [Rana](../../3-company/team/rana.md) | [Mohammed](../../3-company/team/mohammed.md) | Not built |
 | TEL-04 | 10DLC campaign per agency, with the lawyer's wording | [Calls and texts](engineering/in-depth/calls-and-texts.md) | [Rana](../../3-company/team/rana.md) | [Mohammed](../../3-company/team/mohammed.md) | Not built |
+| TEL-36 | Make the credential SIP connection at Telnyx and set it, then a first real call with voice both ways from the browser phone | [Calls and texts](engineering/in-depth/calls-and-texts.md) | [Rana](../../3-company/team/rana.md) | [Mohammed](../../3-company/team/mohammed.md) | Not built |
 
 ## 3 Screens and web rebuild
 
@@ -215,6 +218,10 @@ xychart-beta
 | TEL-31 | A guard against the same call placed twice (a lost answer, two tabs) | [Calls and texts](engineering/in-depth/calls-and-texts.md) | [Mohammed](../../3-company/team/mohammed.md) | [Rana](../../3-company/team/rana.md) | Not built |
 | TEL-32 | One way to call from the CRM: the Calls screen and the phone panel use different settings and code | [Calls and texts](engineering/in-depth/calls-and-texts.md) | [Mohammed](../../3-company/team/mohammed.md) | [Rana](../../3-company/team/rana.md) | Not built |
 | TEL-33 | An incoming call rings the next available person when the first one does not pick up (today it rings one person, then ends) | [Calls and texts](engineering/in-depth/calls-and-texts.md) | [Mohammed](../../3-company/team/mohammed.md) | [Rana](../../3-company/team/rana.md) | Not built |
+| TEL-37 | Limit where a call may be transferred: allowed countries, blocked numbers, and only SIP addresses of the agency's own people | [Calls and texts](engineering/in-depth/calls-and-texts.md) | [Mohammed](../../3-company/team/mohammed.md) | [Rana](../../3-company/team/rana.md) | Not built |
+| TEL-38 | Ring only people whose browser phone is connected, and have the browser phone connect again by itself | [Calls and texts](engineering/in-depth/calls-and-texts.md) | [Mohammed](../../3-company/team/mohammed.md) | [Rana](../../3-company/team/rana.md) | Not built |
+| TEL-39 | A SIP login ends when its person is disabled, removed or loses the calling role (today it is kept) | [Calls and texts](engineering/in-depth/calls-and-texts.md) | [Mohammed](../../3-company/team/mohammed.md) | [Rana](../../3-company/team/rana.md) | Not built |
+| TEL-40 | The browser phone answers by itself only the leg it expects, not anything that rings in those two minutes | [Calls and texts](engineering/in-depth/calls-and-texts.md) | [Reem](../../3-company/team/reem.md) |  | Not built |
 | WEB-01 | Inbox switch, new-chat search, requests and block screens; per-agency badges in the switcher | [Web screens](engineering/in-depth/web-frontend.md) | [Reem](../../3-company/team/reem.md) |  | Not built |
 | WEB-02 | Notification categories, Read and Unread tabs, per-category settings | [Web screens](engineering/in-depth/web-frontend.md) | [Reem](../../3-company/team/reem.md) |  | Not built |
 | WEB-03 | The team switch in the CRM for agents in several teams (several team leads, deputies and seat requests are already on the website's access page) | [Web screens](engineering/in-depth/web-frontend.md) | [Reem](../../3-company/team/reem.md) |  | Not built |
@@ -314,5 +321,6 @@ xychart-beta
 | MOB-04 | Build the mobile app: calls, texts and follow-ups away from the desk | [Mobile and desktop](engineering/in-depth/mobile-and-desktop.md) | [Geeha](../../3-company/team/geeha.md) |  | Not built |
 | TEL-25 | Several lines at once, keeping dropped calls under 3% | [Calls and texts](engineering/in-depth/calls-and-texts.md) | [Mohammed](../../3-company/team/mohammed.md) | [Rana](../../3-company/team/rana.md) | Not built |
 | TEL-26 | A second carrier (Twilio); the place for it is kept in the code | [Calls and texts](engineering/in-depth/calls-and-texts.md) | [Mohammed](../../3-company/team/mohammed.md) | [Rana](../../3-company/team/rana.md) | Not built |
+| TEL-41 | Our own SIP server (Asterisk or similar), our own machine detection, and wholesale SIP carriers with cheapest-first routing | [Calls and texts](engineering/in-depth/calls-and-texts.md) | [Mohammed](../../3-company/team/mohammed.md) | [Rana](../../3-company/team/rana.md) | Not built |
 
 This page is made by `tools/docs-tasks.py` from the task lists.

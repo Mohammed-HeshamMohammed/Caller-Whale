@@ -15,12 +15,12 @@ state.
 
 ```mermaid
 pie showData
-    title The 63 parts on this page, none done
+    title The 65 parts on this page, none done
     "Built, to review" : 25
     "In progress" : 21
-    "Planned" : 8
+    "Planned" : 9
+    "Built, simulator, to review" : 5
     "Scaffold" : 4
-    "Built, simulator, to review" : 4
     "Built, parked, to review" : 1
 ```
 
@@ -59,6 +59,7 @@ pie showData
 | Part | State | Notes |
 | --- | --- | --- |
 | Click to call, auto dialing | Built, simulator, to review | |
+| SIP logins, legs, transfers, codes and the webhook handler | Built, simulator, to review | No real voice yet; live needs the SIP connection. |
 | Calls screen through the dialer | Built, to review | The web build is given the dialer's address; the dialer there runs the simulator. |
 | Phone panel, Call button, live board | Built, to review | Says "not connected yet" until its own address is set. |
 | Real calls to the team's own phones (Option B) | Built, to review | A demo shortcut, off until its numbers are set. |
@@ -73,6 +74,7 @@ pie showData
 | Stops and caps per agency, closed countries, texts that may not go out | Built, to review | |
 | Number health and rotation | Planned | |
 | Second carrier (Twilio) | Planned | |
+| Our own SIP server, machine detection, wholesale carriers | Planned | |
 | Real calls through Telnyx | Planned | Next. |
 
 ## Talking and AI

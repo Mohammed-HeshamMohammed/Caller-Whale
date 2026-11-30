@@ -55,7 +55,7 @@ mindmap
 | Work package | Owner | Task list | Not built | Built, to review |
 | --- | --- | --- | --- | --- |
 | CRM server | Mohammed | [CRM backend](../../tasks/engineering/in-depth/crm-backend.md) | 21 | 28 |
-| Calls and texts | Rana (carriers), Mohammed (code) | [Calls and texts](../../tasks/engineering/in-depth/calls-and-texts.md) | 20 | 13 |
+| Calls and texts | Rana (carriers), Mohammed (code) | [Calls and texts](../../tasks/engineering/in-depth/calls-and-texts.md) | 26 | 15 |
 | Screens and website | Reem | [Web screens](../../tasks/engineering/in-depth/web-frontend.md) | 28 | 9 |
 | Lists and skip tracing | Reem | [Data and imports](../../tasks/engineering/in-depth/data.md) | 9 | 4 |
 | AI | Ahmed | [AI and connections](../../tasks/engineering/in-depth/ai-and-connections.md) | 10 | 6 |

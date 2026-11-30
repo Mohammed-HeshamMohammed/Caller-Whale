@@ -31,7 +31,9 @@ Enter the lawyer's list under Calling and data. Until then no area code has rule
 
 ## Live Telnyx
 
-Follow "Switching from simulate to live Telnyx" in [services/telnyx/README.md](../../services/telnyx/README.md).
+Follow "Switching from simulate to live Telnyx" in [services/telnyx/README.md](../../services/telnyx/README.md). For the browser phone, also make a
+**credential SIP connection** at Telnyx and set `TELNYX_SIP_CONNECTION_ID`: without it a live phone service gives nobody a SIP login, so nobody can
+hear a lead.
 
 ## Backups and tests that report in
 

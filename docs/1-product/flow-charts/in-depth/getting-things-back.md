@@ -9,12 +9,12 @@ Undoing mistakes, from one merge to a whole agency. The product side is in [expo
 ```mermaid
 flowchart TB
     Q{"What went wrong?"} -->|"Two leads merged"| M{"Within 7 days?"}
-    M -->|"Yes"| U["✅ Undone"]
-    M -->|"No"| N["❌ Stays merged"]
+    M -->|"Yes"| U1["✅ Two leads again"]
+    M -->|"No"| N1["❌ Stays merged"]
     Q -->|"A list brought in"| I{"Within 24 hours, and<br/>no lead worked yet?"}
-    I -->|"Yes"| U
+    I -->|"Yes"| U2["✅ Removed in one go"]
     I -->|"No"| N2["Remove its leads<br/>one by one"]
-    Q -->|"A lead archived"| U
+    Q -->|"A lead archived"| U3["✅ Back, one action"]
     Q -->|"A lead deleted for good"| G["Only with a restore<br/>of the whole agency"]
     Q -->|"A list deleted"| D["Recycle bin, 30 days:<br/>scaffold, not built"]
     classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
@@ -24,8 +24,8 @@ flowchart TB
     classDef ask fill:#EDE9FE,stroke:#7C3AED,color:#4C1D95
     classDef person fill:#CCFBF1,stroke:#0D9488,color:#134E4A
     classDef hub fill:#1E3A8A,stroke:#172554,color:#FFFFFF
-    class U good
-    class N stop
+    class U1,U2,U3 good
+    class N1 stop
     class D wait
     class Q,M,I ask
 ```

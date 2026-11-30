@@ -291,6 +291,7 @@ mindmap
       Recording
       Listen, whisper, take over, transfer
       Incoming calls
+      SIP logins, legs and codes
       Texts, threads, templates
     Built, to review
       Captions and suggestions
@@ -414,6 +415,20 @@ The two ways use different settings and different code (`calling.ts` and `remote
 for the [review](../../../2-work/reviews/to-review.md). Nothing yet stops the same call being placed twice after a lost answer or
 from two tabs.
 
+#### SIP and the browser phone
+
+| Part | What it does | State |
+| --- | --- | --- |
+| **SIP login** | Each person gets one at Telnyx, made the first time their phone starts. The browser gets only a short-lived token, never the account key. | Built, simulator, to review; live needs the SIP connection |
+| **Browser phone** | Signs in to Telnyx and carries the voice straight to it. It has no reconnect of its own: when the connection closes it is off until started again. | Built, to review; never had real voice |
+| **SIP legs** | The agent, a closer and a team lead each join a call on their own leg. | Built, simulator, to review |
+| **Transfer** | To a phone number or a SIP address. | Built, simulator, to review; the target is not limited |
+| **SIP codes** | Busy, rejected, not in service and carrier failures become results on the lead. | Built, simulator, to review |
+| **Webhook handler** | Checks each message's signature and age, keeps each event once, and reacts to it. | Built, simulator, to review |
+| **Our own SIP server, wholesale carriers** | Asterisk or similar, our own machine detection, cheapest route first. | Planned |
+
+Every step, leg and code: [SIP and the browser phone](../../flow-charts/in-depth/sip-and-the-browser-phone.md).
+
 #### What happens after a call
 
 A few seconds after hang-up, Caller Whale decides the result from everything the carrier said, and the caller picks the rest
@@ -466,7 +481,7 @@ had been logged by hand: stage, next step, callback task, do-not-call, the team'
 
 ### Diagrams
 
-[A call](../../flow-charts/in-depth/a-call.md) and [a text](../../flow-charts/in-depth/a-text.md).
+[A call](../../flow-charts/in-depth/a-call.md), [SIP and the browser phone](../../flow-charts/in-depth/sip-and-the-browser-phone.md) and [a text](../../flow-charts/in-depth/a-text.md).
 
 ---
 
@@ -1526,12 +1541,12 @@ state.
 
 ```mermaid
 pie showData
-    title The 63 parts on this page, none done
+    title The 65 parts on this page, none done
     "Built, to review" : 25
     "In progress" : 21
-    "Planned" : 8
+    "Planned" : 9
+    "Built, simulator, to review" : 5
     "Scaffold" : 4
-    "Built, simulator, to review" : 4
     "Built, parked, to review" : 1
 ```
 
@@ -1570,6 +1585,7 @@ pie showData
 | Part | State | Notes |
 | --- | --- | --- |
 | Click to call, auto dialing | Built, simulator, to review | |
+| SIP logins, legs, transfers, codes and the webhook handler | Built, simulator, to review | No real voice yet; live needs the SIP connection. |
 | Calls screen through the dialer | Built, to review | The web build is given the dialer's address; the dialer there runs the simulator. |
 | Phone panel, Call button, live board | Built, to review | Says "not connected yet" until its own address is set. |
 | Real calls to the team's own phones (Option B) | Built, to review | A demo shortcut, off until its numbers are set. |
@@ -1584,6 +1600,7 @@ pie showData
 | Stops and caps per agency, closed countries, texts that may not go out | Built, to review | |
 | Number health and rotation | Planned | |
 | Second carrier (Twilio) | Planned | |
+| Our own SIP server, machine detection, wholesale carriers | Planned | |
 | Real calls through Telnyx | Planned | Next. |
 
 ### Talking and AI
@@ -1652,6 +1669,7 @@ mindmap
       Dialer, auto dialing
       Do-not-call, consent
       Voicemail drop
+      SIP login, leg, webhook
     Running it
       Goal, scorecard, timesheet
       Founder, legal hold
@@ -1692,6 +1710,16 @@ mindmap
 | **10DLC** | The US carriers' registration for texting from ordinary ten-digit numbers. Every agency registers its own brand. |
 | **Auto dialing** | Calling the next lead as soon as the last call is wrapped up. |
 | **Several lines at once** | Dialing a few leads together and connecting to the first who answers. In the industry: *power* or *parallel dialing*. |
+| **SIP** | The standard way phone systems set up calls over the internet. Caller Whale uses it to reach a person's browser phone. |
+| **SIP login** | A person's own sign-in at the carrier for the browser phone. In the code: *agent credential*, *telephony credential*. |
+| **SIP connection** | The place at Telnyx that SIP logins belong to. |
+| **SIP address** | Where a SIP leg rings, like `sip:name@sip.telnyx.com`. |
+| **SIP code** | The number a failed call comes back with: 486 busy, 404 not in service, and so on. |
+| **SIP trunk** | A plain phone line bought over SIP. Planned, with our own SIP server. |
+| **Leg** | One side of a call: the lead's, the agent's, a closer's, a team lead's. |
+| **Browser phone** | The phone inside the app, over WebRTC (voice in the browser). |
+| **Call Control** | Telnyx's way to dial, answer, transfer and hang up by request. |
+| **Webhook** | A signed message the carrier sends when something happens. |
 | **Wrap-up** | The moment after a call when the caller picks the result and the next step. |
 | **Result** | What happened on a call: reached, no answer, voicemail, not interested, callback, do not call, transfer... In the code: *disposition* or *outcome*. |
 | **Voicemail drop** | A recorded message left on an answering machine in one click. |

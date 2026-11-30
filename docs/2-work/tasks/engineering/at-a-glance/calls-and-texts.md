@@ -1,6 +1,6 @@
 # Calls and texts at a glance
 
-**20 not built, 13 built and waiting for work and review.** **Nothing is finished yet, and no task is done.** A built task is in the code and tested, but still needs work and review before it is done.
+**26 not built, 15 built and waiting for work and review.** **Nothing is finished yet, and no task is done.** A built task is in the code and tested, but still needs work and review before it is done.
 
 ## Where the tasks stand
 
@@ -8,8 +8,8 @@
 %%{init: {'themeVariables': {'pie1': '#2563EB', 'pie2': '#0D9488'}}}%%
 pie showData
     title Calls and texts
-    "Not built" : 20
-    "Built, to review" : 13
+    "Not built" : 26
+    "Built, to review" : 15
 ```
 
 ## Not built, by phase
@@ -19,8 +19,8 @@ pie showData
 xychart-beta
     title "Not built, by phase"
     x-axis ["0", "1", "2", "3", "4", "5", "6"]
-    y-axis "Tasks" 0 --> 8
-    bar [1, 6, 3, 6, 2, 0, 2]
+    y-axis "Tasks" 0 --> 12
+    bar [1, 6, 4, 10, 2, 0, 3]
 ```
 
 The phases of the [project plan](../../../plans/project-management/phases.md): **0** Start and decisions · **1** Finish the server · **2** Outside setup and legal · **3** Screens and web rebuild · **4** Testing and pilot · **5** Launch · **6** After launch. Every task by phase: [by phase](../../by-phase.md).
@@ -43,6 +43,8 @@ mindmap
     TEL-15 Wire the CRM's Calls screen to the dialer, so a click calls through it
     TEL-28 The caller's browser phone joined to an outgoing call when a person answers
     TEL-29 Texts stopped before they go link shorteners, refused topics, requests for secrets
+    TEL-34 SIP logins and short-lived tokens for the browser phone
+    TEL-35 The carrier's webhook handler
 ```
 
 ## Who owns what is left
@@ -51,13 +53,13 @@ mindmap
 %%{init: {'themeVariables': {'pie1': '#2563EB', 'pie2': '#DB2777', 'pie3': '#0D9488', 'pie4': '#9333EA'}}}%%
 pie showData
     title Left, by owner
-    "Mohammed" : 11
-    "Rana" : 6
+    "Mohammed" : 15
+    "Rana" : 7
     "Ahmed" : 2
-    "Reem" : 1
+    "Reem" : 2
 ```
 
-## Left (1 of 2)
+## Left (1 of 3)
 
 ```mermaid
 mindmap
@@ -75,25 +77,39 @@ mindmap
       TEL-32 One way to call from the CRM
 ```
 
-## Left (2 of 2)
+## Left (2 of 3)
 
 ```mermaid
 mindmap
   root((Left))
     Mohammed
       TEL-33 An incoming call rings the next available person when the first one does not pick up
+      TEL-37 Limit where a call may be transferred
+      TEL-38 Ring only people whose browser phone is connected
+      TEL-39 A SIP login ends when its person is disabled, removed or loses the calling role
+      TEL-41 Our own SIP server
     Rana
       TEL-01 Learn the Telnyx setup as it runs today
       TEL-02 Open the real Telnyx account in the company's name and start 10DLC brand registration
       TEL-03 Decide who registers with the carriers
       TEL-04 10DLC campaign per agency, with the lawyer's wording
       TEL-10 Tune complaint and opt-out rate limits with real traffic
+```
+
+## Left (3 of 3)
+
+```mermaid
+mindmap
+  root((Left))
+    Rana
       TEL-12 Opt-out and consent rules for texts
+      TEL-36 Make the credential SIP connection at Telnyx and set it
     Ahmed
       TEL-09 Captions on incoming calls; the agent's own words in captions; Spanish
       TEL-13 The AI reading replies and captions for opt-outs today: word rules
     Reem
       TEL-14 Test the microphone and browser calling inside the desktop app's window
+      TEL-40 The browser phone answers by itself only the leg it expects
 ```
 
 ## What has to come first
@@ -137,8 +153,13 @@ flowchart LR
 ```mermaid
 flowchart LR
     TEL_05["TEL-05<br/>Move the dialer from..."]
+    TEL_02["TEL-02<br/>Open the real Telnyx..."]
     TEL_26["TEL-26<br/>A second carrier (Twilio)"]
+    TEL_36["TEL-36<br/>Make the credential SIP..."]
+    TEL_41["TEL-41<br/>Our own SIP server"]
     TEL_05 --> TEL_26
+    TEL_02 --> TEL_36
+    TEL_26 --> TEL_41
     classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
     classDef good fill:#DCFCE7,stroke:#16A34A,color:#14532D
     classDef wait fill:#FEF3C7,stroke:#D97706,color:#78350F

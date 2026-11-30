@@ -47,7 +47,9 @@ The services use these outside providers:
 ```mermaid
 flowchart LR
     CW["Caller Whale's<br/>services"] --> Tel["dialer-sms"] -->|"calls, texts"| Telnyx["Telnyx"]
-    Telnyx -->|"what happened"| Tel
+    Telnyx -->|"signed webhooks"| Tel
+    Apps["The apps' browser phone"] -->|"asks for a SIP login"| Tel
+    Apps <-->|"voice: SIP over WebRTC"| Telnyx
     CW --> Auth["auth"] -->|"passwords, Google<br/>and Apple sign-in"| Firebase["Firebase"]
     Auth -->|"codes"| Tg["Telegram"]
     CW --> GW["gateway"] -->|"robot check"| Re["Google reCAPTCHA"]

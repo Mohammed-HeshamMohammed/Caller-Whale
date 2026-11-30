@@ -51,10 +51,10 @@ sequenceDiagram
     D->>T: Answer
     D->>Core: Which lead is this, and who works it?
     Core-->>D: The agent, the team, its leads and deputies
-    D->>D: Who is available, with a browser phone?
+    D->>D: Who is available, with a SIP login?
     alt Somebody is
-        D->>T: Put the call through to the first one
-        T->>A: Rings
+        D->>T: Transfer to the first one's SIP address
+        T->>A: The SIP leg rings their browser phone
         A->>L: Talk
         T-->>D: Hung up
         D->>Core: Log the call
@@ -67,6 +67,7 @@ sequenceDiagram
 
 It rings **one** person: the first available one, in that order. Nothing yet rings the next one when that person does not pick up
 (task [TEL-33](../../../2-work/tasks/engineering/in-depth/calls-and-texts.md)). The dialer answers every incoming call itself before ringing anyone, so a call that ends in voicemail, or that nobody picks
-up, is logged as **Reached** today: that is a question for the [review](../../../2-work/reviews/to-review.md). Available means their status says so and their browser phone is signed in.
+up, is logged as **Reached** today: that is a question for the [review](../../../2-work/reviews/to-review.md). Available means their status says so and they have a SIP login. Whether their
+browser phone is connected at that moment is not checked: see [SIP and the browser phone](sip-and-the-browser-phone.md).
 
 A lead's number is matched to the lead, so the call opens on the right page.

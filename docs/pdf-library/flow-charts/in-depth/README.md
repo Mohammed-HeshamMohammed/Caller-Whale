@@ -10,6 +10,7 @@
 | [skip-tracing.pdf](skip-tracing.pdf) | How a number is checked. Made from [skip-tracing.md](../../../1-product/flow-charts/in-depth/skip-tracing.md). |
 | [a-call.pdf](a-call.pdf) | A call. Made from [a-call.md](../../../1-product/flow-charts/in-depth/a-call.md). |
 | [incoming-call.pdf](incoming-call.pdf) | A lead calls back. Made from [incoming-call.md](../../../1-product/flow-charts/in-depth/incoming-call.md). |
+| [sip-and-the-browser-phone.pdf](sip-and-the-browser-phone.pdf) | SIP and the browser phone. Made from [sip-and-the-browser-phone.md](../../../1-product/flow-charts/in-depth/sip-and-the-browser-phone.md). |
 | [a-text.pdf](a-text.pdf) | A text. Made from [a-text.md](../../../1-product/flow-charts/in-depth/a-text.md). |
 | [a-text-thread.pdf](a-text-thread.pdf) | A text thread. Made from [a-text-thread.md](../../../1-product/flow-charts/in-depth/a-text-thread.md). |
 | [stopping-texts-and-calls.pdf](stopping-texts-and-calls.pdf) | Stopping texts and calls. Made from [stopping-texts-and-calls.md](../../../1-product/flow-charts/in-depth/stopping-texts-and-calls.md). |

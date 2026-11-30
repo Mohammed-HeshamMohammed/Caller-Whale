@@ -10,6 +10,7 @@ When a part is reviewed, write the review in this folder and take its line out o
 | --- | --- | --- |
 | Calls screen through the dialer, and Option B | [#178](https://github.com/Mohammed-HeshamMohammed/Caller-Whale/pull/178) | Calls on the simulator; a call ended early; a lost answer; that Option B can only reach the team's phones |
 | Phone panel, Call button, live board, the caller's audio | [#231](https://github.com/Mohammed-HeshamMohammed/Caller-Whale/pull/231) | Needs its address first ([owner settings](../owner-settings.md)); listen, whisper, take over |
+| SIP logins, legs, transfers, codes and the webhook handler | older work, and [#231](https://github.com/Mohammed-HeshamMohammed/Caller-Whale/pull/231) | Real voice both ways; a closed browser; a transfer abroad; a removed person's login; a forged or repeated webhook |
 | Hours in the lead's own time zone | [#226](https://github.com/Mohammed-HeshamMohammed/Caller-Whale/pull/226) | The area codes against a trusted list; area codes in two zones; moved numbers |
 | Calling rules by area code | [#240](https://github.com/Mohammed-HeshamMohammed/Caller-Whale/pull/240) | The lawyer's list; that an empty list changes nothing |
 | Stops, caps, closed countries, refused texts | [#239](https://github.com/Mohammed-HeshamMohammed/Caller-Whale/pull/239) | That a stop works at once; texts stopped by mistake |
@@ -47,3 +48,8 @@ When a part is reviewed, write the review in this folder and take its line out o
 4. **An incoming call rings one person only.** When they do not pick up, nobody else is rung. ([TEL-33](../tasks/engineering/in-depth/calls-and-texts.md))
 5. **The privacy notice** still says to confirm how long contact form messages are kept; the code keeps them 180 days.
 6. **Tasks in an earlier phase that need a later one.** TEL-06 (phase 1) needs TEL-05 (4), AI-08 (1) and AI-10 (2) need AI-07 (4), CRM-17 (1) needs LAW-17 (6), WEB-34 (3) needs DAT-12 (6). Move the phase, or drop the need?
+7. **A transfer can go anywhere.** An agent can transfer their own call to any phone number or any SIP address: the allowed countries and the block list are not checked. That can cost money. ([TEL-37](../tasks/engineering/in-depth/calls-and-texts.md))
+8. **A SIP login outlives its person.** Nothing in the phone service ends it when someone is disabled or removed. ([TEL-39](../tasks/engineering/in-depth/calls-and-texts.md))
+9. **"Available" does not mean connected.** A lead can be put through to a browser phone that is closed. ([TEL-38](../tasks/engineering/in-depth/calls-and-texts.md))
+10. **The browser phone answers anything for two minutes after a call is placed**, so another lead calling in could be answered by itself. ([TEL-40](../tasks/engineering/in-depth/calls-and-texts.md))
+11. **Machine detection that is not sure** connects nobody and hangs up on nobody. What should happen?
