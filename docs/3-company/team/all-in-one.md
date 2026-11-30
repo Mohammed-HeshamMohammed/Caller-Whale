@@ -57,22 +57,22 @@ flowchart TB
 xychart-beta
     title "Tasks not built, by owner"
     x-axis ["Mohammed", "Ahmed", "Magdy", "Reem", "Rana", "JooJoo", "Geeha", "Joe"]
-    y-axis "Tasks" 0 --> 58
-    bar [53, 13, 19, 44, 34, 6, 3, 11]
+    y-axis "Tasks" 0 --> 64
+    bar [59, 13, 19, 44, 37, 6, 3, 12]
 ```
 
 ### The people
 
 | Person | Role | Owns | Buddy | Not built | Built, to review |
 | --- | --- | --- | --- | --- | --- |
-| [Mohammed](mohammed.md) | Founder · CEO | All Go code, architecture, production approval; the company, EIN and bank | [Rana](rana.md) | 53 | 53 |
+| [Mohammed](mohammed.md) | Founder · CEO | All Go code, architecture, production approval; the company, EIN and bank | [Rana](rana.md) | 59 | 53 |
 | [Ahmed](ahmed.md) | Co-lead with Mohammed · strongest in AI, agentic, CNN | Directs the engineers and builds with them; the customer demo; the dialer security review; checks Reem's pull requests; AI and agentic work, AI prompts |  | 13 | 5 |
 | [Magdy](magdy.md) | Co-founder · COO | Leads engineering day to day; merges pull requests; the servers |  | 19 | 7 |
 | [Reem](reem.md) | Lead developer · eager to learn | The CRM and website front ends; learning Go; data quality, pre-merge checks, second reviewer on Go pull requests, browser tests |  | 44 | 13 |
-| [Rana](rana.md) | CPO · knows mobile networks | Specs, the API contract, compliance; US company research, carriers, the Telnyx account, 10DLC, numbers and SIP setup | [Mohammed](mohammed.md) | 34 | 1 |
+| [Rana](rana.md) | CPO · knows mobile networks | Specs, the API contract, compliance; US company research, carriers, the Telnyx account, 10DLC, numbers and SIP setup | [Mohammed](mohammed.md) | 37 | 1 |
 | [JooJoo](joojoo.md) | CRO | Sales, demos, first-line support |  | 6 | 0 |
 | [Geeha](geeha.md) | Mobile | The mobile app |  | 3 | 0 |
-| [Joe](joe.md) | Security | Security: reviews, hardening and the security task list |  | 11 | 3 |
+| [Joe](joe.md) | Security | Security: reviews, hardening and the security task list |  | 12 | 3 |
 
 **Buddies:** when a piece of work is teamed up, each person has a set partner. Mohammed always teams up with Rana.
 
@@ -90,7 +90,7 @@ The people pages and the numbers here are made by `tools/docs-tasks.py` from the
 
 ## Mohammed
 
-**Founder · CEO.** 106 tasks: 53 not built, 53 built and waiting for work and review.
+**Founder · CEO.** 112 tasks: 59 not built, 53 built and waiting for work and review.
 
 **Nothing is finished yet.** Caller Whale is still being built: no part of it, the apps and the website included, is finished or launched.
 
@@ -121,7 +121,7 @@ mindmap
 %%{init: {'themeVariables': {'pie1': '#2563EB', 'pie2': '#0D9488'}}}%%
 pie showData
     title Mohammed's tasks
-    "Not built" : 53
+    "Not built" : 59
     "Built, to review" : 53
 ```
 
@@ -174,6 +174,8 @@ R does the work, A answers for it, C is asked first, I is told. The whole chart 
 | DAT-12 | Exact locations and 'leads near here' on the server (scaffolds/leads-map) | [Data and imports](../../2-work/tasks/engineering/in-depth/data.md) | [6 After launch](../../2-work/tasks/by-phase.md#6-after-launch) | Not built |
 | DAT-13 | Finding new numbers for an owner. Must not be advertised until it is built | [Data and imports](../../2-work/tasks/engineering/in-depth/data.md) | [6 After launch](../../2-work/tasks/by-phase.md#6-after-launch) | Not built |
 | DOC-06 | Keep every page true to the code: when a part changes state, change its page, its chart and the PDFs in the same change | [Docs](../../2-work/tasks/product/in-depth/docs.md) | [5 Launch](../../2-work/tasks/by-phase.md#5-launch) | Not built |
+| DOC-09 | Tasks of an early phase that need a later one: move the phase or drop the need (TEL-06, AI-08, AI-10, CRM-17, WEB-34) | [Docs](../../2-work/tasks/product/in-depth/docs.md) | [0 Start and decisions](../../2-work/tasks/by-phase.md#0-start-and-decisions) | Not built |
+| DOC-10 | Bring services/telnyx/README.md up to date: its 'Not built yet', its state and its folder name are older than the code | [Docs](../../2-work/tasks/product/in-depth/docs.md) | [3 Screens and web rebuild](../../2-work/tasks/by-phase.md#3-screens-and-web-rebuild) | Not built |
 | INF-22 | Decide whether to retire the three production branches that are left (desktop app, Grafana, skip engine; the app branches were retired), and with them the publish step in AGENTS.md | [Infrastructure](../../2-work/tasks/engineering/in-depth/infrastructure.md) | [0 Start and decisions](../../2-work/tasks/by-phase.md#0-start-and-decisions) | Not built |
 | INF-27 | Finish the owner settings for calling from the CRM and the invitation card | [Infrastructure](../../2-work/tasks/engineering/in-depth/infrastructure.md) | [1 Finish the server](../../2-work/tasks/by-phase.md#1-finish-the-server) | Not built |
 | LAW-22 | Everyone on the team signs an agreement that the code and work belong to the company, with confidentiality | [Legal and compliance](../../2-work/tasks/company/in-depth/legal.md) | [0 Start and decisions](../../2-work/tasks/by-phase.md#0-start-and-decisions) | Not built |
@@ -193,6 +195,10 @@ R does the work, A answers for it, C is asked first, I is told. The whole chart 
 | TEL-38 | Ring only people whose browser phone is connected, and have the browser phone connect again by itself | [Calls and texts](../../2-work/tasks/engineering/in-depth/calls-and-texts.md) | [3 Screens and web rebuild](../../2-work/tasks/by-phase.md#3-screens-and-web-rebuild) | Not built |
 | TEL-39 | A SIP login ends when its person is disabled, removed or loses the calling role (today it is kept) | [Calls and texts](../../2-work/tasks/engineering/in-depth/calls-and-texts.md) | [3 Screens and web rebuild](../../2-work/tasks/by-phase.md#3-screens-and-web-rebuild) | Not built |
 | TEL-41 | Our own SIP server (Asterisk or similar), our own machine detection, and wholesale SIP carriers with cheapest-first routing | [Calls and texts](../../2-work/tasks/engineering/in-depth/calls-and-texts.md) | [6 After launch](../../2-work/tasks/by-phase.md#6-after-launch) | Not built |
+| TEL-42 | Fix: an incoming call that ends in voicemail, or that nobody picks up, is logged as missed or voicemail, not Reached | [Calls and texts](../../2-work/tasks/engineering/in-depth/calls-and-texts.md) | [3 Screens and web rebuild](../../2-work/tasks/by-phase.md#3-screens-and-web-rebuild) | Not built |
+| TEL-43 | Fix: when machine detection is not sure, treat the call as decided (today a person may answer and hear nobody) | [Calls and texts](../../2-work/tasks/engineering/in-depth/calls-and-texts.md) | [3 Screens and web rebuild](../../2-work/tasks/by-phase.md#3-screens-and-web-rebuild) | Not built |
+| TEL-44 | Fix: a person answered but the caller's browser phone does not pick up: end the call properly and count it as abandoned | [Calls and texts](../../2-work/tasks/engineering/in-depth/calls-and-texts.md) | [3 Screens and web rebuild](../../2-work/tasks/by-phase.md#3-screens-and-web-rebuild) | Not built |
+| TEL-45 | Fix: a scheduled text checks the lead's hours again when it is sent (today only when it is scheduled, so one sent late after an outage can go at night) | [Calls and texts](../../2-work/tasks/engineering/in-depth/calls-and-texts.md) | [3 Screens and web rebuild](../../2-work/tasks/by-phase.md#3-screens-and-web-rebuild) | Not built |
 | AI-02 | Connector skeleton: OAuth in auth, consent page, Connections tab with Connect and Revoke, first tools | [AI and connections](../../2-work/tasks/engineering/in-depth/ai-and-connections.md) | [1 Finish the server](../../2-work/tasks/by-phase.md#1-finish-the-server) | Built, to review |
 | CRM-08 | Booking through the calendar counts once for commission | [CRM backend](../../2-work/tasks/engineering/in-depth/crm-backend.md) | [1 Finish the server](../../2-work/tasks/by-phase.md#1-finish-the-server) | Built, to review |
 | CRM-09 | A removed person's calendar events move when their work is handed on | [CRM backend](../../2-work/tasks/engineering/in-depth/crm-backend.md) | [1 Finish the server](../../2-work/tasks/by-phase.md#1-finish-the-server) | Built, to review |
@@ -249,7 +255,7 @@ R does the work, A answers for it, C is asked first, I is told. The whole chart 
 
 ### Buddy on
 
-Mohammed is the buddy on 35 tasks owned by Rana: 34 not built, 1 built and waiting for work and review.
+Mohammed is the buddy on 38 tasks owned by Rana: 37 not built, 1 built and waiting for work and review.
 
 | ID | Task | Area | Status |
 | --- | --- | --- | --- |
@@ -275,6 +281,8 @@ Mohammed is the buddy on 35 tasks owned by Rana: 34 not built, 1 built and waiti
 | LAW-19 | An end-user licence agreement (EULA) for the desktop app: licensed, not sold; no copying, decompiling, reverse engineering, removing protections or building a competing product; accepted at install | [Legal and compliance](../../2-work/tasks/company/in-depth/legal.md) | Not built |
 | LAW-20 | Strengthen section 6 of the terms: no copying, scraping, reverse engineering or imitating the service, its screens or its data; a new terms version (every account accepts it again) | [Legal and compliance](../../2-work/tasks/company/in-depth/legal.md) | Not built |
 | LAW-21 | Register the Caller Whale name and logo as a US trademark, and copyright in the code if the lawyer advises it | [Legal and compliance](../../2-work/tasks/company/in-depth/legal.md) | Not built |
+| LAW-23 | The privacy notice says how long contact form messages are kept (the code keeps them 180 days) | [Legal and compliance](../../2-work/tasks/company/in-depth/legal.md) | Not built |
+| LAW-24 | Timesheets: what may be used for pay, and what people must be told | [Legal and compliance](../../2-work/tasks/company/in-depth/legal.md) | Not built |
 | SPEC-01 | Read contracts/api-v1.yaml and contracts/events.md against the running gateway; list what is missing or out of date | [Product specs](../../2-work/tasks/product/in-depth/product-specs.md) | Not built |
 | SPEC-02 | A spec template: the problem, who it is for, the screens, the API calls, the acceptance checks Reem tests | [Product specs](../../2-work/tasks/product/in-depth/product-specs.md) | Not built |
 | SPEC-03 | Specs for the next web screens Reem builds, one per screen, from the web rebuild | [Product specs](../../2-work/tasks/product/in-depth/product-specs.md) | Not built |
@@ -287,6 +295,7 @@ Mohammed is the buddy on 35 tasks owned by Rana: 34 not built, 1 built and waiti
 | TEL-10 | Tune complaint and opt-out rate limits with real traffic | [Calls and texts](../../2-work/tasks/engineering/in-depth/calls-and-texts.md) | Not built |
 | TEL-12 | Opt-out and consent rules for texts | [Calls and texts](../../2-work/tasks/engineering/in-depth/calls-and-texts.md) | Not built |
 | TEL-36 | Make the credential SIP connection at Telnyx and set it, then a first real call with voice both ways from the browser phone | [Calls and texts](../../2-work/tasks/engineering/in-depth/calls-and-texts.md) | Not built |
+| TEL-46 | Check the area code and time zone table against the official list | [Calls and texts](../../2-work/tasks/engineering/in-depth/calls-and-texts.md) | Not built |
 | TEL-21 | Consent to text, contact hours, carrier registration and texting standing | [Calls and texts](../../2-work/tasks/engineering/in-depth/calls-and-texts.md) | Built, to review |
 
 This page is made by `tools/docs-tasks.py` from the roles page and the task lists: change those, then run `python tools/docs-tasks.py`.
@@ -549,7 +558,7 @@ This page is made by `tools/docs-tasks.py` from the roles page and the task list
 
 ## Rana
 
-**CPO · knows mobile networks.** 35 tasks: 34 not built, 1 built and waiting for work and review.
+**CPO · knows mobile networks.** 38 tasks: 37 not built, 1 built and waiting for work and review.
 
 **Nothing is finished yet.** Caller Whale is still being built: no part of it, the apps and the website included, is finished or launched.
 
@@ -577,7 +586,7 @@ mindmap
 %%{init: {'themeVariables': {'pie1': '#2563EB', 'pie2': '#0D9488'}}}%%
 pie showData
     title Rana's tasks
-    "Not built" : 34
+    "Not built" : 37
     "Built, to review" : 1
 ```
 
@@ -617,6 +626,8 @@ R does the work, A answers for it, C is asked first, I is told. The whole chart 
 | LAW-19 | An end-user licence agreement (EULA) for the desktop app: licensed, not sold; no copying, decompiling, reverse engineering, removing protections or building a competing product; accepted at install | [Legal and compliance](../../2-work/tasks/company/in-depth/legal.md) | [2 Outside setup and legal](../../2-work/tasks/by-phase.md#2-outside-setup-and-legal) | Not built |
 | LAW-20 | Strengthen section 6 of the terms: no copying, scraping, reverse engineering or imitating the service, its screens or its data; a new terms version (every account accepts it again) | [Legal and compliance](../../2-work/tasks/company/in-depth/legal.md) | [2 Outside setup and legal](../../2-work/tasks/by-phase.md#2-outside-setup-and-legal) | Not built |
 | LAW-21 | Register the Caller Whale name and logo as a US trademark, and copyright in the code if the lawyer advises it | [Legal and compliance](../../2-work/tasks/company/in-depth/legal.md) | [2 Outside setup and legal](../../2-work/tasks/by-phase.md#2-outside-setup-and-legal) | Not built |
+| LAW-23 | The privacy notice says how long contact form messages are kept (the code keeps them 180 days) | [Legal and compliance](../../2-work/tasks/company/in-depth/legal.md) | [2 Outside setup and legal](../../2-work/tasks/by-phase.md#2-outside-setup-and-legal) | Not built |
+| LAW-24 | Timesheets: what may be used for pay, and what people must be told | [Legal and compliance](../../2-work/tasks/company/in-depth/legal.md) | [2 Outside setup and legal](../../2-work/tasks/by-phase.md#2-outside-setup-and-legal) | Not built |
 | SPEC-01 | Read contracts/api-v1.yaml and contracts/events.md against the running gateway; list what is missing or out of date | [Product specs](../../2-work/tasks/product/in-depth/product-specs.md) | [0 Start and decisions](../../2-work/tasks/by-phase.md#0-start-and-decisions) | Not built |
 | SPEC-02 | A spec template: the problem, who it is for, the screens, the API calls, the acceptance checks Reem tests | [Product specs](../../2-work/tasks/product/in-depth/product-specs.md) | [0 Start and decisions](../../2-work/tasks/by-phase.md#0-start-and-decisions) | Not built |
 | SPEC-03 | Specs for the next web screens Reem builds, one per screen, from the web rebuild | [Product specs](../../2-work/tasks/product/in-depth/product-specs.md) | [3 Screens and web rebuild](../../2-work/tasks/by-phase.md#3-screens-and-web-rebuild) | Not built |
@@ -629,11 +640,12 @@ R does the work, A answers for it, C is asked first, I is told. The whole chart 
 | TEL-10 | Tune complaint and opt-out rate limits with real traffic | [Calls and texts](../../2-work/tasks/engineering/in-depth/calls-and-texts.md) | [4 Testing and pilot](../../2-work/tasks/by-phase.md#4-testing-and-pilot) | Not built |
 | TEL-12 | Opt-out and consent rules for texts | [Calls and texts](../../2-work/tasks/engineering/in-depth/calls-and-texts.md) | [1 Finish the server](../../2-work/tasks/by-phase.md#1-finish-the-server) | Not built |
 | TEL-36 | Make the credential SIP connection at Telnyx and set it, then a first real call with voice both ways from the browser phone | [Calls and texts](../../2-work/tasks/engineering/in-depth/calls-and-texts.md) | [2 Outside setup and legal](../../2-work/tasks/by-phase.md#2-outside-setup-and-legal) | Not built |
+| TEL-46 | Check the area code and time zone table against the official list | [Calls and texts](../../2-work/tasks/engineering/in-depth/calls-and-texts.md) | [3 Screens and web rebuild](../../2-work/tasks/by-phase.md#3-screens-and-web-rebuild) | Not built |
 | TEL-21 | Consent to text, contact hours, carrier registration and texting standing | [Calls and texts](../../2-work/tasks/engineering/in-depth/calls-and-texts.md) | [1 Finish the server](../../2-work/tasks/by-phase.md#1-finish-the-server) | Built, to review |
 
 ### Buddy on
 
-Rana is the buddy on 106 tasks owned by Mohammed: 53 not built, 53 built and waiting for work and review.
+Rana is the buddy on 112 tasks owned by Mohammed: 59 not built, 53 built and waiting for work and review.
 
 | ID | Task | Area | Status |
 | --- | --- | --- | --- |
@@ -671,6 +683,8 @@ Rana is the buddy on 106 tasks owned by Mohammed: 53 not built, 53 built and wai
 | DAT-12 | Exact locations and 'leads near here' on the server (scaffolds/leads-map) | [Data and imports](../../2-work/tasks/engineering/in-depth/data.md) | Not built |
 | DAT-13 | Finding new numbers for an owner. Must not be advertised until it is built | [Data and imports](../../2-work/tasks/engineering/in-depth/data.md) | Not built |
 | DOC-06 | Keep every page true to the code: when a part changes state, change its page, its chart and the PDFs in the same change | [Docs](../../2-work/tasks/product/in-depth/docs.md) | Not built |
+| DOC-09 | Tasks of an early phase that need a later one: move the phase or drop the need (TEL-06, AI-08, AI-10, CRM-17, WEB-34) | [Docs](../../2-work/tasks/product/in-depth/docs.md) | Not built |
+| DOC-10 | Bring services/telnyx/README.md up to date: its 'Not built yet', its state and its folder name are older than the code | [Docs](../../2-work/tasks/product/in-depth/docs.md) | Not built |
 | INF-22 | Decide whether to retire the three production branches that are left (desktop app, Grafana, skip engine; the app branches were retired), and with them the publish step in AGENTS.md | [Infrastructure](../../2-work/tasks/engineering/in-depth/infrastructure.md) | Not built |
 | INF-27 | Finish the owner settings for calling from the CRM and the invitation card | [Infrastructure](../../2-work/tasks/engineering/in-depth/infrastructure.md) | Not built |
 | LAW-22 | Everyone on the team signs an agreement that the code and work belong to the company, with confidentiality | [Legal and compliance](../../2-work/tasks/company/in-depth/legal.md) | Not built |
@@ -690,6 +704,10 @@ Rana is the buddy on 106 tasks owned by Mohammed: 53 not built, 53 built and wai
 | TEL-38 | Ring only people whose browser phone is connected, and have the browser phone connect again by itself | [Calls and texts](../../2-work/tasks/engineering/in-depth/calls-and-texts.md) | Not built |
 | TEL-39 | A SIP login ends when its person is disabled, removed or loses the calling role (today it is kept) | [Calls and texts](../../2-work/tasks/engineering/in-depth/calls-and-texts.md) | Not built |
 | TEL-41 | Our own SIP server (Asterisk or similar), our own machine detection, and wholesale SIP carriers with cheapest-first routing | [Calls and texts](../../2-work/tasks/engineering/in-depth/calls-and-texts.md) | Not built |
+| TEL-42 | Fix: an incoming call that ends in voicemail, or that nobody picks up, is logged as missed or voicemail, not Reached | [Calls and texts](../../2-work/tasks/engineering/in-depth/calls-and-texts.md) | Not built |
+| TEL-43 | Fix: when machine detection is not sure, treat the call as decided (today a person may answer and hear nobody) | [Calls and texts](../../2-work/tasks/engineering/in-depth/calls-and-texts.md) | Not built |
+| TEL-44 | Fix: a person answered but the caller's browser phone does not pick up: end the call properly and count it as abandoned | [Calls and texts](../../2-work/tasks/engineering/in-depth/calls-and-texts.md) | Not built |
+| TEL-45 | Fix: a scheduled text checks the lead's hours again when it is sent (today only when it is scheduled, so one sent late after an outage can go at night) | [Calls and texts](../../2-work/tasks/engineering/in-depth/calls-and-texts.md) | Not built |
 | AI-02 | Connector skeleton: OAuth in auth, consent page, Connections tab with Connect and Revoke, first tools | [AI and connections](../../2-work/tasks/engineering/in-depth/ai-and-connections.md) | Built, to review |
 | CRM-08 | Booking through the calendar counts once for commission | [CRM backend](../../2-work/tasks/engineering/in-depth/crm-backend.md) | Built, to review |
 | CRM-09 | A removed person's calendar events move when their work is handed on | [CRM backend](../../2-work/tasks/engineering/in-depth/crm-backend.md) | Built, to review |
@@ -847,7 +865,7 @@ This page is made by `tools/docs-tasks.py` from the roles page and the task list
 
 ## Joe
 
-**Security.** 14 tasks: 11 not built, 3 built and waiting for work and review.
+**Security.** 15 tasks: 12 not built, 3 built and waiting for work and review.
 
 **Nothing is finished yet.** Caller Whale is still being built: no part of it, the apps and the website included, is finished or launched.
 
@@ -868,7 +886,7 @@ mindmap
 %%{init: {'themeVariables': {'pie1': '#2563EB', 'pie2': '#0D9488'}}}%%
 pie showData
     title Joe's tasks
-    "Not built" : 11
+    "Not built" : 12
     "Built, to review" : 3
 ```
 
@@ -897,6 +915,7 @@ R does the work, A answers for it, C is asked first, I is told. The whole chart 
 | SEC-11 | The desktop app: code-signed installers, a licence check against the account at start, and Rust built stripped of symbols (updates are already signed) | [Security](../../2-work/tasks/engineering/in-depth/security.md) | [3 Screens and web rebuild](../../2-work/tasks/by-phase.md#3-screens-and-web-rebuild) | Not built |
 | SEC-12 | Who can read the repository: least access per person, two-factor sign-in on GitHub required, access removed the day someone leaves | [Security](../../2-work/tasks/engineering/in-depth/security.md) | [0 Start and decisions](../../2-work/tasks/by-phase.md#0-start-and-decisions) | Not built |
 | SEC-15 | Review what is new and powerful: invitation links, second approvals, disabling accounts, stops and legal holds, calling rules, the monitoring questions | [Security](../../2-work/tasks/engineering/in-depth/security.md) | [4 Testing and pilot](../../2-work/tasks/by-phase.md#4-testing-and-pilot) | Not built |
+| SEC-16 | Decide on the server addresses and security test notes in the public old docs: take them out, or leave them | [Security](../../2-work/tasks/engineering/in-depth/security.md) | [0 Start and decisions](../../2-work/tasks/by-phase.md#0-start-and-decisions) | Not built |
 | SEC-09 | The web apps ship no source maps in production, and their code is minified | [Security](../../2-work/tasks/engineering/in-depth/security.md) | [1 Finish the server](../../2-work/tasks/by-phase.md#1-finish-the-server) | Built, to review |
 | SEC-13 | The gateway's shield: robot check on sign-up and sign-in, rate limits, pausing addresses that probe | [Security](../../2-work/tasks/engineering/in-depth/security.md) | [1 Finish the server](../../2-work/tasks/by-phase.md#1-finish-the-server) | Built, to review |
 | SEC-14 | Each agency sees only its own data, enforced by the database on every request | [Security](../../2-work/tasks/engineering/in-depth/security.md) | [1 Finish the server](../../2-work/tasks/by-phase.md#1-finish-the-server) | Built, to review |

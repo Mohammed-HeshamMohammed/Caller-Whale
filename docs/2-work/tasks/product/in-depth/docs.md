@@ -5,6 +5,8 @@ The product docs, flow charts and PDFs. How they are built: [product PDFs](../..
 | ID | Task | Phase | Needs | Source | Owner | Buddy | Taken by | Status |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | DOC-06 | Keep every page true to the code: when a part changes state, change its page, its chart and the PDFs in the same change | [5](../../../plans/project-management/phases.md#what-each-phase-delivers) | — | [Product](../../../../1-product/what-it-is/README.md) | Mohammed | Rana |  | open |
+| DOC-09 | Tasks of an early phase that need a later one: move the phase or drop the need (TEL-06, AI-08, AI-10, CRM-17, WEB-34) | [0](../../../plans/project-management/phases.md#what-each-phase-delivers) | — | [To review](../../../reviews/to-review.md#questions-found-while-writing-this) | Mohammed | Rana |  | open |
+| DOC-10 | Bring `services/telnyx/README.md` up to date: its "Not built yet", its state and its folder name are older than the code | [3](../../../plans/project-management/phases.md#what-each-phase-delivers) | — | `services/telnyx/README.md` | Mohammed | Rana |  | open |
 
 ## Built, needs work and review
 

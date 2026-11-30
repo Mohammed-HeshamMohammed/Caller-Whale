@@ -137,7 +137,7 @@ Every task with its details and who has it: [Company and business](../in-depth/b
 
 ## Legal and compliance at a glance
 
-**22 not built, 0 built and waiting for work and review.** **Nothing is finished yet, and no task is done.** A built task is in the code and tested, but still needs work and review before it is done.
+**24 not built, 0 built and waiting for work and review.** **Nothing is finished yet, and no task is done.** A built task is in the code and tested, but still needs work and review before it is done.
 
 ### Where the tasks stand
 
@@ -145,7 +145,7 @@ Every task with its details and who has it: [Company and business](../in-depth/b
 %%{init: {'themeVariables': {'pie1': '#2563EB'}}}%%
 pie showData
     title Legal and compliance
-    "Not built" : 22
+    "Not built" : 24
 ```
 
 ### Not built, by phase
@@ -155,8 +155,8 @@ pie showData
 xychart-beta
     title "Not built, by phase"
     x-axis ["0", "1", "2", "3", "4", "5", "6"]
-    y-axis "Tasks" 0 --> 20
-    bar [3, 0, 18, 0, 0, 0, 1]
+    y-axis "Tasks" 0 --> 22
+    bar [3, 0, 20, 0, 0, 0, 1]
 ```
 
 The phases of the [project plan](../../../plans/project-management/phases.md): **0** Start and decisions · **1** Finish the server · **2** Outside setup and legal · **3** Screens and web rebuild · **4** Testing and pilot · **5** Launch · **6** After launch. Every task by phase: [by phase](../../by-phase.md).
@@ -167,7 +167,7 @@ The phases of the [project plan](../../../plans/project-management/phases.md): *
 %%{init: {'themeVariables': {'pie1': '#DB2777', 'pie2': '#2563EB'}}}%%
 pie showData
     title Left, by owner
-    "Rana" : 21
+    "Rana" : 23
     "Mohammed" : 1
 ```
 
@@ -214,6 +214,8 @@ mindmap
   root((Left))
     Rana
       LAW-21 Register the Caller Whale name and logo as a US trademark
+      LAW-23 The privacy notice says how long contact form messages are kept
+      LAW-24 Timesheets: what may be used for pay, and what people must be told
     Mohammed
       LAW-22 Everyone on the team signs an agreement that the code and work belong to the company
 ```
@@ -304,6 +306,19 @@ flowchart LR
     LAW_02 --> LAW_20
     LAW_01 --> LAW_21
     LAW_01 --> LAW_22
+    classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
+    classDef good fill:#DCFCE7,stroke:#16A34A,color:#14532D
+    classDef wait fill:#FEF3C7,stroke:#D97706,color:#78350F
+    classDef built fill:#CCFBF1,stroke:#0D9488,color:#134E4A
+```
+
+```mermaid
+flowchart LR
+    LAW_02["LAW-02<br/>Send the lawyer the..."]
+    LAW_23["LAW-23<br/>The privacy notice says..."]
+    LAW_24["LAW-24<br/>Timesheets"]
+    LAW_02 --> LAW_23
+    LAW_02 --> LAW_24
     classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
     classDef good fill:#DCFCE7,stroke:#16A34A,color:#14532D
     classDef wait fill:#FEF3C7,stroke:#D97706,color:#78350F

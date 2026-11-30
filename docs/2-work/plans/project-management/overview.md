@@ -9,8 +9,8 @@
 ```mermaid
 %%{init: {'themeVariables': {'pie1': '#2563EB', 'pie2': '#0D9488'}}}%%
 pie showData
-    title 265 tasks, none done
-    "Not built" : 183
+    title 275 tasks, none done
+    "Not built" : 193
     "Built, to review" : 82
 ```
 
