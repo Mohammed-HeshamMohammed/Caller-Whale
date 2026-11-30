@@ -167,6 +167,7 @@ func (s *server) handler() http.Handler {
 	s.blockRoutes(mux)
 	s.goalRoutes(mux)
 	s.qaRoutes(mux)
+	s.workforceRoutes(mux)
 	s.scriptRoutes(mux)
 	s.assistantRoutes(mux)
 	s.commissionRoutes(mux)

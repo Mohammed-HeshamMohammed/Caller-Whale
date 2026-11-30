@@ -6,6 +6,7 @@ package telnyx
 import (
 	"context"
 	"errors"
+	"log"
 	"net/http"
 	"slices"
 	"time"
@@ -101,9 +102,15 @@ func (s *server) setStatus(ctx context.Context, sc scope, status string) error {
 	if !slices.Contains([]string{"available", "break", "off"}, status) {
 		return bad("A status is available, break or off; on a call is set by itself.")
 	}
-	_, err := s.st.db.Exec(ctx, `INSERT INTO agent_status (org_id, user_id, status, updated_at) VALUES ($1, $2, $3, now())
-		ON CONFLICT (org_id, user_id) DO UPDATE SET status = EXCLUDED.status, updated_at = now()`, sc.orgID, sc.userID, status)
-	return err
+	if _, err := s.st.db.Exec(ctx, `INSERT INTO agent_status (org_id, user_id, status, updated_at) VALUES ($1, $2, $3, now())
+		ON CONFLICT (org_id, user_id) DO UPDATE SET status = EXCLUDED.status, updated_at = now()`, sc.orgID, sc.userID, status); err != nil {
+		return err
+	}
+	// The CRM keeps each change for attendance and timesheets; a failure there never stops the status.
+	if err := s.crm.status(ctx, sc.orgID, sc.userID, status); err != nil {
+		log.Printf("WARN telling the CRM a status change: %v", err)
+	}
+	return nil
 }
 
 // teamStatus is GET /api/v1/status: everyone's status for the owner, admins and team leads (who see their team's at work, D152);

@@ -39,6 +39,7 @@ type fakeCRM struct {
 	reports    int                       // every recordCall, repeats included
 	recordings map[string]map[string]any
 	blocks     map[string]map[string]any // phone -> the last block asked for (step 25)
+	statuses   map[string]string         // user -> the last status told to the CRM
 	carriers   map[string]map[string]any // org -> the last carrier standing told (step 39)
 	toErase    []erasure                 // numbers to erase after a data request (step 44), and the ids done
 	erased     []string
@@ -56,6 +57,16 @@ func (f *fakeCRM) erasureDone(_ context.Context, id string) error {
 	defer f.mu.Unlock()
 	f.erased = append(f.erased, id)
 	f.toErase = nil
+	return nil
+}
+
+func (f *fakeCRM) status(_ context.Context, _, user, status string) error {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	if f.statuses == nil {
+		f.statuses = map[string]string{}
+	}
+	f.statuses[user] = status
 	return nil
 }
 
