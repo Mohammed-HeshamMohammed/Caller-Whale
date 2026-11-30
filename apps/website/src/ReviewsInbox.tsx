@@ -87,7 +87,7 @@ export function ReviewsInbox({ request, auth, canManage, canAct }: { request: Ap
     {second.prompt}
     {message && <p className="notice" role="status">{message}</p>}
 
-    {tab === "approvals" && (approvals === null ? <p className="muted" role="status">Loading…</p> : approvals.length === 0 ? <p className="muted">Nothing waits for a second approval. Pausing an agency, giving a membership, breach notices and new system admins do.</p> : <div className="admin-table-wrap"><table className="admin-table"><thead><tr><th>What</th><th>Asked by</th><th>Asked</th><th>Decision</th></tr></thead><tbody>
+    {tab === "approvals" && (approvals === null ? <p className="muted" role="status">Loading…</p> : approvals.length === 0 ? <p className="muted">Nothing waits for a second approval. Pausing an agency, giving a membership, breach notices, new system admins, and invitations that give system admin or an agency do.</p> : <div className="admin-table-wrap"><table className="admin-table"><thead><tr><th>What</th><th>Asked by</th><th>Asked</th><th>Decision</th></tr></thead><tbody>
       {approvals.map(item => <tr key={item.id}><td className="reviews-text">{item.summary}<ApprovalDetail item={item} /></td><td>{item.asked_name || "—"}</td><td>{when(item.asked_at)}</td><td>{item.decided_at ? <>{item.decision === "approved" ? "Approved" : item.decision === "failed" ? "Approved, but it failed" : "Refused"} by {item.decided_name || "—"}<small className="admin-member-email">{item.failure || when(item.decided_at)}</small></> : <span className="invitation-row-actions">
         {item.can_approve && <button type="button" className="staff-text-button" disabled={busy} onClick={() => { if (confirm(`Approve this? ${item.summary}. It happens at once.`)) void act(() => request("POST", `/v1/admin/approvals/${item.id}/approve`), "Approved and done."); }}>Approve</button>}
         {item.can_refuse && <button type="button" className="staff-text-button" disabled={busy} onClick={() => { if (confirm(`${item.can_approve ? "Refuse this" : "Take this back"}? ${item.summary}.`)) void act(() => request("POST", `/v1/admin/approvals/${item.id}/refuse`), item.can_approve ? "Refused." : "Taken back."); }}>{item.can_approve ? "Refuse" : "Take back"}</button>}
@@ -136,6 +136,7 @@ function ApprovalDetail({ item }: { item: any }) {
   const p = item.payload || {};
   const lines = item.action === "breach_notice" ? [`Agencies: ${(p.org_ids || []).join(", ")}`, `Known since ${when(p.discovered_at)}`, `What happened: ${p.what}`, `What to do: ${p.to_do}`]
     : item.action === "give_membership" ? [`Role: ${p.role === "solo" ? "Solo operator" : "Agency owner"}`, p.payment === "trial" ? `Trial of ${p.days} days` : `${p.months} months`, ...(p.amount_minor != null ? [`Amount paid (minor units): ${p.amount_minor}`] : []), ...(p.limits ? [`Limits: ${Object.entries(p.limits).map(([key, value]) => `${key} ${value ?? "unlimited"}`).join(", ")}`] : [])]
+    : item.action === "management_invite" ? ["The link does nothing until this is approved. Refusing it ends the invitation."]
     : item.action === "pause_agency" ? [`Agency ${p.org_id}`] : [];
   return lines.length ? <details><summary>Details</summary>{lines.map(line => <p key={line}>{line}</p>)}</details> : null;
 }

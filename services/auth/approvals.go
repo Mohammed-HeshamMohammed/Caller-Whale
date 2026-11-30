@@ -1,7 +1,7 @@
 package main
 
-// A second approval for the dangerous staff actions: pausing an agency, giving a membership, sending breach notices and making someone a
-// system admin. The request is stored and answered 202; another founder (never the person who asked) approves or refuses it, and
+// A second approval for the dangerous staff actions: pausing an agency, giving a membership, sending breach notices, making someone a
+// system admin, and a management invitation that gives system admin or an agency. The request is stored and answered 202; another founder (never the person who asked) approves or refuses it, and
 // approving runs the stored action as the person who asked. With no other founder to ask, a founder's own request runs at once.
 
 import (
@@ -21,6 +21,7 @@ const (
 	actionMembership  = "give_membership"
 	actionBreach      = "breach_notice"
 	actionSystemAdmin = "system_admin"
+	actionInvite      = "management_invite" // the invitation is kept, and its link does nothing until it is approved
 )
 
 // otherFounders is how many founders besides this person could approve, and whether the person is a founder.
@@ -46,19 +47,34 @@ func (s *server) otherFounders(r *http.Request, user string) (others int, founde
 // askApproval stores a dangerous action for another founder and answers 202 {approval_id}. It returns false when the action should run
 // now: the person asking is the only founder. Asking twice for the same thing gives the same request.
 func (s *server) askApproval(w http.ResponseWriter, r *http.Request, c claims, action, summary string, payload any) (bool, error) {
+	if needed, err := s.needsApproval(r, c); err != nil || !needed {
+		return false, err
+	}
+	id, err := s.storeApproval(r, c, action, summary, payload)
+	if err != nil {
+		return false, err
+	}
+	writeJSON(w, http.StatusAccepted, map[string]any{"approval_id": id, "waiting": true, "summary": summary})
+	return true, nil
+}
+
+// needsApproval is whether there is another founder to ask; the only founder's own requests are not.
+func (s *server) needsApproval(r *http.Request, c claims) (bool, error) {
 	others, founder, err := s.otherFounders(r, c.Sub)
 	if err != nil {
 		return false, err
 	}
-	if others == 0 {
-		if founder {
-			return false, nil
-		}
+	if others == 0 && !founder {
 		return false, forbidden("This needs a founder's approval, and there is no founder to ask.")
 	}
+	return others > 0, nil
+}
+
+// storeApproval keeps a request for another founder and gives its id.
+func (s *server) storeApproval(r *http.Request, c claims, action, summary string, payload any) (string, error) {
 	raw, err := json.Marshal(payload)
 	if err != nil {
-		return false, err
+		return "", err
 	}
 	ctx, t := r.Context(), now()
 	var id string
@@ -71,11 +87,7 @@ func (s *server) askApproval(w http.ResponseWriter, r *http.Request, c claims, a
 			s.logAccess(ctx, "platform", "", c.Sub, "", "", "staff.approval_asked", map[string]any{"approval_id": id, "what": summary})
 		}
 	}
-	if err != nil {
-		return false, err
-	}
-	writeJSON(w, http.StatusAccepted, map[string]any{"approval_id": id, "waiting": true, "summary": summary})
-	return true, nil
+	return id, err
 }
 
 // staffApprovals is GET /v1/admin/approvals: what waits first, then what was decided lately.
@@ -186,6 +198,11 @@ func (s *server) decideApproval(w http.ResponseWriter, r *http.Request) error {
 			return err
 		}
 	}
+	if decision == "refused" && action == actionInvite {
+		if err := s.refuseManagementInvite(r, c, payload); err != nil {
+			return err
+		}
+	}
 	writeJSON(w, http.StatusOK, map[string]any{"ok": true, "decision": decision})
 	return nil
 }
@@ -213,6 +230,11 @@ func (s *server) runApproved(r *http.Request, asker claims, action string, paylo
 		var b staffRoleBody
 		if err = json.Unmarshal(payload, &b); err == nil {
 			_, err = s.setStaffRole(r, asker, b)
+		}
+	case actionInvite:
+		var b inviteApproval
+		if err = json.Unmarshal(payload, &b); err == nil {
+			err = s.sendApprovedInvite(r, asker, b)
 		}
 	default:
 		err = bad("That action is not known any more.")

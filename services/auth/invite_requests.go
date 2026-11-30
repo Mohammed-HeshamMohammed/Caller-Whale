@@ -18,7 +18,7 @@ func (s *server) waitingRequest(r *http.Request) (invitation, claims, error) {
 	if _, err := uuid.Parse(id); err != nil {
 		return invitation{}, claims{}, bad("Choose a valid invitation.")
 	}
-	item, err := scanInvitation(s.db.QueryRow(r.Context(), `SELECT `+invitationColumns+invitationFrom+`WHERE i.id=$1 AND i.awaiting_approval AND i.accepted_at IS NULL AND i.revoked_at IS NULL`, id))
+	item, err := scanInvitation(s.db.QueryRow(r.Context(), `SELECT `+invitationColumns+invitationFrom+`WHERE i.id=$1 AND i.scope='workspace' AND i.awaiting_approval AND i.accepted_at IS NULL AND i.revoked_at IS NULL`, id))
 	if errors.Is(err, pgx.ErrNoRows) {
 		return invitation{}, claims{}, newError(http.StatusNotFound, "not_found", "No invitation waits for approval here. It may have been approved, denied or withdrawn.")
 	}

@@ -23,7 +23,7 @@ const statusWords = (item: Invitation) => {
     case "expired": return "Ended";
     case "declined": return "Declined";
     case "cancelled": return item.status_reason ? `Cancelled: ${item.status_reason}` : "Cancelled";
-    case "requested": return "Waiting for the owner's approval";
+    case "requested": return item.scope === "platform" ? "Waiting for another founder's approval" : "Waiting for the owner's approval";
     default: return "Waiting";
   }
 };
@@ -120,7 +120,10 @@ export function InviteManager({ auth, authBase, scope, orgId = "", founder = fal
         const invited = email.trim();
         const result = await call(auth, authBase, "POST", path, { email: invited, role, ...(needsTeam ? { team_id: teamId } : {}), ...(scope === "workspace" && role === "manager" && leadTeams.length ? { lead_team_ids: leadTeams } : {}), ...(scope === "platform" ? extras.body() : {}), ...(scope === "platform" && slug ? { link_name: slug } : {}), ...(scope === "platform" ? { card_name: cardName.trim(), card_message: cardMessage.trim() } : {}), ...(accessDays ? { access_days: accessDays } : {}) });
         setEmail(""); setLinkName(""); setCardName(""); setCardMessage(""); setLeadTeams([]); setAccessDays(0); await load();
-        if (scope === "platform") {
+        if (scope === "platform" && result.delivery_state === "awaiting_approval") {
+          setMessage(result.link ? "Invitation saved. It waits in Reviews until another founder approves it. You can copy its link now: it works only once they have." : "Invitation saved. It waits in Reviews until another founder approves it, and is emailed as soon as they do.");
+          setHandout(result.link || "");
+        } else if (scope === "platform") {
           // The link is the invitation: shown to copy and send any way, and emailed too when email is on.
           setMessage(!invited ? "Open link made. Send it to the person you are inviting: the first person to open it and sign in or sign up gets the access, once. It works for 24 hours. Opening it yourself does not use it." : result.delivery_state === "sent" ? "Invitation saved and emailed. You can also copy its link and send it yourself:" : "Invitation saved. Copy its link and send it to the person (email is not sending it):");
           setHandout(result.link || "");

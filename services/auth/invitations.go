@@ -474,10 +474,24 @@ func (s *server) createInvitation(w http.ResponseWriter, r *http.Request, scope,
 			return err
 		}
 	}
+	// A team lead's invitation waits for the owner when the owner asked for that (invite_requests.go); a management one that gives
+	// system admin or an agency waits for another founder (approvals.go). It waits from the moment it is kept.
+	needsApproval := false
+	if scope == "workspace" && settings.LeadsNeedApproval {
+		seat, err := s.workspaceSeat(r, org)
+		if err != nil {
+			return err
+		}
+		needsApproval = !seat.owner && !seat.staff
+	} else if scope == "platform" && (role == "system_admin" || extras.gift != nil) {
+		if needsApproval, err = s.needsApproval(r, c); err != nil {
+			return err
+		}
+	}
 	_, err = s.db.Exec(r.Context(), `INSERT INTO access_invitations (id,scope,org_id,email,role,team_id,invited_by,created_at,expires_at,org_name,owner_name,last_sent_at,roles,team_ids,lead_team_ids,
-		join_org_id,join_org_name,join_roles,join_team_ids,give_agency,open_link,link_name,card_name,card_message)
-		VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$8,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21,$22,$23)`, id, scope, org, email, role, teamID, c.Sub, createdAt, expires, orgName, ownerName, nonNilStrings(body.Roles), nonNilStrings(body.TeamIDs), body.LeadTeamIDs,
-		extras.orgID, extras.orgName, nonNilStrings(extras.roles), nonNilStrings(extras.teamIDs), extras.gift, open, linkName, cardName, cardMessage)
+		join_org_id,join_org_name,join_roles,join_team_ids,give_agency,open_link,link_name,card_name,card_message,awaiting_approval)
+		VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$8,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21,$22,$23,$24)`, id, scope, org, email, role, teamID, c.Sub, createdAt, expires, orgName, ownerName, nonNilStrings(body.Roles), nonNilStrings(body.TeamIDs), body.LeadTeamIDs,
+		extras.orgID, extras.orgName, nonNilStrings(extras.roles), nonNilStrings(extras.teamIDs), extras.gift, open, linkName, cardName, cardMessage, needsApproval)
 	if err != nil {
 		if strings.Contains(err.Error(), "access_invitations_open") {
 			return conflict("An invitation is already pending for this email.")
@@ -492,17 +506,8 @@ func (s *server) createInvitation(w http.ResponseWriter, r *http.Request, scope,
 			return err
 		}
 	}
-	// A team lead's invitation waits for the owner when the owner asked for that (invite_requests.go).
-	needsApproval := false
-	if scope == "workspace" && settings.LeadsNeedApproval {
-		seat, err := s.workspaceSeat(r, org)
-		if err != nil {
-			return err
-		}
-		needsApproval = !seat.owner && !seat.staff
-	}
 	if needsApproval {
-		if _, err := s.db.Exec(r.Context(), "UPDATE access_invitations SET awaiting_approval=true, delivery_state='awaiting_approval' WHERE id=$1", id); err != nil {
+		if _, err := s.db.Exec(r.Context(), "UPDATE access_invitations SET delivery_state='awaiting_approval' WHERE id=$1", id); err != nil {
 			return err
 		}
 	}
@@ -515,9 +520,21 @@ func (s *server) createInvitation(w http.ResponseWriter, r *http.Request, scope,
 		}
 		emailed = link
 	}
-	state := "link"
+	state, approval := "link", ""
 	if needsApproval {
 		state = "awaiting_approval"
+		if scope == "platform" {
+			to := email
+			if open {
+				to = "whoever opens the link"
+			}
+			if approval, err = s.storeApproval(r, c, actionInvite, "Invite "+to+" as "+inviteWords(extras, role), inviteApproval{InvitationID: id}); err != nil {
+				return err
+			}
+			if !open && linkName == nil && s.mail != nil {
+				link = "" // the email sent on approval carries a new key, which would end the one copied now
+			}
+		}
 	} else if !open {
 		if state, err = s.emailInvitation(r.Context(), id, c.Sub, email, orgName, role, scope, settings.ValidDays, extras.words(role), emailed); err != nil {
 			return err
@@ -543,7 +560,7 @@ func (s *server) createInvitation(w http.ResponseWriter, r *http.Request, scope,
 		sent = "invitation.requested"
 	}
 	s.logAccess(r.Context(), scope, org, c.Sub, "", email, sent, made)
-	writeJSON(w, http.StatusCreated, map[string]any{"id": id, "delivery_state": state, "expires_at": expires, "link": link})
+	writeJSON(w, http.StatusCreated, map[string]any{"id": id, "delivery_state": state, "expires_at": expires, "link": link, "approval_id": approval})
 	return nil
 }
 
