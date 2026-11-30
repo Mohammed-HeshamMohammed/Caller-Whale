@@ -32,8 +32,9 @@
 .dashboard-panels h2 { margin-top: 0; font-size: 24px; }
 .membership-list { display: grid; gap: 12px; padding: 0; list-style: none; }
 .membership-list li { display: grid; gap: 4px; padding: 12px 0; border-top: 1px solid var(--line); }
-.dashboard-shell { width: 100%; max-width: none; height: 100dvh; grid-template-rows: auto minmax(0, 1fr) auto; gap: var(--dash-gap); overflow: hidden; padding: var(--dash-gap); }
-.dashboard-shell > main { display: block; min-height: 0; overflow: auto; overscroll-behavior: contain; scrollbar-gutter: stable; }
+.dashboard-shell { width: 100%; max-width: none; height: 100dvh; display: flex; flex-direction: column; gap: var(--dash-gap); overflow: hidden; padding: var(--dash-gap); }
+/* A column, so a banner (an outage, an announcement for this agency) takes its own place above the header. */
+.dashboard-shell > main { display: block; flex: 1 1 0; min-height: 0; overflow: auto; overscroll-behavior: contain; scrollbar-gutter: stable; }
 /* The sidebar is as tall as its own content, never stretched to the edges of the scrolling area (it would touch the header and the footer),
    and it scrolls inside itself when the screen is shorter than it. The menu items sit close together at the top. */
 /* The sidebar sits in the middle of the visible height and grows equally upward and downward as items are added. The slot is as tall as
@@ -49,7 +50,7 @@
    --dash-inner  corner of things inside a panel (buttons, inputs, menu items)
    --dash-pad    padding inside the header, sidebar and footer; --dash-pad-lg inside content cards                                   */
 .dashboard-shell { --dash-radius: 20px; --dash-inner: 12px; --dash-pad: 16px; --dash-pad-lg: 24px; }
-.dashboard-shell > .site-header { position: static; margin: 0; }
+.dashboard-shell > .site-header { position: static; flex: none; align-self: stretch; margin: 0; }
 .dashboard-shell > .site-footer-compact { min-height: 0; padding: 10px var(--dash-pad); border-radius: var(--dash-radius); font-size: 13px; }
 .dashboard-shell .admin-sidebar { padding: var(--dash-pad); border-radius: var(--dash-radius); }
 .dashboard-shell .admin-sidebar nav a { border-radius: var(--dash-inner); }
@@ -265,6 +266,7 @@
 .page > .announcement { position: fixed; z-index: 60; top: 0; left: 0; right: 0; height: 44px; margin: 0; border-radius: 0; background: #0d110fcc; backdrop-filter: blur(10px); }
 .page > .announcement-promo { background: var(--accent); }
 .page > .announcement-warning { background: #f6dcd8; }
+.dashboard-shell > .announcement { position: static; flex: none; border-radius: var(--dash-inner); }
 .home-page:has(> .announcement) > .site-header { margin-top: 44px; }
 .home-page:has(> .announcement) > main { margin-top: -138px; }
 @media (max-width: 600px) { .home-page > main { margin-top: -80px; } .home-page:has(> .announcement) > main { margin-top: -124px; } }

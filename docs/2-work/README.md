@@ -16,6 +16,7 @@ flowchart LR
 | **[Plans](plans/README.md)** | Picked work. [At a glance](plans/at-a-glance/README.md), [in depth](plans/in-depth/README.md), and the whole as one project in [project management](plans/project-management/README.md). |
 | **[Tasks](tasks/README.md)** | A task for every part, split by field ([engineering](tasks/engineering/README.md), [product](tasks/product/README.md), [company](tasks/company/README.md)), each with its phase, owner and status. Also [by phase](tasks/by-phase.md) and [at a glance](tasks/overview.md). |
 | **[Reviews](reviews/README.md)** | UI, security and code reviews: what was found and what was changed. |
+| **[Owner settings](owner-settings.md)** | What only the owner can switch on: calling from the CRM, live Telnyx. |
 
 Built is not done: a built task still needs work and review. Finished work moves to [4-history](../4-history/README.md).
 Every page is also a PDF, in the [PDF library](../pdf-library/README.md).
