@@ -1,6 +1,6 @@
 # Plans as a project
 
-The work as one project, the way project management sets it out: charter, phases and gates, time plan and Gantt chart, milestones, work breakdown, critical path, roles, risks, resources and costs, quality, communication, changes, status, decisions and launch readiness. The plans written out are in [text/](../README.md).
+The work as one project, the way project management sets it out: charter, phases and gates, time plan and Gantt chart, milestones, work breakdown, critical path, roles, risks, resources and costs, quality, communication, changes, status, decisions and launch readiness. The plans themselves are [at a glance](../at-a-glance/README.md) and [in depth](../in-depth/README.md).
 
 **Nothing is finished yet.** Caller Whale is still being built: no part of it, the apps and the website included, is finished or launched.
 

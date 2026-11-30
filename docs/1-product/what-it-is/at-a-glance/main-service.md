@@ -28,46 +28,53 @@ flowchart LR
 ## A call
 
 ```mermaid
-flowchart LR
-    A["Click Call,<br/>or the dialer<br/>picks the next lead"] --> B["Checks:<br/>not blocked?<br/>right hours?"]
-    B --> C["It rings, from<br/>a local number"]
+flowchart TB
+    A["Click Call, or the dialer<br/>picks the next lead"] --> B{"Allowed? Not blocked?<br/>Right hours?"}
+    B -->|"No"| X["❌ Not called,<br/>and told why"]
+    B -->|"Yes"| C["It rings"]
     C --> D{"Who answers?"}
-    D -->|"A person"| E["Talk, with<br/>live captions<br/>and tips"]
-    D -->|"A machine"| F["Voicemail<br/>left for you"]
+    D -->|"A person"| E["Talk"]
+    D -->|"A machine"| F["Your voicemail is left,<br/>or it hangs up"]
     D -->|"Nobody"| G["No answer"]
-    E --> H["One click:<br/>the result"]
-    F --> H
-    G --> H
-    H --> I["Saved on the lead,<br/>next call starts"]
+    E --> H["One click: the result<br/>and the next step"]
+    F & G --> S["Saved by itself"]
+    H & S --> I["✅ On the lead;<br/>the next call starts"]
     classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
-    classDef hub fill:#1E3A8A,stroke:#172554,color:#FFFFFF
     classDef good fill:#DCFCE7,stroke:#16A34A,color:#14532D
     classDef stop fill:#FEE2E2,stroke:#DC2626,color:#7F1D1D
     classDef wait fill:#FEF3C7,stroke:#D97706,color:#78350F
     classDef ask fill:#EDE9FE,stroke:#7C3AED,color:#4C1D95
     classDef person fill:#CCFBF1,stroke:#0D9488,color:#134E4A
+    classDef hub fill:#1E3A8A,stroke:#172554,color:#FFFFFF
+    class X stop
+    class I good
     class B,D ask
 ```
 
 ## A text
 
 ```mermaid
-flowchart LR
-    A["Write a text,<br/>or pick a template"] --> B{"Consent?<br/>Right hours?"}
-    B -->|"Yes"| C["Sent"]
-    B -->|"No"| X["Held back"]
-    C --> D["The reply lands<br/>on the lead"]
-    D -->|"STOP"| Y["Texting blocked<br/>at once"]
-    D -->|"No answer in<br/>15 minutes"| Z["The team lead<br/>is told"]
+flowchart TB
+    A["Write a text,<br/>or pick a template"] --> B{"Not blocked, consent,<br/>right hours?"}
+    B -->|"No"| X["❌ Held back,<br/>and told why"]
+    B -->|"Yes"| C["✅ Sent"]
+    C --> D{"A reply?"}
+    D -->|"No"| N["Nothing more to do"]
+    D -->|"STOP"| Y["❌ Blocked at once"]
+    D -->|"Yes"| W{"Answered in<br/>15 minutes?"}
+    W -->|"Yes"| OK["✅ Answered"]
+    W -->|"No"| Z["The team lead is told"]
     classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
-    classDef hub fill:#1E3A8A,stroke:#172554,color:#FFFFFF
     classDef good fill:#DCFCE7,stroke:#16A34A,color:#14532D
     classDef stop fill:#FEE2E2,stroke:#DC2626,color:#7F1D1D
     classDef wait fill:#FEF3C7,stroke:#D97706,color:#78350F
     classDef ask fill:#EDE9FE,stroke:#7C3AED,color:#4C1D95
     classDef person fill:#CCFBF1,stroke:#0D9488,color:#134E4A
+    classDef hub fill:#1E3A8A,stroke:#172554,color:#FFFFFF
     class X,Y stop
-    class B ask
+    class C,OK good
+    class Z wait
+    class B,D,W ask
 ```
 
 ## Where it stands
@@ -99,23 +106,27 @@ A **simulator** is a pretend phone company. Real phone lines come next, through 
 ## The calling rules
 
 ```mermaid
-flowchart LR
-    A["Every call<br/>and text"] --> B{"Do-not-call?"}
+flowchart TB
+    A["A call or a text"] --> B{"Do-not-call?"}
     B -->|"Yes"| X["❌ Blocked for<br/>the whole agency"]
-    B -->|"No"| C{"Inside<br/>8:00 to 21:00?"}
-    C -->|"No"| Y["Waits"]
+    B -->|"No"| T{"A text?"}
+    T -->|"Yes"| Q{"Consent?"}
+    Q -->|"No"| Z["❌ Held back"]
+    Q -->|"Yes"| C
+    T -->|"No, a call"| C{"8:00 to 21:00 where<br/>the lead lives?"}
+    C -->|"No"| Y["Not now"]
     C -->|"Yes"| D["✅ Goes out"]
     classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
-    classDef hub fill:#1E3A8A,stroke:#172554,color:#FFFFFF
     classDef good fill:#DCFCE7,stroke:#16A34A,color:#14532D
     classDef stop fill:#FEE2E2,stroke:#DC2626,color:#7F1D1D
     classDef wait fill:#FEF3C7,stroke:#D97706,color:#78350F
     classDef ask fill:#EDE9FE,stroke:#7C3AED,color:#4C1D95
     classDef person fill:#CCFBF1,stroke:#0D9488,color:#134E4A
+    classDef hub fill:#1E3A8A,stroke:#172554,color:#FFFFFF
+    class X,Z stop
     class D good
-    class X stop
     class Y wait
-    class B,C ask
+    class B,T,Q,C ask
 ```
 
 ---

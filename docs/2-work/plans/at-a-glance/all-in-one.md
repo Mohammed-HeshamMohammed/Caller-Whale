@@ -17,27 +17,25 @@ Every page in one, made by `tools/docs-pdf.mjs` from the pages themselves: chang
 
 ## All the plans at a glance
 
-**Five plans for work being built or about to be.**
+**Six plans for work being built or about to be.**
 
 **Nothing is finished yet.** Caller Whale is still being built: no part of it, the apps and the website included, is finished or launched.
 
 ```mermaid
 flowchart TB
-    subgraph G["Being built"]
-        direction LR
-        P["People, teams,<br/>chats and clients"]
-        M["Messaging, texting<br/>and calling"]
-        A["AI assistants and<br/>tool connections"]
-    end
-    subgraph N["Not started"]
-        direction LR
-        W["Web rebuild"]
-        V["Provisioning service"]
-    end
+    P["People, teams,<br/>chats and clients"] -->|"who may see<br/>and text a lead"| M["Messaging, texting<br/>and calling"]
+    P -->|"roles and records"| S["Staff dashboard"]
+    P -->|"what an AI may do"| A["AI assistants and<br/>tool connections"]
+    M -->|"numbers and minutes<br/>to buy"| V["Provisioning service"]
+    S -->|"its screens move into"| W["Web rebuild"]
     classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
     classDef good fill:#DCFCE7,stroke:#16A34A,color:#14532D
+    classDef stop fill:#FEE2E2,stroke:#DC2626,color:#7F1D1D
     classDef wait fill:#FEF3C7,stroke:#D97706,color:#78350F
-    class P,M,A wait
+    classDef ask fill:#EDE9FE,stroke:#7C3AED,color:#4C1D95
+    classDef person fill:#CCFBF1,stroke:#0D9488,color:#134E4A
+    classDef hub fill:#1E3A8A,stroke:#172554,color:#FFFFFF
+    class P,M,A,S wait
 ```
 
 
@@ -46,6 +44,7 @@ flowchart TB
 | People, teams, chats and clients | 39 of 54 steps built, 10 partly | [at a glance](people-teams-chats-clients.md) | [in depth](../in-depth/people-teams-chats-clients/README.md) |
 | Messaging, texting and calling | Chat, texts and calls built on the server, tested with a pretend phone company | [at a glance](messaging.md) | [in depth](../in-depth/messaging-sms-voice.md) |
 | AI assistants and tool connections | The connector is built; the rest is not started | [at a glance](ai-connections.md) | [in depth](../in-depth/ai-connectors.md) |
+| Staff dashboard | Most of it built, none of it reviewed | | [in depth](../in-depth/staff-dashboard.md) |
 | Provisioning service | Reserved, nothing built | [at a glance](provisioning.md) | [in depth](../in-depth/provisioning-service.md) |
 | Web rebuild | A draft for review, nothing started | [at a glance](web-rebuild.md) | [in depth](../in-depth/web-rebuild/README.md) |
 
@@ -297,11 +296,24 @@ The whole plan: [AI assistants and tool connections](../in-depth/ai-connectors.m
 ### What it would do
 
 ```mermaid
-flowchart LR
-    P["A customer pays for a plan"] --> B["Caller Whale buys a phone number<br/>and the minutes behind the plan"]
-    B --> R["A record of what was bought<br/>and what it cost"]
-    Q["A workspace nears its allowance"] --> T["Extra minutes put in the bank<br/>before it runs out"]
-    F["A purchase fails"] --> V["It shows, and can be retried"]
+flowchart TB
+    P["A customer pays for a plan"] --> B["Buy a phone number and<br/>the minutes behind the plan"]
+    Q["A workspace nears<br/>its allowance"] --> B2["Buy extra minutes<br/>before it runs out"]
+    B & B2 --> C{"Bought?"}
+    C -->|"Yes"| R["✅ A record of what was<br/>bought and what it cost"]
+    C -->|"No"| V["It shows"] --> T{"Retried?"}
+    T -->|"Yes"| C
+    T -->|"No"| X["A person looks at it"]
+    classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
+    classDef good fill:#DCFCE7,stroke:#16A34A,color:#14532D
+    classDef stop fill:#FEE2E2,stroke:#DC2626,color:#7F1D1D
+    classDef wait fill:#FEF3C7,stroke:#D97706,color:#78350F
+    classDef ask fill:#EDE9FE,stroke:#7C3AED,color:#4C1D95
+    classDef person fill:#CCFBF1,stroke:#0D9488,color:#134E4A
+    classDef hub fill:#1E3A8A,stroke:#172554,color:#FFFFFF
+    class R good
+    class V stop
+    class C,T ask
 ```
 
 The whole plan: [Provisioning service](../in-depth/provisioning-service.md).

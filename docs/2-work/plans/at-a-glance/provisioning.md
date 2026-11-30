@@ -7,11 +7,24 @@
 ## What it would do
 
 ```mermaid
-flowchart LR
-    P["A customer pays for a plan"] --> B["Caller Whale buys a phone number<br/>and the minutes behind the plan"]
-    B --> R["A record of what was bought<br/>and what it cost"]
-    Q["A workspace nears its allowance"] --> T["Extra minutes put in the bank<br/>before it runs out"]
-    F["A purchase fails"] --> V["It shows, and can be retried"]
+flowchart TB
+    P["A customer pays for a plan"] --> B["Buy a phone number and<br/>the minutes behind the plan"]
+    Q["A workspace nears<br/>its allowance"] --> B2["Buy extra minutes<br/>before it runs out"]
+    B & B2 --> C{"Bought?"}
+    C -->|"Yes"| R["✅ A record of what was<br/>bought and what it cost"]
+    C -->|"No"| V["It shows"] --> T{"Retried?"}
+    T -->|"Yes"| C
+    T -->|"No"| X["A person looks at it"]
+    classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
+    classDef good fill:#DCFCE7,stroke:#16A34A,color:#14532D
+    classDef stop fill:#FEE2E2,stroke:#DC2626,color:#7F1D1D
+    classDef wait fill:#FEF3C7,stroke:#D97706,color:#78350F
+    classDef ask fill:#EDE9FE,stroke:#7C3AED,color:#4C1D95
+    classDef person fill:#CCFBF1,stroke:#0D9488,color:#134E4A
+    classDef hub fill:#1E3A8A,stroke:#172554,color:#FFFFFF
+    class R good
+    class V stop
+    class C,T ask
 ```
 
 The whole plan: [Provisioning service](../in-depth/provisioning-service.md).

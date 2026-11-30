@@ -19,4 +19,4 @@ flowchart LR
 | **[Owner settings](owner-settings.md)** | What only the owner can switch on: calling from the CRM, live Telnyx, monitoring, the invitation card. |
 
 Built is not done: a built task still needs work and review. Finished work moves to [4-history](../4-history/README.md).
-Every page is also a PDF, in the [PDF library](../pdf-library/README.md).
+The plans and tasks are also PDFs, in the [PDF library](../pdf-library/README.md).

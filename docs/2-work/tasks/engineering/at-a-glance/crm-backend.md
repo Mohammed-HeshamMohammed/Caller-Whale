@@ -116,11 +116,20 @@ flowchart LR
     CRM_11["CRM-11<br/>Unusual-access alerts..."]
     CRM_13["CRM-13<br/>Notice to the team's..."]
     CRM_14["CRM-14<br/>Notice to the receiving..."]
-    CRM_15["CRM-15<br/>The apps send..."]
     CRM_03 --> CRM_04
     CRM_03 --> CRM_11
     CRM_03 --> CRM_13
     CRM_03 --> CRM_14
+    classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
+    classDef good fill:#DCFCE7,stroke:#16A34A,color:#14532D
+    classDef wait fill:#FEF3C7,stroke:#D97706,color:#78350F
+    classDef built fill:#CCFBF1,stroke:#0D9488,color:#134E4A
+```
+
+```mermaid
+flowchart LR
+    CRM_03["CRM-03<br/>Notification categories"]
+    CRM_15["CRM-15<br/>The apps send..."]
     CRM_03 --> CRM_15
     classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
     classDef good fill:#DCFCE7,stroke:#16A34A,color:#14532D

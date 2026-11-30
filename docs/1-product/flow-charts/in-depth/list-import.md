@@ -8,20 +8,31 @@ What happens between "upload" and "the leads are ready", and which part of Calle
 ## What the person sees
 
 ```mermaid
-flowchart LR
-    A["Pick a file"] --> B["Uploading<br/>(in pieces)"]
-    B --> C["Say what each<br/>column is"]
-    C --> D["Loading<br/>and tidying"]
-    D --> E["Decide on<br/>possible repeats"]
-    E --> F["Leads ready<br/>in the team"]
+flowchart TB
+    A["Pick a file"] --> B["Uploading, in pieces"]
+    B -->|"line drops"| B2["Carries on where it stopped"] --> B
+    B -->|"not finished in 48 hours"| X["❌ Cancelled"]
+    B -->|"all pieces in"| R["Read once"]
+    R --> RQ{"Readable?"}
+    RQ -->|"No"| F["❌ Failed, with the reason"]
+    RQ -->|"Yes"| C["Say what each column is"]
+    C --> D["Loading and tidying"]
+    D --> E{"Possible repeats?"}
+    E -->|"Yes"| G["Decide on each"] --> M["Ready to add"]
+    E -->|"No"| M
+    E -->|"Nothing new in it"| N["✅ Done: every row was<br/>already there"]
+    M --> MM["Merging into leads"] --> OK["✅ Leads ready in the team"]
+    C & G & M -->|"cancelled"| X
     classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
-    classDef hub fill:#1E3A8A,stroke:#172554,color:#FFFFFF
     classDef good fill:#DCFCE7,stroke:#16A34A,color:#14532D
     classDef stop fill:#FEE2E2,stroke:#DC2626,color:#7F1D1D
     classDef wait fill:#FEF3C7,stroke:#D97706,color:#78350F
     classDef ask fill:#EDE9FE,stroke:#7C3AED,color:#4C1D95
     classDef person fill:#CCFBF1,stroke:#0D9488,color:#134E4A
-    class F good
+    classDef hub fill:#1E3A8A,stroke:#172554,color:#FFFFFF
+    class OK,N good
+    class X,F stop
+    class RQ,E ask
 ```
 
 ## Behind the screen

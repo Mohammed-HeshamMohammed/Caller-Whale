@@ -18,6 +18,7 @@ is run. Code-level notes stay next to the code (each app and service has its own
 | Pick up a task | [Tasks](2-work/tasks/README.md) |
 | See what is built but not reviewed | [To review](2-work/reviews/to-review.md) |
 | Know who owns what | [Team](3-company/team/README.md) |
+| Release a change, or run the live system | [Operations](3-company/operations/README.md) |
 | Print, attach or send a PDF | [PDF library](pdf-library/README.md) |
 
 ## The folders
@@ -54,7 +55,7 @@ docs/
 │   ├── legal/                 terms, privacy, consent, calling rules
 │   └── operations/            running the live system
 ├── 4-history/                 finished plans and old decisions (old-docs/: the old docs folder, as one package)
-└── pdf-library/               every page as a PDF, laid out like the folders above
+└── pdf-library/               the product, plans, tasks and team pages as PDFs
 ```
 
 | Folder | What you find there | Examples |
@@ -63,7 +64,7 @@ docs/
 | [2-work](2-work/README.md) | The work, in the order it moves: ideas, research, plans, tasks, reviews. | The messaging plan, the security tasks |
 | [3-company](3-company/README.md) | The team, settled legal matters, and running the live system. | Who decides what, the retention schedule, backups |
 | [4-history](4-history/README.md) | Finished plans and replaced decisions, kept so the reasons are not lost. | A plan whose work is done |
-| [pdf-library](pdf-library/README.md) | Every page as a PDF, and each folder's pages together in one PDF. | The product guide, all the tasks in depth |
+| [pdf-library](pdf-library/README.md) | The product, flow charts, plans, tasks and team pages as PDFs, and each folder's pages together in one PDF. | The product guide, all the tasks in depth |
 
 ## Where does a new document go?
 

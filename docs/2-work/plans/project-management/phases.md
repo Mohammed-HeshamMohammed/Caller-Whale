@@ -9,19 +9,25 @@
 ```mermaid
 flowchart TB
     P0["0 Start and decisions"] --> G0{{"Gate: every<br/>decision answered"}}
-    G0 --> P1["1 Finish the server"]
-    G0 --> P2["2 Outside setup and legal"]
+    G0 -->|"not yet"| P0
+    G0 -->|"passed"| P1["1 Finish the server"]
+    G0 -->|"passed"| P2["2 Outside setup and legal"]
     P1 --> G1{{"Gate: 54 steps<br/>built and tested"}}
     P2 --> G2{{"Gate: registration accepted,<br/>legal text approved"}}
-    G0 --> P3["3 Screens and web rebuild"]
-    G1 --> P4
+    G0 -->|"passed"| P3["3 Screens and web rebuild"]
+    G1 -->|"passed"| P4
+    G1 -->|"not yet"| P1
     P3 --> G3{{"Gate: every screen<br/>on the real server"}}
-    G2 --> P4["4 Testing and pilot"]
-    G3 --> P4
+    G2 -->|"not yet"| P2
+    G2 -->|"passed"| P4["4 Testing and pilot"]
+    G3 -->|"passed"| P4
+    G3 -->|"not yet"| P3
     P4 --> G4{{"Gate: checks pass,<br/>pilot done"}}
-    G4 --> P5["5 Launch"]
+    G4 -->|"not yet"| P4
+    G4 -->|"passed"| P5["5 Launch"]
     P5 --> G5{{"Gate: go / no-go"}}
-    G5 --> P6["6 After launch"]
+    G5 -->|"no go"| P4
+    G5 -->|"go"| P6["6 After launch"]
     classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
     classDef good fill:#DCFCE7,stroke:#16A34A,color:#14532D
     classDef wait fill:#FEF3C7,stroke:#D97706,color:#78350F
@@ -56,7 +62,7 @@ Each task's **Phase** column says which phase it belongs to: its scope.
 | [0 Start and decisions](../../tasks/by-phase.md#0-start-and-decisions) | 23 | 7 |
 | [1 Finish the server](../../tasks/by-phase.md#1-finish-the-server) | 38 | 60 |
 | [2 Outside setup and legal](../../tasks/by-phase.md#2-outside-setup-and-legal) | 32 | 0 |
-| [3 Screens and web rebuild](../../tasks/by-phase.md#3-screens-and-web-rebuild) | 40 | 13 |
+| [3 Screens and web rebuild](../../tasks/by-phase.md#3-screens-and-web-rebuild) | 41 | 13 |
 | [4 Testing and pilot](../../tasks/by-phase.md#4-testing-and-pilot) | 18 | 0 |
 | [5 Launch](../../tasks/by-phase.md#5-launch) | 6 | 0 |
 | [6 After launch](../../tasks/by-phase.md#6-after-launch) | 19 | 0 |

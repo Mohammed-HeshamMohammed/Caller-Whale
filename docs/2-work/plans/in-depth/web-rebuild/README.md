@@ -21,9 +21,10 @@ Expanded scope: all public pages, identity/recovery, customer account dashboard,
 - Plan account management, usage and desktop access first. A browser CRM duplicating every desktop feature is a separate scope decision.
 - Build one route registry for routing, titles, descriptions, canonical URLs, indexability, sitemap inclusion and navigation. A private staff capability registry must not be serialized into public search/navigation.
 
-## Current source baseline
+## Source baseline when this plan was written
 
-Inspected 2026-11-01; source evidence, not a fresh live service audit.
+Inspected 2026-11-01; source evidence, not a fresh live service audit. The website has since moved to `apps/website` (TypeScript) and
+changed: check each line again before using it.
 
 | Area | Current source | Implication |
 | --- | --- | --- |

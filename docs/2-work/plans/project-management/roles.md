@@ -68,15 +68,18 @@ mindmap
 
 ```mermaid
 flowchart LR
-    B["Built<br/>(Reem, Geeha, Mohammed)"] --> C["Pre-merge checks<br/>Reem"]
-    C --> R["Review<br/>Ahmed checks Reem's work;<br/>Reem second on Go"]
-    R --> M["Merged<br/>Magdy"]
+    B["Built<br/>(Reem, Geeha, Mohammed)"] --> C{{"Pre-merge checks<br/>Reem"}}
+    C -->|"fail"| B
+    C -->|"pass"| R{{"Review<br/>Ahmed checks Reem's work;<br/>Reem second on Go"}}
+    R -->|"changes asked"| B
+    R -->|"approved"| M["Merged<br/>Magdy"]
     M --> P{{"Production approval<br/>Mohammed"}}
-    P --> S(("Live on the servers<br/>Magdy"))
+    P -->|"rejected"| B
+    P -->|"approved"| S(("Live on the servers<br/>Magdy"))
     classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
     classDef good fill:#DCFCE7,stroke:#16A34A,color:#14532D
     classDef ask fill:#EDE9FE,stroke:#7C3AED,color:#3B0764
-    class P ask
+    class C,R,P ask
     class S good
 ```
 

@@ -138,23 +138,28 @@ A **lead** is one person to call about one property. Every lead follows the same
 ```mermaid
 flowchart TD
     A["Bring in a list"] --> B["Clean it and<br/>check the numbers"]
-    B --> C["Share out the leads"]
+    B --> C["Share out<br/>the leads"]
     C --> D["Call or text"]
     D --> E["Write down<br/>what happened"]
     E --> F{"What next?"}
-    F -->|"Call back later"| D
-    F -->|"Interested"| G["Hand off to a closer<br/>or book a meeting"]
-    F -->|"Not interested /<br/>do not call"| H["Closed"]
-    G --> I["Deal"]
-    I -->|"Won or lost"| H
+    F -->|"No answer, or<br/>call back later"| D
+    F -->|"Ready for a closer"| G{"Does a<br/>closer take it?"}
+    F -->|"Not interested"| H["Closed"]
+    F -->|"Do not call"| Y["❌ Blocked for<br/>the whole agency"]
+    G -->|"Not yet"| D
+    G -->|"Yes"| I{"The deal"}
+    I -->|"Won"| W["✅ Closed won"]
+    I -->|"Lost"| L["❌ Closed lost"]
     classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
-    classDef hub fill:#1E3A8A,stroke:#172554,color:#FFFFFF
     classDef good fill:#DCFCE7,stroke:#16A34A,color:#14532D
     classDef stop fill:#FEE2E2,stroke:#DC2626,color:#7F1D1D
     classDef wait fill:#FEF3C7,stroke:#D97706,color:#78350F
     classDef ask fill:#EDE9FE,stroke:#7C3AED,color:#4C1D95
     classDef person fill:#CCFBF1,stroke:#0D9488,color:#134E4A
-    class F ask
+    classDef hub fill:#1E3A8A,stroke:#172554,color:#FFFFFF
+    class W good
+    class Y,L stop
+    class F,G,I ask
 ```
 
 The rest of this page goes through each step, and then the parts that keep the steps working.
@@ -178,23 +183,24 @@ Caller Whale takes any of them, as a CSV or Excel file.
 5. **The leads are ready**, waiting in the team to be shared out.
 
 ```mermaid
-flowchart LR
+flowchart TB
     F["Any CSV<br/>or Excel file"] --> M["Say what each<br/>column is"]
-    M --> T["Fake numbers<br/>dropped"]
+    M --> T["Fake numbers dropped,<br/>blocked numbers stay blocked"]
     T --> D{"Same owner,<br/>same property?"}
-    D -->|"Surely"| J["One lead"]
+    D -->|"Surely"| J["Made into one lead"]
     D -->|"Maybe"| Y["You decide,<br/>side by side"]
-    D -->|"No"| N["New lead"]
-    J --> P["In the team's pool"]
-    Y --> P
-    N --> P
+    D -->|"Another team has it"| W["The owner decides"]
+    D -->|"No"| N["A new lead"]
+    J & Y & W & N --> P["✅ Clean leads in the team's pool,<br/>best number first"]
     classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
-    classDef hub fill:#1E3A8A,stroke:#172554,color:#FFFFFF
     classDef good fill:#DCFCE7,stroke:#16A34A,color:#14532D
     classDef stop fill:#FEE2E2,stroke:#DC2626,color:#7F1D1D
     classDef wait fill:#FEF3C7,stroke:#D97706,color:#78350F
     classDef ask fill:#EDE9FE,stroke:#7C3AED,color:#4C1D95
     classDef person fill:#CCFBF1,stroke:#0D9488,color:#134E4A
+    classDef hub fill:#1E3A8A,stroke:#172554,color:#FFFFFF
+    class P good
+    class W wait
     class D ask
 ```
 
@@ -215,27 +221,29 @@ Not every number on a list is worth calling. Before calling, Caller Whale checks
 - **Any warning signs?** A number on many unrelated rows, or in a block of numbers nobody uses, is marked suspicious.
 
 ```mermaid
-flowchart LR
-    N["A number<br/>on the list"] --> A{"Real number?"}
+flowchart TB
+    N["A number on the list"] --> A{"Real number?"}
     A -->|"No"| B["❌ Bad"]
     A -->|"Yes"| C{"Do-not-call?"}
     C -->|"Yes"| X["❌ Blocked"]
-    C -->|"No"| D{"Earlier calls,<br/>warning signs?"}
-    D -->|"Wrong number,<br/>suspicious"| E["Lower"]
+    C -->|"No"| D{"Earlier calls?"}
+    D -->|"Wrong number"| B
     D -->|"A person answered"| F["✅ Higher"]
-    E --> R["Ranked: the best<br/>number goes first"]
-    F --> R
+    D -->|"None, or nobody answered"| W{"Warning signs?"}
+    W -->|"Yes"| E["Lower"]
+    W -->|"No"| M["In the middle"]
+    F & M & E --> R["✅ Ranked: the best<br/>number goes first"]
     classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
-    classDef hub fill:#1E3A8A,stroke:#172554,color:#FFFFFF
     classDef good fill:#DCFCE7,stroke:#16A34A,color:#14532D
     classDef stop fill:#FEE2E2,stroke:#DC2626,color:#7F1D1D
     classDef wait fill:#FEF3C7,stroke:#D97706,color:#78350F
     classDef ask fill:#EDE9FE,stroke:#7C3AED,color:#4C1D95
     classDef person fill:#CCFBF1,stroke:#0D9488,color:#134E4A
-    class F good
+    classDef hub fill:#1E3A8A,stroke:#172554,color:#FFFFFF
+    class F,R good
     class B,X stop
     class E wait
-    class A,C,D ask
+    class A,C,D,W ask
 ```
 
 Every number gets a verdict and a reason, and each lead's best number goes first. The original list is never changed: you save a
@@ -287,24 +295,26 @@ Calling is the heart of Caller Whale: the part people pay for.
 - **Local numbers.** Each team can call from its own local number, so people see a number from their area.
 
 ```mermaid
-flowchart LR
-    A["Click Call"] --> B["Caller Whale checks:<br/>allowed? not blocked?<br/>right hours?"]
-    B --> C["It rings"]
+flowchart TB
+    A["Click Call, or the dialer<br/>picks the next lead"] --> B{"Allowed? Not blocked?<br/>Right hours?"}
+    B -->|"No"| X["❌ Not called,<br/>and told why"]
+    B -->|"Yes"| C["It rings"]
     C --> D{"Who answers?"}
     D -->|"A person"| E["Talk"]
-    D -->|"A machine"| F["Voicemail left<br/>for you"]
-    D -->|"Nobody"| G["Marked no answer"]
-    E --> H["Pick the result,<br/>set the next step"]
-    F --> H
-    G --> H
-    H --> I["Next call starts"]
+    D -->|"A machine"| F["Your voicemail is left,<br/>or it hangs up"]
+    D -->|"Nobody"| G["No answer"]
+    E --> H["One click: the result<br/>and the next step"]
+    F & G --> S["Saved by itself"]
+    H & S --> I["✅ On the lead;<br/>the next call starts"]
     classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
-    classDef hub fill:#1E3A8A,stroke:#172554,color:#FFFFFF
     classDef good fill:#DCFCE7,stroke:#16A34A,color:#14532D
     classDef stop fill:#FEE2E2,stroke:#DC2626,color:#7F1D1D
     classDef wait fill:#FEF3C7,stroke:#D97706,color:#78350F
     classDef ask fill:#EDE9FE,stroke:#7C3AED,color:#4C1D95
     classDef person fill:#CCFBF1,stroke:#0D9488,color:#134E4A
+    classDef hub fill:#1E3A8A,stroke:#172554,color:#FFFFFF
+    class X stop
+    class I good
     class B,D ask
 ```
 
@@ -318,23 +328,24 @@ After each call, one click says how it went: reached, no answer, voicemail, call
 transferred. Add a note and the next step with a date. Then Caller Whale does the rest:
 
 ```mermaid
-flowchart LR
-    R["One click:<br/>the result"] --> A["Call back Thursday"]
-    R --> B["Do not call"]
-    R --> C["Interested"]
-    A --> A1["A task that<br/>comes back Thursday"]
-    B --> B1["❌ Blocked for<br/>the whole agency"]
-    C --> C1["Hand off<br/>or book"]
-    R --> N["The team's<br/>numbers update"]
+flowchart TB
+    R{"One click:<br/>the result"} -->|"Call back Thursday"| A1["A task that<br/>comes back Thursday"]
+    R -->|"No answer, voicemail"| V["Tried again later"]
+    R -->|"Wrong number"| B2["That number is put aside"]
+    R -->|"Not interested"| C2["Closed"]
+    R -->|"Do not call"| B1["❌ Blocked for<br/>the whole agency"]
+    R -->|"Interested"| C1["Hand off or book"]
+    A1 & V & B2 & C2 & B1 & C1 --> N["✅ On the lead, and the<br/>team's numbers update"]
     classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
-    classDef hub fill:#1E3A8A,stroke:#172554,color:#FFFFFF
     classDef good fill:#DCFCE7,stroke:#16A34A,color:#14532D
     classDef stop fill:#FEE2E2,stroke:#DC2626,color:#7F1D1D
     classDef wait fill:#FEF3C7,stroke:#D97706,color:#78350F
     classDef ask fill:#EDE9FE,stroke:#7C3AED,color:#4C1D95
     classDef person fill:#CCFBF1,stroke:#0D9488,color:#134E4A
+    classDef hub fill:#1E3A8A,stroke:#172554,color:#FFFFFF
+    class N good
     class B1 stop
-    class C1 person
+    class R ask
 ```
 
 - "Call back Thursday" becomes a **task** that comes back on Thursday.
@@ -347,22 +358,27 @@ flowchart LR
 ### Texting
 
 ```mermaid
-flowchart LR
-    A["Write a text,<br/>or pick a template"] --> B{"Consent?<br/>Right hours?"}
-    B -->|"Yes"| C["Sent"]
-    B -->|"No"| X["Held back"]
-    C --> D["The reply lands<br/>on the lead"]
-    D -->|"STOP"| Y["Texting blocked<br/>at once"]
-    D -->|"No answer in<br/>15 minutes"| Z["The team lead<br/>is told"]
+flowchart TB
+    A["Write a text,<br/>or pick a template"] --> B{"Not blocked, consent,<br/>right hours?"}
+    B -->|"No"| X["❌ Held back,<br/>and told why"]
+    B -->|"Yes"| C["✅ Sent"]
+    C --> D{"A reply?"}
+    D -->|"No"| N["Nothing more to do"]
+    D -->|"STOP"| Y["❌ Blocked at once"]
+    D -->|"Yes"| W{"Answered in<br/>15 minutes?"}
+    W -->|"Yes"| OK["✅ Answered"]
+    W -->|"No"| Z["The team lead is told"]
     classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
-    classDef hub fill:#1E3A8A,stroke:#172554,color:#FFFFFF
     classDef good fill:#DCFCE7,stroke:#16A34A,color:#14532D
     classDef stop fill:#FEE2E2,stroke:#DC2626,color:#7F1D1D
     classDef wait fill:#FEF3C7,stroke:#D97706,color:#78350F
     classDef ask fill:#EDE9FE,stroke:#7C3AED,color:#4C1D95
     classDef person fill:#CCFBF1,stroke:#0D9488,color:#134E4A
+    classDef hub fill:#1E3A8A,stroke:#172554,color:#FFFFFF
     class X,Y stop
-    class B ask
+    class C,OK good
+    class Z wait
+    class B,D,W ask
 ```
 
 - **One conversation per lead**, next to their calls and notes.
@@ -379,20 +395,25 @@ flowchart LR
 When a lead is interested, the caller passes it on in one of two ways:
 
 ```mermaid
-flowchart LR
-    C["Caller"] -->|"hand off"| W["Waits for<br/>the closer"]
-    W -->|"accepted"| CL["Closer owns it"]
-    W -->|"not yet"| C
-    C -->|"book"| K["A free time in<br/>the closer's calendar"]
+flowchart TB
+    C["Caller"] --> Q{"Hand off,<br/>or book?"}
+    Q -->|"Hand off"| W["Waits for the closer"]
+    W --> A{"The closer"}
+    A -->|"accepts"| CL["✅ The closer owns it"]
+    A -->|"declines"| C
+    Q -->|"Book"| K["A free time in<br/>the closer's calendar"]
+    K --> CL2["✅ The closer meets the lead"]
     classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
-    classDef hub fill:#1E3A8A,stroke:#172554,color:#FFFFFF
     classDef good fill:#DCFCE7,stroke:#16A34A,color:#14532D
     classDef stop fill:#FEE2E2,stroke:#DC2626,color:#7F1D1D
     classDef wait fill:#FEF3C7,stroke:#D97706,color:#78350F
     classDef ask fill:#EDE9FE,stroke:#7C3AED,color:#4C1D95
     classDef person fill:#CCFBF1,stroke:#0D9488,color:#134E4A
+    classDef hub fill:#1E3A8A,stroke:#172554,color:#FFFFFF
     class W wait
-    class C,CL person
+    class CL,CL2 good
+    class C person
+    class Q,A ask
 ```
 
 - **Handoff:** the caller asks to pass the lead to a closer. The lead moves only when the closer **accepts**. Until then it stays
@@ -408,20 +429,23 @@ The closer works the deal through its stages: Qualified, Appointment, Offer prep
 contract, and finally **Closed won** or **Closed lost**. An agency, or a client, can use its own stages.
 
 ```mermaid
-flowchart LR
+flowchart TB
     A["Qualified"] --> B["Appointment"] --> C["Offer<br/>preparation"] --> D["Offer sent"]
     D --> E["Negotiation"] --> F["Under contract"]
-    F --> G["✅ Closed won"]
-    F --> H["❌ Closed lost"]
+    F --> Q{"How does it end?"}
+    A & B & C & D & E -.->|"can end early"| Q
+    Q -->|"Won"| G["✅ Closed won:<br/>caller and closer credited"]
+    Q -->|"Lost, with a reason"| H["❌ Closed lost"]
     classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
-    classDef hub fill:#1E3A8A,stroke:#172554,color:#FFFFFF
     classDef good fill:#DCFCE7,stroke:#16A34A,color:#14532D
     classDef stop fill:#FEE2E2,stroke:#DC2626,color:#7F1D1D
     classDef wait fill:#FEF3C7,stroke:#D97706,color:#78350F
     classDef ask fill:#EDE9FE,stroke:#7C3AED,color:#4C1D95
     classDef person fill:#CCFBF1,stroke:#0D9488,color:#134E4A
+    classDef hub fill:#1E3A8A,stroke:#172554,color:#FFFFFF
     class G good
     class H stop
+    class Q ask
 ```
 
 When a deal is won, **both the closer and the caller who booked it get the credit**. If the owner switches commissions on,
@@ -439,25 +463,27 @@ anyone.
 Calling and texting people is regulated. Caller Whale does not leave the rules to each caller:
 
 ```mermaid
-flowchart LR
-    A["Every call<br/>and text"] --> B{"Do-not-call?"}
+flowchart TB
+    A["A call or a text"] --> B{"Do-not-call?"}
     B -->|"Yes"| X["❌ Blocked for<br/>the whole agency"]
-    B -->|"No"| C{"Inside<br/>8:00 to 21:00?"}
-    C -->|"No"| Y["Waits"]
-    C -->|"Yes"| T{"A text?"}
-    T -->|"Yes, no consent"| Z["❌ Held back"]
-    T -->|"A call, or consent"| D["✅ Goes out"]
+    B -->|"No"| T{"A text?"}
+    T -->|"Yes"| Q{"Consent?"}
+    Q -->|"No"| Z["❌ Held back"]
+    Q -->|"Yes"| C
+    T -->|"No, a call"| C{"8:00 to 21:00 where<br/>the lead lives?"}
+    C -->|"No"| Y["Not now"]
+    C -->|"Yes"| D["✅ Goes out"]
     classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
-    classDef hub fill:#1E3A8A,stroke:#172554,color:#FFFFFF
     classDef good fill:#DCFCE7,stroke:#16A34A,color:#14532D
     classDef stop fill:#FEE2E2,stroke:#DC2626,color:#7F1D1D
     classDef wait fill:#FEF3C7,stroke:#D97706,color:#78350F
     classDef ask fill:#EDE9FE,stroke:#7C3AED,color:#4C1D95
     classDef person fill:#CCFBF1,stroke:#0D9488,color:#134E4A
-    class D good
+    classDef hub fill:#1E3A8A,stroke:#172554,color:#FFFFFF
     class X,Z stop
+    class D good
     class Y wait
-    class B,C,T ask
+    class B,T,Q,C ask
 ```
 
 | Rule | What Caller Whale does | State |
@@ -576,17 +602,24 @@ The AI is never sent a lead's phone number, email or address.
 ### Getting leads in from elsewhere
 
 ```mermaid
-flowchart LR
-    W["A form on the<br/>agency's website"] --> L["New leads"]
+flowchart TB
+    W["A form on the<br/>agency's website"] --> C{"Blocked number?"}
+    C -->|"No"| L["✅ New leads"]
+    C -->|"Yes"| B["Comes in as do-not-call"]
     T["Another tool"] --> L
-    O["Another agency,<br/>with the person's OK"] --> L
+    O["Another agency,<br/>with the person's OK"] --> Q{"Accepted?"}
+    Q -->|"Yes"| L
+    Q -->|"No"| R["Stays with them"]
     classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
-    classDef hub fill:#1E3A8A,stroke:#172554,color:#FFFFFF
     classDef good fill:#DCFCE7,stroke:#16A34A,color:#14532D
     classDef stop fill:#FEE2E2,stroke:#DC2626,color:#7F1D1D
     classDef wait fill:#FEF3C7,stroke:#D97706,color:#78350F
     classDef ask fill:#EDE9FE,stroke:#7C3AED,color:#4C1D95
     classDef person fill:#CCFBF1,stroke:#0D9488,color:#134E4A
+    classDef hub fill:#1E3A8A,stroke:#172554,color:#FFFFFF
+    class L good
+    class B wait
+    class C,Q ask
 ```
 
 - **Website forms:** put a Caller Whale form on the agency's own website; every answer becomes a lead.
@@ -608,19 +641,23 @@ flowchart LR
 ### Keeping it safe
 
 ```mermaid
-flowchart LR
-    U["A person<br/>signs in"] --> A["Password and<br/>a second step"]
-    A --> B["Only their<br/>agency's data"]
-    B --> C["Only their<br/>own leads"]
-    C --> D["••• 1234<br/>hidden numbers"]
-    D --> E["Every open<br/>is recorded"]
+flowchart TB
+    U["A person signs in"] --> A{"Password and<br/>second step right?"}
+    A -->|"No"| X["❌ Kept out"]
+    A -->|"Yes"| B{"Their agency's lead,<br/>and one they may see?"}
+    B -->|"No"| X
+    B -->|"Yes"| D["••• 1234: the number hidden<br/>below team lead"]
+    D --> E["✅ Opened, and the<br/>opening is recorded"]
     classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
-    classDef hub fill:#1E3A8A,stroke:#172554,color:#FFFFFF
     classDef good fill:#DCFCE7,stroke:#16A34A,color:#14532D
     classDef stop fill:#FEE2E2,stroke:#DC2626,color:#7F1D1D
     classDef wait fill:#FEF3C7,stroke:#D97706,color:#78350F
     classDef ask fill:#EDE9FE,stroke:#7C3AED,color:#4C1D95
     classDef person fill:#CCFBF1,stroke:#0D9488,color:#134E4A
+    classDef hub fill:#1E3A8A,stroke:#172554,color:#FFFFFF
+    class E good
+    class X stop
+    class A,B ask
 ```
 
 | Protection | In plain words |

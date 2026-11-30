@@ -11,4 +11,4 @@ What Caller Whale is, how each part works, how it looks and what it costs. Start
 | **[Design](design/README.md)** | How the apps look and feel: references, screens and design decisions. |
 | **[Pricing and market](pricing-and-market/README.md)** | What each feature costs Caller Whale, its sell price, and the market and competitors. |
 
-Every page is also a PDF, in the [PDF library](../pdf-library/README.md).
+Every page of the first two is also a PDF, in the [PDF library](../pdf-library/README.md).

@@ -99,9 +99,9 @@ An arrow means the first task must be done before the next. Teal: built, waiting
 
 ```mermaid
 flowchart LR
+    CRM_02["CRM-02<br/>Message requests"]
     CRM_01["CRM-01<br/>Personal chats"]
     WEB_01["WEB-01<br/>Inbox switch"]
-    CRM_02["CRM-02<br/>Message requests"]
     WEB_33["WEB-33<br/>Chat search"]
     CRM_01 --> WEB_01
     CRM_02 --> WEB_01

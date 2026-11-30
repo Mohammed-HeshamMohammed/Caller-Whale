@@ -19,6 +19,7 @@
 | [messaging-sms-voice.pdf](messaging-sms-voice.pdf) | Messaging, texting and calling: three containers, built on what already exists |
 | [messaging-sms-voice-detail.pdf](messaging-sms-voice-detail.pdf) | Messaging, texting and calling: the detail |
 | [ai-connectors.pdf](ai-connectors.pdf) | AI assistants and tool connections |
+| [staff-dashboard.pdf](staff-dashboard.pdf) | The staff dashboard |
 | [provisioning-service.pdf](provisioning-service.pdf) | Provisioning service: buying from providers when a customer buys |
 | [web-rebuild-README.pdf](web-rebuild-README.pdf) | Caller Whale web rebuild plan |
 | [web-rebuild-01-experience.pdf](web-rebuild-01-experience.pdf) | Shared experience and visual system |

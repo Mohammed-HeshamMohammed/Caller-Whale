@@ -20,6 +20,9 @@ mindmap
       Dialer, auto dialing
       Do-not-call, consent
       Voicemail drop
+    Running it
+      Goal, scorecard, timesheet
+      Founder, legal hold
     Closing
       Handoff, booking
       Deal, pipeline
@@ -64,5 +67,17 @@ mindmap
 | **Second step** | The extra sign-in check after the password: an authenticator code, a code by email or Telegram, or approval on another device. In the code: *MFA*. |
 | **Simulator** | A pretend Telnyx inside Caller Whale, used to try calls and texts end to end without real phone lines. |
 | **Telnyx** | The phone carrier Caller Whale's calls and texts go through. |
+| **Live board** | The managers' view of who is available, on a break or on a call, with the live calls. |
+| **Goal** | A number to reach per day, week or month, for the agency, a team or a person. |
+| **Scorecard** | A checklist with points a call is scored against. |
+| **Timesheet** | A person's worked and break time per day, corrected and approved by a manager. |
+| **Open link** | An invitation without an email address: the first person to open it and sign in gets it. |
+| **Founder** | Caller Whale's owner or cofounder. |
+| **System admin, Support, Viewer, Tester** | Caller Whale's other staff roles; see [the staff dashboard](staff-dashboard.md#who-may-open-it). |
+| **Second approval** | Another founder's yes before a dangerous staff action runs. |
+| **Legal hold** | Staff's mark on an agency: none of its leads can be deleted until it is lifted. |
+| **Traceback** | A carrier or regulator asking who made a call. |
+| **Practice agency** | An agency with made-up leads whose calls and texts stay stopped. |
+| **Heartbeat** | A backup or a test reporting that it ran. |
 | **Scaffold** | A part of the code that exists as an empty service, with nothing it should do built yet. |
-| **Caller Whale** | Always two words, capital C and W. **Turf** is the old project name and stays inside the code only. |
+| **Caller Whale** | Always two words, capital C and W. **Turf** is the old project name and stays inside the code only; the repository is named Caller-Whale. |

@@ -1,6 +1,6 @@
 # Calls and texts at a glance
 
-**19 not built, 13 built and waiting for work and review.** **Nothing is finished yet, and no task is done.** A built task is in the code and tested, but still needs work and review before it is done.
+**20 not built, 13 built and waiting for work and review.** **Nothing is finished yet, and no task is done.** A built task is in the code and tested, but still needs work and review before it is done.
 
 ## Where the tasks stand
 
@@ -8,7 +8,7 @@
 %%{init: {'themeVariables': {'pie1': '#2563EB', 'pie2': '#0D9488'}}}%%
 pie showData
     title Calls and texts
-    "Not built" : 19
+    "Not built" : 20
     "Built, to review" : 13
 ```
 
@@ -20,7 +20,7 @@ xychart-beta
     title "Not built, by phase"
     x-axis ["0", "1", "2", "3", "4", "5", "6"]
     y-axis "Tasks" 0 --> 8
-    bar [1, 6, 3, 5, 2, 0, 2]
+    bar [1, 6, 3, 6, 2, 0, 2]
 ```
 
 The phases of the [project plan](../../../plans/project-management/phases.md): **0** Start and decisions · **1** Finish the server · **2** Outside setup and legal · **3** Screens and web rebuild · **4** Testing and pilot · **5** Launch · **6** After launch. Every task by phase: [by phase](../../by-phase.md).
@@ -51,7 +51,7 @@ mindmap
 %%{init: {'themeVariables': {'pie1': '#2563EB', 'pie2': '#DB2777', 'pie3': '#0D9488', 'pie4': '#9333EA'}}}%%
 pie showData
     title Left, by owner
-    "Mohammed" : 10
+    "Mohammed" : 11
     "Rana" : 6
     "Ahmed" : 2
     "Reem" : 1
@@ -80,6 +80,8 @@ mindmap
 ```mermaid
 mindmap
   root((Left))
+    Mohammed
+      TEL-33 An incoming call rings the next available person when the first one does not pick up
     Rana
       TEL-01 Learn the Telnyx setup as it runs today
       TEL-02 Open the real Telnyx account in the company's name and start 10DLC brand registration
@@ -101,23 +103,41 @@ An arrow means the first task must be done before the next. Teal: built, waiting
 ```mermaid
 flowchart LR
     BIZ_02["BIZ-02<br/>Register the US company..."]
+    LAW_10["LAW-10<br/>10DLC campaign wording"]
     TEL_02["TEL-02<br/>Open the real Telnyx..."]
     TEL_04["TEL-04<br/>10DLC campaign per agency"]
-    LAW_10["LAW-10<br/>10DLC campaign wording"]
     TEL_05["TEL-05<br/>Move the dialer from..."]
-    SEC_03["SEC-03<br/>Review the dialer before..."]
-    TEL_06["TEL-06<br/>Split traffic from..."]
-    TEL_10["TEL-10<br/>Tune complaint and..."]
-    TEL_25["TEL-25<br/>Several lines at once"]
-    TEL_26["TEL-26<br/>A second carrier (Twilio)"]
     BIZ_02 --> TEL_02
     TEL_02 --> TEL_04
     LAW_10 --> TEL_04
     TEL_02 --> TEL_05
+    classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
+    classDef good fill:#DCFCE7,stroke:#16A34A,color:#14532D
+    classDef wait fill:#FEF3C7,stroke:#D97706,color:#78350F
+    classDef built fill:#CCFBF1,stroke:#0D9488,color:#134E4A
+```
+
+```mermaid
+flowchart LR
+    SEC_03["SEC-03<br/>Review the dialer before..."]
+    TEL_05["TEL-05<br/>Move the dialer from..."]
+    TEL_06["TEL-06<br/>Split traffic from..."]
+    TEL_10["TEL-10<br/>Tune complaint and..."]
+    TEL_25["TEL-25<br/>Several lines at once"]
     SEC_03 --> TEL_05
     TEL_05 --> TEL_06
     TEL_05 --> TEL_10
     TEL_05 --> TEL_25
+    classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
+    classDef good fill:#DCFCE7,stroke:#16A34A,color:#14532D
+    classDef wait fill:#FEF3C7,stroke:#D97706,color:#78350F
+    classDef built fill:#CCFBF1,stroke:#0D9488,color:#134E4A
+```
+
+```mermaid
+flowchart LR
+    TEL_05["TEL-05<br/>Move the dialer from..."]
+    TEL_26["TEL-26<br/>A second carrier (Twilio)"]
     TEL_05 --> TEL_26
     classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
     classDef good fill:#DCFCE7,stroke:#16A34A,color:#14532D

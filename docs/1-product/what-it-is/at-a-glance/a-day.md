@@ -45,23 +45,28 @@ flowchart LR
 ## The caller
 
 ```mermaid
-flowchart LR
-    A["Sign in:<br/>'needs you today'"] --> B["Start<br/>the dialer"]
+flowchart TB
+    A["Sign in:<br/>'needs you today'"] --> B["Start the dialer"]
     B --> C{"Who answers?"}
-    C -->|"A machine"| D["Voicemail<br/>left for you"]
+    C -->|"A machine"| D["Voicemail left for you"]
+    C -->|"Nobody"| N["No answer, tried later"]
     C -->|"A person"| E["Talk, with the<br/>lead on screen"]
-    D --> F["One click:<br/>result and next step"]
-    E --> F
-    F -->|"Interested"| G["Book a meeting<br/>or hand off"]
-    F -->|"Next"| B
+    E --> F["One click:<br/>result and next step"]
+    F --> Q{"Interested?"}
+    Q -->|"Yes"| G["Book a meeting<br/>or hand off"]
+    Q -->|"No"| M{"More leads?"}
+    D & N & G --> M
+    M -->|"Yes"| B
+    M -->|"No"| Z["The day's numbers in Team"]
     classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
-    classDef hub fill:#1E3A8A,stroke:#172554,color:#FFFFFF
     classDef good fill:#DCFCE7,stroke:#16A34A,color:#14532D
     classDef stop fill:#FEE2E2,stroke:#DC2626,color:#7F1D1D
     classDef wait fill:#FEF3C7,stroke:#D97706,color:#78350F
     classDef ask fill:#EDE9FE,stroke:#7C3AED,color:#4C1D95
     classDef person fill:#CCFBF1,stroke:#0D9488,color:#134E4A
-    class C ask
+    classDef hub fill:#1E3A8A,stroke:#172554,color:#FFFFFF
+    class Z good
+    class C,Q,M ask
 ```
 
 Between calls, texts from leads come in beside each lead. At the end of the day, **Team** shows their numbers.
@@ -142,22 +147,26 @@ mindmap
 ## Two more people
 
 ```mermaid
-flowchart LR
+flowchart TB
     subgraph S["Solo operator"]
         direction LR
         S1["List in"] --> S2["Check it"] --> S3["Call it"] --> S4["Close the deal"]
     end
     subgraph K["Client"]
         direction LR
-        K1["Signs in"] --> K2["Sees only<br/>what is shared"] --> K3["Approves new lists,<br/>if they asked to"]
+        K1["Signs in"] --> K2["Sees only<br/>what is shared"] --> K3{"A list to<br/>approve?"}
+        K3 -->|"Yes"| K4["Approves it, or<br/>asks for changes"]
+        K3 -->|"No"| K5["Reads what<br/>was shared"]
     end
+    S ~~~ K
     classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
-    classDef hub fill:#1E3A8A,stroke:#172554,color:#FFFFFF
     classDef good fill:#DCFCE7,stroke:#16A34A,color:#14532D
     classDef stop fill:#FEE2E2,stroke:#DC2626,color:#7F1D1D
     classDef wait fill:#FEF3C7,stroke:#D97706,color:#78350F
     classDef ask fill:#EDE9FE,stroke:#7C3AED,color:#4C1D95
     classDef person fill:#CCFBF1,stroke:#0D9488,color:#134E4A
+    classDef hub fill:#1E3A8A,stroke:#172554,color:#FFFFFF
+    class K3 ask
 ```
 
 A solo operator does every step alone, on a screen sized for one. A client is someone the agency calls for, like an investor.

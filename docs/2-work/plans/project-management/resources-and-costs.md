@@ -47,9 +47,9 @@ Each agency's own calls, texts and AI are paid by that agency's plan; budgets st
 | JooJoo | Sales, demos, first-line support |
 | Geeha | The mobile app |
 | Joe | Security |
-
-**Buddies:** Mohammed and Rana. Whenever Mohammed teams up on a piece of work, it is with Rana.
 | Lawyer | Terms, privacy, DPA, calling and texting law |
 | Pilot agency | Three weeks of real use |
+
+**Buddies:** Mohammed and Rana. Whenever Mohammed teams up on a piece of work, it is with Rana.
 
 Each person's role is on the [roles](roles.md) page.

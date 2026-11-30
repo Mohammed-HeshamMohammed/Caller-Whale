@@ -36,9 +36,9 @@ Every page in one, made by `tools/docs-pdf.mjs` from the pages themselves: chang
 ```mermaid
 %%{init: {'themeVariables': {'pie1': '#2563EB', 'pie2': '#0D9488'}}}%%
 pie showData
-    title 232 tasks, none done
-    "Not built" : 170
-    "Built, to review" : 62
+    title 257 tasks, none done
+    "Not built" : 177
+    "Built, to review" : 80
 ```
 
 No task is done. A built task is in the code and tested, but still needs work and review before it is done. The counts come from the task lists, checked against the code.
@@ -212,19 +212,25 @@ The plans behind this charter, as text, are in the PDFs *Caller Whale: plans at 
 ```mermaid
 flowchart TB
     P0["0 Start and decisions"] --> G0{{"Gate: every<br/>decision answered"}}
-    G0 --> P1["1 Finish the server"]
-    G0 --> P2["2 Outside setup and legal"]
+    G0 -->|"not yet"| P0
+    G0 -->|"passed"| P1["1 Finish the server"]
+    G0 -->|"passed"| P2["2 Outside setup and legal"]
     P1 --> G1{{"Gate: 54 steps<br/>built and tested"}}
     P2 --> G2{{"Gate: registration accepted,<br/>legal text approved"}}
-    G0 --> P3["3 Screens and web rebuild"]
-    G1 --> P4
+    G0 -->|"passed"| P3["3 Screens and web rebuild"]
+    G1 -->|"passed"| P4
+    G1 -->|"not yet"| P1
     P3 --> G3{{"Gate: every screen<br/>on the real server"}}
-    G2 --> P4["4 Testing and pilot"]
-    G3 --> P4
+    G2 -->|"not yet"| P2
+    G2 -->|"passed"| P4["4 Testing and pilot"]
+    G3 -->|"passed"| P4
+    G3 -->|"not yet"| P3
     P4 --> G4{{"Gate: checks pass,<br/>pilot done"}}
-    G4 --> P5["5 Launch"]
+    G4 -->|"not yet"| P4
+    G4 -->|"passed"| P5["5 Launch"]
     P5 --> G5{{"Gate: go / no-go"}}
-    G5 --> P6["6 After launch"]
+    G5 -->|"no go"| P4
+    G5 -->|"go"| P6["6 After launch"]
     classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
     classDef good fill:#DCFCE7,stroke:#16A34A,color:#14532D
     classDef wait fill:#FEF3C7,stroke:#D97706,color:#78350F
@@ -259,7 +265,7 @@ Each task's **Phase** column says which phase it belongs to: its scope.
 | [0 Start and decisions](../../tasks/by-phase.md#0-start-and-decisions) | 23 | 7 |
 | [1 Finish the server](../../tasks/by-phase.md#1-finish-the-server) | 38 | 60 |
 | [2 Outside setup and legal](../../tasks/by-phase.md#2-outside-setup-and-legal) | 32 | 0 |
-| [3 Screens and web rebuild](../../tasks/by-phase.md#3-screens-and-web-rebuild) | 40 | 13 |
+| [3 Screens and web rebuild](../../tasks/by-phase.md#3-screens-and-web-rebuild) | 41 | 13 |
 | [4 Testing and pilot](../../tasks/by-phase.md#4-testing-and-pilot) | 18 | 0 |
 | [5 Launch](../../tasks/by-phase.md#5-launch) | 6 | 0 |
 | [6 After launch](../../tasks/by-phase.md#6-after-launch) | 19 | 0 |
@@ -476,7 +482,7 @@ mindmap
 | Work package | Owner | Task list | Not built | Built, to review |
 | --- | --- | --- | --- | --- |
 | CRM server | Mohammed | [CRM backend](../../tasks/engineering/in-depth/crm-backend.md) | 21 | 28 |
-| Calls and texts | Rana (carriers), Mohammed (code) | [Calls and texts](../../tasks/engineering/in-depth/calls-and-texts.md) | 19 | 13 |
+| Calls and texts | Rana (carriers), Mohammed (code) | [Calls and texts](../../tasks/engineering/in-depth/calls-and-texts.md) | 20 | 13 |
 | Screens and website | Reem | [Web screens](../../tasks/engineering/in-depth/web-frontend.md) | 28 | 9 |
 | Lists and skip tracing | Reem | [Data and imports](../../tasks/engineering/in-depth/data.md) | 9 | 4 |
 | AI | Ahmed | [AI and connections](../../tasks/engineering/in-depth/ai-and-connections.md) | 10 | 6 |
@@ -515,7 +521,8 @@ flowchart TB
     RP["Repository moves<br/>W03-W08"] --> BM["Billing and monitoring<br/>W09-W12"]
     BM --> PI
     PI --> GN{{"Go / no-go<br/>W23"}}
-    GN --> LN(("Launch<br/>W24"))
+    GN -->|"no go: fix it"| QA
+    GN -->|"go"| LN(("Launch<br/>W24"))
     classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
     classDef good fill:#DCFCE7,stroke:#16A34A,color:#14532D
     classDef wait fill:#FEF3C7,stroke:#D97706,color:#78350F
@@ -613,15 +620,18 @@ mindmap
 
 ```mermaid
 flowchart LR
-    B["Built<br/>(Reem, Geeha, Mohammed)"] --> C["Pre-merge checks<br/>Reem"]
-    C --> R["Review<br/>Ahmed checks Reem's work;<br/>Reem second on Go"]
-    R --> M["Merged<br/>Magdy"]
+    B["Built<br/>(Reem, Geeha, Mohammed)"] --> C{{"Pre-merge checks<br/>Reem"}}
+    C -->|"fail"| B
+    C -->|"pass"| R{{"Review<br/>Ahmed checks Reem's work;<br/>Reem second on Go"}}
+    R -->|"changes asked"| B
+    R -->|"approved"| M["Merged<br/>Magdy"]
     M --> P{{"Production approval<br/>Mohammed"}}
-    P --> S(("Live on the servers<br/>Magdy"))
+    P -->|"rejected"| B
+    P -->|"approved"| S(("Live on the servers<br/>Magdy"))
     classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
     classDef good fill:#DCFCE7,stroke:#16A34A,color:#14532D
     classDef ask fill:#EDE9FE,stroke:#7C3AED,color:#3B0764
-    class P ask
+    class C,R,P ask
     class S good
 ```
 
@@ -751,10 +761,10 @@ Each agency's own calls, texts and AI are paid by that agency's plan; budgets st
 | JooJoo | Sales, demos, first-line support |
 | Geeha | The mobile app |
 | Joe | Security |
-
-**Buddies:** Mohammed and Rana. Whenever Mohammed teams up on a piece of work, it is with Rana.
 | Lawyer | Terms, privacy, DPA, calling and texting law |
 | Pilot agency | Three weeks of real use |
+
+**Buddies:** Mohammed and Rana. Whenever Mohammed teams up on a piece of work, it is with Rana.
 
 Each person's role is on the [roles](roles.md) page.
 
@@ -770,12 +780,18 @@ Each person's role is on the [roles](roles.md) page.
 
 ```mermaid
 flowchart LR
-    B["Built"] --> T["Its tests pass"]
-    T --> CI["CI summary passes<br/>on the pull request"]
-    CI --> RV["Reviewed: Ahmed checks<br/>Reem's work; Reem second on Go"]
-    RV --> SW["Shipped behind<br/>its own switch"]
-    SW --> OW["Mohammed approves it<br/>for production"]
-    OW --> ON(("On for<br/>everyone"))
+    B["Built"] --> T{{"Its tests pass?"}}
+    T -->|"No"| B
+    T -->|"Yes"| CI{{"CI summary passes on<br/>the pull request?"}}
+    CI -->|"No"| B
+    CI -->|"Yes"| RV{{"Review: Ahmed checks<br/>Reem's work; Reem second on Go"}}
+    RV -->|"changes asked"| B
+    RV -->|"approved"| OW{{"Mohammed approves it<br/>for production?"}}
+    OW -->|"No"| B
+    OW -->|"Yes"| SW["On the servers,<br/>behind its own switch"]
+    SW --> HC{{"Checked by hand?"}}
+    HC -->|"Fails"| B
+    HC -->|"Passes"| ON(("On for<br/>everyone"))
     classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
     classDef good fill:#DCFCE7,stroke:#16A34A,color:#14532D
     classDef wait fill:#FEF3C7,stroke:#D97706,color:#78350F
@@ -810,9 +826,10 @@ flowchart LR
 
 ```mermaid
 flowchart LR
-    W["Work is done"] --> PR["A pull request<br/>with what changed"]
-    PR --> CI["CI summary"]
-    CI --> M["Merged<br/>to main"]
+    W["Work is built"] --> PR["A pull request<br/>with what changed"]
+    PR --> CI{{"CI summary and<br/>review pass?"}}
+    CI -->|"No: told on the<br/>pull request"| W
+    CI -->|"Yes"| M["Merged<br/>to main"]
     M --> T["Task list and<br/>status report updated"]
     T --> O(("Mohammed"))
     classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
@@ -884,7 +901,7 @@ xychart-beta
     title "Share of tasks built, waiting for review, %"
     x-axis ["CRM", "Calls", "Screens", "Lists", "AI", "Security", "Hosting", "Desktop", "Checks", "Legal", "Business"]
     y-axis "Built, %" 0 --> 100
-    bar [57, 41, 24, 31, 38, 20, 33, 12, 0, 0, 0]
+    bar [57, 39, 24, 31, 38, 20, 33, 12, 0, 0, 0]
 ```
 
 ```mermaid
@@ -898,7 +915,7 @@ pie showData
 | Workstream | Built, to review | Of | Status | Why |
 | --- | --- | --- | --- | --- |
 | CRM server | 28 | 49 | Amber | Personal chats wait for the lawyer; what is built needs review |
-| Calls and texts | 13 | 32 | Amber | Built against the pretend phone company, calling screens included; registration not started |
+| Calls and texts | 13 | 33 | Amber | Built against the pretend phone company, calling screens included; registration not started |
 | Screens and website | 9 | 37 | Red | Calling, manager and staff screens built and not reviewed; many CRM screens still to come |
 | Lists and skip tracing | 4 | 13 | Amber | Skip tracing not in budgets |
 | AI | 6 | 16 | Amber | The connector is built but needs work and review; the rest is after launch |
@@ -945,7 +962,7 @@ mindmap
 | --- | --- | --- | --- | --- |
 | 1 | Grow the AI connector now, or wait for crm-data | AI connections | After launch | Open |
 | 2 | Which assistant first: Claude, ChatGPT or Gemini | AI connections | After launch | Open |
-| 3 | `mcp.callerwhale.com` as the name, with its DNS and Coolify entries | AI connections | After launch | Open |
+| 3 | `mcp.callerwhale.com` as the name, with its DNS and Coolify entries | AI connections | After launch | Open; the gateway and the `mcp` service already use the name |
 | 4 | Who at MyVirtualTracker can give the API documentation | AI connections | After launch | Open |
 | 5 | Which plans get connectors | AI connections | After launch | Open |
 | 6 | Team chat on Centrifugo, or Twilio Conversations | Messaging | W02 | Open |
@@ -973,6 +990,12 @@ flowchart LR
     R1["Monitoring alerts<br/>reach someone"] --> G
     R2["A backup<br/>restores"] --> G
     R3["Rollback<br/>is ready"] --> G
+    V1["Everything built<br/>is reviewed"] --> G
+    S1["No open high-severity<br/>security issue"] --> G
+    PP["The pilot<br/>is done"] --> G
+    SU["Help and feedback<br/>are live"] --> G
+    G -->|"every line is yes"| LA(("Launch"))
+    G -->|"one no"| NO["Not yet: fix it<br/>and check again"] --> G
     classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
     classDef good fill:#DCFCE7,stroke:#16A34A,color:#14532D
     classDef wait fill:#FEF3C7,stroke:#D97706,color:#78350F
@@ -980,6 +1003,8 @@ flowchart LR
     classDef ask fill:#EDE9FE,stroke:#7C3AED,color:#3B0764
     classDef hub fill:#1E3A8A,stroke:#172554,color:#FFFFFF
     class G ask
+    class LA good
+    class NO wait
 ```
 
 None of these is true yet.

@@ -8,36 +8,48 @@ apart on purpose: email keeps its own mailbox, threads and replies.
 ### How a chat message travels
 
 ```mermaid
-flowchart LR
-    A["A person writes"] --> M["messaging service<br/>stores it"]
-    M --> L["live server<br/>pushes it at once"]
-    L --> B["The team's Inbox"]
-    M -.->|"if the live link drops:<br/>asks every few seconds"| B
+flowchart TB
+    A["A person writes"] --> M["messaging stores it,<br/>with a row in its outbox"]
+    M --> Q{"Live link up?"}
+    Q -->|"Yes"| L["The live server reads the outbox<br/>and tells the team's apps"]
+    Q -->|"No"| P["The Inbox asks every<br/>few seconds"]
+    L & P --> B["✅ In the team's Inbox"]
     classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
-    classDef hub fill:#1E3A8A,stroke:#172554,color:#FFFFFF
     classDef good fill:#DCFCE7,stroke:#16A34A,color:#14532D
     classDef stop fill:#FEE2E2,stroke:#DC2626,color:#7F1D1D
     classDef wait fill:#FEF3C7,stroke:#D97706,color:#78350F
     classDef ask fill:#EDE9FE,stroke:#7C3AED,color:#4C1D95
     classDef person fill:#CCFBF1,stroke:#0D9488,color:#134E4A
+    classDef hub fill:#1E3A8A,stroke:#172554,color:#FFFFFF
+    class B good
+    class P wait
+    class Q ask
 ```
 
 ### An email with a lead
 
 ```mermaid
 flowchart TB
-    D["The agency's domain,<br/>checked once"] --> S["Email sent: plain text, signed,<br/>postal address, unsubscribe link"]
-    S --> R["The reply lands on the lead"]
-    R -->|"no answer in 15 minutes"| T["A task for the team lead"]
-    S -->|"unsubscribe"| X["❌ Address blocked<br/>for the whole agency"]
+    D{"The agency's domain checked, and<br/>the lead not unsubscribed?"} -->|"No"| N["❌ Not sent, with the reason"]
+    D -->|"Yes"| S["Sent: plain text, signed,<br/>postal address, unsubscribe link"]
+    S --> C{"What comes back?"}
+    C -->|"A reply"| R["It lands on the lead"]
+    C -->|"Unsubscribe"| X["❌ Address blocked<br/>for the whole agency"]
+    C -->|"Nothing"| Z["Nothing to do"]
+    R --> W{"Answered in 15 minutes?"}
+    W -->|"Yes"| OK["✅ Answered"]
+    W -->|"No"| T["A task for the team lead"]
     classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
-    classDef hub fill:#1E3A8A,stroke:#172554,color:#FFFFFF
     classDef good fill:#DCFCE7,stroke:#16A34A,color:#14532D
     classDef stop fill:#FEE2E2,stroke:#DC2626,color:#7F1D1D
     classDef wait fill:#FEF3C7,stroke:#D97706,color:#78350F
     classDef ask fill:#EDE9FE,stroke:#7C3AED,color:#4C1D95
     classDef person fill:#CCFBF1,stroke:#0D9488,color:#134E4A
-    class X stop
+    classDef hub fill:#1E3A8A,stroke:#172554,color:#FFFFFF
+    class N,X stop
+    class OK good
+    class T wait
+    class D,C,W ask
 ```
 
 ### Where it stands

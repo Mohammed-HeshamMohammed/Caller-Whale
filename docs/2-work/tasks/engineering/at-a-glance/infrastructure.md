@@ -35,7 +35,7 @@ mindmap
     INF-17 Coolify runs every service from its image, pinned by digest, deployed after approval
     INF-18 npm workspaces and @callerwhale/ packages
     INF-19 The engine in engines/skip-engine
-    INF-12 Production branches and the publish tool, refreshed after every merge to main
+    INF-12 Production branches
     INF-13 CI with the required CI summary check on every pull request
     INF-14 Monitoring in Grafana, behind its own sign-in check grafana-proxy
     INF-25 The monitoring screens' numbers
@@ -82,7 +82,7 @@ mindmap
       INF-11 A runbook for the on-call person: what each alert means and the first thing to do
       INF-26 Set the tokens for heartbeats and monitoring
     Mohammed
-      INF-22 Decide whether to retire the production branches
+      INF-22 Decide whether to retire the three production branches that are left
       INF-27 Finish the owner settings for calling from the CRM and the invitation card
 ```
 

@@ -14,6 +14,12 @@ flowchart LR
     R1["Monitoring alerts<br/>reach someone"] --> G
     R2["A backup<br/>restores"] --> G
     R3["Rollback<br/>is ready"] --> G
+    V1["Everything built<br/>is reviewed"] --> G
+    S1["No open high-severity<br/>security issue"] --> G
+    PP["The pilot<br/>is done"] --> G
+    SU["Help and feedback<br/>are live"] --> G
+    G -->|"every line is yes"| LA(("Launch"))
+    G -->|"one no"| NO["Not yet: fix it<br/>and check again"] --> G
     classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
     classDef good fill:#DCFCE7,stroke:#16A34A,color:#14532D
     classDef wait fill:#FEF3C7,stroke:#D97706,color:#78350F
@@ -21,6 +27,8 @@ flowchart LR
     classDef ask fill:#EDE9FE,stroke:#7C3AED,color:#3B0764
     classDef hub fill:#1E3A8A,stroke:#172554,color:#FFFFFF
     class G ask
+    class LA good
+    class NO wait
 ```
 
 None of these is true yet.

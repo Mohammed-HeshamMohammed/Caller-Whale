@@ -11,27 +11,27 @@ How a list of leads gets into Caller Whale: upload, say what each column is, tid
 
 ```mermaid
 flowchart TB
-    A["Upload a CSV or Excel file<br/>sent in small checked pieces"] --> B["Say what each column is<br/>Caller Whale guesses, the person confirms"]
+    A["Upload a CSV or Excel file<br/>sent in small checked pieces"] --> Q{"Readable?"}
+    Q -->|"No"| X["❌ Failed, with the reason"]
+    Q -->|"Yes"| B["Say what each column is<br/>Caller Whale guesses, the person confirms"]
     B --> C["Read again: only the kept<br/>columns are stored, already tidied"]
     C --> D{"Same lead?"}
     D -->|"Surely"| E["Merged"]
     D -->|"Maybe"| F["The person decides,<br/>side by side"]
     D -->|"Another team holds it"| G["Waits: the owner or<br/>an admin decides"]
     D -->|"No"| H["A new lead"]
-    E --> P["✅ Leads ready in the team,<br/>unassigned"]
-    F --> P
-    G --> P
-    H --> P
+    E & F & G & H --> P["✅ Leads ready in the team,<br/>unassigned"]
     classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
-    classDef hub fill:#1E3A8A,stroke:#172554,color:#FFFFFF
     classDef good fill:#DCFCE7,stroke:#16A34A,color:#14532D
     classDef stop fill:#FEE2E2,stroke:#DC2626,color:#7F1D1D
     classDef wait fill:#FEF3C7,stroke:#D97706,color:#78350F
     classDef ask fill:#EDE9FE,stroke:#7C3AED,color:#4C1D95
     classDef person fill:#CCFBF1,stroke:#0D9488,color:#134E4A
+    classDef hub fill:#1E3A8A,stroke:#172554,color:#FFFFFF
     class P good
     class G wait
-    class D ask
+    class X stop
+    class Q,D ask
 ```
 
 ### What happens to the rows
@@ -58,20 +58,28 @@ mindmap
 ### Safe by design
 
 ```mermaid
-flowchart LR
-    U["Upload"] --> O["Original file kept<br/>30 days, never changed"]
+flowchart TB
+    U["Upload"] --> O["Original file kept<br/>30 days, never changed"] --> OD["Then deleted"]
     U --> X["Unkept columns<br/>never stored"]
-    U --> R["Undo a fresh import<br/>within 24 hours"]
-    U --> C["Consent to text<br/>for the whole list"]
-    U --> A["Client approval<br/>before anyone calls"]
+    U --> R{"Undo it?"}
+    R -->|"Within 24 hours,<br/>nobody worked it"| RU["✅ Removed in one go"]
+    R -->|"Later, or worked"| RN["Lead by lead"]
+    U --> C{"Consent to text<br/>for the list?"}
+    C -->|"Yes"| CY["Calls and texts"]
+    C -->|"No"| CN["Calls only"]
+    U --> A{"A client who<br/>approves lists?"}
+    A -->|"Yes"| AY["Nobody calls until<br/>they approve"]
+    A -->|"No"| AN["Ready to work"]
     classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
-    classDef hub fill:#1E3A8A,stroke:#172554,color:#FFFFFF
     classDef good fill:#DCFCE7,stroke:#16A34A,color:#14532D
     classDef stop fill:#FEE2E2,stroke:#DC2626,color:#7F1D1D
     classDef wait fill:#FEF3C7,stroke:#D97706,color:#78350F
     classDef ask fill:#EDE9FE,stroke:#7C3AED,color:#4C1D95
     classDef person fill:#CCFBF1,stroke:#0D9488,color:#134E4A
-    class A person
+    classDef hub fill:#1E3A8A,stroke:#172554,color:#FFFFFF
+    class RU good
+    class AY wait
+    class R,C,A ask
 ```
 
 ## What a person does
