@@ -149,7 +149,7 @@ func (s *server) placeCall(ctx context.Context, sc scope, ask dialAsk) (*callRow
 		return nil, conflictErr("The lead's phone number is not a number that can be dialled.")
 	}
 	// Only inside the hours leads may be called (D151), from the number the lead knows or their team's (D116, D117).
-	if err := s.mayContactNow(ctx, sc.orgID); err != nil {
+	if err := s.mayContactNow(ctx, sc.orgID, to); err != nil {
 		return nil, err
 	}
 	// Within the lead's team's, the person's and the agency's budgets.
