@@ -6,11 +6,13 @@ package main
 
 import (
 	"context"
+	"errors"
 	"math"
 	"net/http"
 	"strings"
 
 	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5"
 )
 
 // A rate is stored in millionths of the currency unit (so 0.0085 a minute is 8500), because per-minute prices are fractions of a cent.
@@ -110,7 +112,8 @@ func checkRate(r *rateItem) *apiError {
 }
 
 func (s *server) addRate(w http.ResponseWriter, r *http.Request) error {
-	if _, err := s.ownerActor(r); err != nil {
+	c, err := s.ownerActor(r)
+	if err != nil {
 		return err
 	}
 	var body rateItem
@@ -136,20 +139,27 @@ func (s *server) addRate(w http.ResponseWriter, r *http.Request) error {
 		body.ID, body.Label, body.Kind, body.RateMicros, body.Quantity, body.PercentBP, body.FixedMicros, body.Currency, body.Note, body.CreatedAt); err != nil {
 		return err
 	}
+	s.logAccess(r.Context(), "platform", "", c.Sub, "", "", "staff.rate_added", map[string]any{"label": body.Label})
 	writeJSON(w, http.StatusCreated, body)
 	return nil
 }
 
 func (s *server) deleteRate(w http.ResponseWriter, r *http.Request) error {
-	if _, err := s.ownerActor(r); err != nil {
+	c, err := s.ownerActor(r)
+	if err != nil {
 		return err
 	}
 	id := r.PathValue("id")
 	if _, err := uuid.Parse(id); err != nil {
 		return bad("That rate is not valid.")
 	}
-	if _, err := s.db.Exec(r.Context(), "DELETE FROM platform_rates WHERE id = $1", id); err != nil {
+	var label string
+	err = s.db.QueryRow(r.Context(), "DELETE FROM platform_rates WHERE id = $1 RETURNING label", id).Scan(&label)
+	if err != nil && !errors.Is(err, pgx.ErrNoRows) {
 		return err
+	}
+	if err == nil {
+		s.logAccess(r.Context(), "platform", "", c.Sub, "", "", "staff.rate_removed", map[string]any{"label": label})
 	}
 	writeJSON(w, http.StatusOK, map[string]any{"removed": true})
 	return nil

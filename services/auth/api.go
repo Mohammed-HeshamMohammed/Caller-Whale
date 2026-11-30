@@ -108,6 +108,7 @@ func (s *server) handler() http.Handler {
 	mux.Handle("PUT /v1/me/status-emails", serve(s.statusEmails))
 	mux.Handle("POST /v1/admin/breach-notices", serve(s.sendBreachNotice))
 	mux.Handle("GET /v1/admin/breach-notices", serve(s.breachNotices))
+	mux.Handle("GET /v1/admin/announcement", serve(s.adminAnnouncement))
 	mux.Handle("PUT /v1/admin/announcement", serve(s.setAnnouncement))
 	mux.Handle("GET /v1/admin/costs", serve(s.listCosts))
 	mux.Handle("POST /v1/admin/costs", serve(s.addCost))

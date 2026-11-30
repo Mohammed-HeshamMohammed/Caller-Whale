@@ -469,6 +469,7 @@ func (s *server) decideTakeover(approve bool) func(http.ResponseWriter, *http.Re
 			if _, err := s.db.Exec(r.Context(), `UPDATE ownership_handovers SET cancelled_at = $2, cancelled_reason = 'rejected' WHERE id = $1`, h.ID, now()); err != nil {
 				return err
 			}
+			s.logAccess(r.Context(), "platform", "", c.Sub, h.ToID, "", "staff.takeover_rejected", map[string]any{"org_id": h.OrgID, "org_name": h.OrgName})
 			writeJSON(w, http.StatusOK, map[string]any{"ok": true})
 			return nil
 		}
@@ -488,6 +489,7 @@ func (s *server) decideTakeover(approve bool) func(http.ResponseWriter, *http.Re
 		if _, err := s.db.Exec(r.Context(), `DELETE FROM paused_workspaces WHERE org_id = $1`, h.OrgID); err != nil {
 			return err
 		}
+		s.logAccess(r.Context(), "platform", "", c.Sub, h.ToID, "", "staff.takeover_approved", map[string]any{"org_id": h.OrgID, "org_name": h.OrgName})
 		writeJSON(w, http.StatusOK, map[string]any{"ok": true, "org_id": h.OrgID})
 		return nil
 	}

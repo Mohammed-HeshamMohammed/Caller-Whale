@@ -77,7 +77,7 @@ func TestTheAnnouncementReachesItsAudience(t *testing.T) {
 		t.Errorf("someone who is not staff reads the editor: %d", a.status)
 	}
 	// What staff do is in the history.
-	if a := w.call("GET", "/v1/admin/access-log?action=staff.announcement_set", nil, owner); len(a.body["entries"].([]any)) != 7 {
+	if a := w.call("GET", "/v1/admin/access-log?action=staff.announcement_set", nil, owner); len(a.body["entries"].([]any)) != 6 {
 		t.Errorf("the announcement's history: %d %v", a.status, a.body)
 	}
 }

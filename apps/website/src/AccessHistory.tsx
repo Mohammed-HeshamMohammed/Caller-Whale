@@ -5,9 +5,9 @@ import { PLATFORM_ROLES, prettyRole, workspaceRoleName } from "./roles.ts";
 /** One change to who can get in: an invitation, a role, a suspension, a team, a staff role or a membership. */
 export type HistoryEntry = { id: string | number; at: number; actor_id: string; actor_name?: string; target_id?: string; target_name?: string; target_email?: string; action: string; detail?: Record<string, unknown> };
 
-const kinds = { all: "Everything", invitations: "Invitations", people: "People and roles", teams: "Teams", staff: "Staff and memberships", ends: "Access end dates" } as const;
+const kinds = { all: "Everything", invitations: "Invitations", people: "People and roles", teams: "Teams", staff: "Staff roles and memberships", actions: "Staff actions", ends: "Access end dates" } as const;
 type Kind = keyof typeof kinds;
-const kindOf = (action: string): Kind => action.startsWith("access.") ? "ends" : action.startsWith("invitation.") ? "invitations" : action.startsWith("team.") ? "teams" : action.startsWith("staff.") || action.startsWith("feature.") || action.startsWith("membership.") ? "staff" : "people";
+const kindOf = (action: string): Kind => action.startsWith("access.") ? "ends" : action.startsWith("invitation.") ? "invitations" : action.startsWith("team.") ? "teams" : action === "staff.role_set" || action.startsWith("membership.") ? "staff" : /^(staff|feature|review)\./.test(action) ? "actions" : "people";
 
 const list = (value: unknown) => Array.isArray(value) ? value.map(String).filter(Boolean) : [];
 const roleWords = (roles: string[]) => roles.map(role => workspaceRoleName(role)).join(", ");
@@ -41,6 +41,20 @@ export function describeEntry(e: HistoryEntry, scope: "platform" | "workspace"):
     case "staff.approval_refused": return `${actor} refused: ${text(d.what)}`;
     case "staff.approval_failed": return `Approved, but it could not be done: ${text(d.what)}`;
     case "staff.pause_set": return `${actor} ${d.on ? "paused" : "ended the pause of"} ${text(d.org_name) || "an agency"}`;
+    case "staff.reset_approve": return `${actor} approved ${target}'s account reset`;
+    case "staff.reset_refuse": return `${actor} refused ${target}'s account reset`;
+    case "staff.incident_opened": return `${actor} posted an incident: ${text(d.title)}`;
+    case "staff.incident_updated": return `${actor} posted an update on: ${text(d.title)}`;
+    case "staff.incident_resolved": return `${actor} resolved: ${text(d.title)}`;
+    case "staff.cost_added": return `${actor} added the cost ${text(d.label)}`;
+    case "staff.cost_removed": return `${actor} removed the cost ${text(d.label)}`;
+    case "staff.rate_added": return `${actor} added the rate ${text(d.label)}`;
+    case "staff.rate_removed": return `${actor} removed the rate ${text(d.label)}`;
+    case "staff.note_added": return `${actor} published what's new: ${text(d.title)}`;
+    case "staff.note_removed": return `${actor} removed what's new: ${text(d.title)}`;
+    case "staff.takeover_approved": return `${actor} approved ${target}'s takeover of ${text(d.org_name) || "an agency"}`;
+    case "staff.takeover_rejected": return `${actor} rejected ${target}'s takeover of ${text(d.org_name) || "an agency"}`;
+    case "staff.announcement_set": return d.on ? `${actor} set the announcement for ${d.audience === "trial" ? "agencies on a trial" : d.audience === "plan" ? `the ${prettyRole(text(d.plan))} plan` : d.audience === "agencies" ? `${d.agencies} chosen ${d.agencies === 1 ? "agency" : "agencies"}` : "everyone"}: ${text(d.message)}` : `${actor} turned the announcement off`;
     case "staff.feature_set":
     case "feature.set_by_owner": return `${actor} turned ${prettyRole(text(d.name))} ${d.on ? "on" : "off"} for ${text(d.org_name) || "an agency"}${e.action === "feature.set_by_owner" ? " (its owner)" : ""}`;
     case "staff.breach_notice": return `${actor} sent breach notices to ${d.agencies === 1 ? "1 agency" : `${d.agencies} agencies`}`;
@@ -92,7 +106,7 @@ export function AccessHistory({ auth, authBase, scope, orgId = "" }: { auth: Aut
   }, [auth, authBase, path, again]);
   const words = search.trim().toLowerCase();
   const matching = entries.filter(e => (kind === "all" || kindOf(e.action) === kind) && (!words || `${e.actor_name || ""} ${e.target_name || ""} ${e.target_email || ""} ${describeEntry(e, scope)}`.toLowerCase().includes(words)));
-  const choices = (Object.keys(kinds) as Kind[]).filter(key => scope === "platform" ? key !== "teams" && key !== "people" : key !== "staff");
+  const choices = (Object.keys(kinds) as Kind[]).filter(key => scope === "platform" ? key !== "teams" && key !== "people" : key !== "staff" && key !== "actions");
   return <section className="admin-manage card access-history" aria-label="Access history">
     <div><span className="eyebrow">History</span><h2>Access history</h2><p className="muted">Who invited, withdrew, changed or removed whom, and when. Kept for two years.{scope === "workspace" ? " Team leads see their own teams; everyone sees what was done to them." : ""}</p></div>
     <div className="access-history-tools">

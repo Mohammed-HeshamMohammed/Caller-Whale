@@ -431,6 +431,7 @@ func (s *server) decideResetRequest(w http.ResponseWriter, r *http.Request) erro
 	if _, err := s.db.Exec(ctx, `UPDATE reset_support_requests SET decided_at = $2, decided_by = $3, decision = $4 WHERE id = $1`, r.PathValue("id"), now(), c.Sub, decision); err != nil {
 		return err
 	}
+	s.logAccess(ctx, "platform", "", c.Sub, userID, "", "staff.reset_"+decision, nil)
 	writeJSON(w, http.StatusOK, map[string]any{"ok": true, "decision": decision})
 	return nil
 }
