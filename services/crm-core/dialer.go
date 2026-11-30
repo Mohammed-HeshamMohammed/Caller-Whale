@@ -26,6 +26,7 @@ func (s *server) dialerRoutes(mux *http.ServeMux) {
 	mux.Handle("POST /internal/v1/dialer/calls", s.dialerOnly(s.dialerOp("call.record")))
 	mux.Handle("POST /internal/v1/dialer/recording", s.dialerOnly(s.dialerOp("call.recording")))
 	mux.Handle("POST /internal/v1/dialer/block", s.dialerOnly(s.dialerBlock))
+	mux.Handle("POST /internal/v1/dialer/status", s.dialerOnly(s.dialerStatus))
 }
 
 type dialerAsk struct {
