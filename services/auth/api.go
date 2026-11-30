@@ -100,6 +100,7 @@ func (s *server) handler() http.Handler {
 	mux.Handle("PUT /v1/admin/records/{id}", serve(s.changeRecord))
 	mux.Handle("GET /v1/admin/records/{id}/notes", serve(s.recordNotes))
 	mux.Handle("POST /v1/admin/records/{id}/notes", serve(s.recordNotes))
+	s.staffToolRoutes(mux)
 	mux.Handle("GET /v1/admin/usage", serve(s.staffUsage))
 	mux.Handle("GET /v1/admin/signals", serve(s.staffSignals))
 	mux.Handle("DELETE /v1/admin/connections/{id}", serve(s.staffRevokeApp))

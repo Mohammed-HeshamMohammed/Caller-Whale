@@ -138,6 +138,9 @@ func (s *server) mayText(ctx context.Context, sc scope, ask textAsk, anySender b
 		}
 		return "", lead, conflictErr(why)
 	}
+	if lead.TextsWait != "" {
+		return "", lead, conflictErr(lead.TextsWait)
+	}
 	if lead.WaitingApproval {
 		return "", lead, conflictErr("This list is waiting for its client's approval.")
 	}

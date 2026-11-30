@@ -554,7 +554,7 @@ export function App({ path: first = "/" }) {
     "/why-caller-whale": <WhyCallerWhale />,
     "/security": <Security />,
     "/status": <StatusPage authBase={authBase} />,
-    "/help": <HelpPage />,
+    "/help": <HelpPage authBase={authBase} />,
     "/account/not-me": <NotMe authBase={authBase} />,
     "/contact": <Contact getAuth={getAuth} />,
     "/remove-my-information": <RemoveMyInformation getAuth={getAuth} />,

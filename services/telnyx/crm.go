@@ -34,6 +34,7 @@ type leadInfo struct {
 	BlockedTexts bool   `json:"blocked_texts"`
 	BlockReason  string `json:"block_reason"`
 	ListConsent  bool   `json:"list_consent"`
+	TextsWait    string `json:"texts_wait"` // a calling rule of the number's area code: why a text may not go now
 	CallsAtOnce  int    `json:"calls_at_once"` // staff's cap on the agency's calls in the air; 0 for none
 	// The AI's call suggestions for the asker on this lead's team, and whether captions must run (D148).
 	AISuggestions    bool     `json:"ai_suggestions"`

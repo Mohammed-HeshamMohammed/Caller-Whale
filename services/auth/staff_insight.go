@@ -248,6 +248,7 @@ func (s *server) watchStaffAlerts(ctx context.Context) {
 	for {
 		s.usageAlerts(ctx)
 		s.silentHeartbeats(ctx)
+		s.weeklyEmail(ctx)
 		select {
 		case <-ctx.Done():
 			return

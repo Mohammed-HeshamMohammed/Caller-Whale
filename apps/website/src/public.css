@@ -190,6 +190,18 @@
 .health-green { background: var(--good); color: var(--good-ink); }
 .health-yellow { background: var(--accent-soft); color: var(--accent-ink); }
 .health-red { background: #f6dcd8; color: var(--danger-ink); }
+.admin-workspace .staff-form > label:not(.invite-approval), .work-fields > label:not(.invite-approval), .admin-workspace .card > div > label:not(.invite-approval), .dashboard-page .card > label { display: grid; gap: 6px; font-weight: 550; }
+.admin-workspace textarea, .dashboard-page textarea, .staff-form > label > input:not([type="checkbox"]), .work-fields > label > input:not([type="checkbox"]), .access-history-tools input:not([type="checkbox"]), .access-history-tools select { width: 100%; min-height: 44px; box-sizing: border-box; padding: 10px 12px; border: 1px solid var(--line); border-radius: 9px; background: var(--raised); color: var(--ink); font: inherit; }
+.bulk-tools input:not([type="checkbox"]), .bulk-tools select { background: #fff; }
+.view-tip { margin: 0; padding: 0 4px; }
+.view-tip summary { width: fit-content; padding: 6px 0; color: var(--muted); cursor: pointer; }
+.view-tip p { max-width: 72ch; margin: 4px 0; }
+.bulk-tools { padding: 10px 12px; border: 1px solid var(--line); border-radius: var(--inner); background: var(--raised); }
+.rule-checks { display: flex; flex-wrap: wrap; gap: 6px 16px; align-items: center; }
+.rule-checks strong { flex-basis: 100%; }
+.survey-scores { display: flex; flex-wrap: wrap; gap: 6px; }
+.survey-scores button { min-width: 44px; min-height: 44px; border: 1px solid var(--line); border-radius: 10px; background: #fff; color: var(--ink); font: inherit; cursor: pointer; }
+.survey-scores button.is-current { border-color: var(--ink); background: var(--ink); color: #fff; }
 .work-fields { display: grid; gap: 14px; margin: 0; padding: 0; border: 0; min-width: 0; }
 .staff-search-open { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 6px; padding: 9px 10px; border: 1px solid #ffffff3d; border-radius: 10px; background: #ffffff14; color: #e4eae4; font: inherit; cursor: pointer; }
 .staff-search-open:hover, .staff-search-open:focus-visible { background: #ffffff26; color: #fff; }

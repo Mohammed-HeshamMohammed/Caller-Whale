@@ -5,6 +5,7 @@ import { describeEntry, type HistoryEntry } from "./AccessHistory.tsx";
 import { workspaceRoleName } from "./roles.ts";
 import { AgencyLimits } from "./PlatformOps.tsx";
 import { gatewayCall } from "./ReviewsInbox.tsx";
+import { SavedViews } from "./StaffTools.tsx";
 import { WorkList } from "./StaffWork.tsx";
 import { needsSecondStep, useSecondStep } from "./SecondStep.tsx";
 
@@ -36,6 +37,11 @@ export function Agencies({ request, auth, canManage, canAct, openOrg, onOpen, on
   const [error, setError] = useState("");
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState<"all" | "risk" | "trial" | "paused">("all");
+  const [chosen, setChosen] = useState<string[]>([]);
+  const [task, setTask] = useState("");
+  const [kind, setKind] = useState("task");
+  const [message, setMessage] = useState("");
+  const [busy, setBusy] = useState(false);
   useEffect(() => { request("GET", "/v1/admin/agencies").then(result => setList(result.agencies || []), reason => setError(reason instanceof Error ? reason.message : "Agencies could not be loaded.")); }, []);
   const shown = useMemo(() => (list || []).filter(a => {
     const text = `${a.name} ${a.owner_name} ${a.owner_email} ${a.org_id}`.toLowerCase();
@@ -46,6 +52,14 @@ export function Agencies({ request, auth, canManage, canAct, openOrg, onOpen, on
     return true;
   }).sort((a, b) => riskOf(b).length - riskOf(a).length || a.name.localeCompare(b.name)), [list, query, filter]);
   if (openOrg) return <AgencyPage request={request} auth={auth} canManage={canManage} canAct={canAct} org={openOrg} onBack={() => onOpen("")} onPerson={onPerson} />;
+  // Only what is on the screen counts: a search narrows what was ticked.
+  const ticked = shown.filter(a => chosen.includes(a.org_id)).map(a => a.org_id);
+  const giveAll = async () => {
+    setBusy(true); setMessage("");
+    try { await request("POST", "/v1/admin/records", { kind, title: task.trim(), org_ids: ticked }); setMessage(`Added for ${ticked.length} ${ticked.length === 1 ? "agency" : "agencies"}. They are under Work.`); setChosen([]); setTask(""); }
+    catch (reason) { setMessage(reason instanceof Error ? reason.message : "Nothing was added."); }
+    setBusy(false);
+  };
   const risky = (list || []).filter(a => riskOf(a).length > 0).length;
   return <section className="admin-manage card" aria-label="Agencies">
     <div><span className="eyebrow">Agencies</span><h2>Every agency</h2><p className="muted">{list ? `${list.length} agencies. ${risky} may need a call from you.` : "Loading…"}</p></div>
@@ -53,9 +67,18 @@ export function Agencies({ request, auth, canManage, canAct, openOrg, onOpen, on
     <div className="access-history-tools">
       <label>Search<input type="search" value={query} onChange={event => setQuery(event.target.value)} placeholder="Agency, owner or email" /></label>
       <label>Show<select value={filter} onChange={event => setFilter(event.target.value as typeof filter)}><option value="all">Every agency</option><option value="risk">May need a call</option><option value="trial">On a trial</option><option value="paused">Paused</option></select></label>
+      <SavedViews name="agencies" value={{ query, filter }} onPick={view => { setQuery(view.query || ""); setFilter((["risk", "trial", "paused"].includes(view.filter) ? view.filter : "all") as typeof filter); }} />
     </div>
-    {list && <div className="admin-table-wrap"><table className="admin-table"><thead><tr><th>Agency</th><th>Owner</th><th>People</th><th>Plan</th><th>Needs attention</th></tr></thead><tbody>
+    {message && <p className="notice" role="status">{message}</p>}
+    {ticked.length > 0 && <form className="access-history-tools bulk-tools" aria-label="Add work for the ticked agencies" onSubmit={event => { event.preventDefault(); void giveAll(); }}>
+      <strong>{ticked.length} ticked</strong>
+      <label>Add a<select value={kind} onChange={event => setKind(event.target.value)}><option value="task">Task</option><option value="note">Note</option><option value="renewal">Renewal</option></select></label>
+      <label>Title<input required maxLength={200} value={task} onChange={event => setTask(event.target.value)} /></label>
+      <button className="button raised" disabled={busy || !task.trim()}>Add for each</button>
+    </form>}
+    {list && <div className="admin-table-wrap"><table className="admin-table"><thead><tr>{canAct && <th><input type="checkbox" aria-label="Tick all" checked={ticked.length > 0 && ticked.length === Math.min(shown.length, 200)} onChange={event => setChosen(event.target.checked ? shown.slice(0, 200).map(a => a.org_id) : [])} /></th>}<th>Agency</th><th>Owner</th><th>People</th><th>Plan</th><th>Needs attention</th></tr></thead><tbody>
       {shown.map(a => <tr key={a.org_id}>
+        {canAct && <td><input type="checkbox" aria-label={`Tick ${a.name || "this agency"}`} checked={chosen.includes(a.org_id)} onChange={event => setChosen(event.target.checked ? [...chosen, a.org_id] : chosen.filter(id => id !== a.org_id))} /></td>}
         <td><button type="button" className="staff-text-button" onClick={() => onOpen(a.org_id)}>{a.name || "Unnamed agency"}</button></td>
         <td>{a.owner_name || "—"}<small className="admin-member-email">{a.owner_email}</small></td>
         <td>{a.members}</td>

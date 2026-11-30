@@ -29,6 +29,8 @@
         "AUTH_APPLE_PRIVATE_KEY": "Secret Apple .p8 signing-key text for the optional direct flow; literal backslash-n sequences become line breaks. Never expose it to clients.",
         "AUTH_NOTIFY_URL": "Notification service private address (http://notifications:8102), never a public one. Set with AUTH_NOTIFY_TOKEN for email codes to be offered.",
         "AUTH_HEARTBEAT_TOKEN": "Secret: what backups, restore tests and test calls report in with (POST /v1/heartbeats/{name}). 32 or more random characters. Empty: off.",
+        "AUTH_ASSISTANT_URL": "Optional. The assistant service's private address, like http://assistant:8109, to draft answers to support conversations for the staff. It is sent the conversation. Empty: no drafts.",
+        "AUTH_ASSISTANT_TOKEN": "Secret: the same value as the assistant's AGENT_TOKEN, 32+ characters.",
         "AUTH_BILLING_URL": "Optional. Billing service private address (http://billing:8103), never a public one. Leave empty until a payment provider is used: auth then keeps the memberships staff give (plans, limits, seats) itself. Set with AUTH_BILLING_TOKEN.",
         "AUTH_BILLING_TOKEN": "Secret caller token: the auth entry in billing's BILLING_TOKENS (auth=<token>), saved as a runtime variable. Without it the dashboard shows no revenue or usage.",
         "AUTH_NOTIFY_TOKEN": "Secret caller token matching auth's entry in notifications NOTIFY_TOKENS. Rotate both together; mismatches break authentication emails.",

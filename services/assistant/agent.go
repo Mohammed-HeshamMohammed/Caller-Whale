@@ -26,6 +26,9 @@ promises about price or timing the facts do not support, and never pressure. Fol
 	"call_summary": `Summarise this phone call from its captions (the lead's side) and the signals noticed, for the lead's record: what the lead
 said and wants, and the next step. At most 80 words. Then, on the last line, write "OUTCOME: " followed by exactly one of: Reached,
 Not interested, Callback, Transfer, Language barrier, Wrong person, Wrong number, Do not call, Dead call.`,
+	"support_reply": `Draft the next answer of Caller Whale's support to this customer, for a member of staff to check, change and send. Answer the
+customer's last message only from the facts: when they do not answer it, say that a person will look into it, and do not guess. Never promise a
+refund, a credit, a price, a feature or a date. Friendly and short (under 150 words), plain sentences, no headings, no signature.`,
 	"howto": `Answer the agent's question about using Caller Whale, from the facts below only. If they do not answer it, say you are not
 sure and suggest asking their team lead or Caller Whale support. At most 120 words.`,
 }
@@ -57,7 +60,7 @@ func (s *server) agentComplete(w http.ResponseWriter, r *http.Request) {
 	}
 	task, ok := agentTasks[ask.Task]
 	if !ok {
-		fail(w, http.StatusBadRequest, "task is lead_summary, draft_text, draft_email, call_summary or howto.")
+		fail(w, http.StatusBadRequest, "task is lead_summary, draft_text, draft_email, call_summary, support_reply or howto.")
 		return
 	}
 	if len(ask.Facts) > 24000 || len([]rune(ask.Request)) > 1000 {
@@ -69,7 +72,7 @@ func (s *server) agentComplete(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	system := agentRules + "\n\nTASK\n" + task
-	if ask.Task == "howto" {
+	if ask.Task == "howto" || ask.Task == "support_reply" {
 		system += "\n\nFACTS ABOUT CALLER WHALE\n" + facts
 	}
 	user := "FACTS\n" + ask.Facts + "\n\nREQUEST\n" + strings.TrimSpace(ask.Request)

@@ -142,6 +142,7 @@ func (s *server) staffRecords(w http.ResponseWriter, r *http.Request) error {
 type recordBody struct {
 	Kind       string            `json:"kind"`
 	OrgID      string            `json:"org_id"`
+	OrgIDs     []string          `json:"org_ids"` // when added: the same about each of these agencies instead
 	Title      string            `json:"title"`
 	Body       string            `json:"body"`
 	Status     string            `json:"status"`
@@ -200,19 +201,41 @@ func (s *server) addRecord(w http.ResponseWriter, r *http.Request) error {
 	if err != nil {
 		return err
 	}
-	if err := b.clean(k); err != nil {
-		return err
+	orgs := []string{b.OrgID}
+	if len(b.OrgIDs) > 0 {
+		slices.Sort(b.OrgIDs)
+		if orgs = slices.Compact(b.OrgIDs); len(orgs) > 200 {
+			return bad("Choose up to 200 agencies.")
+		}
+	}
+	for _, b.OrgID = range orgs {
+		if err := b.clean(k); err != nil {
+			return err
+		}
 	}
 	t := now()
 	if b.DueAt == 0 && k.Days+k.Hours > 0 {
 		b.DueAt = t + int64(k.Days)*86_400 + int64(k.Hours)*3600
 	}
-	id := uuid.NewString()
-	if _, err := s.db.Exec(r.Context(), `INSERT INTO staff_records (id, kind, org_id, title, body, status, closed, fields, assignee_id, due_at, created_by, created_at, updated_at)
-		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $12)`, id, b.Kind, b.OrgID, b.Title, b.Body, b.Status, slices.Contains(k.Ends, b.Status), b.Fields, b.AssigneeID, b.DueAt, c.Sub, t); err != nil {
+	tx, err := s.db.Begin(r.Context())
+	if err != nil {
 		return err
 	}
-	s.logAccess(r.Context(), "platform", "", c.Sub, "", "", "staff.record_added", map[string]any{"kind": b.Kind, "title": b.Title, "org_id": b.OrgID})
+	defer tx.Rollback(r.Context())
+	var id string
+	for _, b.OrgID = range orgs {
+		id = uuid.NewString()
+		if _, err := tx.Exec(r.Context(), `INSERT INTO staff_records (id, kind, org_id, title, body, status, closed, fields, assignee_id, due_at, created_by, created_at, updated_at)
+		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $12)`, id, b.Kind, b.OrgID, b.Title, b.Body, b.Status, slices.Contains(k.Ends, b.Status), b.Fields, b.AssigneeID, b.DueAt, c.Sub, t); err != nil {
+			return err
+		}
+	}
+	if err := tx.Commit(r.Context()); err != nil {
+		return err
+	}
+	for _, org := range orgs {
+		s.logAccess(r.Context(), "platform", "", c.Sub, "", "", "staff.record_added", map[string]any{"kind": b.Kind, "title": b.Title, "org_id": org})
+	}
 	writeJSON(w, http.StatusCreated, map[string]any{"id": id})
 	return nil
 }

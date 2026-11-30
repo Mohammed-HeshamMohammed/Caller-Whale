@@ -4,6 +4,7 @@ import { money, type Api } from "./OwnerViews.tsx";
 import { gatewayCall } from "./ReviewsInbox.tsx";
 import { platformRoleName } from "./roles.ts";
 import { needsSecondStep, useSecondStep } from "./SecondStep.tsx";
+import { SettingsCheck } from "./StaffTools.tsx";
 import { downloadCsv, firstSteps, healthOf, type Activity, type HealthAgency } from "./staff-health.ts";
 
 const when = (seconds?: number | null) => (seconds ? new Date(seconds * 1000).toLocaleString([], { dateStyle: "medium", timeStyle: "short" }) : "—");
@@ -109,6 +110,8 @@ export function Signals({ request, auth, onAgency, onPerson }: { request: Api; a
     {second.prompt}{message && <p className="notice" role="status">{message}</p>}
     <h3>What should report in</h3>
     {data.heartbeats.length === 0 ? <p className="muted">{data.heartbeats_on ? "Nothing has reported in yet." : "Off: set AUTH_HEARTBEAT_TOKEN on the sign-in service, then have the backup, the restore test and a test call report to /v1/heartbeats/backup (or any name)."}</p> : <div className="admin-table-wrap"><table className="admin-table"><thead><tr><th>What</th><th>Last</th><th>Result</th><th>Expected</th></tr></thead><tbody>{data.heartbeats.map((beat: any) => <tr key={beat.name}><td>{beat.name}</td><td className={beat.silent ? "reviews-bad" : ""}>{when(beat.at)}{beat.silent ? " · silent" : ""}</td><td className={beat.ok ? "" : "reviews-bad"}>{beat.ok ? "Worked" : "Failed"}<small className="admin-member-email">{beat.note}</small></td><td>every {beat.every_hours} h</td></tr>)}</tbody></table></div>}
+    <h3>Settings that are missing</h3>
+    <SettingsCheck request={request} />
     <h3>Agency keys</h3>
     {keys.error ? <p role="alert">The CRM cannot be reached.</p> : keys.keys.length === 0 ? <p className="muted">No agency has a key.</p> : <div className="admin-table-wrap"><table className="admin-table"><thead><tr><th>Agency</th><th>Key</th><th>May</th><th>Last used</th><th>Action</th></tr></thead><tbody>{keys.keys.map((key: any) => <tr key={key.id}><td><button type="button" className="staff-text-button" onClick={() => onAgency(key.org_id)}>{key.agency || "Unnamed agency"}</button></td><td>{key.name}<small className="admin-member-email">{key.made_by} · {iso(key.created_at)}</small></td><td>{key.scopes.join(", ")}</td><td>{iso(key.last_used_at)}<small className="admin-member-email">{key.uses} uses</small></td><td><button type="button" className="staff-text-button" onClick={() => off(key)}>Switch off</button></td></tr>)}</tbody></table></div>}
     <h3>Messages to other tools (webhooks)</h3>

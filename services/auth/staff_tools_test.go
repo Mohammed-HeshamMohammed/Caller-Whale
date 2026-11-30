@@ -1,0 +1,214 @@
+package main
+
+import (
+	"context"
+	"encoding/json"
+	"net/http"
+	"net/http/httptest"
+	"strings"
+	"testing"
+	"time"
+)
+
+// Staff change many records at once, all or none, and write one about each of many agencies.
+func TestManyRecordsAtOnce(t *testing.T) {
+	w, _, token := staffWorld(t, map[string]string{"owner@example.com": "owner", "support@example.com": "support", "viewer@example.com": "viewer"})
+	owner, support, viewer := token["owner@example.com"], token["support@example.com"], token["viewer@example.com"]
+	other := "7e57ab1e-0000-4000-8000-000000000001"
+	if a := w.call("POST", "/v1/admin/records", map[string]any{"kind": "task", "title": "Call them", "org_ids": []string{mgmtOrg, other, other}}, support); a.status != 201 {
+		t.Fatalf("a task about two agencies: %d %v", a.status, a.body)
+	}
+	if n := w.count("SELECT count(*) FROM staff_records WHERE kind = 'task'"); n != 2 {
+		t.Fatalf("%d tasks, want one for each agency", n)
+	}
+	if a := w.call("POST", "/v1/admin/records", map[string]any{"kind": "task", "title": "x", "org_ids": []string{mgmtOrg, "nonsense"}}, support); a.status != 400 || w.count("SELECT count(*) FROM staff_records WHERE title = 'x'") != 0 {
+		t.Errorf("one bad agency: %d", a.status)
+	}
+	ids := func(kind string) (out []string) {
+		a := w.call("GET", "/v1/admin/records?kind="+kind, nil, owner)
+		for _, r := range a.body["records"].([]any) {
+			out = append(out, r.(map[string]any)["id"].(string))
+		}
+		return out
+	}
+	bulk := func(tok string, body map[string]any) int {
+		return w.call("POST", "/v1/admin/records/bulk", body, tok).status
+	}
+	tasks := ids("task")
+	if a := w.call("POST", "/v1/admin/records", map[string]any{"kind": "contract", "title": "Signed", "org_id": mgmtOrg}, owner); a.status != 201 {
+		t.Fatal("a contract")
+	}
+	contract := ids("contract")[0]
+	for name, c := range map[string]struct {
+		tok  string
+		body map[string]any
+		want int
+	}{
+		"a viewer":                    {viewer, map[string]any{"ids": tasks, "status": "done"}, 403},
+		"nothing to change":           {support, map[string]any{"ids": tasks}, 400},
+		"no such record":              {support, map[string]any{"ids": []string{tasks[0], "gone"}, "status": "done"}, 404},
+		"support, with a contract":    {support, map[string]any{"ids": []string{tasks[0], contract}, "due_at": now() + 9}, 403},
+		"a step across kinds":         {owner, map[string]any{"ids": []string{tasks[0], contract}, "status": "done"}, 400},
+		"a step the kind has not got": {owner, map[string]any{"ids": tasks, "status": "won"}, 400},
+	} {
+		if got := bulk(c.tok, c.body); got != c.want {
+			t.Errorf("%s: %d, want %d", name, got, c.want)
+		}
+	}
+	if n := w.count("SELECT count(*) FROM staff_records WHERE closed OR due_at > 0"); n != 0 {
+		t.Fatalf("%d changed by what was refused", n)
+	}
+	if bulk(support, map[string]any{"ids": tasks, "status": "done"}) != 200 || len(ids("task")) != 0 {
+		t.Error("finishing both")
+	}
+	if n := w.count("SELECT count(*) FROM staff_record_notes WHERE note LIKE 'Changed step: open to done%'"); n != 2 {
+		t.Errorf("%d notes", n)
+	}
+}
+
+// The founders get one email a week, on a Monday; one that cannot be sent is tried again.
+func TestTheFoundersWeek(t *testing.T) {
+	w, _, _ := staffWorld(t, map[string]string{"owner@example.com": "owner"})
+	if a, b := weekOf(time.Date(2026, 11, 30, 9, 0, 0, 0, time.UTC)), weekOf(time.Date(2026, 12, 6, 23, 0, 0, 0, time.UTC)); a != "2026-11-30" || b != a {
+		t.Errorf("the week: %s %s", a, b)
+	}
+	lines, err := w.s.weekLines(context.Background())
+	if err != nil || !strings.Contains(lines[0], "New accounts: 1.") {
+		t.Fatalf("%v %v", lines, err)
+	}
+	sent := func() (n int) {
+		w.mail.mu.Lock()
+		defer w.mail.mu.Unlock()
+		for _, tpl := range w.mail.templates {
+			if tpl == "staff_alert" {
+				n++
+			}
+		}
+		return n
+	}
+	// As if a week was told before, so any day of this one counts; before 07:00 on a Monday it waits.
+	if _, err := w.s.db.Exec(context.Background(), `INSERT INTO staff_marks (name, at) VALUES ('week:2020-01-06', 1)`); err != nil {
+		t.Fatal(err)
+	}
+	w.s.weeklyEmail(context.Background())
+	w.s.weeklyEmail(context.Background())
+	want := 1
+	if at := time.Now().UTC(); at.Weekday() == time.Monday && at.Hour() < 7 {
+		want = 0
+	}
+	if n := sent(); n != want {
+		t.Errorf("%d emails, want %d", n, want)
+	}
+}
+
+// Owners are asked after a month and not again for three; the answer is the staff's to follow up.
+func TestTheSurvey(t *testing.T) {
+	w, fake, _ := lifecycleWorld(t)
+	owner, caller := w.stepped("boss@example.com").access(), w.confirmed("caller@example.com").access()
+	fake.mu.Lock()
+	fake.joined[w.idOf("caller@example.com")] = true
+	fake.owner = w.idOf("boss@example.com")
+	fake.mu.Unlock()
+	path := "/v1/orgs/" + flowOrg + "/survey"
+	due := func() any { return w.call("GET", path, nil, owner).body["due"] }
+	if due() != false {
+		t.Error("a new account is asked")
+	}
+	if a := w.call("POST", path, map[string]any{"score": 3}, owner); a.status != 409 {
+		t.Errorf("an answer nobody asked for: %d", a.status)
+	}
+	if _, err := w.s.db.Exec(context.Background(), `UPDATE users SET created_at = $1`, now()-40*86_400); err != nil {
+		t.Fatal(err)
+	}
+	if due() != true {
+		t.Fatal("not asked after a month")
+	}
+	if a := w.call("GET", path, nil, caller); a.status != 403 {
+		t.Errorf("a caller is asked: %d", a.status)
+	}
+	if a := w.call("POST", path, map[string]any{"score": 11}, owner); a.status != 400 {
+		t.Errorf("11 of 10: %d", a.status)
+	}
+	if a := w.call("POST", path, map[string]any{"score": 3, "why": "Too slow"}, owner); a.status != 200 {
+		t.Fatalf("answering: %d %v", a.status, a.body)
+	}
+	if n := w.count(`SELECT count(*) FROM staff_records WHERE kind = 'survey' AND fields->>'score' = '3' AND due_at > $1`, now()); n != 1 {
+		t.Errorf("%d answers kept", n)
+	}
+	if a := w.call("POST", path, map[string]any{"score": 9}, owner); a.status != 409 || due() != false {
+		t.Errorf("asked again: %d", a.status)
+	}
+	lines, err := w.s.weekLines(context.Background())
+	if err != nil || !strings.Contains(strings.Join(lines, " "), "3.0 out of 10") {
+		t.Errorf("the week: %v %v", lines, err)
+	}
+}
+
+// Support writes help articles that everyone reads; a viewer writes none.
+func TestHelpArticles(t *testing.T) {
+	w, _, token := staffWorld(t, map[string]string{"support@example.com": "support", "viewer@example.com": "viewer"})
+	put := func(tok, slug, title string) int {
+		return w.call("PUT", "/v1/admin/help-articles/"+slug, map[string]any{"topic": "Calls", "title": title, "body": "One.\n\nTwo."}, tok).status
+	}
+	if put(token["viewer@example.com"], "call", "x") != 403 || put("", "call", "x") != 401 || put(token["support@example.com"], "Not_OK", "x") != 400 || put(token["support@example.com"], "call", " ") != 400 {
+		t.Error("an article was saved wrongly")
+	}
+	if put(token["support@example.com"], "call", "Calling") != 200 || put(token["support@example.com"], "call", "Calling leads") != 200 {
+		t.Fatal("saving")
+	}
+	list := w.call("GET", "/v1/help-articles", nil, "").body["articles"].([]any)
+	if len(list) != 1 || list[0].(map[string]any)["title"] != "Calling leads" {
+		t.Errorf("read by anyone: %v", list)
+	}
+	if a := w.call("DELETE", "/v1/admin/help-articles/call", nil, token["support@example.com"]); a.status != 200 {
+		t.Errorf("removing: %d", a.status)
+	}
+}
+
+// A drafted answer is made from the conversation and only given to the staff; it is off without its settings and never sent by itself.
+func TestDraftingAReply(t *testing.T) {
+	w, _, token := staffWorld(t, map[string]string{"owner@example.com": "owner", "viewer@example.com": "viewer"})
+	var chat string
+	if err := w.s.db.QueryRow(context.Background(), `INSERT INTO support_threads (org_id, opened_by, subject) VALUES ($1, $2, 'Importing') RETURNING id::text`, mgmtOrg, w.idOf("viewer@example.com")).Scan(&chat); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := w.s.db.Exec(context.Background(), `INSERT INTO support_messages (thread_id, author_id, from_staff, body) VALUES ($1, $2, false, 'Where do I import?')`, chat, w.idOf("viewer@example.com")); err != nil {
+		t.Fatal(err)
+	}
+	draft := func(tok string) answer {
+		return w.call("POST", "/v1/admin/support-chats/"+chat+"/draft", map[string]any{"help": "Import: choose Import."}, tok)
+	}
+	if a := draft(token["owner@example.com"]); a.status != 503 {
+		t.Errorf("without its settings: %d", a.status)
+	}
+	var asked struct{ Task, Facts string }
+	ai := httptest.NewServer(http.HandlerFunc(func(rw http.ResponseWriter, r *http.Request) {
+		if r.Header.Get("Authorization") != "Bearer agent" {
+			rw.WriteHeader(401)
+			return
+		}
+		_ = json.NewDecoder(r.Body).Decode(&asked)
+		_, _ = rw.Write([]byte(`{"text":"Open Import."}`))
+	}))
+	defer ai.Close()
+	w.s.cfg.assistantURL, w.s.cfg.assistantToken = ai.URL, "agent"
+	if a := draft(token["viewer@example.com"]); a.status != 403 {
+		t.Errorf("a viewer: %d", a.status)
+	}
+	if a := draft(token["owner@example.com"]); a.status != 200 || a.body["text"] != "Open Import." {
+		t.Fatalf("the draft: %d %v", a.status, a.body)
+	}
+	if asked.Task != "support_reply" || !strings.Contains(asked.Facts, "Customer: Where do I import?") || !strings.Contains(asked.Facts, "choose Import") {
+		t.Errorf("asked with: %+v", asked)
+	}
+	if n := w.count(`SELECT count(*) FROM support_messages`); n != 1 {
+		t.Error("the draft was sent")
+	}
+	if a := w.call("GET", "/v1/admin/settings-check", nil, token["viewer@example.com"]); a.status != 403 {
+		t.Errorf("a viewer reads the settings: %d", a.status)
+	}
+	raw, _ := json.Marshal(w.call("GET", "/v1/admin/settings-check", nil, token["owner@example.com"]).body)
+	if !strings.Contains(string(raw), "AUTH_ASSISTANT_URL") || strings.Contains(string(raw), ai.URL) {
+		t.Errorf("the settings: %s", raw)
+	}
+}
