@@ -571,7 +571,7 @@ export function App({ path: first = "/" }) {
   const featureSlug = cleanPath(path).startsWith("/features/") ? cleanPath(path).slice("/features/".length) : "";
   return (
     <div className={`page${cleanPath(path) === "/" ? " home-page" : ""}${cleanPath(path) === "/dashboard" && !inviteOpen ? " dashboard-shell" : ""}`}>
-      {cleanPath(path) !== "/dashboard" && <AnnouncementBanner authBase={authBase} />}
+      <AnnouncementBanner authBase={authBase} auth={auth} signedIn={Boolean(me)} targetedOnly={cleanPath(path) === "/dashboard"} />
       {cleanPath(path) !== "/status" && <OutageBanner authBase={authBase} />}
       <SiteHeader path={path} me={me} onSignOut={signOut} savedSession={savedSession} cached={cached} openCrm={crmLink ? openCrm : undefined} />
       <main>{pages[cleanPath(path)] || (ownPageName ? ownPage : null) || (routeFor(path).key.startsWith("feature:") ? <FeaturePage slug={featureSlug} /> : <NotFound />)}</main>

@@ -146,6 +146,7 @@ func (s *server) openIncident(w http.ResponseWriter, r *http.Request) error {
 		id, strings.Join(body.Components, ","), body.Severity, body.Title, body.Message, now(), c.Sub); err != nil {
 		return err
 	}
+	s.logAccess(r.Context(), "platform", "", c.Sub, "", "", "staff.incident_opened", map[string]any{"title": body.Title, "severity": body.Severity})
 	s.tellSubscribers(r.Context(), "Caller Whale: "+body.Title, body.Message, "started")
 	writeJSON(w, http.StatusOK, map[string]any{"id": id})
 	return nil
@@ -153,7 +154,8 @@ func (s *server) openIncident(w http.ResponseWriter, r *http.Request) error {
 
 // updateIncident is POST /v1/admin/status/incidents/{id} {message, resolved} (staff): a note on it, or its end.
 func (s *server) updateIncident(w http.ResponseWriter, r *http.Request) error {
-	if _, err := s.staffActor(r, false); err != nil {
+	c, err := s.staffActor(r, false)
+	if err != nil {
 		return err
 	}
 	var body struct {
@@ -168,7 +170,7 @@ func (s *server) updateIncident(w http.ResponseWriter, r *http.Request) error {
 		return bad("Write the update, or mark it resolved.")
 	}
 	var title, updates string
-	err := s.db.QueryRow(r.Context(), `SELECT title, updates FROM status_incidents WHERE id = $1 AND resolved_at IS NULL`, r.PathValue("id")).Scan(&title, &updates)
+	err = s.db.QueryRow(r.Context(), `SELECT title, updates FROM status_incidents WHERE id = $1 AND resolved_at IS NULL`, r.PathValue("id")).Scan(&title, &updates)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return newError(http.StatusNotFound, "not_found", "No open incident under that id.")
 	}
@@ -188,6 +190,11 @@ func (s *server) updateIncident(w http.ResponseWriter, r *http.Request) error {
 	if _, err := s.db.Exec(r.Context(), `UPDATE status_incidents SET updates = $2, resolved_at = $3 WHERE id = $1`, r.PathValue("id"), string(raw), resolved); err != nil {
 		return err
 	}
+	action := "staff.incident_updated"
+	if body.Resolved {
+		action = "staff.incident_resolved"
+	}
+	s.logAccess(r.Context(), "platform", "", c.Sub, "", "", action, map[string]any{"title": title})
 	if body.Resolved {
 		s.tellSubscribers(r.Context(), "Resolved: "+title, msg, "resolved")
 	}

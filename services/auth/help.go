@@ -383,6 +383,7 @@ func (s *server) staffWhatsNew(w http.ResponseWriter, r *http.Request) error {
 			title, text, body.Roles, strings.TrimSpace(body.Feature), body.Kind, c.Sub).Scan(&id); err != nil {
 			return err
 		}
+		s.logAccess(ctx, "platform", "", c.Sub, "", "", "staff.note_added", map[string]any{"title": title})
 		writeJSON(w, http.StatusCreated, map[string]any{"id": id})
 		return nil
 	}
@@ -401,14 +402,20 @@ func (s *server) staffWhatsNew(w http.ResponseWriter, r *http.Request) error {
 }
 
 func (s *server) staffDeleteNote(w http.ResponseWriter, r *http.Request) error {
-	if _, err := s.staffActor(r, false); err != nil {
+	c, err := s.staffActor(r, false)
+	if err != nil {
 		return err
 	}
 	if _, err := uuid.Parse(r.PathValue("id")); err != nil {
 		return newError(http.StatusNotFound, "not_found", "No such note.")
 	}
-	if _, err := s.db.Exec(r.Context(), `DELETE FROM whats_new WHERE id = $1`, r.PathValue("id")); err != nil {
+	var title string
+	err = s.db.QueryRow(r.Context(), `DELETE FROM whats_new WHERE id = $1 RETURNING title`, r.PathValue("id")).Scan(&title)
+	if err != nil && !errors.Is(err, pgx.ErrNoRows) {
 		return err
+	}
+	if err == nil {
+		s.logAccess(r.Context(), "platform", "", c.Sub, "", "", "staff.note_removed", map[string]any{"title": title})
 	}
 	writeJSON(w, http.StatusOK, map[string]any{"ok": true})
 	return nil
@@ -441,6 +448,8 @@ func (s *server) earlyFeatures(w http.ResponseWriter, r *http.Request) error {
 			map[string]any{"on": body.On, "actor_id": c.Sub, "actor_second_step": c.MFA}, nil); err != nil {
 			return err
 		}
+		agency, _ := s.agencyName(r, org)
+		s.logAccess(r.Context(), "platform", "", c.Sub, "", "", "feature.set_by_owner", map[string]any{"org_id": org, "org_name": agency, "name": r.PathValue("name"), "on": body.On})
 	}
 	var out struct {
 		Features []json.RawMessage `json:"features"`

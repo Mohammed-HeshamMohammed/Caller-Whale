@@ -7,6 +7,7 @@ package main
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"io"
 	"math"
 	"net/http"
@@ -17,6 +18,7 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5"
 )
 
 // ---- Costs the owner enters -------------------------------------------------------------------------------------------------
@@ -70,7 +72,8 @@ func (s *server) readCosts(ctx context.Context) ([]costItem, error) {
 }
 
 func (s *server) addCost(w http.ResponseWriter, r *http.Request) error {
-	if _, err := s.ownerActor(r); err != nil {
+	c, err := s.ownerActor(r)
+	if err != nil {
 		return err
 	}
 	var body costItem
@@ -107,20 +110,27 @@ func (s *server) addCost(w http.ResponseWriter, r *http.Request) error {
 		body.ID, body.Label, body.Category, body.AmountMinor, body.Currency, body.Interval, body.Note, body.CreatedAt); err != nil {
 		return err
 	}
+	s.logAccess(r.Context(), "platform", "", c.Sub, "", "", "staff.cost_added", map[string]any{"label": body.Label})
 	writeJSON(w, http.StatusCreated, body)
 	return nil
 }
 
 func (s *server) deleteCost(w http.ResponseWriter, r *http.Request) error {
-	if _, err := s.ownerActor(r); err != nil {
+	c, err := s.ownerActor(r)
+	if err != nil {
 		return err
 	}
 	id := r.PathValue("id")
 	if _, err := uuid.Parse(id); err != nil {
 		return bad("That cost is not valid.")
 	}
-	if _, err := s.db.Exec(r.Context(), "DELETE FROM platform_costs WHERE id = $1", id); err != nil {
+	var label string
+	err = s.db.QueryRow(r.Context(), "DELETE FROM platform_costs WHERE id = $1 RETURNING label", id).Scan(&label)
+	if err != nil && !errors.Is(err, pgx.ErrNoRows) {
 		return err
+	}
+	if err == nil {
+		s.logAccess(r.Context(), "platform", "", c.Sub, "", "", "staff.cost_removed", map[string]any{"label": label})
 	}
 	writeJSON(w, http.StatusOK, map[string]any{"removed": true})
 	return nil

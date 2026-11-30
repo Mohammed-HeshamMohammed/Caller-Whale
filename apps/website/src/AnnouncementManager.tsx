@@ -5,7 +5,8 @@ import type { Api } from "./OwnerViews.tsx";
 import { needsSecondStep, useSecondStep } from "./SecondStep.tsx";
 
 const tones = { info: "Information", promo: "Promotion", warning: "Important notice" };
-const fieldsOf = (a: Announcement) => JSON.stringify([a.enabled, a.message, a.tone, a.link_label, a.link_url, a.tab_enabled, a.tab_text, a.tab_url]);
+const fieldsOf = (a: Announcement) => JSON.stringify([a.enabled, a.message, a.tone, a.link_label, a.link_url, a.tab_enabled, a.tab_text, a.tab_url, a.audience, a.audience_plan, a.audience_orgs]);
+const audiences = { everyone: "Everyone, visitors too", trial: "Agencies on a trial", plan: "Agencies on one plan", agencies: "Chosen agencies" };
 const linkProblem = (url: string) => (url && !((url.startsWith("/") && !url.startsWith("//")) || url.startsWith("https://")) ? "Start with / for a page on this site, or https://." : "");
 
 function Switch({ checked, onChange, children }: { checked: boolean; onChange: (on: boolean) => void; children: string }) {
@@ -19,11 +20,20 @@ export function AnnouncementManager({ request, auth }: { request: Api; auth: Aut
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
   const second = useSecondStep(auth, "Changing the announcement needs a code entered just now.");
-  useEffect(() => { request("GET", "/v1/announcement").then(data => { setSaved(data); setForm(data); }, () => setMessage("The announcement could not be loaded.")); }, []);
+  useEffect(() => { request("GET", "/v1/admin/announcement").then(data => { setSaved(data); setForm(data); }, () => setMessage("The announcement could not be loaded.")); }, []);
+  const [plans, setPlans] = useState<{ key: string; name: string }[]>([]);
+  const [agencies, setAgencies] = useState<{ org_id: string; name: string; owner_name?: string }[]>([]);
+  const [find, setFind] = useState("");
+  const audience = form?.audience || "everyone";
+  useEffect(() => {
+    if (audience === "plan" && !plans.length) request("GET", "/v1/admin/plans").then(result => setPlans(result.plans || []), () => setMessage("The plans could not be loaded."));
+    if (audience === "agencies" && !agencies.length) request("GET", "/v1/admin/agencies").then(result => setAgencies(result.agencies || []), () => setMessage("The agencies could not be loaded."));
+  }, [audience]);
   if (!form || !saved) return <p role="status" className="muted">{message || "Loading…"}</p>;
   const set = (change: Partial<Announcement>) => { setForm({ ...form, ...change }); setMessage(""); };
   const dirty = fieldsOf(form) !== fieldsOf(saved);
-  const bannerError = form.enabled && !form.message.trim() ? "Write the message to turn the banner on." : form.link_url && !form.link_label.trim() ? "Add the text for the link." : linkProblem(form.link_url);
+  const chosen = form.audience_orgs || [];
+  const bannerError = audience === "plan" && !form.audience_plan ? "Choose the plan the banner is for." : audience === "agencies" && !chosen.length ? "Choose the agencies the banner is for." : form.enabled && !form.message.trim() ? "Write the message to turn the banner on." : form.link_url && !form.link_label.trim() ? "Add the text for the link." : linkProblem(form.link_url);
   const tabError = form.tab_enabled && !form.tab_text.trim() ? "Write the tab text to turn the tab on." : form.tab_enabled ? linkProblem(form.tab_url) || (form.tab_url ? "" : "Add where the tab goes.") : "";
   const save = (event: FormEvent) => {
     event.preventDefault();
@@ -55,6 +65,13 @@ export function AnnouncementManager({ request, auth }: { request: Api; auth: Aut
           <label className="ann-field">Link text (optional)<input maxLength={30} value={form.link_label} onChange={event => set({ link_label: event.target.value })} placeholder="Learn more" /></label>
           <label className="ann-field">Link address (optional)<input maxLength={300} value={form.link_url} onChange={event => set({ link_url: event.target.value })} placeholder="/pricing or https://…" /></label>
         </div>
+        <label className="ann-field">Who sees it<select value={audience} onChange={event => set({ audience: event.target.value as Announcement["audience"] })}>{Object.entries(audiences).map(([key, name]) => <option key={key} value={key}>{name}</option>)}</select></label>
+        {audience === "plan" && <label className="ann-field">Plan<select value={form.audience_plan || ""} onChange={event => set({ audience_plan: event.target.value })}><option value="">Choose a plan</option>{form.audience_plan && !plans.some(plan => plan.key === form.audience_plan) && <option value={form.audience_plan}>{form.audience_plan}</option>}{plans.map(plan => <option key={plan.key} value={plan.key}>{plan.name}</option>)}</select></label>}
+        {audience === "agencies" && <fieldset className="ann-agencies"><legend>{chosen.length} chosen</legend>
+          <input type="search" aria-label="Find an agency" placeholder="Find an agency" value={find} onChange={event => setFind(event.target.value)} />
+          <div>{agencies.filter(agency => chosen.includes(agency.org_id) || `${agency.name} ${agency.owner_name || ""}`.toLowerCase().includes(find.trim().toLowerCase())).slice(0, 200).map(agency => <label key={agency.org_id}><input type="checkbox" checked={chosen.includes(agency.org_id)} onChange={event => set({ audience_orgs: event.target.checked ? [...chosen, agency.org_id] : chosen.filter(id => id !== agency.org_id) })} /> {agency.name || agency.owner_name || agency.org_id}</label>)}</div>
+        </fieldset>}
+        {audience !== "everyone" && <p className="muted">Signed-in people of those agencies see it, on their dashboard too. Visitors and other agencies do not.</p>}
         {bannerError && <p className="notice bad" role="alert">{bannerError}</p>}
       </section>
       <section className="card ann-card" aria-labelledby="ann-tab-title">

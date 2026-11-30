@@ -8,6 +8,7 @@ import (
 	"log"
 	"net/http"
 	"strconv"
+	"strings"
 	"time"
 )
 
@@ -62,15 +63,15 @@ func (s *server) logInvitation(ctx context.Context, item invitation, actor, targ
 	s.logAccess(ctx, item.Scope, item.OrgID, actor, targetID, item.Email, action, detail)
 }
 
-// readAccessLog is the newest entries of one scope (and org) from the last days, names filled in.
-func (s *server) readAccessLog(ctx context.Context, scope, org, onlyActor string, days int) ([]accessEntry, error) {
+// readAccessLog is the newest entries of one scope (and org) from the last days, names filled in; with actions, only those.
+func (s *server) readAccessLog(ctx context.Context, scope, org, onlyActor string, days int, actions ...string) ([]accessEntry, error) {
 	if days < 1 || days > accessLogDays {
 		days = 90
 	}
 	since := now() - int64(days)*int64(24*time.Hour/time.Second)
 	rows, err := s.db.Query(ctx, `SELECT l.id, l.at, l.actor_id, coalesce(a.display_name, ''), l.target_id, coalesce(t.display_name, ''), l.target_email, l.action, l.detail
 		FROM access_log l LEFT JOIN users a ON a.id::text = l.actor_id LEFT JOIN users t ON t.id::text = l.target_id
-		WHERE l.scope = $1 AND l.org_id = $2 AND l.at >= $3 AND ($4 = '' OR l.actor_id = $4) ORDER BY l.at DESC, l.id DESC LIMIT 500`, scope, org, since, onlyActor)
+		WHERE l.scope = $1 AND l.org_id = $2 AND l.at >= $3 AND ($4 = '' OR l.actor_id = $4) AND (cardinality($5::text[]) = 0 OR l.action = ANY($5)) ORDER BY l.at DESC, l.id DESC LIMIT 500`, scope, org, since, onlyActor, nonNilStrings(actions))
 	if err != nil {
 		return nil, err
 	}
@@ -88,13 +89,17 @@ func (s *server) readAccessLog(ctx context.Context, scope, org, onlyActor string
 	return out, rows.Err()
 }
 
-// adminAccessLog answers GET /v1/admin/access-log?days=: the management's access history, for the owner, cofounder and system admins.
+// adminAccessLog answers GET /v1/admin/access-log?days=&action=one,two: the management's access history, for the owner, cofounder and system admins.
 func (s *server) adminAccessLog(w http.ResponseWriter, r *http.Request) error {
 	if _, err := s.staffActor(r, true); err != nil {
 		return err
 	}
 	days, _ := strconv.Atoi(r.URL.Query().Get("days"))
-	entries, err := s.readAccessLog(r.Context(), "platform", "", "", days)
+	var actions []string
+	if only := r.URL.Query().Get("action"); only != "" {
+		actions = strings.Split(only, ",")
+	}
+	entries, err := s.readAccessLog(r.Context(), "platform", "", "", days, actions...)
 	if err != nil {
 		return err
 	}
