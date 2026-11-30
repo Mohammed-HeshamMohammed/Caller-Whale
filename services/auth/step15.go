@@ -60,7 +60,7 @@ func (s *server) invitationByKey(ctx context.Context, id, key string) (*openInvi
 	// A named link's address carries its name in place of the id, and the name is its key.
 	err := s.db.QueryRow(ctx, `SELECT i.id, i.link_name IS NOT NULL, i.card_name, i.card_message, coalesce(i.link_name, ''), i.email, i.org_name, i.owner_name, coalesce(u.display_name, ''), i.invited_by, i.scope, i.role, i.join_org_name, i.join_roles, i.give_agency, i.expires_at
 		FROM access_invitations i LEFT JOIN users u ON u.id = i.invited_by
-		WHERE (i.id = $1 OR i.link_name = lower($1)) AND i.link_key_hash = $2 AND i.accepted_at IS NULL AND i.revoked_at IS NULL AND i.expires_at > $3`,
+		WHERE (i.id = $1 OR i.link_name = lower($1)) AND i.link_key_hash = $2 AND i.accepted_at IS NULL AND i.revoked_at IS NULL AND NOT i.awaiting_approval AND i.expires_at > $3`,
 		id, sha256Hex(key), now()).Scan(&inv.id, &inv.named, &inv.cardName, &inv.cardMessage, &inv.linkName, &inv.email, &inv.orgName, &inv.ownerName, &inv.inviter, &inv.inviterID, &inv.scope, &item.Role, &item.AgencyName, &item.AgencyRoles, &item.OwnAgency, &inv.expiresAt)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, nil

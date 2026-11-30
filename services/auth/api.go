@@ -130,6 +130,8 @@ func (s *server) handler() http.Handler {
 	mux.Handle("GET /v1/orgs/{org}/invitations", serve(s.listWorkspaceInvitations))
 	mux.Handle("POST /v1/orgs/{org}/invitations", serve(s.inviteWorkspace))
 	mux.Handle("DELETE /v1/invitations/{id}", serve(s.revokeInvitation))
+	mux.Handle("POST /v1/invitations/{id}/approve", serve(s.approveInvitation))
+	mux.Handle("POST /v1/invitations/{id}/deny", serve(s.denyInvitation))
 	mux.Handle("GET /v1/me/invitations", serve(s.myInvitations))
 	mux.Handle("POST /v1/me/invitations/{id}/accept", serve(s.acceptInvitation))
 	mux.Handle("POST /v1/me/invitations/{id}/claim", serve(s.claimInvitation))

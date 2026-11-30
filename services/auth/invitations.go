@@ -58,6 +58,8 @@ type invitation struct {
 	// The invited person's name and a short message, for the link's preview card and its page (invitation_card.go).
 	CardName    string `json:"card_name,omitempty"`
 	CardMessage string `json:"card_message,omitempty"`
+	// A team lead's invitation waiting for the owner's approval (invite_requests.go).
+	AwaitingApproval bool `json:"awaiting_approval,omitempty"`
 
 	revokedReason   string
 	resent          int
@@ -71,14 +73,14 @@ type invitation struct {
 // invitationColumns are read for every invitation shown; scanInvitation fills them in the same order.
 const invitationColumns = `i.id,i.scope,i.org_id,i.email,i.role,i.team_id,i.invited_by,i.expires_at,i.created_at,i.delivery_state,i.org_name,i.owner_name,coalesce(u.display_name,''),` +
 	`i.revoked_reason,i.resent_count,i.extended_count,coalesce(i.last_sent_at,i.created_at),i.accepted_at,i.revoked_at,coalesce(u.disabled_at IS NOT NULL,false),` +
-	`i.roles,i.team_ids,i.lead_team_ids,i.join_org_id,i.join_org_name,i.join_roles,i.join_team_ids,i.give_agency,i.open_link,coalesce(i.claimed_at,0),coalesce(i.link_name,''),i.card_name,i.card_message`
+	`i.roles,i.team_ids,i.lead_team_ids,i.join_org_id,i.join_org_name,i.join_roles,i.join_team_ids,i.give_agency,i.open_link,coalesce(i.claimed_at,0),coalesce(i.link_name,''),i.card_name,i.card_message,i.awaiting_approval`
 const invitationFrom = ` FROM access_invitations i LEFT JOIN users u ON u.id = i.invited_by `
 
 func scanInvitation(row pgx.Row) (invitation, error) {
 	var item invitation
 	err := row.Scan(&item.ID, &item.Scope, &item.OrgID, &item.Email, &item.Role, &item.TeamID, &item.InvitedBy, &item.ExpiresAt, &item.CreatedAt, &item.DeliveryState, &item.OrgName, &item.OwnerName, &item.InviterName,
 		&item.revokedReason, &item.resent, &item.extended, &item.lastSentAt, &item.acceptedAt, &item.revokedAt, &item.inviterDisabled,
-		&item.Roles, &item.TeamIDs, &item.LeadTeamIDs, &item.AgencyOrgID, &item.AgencyName, &item.AgencyRoles, &item.AgencyTeamIDs, &item.OwnAgency, &item.OpenLink, &item.ClaimedAt, &item.LinkName, &item.CardName, &item.CardMessage)
+		&item.Roles, &item.TeamIDs, &item.LeadTeamIDs, &item.AgencyOrgID, &item.AgencyName, &item.AgencyRoles, &item.AgencyTeamIDs, &item.OwnAgency, &item.OpenLink, &item.ClaimedAt, &item.LinkName, &item.CardName, &item.CardMessage, &item.AwaitingApproval)
 	if err == nil {
 		// Written before invitations carried lists: the one role and team. A management invitation may give no staff role.
 		if len(item.Roles) == 0 && item.Role != "" {
@@ -490,6 +492,20 @@ func (s *server) createInvitation(w http.ResponseWriter, r *http.Request, scope,
 			return err
 		}
 	}
+	// A team lead's invitation waits for the owner when the owner asked for that (invite_requests.go).
+	needsApproval := false
+	if scope == "workspace" && settings.LeadsNeedApproval {
+		seat, err := s.workspaceSeat(r, org)
+		if err != nil {
+			return err
+		}
+		needsApproval = !seat.owner && !seat.staff
+	}
+	if needsApproval {
+		if _, err := s.db.Exec(r.Context(), "UPDATE access_invitations SET awaiting_approval=true, delivery_state='awaiting_approval' WHERE id=$1", id); err != nil {
+			return err
+		}
+	}
 	// A management invitation's link is the keyed one, shown to its sender to copy and send any way they like: it opens sign-up with
 	// the address filled in and locked. The agency's copy of a workspace invitation stays the plain link (the email carries the key).
 	link, emailed := s.invitationLink(id), ""
@@ -500,7 +516,9 @@ func (s *server) createInvitation(w http.ResponseWriter, r *http.Request, scope,
 		emailed = link
 	}
 	state := "link"
-	if !open {
+	if needsApproval {
+		state = "awaiting_approval"
+	} else if !open {
 		if state, err = s.emailInvitation(r.Context(), id, c.Sub, email, orgName, role, scope, settings.ValidDays, extras.words(role), emailed); err != nil {
 			return err
 		}
@@ -520,7 +538,11 @@ func (s *server) createInvitation(w http.ResponseWriter, r *http.Request, scope,
 	if body.AccessDays > 0 {
 		made["access_days"] = body.AccessDays
 	}
-	s.logAccess(r.Context(), scope, org, c.Sub, "", email, "invitation.sent", made)
+	sent := "invitation.sent"
+	if needsApproval {
+		sent = "invitation.requested"
+	}
+	s.logAccess(r.Context(), scope, org, c.Sub, "", email, sent, made)
 	writeJSON(w, http.StatusCreated, map[string]any{"id": id, "delivery_state": state, "expires_at": expires, "link": link})
 	return nil
 }
@@ -637,13 +659,13 @@ func (s *server) myInvitations(w http.ResponseWriter, r *http.Request) error {
 	if !c.EmailVerified {
 		// Nothing about the invitation is shown before the address is confirmed, only that one waits (problem 7).
 		var waiting bool
-		if err := s.db.QueryRow(r.Context(), `SELECT EXISTS (SELECT 1 FROM access_invitations WHERE email=$1 AND accepted_at IS NULL AND revoked_at IS NULL AND expires_at>$2)`, strings.ToLower(c.Email), now()).Scan(&waiting); err != nil {
+		if err := s.db.QueryRow(r.Context(), `SELECT EXISTS (SELECT 1 FROM access_invitations WHERE email=$1 AND accepted_at IS NULL AND revoked_at IS NULL AND NOT awaiting_approval AND expires_at>$2)`, strings.ToLower(c.Email), now()).Scan(&waiting); err != nil {
 			return err
 		}
 		writeJSON(w, http.StatusOK, map[string]any{"invitations": []invitation{}, "waiting": waiting, "email_verified": false})
 		return nil
 	}
-	rows, err := s.db.Query(r.Context(), `SELECT `+invitationColumns+invitationFrom+`WHERE i.email=$1 AND i.accepted_at IS NULL AND i.revoked_at IS NULL AND i.expires_at>$2 ORDER BY i.created_at DESC LIMIT 50`, strings.ToLower(c.Email), now())
+	rows, err := s.db.Query(r.Context(), `SELECT `+invitationColumns+invitationFrom+`WHERE i.email=$1 AND i.accepted_at IS NULL AND i.revoked_at IS NULL AND NOT i.awaiting_approval AND i.expires_at>$2 ORDER BY i.created_at DESC LIMIT 50`, strings.ToLower(c.Email), now())
 	if err != nil {
 		return err
 	}
@@ -692,6 +714,9 @@ func (s *server) readMyInvitation(r *http.Request, q interface {
 		return invitation{}, newError(http.StatusForbidden, "email_unverified", "An invitation is waiting. Confirm your email to see it.")
 	}
 	switch item.Status {
+	case "requested":
+		// Not sent yet: the agency's owner has not approved it.
+		return invitation{}, newError(http.StatusNotFound, "not_found", "Invitation not found.")
 	case "accepted":
 		return invitation{}, newError(http.StatusConflict, "accepted", "You already accepted this invitation.")
 	case "declined":

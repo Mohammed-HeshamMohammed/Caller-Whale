@@ -173,6 +173,7 @@
 .staff-code-row input { flex: 1 1 170px; width: 100%; min-width: 0; min-height: 44px; padding: 10px 14px; border: 1px solid var(--line); border-radius: var(--inner); background: var(--card); color: var(--ink); font: inherit; font-size: 17px; letter-spacing: .08em; }
 .staff-code-row .button { min-height: 44px; }
 .invitation-row-actions { display: inline-flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px 18px; }
+.invite-approval { display: flex; gap: 8px; align-items: center; margin-top: 10px; font-weight: 500; }
 .access-history-tools { display: flex; flex-wrap: wrap; gap: 12px 16px; align-items: end; }
 .access-history-tools label { display: grid; gap: 6px; flex: 1 1 160px; }
 .access-history-list { list-style: none; margin: 0; padding: 0; display: grid; }
