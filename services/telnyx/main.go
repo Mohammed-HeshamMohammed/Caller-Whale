@@ -20,6 +20,7 @@ import (
 	"log"
 	"net/http"
 	"os"
+	"regexp"
 	"os/signal"
 	"slices"
 	"strconv"
@@ -46,6 +47,7 @@ type config struct {
 	publicKey       string
 	webhookURL      string
 	fromNumber      string
+	allowedPrefixes []string // numbers outside these are never dialled or texted (content.go)
 	amdMode         string // detect, detect_beep, premium, or "" (off)
 	recordCalls     bool
 	ringSeconds     int
@@ -101,6 +103,16 @@ func loadConfigFor(r role, getenv func(string) string) (config, error) {
 	case "live":
 	default:
 		return c, fmt.Errorf("TELNYX_MODE is simulate or live, not %q", mode)
+	}
+	c.allowedPrefixes = []string{"+1"} // the United States and Canada
+	if given := trim("TELNYX_ALLOWED_PREFIXES"); given != "" {
+		c.allowedPrefixes = nil
+		for _, p := range strings.Split(given, ",") {
+			if p = strings.TrimSpace(p); !regexp.MustCompile(`^\+[1-9][0-9]{0,6}$`).MatchString(p) {
+				return c, fmt.Errorf("TELNYX_ALLOWED_PREFIXES is like +1,+44, not %q", p)
+			}
+			c.allowedPrefixes = append(c.allowedPrefixes, p)
+		}
 	}
 	switch amd := strings.ToLower(trim("TELNYX_AMD")); amd {
 	case "":

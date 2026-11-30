@@ -143,6 +143,11 @@ function ApprovalDetail({ item }: { item: any }) {
 function StatusIncidents({ request, status, busy, act }: { request: Api; status: any; busy: boolean; act: (work: () => Promise<unknown>, done: string) => Promise<void> }) {
   const [parts, setParts] = useState<string[]>([]);
   const [severity, setSeverity] = useState("degraded");
+  const [plan, setPlan] = useState({ title: "", message: "", from: "", until: "" });
+  const planIt = (event: FormEvent) => {
+    event.preventDefault();
+    void act(() => request("POST", "/v1/admin/status/maintenance", { components: parts, title: plan.title.trim(), message: plan.message.trim(), starts_at: Math.floor(new Date(plan.from).getTime() / 1000), ends_at: Math.floor(new Date(plan.until).getTime() / 1000) }), "Planned. It is on the status page, and people who chose status emails were told.").then(() => setPlan({ title: "", message: "", from: "", until: "" }));
+  };
   const [title, setTitle] = useState("");
   const [text, setText] = useState("");
   const open = (event: FormEvent) => {
@@ -170,6 +175,14 @@ function StatusIncidents({ request, status, busy, act }: { request: Api; status:
       </div>
       <label>What people should know<textarea rows={3} maxLength={2000} value={text} onChange={event => setText(event.target.value)} /></label>
       <button className="button primary" disabled={busy || parts.length === 0 || !title.trim()}>Post on the status page</button>
+    </form>
+    <h3>Planned maintenance</h3>
+    {(status.maintenance || []).map((item: any) => <p key={item.id}><strong>{item.title}</strong> <span className="muted">{when(item.starts_at)} to {when(item.ends_at)} · {(item.components || []).join(", ")}</span> <button type="button" className="staff-text-button" disabled={busy} onClick={() => { if (confirm("Cancel this maintenance? People are told.")) void act(() => request("DELETE", `/v1/admin/status/maintenance/${item.id}`), "Cancelled."); }}>Cancel</button></p>)}
+    <form className="staff-form" onSubmit={planIt}>
+      <p className="muted">It is for the parts ticked above.</p>
+      <div className="staff-fields"><label>Title<input required maxLength={120} value={plan.title} onChange={event => setPlan({ ...plan, title: event.target.value })} /></label><label>From<input required type="datetime-local" value={plan.from} onChange={event => setPlan({ ...plan, from: event.target.value })} /></label><label>Until<input required type="datetime-local" value={plan.until} onChange={event => setPlan({ ...plan, until: event.target.value })} /></label></div>
+      <label>What people should know<textarea rows={2} maxLength={2000} value={plan.message} onChange={event => setPlan({ ...plan, message: event.target.value })} /></label>
+      <button className="button raised" disabled={busy || parts.length === 0}>Plan it</button>
     </form>
   </>;
 }

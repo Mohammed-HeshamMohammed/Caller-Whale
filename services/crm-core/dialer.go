@@ -129,6 +129,10 @@ func (s *server) dialerLead(w http.ResponseWriter, r *http.Request, ask dialerAs
 	if waiting, err := waitingApproval(ctx, tx, asString(lead["id"])); err == nil && waiting {
 		reply["may_call"], reply["reason"], reply["waiting_approval"] = false, "This list is waiting for its client's approval.", true
 	}
+	// What Caller Whale's staff stopped or capped for this agency.
+	if err := limitLead(ctx, tx, sc.orgID, asString(lead["id"]), reply); err != nil {
+		return err
+	}
 	// For the lead's text thread: who works the lead, its team's leads and deputies (told when a text waits too long), and
 	// the asker's rank toward it, for who may send and take over.
 	reply["assignee_id"], reply["team_id"], reply["client_id"] = lead["assignee_id"], lead["team_id"], lead["client_id"]

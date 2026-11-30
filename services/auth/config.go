@@ -31,6 +31,8 @@ type config struct {
 
 	notifyURL    string
 	notifyToken  string
+	// What a backup, a restore test or a test call reports in with (POST /v1/heartbeats/{name}); empty: off.
+	heartbeatToken string
 	authzURL     string
 	authzToken   string
 	billingURL   string
@@ -81,6 +83,7 @@ func loadConfig(getenv func(string) string) (config, error) {
 		firebaseToken:    trimSlash(get("AUTH_FIREBASE_TOKEN_URL", "https://securetoken.googleapis.com")),
 		notifyURL:        trimSlash(getenv("AUTH_NOTIFY_URL")),
 		notifyToken:      strings.TrimSpace(getenv("AUTH_NOTIFY_TOKEN")),
+		heartbeatToken:   strings.TrimSpace(getenv("AUTH_HEARTBEAT_TOKEN")),
 		authzURL:         trimSlash(getenv("AUTHZ_URL")),
 		authzToken:       strings.TrimSpace(getenv("AUTHZ_TOKEN")),
 		billingURL:       trimSlash(getenv("AUTH_BILLING_URL")),

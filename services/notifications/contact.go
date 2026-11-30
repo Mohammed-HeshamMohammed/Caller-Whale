@@ -2,14 +2,16 @@ package main
 
 // The website's contact form. A visitor's browser posts the message here (through the gateway, which checks the visitor is a
 // person and limits each address); this service checks it again, limits it again, and emails it to the team's inbox with the
-// existing "contact" template. Nothing is stored: the email is the record.
+// existing "contact" template. With a database it is also kept 180 days for the staff's sales inbox (GET /v1/contact-messages).
 
 import (
+	"context"
 	"encoding/json"
 	"log"
 	"net"
 	"net/http"
 	"net/mail"
+	"strconv"
 	"strings"
 	"time"
 )
@@ -90,6 +92,45 @@ func (s *Server) allowContact(who string) bool {
 	return true
 }
 
+const contactDays = 180
+
+func (q *queue) keepContact(ctx context.Context, name, email, message string) error {
+	if _, err := q.db.Exec(ctx, `INSERT INTO contact_messages (name, email, message) VALUES ($1, $2, $3)`, name, email, message); err != nil {
+		return err
+	}
+	_, err := q.db.Exec(ctx, `DELETE FROM contact_messages WHERE at < now() - make_interval(days => $1)`, contactDays)
+	return err
+}
+
+// contactMessages is GET /v1/contact-messages, for the sign-in service only: what people wrote, newest first.
+func (s *Server) contactMessages(w http.ResponseWriter, r *http.Request) {
+	if name, ok := s.caller(r); !ok || name != "auth" {
+		writeJSON(w, http.StatusUnauthorized, map[string]any{"error": "Only the sign-in service reads these."})
+		return
+	}
+	list := []map[string]any{}
+	if s.queue != nil {
+		rows, err := s.queue.db.Query(r.Context(), `SELECT id, name, email, message, extract(epoch FROM at)::bigint FROM contact_messages WHERE at > now() - make_interval(days => $1) ORDER BY id DESC LIMIT 1000`, contactDays)
+		if err != nil {
+			log.Printf("ERROR contact messages: %v", err)
+			writeJSON(w, http.StatusInternalServerError, map[string]any{"error": "The messages could not be read."})
+			return
+		}
+		defer rows.Close()
+		for rows.Next() {
+			var id, at int64
+			var name, email, message string
+			if err := rows.Scan(&id, &name, &email, &message, &at); err != nil {
+				log.Printf("ERROR contact messages: %v", err)
+				writeJSON(w, http.StatusInternalServerError, map[string]any{"error": "The messages could not be read."})
+				return
+			}
+			list = append(list, map[string]any{"id": strconv.FormatInt(id, 10), "name": name, "email": email, "message": message, "at": at})
+		}
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"messages": list})
+}
+
 func (s *Server) contact(w http.ResponseWriter, r *http.Request) {
 	s.cors(w, r)
 	if s.contactTo == "" || !s.configured || s.sender == nil {
@@ -130,6 +171,12 @@ func (s *Server) contact(w http.ResponseWriter, r *http.Request) {
 	if err != nil {
 		writeJSON(w, http.StatusBadRequest, map[string]any{"error": "That message could not be sent."})
 		return
+	}
+	// Kept for the staff's sales inbox too. The email is what must go; a failure to keep it is only logged.
+	if s.queue != nil {
+		if err := s.queue.keepContact(r.Context(), name, address.Address, message); err != nil {
+			log.Printf("WARN contact message not kept: %v", err)
+		}
 	}
 	queued, err := s.deliver(r.Context(), "contact", "contact", msg)
 	if err != nil {

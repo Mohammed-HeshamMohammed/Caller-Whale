@@ -267,6 +267,9 @@ func TestStatusAndBreachTemplates(t *testing.T) {
 	if err != nil || m.Subject != "Caller Whale: Calls are down" || !strings.Contains(m.Text, "https://callerwhale.com/status") {
 		t.Fatalf("%v %+v", err, m)
 	}
+	if a, err := Render("staff_alert", "owner@example.com", map[string]any{"title": "An account was disabled", "message": "By: <b>", "link": "https://callerwhale.com/dashboard"}); err != nil || strings.Contains(a.HTML, "<b>") || !strings.Contains(a.Text, "By: <b>") {
+		t.Fatalf("staff alert: %v %v", a, err)
+	}
 	b, err := Render("breach_notice", "owner@example.com", map[string]any{"what": "A key was exposed.", "to_do": "Sign in again.", "discovered": "18 November 2026, 09:00 UTC"})
 	if err != nil || !strings.Contains(b.Text, "A key was exposed.") || !strings.Contains(b.HTML, "What you should do") {
 		t.Fatalf("%v %+v", err, b)

@@ -194,6 +194,11 @@ def create_app(settings: Settings, store, now: Callable[[], datetime] = lambda: 
     def summary(_: str = caller("summary")):
         return store.summary(now())
 
+    # A year of usage and payments by workspace, for the staff's usage view.
+    @app.get("/v1/admin/usage")
+    def admin_usage(_: str = caller("summary")):
+        return store.admin_usage(now())
+
     @app.put("/v1/admin/orgs/{org_id}/membership")
     def membership(org_id: UUID, body: MembershipBody, _: str = caller("assign")):
         given = store.assign_membership(org_id, body.plan, body.payment, body.days, body.months, body.amount_minor, now(), body.limits, body.set_by)

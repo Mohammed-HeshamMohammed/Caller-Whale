@@ -295,6 +295,24 @@ func (s *server) takeAccessAway(ctx context.Context, d dueAccess) error {
 	return err
 }
 
+// authzGet reads one of authorization's answers outside a request.
+func (s *server) authzGet(ctx context.Context, path string, into any) error {
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, s.cfg.authzURL+path, nil)
+	if err != nil {
+		return err
+	}
+	req.Header.Set("Authorization", "Bearer "+s.cfg.authzToken)
+	res, err := (&http.Client{Timeout: 5 * time.Second}).Do(req)
+	if err != nil {
+		return err
+	}
+	defer res.Body.Close()
+	if res.StatusCode != http.StatusOK {
+		return fmt.Errorf("authorization answered %d", res.StatusCode)
+	}
+	return json.NewDecoder(io.LimitReader(res.Body, 1<<20)).Decode(into)
+}
+
 // authzDo is one call to authorization outside a request.
 func (s *server) authzDo(ctx context.Context, method, path string, body any) error {
 	if s.cfg.authzURL == "" || s.cfg.authzToken == "" {

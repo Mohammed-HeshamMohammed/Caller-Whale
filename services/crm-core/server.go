@@ -16,6 +16,7 @@ import (
 	"time"
 
 	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/riverqueue/river"
 )
 
@@ -45,6 +46,11 @@ func writeJSON(w http.ResponseWriter, status int, body any) {
 }
 
 func writeError(w http.ResponseWriter, err error) {
+	// A legal hold refuses in the database, whatever path asked to delete (migration 0054).
+	var held *pgconn.PgError
+	if errors.As(err, &held) && held.Code == "CWH01" {
+		err = conflictErr(held.Message)
+	}
 	var api *apiError
 	switch {
 	case errors.As(err, &api):
@@ -178,6 +184,8 @@ func (s *server) handler() http.Handler {
 	s.setupRoutes(mux)
 	s.overviewRoutes(mux)
 	s.agencyNumberRoutes(mux)
+	s.platformOpsRoutes(mux)
+	s.platformActivityRoutes(mux)
 	s.keyRoutes(mux)
 	s.formRoutes(mux)
 	s.referralRoutes(mux)

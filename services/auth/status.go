@@ -105,12 +105,16 @@ func (s *server) getStatus(w http.ResponseWriter, r *http.Request) error {
 	for _, p := range statusParts {
 		parts = append(parts, map[string]any{"id": p.id, "name": p.name, "state": state[p.id], "since": nilIfZero(since[p.id])})
 	}
+	planned, err := s.plannedMaintenance(ctx)
+	if err != nil {
+		return err
+	}
 	var banner any
 	if len(open) > 0 {
 		banner = map[string]any{"title": open[0].Title, "severity": open[0].Severity, "link": "/status"}
 	}
 	w.Header().Set("Cache-Control", "public, max-age=30")
-	writeJSON(w, http.StatusOK, map[string]any{"parts": parts, "open": open, "past": past, "banner": banner})
+	writeJSON(w, http.StatusOK, map[string]any{"parts": parts, "open": open, "past": past, "maintenance": planned, "banner": banner})
 	return nil
 }
 

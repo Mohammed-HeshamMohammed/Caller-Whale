@@ -12,6 +12,7 @@ Only work that is not finished lives here. When a plan is done it moves to [hist
 | Plan | Where it stands |
 | --- | --- |
 | [People, teams, chats and clients](people-teams-chats-clients/README.md) | In progress: most steps built on the server; also holds the decision list (D-numbers) |
+| [Staff dashboard](staff-dashboard.md) | In progress: what is built and what each left part waits for |
 | [Web rebuild](web-rebuild/README.md) | Proposed: the public website and Dashboard rebuild, page by page |
 | [Messaging, texting and calling](messaging-sms-voice.md) ([detail](messaging-sms-voice-detail.md)) | In progress: chat, texts and calls built on the server, tested with a simulator |
 | [AI assistants and tool connections](ai-connectors.md) | In progress: the connector is built, the rest not started |

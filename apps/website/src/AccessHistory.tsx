@@ -41,6 +41,16 @@ export function describeEntry(e: HistoryEntry, scope: "platform" | "workspace"):
     case "staff.approval_refused": return `${actor} refused: ${text(d.what)}`;
     case "staff.approval_failed": return `Approved, but it could not be done: ${text(d.what)}`;
     case "staff.pause_set": return `${actor} ${d.on ? "paused" : "ended the pause of"} ${text(d.org_name) || "an agency"}`;
+    case "staff.account_disabled": return `${actor} disabled ${target}'s account`;
+    case "staff.account_enabled": return `${actor} enabled ${target}'s account`;
+    case "staff.signed_out": return `${actor} signed ${target} out everywhere`;
+    case "staff.viewed_person": return `${actor} opened ${target}'s page`;
+    case "staff.app_disconnected": return `${actor} disconnected ${text(d.app)} from ${target}'s account`;
+    case "staff.access_review": return `${actor} signed the staff access review: ${d.people} looked at, ${d.removed} removed`;
+    case "staff.maintenance_planned": return `${actor} planned maintenance: ${text(d.title)}`;
+    case "staff.maintenance_cancelled": return `${actor} cancelled maintenance: ${text(d.title)}`;
+    case "staff.record_added": return `${actor} added ${prettyRole(text(d.kind)).toLowerCase()}: ${text(d.title)}`;
+    case "staff.record_changed": return `${actor} changed ${prettyRole(text(d.kind)).toLowerCase()}: ${text(d.title)} (${prettyRole(text(d.status)).toLowerCase()})`;
     case "staff.reset_approve": return `${actor} approved ${target}'s account reset`;
     case "staff.reset_refuse": return `${actor} refused ${target}'s account reset`;
     case "staff.incident_opened": return `${actor} posted an incident: ${text(d.title)}`;

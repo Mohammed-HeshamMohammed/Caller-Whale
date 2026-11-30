@@ -37,6 +37,9 @@ func (s *server) logAccess(ctx context.Context, scope, org, actor, targetID, tar
 		log.Printf("WARN the access history (%s %s): %v", scope, action, err)
 		return
 	}
+	if scope == "platform" {
+		s.alertFounders(ctx, actor, targetEmail, action, detail)
+	}
 	if _, err := s.db.Exec(ctx, `DELETE FROM access_log WHERE at < $1`, at-int64(accessLogDays*24*3600)); err != nil {
 		log.Printf("WARN trimming the access history: %v", err)
 	}

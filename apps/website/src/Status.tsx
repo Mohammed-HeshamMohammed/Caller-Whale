@@ -5,7 +5,8 @@ import { Link } from "./nav.tsx";
 
 type Part = { id: string; name: string; state: "up" | "degraded" | "down"; since: number | null };
 type Incident = { id: string; components: string[]; severity: "degraded" | "down"; title: string; message: string; started_at: number; resolved_at: number | null; updates: { at: number; message: string }[] };
-type Status = { parts: Part[]; open: Incident[]; past: Incident[]; banner: { title: string; severity: string; link: string } | null };
+type Maintenance = { id: string; components: string[]; title: string; message: string; starts_at: number; ends_at: number };
+type Status = { maintenance?: Maintenance[]; parts: Part[]; open: Incident[]; past: Incident[]; banner: { title: string; severity: string; link: string } | null };
 
 let loading: Promise<Status | null> | null = null;
 const loadStatus = (authBase: string, fresh = false) => {
@@ -58,6 +59,8 @@ export function StatusPage({ authBase }: { authBase: string }) {
       </ul>
       {status.open.length > 0 && <h2>Now</h2>}
       {status.open.map(i => <IncidentCard key={i.id} incident={i} />)}
+      {(status.maintenance || []).length > 0 && <h2>Planned maintenance</h2>}
+      {(status.maintenance || []).map(m => <article key={m.id} className="status-incident"><h3>{m.title}</h3><p className="muted">{when(m.starts_at)} to {when(m.ends_at)}{m.starts_at * 1000 < Date.now() ? " · going on now" : ""}</p>{m.message && <p>{m.message}</p>}</article>)}
       <h2>The last 30 days</h2>
       {status.past.length === 0 ? <p className="muted">Nothing went wrong.</p> : status.past.map(i => <IncidentCard key={i.id} incident={i} />)}
       <p className="muted">Signed in, you can choose to get an email when something is down, in your account settings.</p>

@@ -183,6 +183,23 @@ class Store:
             "top_usage": top, "allowances": allowances,
         }
 
+    def admin_usage(self, now: datetime) -> dict:
+        """Each workspace's usage by month and its payments over the last year, and the subscriptions that are past due."""
+        since = (now - timedelta(days=366)).replace(day=1, hour=0, minute=0, second=0, microsecond=0)
+        with self.pool.connection() as conn, conn.cursor(row_factory=dict_row) as cur:
+            cur.execute(
+                "SELECT org_id::text AS org_id, to_char(date_trunc('month', at AT TIME ZONE 'UTC'), 'YYYY-MM') AS month, kind, sum(amount)::bigint AS amount "
+                "FROM billing.usage WHERE at >= %s GROUP BY 1, 2, 3 ORDER BY 1, 2, 3", (since,))
+            usage = cur.fetchall()
+            cur.execute(
+                "SELECT org_id::text AS org_id, to_char(at AT TIME ZONE 'UTC', 'YYYY-MM-DD') AS at, amount_minor, currency, status, provider, first FROM ("
+                "SELECT *, (status IN ('completed', 'paid', 'billed') AND row_number() OVER (PARTITION BY org_id, status IN ('completed', 'paid', 'billed') ORDER BY at, id) = 1) AS first "
+                "FROM billing.payments WHERE org_id IS NOT NULL) p WHERE at >= %s ORDER BY at DESC, id DESC LIMIT 20000", (since,))
+            payments = cur.fetchall()
+            cur.execute("SELECT org_id::text AS org_id, plan_key, status, period_end FROM billing.subscriptions WHERE status IN ('past_due', 'paused', 'unpaid') ORDER BY period_end")
+            past_due = [{**row, "period_end": row["period_end"].isoformat()} for row in cur.fetchall()]
+        return {"as_of": now.isoformat(), "usage": usage, "payments": payments, "past_due": past_due}
+
     def standing(self, org_id: UUID, now: datetime) -> dict:
         with self.pool.connection() as conn, conn.cursor(row_factory=dict_row) as cur:
             cur.execute(
