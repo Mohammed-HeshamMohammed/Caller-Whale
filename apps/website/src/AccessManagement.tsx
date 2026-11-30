@@ -29,7 +29,7 @@ const statusWords = (item: Invitation) => {
 };
 /** How an invitation's email went: sent, failed (tried and refused), or not set up (email is switched off on this server). */
 const deliveryWords = (state: string) => state === "awaiting_approval" ? "Not sent until approved" : state === "link" ? "Open link" : state === "sent" ? "Emailed" : state === "failed" ? "Email failed" : "Not emailed (email is off)";
-type Member = { user_id: string; email?: string; name?: string; roles: string[]; team_ids?: string[]; suspended_at?: number; suspended_reason?: string; access_ends_at?: number };
+type Member = { user_id: string; email?: string; name?: string; roles: string[]; team_ids?: string[]; suspended_at?: number; suspended_reason?: string; access_ends_at?: number; last_active_at?: number };
 type Team = { team_id: string; name: string; manager_id: string; manager_ids?: string[]; deputy_ids?: string[] };
 /** A team's leads: several under the new team rules, the one manager from an older server. */
 const leadsOf = (team: Team) => team.manager_ids?.length ? team.manager_ids : team.manager_id ? [team.manager_id] : [];
@@ -42,6 +42,15 @@ const isAgent = (role: string) => agentRoles.includes(role);
 const roleLabel = (role: string) => workspaceRoleName(role);
 /** How long access can last when it is given: no end, or a number of days (access that ends by itself, access_ends.go). */
 export const accessLengths = [0, 1, 7, 14, 30, 60, 90, 180, 365];
+/** The access check-up: someone not active for this many days may no longer need their access. */
+export const idleDays = 30;
+export const isIdle = (lastActive?: number) => !lastActive || Date.now() / 1000 - lastActive > idleDays * 24 * 60 * 60;
+/** When someone last used Caller Whale, in words. */
+export const activeWords = (lastActive?: number) => {
+  if (!lastActive) return "Never signed in";
+  const days = Math.floor((Date.now() / 1000 - lastActive) / (24 * 60 * 60));
+  return days <= 0 ? "Active today" : days === 1 ? "Last active yesterday" : `Last active ${days} days ago`;
+};
 export const lengthWords = (days: number) => days === 0 ? "No end (until removed)" : days === 1 ? "1 day" : `${days} days`;
 /** Asks how many days from now someone's access should end; null when cancelled, 0 to keep it with no end. */
 export const askAccessDays = (who: string, endsAt?: number) => {
@@ -380,6 +389,8 @@ export function WorkspaceManager({ auth, authBase, orgId }: { auth: Auth; authBa
     if (!confirm(`Remove ${nameOf(person.user_id)} from this workspace?`)) return Promise.resolve();
     return act(() => call(auth, authBase, "DELETE", `/v1/orgs/${orgId}/members/${person.user_id}`), `${nameOf(person.user_id)} was removed.`);
   };
+  const [onlyIdle, setOnlyIdle] = useState(false);
+  const idle = members.filter(person => !isOwnerRow(person) && !person.suspended_at && isIdle(person.last_active_at));
   const endAccess = (person: Member) => {
     const days = askAccessDays(nameOf(person.user_id), person.access_ends_at);
     if (days === null) return Promise.resolve();
@@ -404,11 +415,11 @@ export function WorkspaceManager({ auth, authBase, orgId }: { auth: Auth; authBa
       {(leads || teams.length > 0) && <div><h3>Teams</h3>{teams.length === 0 ? <p className="muted">No teams yet. Create one, then invite callers and closers into it.</p> : <div className="admin-table-wrap"><table className="admin-table"><thead><tr><th>Team</th><th>{teamsV2 ? "Team leads" : "Team lead"}</th>{teamsV2 && <th>Deputy leads</th>}<th>People</th><th><span className="sr-only">Action</span></th></tr></thead><tbody>{(leads ? teams : ownTeams).map(team => <tr key={team.team_id}><td>{team.name}</td><td>{leads && teamsV2 ? <select multiple size={Math.min(4, Math.max(2, managers.length))} aria-label={`Team leads of ${team.name}`} value={leadsOf(team)} disabled={busy} onChange={event => void setLeads(team, picked(event.currentTarget))}>{managers.map(person => <option key={person.user_id} value={person.user_id}>{person.name || person.email}</option>)}</select> : leads ? <select aria-label={`Team lead of ${team.name}`} value={team.manager_id} disabled={busy} onChange={event => void setManager(team, event.target.value)}><option value="">No team lead</option>{managers.map(person => <option key={person.user_id} value={person.user_id}>{person.name || person.email}</option>)}</select> : leadsOf(team).map(nameOf).join(", ") || "No team lead"}</td>{teamsV2 && <td>{leads || you.manager ? <select multiple size={Math.min(4, Math.max(2, workers.length))} aria-label={`Deputy leads of ${team.name}`} value={team.deputy_ids || []} disabled={busy} onChange={event => void setDeputies(team, picked(event.currentTarget))}>{workers.filter(person => !leadsOf(team).includes(person.user_id)).map(person => <option key={person.user_id} value={person.user_id}>{person.name || person.email}</option>)}</select> : (team.deputy_ids || []).map(nameOf).join(", ") || "—"}</td>}<td>{members.filter(person => person.team_ids?.includes(team.team_id)).length}</td><td>{leads && <button type="button" className="staff-text-button" disabled={busy} onClick={() => void removeTeam(team)}>Remove</button>}</td></tr>)}</tbody></table></div>}
         {leads && <form className="staff-form" onSubmit={addTeam}><div className="staff-fields"><label>New team<input required maxLength={100} value={newTeam} onChange={event => setNewTeam(event.target.value)} placeholder="Tampa callers" /></label><label>Team lead<select value={newManager} onChange={event => setNewManager(event.target.value)}><option value="">Choose later</option>{managers.map(person => <option key={person.user_id} value={person.user_id}>{person.name || person.email}</option>)}</select></label><button className="button primary" disabled={busy || !newTeam.trim()}>Create team</button></div>{managers.length === 0 && <p className="muted">A team can start without a lead. Invite someone as Team lead to give it one.</p>}</form>}
       </div>}
-      <div><h3>Members</h3><div className="admin-table-wrap"><table className="admin-table"><thead><tr><th>Person</th><th>Role</th><th>Team</th><th>Status</th><th><span className="sr-only">Action</span></th></tr></thead><tbody>{members.map(person => <tr key={person.user_id}>
+      <div><h3>Members</h3>{leads && idle.length > 0 && <p className="notice" role="note"><strong>Access check-up:</strong> {idle.length === 1 ? "1 person has" : `${idle.length} people have`} not been active for {idleDays} days or more ({idle.slice(0, 5).map(person => nameOf(person.user_id)).join(", ")}{idle.length > 5 ? "…" : ""}). If they no longer need access, remove them, suspend them or set an end date. <button type="button" className="staff-text-button" onClick={() => setOnlyIdle(value => !value)}>{onlyIdle ? "Show everyone" : "Show only them"}</button></p>}<div className="admin-table-wrap"><table className="admin-table"><thead><tr><th>Person</th><th>Role</th><th>Team</th><th>Status</th><th><span className="sr-only">Action</span></th></tr></thead><tbody>{(onlyIdle && leads ? idle : members).map(person => <tr key={person.user_id}>
         <td>{person.name || person.email || "Account"}<small className="admin-member-email">{person.email}</small></td>
         <td>{person.roles.map(roleLabel).join(", ")}</td>
         <td>{[person.roles.includes("manager") ? (runs(person.user_id).map(team => `leads ${team.name}`).join(", ") || "Leads no team yet") : "", teamsOf(person)].filter(Boolean).join(" · ") || "—"}</td>
-        <td>{person.suspended_at ? <span title={person.suspended_reason || ""}>Suspended</span> : "Active"}{person.access_ends_at ? <small className="admin-member-email">Access ends {new Date(person.access_ends_at * 1000).toLocaleDateString()}</small> : null}</td>
+        <td>{person.suspended_at ? <span title={person.suspended_reason || ""}>Suspended</span> : "Active"}{person.access_ends_at ? <small className="admin-member-email">Access ends {new Date(person.access_ends_at * 1000).toLocaleDateString()}</small> : null}{leads && !isOwnerRow(person) && <small className={`admin-member-email${isIdle(person.last_active_at) ? " idle-flag" : ""}`}>{activeWords(person.last_active_at)}</small>}</td>
         <td>{!isOwnerRow(person) && <span className="admin-row-actions">
           {leads && <button type="button" className="staff-text-button" disabled={busy} onClick={() => { setEditing(person.user_id); setRole(person.roles[0] || "caller"); setRoleList(person.roles); setTeamId(person.team_ids?.[0] || ""); setTeamList(person.team_ids || []); setMessage(""); }}>Change role or team</button>}
           {(leads || (you.manager && isAgent(person.roles[0] || ""))) && <button type="button" className="staff-text-button" disabled={busy} onClick={() => void suspend(person)}>{person.suspended_at ? "Restore" : "Suspend"}</button>}
