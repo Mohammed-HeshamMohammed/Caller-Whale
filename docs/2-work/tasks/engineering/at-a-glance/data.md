@@ -61,7 +61,7 @@ mindmap
       DAT-01 Learn the import path end to end
       DAT-02 Turn on the CRM's import check P-5
       DAT-03 US-only phone numbers at import
-      DAT-06 Business numbers for Mohammed and JooJoo
+      DAT-06 Business numbers for Mohammed with Rana buddies and JooJoo
 ```
 
 ## What has to come first

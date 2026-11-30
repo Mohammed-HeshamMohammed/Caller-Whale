@@ -41,7 +41,7 @@ flowchart TB
     end
     MO --- AH
     MO --- MA
-    MO --- RA
+    MO <-->|buddies| RA
     MO --- JJ
     AH --> ENG
     MA --> ENG
@@ -63,16 +63,18 @@ xychart-beta
 
 ### The people
 
-| Person | Role | Owns | Not built | Built, to review |
-| --- | --- | --- | --- | --- |
-| [Mohammed](mohammed.md) | Founder · CEO | All Go code, architecture, production approval; the company, EIN and bank | 43 | 40 |
-| [Ahmed](ahmed.md) | Co-lead with Mohammed · strongest in AI, agentic, CNN | Directs the engineers and builds with them; the customer demo; the dialer security review; checks Reem's pull requests; AI and agentic work, AI prompts | 13 | 4 |
-| [Magdy](magdy.md) | Co-founder · COO | Leads engineering day to day; merges pull requests; the servers | 18 | 6 |
-| [Reem](reem.md) | Lead developer · eager to learn | The CRM and website front ends; learning Go; data quality, pre-merge checks, second reviewer on Go pull requests, browser tests | 44 | 8 |
-| [Rana](rana.md) | CPO · knows mobile networks | Specs, the API contract, compliance; US company research, carriers, the Telnyx account, 10DLC, numbers and SIP setup | 33 | 1 |
-| [JooJoo](joojoo.md) | CRO | Sales, demos, first-line support | 6 | 0 |
-| [Geeha](geeha.md) | Mobile | The mobile app | 3 | 0 |
-| [Joe](joe.md) | Security | Security: reviews, hardening and the security task list | 10 | 3 |
+| Person | Role | Owns | Buddy | Not built | Built, to review |
+| --- | --- | --- | --- | --- | --- |
+| [Mohammed](mohammed.md) | Founder · CEO | All Go code, architecture, production approval; the company, EIN and bank | [Rana](rana.md) | 43 | 40 |
+| [Ahmed](ahmed.md) | Co-lead with Mohammed · strongest in AI, agentic, CNN | Directs the engineers and builds with them; the customer demo; the dialer security review; checks Reem's pull requests; AI and agentic work, AI prompts |  | 13 | 4 |
+| [Magdy](magdy.md) | Co-founder · COO | Leads engineering day to day; merges pull requests; the servers |  | 18 | 6 |
+| [Reem](reem.md) | Lead developer · eager to learn | The CRM and website front ends; learning Go; data quality, pre-merge checks, second reviewer on Go pull requests, browser tests |  | 44 | 8 |
+| [Rana](rana.md) | CPO · knows mobile networks | Specs, the API contract, compliance; US company research, carriers, the Telnyx account, 10DLC, numbers and SIP setup | [Mohammed](mohammed.md) | 33 | 1 |
+| [JooJoo](joojoo.md) | CRO | Sales, demos, first-line support |  | 6 | 0 |
+| [Geeha](geeha.md) | Mobile | The mobile app |  | 3 | 0 |
+| [Joe](joe.md) | Security | Security: reviews, hardening and the security task list |  | 10 | 3 |
+
+**Buddies:** when a piece of work is teamed up, each person has a set partner. Mohammed always teams up with Rana.
 
 Outside the team: the lawyer (terms, privacy, calling and texting law), the phone company (Telnyx) and the pilot agency.
 
@@ -92,6 +94,8 @@ The people pages and the numbers here are made by `tools/docs-tasks.py` from the
 
 **Nothing is finished yet.** Caller Whale is still being built: no part of it, the apps and the website included, is finished or launched.
 
+**Buddy: [Rana](rana.md).** Mohammed and Rana are buddies: whenever Mohammed teams up on a piece of work, it is with Rana. The buddies are on the [roles page](../../2-work/plans/project-management/roles.md#buddies).
+
 ### What Mohammed owns
 
 ```mermaid
@@ -100,6 +104,8 @@ mindmap
     Owns
       All Go code, architecture, production approval
       the company, EIN and bank
+    Buddy
+      Rana
     Answers for
       Open decisions
       Server features Go and architecture
@@ -339,7 +345,7 @@ R does the work, A answers for it, C is asked first, I is told. The whole chart 
 | ID | Task | Area | Phase | Status |
 | --- | --- | --- | --- | --- |
 | BIZ-13 | Team onboarding pack: what Caller Whale is, the repo, the docs, who to ask | [Company and business](../../2-work/tasks/company/in-depth/business.md) | [0 Start and decisions](../../2-work/tasks/by-phase.md#0-start-and-decisions) | Not built |
-| BIZ-15 | Weekly meeting and status format between Mohammed and Magdy | [Company and business](../../2-work/tasks/company/in-depth/business.md) | [0 Start and decisions](../../2-work/tasks/by-phase.md#0-start-and-decisions) | Not built |
+| BIZ-15 | Weekly meeting and status format between Mohammed with Rana (buddies) and Magdy | [Company and business](../../2-work/tasks/company/in-depth/business.md) | [0 Start and decisions](../../2-work/tasks/by-phase.md#0-start-and-decisions) | Not built |
 | BIZ-16 | Hiring: the profile of a Go developer to help with the backend | [Company and business](../../2-work/tasks/company/in-depth/business.md) | [0 Start and decisions](../../2-work/tasks/by-phase.md#0-start-and-decisions) | Not built |
 | INF-01 | Learn the setup: production branches, the image swap, each Coolify app | [Infrastructure](../../2-work/tasks/engineering/in-depth/infrastructure.md) | [0 Start and decisions](../../2-work/tasks/by-phase.md#0-start-and-decisions) | Not built |
 | INF-02 | Set up the daily off-server backups of every database in Coolify, kept 30 days | [Infrastructure](../../2-work/tasks/engineering/in-depth/infrastructure.md) | [1 Finish the server](../../2-work/tasks/by-phase.md#1-finish-the-server) | Not built |
@@ -415,7 +421,7 @@ R does the work, A answers for it, C is asked first, I is told. The whole chart 
 | DAT-01 | Learn the import path end to end: upload, reading, cleaning, matching, the merge into leads | [Data and imports](../../2-work/tasks/engineering/in-depth/data.md) | [0 Start and decisions](../../2-work/tasks/by-phase.md#0-start-and-decisions) | Not built |
 | DAT-02 | Turn on the CRM's import check (P-5) | [Data and imports](../../2-work/tasks/engineering/in-depth/data.md) | [1 Finish the server](../../2-work/tasks/by-phase.md#1-finish-the-server) | Not built |
 | DAT-03 | US-only phone numbers at import | [Data and imports](../../2-work/tasks/engineering/in-depth/data.md) | [1 Finish the server](../../2-work/tasks/by-phase.md#1-finish-the-server) | Not built |
-| DAT-06 | Business numbers for Mohammed and JooJoo: what a sign-up, an import and a call cost us, from the real data | [Data and imports](../../2-work/tasks/engineering/in-depth/data.md) | [2 Outside setup and legal](../../2-work/tasks/by-phase.md#2-outside-setup-and-legal) | Not built |
+| DAT-06 | Business numbers for Mohammed with Rana (buddies) and JooJoo: what a sign-up, an import and a call cost us, from the real data | [Data and imports](../../2-work/tasks/engineering/in-depth/data.md) | [2 Outside setup and legal](../../2-work/tasks/by-phase.md#2-outside-setup-and-legal) | Not built |
 | DSK-01 | Upgrade the desktop app's glib dependency (still 0.18.5; Tauri is on version 2) | [Mobile and desktop](../../2-work/tasks/engineering/in-depth/mobile-and-desktop.md) | [3 Screens and web rebuild](../../2-work/tasks/by-phase.md#3-screens-and-web-rebuild) | Not built |
 | DSK-02 | The older desktop app (apps/lists-desktop): keep or archive | [Mobile and desktop](../../2-work/tasks/engineering/in-depth/mobile-and-desktop.md) | [1 Finish the server](../../2-work/tasks/by-phase.md#1-finish-the-server) | Not built |
 | DSK-04 | The desktop app on Mac | [Mobile and desktop](../../2-work/tasks/engineering/in-depth/mobile-and-desktop.md) | [6 After launch](../../2-work/tasks/by-phase.md#6-after-launch) | Not built |
@@ -474,6 +480,8 @@ This page is made by `tools/docs-tasks.py` from the roles page and the task list
 
 **Nothing is finished yet.** Caller Whale is still being built: no part of it, the apps and the website included, is finished or launched.
 
+**Buddy: [Mohammed](mohammed.md).** Rana and Mohammed are buddies: whenever Mohammed teams up on a piece of work, it is with Rana. The buddies are on the [roles page](../../2-work/plans/project-management/roles.md#buddies).
+
 ### What Rana owns
 
 ```mermaid
@@ -482,6 +490,8 @@ mindmap
     Owns
       Specs, the API contract, compliance
       US company research, carriers, the Telnyx account, 10DLC, numbers and SIP setup
+    Buddy
+      Mohammed
     Answers for
       Specs and the API contract
       Carriers, Telnyx, 10DLC, numbers, SIP
@@ -505,8 +515,8 @@ R does the work, A answers for it, C is asked first, I is told. The whole chart 
 | | Work |
 | --- | --- |
 | **Answers for** | Specs and the API contract; Carriers, Telnyx, 10DLC, numbers, SIP; Terms, privacy, compliance |
-| **Does** | Specs and the API contract; Carriers, Telnyx, 10DLC, numbers, SIP |
-| **Is asked first** | Open decisions; CRM screens and the website; Company, EIN and bank; Go / no-go |
+| **Does** | Open decisions; Specs and the API contract; Carriers, Telnyx, 10DLC, numbers, SIP; Company, EIN and bank; Pilot; Go / no-go |
+| **Is asked first** | CRM screens and the website |
 
 ### The tasks
 
@@ -762,12 +772,18 @@ flowchart LR
 
 `main` takes no direct pushes and no force pushes, for anyone. The full rules are in [AGENTS.md](../../../AGENTS.md).
 
+### Buddies
+
+When a piece of work is teamed up, each person has a set partner. **Mohammed always teams up with Rana**: on the open
+decisions, the company and its accounts, the pilot, go / no-go, and anything else Mohammed does with someone. The buddies are
+listed on the [roles page](../../2-work/plans/project-management/roles.md#buddies).
+
 ### Who decides
 
 | Decision | Who |
 | --- | --- |
-| Open decisions, architecture, Go code | Mohammed |
-| Production approval, go / no-go | Mohammed |
+| Open decisions, architecture, Go code | Mohammed, with Rana on the open decisions |
+| Production approval, go / no-go | Mohammed, with Rana on go / no-go |
 | What is merged | Magdy |
 | CRM and website screens | Ahmed answers for them, Reem builds them |
 | Specs, the API contract, carriers and compliance | Rana |

@@ -65,7 +65,7 @@ mindmap
 | Checks | Reem | [Testing](../../tasks/engineering/in-depth/testing.md) | 6 | 0 |
 | Specs | Rana | [Product specs](../../tasks/product/in-depth/product-specs.md) | 6 | 0 |
 | Legal | Rana, with the lawyer | [Legal and compliance](../../tasks/company/in-depth/legal.md) | 22 | 0 |
-| Business | Mohammed, JooJoo | [Company and business](../../tasks/company/in-depth/business.md) | 16 | 0 |
+| Business | Mohammed with Rana (buddies), JooJoo | [Company and business](../../tasks/company/in-depth/business.md) | 16 | 0 |
 | Docs | Mohammed | [Docs](../../tasks/product/in-depth/docs.md) | 1 | 7 |
 <!-- /work packages -->
 
