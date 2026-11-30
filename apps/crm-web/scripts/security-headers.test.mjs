@@ -11,8 +11,25 @@ test("CRM CSP permits its gateway WebSocket without permitting inline scripts", 
 });
 
 test("with calling set up, the phone service and the carrier's browser phone may be reached, and recordings played", () => {
-  const headers = securityHeaders("https://auth.callerwhale.com", "https://gate.callerwhale.com", "https://phone.callerwhale.com");
+  const headers = securityHeaders("https://auth.callerwhale.com", "https://gate.callerwhale.com", { phoneUrl: "https://phone.callerwhale.com" });
   assert.match(headers, /connect-src[^;]*https:\/\/phone\.callerwhale\.com wss:\/\/rtc\.telnyx\.com/);
   assert.match(headers, /media-src 'self' blob: data: https:/);
-  assert.throws(() => securityHeaders("https://auth.callerwhale.com", "https://gate.callerwhale.com", "http://phone.callerwhale.com"), /https/);
+  assert.throws(() => securityHeaders("https://auth.callerwhale.com", "https://gate.callerwhale.com", { phoneUrl: "http://phone.callerwhale.com" }), /https/);
+});
+
+test("CRM CSP lets the app call the dialer when one is configured, and only then", () => {
+  const withDialer = securityHeaders("https://auth.callerwhale.com", "https://gate.callerwhale.com", { dialerUrl: "https://dialer.callerwhale.com" });
+  assert.match(withDialer, /connect-src[^;]* https:\/\/dialer\.callerwhale\.com/);
+  const without = securityHeaders("https://auth.callerwhale.com", "https://gate.callerwhale.com");
+  assert.doesNotMatch(without, /dialer\.callerwhale\.com/);
+});
+
+test("CRM CSP refuses a dialer address with a path", () => {
+  assert.throws(() => securityHeaders("https://auth.callerwhale.com", "https://gate.callerwhale.com", { dialerUrl: "https://dialer.callerwhale.com/api" }), /VITE_CALLERWHALE_DIALER_URL/);
+});
+
+test("CRM CSP allows Telnyx's signalling server only in a build with real calls", () => {
+  const real = securityHeaders("https://auth.callerwhale.com", "https://gate.callerwhale.com", { realCalls: true });
+  assert.match(real, /connect-src[^;]* wss:\/\/rtc\.telnyx\.com/);
+  assert.doesNotMatch(securityHeaders("https://auth.callerwhale.com", "https://gate.callerwhale.com"), /telnyx/);
 });

@@ -2,8 +2,9 @@
 // security policy names the other addresses the app may talk to (the auth service and the gateway), so they come from the
 // same build settings the app is built with, and the build stops when one is missing or is not a safe address.
 //
-//   node security-headers.mjs <output file>      reads VITE_CALLERWHALE_AUTH_URL and VITE_CALLERWHALE_API_URL, and VITE_CALLERWHALE_PHONE_URL
-//                                                when calling is set up
+//   node security-headers.mjs <output file>      reads VITE_CALLERWHALE_AUTH_URL and VITE_CALLERWHALE_API_URL, and when set
+//                                                 VITE_CALLERWHALE_PHONE_URL, VITE_CALLERWHALE_DIALER_URL and
+//                                                 VITE_CALLERWHALE_REAL_CALL_NUMBERS
 import { writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 
@@ -20,11 +21,17 @@ export function originOf(value, setting) {
 }
 
 /** The headers, one `add_header` per line. Included again in every nginx location that sets a header of its own. */
-export function securityHeaders(authUrl, apiUrl, phoneUrl = "") {
+export function securityHeaders(authUrl, apiUrl, { phoneUrl = "", dialerUrl = "", realCalls = false } = {}) {
   const auth = originOf(authUrl, "VITE_CALLERWHALE_AUTH_URL");
   const api = originOf(apiUrl, "VITE_CALLERWHALE_API_URL");
+  const reach = [];
   // The phone service, and the carrier's browser phone (Telnyx WebRTC), only when calling is set up.
-  const phone = phoneUrl ? `${originOf(phoneUrl, "VITE_CALLERWHALE_PHONE_URL")} wss://rtc.telnyx.com https://rtc.telnyx.com` : "";
+  if (phoneUrl) reach.push(originOf(phoneUrl, "VITE_CALLERWHALE_PHONE_URL"), "wss://rtc.telnyx.com", "https://rtc.telnyx.com");
+  // The dialer service, when this build calls through it (VITE_CALLERWHALE_DIALER_URL).
+  if (dialerUrl) reach.push(originOf(dialerUrl, "VITE_CALLERWHALE_DIALER_URL"));
+  // Option B's real calls talk to Telnyx's signalling server (VITE_CALLERWHALE_REAL_CALL_NUMBERS set).
+  if (realCalls) reach.push("wss://rtc.telnyx.com");
+  const others = [...new Set(reach)].map(origin => " " + origin).join("");
   const events = new URL(api);
   events.protocol = events.protocol === "https:" ? "wss:" : "ws:";
   const policy = [
@@ -38,7 +45,7 @@ export function securityHeaders(authUrl, apiUrl, phoneUrl = "") {
     "font-src 'self' data:",
     // Call recordings play from the carrier's storage.
     "media-src 'self' blob: data: https:",
-    `connect-src 'self' ${auth} ${api} ${events.origin}${phone ? " " + phone : ""} https://www.google.com/recaptcha/ https://api.giphy.com https://cloudflareinsights.com`,
+    `connect-src 'self' ${auth} ${api} ${events.origin}${others} https://www.google.com/recaptcha/ https://api.giphy.com https://cloudflareinsights.com`,
     "frame-src https://www.google.com/recaptcha/ https://recaptcha.google.com/recaptcha/",
     "worker-src 'self' blob:",
     "form-action 'self'",
@@ -62,5 +69,9 @@ export function securityHeaders(authUrl, apiUrl, phoneUrl = "") {
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const [file] = process.argv.slice(2);
   if (!file) throw new Error("Usage: node security-headers.mjs <output file>");
-  writeFileSync(file, securityHeaders(process.env.VITE_CALLERWHALE_AUTH_URL, process.env.VITE_CALLERWHALE_API_URL, process.env.VITE_CALLERWHALE_PHONE_URL));
+  writeFileSync(file, securityHeaders(process.env.VITE_CALLERWHALE_AUTH_URL, process.env.VITE_CALLERWHALE_API_URL, {
+    phoneUrl: process.env.VITE_CALLERWHALE_PHONE_URL,
+    dialerUrl: process.env.VITE_CALLERWHALE_DIALER_URL,
+    realCalls: Boolean(process.env.VITE_CALLERWHALE_REAL_CALL_NUMBERS),
+  }));
 }
