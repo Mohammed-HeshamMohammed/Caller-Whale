@@ -166,6 +166,8 @@ export const api = {
   assignTargets: (): Promise<any> => request("GET", "/api/v1/assignments/targets"),
   startAssignment: (body: unknown): Promise<any> => request("POST", "/api/v1/assignments", body),
   assignment: (id: string): Promise<any> => request("GET", `/api/v1/assignments/${encodeURIComponent(id)}`),
+  goals: (): Promise<any> => request("GET", "/api/v1/goals"),
+  setGoal: (body: Record<string, unknown>): Promise<any> => request("PUT", "/api/v1/goals", body),
   memberStats: (from: string, to: string): Promise<any> => request("GET", `/api/v1/stats/members?from=${from}&to=${to}`),
   memberActivity: (user: string, before = 0): Promise<any> => request("GET", `/api/v1/stats/members/${encodeURIComponent(user)}/activity${before ? `?before=${before}` : ""}`),
   projects: () => request("GET", "/api/v1/projects"),
