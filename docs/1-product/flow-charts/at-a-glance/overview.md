@@ -31,7 +31,7 @@ flowchart TB
     READY["Getting ready to call and text"] -.-> CALL
     BUDGET["Budgets"] -.-> CALL
     BACK["A lead calls back"] --> CALL
-    TEXT --> STOP["When a lead says stop"]
+    TEXT --> STOP["❌ When a lead says stop"]
     CALL --> STOP
     CALL --> PASS["Passing a lead on"]
     PASS --> DEAL["A deal"]

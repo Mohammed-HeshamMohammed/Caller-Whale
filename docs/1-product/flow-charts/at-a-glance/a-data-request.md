@@ -7,7 +7,7 @@ flowchart TB
     Q["Someone asks"] --> F["The owner finds everything<br/>about them"]
     F --> E["Sends it as one file"]
     F --> D["Or deletes all of it"]
-    D --> B["Their number stays blocked"]
+    D --> B["❌ Their number stays blocked"]
     classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
     classDef hub fill:#1E3A8A,stroke:#172554,color:#FFFFFF
     classDef good fill:#DCFCE7,stroke:#16A34A,color:#14532D

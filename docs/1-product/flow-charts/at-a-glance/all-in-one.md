@@ -66,7 +66,7 @@ flowchart TB
     READY["Getting ready to call and text"] -.-> CALL
     BUDGET["Budgets"] -.-> CALL
     BACK["A lead calls back"] --> CALL
-    TEXT --> STOP["When a lead says stop"]
+    TEXT --> STOP["❌ When a lead says stop"]
     CALL --> STOP
     CALL --> PASS["Passing a lead on"]
     PASS --> DEAL["A deal"]
@@ -142,7 +142,7 @@ flowchart TB
     E -->|"Call back later"| D
     E -->|"Interested"| F["Passed to a closer"]
     E -->|"Not interested"| X["Closed"]
-    E -->|"Don't call me"| Y["Blocked for everyone"]
+    E -->|"Don't call me"| Y["❌ Blocked for everyone"]
     F --> G{"The deal"}
     G -->|"Won"| W["✅ Closed won"]
     G -->|"Lost"| X
@@ -205,7 +205,7 @@ flowchart TB
     N["A number"] --> A{"Real?"}
     A -->|"No"| X["❌ Bad"]
     A -->|"Yes"| B{"On a do-not-call list?"}
-    B -->|"Yes"| Y["Blocked"]
+    B -->|"Yes"| Y["❌ Blocked"]
     B -->|"No"| C{"What happened<br/>last time?"}
     C -->|"Wrong number"| L["Lower"]
     C -->|"Someone answered"| H["✅ Higher"]
@@ -237,7 +237,7 @@ It checks the numbers a list already has. It does not find new ones.
 ```mermaid
 flowchart TB
     A["Click Call"] --> B{"Allowed? Not blocked?<br/>Right hours?"}
-    B -->|"No"| X["Not called"]
+    B -->|"No"| X["❌ Not called"]
     B -->|"Yes"| C["It rings"]
     C --> D{"Who answers?"}
     D -->|"A person"| E["Talk"]
@@ -292,7 +292,7 @@ flowchart TB
 ```mermaid
 flowchart TB
     A["Write a text"] --> B{"Did the lead agree<br/>to texts?"}
-    B -->|"No"| X["Not sent"]
+    B -->|"No"| X["❌ Not sent"]
     B -->|"Yes"| C{"Between 8:00<br/>and 21:00?"}
     C -->|"No"| W["Sent in the morning"]
     C -->|"Yes"| S["✅ Sent"]
@@ -322,7 +322,7 @@ flowchart TB
 ```mermaid
 flowchart TB
     R["The lead replies"] --> Q{"Is it just stop?"}
-    Q -->|"Yes"| X["Blocked at once"]
+    Q -->|"Yes"| X["❌ Blocked at once"]
     Q -->|"Stop is part<br/>of a sentence"| P["A person decides"]
     C["On a call: don't call me"] --> D["Do not call, in one click"]
     D --> X
@@ -455,7 +455,7 @@ flowchart TB
     A["Write to a lead"] --> B["Sent from the agency's own address,<br/>with an unsubscribe link"]
     B --> R["The reply lands on the lead"]
     R -->|"no answer in 15 minutes"| T["A task for the team lead"]
-    B -->|"unsubscribe"| X["Never emailed again"]
+    B -->|"unsubscribe"| X["❌ Never emailed again"]
     classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
     classDef hub fill:#1E3A8A,stroke:#172554,color:#FFFFFF
     classDef good fill:#DCFCE7,stroke:#16A34A,color:#14532D
@@ -557,7 +557,7 @@ flowchart TB
     E["Export leads"] --> Q{"Who?"}
     Q -->|"Owner or admin"| A["✅ Any leads"]
     Q -->|"Team lead, if allowed"| T["✅ Their team's leads"]
-    Q -->|"Caller"| X["No"]
+    Q -->|"Caller"| X["❌ No"]
     A --> R["Recorded"]
     T --> R
     classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
@@ -609,7 +609,7 @@ flowchart TB
     Q["Someone asks"] --> F["The owner finds everything<br/>about them"]
     F --> E["Sends it as one file"]
     F --> D["Or deletes all of it"]
-    D --> B["Their number stays blocked"]
+    D --> B["❌ Their number stays blocked"]
     classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
     classDef hub fill:#1E3A8A,stroke:#172554,color:#FFFFFF
     classDef good fill:#DCFCE7,stroke:#16A34A,color:#14532D

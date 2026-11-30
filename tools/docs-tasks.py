@@ -1,14 +1,24 @@
 #!/usr/bin/env python3
-# Writes docs/2-work/tasks/at-a-glance/ (the tasks in pictures) from the lists in docs/2-work/tasks/in-depth/, so the two never disagree.
+# Writes the tasks in pictures (docs/2-work/tasks/<field>/at-a-glance/), each field's page, the tasks by phase, the overview and the
+# team's pages, all from the lists in docs/2-work/tasks/<field>/in-depth/, so they never disagree.
 #
 #   python tools/docs-tasks.py      then   node tools/docs-pdf.mjs   to rebuild the PDFs and all-in-one pages
 
 import re, os
 from collections import Counter
 
-DET = "docs/2-work/tasks/in-depth/"
-SIM = "docs/2-work/tasks/at-a-glance/"
-os.makedirs(SIM, exist_ok=True)
+TASKS = "docs/2-work/tasks/"
+FIELDS = [  # folder, title, what it holds
+    ("engineering", "Engineering", "The server, calls and texts, screens, data, AI, security, infrastructure, the apps and testing."),
+    ("product", "Product", "Specs and the docs."),
+    ("company", "Company", "The company and its business, and legal and compliance."),
+]
+# The phases of the project plan (docs/2-work/plans/project-management/phases.md): a task's scope is its phase.
+PHASES = ["Start and decisions", "Finish the server", "Outside setup and legal", "Screens and web rebuild", "Testing and pilot",
+          "Launch", "After launch"]
+anchor = lambda i: f"{i}-{PHASES[i].lower().replace(' ', '-')}"
+for fld, _, _ in FIELDS:
+    os.makedirs(TASKS + fld + "/at-a-glance", exist_ok=True)
 
 AREAS = [  # file, short name, title
     ("crm-backend", "CRM", "CRM backend"),
@@ -21,21 +31,23 @@ AREAS = [  # file, short name, title
     ("mobile-and-desktop", "Apps", "Mobile and desktop"),
     ("testing", "Testing", "Testing"),
     ("product-specs", "Specs", "Product specs"),
-    ("legal", "Legal", "Legal and compliance"),
-    ("business", "Business", "Company and business"),
     ("docs", "Docs", "Docs"),
+    ("business", "Business", "Company and business"),
+    ("legal", "Legal", "Legal and compliance"),
 ]
+FIELD_OF = {a: ("product" if a in ("product-specs", "docs") else "company" if a in ("business", "legal") else "engineering") for a, _, _ in AREAS}
 NOT = "**Nothing is finished yet, and no task is done.** A built task is in the code and tested, but still needs work and review before it is done."
 
 def parse(name):
     rows = []
-    for line in open(DET + name + ".md", encoding="utf-8"):
+    for line in open(TASKS + FIELD_OF[name] + "/in-depth/" + name + ".md", encoding="utf-8"):
         line = line.strip()
         if not re.match(r"^\| [A-Z]+-\d+ \|", line):
             continue
-        # ID | Task | Needs | Source | Owner | Taken by | Status
+        # ID | Task | Phase | Needs | Source | Owner | Taken by | Status
         cells = [c.strip() for c in line[1:-1].split("|")]
-        rows.append(dict(id=cells[0], task=cells[1], needs=cells[2], owner=cells[4], who=cells[5], status=cells[6]))
+        phase = int(re.match(r"\[?(\d)", cells[2]).group(1))
+        rows.append(dict(id=cells[0], task=cells[1], phase=phase, needs=cells[3], owner=cells[5], who=cells[6], status=cells[7], area=name))
     return rows
 
 def plain(text):
@@ -88,6 +100,13 @@ for file, shortname, title in AREAS:
     slices.sort(key=lambda x: -x[1])
     pie = [colours(*[c for _, _, c in slices]), "pie showData", f"    title {title}"] + [f'    "{n}" : {v}' for n, v, _ in slices]
     out += ["## Where the tasks stand", "", M(chr(10).join(pie))]
+    per_phase = Counter(r["phase"] for r in rows if r["status"] not in ("built", "done"))
+    if per_phase:
+        out += ["## Not built, by phase", "",
+                M(bars(BLUE) + '\nxychart-beta\n    title "Not built, by phase"\n    x-axis [' + ", ".join(f'"{i}"' for i in range(7)) +
+                  f']\n    y-axis "Tasks" 0 --> {max(per_phase.values()) + 2}\n    bar [' + ", ".join(str(per_phase[i]) for i in range(7)) + "]"),
+                "The phases of the [project plan](../../../plans/project-management/phases.md): " +
+                " · ".join(f"**{i}** {PHASES[i]}" for i in range(7)) + ". Every task by phase: [by phase](../../by-phase.md).", ""]
     lefts = [r for r in rows if r["status"] not in ("built", "done")]
     dones = [r for r in rows if r["status"] == "built"]
     if dones:
@@ -150,7 +169,7 @@ for file, shortname, title in AREAS:
             if wait: lines.append(f"    class {','.join(wait)} wait")
             out += [M(chr(10).join(lines))]
     out += [f"Every task with its details and who has it: [{title}](../in-depth/{file}.md).", ""]
-    open(SIM + file + ".md", "w", encoding="utf-8", newline="\n").write("\n".join(out))
+    open(TASKS + FIELD_OF[file] + "/at-a-glance/" + file + ".md", "w", encoding="utf-8", newline="\n").write("\n".join(out))
     pages.append((file, title, left, done))
 
 # overview
@@ -161,6 +180,17 @@ for rows in data.values():
         assert r["owner"] in byowner, r
         if r["status"] != "done":
             byowner[r["owner"]][r["status"] == "built"] += 1
+PHASE_COUNTS = [[0, 0] for _ in PHASES]
+for r in allrows.values():
+    if r["status"] != "done":
+        PHASE_COUNTS[r["phase"]][r["status"] == "built"] += 1
+PHASE_CHART = M(bars(BLUE) + f"""
+xychart-beta
+    title "Tasks not built, by phase"
+    x-axis [{", ".join(f'"{i}"' for i in range(7))}]
+    y-axis "Tasks" 0 --> {max(c[0] for c in PHASE_COUNTS) + 5}
+    bar [{", ".join(str(c[0]) for c in PHASE_COUNTS)}]
+""")
 names = ", ".join(f'"{s}"' for _, s, _ in AREAS)
 lefts = ", ".join(str(counts(data[f])[0]) for f, _, _ in AREAS)
 dones = ", ".join(str(counts(data[f])[1]) for f, _, _ in AREAS)
@@ -186,6 +216,7 @@ xychart-beta
     y-axis "Tasks" 0 --> {top}
     bar [{dones}]
 '''),
+  "## Tasks not built, by phase", "", PHASE_CHART, " · ".join(f"**{i}** {PHASES[i]}" for i in range(7)) + ". Every task by phase: [by phase](by-phase.md).", "",
   "## Tasks not built, by owner", "", M(bars(BLUE) + f'''
 xychart-beta
     title "Tasks not built, by owner"
@@ -193,23 +224,50 @@ xychart-beta
     y-axis "Tasks" 0 --> {max(byowner[p][0] for p in TEAM) + 5}
     bar [{", ".join(str(byowner[p][0]) for p in TEAM)}]
 '''),
-  "## Each person", "", "Who owns each kind of work is on the [roles page](../../plans/project-management/roles.md) of the project plan.", "",
+  "## Each person", "", "Who owns each kind of work is on the [roles page](../plans/project-management/roles.md) of the project plan, and each person's tasks are on their [team page](../../3-company/team/README.md).", "",
   "| Person | Not built | Built, to review |", "| --- | --- | --- |"] + [f"| {p} | {byowner[p][0]} | {byowner[p][1]} |" for p in TEAM] + ["",
-  "## Each area", "", "| Area | Not built | Built, to review | At a glance | In depth |", "| --- | --- | --- | --- | --- |" ]
+  "## Each area", "", "| Field | Area | Not built | Built, to review | At a glance | In depth |", "| --- | --- | --- | --- | --- | --- |"]
+FTITLE = {f: t for f, t, _ in FIELDS}
 for file, title, left, done in pages:
-    ov.append(f"| {title} | {left} | {done} | [at a glance]({file}.md) | [in depth](../in-depth/{file}.md) |")
-ov.append("")
-open(SIM + "overview.md", "w", encoding="utf-8", newline="\n").write("\n".join(ov))
+    fd = FIELD_OF[file]
+    ov.append(f"| [{FTITLE[fd]}]({fd}/README.md) | {title} | {left} | {done} | [at a glance]({fd}/at-a-glance/{file}.md) | [in depth]({fd}/in-depth/{file}.md) |")
+ov += ["", "These pages are made from the in-depth lists by `tools/docs-tasks.py`: change a list, run `python tools/docs-tasks.py`, then `node tools/docs-pdf.mjs`.", ""]
+open(TASKS + "overview.md", "w", encoding="utf-8", newline="\n").write("\n".join(ov))
 
-readme = ["# Tasks at a glance", "", "Every area's tasks in pictures: how many are built and how many are not, what is built and waiting for review, what is left, and what has to come first.",
-  "The full lists, with who has each task, are in [in depth](../in-depth/README.md).", "", NOT, "",
-  "| Page | Not built | Built, to review | PDF |", "| --- | --- | --- | --- |",
-  f"| [All the tasks](overview.md) | {tl} | {td} | [PDF](../../../pdf-library/tasks/at-a-glance/overview.pdf) |"]
-for file, title, left, done in pages:
-    readme.append(f"| [{title}]({file}.md) | {left} | {done} | [PDF](../../../pdf-library/tasks/at-a-glance/{file}.pdf) |")
-readme += ["", "All of them in one: [as one page](all-in-one.md) and [as one PDF](../../../pdf-library/tasks/at-a-glance/tasks-at-a-glance.pdf).", "",
-  "These pages are made from the in-depth lists by `tools/docs-tasks.py`: change a list, run `python tools/docs-tasks.py`, then `node tools/docs-pdf.mjs`.", ""]
-open(SIM + "README.md", "w", encoding="utf-8", newline="\n").write("\n".join(readme))
+# Each field's page: its areas, with both versions and their PDFs.
+LIB = "../../../pdf-library/tasks/"
+for fld, ftitle, holds in FIELDS:
+    mine = [p for p in pages if FIELD_OF[p[0]] == fld]
+    fl = sum(p[2] for p in mine); fb = sum(p[3] for p in mine)
+    fr = ["# " + ftitle + " tasks", "", holds, "", f"**{fl} not built, {fb} built and waiting for work and review.** {NOT}", "",
+          M(colours(BLUE, TEAL) + f'\npie showData\n    title {ftitle}\n    "Not built" : {fl}\n    "Built, to review" : {fb}'),
+          "| Area | Not built | Built, to review | At a glance | In depth |", "| --- | --- | --- | --- | --- |"]
+    for file, title, left, done in mine:
+        fr.append(f"| **{title}** | {left} | {done} | [page](at-a-glance/{file}.md), [PDF]({LIB}{fld}/at-a-glance/{file}.pdf) | "
+                  f"[page](in-depth/{file}.md), [PDF]({LIB}{fld}/in-depth/{file}.pdf) |")
+    fr += ["", f"All of this field in one: at a glance ([page](at-a-glance/all-in-one.md), [PDF]({LIB}{fld}/at-a-glance/{fld}-tasks-at-a-glance.pdf)), "
+           f"in depth ([page](in-depth/all-in-one.md), [PDF]({LIB}{fld}/in-depth/{fld}-tasks-in-depth.pdf)).", "",
+           "Each task's phase is its scope in the [project plan](../../plans/project-management/phases.md); every task by phase: [by phase](../by-phase.md). "
+           "How tasks are taken, and their statuses: [tasks](../README.md).", ""]
+    open(TASKS + fld + "/README.md", "w", encoding="utf-8", newline="\n").write("\n".join(fr))
+
+# Every task by phase: the scope of the work, from the project plan's phases.
+ATITLE = {f: t for f, _, t in AREAS}
+WORD = {"open": "Not built", "taken": "Being worked on", "in review": "In review", "built": "Built, to review", "done": "Done"}
+bp = ["# Tasks by phase", "", "Every task under the phase of the [project plan](../plans/project-management/phases.md) it belongs to: its scope. "
+      "A task's phase is in its list's **Phase** column.", "", NOT, "", PHASE_CHART,
+      "| Phase | Not built | Built, to review |", "| --- | --- | --- |"]
+bp += [f"| [{i} {PHASES[i]}](#{anchor(i)}) | {PHASE_COUNTS[i][0]} | {PHASE_COUNTS[i][1]} |" for i in range(7)]
+bp.append("")
+order = {"in review": 0, "taken": 1, "open": 2, "built": 3, "done": 4}
+for i in range(7):
+    rows = sorted([r for r in allrows.values() if r["phase"] == i], key=lambda r: (order.get(r["status"], 9), r["id"]))
+    bp += [f"## {i} {PHASES[i]}", "", "| ID | Task | Area | Owner | Status |", "| --- | --- | --- | --- | --- |"]
+    bp += [f"| {r['id']} | {plain(r['task'])} | [{ATITLE[r['area']]}]({FIELD_OF[r['area']]}/in-depth/{r['area']}.md) | "
+           f"[{r['owner']}](../../3-company/team/{r['owner'].lower()}.md) | {WORD.get(r['status'], r['status'])} |" for r in rows]
+    bp.append("")
+bp += ["This page is made by `tools/docs-tasks.py` from the task lists.", ""]
+open(TASKS + "by-phase.md", "w", encoding="utf-8", newline="\n").write("\n".join(bp))
 print(tl, td, [p[0] for p in pages])
 
 # The team: one page per person, from the roles page of the project plan (who owns what, the RACI chart) and the task lists,
@@ -262,10 +320,11 @@ pie showData
             out.append(f"| **{word}** | {'; '.join(rows[k])} |")
     out.append("")
     if mine:
-        out += ["## The tasks", "", "| ID | Task | Area | Status |", "| --- | --- | --- | --- |"]
+        out += ["## The tasks", "", "| ID | Task | Area | Phase | Status |", "| --- | --- | --- | --- | --- |"]
         order = {"in review": 0, "taken": 1, "open": 2, "built": 3, "done": 4}
         for f, r in sorted(mine, key=lambda x: (order.get(x[1]["status"], 9), x[1]["id"])):
-            out.append(f"| {r['id']} | {plain(r['task'])} | [{AREA_TITLE[f]}](../../2-work/tasks/in-depth/{f}.md) | {STATUS_WORD.get(r['status'], r['status'])} |")
+            out.append(f"| {r['id']} | {plain(r['task'])} | [{AREA_TITLE[f]}](../../2-work/tasks/{FIELD_OF[f]}/in-depth/{f}.md) | "
+                       f"[{r['phase']} {PHASES[r['phase']]}](../../2-work/tasks/by-phase.md#{anchor(r['phase'])}) | {STATUS_WORD.get(r['status'], r['status'])} |")
         out.append("")
     out += ["This page is made by `tools/docs-tasks.py` from the roles page and the task lists: change those, then run "
             "`python tools/docs-tasks.py`.", ""]
@@ -311,7 +370,53 @@ team += [f"| [{p}]({slug(p)}.md) | {people[p]['role']} | {people[p]['owns']} | {
 team += ["", "Outside the team: the lawyer (terms, privacy, calling and texting law), the phone company (Telnyx) and the pilot agency.", "",
   "## More", "", "- [How we work](how-we-work.md): how a task is taken, built, reviewed and released.",
   "- [Roles and the RACI chart](../../2-work/plans/project-management/roles.md): who does, answers for, is asked and is told, for each kind of work.",
-  "- [Every task](../../2-work/tasks/in-depth/README.md), with its owner.", "",
+  "- [Every task](../../2-work/tasks/README.md), with its owner, and [by phase](../../2-work/tasks/by-phase.md).", "",
   "The people pages and the numbers here are made by `tools/docs-tasks.py` from the roles page and the task lists.", ""]
 open(TEAMDIR + "README.md", "w", encoding="utf-8", newline="\n").write("\n".join(team))
 print("team", {p: per[p] for p in TEAM})
+
+# The counts on the tasks page, between its markers, so the hand-written page never shows old numbers.
+TOTAL = len(allrows)
+counts_md = [f"In all: **{TOTAL} tasks**. **{tl}** are not built yet (open, taken or in review), and **{td}** are built but need work and review. None is done.", "",
+             "| Field | Area | Not built | Built, to review | Owners |", "| --- | --- | --- | --- | --- |"]
+for file, title, left, done in pages:
+    fd = FIELD_OF[file]
+    owners = ", ".join(f"[{o}](../../3-company/team/{o.lower()}.md)" for o, _ in Counter(r["owner"] for r in data[file]).most_common())
+    counts_md.append(f"| [{FTITLE[fd]}]({fd}/README.md) | [{title}]({fd}/in-depth/{file}.md) ([at a glance]({fd}/at-a-glance/{file}.md)) | {left} | {done} | {owners} |")
+readme_path = TASKS + "README.md"
+text = open(readme_path, encoding="utf-8").read()
+a = text.index("<!-- counts: written by tools/docs-tasks.py -->"); b = text.index("<!-- /counts -->")
+text = text[:a] + "<!-- counts: written by tools/docs-tasks.py -->\n" + "\n".join(counts_md) + "\n" + text[b:]
+open(readme_path, "w", encoding="utf-8", newline="\n").write(text)
+
+def between(path, start, end, lines):
+    raw = open(path, encoding="utf-8", newline="").read()
+    nl = "\r\n" if "\r\n" in raw else "\n"
+    text = raw.replace("\r\n", "\n")
+    a = text.index(start); b = text.index(end)
+    text = text[:a] + start + "\n" + "\n".join(lines) + "\n" + text[b:]
+    open(path, "w", encoding="utf-8", newline="").write(text.replace("\n", nl))
+
+# The project plan's phases page: how many tasks each phase holds, linked to the tasks by phase.
+PM = "docs/2-work/plans/project-management/"
+between(PM + "phases.md", "<!-- phase counts: written by tools/docs-tasks.py -->", "<!-- /phase counts -->",
+        ["Each task's **Phase** column says which phase it belongs to: its scope.", "",
+         "| Phase | Tasks not built | Built, to review |", "| --- | --- | --- |"] +
+        [f"| [{i} {PHASES[i]}](../../tasks/by-phase.md#{anchor(i)}) | {PHASE_COUNTS[i][0]} | {PHASE_COUNTS[i][1]} |" for i in range(7)])
+
+# The work breakdown: each work package's task list, linked, with its counts.
+wb = open(PM + "work-breakdown.md", encoding="utf-8").read().replace("\r\n", "\n")
+wa = wb.index("<!-- work packages: written by tools/docs-tasks.py -->"); wz = wb.index("<!-- /work packages -->")
+LIST = {"CRM backend": "crm-backend", "Calls and texts": "calls-and-texts", "Web frontend": "web-frontend", "Web screens": "web-frontend",
+        "Data": "data", "Data and imports": "data", "AI and connections": "ai-and-connections", "Security": "security",
+        "Infrastructure": "infrastructure", "Mobile and desktop": "mobile-and-desktop", "Testing": "testing", "Product specs": "product-specs",
+        "Legal": "legal", "Legal and compliance": "legal", "Business": "business", "Company and business": "business", "Docs": "docs"}
+wrows = ["| Work package | Owner | Task list | Not built | Built, to review |", "| --- | --- | --- | --- | --- |"]
+for line in wb[wa:wz].split("\n"):
+    c = [x.strip() for x in line.strip().strip("|").split("|")]
+    if len(c) == 5 and c[0] not in ("Work package", "---"):
+        name = re.sub(r"\[([^\]]*)\]\([^)]*\)", r"\1", c[2])
+        f = LIST[name]
+        left, done = counts(data[f])[:2]
+        wrows.append(f"| {c[0]} | {c[1]} | [{ATITLE[f]}](../../tasks/{FIELD_OF[f]}/in-depth/{f}.md) | {left} | {done} |")
+between(PM + "work-breakdown.md", "<!-- work packages: written by tools/docs-tasks.py -->", "<!-- /work packages -->", wrows)

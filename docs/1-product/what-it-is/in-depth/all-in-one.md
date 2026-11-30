@@ -42,7 +42,7 @@ flowchart TB
     D -->|"Maybe"| F["The person decides,<br/>side by side"]
     D -->|"Another team holds it"| G["Waits: the owner or<br/>an admin decides"]
     D -->|"No"| H["A new lead"]
-    E --> P["Leads ready in the team,<br/>unassigned"]
+    E --> P["✅ Leads ready in the team,<br/>unassigned"]
     F --> P
     G --> P
     H --> P
@@ -176,7 +176,7 @@ flowchart TB
 ```mermaid
 flowchart TB
     N["A number on the list"] --> A{"On the registry or<br/>the agency's block list?"}
-    A -->|"Yes"| X["Blocked, always"]
+    A -->|"Yes"| X["❌ Blocked, always"]
     A -->|"No"| B{"Earlier calls?"}
     B -->|"Wrong number,<br/>disconnected"| L["Counts against it"]
     B -->|"Voicemail, no answer"| S["Activity only,<br/>proves nothing"]
@@ -203,9 +203,9 @@ flowchart TB
 ```mermaid
 flowchart LR
     W["A dialer's words:<br/>LVM, NI, RCB, Disco"] --> A{"The agency decided<br/>this wording before?"}
-    A -->|"Yes"| D["That decision wins"]
+    A -->|"Yes"| D["✅ That decision wins"]
     A -->|"No"| B{"Every word<br/>understood by the rules?"}
-    B -->|"Yes"| D2["Settled"]
+    B -->|"Yes"| D2["✅ Settled"]
     B -->|"No"| C["A small model on the computer<br/>can only confirm or flag"]
     C --> P["A person decides"]
     W -.->|"DNC with anything else"| P
@@ -332,7 +332,7 @@ flowchart LR
 
 ```mermaid
 flowchart LR
-    O["Too many opt-outs<br/>or complaints"] --> W["Warned"] --> L["Limited"] --> S["Suspended"]
+    O["Too many opt-outs<br/>or complaints"] --> W["Warned"] --> L["Limited"] --> S["❌ Suspended"]
     classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
     classDef hub fill:#1E3A8A,stroke:#172554,color:#FFFFFF
     classDef good fill:#DCFCE7,stroke:#16A34A,color:#14532D
@@ -461,8 +461,8 @@ flowchart TB
     H -->|"book"| K["A meeting in<br/>the closer's free time"]
     W --> D["A deal through its stages"]
     K --> D
-    D --> G["Closed won: closer and<br/>caller both credited"]
-    D --> X["Closed lost"]
+    D --> G["✅ Closed won: closer and<br/>caller both credited"]
+    D --> X["❌ Closed lost"]
     classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
     classDef hub fill:#1E3A8A,stroke:#172554,color:#FFFFFF
     classDef good fill:#DCFCE7,stroke:#16A34A,color:#14532D
@@ -520,7 +520,7 @@ flowchart LR
     Q["Someone asks"] --> F["The owner or an admin finds<br/>every record by phone or email"]
     F --> X["Export it as one file"]
     F --> D["Or delete all of it"]
-    D --> B["Their number<br/>stays blocked"]
+    D --> B["❌ Their number<br/>stays blocked"]
     classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
     classDef hub fill:#1E3A8A,stroke:#172554,color:#FFFFFF
     classDef good fill:#DCFCE7,stroke:#16A34A,color:#14532D
@@ -654,7 +654,7 @@ flowchart TB
     D["The agency's domain,<br/>checked once"] --> S["Email sent: plain text, signed,<br/>postal address, unsubscribe link"]
     S --> R["The reply lands on the lead"]
     R -->|"no answer in 15 minutes"| T["A task for the team lead"]
-    S -->|"unsubscribe"| X["Address blocked<br/>for the whole agency"]
+    S -->|"unsubscribe"| X["❌ Address blocked<br/>for the whole agency"]
     classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
     classDef hub fill:#1E3A8A,stroke:#172554,color:#FFFFFF
     classDef good fill:#DCFCE7,stroke:#16A34A,color:#14532D
@@ -815,7 +815,7 @@ and it never spends money.
 flowchart LR
     A["AI suggests,<br/>drafts or summarises"] --> P["A person reads<br/>and changes it"]
     P --> S["The person sends"]
-    A -.-x|"never"| X["Acting on a lead alone,<br/>spending money"]
+    A -.-x|"never"| X["❌ Acting on a lead alone,<br/>spending money"]
     classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
     classDef hub fill:#1E3A8A,stroke:#172554,color:#FFFFFF
     classDef good fill:#DCFCE7,stroke:#16A34A,color:#14532D
@@ -1081,7 +1081,7 @@ flowchart TB
     A --> D["Desktop app<br/>Windows<br/>In progress"]
     A --> W["Web app<br/>app.callerwhale.com<br/>In progress"]
     A --> S["Website<br/>callerwhale.com<br/>In progress"]
-    A -.-> M["Mobile app<br/>Planned"]
+    A -.-> M["Mobile app<br/>❌ Planned"]
     classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
     classDef hub fill:#1E3A8A,stroke:#172554,color:#FFFFFF
     classDef good fill:#DCFCE7,stroke:#16A34A,color:#14532D
@@ -1150,7 +1150,7 @@ flowchart LR
     R["Researcher<br/>a clean list"] -->|"leads in the pool"| M["Team lead<br/>shares them out"]
     M -->|"leads to call"| C["Caller<br/>calls and texts"]
     C -->|"an interested lead"| CL["Closer<br/>works the deal"]
-    CL --> W["Closed won"]
+    CL --> W["✅ Closed won"]
     O["Owner<br/>sets it all up"] -.-> M
     classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
     classDef hub fill:#1E3A8A,stroke:#172554,color:#FFFFFF

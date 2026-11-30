@@ -72,7 +72,7 @@ flowchart LR
 
 ```mermaid
 flowchart LR
-    O["Too many opt-outs<br/>or complaints"] --> W["Warned"] --> L["Limited"] --> S["Suspended"]
+    O["Too many opt-outs<br/>or complaints"] --> W["Warned"] --> L["Limited"] --> S["❌ Suspended"]
     classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
     classDef hub fill:#1E3A8A,stroke:#172554,color:#FFFFFF
     classDef good fill:#DCFCE7,stroke:#16A34A,color:#14532D

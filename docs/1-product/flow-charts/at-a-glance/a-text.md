@@ -5,7 +5,7 @@
 ```mermaid
 flowchart TB
     A["Write a text"] --> B{"Did the lead agree<br/>to texts?"}
-    B -->|"No"| X["Not sent"]
+    B -->|"No"| X["❌ Not sent"]
     B -->|"Yes"| C{"Between 8:00<br/>and 21:00?"}
     C -->|"No"| W["Sent in the morning"]
     C -->|"Yes"| S["✅ Sent"]

@@ -7,7 +7,7 @@ flowchart TB
     N["A number"] --> A{"Real?"}
     A -->|"No"| X["❌ Bad"]
     A -->|"Yes"| B{"On a do-not-call list?"}
-    B -->|"Yes"| Y["Blocked"]
+    B -->|"Yes"| Y["❌ Blocked"]
     B -->|"No"| C{"What happened<br/>last time?"}
     C -->|"Wrong number"| L["Lower"]
     C -->|"Someone answered"| H["✅ Higher"]

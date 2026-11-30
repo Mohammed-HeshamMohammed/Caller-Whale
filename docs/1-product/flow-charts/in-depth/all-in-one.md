@@ -519,7 +519,7 @@ flowchart LR
     H -->|"Yes"| G["Sent"]
     H -->|"No"| Q["Waits for the hours"]
     S --> B{"Number blocked<br/>meanwhile?"}
-    B -->|"Yes"| X["Cancelled"]
+    B -->|"Yes"| X["❌ Cancelled"]
     BU["One text to many leads:<br/>owner, admins, team leads"] --> L["One text per lead, plus the list<br/>of leads that cannot be texted"]
     classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
     classDef hub fill:#1E3A8A,stroke:#172554,color:#FFFFFF
@@ -546,9 +546,9 @@ What a lead's "stop" does, and how an agency's texting standing is kept. The pro
 ```mermaid
 flowchart TB
     R["A reply from a lead"] --> Q{"Is it only an opt-out?"}
-    Q -->|"stop texting me"| T["Texts blocked at once"]
-    Q -->|"stop calling me"| C["Calls blocked:<br/>the agency's block list"]
-    Q -->|"STOP or leave me alone"| B["Both blocked"]
+    Q -->|"stop texting me"| T["❌ Texts blocked at once"]
+    Q -->|"stop calling me"| C["❌ Calls blocked:<br/>the agency's block list"]
+    Q -->|"STOP or leave me alone"| B["❌ Both blocked"]
     Q -->|"stop inside a sentence"| W["Waiting: nothing is sent until<br/>the thread's sender decides"]
     S["START"] -->|"lifts what a reply made"| T
     classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
@@ -572,7 +572,7 @@ flowchart LR
     L["The lead says<br/>don't call me"] --> C["Captions spot an opt-out"]
     C --> P["The wrap-up pre-selects<br/>Do not call"]
     P --> A["The agent confirms"]
-    A --> X["Number blocked for the agency,<br/>or for anyone when the lead said so"]
+    A --> X["❌ Number blocked for the agency,<br/>or for anyone when the lead said so"]
     classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
     classDef hub fill:#1E3A8A,stroke:#172554,color:#FFFFFF
     classDef good fill:#DCFCE7,stroke:#16A34A,color:#14532D
@@ -587,7 +587,7 @@ flowchart LR
 
 ```mermaid
 flowchart LR
-    O["Opt-outs and complaints<br/>counted over 30 days"] --> W["Warned"] --> L["Limited"] --> S["Suspended"]
+    O["Opt-outs and complaints<br/>counted over 30 days"] --> W["Warned"] --> L["Limited"] --> S["❌ Suspended"]
     classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
     classDef hub fill:#1E3A8A,stroke:#172554,color:#FFFFFF
     classDef good fill:#DCFCE7,stroke:#16A34A,color:#14532D
@@ -990,7 +990,7 @@ flowchart TB
     Q -->|"Owner or admin"| A["✅ Any leads"]
     Q -->|"Team lead"| T{"Owner allows<br/>team leads?"}
     T -->|"Yes"| A2["✅ Their own team"]
-    T -->|"No"| X["Refused"]
+    T -->|"No"| X["❌ Refused"]
     Q -->|"Caller"| X
     classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
     classDef hub fill:#1E3A8A,stroke:#172554,color:#FFFFFF
@@ -1082,7 +1082,7 @@ flowchart TB
     F --> W{"What did they ask?"}
     W -->|"What do you hold?"| E["Export it as one file"]
     W -->|"Delete me"| D["Delete all of it"]
-    D --> B["Their number stays blocked,<br/>so they are not called again"]
+    D --> B["❌ Their number stays blocked,<br/>so they are not called again"]
     D --> K["Stays deleted after any restore"]
     classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
     classDef hub fill:#1E3A8A,stroke:#172554,color:#FFFFFF
@@ -1110,7 +1110,7 @@ flowchart LR
     F["A form on the<br/>agency's website"] -->|"with the consent<br/>wording ticked"| L["Leads"]
     K["A key for another tool"] -->|"add and read<br/>leads and deals"| L
     L -->|"booked, won"| E["Events out to<br/>another system"]
-    K -.-x X["A key never calls,<br/>texts or spends"]
+    K -.-x X["❌ A key never calls,<br/>texts or spends"]
     classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
     classDef hub fill:#1E3A8A,stroke:#172554,color:#FFFFFF
     classDef good fill:#DCFCE7,stroke:#16A34A,color:#14532D
@@ -1209,7 +1209,7 @@ flowchart LR
 flowchart LR
     U["A person connects Claude,<br/>ChatGPT or Gemini"] --> T["Picks which tools<br/>it may use"]
     T --> M["mcp.callerwhale.com"]
-    M -.-x X["Nothing it does can call,<br/>text or spend"]
+    M -.-x X["❌ Nothing it does can call,<br/>text or spend"]
     classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
     classDef hub fill:#1E3A8A,stroke:#172554,color:#FFFFFF
     classDef good fill:#DCFCE7,stroke:#16A34A,color:#14532D

@@ -29,7 +29,7 @@ gantt
 | --- | --- | --- | --- | --- | --- |
 | M1 | Decisions made | W02 | Every open decision has an answer | Mohammed | Not reached |
 | M2 | Registration sent | W02 | Carrier registration submitted | Rana | Not reached |
-| M3 | Repository moved | W08 | Steps 48 to 54 merged | Magdy | Not reached |
+| M3 | Repository moved | W08 | Steps 48 to 54 merged | Magdy | Nearly: steps 49 to 54 merged, step 48 partly ([INF-21](../../tasks/engineering/in-depth/infrastructure.md)) |
 | M4 | Server features built | W16 | Every people-plan step built and tested | Mohammed | Not reached |
 | M5 | Legal text approved | W12 | The lawyer signs off terms, privacy and DPA | Rana | Not reached |
 | M6 | Real phones work | W09 | A real call and text from the CRM | Rana | Not reached |

@@ -110,7 +110,7 @@ flowchart TB
     A --> D["Desktop app<br/>Windows<br/>In progress"]
     A --> W["Web app<br/>app.callerwhale.com<br/>In progress"]
     A --> S["Website<br/>callerwhale.com<br/>In progress"]
-    A -.-> M["Mobile app<br/>iPhone and Android<br/>Planned"]
+    A -.-> M["Mobile app<br/>iPhone and Android<br/>❌ Planned"]
     classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
     classDef hub fill:#1E3A8A,stroke:#172554,color:#FFFFFF
     classDef good fill:#DCFCE7,stroke:#16A34A,color:#14532D
@@ -219,7 +219,7 @@ flowchart LR
     N["A number<br/>on the list"] --> A{"Real number?"}
     A -->|"No"| B["❌ Bad"]
     A -->|"Yes"| C{"Do-not-call?"}
-    C -->|"Yes"| X["Blocked"]
+    C -->|"Yes"| X["❌ Blocked"]
     C -->|"No"| D{"Earlier calls,<br/>warning signs?"}
     D -->|"Wrong number,<br/>suspicious"| E["Lower"]
     D -->|"A person answered"| F["✅ Higher"]
@@ -323,7 +323,7 @@ flowchart LR
     R --> B["Do not call"]
     R --> C["Interested"]
     A --> A1["A task that<br/>comes back Thursday"]
-    B --> B1["Blocked for<br/>the whole agency"]
+    B --> B1["❌ Blocked for<br/>the whole agency"]
     C --> C1["Hand off<br/>or book"]
     R --> N["The team's<br/>numbers update"]
     classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
@@ -441,11 +441,11 @@ Calling and texting people is regulated. Caller Whale does not leave the rules t
 ```mermaid
 flowchart LR
     A["Every call<br/>and text"] --> B{"Do-not-call?"}
-    B -->|"Yes"| X["Blocked for<br/>the whole agency"]
+    B -->|"Yes"| X["❌ Blocked for<br/>the whole agency"]
     B -->|"No"| C{"Inside<br/>8:00 to 21:00?"}
     C -->|"No"| Y["Waits"]
     C -->|"Yes"| T{"A text?"}
-    T -->|"Yes, no consent"| Z["Held back"]
+    T -->|"Yes, no consent"| Z["❌ Held back"]
     T -->|"A call, or consent"| D["✅ Goes out"]
     classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
     classDef hub fill:#1E3A8A,stroke:#172554,color:#FFFFFF
@@ -697,7 +697,7 @@ mindmap
       Email with leads
       AI helpers
       Plans and payment
-    Planned
+    ❌ Planned
       Mobile app
       Finding new numbers
       Several lines at once

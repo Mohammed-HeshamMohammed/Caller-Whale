@@ -50,7 +50,7 @@ flowchart LR
     H -->|"Yes"| G["Sent"]
     H -->|"No"| Q["Waits for the hours"]
     S --> B{"Number blocked<br/>meanwhile?"}
-    B -->|"Yes"| X["Cancelled"]
+    B -->|"Yes"| X["❌ Cancelled"]
     BU["One text to many leads:<br/>owner, admins, team leads"] --> L["One text per lead, plus the list<br/>of leads that cannot be texted"]
     classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
     classDef hub fill:#1E3A8A,stroke:#172554,color:#FFFFFF

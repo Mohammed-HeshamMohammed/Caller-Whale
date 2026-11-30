@@ -33,15 +33,20 @@ const FLOW_SIMPLE = ["overview", "lead-journey", "a-list-comes-in", "checking-nu
 const FLOW_DETAILED = ["lead-journey", "list-import", "skip-tracing", "a-call", "incoming-call", "a-text", "a-text-thread", "stopping-texts-and-calls", "carrier-registration", "budgets", "a-handoff", "a-deal", "an-email", "team-chat", "sign-in", "exports", "getting-things-back", "a-data-request", "leads-from-outside", "ai-help", "merge-and-archive", "the-map", "client-approval", "system-map"];
 const titleOf = path => readFileSync(join(root, path), "utf8").split(String.fromCharCode(10))[0].replace(/^# /, "").trim();
 // A folder of pages: one PDF and one all-in-one page with all of them, and a short PDF of each. The PDFs go in the PDF library,
-// in the same place as the folder: docs/2-work/tasks/in-depth -> docs/pdf-library/tasks/in-depth.
+// in the same place as the folder: docs/2-work/tasks/engineering/in-depth -> docs/pdf-library/tasks/engineering/in-depth.
 const libraryOf = base => base.replace(/^docs\/\d-[a-z]+\//, "docs/pdf-library/").replace("/what-it-is", "/product");
 const folderBooks = (base, names, title, all, first = []) => [
   { dir: libraryOf(base), file: `${all}.pdf`, title, allInOne: `${base}/all-in-one.md`, parts: [...first, ...names].map(n => `${base}/${n}.md`) },
   ...names.map(n => ({ dir: libraryOf(base), file: `${n.split("/").join("-")}.pdf`, short: true, title: titleOf(`${base}/${n}.md`), parts: [`${base}/${n}.md`] })),
 ];
 const flowBooks = (folder, names, title, all) => folderBooks(`docs/1-product/flow-charts/${folder}`, names, title, all);
-const TASK_AREAS = ["crm-backend", "calls-and-texts", "web-frontend", "data", "ai-and-connections", "security", "infrastructure",
-  "mobile-and-desktop", "testing", "product-specs", "legal", "business", "docs"];
+// The tasks are split by field (engineering, product, company); each field has its areas, at a glance and in depth.
+const TASK_FIELDS = [
+  ["engineering", "engineering", ["crm-backend", "calls-and-texts", "web-frontend", "data", "ai-and-connections", "security",
+    "infrastructure", "mobile-and-desktop", "testing"]],
+  ["product", "product", ["product-specs", "docs"]],
+  ["company", "company", ["business", "legal"]],
+];
 const PLANS_DETAILED = [
   "people-teams-chats-clients/README",
   "people-teams-chats-clients/01-people-and-invitations",
@@ -146,8 +151,16 @@ const BOOKS = [
   ...DETAILED_PAGES.map(detailed),
   ...flowBooks("at-a-glance", FLOW_SIMPLE, "Caller Whale: flow charts at a glance", "flow-charts-at-a-glance"),
   ...flowBooks("in-depth", FLOW_DETAILED, "Caller Whale: flow charts in depth", "flow-charts-in-depth"),
-  ...folderBooks("docs/2-work/tasks/at-a-glance", ["overview", ...TASK_AREAS], "Caller Whale: tasks at a glance", "tasks-at-a-glance"),
-  ...folderBooks("docs/2-work/tasks/in-depth", TASK_AREAS, "Caller Whale: tasks in depth", "tasks-in-depth", ["README"]),
+  ...TASK_FIELDS.flatMap(([f, title, areas]) => [
+    ...folderBooks(`docs/2-work/tasks/${f}/at-a-glance`, areas, `Caller Whale: ${title} tasks at a glance`, `${f}-tasks-at-a-glance`),
+    ...folderBooks(`docs/2-work/tasks/${f}/in-depth`, areas, `Caller Whale: ${title} tasks in depth`, `${f}-tasks-in-depth`),
+  ]),
+  { dir: "docs/pdf-library/tasks", file: "tasks-at-a-glance.pdf", title: "Caller Whale: tasks at a glance",
+    parts: ["docs/2-work/tasks/overview.md", ...TASK_FIELDS.flatMap(([f, , areas]) => areas.map(a => `docs/2-work/tasks/${f}/at-a-glance/${a}.md`))] },
+  { dir: "docs/pdf-library/tasks", file: "tasks-in-depth.pdf", title: "Caller Whale: tasks in depth",
+    parts: ["docs/2-work/tasks/README.md", "docs/2-work/tasks/by-phase.md", ...TASK_FIELDS.flatMap(([f, , areas]) => areas.map(a => `docs/2-work/tasks/${f}/in-depth/${a}.md`))] },
+  { dir: "docs/pdf-library/tasks", file: "overview.pdf", short: true, title: "Caller Whale: all the tasks at a glance", parts: ["docs/2-work/tasks/overview.md"] },
+  { dir: "docs/pdf-library/tasks", file: "by-phase.pdf", short: true, title: "Caller Whale: tasks by phase", parts: ["docs/2-work/tasks/by-phase.md"] },
   ...folderBooks("docs/2-work/plans/at-a-glance", ["overview", "people-teams-chats-clients", "messaging", "ai-connections", "provisioning", "web-rebuild"],
     "Caller Whale: plans at a glance", "plans-at-a-glance"),
   ...folderBooks("docs/2-work/plans/in-depth", PLANS_DETAILED, "Caller Whale: plans in depth", "plans-in-depth", ["README"]),

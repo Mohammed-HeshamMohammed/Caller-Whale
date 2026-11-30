@@ -43,7 +43,7 @@ mindmap
       AI helpers
       Restore by staff
       Plans and payment
-    Planned
+    ❌ Planned
       AI campaigns
       Call lists and PDF reports
       A recycle bin for lists

@@ -26,4 +26,6 @@ Every page is also a PDF, in the [PDF library](../../pdf-library/README.md), and
 | Joe | Security | Security: reviews, hardening and the security task list |
 
 Who does what in each piece of work is the RACI chart on the [roles](project-management/roles.md) page. Every task has an owner
-from this table, in the [task lists](../tasks/in-depth/README.md).
+from this table, in the [task lists](../tasks/README.md).
+
+What each plan still leaves is a task: every task's **Source** links back to the plan step or decision it comes from, and its **Phase** is its place in the [phases](project-management/phases.md). All of them by phase: [tasks by phase](../tasks/by-phase.md).

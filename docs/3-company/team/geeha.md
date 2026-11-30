@@ -33,10 +33,10 @@ R does the work, A answers for it, C is asked first, I is told. The whole chart 
 
 ## The tasks
 
-| ID | Task | Area | Status |
-| --- | --- | --- | --- |
-| MOB-01 | Learn Flutter on a small prototype screen of the CRM | [Mobile and desktop](../../2-work/tasks/in-depth/mobile-and-desktop.md) | Not built |
-| MOB-02 | Decide the mobile app's first scope (for example: leads, callbacks, calls on the go) | [Mobile and desktop](../../2-work/tasks/in-depth/mobile-and-desktop.md) | Not built |
-| MOB-04 | Build the mobile app: calls, texts and follow-ups away from the desk | [Mobile and desktop](../../2-work/tasks/in-depth/mobile-and-desktop.md) | Not built |
+| ID | Task | Area | Phase | Status |
+| --- | --- | --- | --- | --- |
+| MOB-01 | Learn Flutter on a small prototype screen of the CRM | [Mobile and desktop](../../2-work/tasks/engineering/in-depth/mobile-and-desktop.md) | [0 Start and decisions](../../2-work/tasks/by-phase.md#0-start-and-decisions) | Not built |
+| MOB-02 | Decide the mobile app's first scope (for example: leads, callbacks, calls on the go) | [Mobile and desktop](../../2-work/tasks/engineering/in-depth/mobile-and-desktop.md) | [0 Start and decisions](../../2-work/tasks/by-phase.md#0-start-and-decisions) | Not built |
+| MOB-04 | Build the mobile app: calls, texts and follow-ups away from the desk | [Mobile and desktop](../../2-work/tasks/engineering/in-depth/mobile-and-desktop.md) | [6 After launch](../../2-work/tasks/by-phase.md#6-after-launch) | Not built |
 
 This page is made by `tools/docs-tasks.py` from the roles page and the task lists: change those, then run `python tools/docs-tasks.py`.

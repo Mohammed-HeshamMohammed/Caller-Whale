@@ -37,13 +37,13 @@ R does the work, A answers for it, C is asked first, I is told. The whole chart 
 
 ## The tasks
 
-| ID | Task | Area | Status |
-| --- | --- | --- | --- |
-| BIZ-08 | Final prices per tier: what each tier holds and the margin on each feature | [Company and business](../../2-work/tasks/in-depth/business.md) | Not built |
-| BIZ-09 | List of 30 real-estate agencies or wholesalers to approach first, with contact and why they fit | [Company and business](../../2-work/tasks/in-depth/business.md) | Not built |
-| BIZ-10 | Beta programme: what beta agencies get (free months, price lock), what they give back (feedback calls) | [Company and business](../../2-work/tasks/in-depth/business.md) | Not built |
-| BIZ-11 | Demo script and a demo agency with sample data | [Company and business](../../2-work/tasks/in-depth/business.md) | Not built |
-| BIZ-12 | Support routine: where questions arrive, who answers, how fast | [Company and business](../../2-work/tasks/in-depth/business.md) | Not built |
-| BIZ-14 | Social accounts and the brand's voice for posts | [Company and business](../../2-work/tasks/in-depth/business.md) | Not built |
+| ID | Task | Area | Phase | Status |
+| --- | --- | --- | --- | --- |
+| BIZ-08 | Final prices per tier: what each tier holds and the margin on each feature | [Company and business](../../2-work/tasks/company/in-depth/business.md) | [2 Outside setup and legal](../../2-work/tasks/by-phase.md#2-outside-setup-and-legal) | Not built |
+| BIZ-09 | List of 30 real-estate agencies or wholesalers to approach first, with contact and why they fit | [Company and business](../../2-work/tasks/company/in-depth/business.md) | [4 Testing and pilot](../../2-work/tasks/by-phase.md#4-testing-and-pilot) | Not built |
+| BIZ-10 | Beta programme: what beta agencies get (free months, price lock), what they give back (feedback calls) | [Company and business](../../2-work/tasks/company/in-depth/business.md) | [4 Testing and pilot](../../2-work/tasks/by-phase.md#4-testing-and-pilot) | Not built |
+| BIZ-11 | Demo script and a demo agency with sample data | [Company and business](../../2-work/tasks/company/in-depth/business.md) | [4 Testing and pilot](../../2-work/tasks/by-phase.md#4-testing-and-pilot) | Not built |
+| BIZ-12 | Support routine: where questions arrive, who answers, how fast | [Company and business](../../2-work/tasks/company/in-depth/business.md) | [5 Launch](../../2-work/tasks/by-phase.md#5-launch) | Not built |
+| BIZ-14 | Social accounts and the brand's voice for posts | [Company and business](../../2-work/tasks/company/in-depth/business.md) | [5 Launch](../../2-work/tasks/by-phase.md#5-launch) | Not built |
 
 This page is made by `tools/docs-tasks.py` from the roles page and the task lists: change those, then run `python tools/docs-tasks.py`.

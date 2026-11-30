@@ -26,7 +26,7 @@ flowchart LR
 - **Magdy** hands tasks out. Whoever takes one writes their name in **Taken by**.
 - **Built is not done.** A built task is in the code and tested, but it still needs work and review before it is done.
 
-The task lists are in [tasks in depth](../../2-work/tasks/in-depth/README.md).
+The task lists are in [tasks in depth](../../2-work/tasks/README.md).
 
 ## A change, from a branch to the servers
 

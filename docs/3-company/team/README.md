@@ -37,16 +37,16 @@ xychart-beta
     title "Tasks not built, by owner"
     x-axis ["Mohammed", "Ahmed", "Magdy", "Reem", "Rana", "JooJoo", "Geeha", "Joe"]
     y-axis "Tasks" 0 --> 49
-    bar [42, 13, 14, 44, 33, 6, 3, 10]
+    bar [43, 13, 18, 44, 33, 6, 3, 10]
 ```
 
 ## The people
 
 | Person | Role | Owns | Not built | Built, to review |
 | --- | --- | --- | --- | --- |
-| [Mohammed](mohammed.md) | Founder · CEO | All Go code, architecture, production approval; the company, EIN and bank | 42 | 38 |
+| [Mohammed](mohammed.md) | Founder · CEO | All Go code, architecture, production approval; the company, EIN and bank | 43 | 40 |
 | [Ahmed](ahmed.md) | Co-lead with Mohammed · strongest in AI, agentic, CNN | Directs the engineers and builds with them; the customer demo; the dialer security review; checks Reem's pull requests; AI and agentic work, AI prompts | 13 | 4 |
-| [Magdy](magdy.md) | Co-founder · COO | Leads engineering day to day; merges pull requests; the servers | 14 | 3 |
+| [Magdy](magdy.md) | Co-founder · COO | Leads engineering day to day; merges pull requests; the servers | 18 | 6 |
 | [Reem](reem.md) | Lead developer · eager to learn | The CRM and website front ends; learning Go; data quality, pre-merge checks, second reviewer on Go pull requests, browser tests | 44 | 8 |
 | [Rana](rana.md) | CPO · knows mobile networks | Specs, the API contract, compliance; US company research, carriers, the Telnyx account, 10DLC, numbers and SIP setup | 33 | 1 |
 | [JooJoo](joojoo.md) | CRO | Sales, demos, first-line support | 6 | 0 |
@@ -59,6 +59,6 @@ Outside the team: the lawyer (terms, privacy, calling and texting law), the phon
 
 - [How we work](how-we-work.md): how a task is taken, built, reviewed and released.
 - [Roles and the RACI chart](../../2-work/plans/project-management/roles.md): who does, answers for, is asked and is told, for each kind of work.
-- [Every task](../../2-work/tasks/in-depth/README.md), with its owner.
+- [Every task](../../2-work/tasks/README.md), with its owner, and [by phase](../../2-work/tasks/by-phase.md).
 
 The people pages and the numbers here are made by `tools/docs-tasks.py` from the roles page and the task lists.

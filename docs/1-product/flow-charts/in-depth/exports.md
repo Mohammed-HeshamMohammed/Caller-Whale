@@ -12,7 +12,7 @@ flowchart TB
     Q -->|"Owner or admin"| A["✅ Any leads"]
     Q -->|"Team lead"| T{"Owner allows<br/>team leads?"}
     T -->|"Yes"| A2["✅ Their own team"]
-    T -->|"No"| X["Refused"]
+    T -->|"No"| X["❌ Refused"]
     Q -->|"Caller"| X
     classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
     classDef hub fill:#1E3A8A,stroke:#172554,color:#FFFFFF

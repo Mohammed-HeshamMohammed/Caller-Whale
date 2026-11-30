@@ -7,7 +7,7 @@ flowchart TB
     E["Export leads"] --> Q{"Who?"}
     Q -->|"Owner or admin"| A["✅ Any leads"]
     Q -->|"Team lead, if allowed"| T["✅ Their team's leads"]
-    Q -->|"Caller"| X["No"]
+    Q -->|"Caller"| X["❌ No"]
     A --> R["Recorded"]
     T --> R
     classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E

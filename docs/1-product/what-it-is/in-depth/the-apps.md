@@ -20,7 +20,7 @@ flowchart TB
     A --> D["Desktop app<br/>Windows<br/>In progress"]
     A --> W["Web app<br/>app.callerwhale.com<br/>In progress"]
     A --> S["Website<br/>callerwhale.com<br/>In progress"]
-    A -.-> M["Mobile app<br/>Planned"]
+    A -.-> M["Mobile app<br/>❌ Planned"]
     classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
     classDef hub fill:#1E3A8A,stroke:#172554,color:#FFFFFF
     classDef good fill:#DCFCE7,stroke:#16A34A,color:#14532D

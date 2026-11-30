@@ -124,7 +124,7 @@ flowchart TB
     A --> D["Desktop app<br/>Windows<br/>In progress"]
     A --> W["Web app<br/>app.callerwhale.com<br/>In progress"]
     A --> S["Website<br/>callerwhale.com<br/>In progress"]
-    A -.-> M["Mobile app<br/>iPhone and Android<br/>Planned"]
+    A -.-> M["Mobile app<br/>iPhone and Android<br/>❌ Planned"]
     classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
     classDef hub fill:#1E3A8A,stroke:#172554,color:#FFFFFF
     classDef good fill:#DCFCE7,stroke:#16A34A,color:#14532D
@@ -525,7 +525,7 @@ mindmap
       Local numbers
       Live captions and tips
       Consent to text, calling hours
-    Planned
+    ❌ Planned
       Several lines at once
       The lead's own time zone and state rules
 ```
@@ -537,7 +537,7 @@ A **simulator** is a pretend phone company. Real phone lines come next, through 
 ```mermaid
 flowchart LR
     A["Every call<br/>and text"] --> B{"Do-not-call?"}
-    B -->|"Yes"| X["Blocked for<br/>the whole agency"]
+    B -->|"Yes"| X["❌ Blocked for<br/>the whole agency"]
     B -->|"No"| C{"Inside<br/>8:00 to 21:00?"}
     C -->|"No"| Y["Waits"]
     C -->|"Yes"| D["✅ Goes out"]
@@ -606,7 +606,7 @@ mindmap
       AI helpers
       Restore by staff
       Plans and payment
-    Planned
+    ❌ Planned
       AI campaigns
       Call lists and PDF reports
       A recycle bin for lists
@@ -954,7 +954,7 @@ flowchart TB
 ```mermaid
 flowchart TB
     N["A number on the list"] --> A{"On the registry or<br/>the agency's block list?"}
-    A -->|"Yes"| X["Blocked, always"]
+    A -->|"Yes"| X["❌ Blocked, always"]
     A -->|"No"| B{"Earlier calls?"}
     B -->|"Wrong number,<br/>disconnected"| L["Counts against it"]
     B -->|"Voicemail, no answer"| S["Activity only,<br/>proves nothing"]
@@ -1110,7 +1110,7 @@ flowchart LR
 
 ```mermaid
 flowchart LR
-    O["Too many opt-outs<br/>or complaints"] --> W["Warned"] --> L["Limited"] --> S["Suspended"]
+    O["Too many opt-outs<br/>or complaints"] --> W["Warned"] --> L["Limited"] --> S["❌ Suspended"]
     classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
     classDef hub fill:#1E3A8A,stroke:#172554,color:#FFFFFF
     classDef good fill:#DCFCE7,stroke:#16A34A,color:#14532D
@@ -1298,7 +1298,7 @@ flowchart LR
     Q["Someone asks"] --> F["The owner or an admin finds<br/>every record by phone or email"]
     F --> X["Export it as one file"]
     F --> D["Or delete all of it"]
-    D --> B["Their number<br/>stays blocked"]
+    D --> B["❌ Their number<br/>stays blocked"]
     classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
     classDef hub fill:#1E3A8A,stroke:#172554,color:#FFFFFF
     classDef good fill:#DCFCE7,stroke:#16A34A,color:#14532D
@@ -1432,7 +1432,7 @@ flowchart TB
     D["The agency's domain,<br/>checked once"] --> S["Email sent: plain text, signed,<br/>postal address, unsubscribe link"]
     S --> R["The reply lands on the lead"]
     R -->|"no answer in 15 minutes"| T["A task for the team lead"]
-    S -->|"unsubscribe"| X["Address blocked<br/>for the whole agency"]
+    S -->|"unsubscribe"| X["❌ Address blocked<br/>for the whole agency"]
     classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
     classDef hub fill:#1E3A8A,stroke:#172554,color:#FFFFFF
     classDef good fill:#DCFCE7,stroke:#16A34A,color:#14532D
@@ -1593,7 +1593,7 @@ and it never spends money.
 flowchart LR
     A["AI suggests,<br/>drafts or summarises"] --> P["A person reads<br/>and changes it"]
     P --> S["The person sends"]
-    A -.-x|"never"| X["Acting on a lead alone,<br/>spending money"]
+    A -.-x|"never"| X["❌ Acting on a lead alone,<br/>spending money"]
     classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
     classDef hub fill:#1E3A8A,stroke:#172554,color:#FFFFFF
     classDef good fill:#DCFCE7,stroke:#16A34A,color:#14532D
@@ -1859,7 +1859,7 @@ flowchart TB
     A --> D["Desktop app<br/>Windows<br/>In progress"]
     A --> W["Web app<br/>app.callerwhale.com<br/>In progress"]
     A --> S["Website<br/>callerwhale.com<br/>In progress"]
-    A -.-> M["Mobile app<br/>Planned"]
+    A -.-> M["Mobile app<br/>❌ Planned"]
     classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
     classDef hub fill:#1E3A8A,stroke:#172554,color:#FFFFFF
     classDef good fill:#DCFCE7,stroke:#16A34A,color:#14532D
@@ -2672,7 +2672,7 @@ flowchart LR
     H -->|"Yes"| G["Sent"]
     H -->|"No"| Q["Waits for the hours"]
     S --> B{"Number blocked<br/>meanwhile?"}
-    B -->|"Yes"| X["Cancelled"]
+    B -->|"Yes"| X["❌ Cancelled"]
     BU["One text to many leads:<br/>owner, admins, team leads"] --> L["One text per lead, plus the list<br/>of leads that cannot be texted"]
     classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
     classDef hub fill:#1E3A8A,stroke:#172554,color:#FFFFFF
@@ -2699,9 +2699,9 @@ What a lead's "stop" does, and how an agency's texting standing is kept. The pro
 ```mermaid
 flowchart TB
     R["A reply from a lead"] --> Q{"Is it only an opt-out?"}
-    Q -->|"stop texting me"| T["Texts blocked at once"]
-    Q -->|"stop calling me"| C["Calls blocked:<br/>the agency's block list"]
-    Q -->|"STOP or leave me alone"| B["Both blocked"]
+    Q -->|"stop texting me"| T["❌ Texts blocked at once"]
+    Q -->|"stop calling me"| C["❌ Calls blocked:<br/>the agency's block list"]
+    Q -->|"STOP or leave me alone"| B["❌ Both blocked"]
     Q -->|"stop inside a sentence"| W["Waiting: nothing is sent until<br/>the thread's sender decides"]
     S["START"] -->|"lifts what a reply made"| T
     classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
@@ -2725,7 +2725,7 @@ flowchart LR
     L["The lead says<br/>don't call me"] --> C["Captions spot an opt-out"]
     C --> P["The wrap-up pre-selects<br/>Do not call"]
     P --> A["The agent confirms"]
-    A --> X["Number blocked for the agency,<br/>or for anyone when the lead said so"]
+    A --> X["❌ Number blocked for the agency,<br/>or for anyone when the lead said so"]
     classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
     classDef hub fill:#1E3A8A,stroke:#172554,color:#FFFFFF
     classDef good fill:#DCFCE7,stroke:#16A34A,color:#14532D
@@ -2740,7 +2740,7 @@ flowchart LR
 
 ```mermaid
 flowchart LR
-    O["Opt-outs and complaints<br/>counted over 30 days"] --> W["Warned"] --> L["Limited"] --> S["Suspended"]
+    O["Opt-outs and complaints<br/>counted over 30 days"] --> W["Warned"] --> L["Limited"] --> S["❌ Suspended"]
     classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
     classDef hub fill:#1E3A8A,stroke:#172554,color:#FFFFFF
     classDef good fill:#DCFCE7,stroke:#16A34A,color:#14532D
@@ -3143,7 +3143,7 @@ flowchart TB
     Q -->|"Owner or admin"| A["✅ Any leads"]
     Q -->|"Team lead"| T{"Owner allows<br/>team leads?"}
     T -->|"Yes"| A2["✅ Their own team"]
-    T -->|"No"| X["Refused"]
+    T -->|"No"| X["❌ Refused"]
     Q -->|"Caller"| X
     classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
     classDef hub fill:#1E3A8A,stroke:#172554,color:#FFFFFF
@@ -3235,7 +3235,7 @@ flowchart TB
     F --> W{"What did they ask?"}
     W -->|"What do you hold?"| E["Export it as one file"]
     W -->|"Delete me"| D["Delete all of it"]
-    D --> B["Their number stays blocked,<br/>so they are not called again"]
+    D --> B["❌ Their number stays blocked,<br/>so they are not called again"]
     D --> K["Stays deleted after any restore"]
     classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
     classDef hub fill:#1E3A8A,stroke:#172554,color:#FFFFFF
@@ -3263,7 +3263,7 @@ flowchart LR
     F["A form on the<br/>agency's website"] -->|"with the consent<br/>wording ticked"| L["Leads"]
     K["A key for another tool"] -->|"add and read<br/>leads and deals"| L
     L -->|"booked, won"| E["Events out to<br/>another system"]
-    K -.-x X["A key never calls,<br/>texts or spends"]
+    K -.-x X["❌ A key never calls,<br/>texts or spends"]
     classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
     classDef hub fill:#1E3A8A,stroke:#172554,color:#FFFFFF
     classDef good fill:#DCFCE7,stroke:#16A34A,color:#14532D
@@ -3362,7 +3362,7 @@ flowchart LR
 flowchart LR
     U["A person connects Claude,<br/>ChatGPT or Gemini"] --> T["Picks which tools<br/>it may use"]
     T --> M["mcp.callerwhale.com"]
-    M -.-x X["Nothing it does can call,<br/>text or spend"]
+    M -.-x X["❌ Nothing it does can call,<br/>text or spend"]
     classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
     classDef hub fill:#1E3A8A,stroke:#172554,color:#FFFFFF
     classDef good fill:#DCFCE7,stroke:#16A34A,color:#14532D

@@ -9,9 +9,9 @@
 ```mermaid
 %%{init: {'themeVariables': {'pie1': '#2563EB', 'pie2': '#0D9488'}}}%%
 pie showData
-    title 222 tasks, none done
-    "Not built" : 165
-    "Built, to review" : 57
+    title 232 tasks, none done
+    "Not built" : 170
+    "Built, to review" : 62
 ```
 
 No task is done. A built task is in the code and tested, but still needs work and review before it is done. The counts come from the task lists, checked against the code.

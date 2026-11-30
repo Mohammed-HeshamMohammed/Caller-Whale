@@ -11,7 +11,7 @@ flowchart TB
     E -->|"Call back later"| D
     E -->|"Interested"| F["Passed to a closer"]
     E -->|"Not interested"| X["Closed"]
-    E -->|"Don't call me"| Y["Blocked for everyone"]
+    E -->|"Don't call me"| Y["❌ Blocked for everyone"]
     F --> G{"The deal"}
     G -->|"Won"| W["✅ Closed won"]
     G -->|"Lost"| X

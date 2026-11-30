@@ -5,7 +5,7 @@
 ```mermaid
 flowchart TB
     R["The lead replies"] --> Q{"Is it just stop?"}
-    Q -->|"Yes"| X["Blocked at once"]
+    Q -->|"Yes"| X["❌ Blocked at once"]
     Q -->|"Stop is part<br/>of a sentence"| P["A person decides"]
     C["On a call: don't call me"] --> D["Do not call, in one click"]
     D --> X

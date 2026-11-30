@@ -1,7 +1,7 @@
 # PDF library
 
 Every page of the docs as a PDF, to print, attach or send to someone who will not open GitHub. The folders here match the docs
-folders, so a page in `docs/2-work/tasks/in-depth/` has its PDF in `pdf-library/tasks/in-depth/`.
+folders, so a page in `docs/2-work/tasks/engineering/in-depth/` has its PDF in `pdf-library/tasks/engineering/in-depth/`.
 
 **Nothing is finished yet.** Caller Whale is still being built: no part of it, the apps and the website included, is finished or launched.
 
@@ -18,8 +18,10 @@ folders, so a page in `docs/2-work/tasks/in-depth/` has its PDF in `pdf-library/
 | [plans-at-a-glance.pdf](plans/at-a-glance/plans-at-a-glance.pdf) | Each plan in pictures. | [plans at a glance](plans/at-a-glance/README.md) |
 | [plans-in-depth.pdf](plans/in-depth/plans-in-depth.pdf) | Every plan in full. | [plans in depth](plans/in-depth/README.md) |
 | [project-plan.pdf](plans/project-management/project-plan.pdf) | The whole as one project: phases, Gantt chart, RACI, risks. | [project management](plans/project-management/README.md) |
-| [tasks-at-a-glance.pdf](tasks/at-a-glance/tasks-at-a-glance.pdf) | Each area's tasks in pictures. | [tasks at a glance](tasks/at-a-glance/README.md) |
-| [tasks-in-depth.pdf](tasks/in-depth/tasks-in-depth.pdf) | Every task, who has it and its status. | [tasks in depth](tasks/in-depth/README.md) |
+| [tasks-at-a-glance.pdf](tasks/tasks-at-a-glance.pdf) | Every area's tasks in pictures, all three fields. | [tasks](tasks/README.md) |
+| [tasks-in-depth.pdf](tasks/tasks-in-depth.pdf) | Every task, its phase, who has it and its status, all three fields. | [tasks](tasks/README.md) |
+| [by-phase.pdf](tasks/by-phase.pdf) | Every task under its phase of the project plan. | [tasks](tasks/README.md) |
+| engineering, product, company | Each field's tasks in one PDF, at a glance and in depth. | [tasks](tasks/README.md) |
 | [team.pdf](team/team.pdf) | Who is on the team, a page per person, and how we work. | [team](team/README.md) |
 
 ## How they are made

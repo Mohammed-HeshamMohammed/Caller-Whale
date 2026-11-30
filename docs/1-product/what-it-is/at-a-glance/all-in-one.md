@@ -87,7 +87,7 @@ flowchart TB
     A --> D["Desktop app<br/>Windows<br/>In progress"]
     A --> W["Web app<br/>app.callerwhale.com<br/>In progress"]
     A --> S["Website<br/>callerwhale.com<br/>In progress"]
-    A -.-> M["Mobile app<br/>iPhone and Android<br/>Planned"]
+    A -.-> M["Mobile app<br/>iPhone and Android<br/>❌ Planned"]
     classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
     classDef hub fill:#1E3A8A,stroke:#172554,color:#FFFFFF
     classDef good fill:#DCFCE7,stroke:#16A34A,color:#14532D
@@ -278,7 +278,7 @@ flowchart LR
     M --> T["Fake numbers<br/>dropped"]
     T --> D["Repeats<br/>merged"]
     D --> N["Best number first,<br/>do-not-call blocked"]
-    N --> P["Clean leads<br/>in the team's pool"]
+    N --> P["✅ Clean leads<br/>in the team's pool"]
     classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
     classDef hub fill:#1E3A8A,stroke:#172554,color:#FFFFFF
     classDef good fill:#DCFCE7,stroke:#16A34A,color:#14532D
@@ -357,8 +357,8 @@ A handed-off lead stays with the caller until the closer accepts, so it is never
 flowchart LR
     A["Qualified"] --> B["Appointment"] --> C["Offer<br/>preparation"] --> D["Offer sent"]
     D --> E["Negotiation"] --> F["Under contract"]
-    F --> G["Closed won"]
-    F --> H["Closed lost"]
+    F --> G["✅ Closed won"]
+    F --> H["❌ Closed lost"]
     classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
     classDef hub fill:#1E3A8A,stroke:#172554,color:#FFFFFF
     classDef good fill:#DCFCE7,stroke:#16A34A,color:#14532D
@@ -488,7 +488,7 @@ mindmap
       Local numbers
       Live captions and tips
       Consent to text, calling hours
-    Planned
+    ❌ Planned
       Several lines at once
       The lead's own time zone and state rules
 ```
@@ -500,10 +500,10 @@ A **simulator** is a pretend phone company. Real phone lines come next, through 
 ```mermaid
 flowchart LR
     A["Every call<br/>and text"] --> B{"Do-not-call?"}
-    B -->|"Yes"| X["Blocked for<br/>the whole agency"]
+    B -->|"Yes"| X["❌ Blocked for<br/>the whole agency"]
     B -->|"No"| C{"Inside<br/>8:00 to 21:00?"}
     C -->|"No"| Y["Waits"]
-    C -->|"Yes"| D["Goes out"]
+    C -->|"Yes"| D["✅ Goes out"]
     classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
     classDef hub fill:#1E3A8A,stroke:#172554,color:#FFFFFF
     classDef good fill:#DCFCE7,stroke:#16A34A,color:#14532D
@@ -569,7 +569,7 @@ mindmap
       AI helpers
       Restore by staff
       Plans and payment
-    Planned
+    ❌ Planned
       AI campaigns
       Call lists and PDF reports
       A recycle bin for lists
@@ -624,7 +624,7 @@ flowchart LR
     R["Researcher<br/>a clean list"] -->|"leads in the pool"| M["Team lead<br/>shares them out"]
     M -->|"leads to call"| C["Caller<br/>calls and texts"]
     C -->|"an interested lead"| CL["Closer<br/>works the deal"]
-    CL --> W["Closed won"]
+    CL --> W["✅ Closed won"]
     O["Owner<br/>sets it all up"] -.-> M
     classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
     classDef hub fill:#1E3A8A,stroke:#172554,color:#FFFFFF
@@ -704,7 +704,7 @@ flowchart LR
     A["Today's<br/>meetings"] --> B["Accept<br/>handoffs"]
     B --> C["Call the lead"]
     C --> D["Move the deal<br/>a stage on"]
-    D --> E["Closed won:<br/>closer and caller<br/>both credited"]
+    D --> E["✅ Closed won:<br/>closer and caller<br/>both credited"]
     classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
     classDef hub fill:#1E3A8A,stroke:#172554,color:#FFFFFF
     classDef good fill:#DCFCE7,stroke:#16A34A,color:#14532D

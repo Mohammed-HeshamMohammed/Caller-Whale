@@ -23,7 +23,7 @@ gantt
     Carriers review the registration :cr, 2024-01-15, 28d
     Real calls and texts tested :ct, 2024-02-12, 21d
     section Server
-    Finish the 9 partly built steps :active, sp, 2024-01-01, 42d
+    Finish the 10 partly built steps :active, sp, 2024-01-01, 42d
     Personal chats and notifications (6-9, 14) :crit, sc, 2024-03-25, 28d
     Repository moves (steps 48-54) :rp, 2024-01-15, 42d
     Billing and monitoring switched on :bm, 2024-02-26, 28d
@@ -78,7 +78,7 @@ Weeks are estimates for planning, not promises. Week 1 (W01) is the week this pl
 | Telnyx account, registration sent | W01-W02 | 2 weeks |
 | Carriers review the registration | W03-W06 | 4 weeks |
 | Real calls and texts tested | W07-W09 | 3 weeks |
-| Finish the 9 partly built steps | W01-W06 | 6 weeks |
+| Finish the 10 partly built steps | W01-W06 | 6 weeks |
 | Personal chats and notifications (6-9, 14) | W13-W16 | 4 weeks |
 | Repository moves (steps 48-54) | W03-W08 | 6 weeks |
 | Billing and monitoring switched on | W09-W12 | 4 weeks |

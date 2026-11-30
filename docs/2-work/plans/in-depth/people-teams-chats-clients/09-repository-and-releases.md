@@ -1,6 +1,6 @@
 # Repository and releases
 
-**State:** steps 46 to 54 built, needs work and review; what each step still leaves is in its row, and in the [infrastructure tasks](../../../tasks/in-depth/infrastructure.md). Index and build order: [README.md](README.md).
+**State:** steps 46 to 54 built, needs work and review; what each step still leaves is in its row, and in the [infrastructure tasks](../../../tasks/engineering/in-depth/infrastructure.md). Index and build order: [README.md](README.md).
 
 How the code is laid out, how a change reaches production, and what protects `main`. It covers the whole repository, including the desktop apps and the Python engine, because they share folders, CI and release paths with the web version.
 

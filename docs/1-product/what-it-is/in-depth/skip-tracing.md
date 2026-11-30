@@ -32,7 +32,7 @@ flowchart TB
 ```mermaid
 flowchart TB
     N["A number on the list"] --> A{"On the registry or<br/>the agency's block list?"}
-    A -->|"Yes"| X["Blocked, always"]
+    A -->|"Yes"| X["❌ Blocked, always"]
     A -->|"No"| B{"Earlier calls?"}
     B -->|"Wrong number,<br/>disconnected"| L["Counts against it"]
     B -->|"Voicemail, no answer"| S["Activity only,<br/>proves nothing"]

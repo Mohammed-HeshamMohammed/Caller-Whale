@@ -1,0 +1,29 @@
+# Engineering tasks
+
+The server, calls and texts, screens, data, AI, security, infrastructure, the apps and testing.
+
+**125 not built, 55 built and waiting for work and review.** **Nothing is finished yet, and no task is done.** A built task is in the code and tested, but still needs work and review before it is done.
+
+```mermaid
+%%{init: {'themeVariables': {'pie1': '#2563EB', 'pie2': '#0D9488'}}}%%
+pie showData
+    title Engineering
+    "Not built" : 125
+    "Built, to review" : 55
+```
+
+| Area | Not built | Built, to review | At a glance | In depth |
+| --- | --- | --- | --- | --- |
+| **CRM backend** | 19 | 20 | [page](at-a-glance/crm-backend.md), [PDF](../../../pdf-library/tasks/engineering/at-a-glance/crm-backend.pdf) | [page](in-depth/crm-backend.md), [PDF](../../../pdf-library/tasks/engineering/in-depth/crm-backend.pdf) |
+| **Calls and texts** | 18 | 9 | [page](at-a-glance/calls-and-texts.md), [PDF](../../../pdf-library/tasks/engineering/at-a-glance/calls-and-texts.pdf) | [page](in-depth/calls-and-texts.md), [PDF](../../../pdf-library/tasks/engineering/in-depth/calls-and-texts.pdf) |
+| **Web screens** | 29 | 5 | [page](at-a-glance/web-frontend.md), [PDF](../../../pdf-library/tasks/engineering/at-a-glance/web-frontend.pdf) | [page](in-depth/web-frontend.md), [PDF](../../../pdf-library/tasks/engineering/in-depth/web-frontend.pdf) |
+| **Data and imports** | 9 | 4 | [page](at-a-glance/data.md), [PDF](../../../pdf-library/tasks/engineering/at-a-glance/data.pdf) | [page](in-depth/data.md), [PDF](../../../pdf-library/tasks/engineering/in-depth/data.pdf) |
+| **AI and connections** | 10 | 5 | [page](at-a-glance/ai-and-connections.md), [PDF](../../../pdf-library/tasks/engineering/at-a-glance/ai-and-connections.pdf) | [page](in-depth/ai-and-connections.md), [PDF](../../../pdf-library/tasks/engineering/in-depth/ai-and-connections.pdf) |
+| **Security** | 11 | 3 | [page](at-a-glance/security.md), [PDF](../../../pdf-library/tasks/engineering/at-a-glance/security.pdf) | [page](in-depth/security.md), [PDF](../../../pdf-library/tasks/engineering/in-depth/security.pdf) |
+| **Infrastructure** | 16 | 8 | [page](at-a-glance/infrastructure.md), [PDF](../../../pdf-library/tasks/engineering/at-a-glance/infrastructure.pdf) | [page](in-depth/infrastructure.md), [PDF](../../../pdf-library/tasks/engineering/in-depth/infrastructure.pdf) |
+| **Mobile and desktop** | 7 | 1 | [page](at-a-glance/mobile-and-desktop.md), [PDF](../../../pdf-library/tasks/engineering/at-a-glance/mobile-and-desktop.pdf) | [page](in-depth/mobile-and-desktop.md), [PDF](../../../pdf-library/tasks/engineering/in-depth/mobile-and-desktop.pdf) |
+| **Testing** | 6 | 0 | [page](at-a-glance/testing.md), [PDF](../../../pdf-library/tasks/engineering/at-a-glance/testing.pdf) | [page](in-depth/testing.md), [PDF](../../../pdf-library/tasks/engineering/in-depth/testing.pdf) |
+
+All of this field in one: at a glance ([page](at-a-glance/all-in-one.md), [PDF](../../../pdf-library/tasks/engineering/at-a-glance/engineering-tasks-at-a-glance.pdf)), in depth ([page](in-depth/all-in-one.md), [PDF](../../../pdf-library/tasks/engineering/in-depth/engineering-tasks-in-depth.pdf)).
+
+Each task's phase is its scope in the [project plan](../../plans/project-management/phases.md); every task by phase: [by phase](../by-phase.md). How tasks are taken, and their statuses: [tasks](../README.md).

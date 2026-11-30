@@ -86,7 +86,7 @@ mindmap
       Local numbers
       Live captions and tips
       Consent to text, calling hours
-    Planned
+    ❌ Planned
       Several lines at once
       The lead's own time zone and state rules
 ```
@@ -98,7 +98,7 @@ A **simulator** is a pretend phone company. Real phone lines come next, through 
 ```mermaid
 flowchart LR
     A["Every call<br/>and text"] --> B{"Do-not-call?"}
-    B -->|"Yes"| X["Blocked for<br/>the whole agency"]
+    B -->|"Yes"| X["❌ Blocked for<br/>the whole agency"]
     B -->|"No"| C{"Inside<br/>8:00 to 21:00?"}
     C -->|"No"| Y["Waits"]
     C -->|"Yes"| D["✅ Goes out"]
