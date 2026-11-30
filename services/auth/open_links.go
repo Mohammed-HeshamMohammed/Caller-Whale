@@ -103,6 +103,7 @@ func (s *server) claimInvitation(w http.ResponseWriter, r *http.Request) error {
 	if err := s.claimOpenLink(r.Context(), id, c.Sub, mine); err != nil {
 		return err
 	}
+	s.logInvitation(r.Context(), item, c.Sub, c.Sub, "invitation.claimed", map[string]any{"email": mine})
 	writeJSON(w, http.StatusOK, map[string]any{"claimed": true})
 	return nil
 }

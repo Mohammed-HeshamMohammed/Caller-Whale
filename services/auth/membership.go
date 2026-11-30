@@ -180,6 +180,7 @@ func (s *server) giveMembership(w http.ResponseWriter, r *http.Request) error {
 	var email, name string
 	_ = s.db.QueryRow(r.Context(), "SELECT email, display_name FROM users WHERE id = $1", body.UserID).Scan(&email, &name)
 	log.Printf("INFO membership given: workspace %s plan %s (%s) by %s", org, body.Plan, body.Payment, actor.Sub)
+	s.logAccess(r.Context(), "platform", "", actor.Sub, body.UserID, email, "membership.given", map[string]any{"org_id": org, "plan": body.Plan, "payment": body.Payment, "role": body.Role, "workspace_created": created})
 	given["workspace_created"] = created
 	given["role"] = body.Role
 	given["person"] = map[string]string{"id": body.UserID, "name": name, "email": email}
