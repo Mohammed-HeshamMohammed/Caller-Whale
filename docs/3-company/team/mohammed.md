@@ -1,6 +1,6 @@
 # Mohammed
 
-**Founder · CEO.** 99 tasks: 48 not built, 51 built and waiting for work and review.
+**Founder · CEO.** 100 tasks: 49 not built, 51 built and waiting for work and review.
 
 **Nothing is finished yet.** Caller Whale is still being built: no part of it, the apps and the website included, is finished or launched.
 
@@ -31,7 +31,7 @@ mindmap
 %%{init: {'themeVariables': {'pie1': '#2563EB', 'pie2': '#0D9488'}}}%%
 pie showData
     title Mohammed's tasks
-    "Not built" : 48
+    "Not built" : 49
     "Built, to review" : 51
 ```
 
@@ -84,7 +84,7 @@ R does the work, A answers for it, C is asked first, I is told. The whole chart 
 | DAT-12 | Exact locations and 'leads near here' on the server (scaffolds/leads-map) | [Data and imports](../../2-work/tasks/engineering/in-depth/data.md) | [6 After launch](../../2-work/tasks/by-phase.md#6-after-launch) | Not built |
 | DAT-13 | Finding new numbers for an owner. Must not be advertised until it is built | [Data and imports](../../2-work/tasks/engineering/in-depth/data.md) | [6 After launch](../../2-work/tasks/by-phase.md#6-after-launch) | Not built |
 | DOC-06 | Keep every page true to the code: when a part changes state, change its page, its chart and the PDFs in the same change | [Docs](../../2-work/tasks/product/in-depth/docs.md) | [5 Launch](../../2-work/tasks/by-phase.md#5-launch) | Not built |
-| INF-22 | Decide whether to retire the production branches, which no longer feed Coolify, and with them the publish step in AGENTS.md | [Infrastructure](../../2-work/tasks/engineering/in-depth/infrastructure.md) | [0 Start and decisions](../../2-work/tasks/by-phase.md#0-start-and-decisions) | Not built |
+| INF-22 | Decide whether to retire the three production branches that are left (desktop app, Grafana, skip engine; the app branches were retired), and with them the publish step in AGENTS.md | [Infrastructure](../../2-work/tasks/engineering/in-depth/infrastructure.md) | [0 Start and decisions](../../2-work/tasks/by-phase.md#0-start-and-decisions) | Not built |
 | INF-27 | Finish the owner settings for calling from the CRM and the invitation card | [Infrastructure](../../2-work/tasks/engineering/in-depth/infrastructure.md) | [1 Finish the server](../../2-work/tasks/by-phase.md#1-finish-the-server) | Not built |
 | LAW-22 | Everyone on the team signs an agreement that the code and work belong to the company, with confidentiality | [Legal and compliance](../../2-work/tasks/company/in-depth/legal.md) | [0 Start and decisions](../../2-work/tasks/by-phase.md#0-start-and-decisions) | Not built |
 | MOB-03 | Decide whether the desktop app stays or the mobile app takes its place | [Mobile and desktop](../../2-work/tasks/engineering/in-depth/mobile-and-desktop.md) | [0 Start and decisions](../../2-work/tasks/by-phase.md#0-start-and-decisions) | Not built |
@@ -98,6 +98,7 @@ R does the work, A answers for it, C is asked first, I is told. The whole chart 
 | TEL-30 | The phone service keeps its own copy of recordings, so older calls can still be played | [Calls and texts](../../2-work/tasks/engineering/in-depth/calls-and-texts.md) | [3 Screens and web rebuild](../../2-work/tasks/by-phase.md#3-screens-and-web-rebuild) | Not built |
 | TEL-31 | A guard against the same call placed twice (a lost answer, two tabs) | [Calls and texts](../../2-work/tasks/engineering/in-depth/calls-and-texts.md) | [3 Screens and web rebuild](../../2-work/tasks/by-phase.md#3-screens-and-web-rebuild) | Not built |
 | TEL-32 | One way to call from the CRM: the Calls screen and the phone panel use different settings and code | [Calls and texts](../../2-work/tasks/engineering/in-depth/calls-and-texts.md) | [3 Screens and web rebuild](../../2-work/tasks/by-phase.md#3-screens-and-web-rebuild) | Not built |
+| TEL-33 | An incoming call rings the next available person when the first one does not pick up (today it rings one person, then ends) | [Calls and texts](../../2-work/tasks/engineering/in-depth/calls-and-texts.md) | [3 Screens and web rebuild](../../2-work/tasks/by-phase.md#3-screens-and-web-rebuild) | Not built |
 | AI-02 | Connector skeleton: OAuth in auth, consent page, Connections tab with Connect and Revoke, first tools | [AI and connections](../../2-work/tasks/engineering/in-depth/ai-and-connections.md) | [1 Finish the server](../../2-work/tasks/by-phase.md#1-finish-the-server) | Built, to review |
 | CRM-08 | Booking through the calendar counts once for commission | [CRM backend](../../2-work/tasks/engineering/in-depth/crm-backend.md) | [1 Finish the server](../../2-work/tasks/by-phase.md#1-finish-the-server) | Built, to review |
 | CRM-09 | A removed person's calendar events move when their work is handed on | [CRM backend](../../2-work/tasks/engineering/in-depth/crm-backend.md) | [1 Finish the server](../../2-work/tasks/by-phase.md#1-finish-the-server) | Built, to review |

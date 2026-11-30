@@ -20,33 +20,40 @@ and it never spends money.
 ### The rule: AI helps, a person acts
 
 ```mermaid
-flowchart LR
-    A["AI suggests,<br/>drafts or summarises"] --> P["A person reads<br/>and changes it"]
-    P --> S["The person sends"]
-    A -.-x|"never"| X["❌ Acting on a lead alone,<br/>spending money"]
+flowchart TB
+    A["AI suggests,<br/>drafts or summarises"] --> P{"A person reads it"}
+    P -->|"changes it, or<br/>takes it as it is"| S["✅ The person sends or saves"]
+    P -->|"drops it"| N["Nothing happens"]
+    A -->|"acting alone,<br/>spending money"| X["❌ Never"]
     classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
-    classDef hub fill:#1E3A8A,stroke:#172554,color:#FFFFFF
     classDef good fill:#DCFCE7,stroke:#16A34A,color:#14532D
     classDef stop fill:#FEE2E2,stroke:#DC2626,color:#7F1D1D
     classDef wait fill:#FEF3C7,stroke:#D97706,color:#78350F
     classDef ask fill:#EDE9FE,stroke:#7C3AED,color:#4C1D95
     classDef person fill:#CCFBF1,stroke:#0D9488,color:#134E4A
+    classDef hub fill:#1E3A8A,stroke:#172554,color:#FFFFFF
+    class S good
     class X stop
+    class P ask
 ```
 
 ### What the AI is sent
 
 ```mermaid
-flowchart LR
+flowchart TB
     L["What the person<br/>may see"] --> F["Phone, email and<br/>address taken out"]
-    F --> AI["The AI"]
+    F --> B{"Under the daily cap<br/>and the budget?"}
+    B -->|"Yes"| AI["The AI"] --> D["A draft, for the person to read"]
+    B -->|"No"| X["❌ Refused"]
     classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
-    classDef hub fill:#1E3A8A,stroke:#172554,color:#FFFFFF
     classDef good fill:#DCFCE7,stroke:#16A34A,color:#14532D
     classDef stop fill:#FEE2E2,stroke:#DC2626,color:#7F1D1D
     classDef wait fill:#FEF3C7,stroke:#D97706,color:#78350F
     classDef ask fill:#EDE9FE,stroke:#7C3AED,color:#4C1D95
     classDef person fill:#CCFBF1,stroke:#0D9488,color:#134E4A
+    classDef hub fill:#1E3A8A,stroke:#172554,color:#FFFFFF
+    class X stop
+    class B ask
 ```
 
 ### Where it stands

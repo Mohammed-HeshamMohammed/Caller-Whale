@@ -4,7 +4,9 @@
 
 How the code is laid out, how a change reaches production, and what protects `main`. It covers the whole repository, including the desktop apps and the Python engine, because they share folders, CI and release paths with the web version.
 
-## What exists today (read 2026-11-18)
+## What existed when this plan was written (read 2026-11-18)
+
+Not how it is now: steps 46 to 54 changed all of it, and the paths named here are the old ones.
 
 - The repository is public, `main` has no branch protection or rulesets, there is no CODEOWNERS file, and the latest "Check CRM and services" run on `main` failed (the step 41 restore test reads the database login wrongly from a URL with a password).
 - Three top-level products: `Caller Whale CRM/` (1,186 tracked files: every service, the CRM, the website, tools, docs), `apps/lists-desktop/` (132: the older desktop app) and `service/` (98: the Python engine both desktop apps bundle).

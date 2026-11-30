@@ -8,19 +8,31 @@ Who someone is, what they may do, how the leads are kept safe, and how an agency
 
 ```mermaid
 flowchart TB
-    U["A person"] --> G["The gateway<br/>robot check, rate limits"]
-    G --> S["Password or Google,<br/>then a second step"]
-    S --> A["Only their agency's data,<br/>enforced by the database"]
-    A --> R["Only their role's leads"]
-    R --> M["••• 1234 masked numbers"]
-    M --> W["Every open and export recorded,<br/>unusual access raises an alert"]
+    U["A person"] --> G{"Past the gateway?<br/>robot check, rate limits"}
+    G -->|"No"| X["❌ Kept out"]
+    G -->|"Yes"| S{"Password or Google,<br/>then the second step?"}
+    S -->|"Wrong"| X
+    S -->|"Right"| A{"Their agency's data?<br/>enforced by the database"}
+    A -->|"No"| X
+    A -->|"Yes"| R{"One their role may see?"}
+    R -->|"No"| X
+    R -->|"Yes"| M["••• 1234 masked numbers,<br/>below team lead"]
+    M --> W["Every open and export recorded"]
+    W --> Q{"Far more than usual?"}
+    Q -->|"Yes"| AL["An alert for the owner,<br/>and slowed down"]
+    Q -->|"No"| OK["✅ The lead"]
+    AL --> OK
     classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
-    classDef hub fill:#1E3A8A,stroke:#172554,color:#FFFFFF
     classDef good fill:#DCFCE7,stroke:#16A34A,color:#14532D
     classDef stop fill:#FEE2E2,stroke:#DC2626,color:#7F1D1D
     classDef wait fill:#FEF3C7,stroke:#D97706,color:#78350F
     classDef ask fill:#EDE9FE,stroke:#7C3AED,color:#4C1D95
     classDef person fill:#CCFBF1,stroke:#0D9488,color:#134E4A
+    classDef hub fill:#1E3A8A,stroke:#172554,color:#FFFFFF
+    class OK good
+    class X stop
+    class AL wait
+    class G,S,A,R,Q ask
 ```
 
 ### Sessions and the second step
@@ -44,17 +56,27 @@ mindmap
 ### How money moves
 
 ```mermaid
-flowchart LR
+flowchart TB
     A["The agency pays"] --> P["Paddle,<br/>the payment provider"]
-    P -->|"tells Caller Whale"| C["Caller Whale records it:<br/>money never passes through"]
+    P --> Q{"Paid?"}
+    Q -->|"Yes"| T["Paddle tells Caller Whale,<br/>in a signed message"]
+    T --> C["✅ The plan is on. Money never<br/>passes through Caller Whale"]
+    Q -->|"No"| G["7 days of grace,<br/>owner and admins warned"]
+    G -->|"paid"| T
+    G -->|"still not"| R["30 days read-only"]
+    R -->|"paid"| T
+    R -->|"still not"| X["❌ Closed to everyone<br/>but the owner"]
     classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
-    classDef hub fill:#1E3A8A,stroke:#172554,color:#FFFFFF
     classDef good fill:#DCFCE7,stroke:#16A34A,color:#14532D
     classDef stop fill:#FEE2E2,stroke:#DC2626,color:#7F1D1D
     classDef wait fill:#FEF3C7,stroke:#D97706,color:#78350F
     classDef ask fill:#EDE9FE,stroke:#7C3AED,color:#4C1D95
     classDef person fill:#CCFBF1,stroke:#0D9488,color:#134E4A
-    class C person
+    classDef hub fill:#1E3A8A,stroke:#172554,color:#FFFFFF
+    class C good
+    class G,R wait
+    class X stop
+    class Q ask
 ```
 
 ## Accounts and sign-in

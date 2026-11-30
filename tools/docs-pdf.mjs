@@ -62,6 +62,7 @@ const PLANS_DETAILED = [
   "messaging-sms-voice",
   "messaging-sms-voice-detail",
   "ai-connectors",
+  "staff-dashboard",
   "provisioning-service",
   "web-rebuild/README",
   "web-rebuild/01-experience",

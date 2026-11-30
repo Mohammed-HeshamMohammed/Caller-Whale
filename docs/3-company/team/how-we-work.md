@@ -11,7 +11,8 @@ flowchart LR
     O["Open<br/>nobody has it"] --> T["Taken<br/>a name in Taken by"]
     T --> B["Built<br/>in the code,<br/>needs work and review"]
     B --> R["In review"]
-    R --> D(("Done"))
+    R -->|"approved"| D(("Done"))
+    R -->|"changes asked"| T
     O -.-> X["Dropped<br/>with the reason"]
     classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
     classDef built fill:#CCFBF1,stroke:#0D9488,color:#134E4A
@@ -33,11 +34,14 @@ The task lists are in [tasks in depth](../../2-work/tasks/README.md).
 ```mermaid
 flowchart LR
     BR["A branch<br/>named for the change"] --> PR["A pull request<br/>into main"]
-    PR --> CI{{"CI summary<br/>must pass"}}
-    CI --> RV["Review<br/>Reem's pre-merge checks;<br/>Ahmed checks Reem's work;<br/>Reem second on Go"]
-    RV --> MG["Merged<br/>Magdy, with a merge commit"]
+    PR --> CI{{"CI summary<br/>passes?"}}
+    CI -->|"No"| BR
+    CI -->|"Yes"| RV["Review<br/>Reem's pre-merge checks;<br/>Ahmed checks Reem's work;<br/>Reem second on Go"]
+    RV -->|"changes asked"| BR
+    RV -->|"approved"| MG["Merged<br/>Magdy, with a merge commit"]
     MG --> PA{{"Production approval<br/>Mohammed"}}
-    PA --> LV(("Live<br/>Magdy, on the servers"))
+    PA -->|"rejected"| BR
+    PA -->|"approved"| LV(("Live<br/>images put in place;<br/>Magdy watches the servers"))
     classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
     classDef ask fill:#EDE9FE,stroke:#7C3AED,color:#3B0764
     classDef good fill:#DCFCE7,stroke:#16A34A,color:#14532D
@@ -49,7 +53,10 @@ flowchart LR
 2. When the change is done and checked, push the branch and open a pull request into `main`.
 3. The **CI summary** check must pass. If it fails, fix it on the branch.
 4. Review, then merge with a merge commit.
-5. The production branches are refreshed from the merged `main` with `node tools/publish-production.mjs --push`, never by hand.
+5. After CI passes on `main`, GitHub builds the container images that changed. They wait for the **production** approval, then the
+   server puts them in place. Step by step: [operations](../operations/README.md#how-a-change-reaches-the-servers).
+6. The three production branches that are left (desktop app, Grafana, skip engine) are refreshed from the merged `main` with
+   `node tools/publish-production.mjs --push`, never by hand.
 
 `main` takes no direct pushes and no force pushes, for anyone. The full rules are in [AGENTS.md](../../../AGENTS.md).
 

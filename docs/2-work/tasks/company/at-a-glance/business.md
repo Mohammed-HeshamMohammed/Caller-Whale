@@ -86,6 +86,16 @@ flowchart LR
     BIZ_02 --> BIZ_03
     BIZ_02 --> BIZ_04
     BIZ_02 --> BIZ_07
+    classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
+    classDef good fill:#DCFCE7,stroke:#16A34A,color:#14532D
+    classDef wait fill:#FEF3C7,stroke:#D97706,color:#78350F
+    classDef built fill:#CCFBF1,stroke:#0D9488,color:#134E4A
+```
+
+```mermaid
+flowchart LR
+    BIZ_03["BIZ-03<br/>Open the company's bank..."]
+    BIZ_07["BIZ-07<br/>Paddle seller account"]
     BIZ_03 --> BIZ_07
     classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
     classDef good fill:#DCFCE7,stroke:#16A34A,color:#14532D

@@ -26,48 +26,52 @@ flowchart LR
 
 ```mermaid
 flowchart TD
-    N["A phone number<br/>from the list"] --> V["A real number?<br/>(format, area code)"]
-    V -->|"No"| Bad["Invalid"]
-    V -->|"Yes"| DNC["On a do-not-call list?<br/>(registry file, agency's blocks)"]
-    DNC -->|"Yes"| Block["Blocked<br/>(never recommended)"]
-    DNC -->|"No"| Hist["Earlier calls<br/>on this number?"]
-    Hist -->|"Wrong number,<br/>disconnected"| Bad2["Bad"]
-    Hist -->|"Reached the person"| Good["Good"]
-    Hist -->|"None, voicemail,<br/>no answer"| Warn["Warning signs?<br/>(unused block, many names,<br/>old evidence)"]
-    Warn -->|"Yes"| Sus["Suspicious,<br/>with the reason"]
-    Warn -->|"No"| Ok["No recorded problem"]
-    Good --> Rank["Rank the lead's numbers:<br/>quality, then mobile, landline, VoIP"]
-    Ok --> Rank
-    Sus --> Rank
-    Rank --> Best["Best number first"]
+    N["A phone number<br/>from the list"] --> V{"A real number?"}
+    V -->|"No"| Wr["Wrong"]
+    V -->|"Yes"| H{"Earlier calls<br/>on this number?"}
+    H -->|"Wrong number, wrong<br/>person, disconnected"| Wr
+    H -->|"Reached the person"| Co["Corroborated"]
+    H -->|"Both"| Su["Suspicious,<br/>with the reason"]
+    H -->|"None, voicemail,<br/>no answer"| W{"Warning signs?<br/>(unused block, many names, ...)"}
+    W -->|"Yes"| Su
+    W -->|"No"| Un["Unverified:<br/>nothing against it"]
+    Wr & Co & Su & Un --> D{"On a do-not-call list<br/>(registry file, agency's blocks)?"}
+    D -->|"Yes"| B["❌ Blocked, whatever<br/>its quality"]
+    D -->|"No, but wrong"| B2["❌ Not recommended"]
+    D -->|"No"| R["Ranked: quality,<br/>then fewer warnings"]
+    R --> Best["✅ The best number first"]
     classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
-    classDef hub fill:#1E3A8A,stroke:#172554,color:#FFFFFF
     classDef good fill:#DCFCE7,stroke:#16A34A,color:#14532D
     classDef stop fill:#FEE2E2,stroke:#DC2626,color:#7F1D1D
     classDef wait fill:#FEF3C7,stroke:#D97706,color:#78350F
     classDef ask fill:#EDE9FE,stroke:#7C3AED,color:#4C1D95
     classDef person fill:#CCFBF1,stroke:#0D9488,color:#134E4A
-    class Block,Bad2 stop
-    class V,DNC,Hist,Warn ask
+    classDef hub fill:#1E3A8A,stroke:#172554,color:#FFFFFF
+    class B,B2 stop
+    class Best,Co good
+    class Su wait
+    class V,H,W,D ask
 ```
 
 ## Reading a call status
 
 ```mermaid
 flowchart TD
-    S["A call status from a dialer,<br/>e.g. 'LVM' or 'DNC: interested'"] --> D1["Decided before<br/>in this project?"]
-    D1 -->|"Yes"| Use["Use that decision"]
-    D1 -->|"No"| D2["Every word understood<br/>by the rules?"]
-    D2 -->|"Yes, and it is<br/>not ambiguous DNC"| Settle["Settled"]
-    D2 -->|"No, or DNC with<br/>another meaning"| Model["Local model may confirm<br/>or flag, never decide alone"]
-    Model --> Ask["Waits for a person"]
+    S["A call status from a dialer,<br/>e.g. 'LVM' or 'DNC: interested'"] --> D1{"Decided before<br/>in this project?"}
+    D1 -->|"Yes"| Use["✅ Use that decision"]
+    D1 -->|"No"| D2{"Every word understood, and<br/>not do-not-call with another meaning?"}
+    D2 -->|"Yes"| Settle["✅ Settled"]
+    D2 -->|"No"| Model["A local model confirms or flags;<br/>it never decides alone"]
+    Model --> Ask["A person decides"]
+    Ask -->|"kept for next time"| Use
     classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
-    classDef hub fill:#1E3A8A,stroke:#172554,color:#FFFFFF
     classDef good fill:#DCFCE7,stroke:#16A34A,color:#14532D
     classDef stop fill:#FEE2E2,stroke:#DC2626,color:#7F1D1D
     classDef wait fill:#FEF3C7,stroke:#D97706,color:#78350F
     classDef ask fill:#EDE9FE,stroke:#7C3AED,color:#4C1D95
     classDef person fill:#CCFBF1,stroke:#0D9488,color:#134E4A
+    classDef hub fill:#1E3A8A,stroke:#172554,color:#FFFFFF
+    class Use,Settle good
     class Ask wait
     class D1,D2 ask
 ```

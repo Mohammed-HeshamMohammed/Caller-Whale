@@ -8,12 +8,18 @@
 
 ```mermaid
 flowchart LR
-    B["Built"] --> T["Its tests pass"]
-    T --> CI["CI summary passes<br/>on the pull request"]
-    CI --> RV["Reviewed: Ahmed checks<br/>Reem's work; Reem second on Go"]
-    RV --> SW["Shipped behind<br/>its own switch"]
-    SW --> OW["Mohammed approves it<br/>for production"]
-    OW --> ON(("On for<br/>everyone"))
+    B["Built"] --> T{{"Its tests pass?"}}
+    T -->|"No"| B
+    T -->|"Yes"| CI{{"CI summary passes on<br/>the pull request?"}}
+    CI -->|"No"| B
+    CI -->|"Yes"| RV{{"Review: Ahmed checks<br/>Reem's work; Reem second on Go"}}
+    RV -->|"changes asked"| B
+    RV -->|"approved"| OW{{"Mohammed approves it<br/>for production?"}}
+    OW -->|"No"| B
+    OW -->|"Yes"| SW["On the servers,<br/>behind its own switch"]
+    SW --> HC{{"Checked by hand?"}}
+    HC -->|"Fails"| B
+    HC -->|"Passes"| ON(("On for<br/>everyone"))
     classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
     classDef good fill:#DCFCE7,stroke:#16A34A,color:#14532D
     classDef wait fill:#FEF3C7,stroke:#D97706,color:#78350F

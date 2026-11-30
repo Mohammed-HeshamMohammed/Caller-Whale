@@ -39,27 +39,30 @@ mindmap
 ```mermaid
 flowchart TB
     P["The team's pool"] -->|"shared out or claimed"| O["One owner"]
-    O --> R["A call result:<br/>stage moves, next step dated"]
-    R -->|"call back"| T["A callback task"]
-    T --> R
+    O --> C["A call or a text"]
+    C --> R{"The result"}
+    R -->|"no answer"| C
+    R -->|"call back"| T["A callback task"] --> C
+    R -->|"not interested"| CL["Closed"]
+    R -->|"do not call"| B["❌ Number blocked"]
     R -->|"interested"| H{"Hand off<br/>or book?"}
-    H -->|"hand off"| W["Waits until<br/>the closer accepts"]
-    H -->|"book"| K["A meeting in<br/>the closer's free time"]
-    W --> D["A deal through its stages"]
-    K --> D
+    H -->|"hand off"| W{"The closer"}
+    W -->|"accepts"| D["A deal through its stages"]
+    W -->|"declines"| O
+    H -->|"book"| K["A meeting in<br/>the closer's free time"] --> D
     D --> G["✅ Closed won: closer and<br/>caller both credited"]
-    D --> X["❌ Closed lost"]
+    D --> X["❌ Closed lost,<br/>with a reason"]
     classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
-    classDef hub fill:#1E3A8A,stroke:#172554,color:#FFFFFF
     classDef good fill:#DCFCE7,stroke:#16A34A,color:#14532D
     classDef stop fill:#FEE2E2,stroke:#DC2626,color:#7F1D1D
     classDef wait fill:#FEF3C7,stroke:#D97706,color:#78350F
     classDef ask fill:#EDE9FE,stroke:#7C3AED,color:#4C1D95
     classDef person fill:#CCFBF1,stroke:#0D9488,color:#134E4A
+    classDef hub fill:#1E3A8A,stroke:#172554,color:#FFFFFF
     class G good
-    class X stop
-    class W wait
-    class H ask
+    class X,B stop
+    class T wait
+    class R,H,W ask
 ```
 
 ### Who may do what
@@ -85,36 +88,43 @@ flowchart TB
 ### Leads in, and out
 
 ```mermaid
-flowchart LR
+flowchart TB
     F["Website forms"] --> L["Leads"]
-    K["Keys for outside tools<br/>never call, text or spend"] --> L
-    R["Another agency,<br/>with the person's agreement"] --> L
-    L --> E["Events out:<br/>booked, won"]
+    K["Keys for outside tools"] -->|"add, read"| L
+    K -->|"call, text, spend"| X["❌ Never"]
+    R["Another agency,<br/>with the person's agreement"] --> Q{"Accepted?"}
+    Q -->|"Yes"| L
+    Q -->|"No"| N["Stays there"]
+    L -->|"booked, won"| E["Events out"]
     classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
-    classDef hub fill:#1E3A8A,stroke:#172554,color:#FFFFFF
     classDef good fill:#DCFCE7,stroke:#16A34A,color:#14532D
     classDef stop fill:#FEE2E2,stroke:#DC2626,color:#7F1D1D
     classDef wait fill:#FEF3C7,stroke:#D97706,color:#78350F
     classDef ask fill:#EDE9FE,stroke:#7C3AED,color:#4C1D95
     classDef person fill:#CCFBF1,stroke:#0D9488,color:#134E4A
+    classDef hub fill:#1E3A8A,stroke:#172554,color:#FFFFFF
+    class X stop
+    class Q ask
 ```
 
 ### A person's data request
 
 ```mermaid
-flowchart LR
+flowchart TB
     Q["Someone asks"] --> F["The owner or an admin finds<br/>every record by phone or email"]
-    F --> X["Export it as one file"]
-    F --> D["Or delete all of it"]
+    F --> W{"What did they ask?"}
+    W -->|"To see it"| X["Exported as one file"]
+    W -->|"To be deleted"| D["The owner deletes all of it,<br/>with the second step"]
     D --> B["❌ Their number<br/>stays blocked"]
     classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
-    classDef hub fill:#1E3A8A,stroke:#172554,color:#FFFFFF
     classDef good fill:#DCFCE7,stroke:#16A34A,color:#14532D
     classDef stop fill:#FEE2E2,stroke:#DC2626,color:#7F1D1D
     classDef wait fill:#FEF3C7,stroke:#D97706,color:#78350F
     classDef ask fill:#EDE9FE,stroke:#7C3AED,color:#4C1D95
     classDef person fill:#CCFBF1,stroke:#0D9488,color:#134E4A
+    classDef hub fill:#1E3A8A,stroke:#172554,color:#FFFFFF
     class B stop
+    class W ask
 ```
 
 ## The screens

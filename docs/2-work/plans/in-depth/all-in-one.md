@@ -21,6 +21,7 @@ Every page in one, made by `tools/docs-pdf.mjs` from the pages themselves: chang
 - [Messaging, texting and calling: three containers, built on what already exists](#messaging-texting-and-calling-three-containers-built-on-what-already-exists)
 - [Messaging, texting and calling: the detail](#messaging-texting-and-calling-the-detail)
 - [AI assistants and tool connections](#ai-assistants-and-tool-connections)
+- [The staff dashboard](#the-staff-dashboard)
 - [Provisioning service: buying from providers when a customer buys](#provisioning-service-buying-from-providers-when-a-customer-buys)
 - [Caller Whale web rebuild plan](#caller-whale-web-rebuild-plan)
 - [Shared experience and visual system](#shared-experience-and-visual-system)
@@ -128,7 +129,10 @@ Every step uses these words. The plan itself sometimes says "agency" and "agent"
 | Personal chat | A chat that belongs to people, not to any workspace | personal chat |
 | Team chat, Group, Direct message | Chats inside a workspace | agency chat |
 
-### What exists today
+### What existed when this plan was written
+
+Kept so the problems below make sense. It is **not** how Caller Whale works now: the build order says what has changed since, and
+[where each part stands](../../../1-product/what-it-is/in-depth/status.md) is the current state.
 
 **Teams and roles** (`services/authz/tree.go`)
 - The agency owner creates teams. A team needs only a name; its manager is optional and can be set or cleared later.
@@ -192,7 +196,7 @@ What each step still leaves is a task in the [task lists](../../tasks/README.md)
 | --- | --- | --- |
 | 1 | Invitation fixes that need no new design: agency name, unverified hint, delivery messages, masked address, authenticator explanation, link to the invitation. Server side now; screens built once in the CRM (D332). **Built 2026-11-17:** the CRM tells authz the agency's name; invitations keep the agency and owner names and show who sent them; the email names the agency and links to the invitation; the link survives sign-in; reasons an invitation cannot be used (other address masked, unconfirmed, cancelled, accepted, ended); "Report this invitation" with a staff list; failed and switched-off email told apart; accepting returns the agency joined; Dashboard wording fixed. Left for later steps: the link opening the CRM (D329, D368, steps 3 and 15), the `#id` tag beside the owner's name (step 4), the staff screen for reports | - |
 | 2 | Inviter removed cancels pending invitations; blocked state; held seats; resend and extend. **Built 2026-11-17:** removing, suspending or demoting an inviter cancels what they sent (a closed inviter account reads as cancelled too); every invitation has a status (waiting, blocked with the reason, ended, declined, cancelled) and ended ones stay in the agency's list for a week; seats were already held at sending, so "Blocked" shows early when a team is gone or the plan shrank; resend (hourly, 3) and extend (2, from now); each agency's validity, 1 to 30 days, 7 by default (D41); 50 new a day, raised only by staff; decline; block an agency and undo it. Left for later: the CRM screens (D332), and an invitation's "pick another team" fix, which comes with invitations that carry teams (step 3) | - |
-| 3 | Invitations that carry teams; managers inviting into their own teams; leave an agency; remove the old token path. **Built 2026-11-17:** an invitation carries several roles, teams and the teams a lead will lead, and those teams get their lead on acceptance; team leads invite agents into their teams (under the new team rules) and see and handle what they sent; a lead with no free seat asks the owner (D71); a lead taken off a team loses their waiting invitations into it; anyone but the owner can leave, and their waiting invitations are cancelled; the old `#/join?token=` path is removed from the CRM, its test and the contract (D336). Left for later: the CRM's invitation and people screens (D328, D329, D333, D335), handing on the work of someone who left (step 12), a team lead inviting clients for their teams (D94, with the clients step), creating a team from the invite form **Since built, to review:** links that give access directly, open links, link names and cards, approvals, access that ends, access history and check-up (Turf#197 to #225, #241) | 2 |
+| 3 | Invitations that carry teams; managers inviting into their own teams; leave an agency; remove the old token path. **Built 2026-11-17:** an invitation carries several roles, teams and the teams a lead will lead, and those teams get their lead on acceptance; team leads invite agents into their teams (under the new team rules) and see and handle what they sent; a lead with no free seat asks the owner (D71); a lead taken off a team loses their waiting invitations into it; anyone but the owner can leave, and their waiting invitations are cancelled; the old `#/join?token=` path is removed from the CRM, its test and the contract (D336). Left for later: the CRM's invitation and people screens (D328, D329, D333, D335), handing on the work of someone who left (step 12), a team lead inviting clients for their teams (D94, with the clients step), creating a team from the invite form **Since built, to review:** links that give access directly, open links, link names and cards, approvals, access that ends, access history and check-up (pull requests 197 to 225 and 241) | 2 |
 | 4 | Tag (`#id`), search rules, and the three settings (phone, find me, message me). **Built 2026-11-18 with step 15's change limits:** a 4-character tag for everyone, without 0, O, 1 and I, unique with the name and look-alike safe (D5, D14, D186); in sign-in tokens, the CRM's directory, the members list and the owner's name on invitations (D92); a one-time note for people who were here before (D106); change twice in 30 days, a dropped full name held 90 days (D29); who sees my phone, who finds me, who messages me, with search by name in one's agencies and by exact Name#tag anywhere, rate-limited (D3, D22, D30); a Privacy tab in the website's Settings. Left for later: showing the tag only when two names on screen are the same (D187) is for each screen; "who can message me" is enforced with personal chats (steps 6, 7) | - |
 | 5 | Web cache in the open tab: one agency in memory, layered automatic refresh, cleared on losing access. **Built 2026-11-18 (CRM web app):** records stay in the tab's memory only (D194); a quiet refresh every minute while the tab is visible, and on the network or the tab coming back, beside the live updates; a change of access re-reads at once, being too far behind waits until the person stops typing, closes a dialog or ends a call (rows apply one by one, keeping scroll and selection); switching agencies drops the previous one's records but keeps its unsent changes in the tab until the person returns; the browser asks before closing a tab with unsent changes (D287); losing access clears the agency from memory at once and goes back to the person's other agencies or the "not invited" screen; "Reload everything" and an "up to date as of" line on the Sync page (D4). Left for later: a re-read when the app's version changes (each tab runs one version until it reloads) | - |
 | 6 | Personal chats: the second database, personal routes in the messaging service, and tests that try to cross between the two databases in every direction. Roster sync for agency conversations | 4 |
@@ -230,9 +234,9 @@ What each step still leaves is a task in the [task lists](../../tasks/README.md)
 | 38 | Files on leads: upload by whoever holds the lead, sharing by team leads and above, scanning, size and type limits, storage against the plan, tracked shared links that expire. *No file storage exists for leads yet as far as this plan has read.* **Built 2026-11-18 (CRM, billing, gateway, server):** the CRM already kept files on leads (`lead_files`, 10 MB); now whoever can edit the lead uploads PDF, Word, Excel or photos up to 25 MB whose content matches the type, each scanned by ClamAV before anyone opens it (D257); only the owner, admins and the lead's team leads share a file with the lead's clients or by a link for 1 to 30 days, every share recorded and withdrawable, every opening recorded (D256, D258); storage counts against a new plan limit, `file_storage_mb` (trial 100 MB, Solo 2 GB, Duo 4 GB, Team 6 GB, Pro 15 GB; confirmed by the owner 2026-11-18; extra storage priced later, D289). **Left:** the screens, the ClamAV container, and pricing extra storage | 23 |
 | 39 | Carrier registration per agency (10DLC brand and campaign), calling and texting opened only after approval, agency complaint and opt-out rates with warn-limit-suspend, the staff view across agencies. *The dialer and SMS provider's registration API has not been read; carrier approval takes days to weeks and is outside our control.* **Built 2026-11-18 (dialer, CRM, import worker, server):** Telnyx's 10DLC API was read; the owner enters the business and submits; the brand, then the campaign, then the agency's texting numbers follow, by Telnyx's webhooks and a 10-minute check. "Carrier check" in D314 is read as: calling and importing open when the brand is verified, texting when the campaign is provisioned (the plan being paid is already authz's check). Opt-out and complaint rates over 30 days warn, then limit, then suspend texting, one step a day at most; each step is kept, reaches the owner as a task, can be appealed once, and a suspension ends only when staff clear it. Only the platform owner or cofounder with a second step see every agency's rates (D271). **Left:** the screens, the lawyer's campaign wording, tuning the lines with real traffic, and turning the CRM's import check on (P-5) | 21 |
 | 40 | Help and feedback: help pages, a support conversation for owners and admins, "What's new" notes by role, early features owners can opt into, a feedback button that attaches the page and version but no lead data. **Built 2026-11-18 (auth, authz, notifications, website):** searchable help pages at /help; owners and admins write to support from the dashboard and members are sent to their owner; staff answer from their dashboard and the opener is emailed; staff write "What's new" notes by role and by switch, each seen once, owners seeing every note; owners switch early features on (today the new team rules) with their second step; "Send feedback" on the dashboards sends the note, the page's path without ids and the app version. **Left:** the same feedback button and notes inside the CRM app, more help articles as screens are built | - |
-| 41 | Backups and recovery: daily off-server backups of every database kept 30 days, a monthly restore test, restoring a single agency, data location in the terms; a second server planned but not required to open. *The current Coolify backup settings have not been checked for this.* **Built 2026-11-18 (CRM, tools, docs):** `docs/operations/backups-and-recovery.md`: daily backups are Coolify's own scheduled backups to an S3 bucket outside the server, kept 30 (owner to set up and confirm); `tools/restore-test.mjs` restores a backup into a throwaway database and checks it, for the monthly test; staff restore one agency from a restored copy after its owner confirms, replacing only that agency's rows, never undoing blocks or deletions on request, and every device starts over; the second server is planned there. **Left:** setting up the backups in Coolify, the first restore test, and naming the server's country in the terms | - |
+| 41 | Backups and recovery: daily off-server backups of every database kept 30 days, a monthly restore test, restoring a single agency, data location in the terms; a second server planned but not required to open. *The current Coolify backup settings have not been checked for this.* **Built 2026-11-18 (CRM, tools, docs):** [backups-and-recovery](../../../4-history/old-docs/operations/backups-and-recovery.md): daily backups are Coolify's own scheduled backups to an S3 bucket outside the server, kept 30 (owner to set up and confirm); `tools/restore-test.mjs` restores a backup into a throwaway database and checks it, for the monthly test; staff restore one agency from a restored copy after its owner confirms, replacing only that agency's rows, never undoing blocks or deletions on request, and every device starts over; the second server is planned there. **Left:** setting up the backups in Coolify, the first restore test, and naming the server's country in the terms | - |
 | 42 | Monitoring and alerts: Grafana checks on sign-in, calls, texts, chats and databases; urgent alerts to the on-call person's phone; the speed targets watched; web app errors collected without personal data. *The current Grafana setup has not been read for this.* **Built 2026-11-18 (monitoring, auth, website, CRM web app, gateway):** 15 Grafana alert rules from the probes and the services' request logs; urgent ones (calls, texts, sign-in, the core services, the public addresses) go by phone push to whoever is on call this week through a small relay, the rest to both and held at night; the speed targets of D302 are rules; browser errors reach the auth log without their text. The gateway now also lets step 40's help routes through (they were missing). **Left:** setting up ntfy and the two settings, checking the rules load in the deployed Grafana, and tuning the lines with real traffic | - |
-| 43 | Security: fix the high-severity library weaknesses GitHub reports (before step 1), the cross-agency tests run on every change, a written way to change each secret with a yearly change, a monthly update review, and one outside security test before opening. **Built 2026-11-18 (libraries, CRM, dialer, Dependabot, docs):** `docs/operations/security-upkeep.md`: GitHub's alerts fixed (dnspython, happy-dom, minimatch, glob, fast-xml-parser), two left with reasons (a withdrawn advisory, and glib waiting for the desktop upgrade); tests that act as another agency on every CRM and dialer route with every id of the first, and fail when a table holds agencies' rows without row security, run on every change; Dependabot monthly over every service, with the review written down; how to change each kind of secret, yearly; what the outside tester checks. **Left:** booking the outside security test, dismissing the withdrawn alert on GitHub, and the glib fix with the desktop upgrade | - |
+| 43 | Security: fix the high-severity library weaknesses GitHub reports (before step 1), the cross-agency tests run on every change, a written way to change each secret with a yearly change, a monthly update review, and one outside security test before opening. **Built 2026-11-18 (libraries, CRM, dialer, Dependabot, docs):** [security-upkeep](../../../4-history/old-docs/operations/security-upkeep.md): GitHub's alerts fixed (dnspython, happy-dom, minimatch, glob, fast-xml-parser), two left with reasons (a withdrawn advisory, and glib waiting for the desktop upgrade); tests that act as another agency on every CRM and dialer route with every id of the first, and fail when a table holds agencies' rows without row security, run on every change; Dependabot monthly over every service, with the review written down; how to change each kind of secret, yearly; what the outside tester checks. **Left:** booking the outside security test, dismissing the withdrawn alert on GitHub, and the glib fix with the desktop upgrade | - |
 | 44 | Data requests from leads: the owner enters a request, Caller Whale finds every record about that person in the agency, exports or deletes it, blocks the number if asked, and records it. **Built 2026-11-18 (CRM, dialer, server):** the owner or an admin enters the request with the person's number and email and the day they asked; every lead with them (also among other contacts) and everything kept on those leads is found; an export is one file; a deletion, by the owner with the second step, removes it all and leaves only the number blocked and the email unsubscribed as "deleted on request" (D367); the dialer then removes its calls and texts with the number; the request keeps its dates without the name. **Left:** the screens, and the lawyer's wording for what is sent to the person (W-8) | 20, 23 |
 | 45 | Shared learning by agreement: the owner's separate agreement, each client's agreement, the check that leads were told, removal of personal details with a check, the AI discount, withdrawal. *Needs the lawyer before any data is used.* **Built 2026-11-18 (CRM, billing, server), switched off:** what is learned is counts only (how often calls reach people by hour of the week and by attempt), so no personal detail is ever taken, and a check refuses anything else; the owner's separate agreement with the second step, each client's own agreement, staff's check of the agency's notice to leads, and `SHARED_LEARNING=on` must all hold; agencies see figures only where three agencies make them up; the AI discount (20% for now) follows the agreement in billing; withdrawing stops new counts and the discount, and keeps what was learned. **Left:** the lawyer's agreement text and notice guidance (W-9), the discount's final size with the AI price, the screens, and using the shared figures in the AI's suggestions | 26 |
 | 46 | Safety and protection: copy the local-only files to a safe place (D386); record every branch's commit and tag `main`; fix the red restore test; one CI workflow that always runs, with a job for every deployed part through a reusable per-service workflow (D377, D378); CODEOWNERS and a ruleset on `main` requiring the CI summary (D376); the publish script refuses a commit whose checks are not green. Build caches stay until the owner says (D387). *(See [09-repository-and-releases](people-teams-chats-clients/09-repository-and-releases.md).)* **Built 2026-11-19:** the local-only files copied out and the caches deleted (owner's approval); the tag `before-reorganisation-2026-11-19` and every branch's commit recorded in 09; the restore test reads the login without its password; `ci.yml` always runs, tests every deployed part (services through the shared `service-check.yml`) and ends in **CI summary**; the old path-filtered workflows went; CODEOWNERS; a ruleset on `main` (pull request and CI summary, no bypass); the publish script refuses a commit whose CI summary has not passed; changes now arrive by pull request (AGENTS.md). The desktop apps and the engine they ship have their own workflows (`desktop.yml`, `older-app.yml`) that show on a pull request but do not block `main` (owner, 2026-11-19); the publish script refreshes `desktop-app-production` and `skip-engine-production` only from a commit where **Desktop summary** passed. | - |
@@ -1485,7 +1489,9 @@ Every item links to the file that holds it, where the surrounding decisions give
 
 How the code is laid out, how a change reaches production, and what protects `main`. It covers the whole repository, including the desktop apps and the Python engine, because they share folders, CI and release paths with the web version.
 
-### What exists today (read 2026-11-18)
+### What existed when this plan was written (read 2026-11-18)
+
+Not how it is now: steps 46 to 54 changed all of it, and the paths named here are the old ones.
 
 - The repository is public, `main` has no branch protection or rulesets, there is no CODEOWNERS file, and the latest "Check CRM and services" run on `main` failed (the step 41 restore test reads the database login wrongly from a URL with a password).
 - Three top-level products: `Caller Whale CRM/` (1,186 tracked files: every service, the CRM, the website, tools, docs), `apps/lists-desktop/` (132: the older desktop app) and `service/` (98: the Python engine both desktop apps bundle).
@@ -2295,7 +2301,10 @@ Three containers of our own, each a thin layer over something that already exist
 
 `messaging` owns every conversation, internal and external. That is what makes one unified system possible: an SMS thread is a conversation whose messages happen to travel through `sms`.
 
-### What exists today
+### What existed when this plan was written
+
+Not how it is now: calls and texts are in `services/telnyx` (Go), team chat in `services/messaging`. Current state:
+[dialer and SMS](../../../1-product/what-it-is/in-depth/dialer-and-sms.md), [team chat and inbox](../../../1-product/what-it-is/in-depth/team-chat-and-inbox.md).
 
 - `services/telnyx/`: a TypeScript scaffold (health check only) meant to hold calling and texting together.
 - `services/notifications/`: sends email; the rules say it is the only service that talks to an SMS provider.
@@ -2387,17 +2396,18 @@ These are built in stage A, so that stages B to E are additions and not rewrites
 flowchart LR
     App["CRM (web and desktop)"] -- "socket" --> C["Centrifugo"]
     App -- "HTTPS" --> GW["gateway"]
+    C -- "live prompts" --> App
     GW --> M["messaging"]
     GW --> V["voice"]
-    M -- "publish" --> C
-    M -- "sms.send.requested" --> Bus[("Redis Streams")]
+    C -- "reads the outbox" --> M
+    N["notifications"] -- "sms.send.requested" --> Bus[("Redis Streams")]
+    M -- "sms.send.requested" --> Bus
     Bus --> S["sms"]
     S -- "sms.received, sms.status" --> Bus --> M
     V -- "call.completed" --> Bus --> CRM["crm-core"]
     S <--> Car["Carrier"]
     V <--> Car
     App -- "audio (WebRTC)" --> Car
-    N["notifications"] -- "sms.send.requested" --> Bus
 ```
 
 - Language: **Go** for all three, like `crm-core`, `auth`, `authz` and `gateway`, so token checks, tests and container builds stay the same. (The older plan said TypeScript for `dialer-sms`.)
@@ -2743,6 +2753,11 @@ These are two different jobs, with different containers, so they are planned sep
 
 ### What already exists and what does not
 
+> **Since this was written:** `crm-core` became the single owner of the CRM's data (leads, calls, deals, tasks), so
+> whether phase 2 still needs a separate `crm-data` service is a question to answer before building it. The consent page and OAuth are built in
+> auth. The `mcp` service has four tools today: who am I, plan and usage, people and teams, and asking for a change. None of them
+> reads leads yet.
+
 | Need | State |
 | --- | --- |
 | Who the person is, sessions, second step | **Built**, needs work and review (auth service: tokens, 2-step, roles) |
@@ -2753,6 +2768,10 @@ These are two different jobs, with different containers, so they are planned sep
 | A place to keep other companies' tokens safely | **Missing** (this plan adds it) |
 
 ### Containers
+
+> **Ports below are out of date:** 8107, 8108 and 8109 belong to `crm-core`, `messaging` and `assistant` now. Take a free one from the
+> [service registry](../../../../contracts/services.md) when building. Services are deployed as images, not from a branch each.
+
 
 Each is its own Coolify application with its own branch `<name>-backend-production`, as the other services are. Ports continue from the reserved `provisioning` (8105).
 
@@ -2852,6 +2871,68 @@ Rules for all three: the person connects their own account; Caller Whale sends o
 
 ---
 
+## The staff dashboard
+
+Everything picked from the three rounds of research on 2026-11-30 (what other platforms give their own staff, and what US calling rules point to), with where each stands. A vendor's numbers are not facts, and nothing here is legal advice.
+
+### Built
+
+Built is not done: none of this has been reviewed. What to look at is in [to review](../../reviews/to-review.md).
+
+| What | Where |
+| --- | --- |
+| A page for each person; disable, enable, sign out everywhere | Members, agency page, search |
+| Emails to the founders about sensitive staff actions | by itself |
+| Stop an agency's calls or texts; cap calls per lead, per day, at once | agency page, Calling and data |
+| Numbers outside the US and Canada closed unless opened; Caribbean and premium codes closed | `TELNYX_ALLOWED_PREFIXES` |
+| Texts with link shorteners, refused topics or requests for secrets stopped | phone service, `content.go` |
+| Legal hold: no lead of a held agency is deleted by any path | agency page |
+| Traceback search across agencies | Work, Traceback requests |
+| Carrier and texting standing, restores, shared learning | Calling and data |
+| Sales inbox (contact form messages come in by themselves), tasks, renewals, agency notes, abuse, traceback, privacy requests, business checks, contracts, agencies leaving, number transfers, outage reviews, on call, partner companies, security answers, referral partners, feedback talks, playbooks | Work |
+| Health score, first 90 days, plans ending | Customer health |
+| Usage by agency and month, profit by agency, payments and failed payments, revenue movement, retention, CSV | Usage and money |
+| Email to the founders when an agency passes 80% or all of its minutes | by itself |
+| Keys, webhooks and connected apps across agencies, with an off switch; shared devices; terms accepted | Connections and checks |
+| Backups, restore tests and test calls report in; a failure or a silence is emailed | `POST /v1/heartbeats/{name}` |
+| Staff access review every three months | Manage access |
+| A second approval for management invitations that give system admin or an agency of their own: the link does nothing until another founder approves | Manage access, Reviews |
+| Planned maintenance on the status page | Reviews, Status page |
+| Many records changed at once; the same task, note or renewal for many agencies; saved views (kept in the browser); support lands on Work | Work, Agencies |
+| A weekly email to the founders, on Monday from 07:00 UTC | by itself |
+| "Would you recommend us", asked of owners and admins after 30 days and then every 90; a low answer is due in two days | the agency's dashboard; answers under Work, Feedback talks |
+| Help articles written, changed or hidden by the staff | Support and feedback; shows on /help |
+| A drafted reply to a support conversation, never sent by itself, at most 200 a day. The conversation goes to the AI. Off until set | `AUTH_ASSISTANT_URL`, `AUTH_ASSISTANT_TOKEN` |
+| Calling rules by area code: hours, days, calls in a day, texts too if wanted. Empty until someone enters the lawyer's list | Calling and data, Calling rules |
+| Practice agencies: 24 made-up leads, calls and texts stopped | Calling and data |
+| The sign-in service's missing settings, by name | Connections and checks |
+| A short explanation on each page | each page |
+
+The kinds under **Work** are records and reminders. They do not do the thing: a business check does not block calling, an agency leaving is deleted by hand, a referral partner is not paid, and a number transfer is ordered with Telnyx.
+
+### Left to build
+
+| What | Waits for |
+| --- | --- |
+| Calling rules: what each state asks | the lawyer's list, entered as calling rules. A rule goes by the number's area code, not by where the person lives |
+| Skip-tracing purpose and search log | which data sources are used, and what their contracts ask |
+| State deletion lists (California and others) | whether Caller Whale is a data broker: the lawyer |
+| View as an agency without asking its owner | the owner's decision. With the owner's leave it exists: they let support in for a time (Support access), and staff then see everything and change only settings |
+| Allowed addresses or zero-trust for the staff dashboard | Cloudflare Access (an owner setting), or a separate staff site |
+| Real AI cost by agency | the assistant must report tokens, not only uses |
+| Email bounces and complaints | the mail provider's webhooks |
+| Phone number list, Telnyx balance and bill check | the phone service's public host |
+| Desktop releases: versions in use, gradual release, stop, minimum version | an update address of our own. Also needed before the repository goes private: the app downloads updates from this repository's releases |
+| What is deployed and what waits for approval | a GitHub token (owner) |
+| A test robot that signs in, calls and texts | accounts for it; it reports in through the heartbeats |
+| Promo codes; paying referral partners | the payment provider's side |
+| Feature use by agency; comparisons between agencies | agreement on what may be counted |
+| Setup templates (ready scripts and material for a new agency) | a screen for scripts in the CRM: the service has them, the app shows none yet |
+| A phone app for the staff | being picked; the dashboard already works at phone width in a browser |
+| The settings check for the other services | a route in each of them |
+
+---
+
 ## Provisioning service: buying from providers when a customer buys
 
 **Status:** Reserved. Nothing is built or deployed, so it costs nothing today: no container, no database, no secrets exist for it.
@@ -2923,9 +3004,10 @@ Expanded scope: all public pages, identity/recovery, customer account dashboard,
 - Plan account management, usage and desktop access first. A browser CRM duplicating every desktop feature is a separate scope decision.
 - Build one route registry for routing, titles, descriptions, canonical URLs, indexability, sitemap inclusion and navigation. A private staff capability registry must not be serialized into public search/navigation.
 
-### Current source baseline
+### Source baseline when this plan was written
 
-Inspected 2026-11-01; source evidence, not a fresh live service audit.
+Inspected 2026-11-01; source evidence, not a fresh live service audit. The website has since moved to `apps/website` (TypeScript) and
+changed: check each line again before using it.
 
 | Area | Current source | Implication |
 | --- | --- | --- |

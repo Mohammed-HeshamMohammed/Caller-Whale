@@ -151,10 +151,12 @@ for file, shortname, title in AREAS:
         pictures = []
         for members in sorted(comps.values(), key=len, reverse=True):
             mine = [(x, y) for x, y in edges if x in members]
-            for k in range(0, len(mine), 10):
-                pictures.append(mine[k:k + 10])
+            for k in range(0, len(mine), 4):
+                pictures.append(mine[k:k + 4])
         for chunk in pictures:
             members = list(dict.fromkeys([i for e in chunk for i in e]))
+            # A task that only leads to one other goes first, so it is drawn beside the arrows and not on top of one.
+            members.sort(key=lambda i: any(y == i for _, y in chunk) or sum(x == i for x, _ in chunk) != 1)
             lines = ["flowchart LR"]
             for i in members:
                 lines.append(f'    {nid(i)}["{i}<br/>{short(nodes[i]["task"], 26)}"]')
@@ -366,10 +368,10 @@ team = ["# Team", "", "Who is on the team, what each person owns and decides, an
         GE["Geeha<br/>Mobile app"]
         JO["Joe<br/>Security"]
     end
-    MO --- AH
-    MO --- MA
+    MO --> AH
+    MO --> MA
     MO <-->|buddies| RA
-    MO --- JJ
+    MO --> JJ
     AH --> ENG
     MA --> ENG
     classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
@@ -440,3 +442,22 @@ for line in wb[wa:wz].split("\n"):
         left, done = counts(data[f])[:2]
         wrows.append(f"| {c[0]} | {c[1]} | [{ATITLE[f]}](../../tasks/{FIELD_OF[f]}/in-depth/{f}.md) | {left} | {done} |")
 between(PM + "work-breakdown.md", "<!-- work packages: written by tools/docs-tasks.py -->", "<!-- /work packages -->", wrows)
+
+def replaced(path, *pairs):
+    raw = open(path, encoding="utf-8", newline="").read()
+    for pattern, new in pairs:
+        raw, n = re.subn(pattern, new, raw, flags=re.M)
+        assert n == 1, (path, pattern, n)
+    open(path, "w", encoding="utf-8", newline="").write(raw)
+
+# The project at a glance: how many tasks.
+replaced(PM + "overview.md", (r"title \d+ tasks, none done", f"title {TOTAL} tasks, none done"),
+         (r'^    "Not built" : \d+', f'    "Not built" : {tl}'), (r'^    "Built, to review" : \d+', f'    "Built, to review" : {td}'))
+
+# The status report: each workstream's counts, and its chart.
+STREAMS = [("CRM server", "crm-backend"), ("Calls and texts", "calls-and-texts"), ("Screens and website", "web-frontend"),
+           ("Lists and skip tracing", "data"), ("AI", "ai-and-connections"), ("Security", "security"), ("Hosting and releases", "infrastructure"),
+           ("Desktop app", "mobile-and-desktop"), ("Checks", "testing"), ("Legal", "legal"), ("Business", "business")]
+built = {f: counts(data[f])[1] for _, f in STREAMS}
+replaced(PM + "status.md", (r"^    bar \[[^\]]*\]", "    bar [" + ", ".join(str(round(100 * built[f] / len(data[f]))) for _, f in STREAMS) + "]"),
+         *[(rf"^\| {re.escape(n)} \| \d+ \| \d+ \|", f"| {n} | {built[f]} | {len(data[f])} |") for n, f in STREAMS])

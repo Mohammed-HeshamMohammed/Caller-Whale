@@ -78,11 +78,21 @@ flowchart LR
     AI_04["AI-04<br/>Outside tools"]
     AI_05["AI-05<br/>Limits per connection"]
     AI_09["AI-09<br/>The MCP tools' names"]
-    AI_01["AI-01<br/>The decisions the AI..."]
     AI_02 --> AI_03
     AI_03 --> AI_04
     AI_04 --> AI_05
     AI_02 --> AI_09
+    classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
+    classDef good fill:#DCFCE7,stroke:#16A34A,color:#14532D
+    classDef wait fill:#FEF3C7,stroke:#D97706,color:#78350F
+    classDef built fill:#CCFBF1,stroke:#0D9488,color:#134E4A
+    class AI_02 built
+```
+
+```mermaid
+flowchart LR
+    AI_01["AI-01<br/>The decisions the AI..."]
+    AI_02["AI-02<br/>Connector skeleton"]
     AI_01 --> AI_02
     classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
     classDef good fill:#DCFCE7,stroke:#16A34A,color:#14532D

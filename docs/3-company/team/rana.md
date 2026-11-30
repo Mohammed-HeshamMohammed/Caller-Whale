@@ -83,7 +83,7 @@ R does the work, A answers for it, C is asked first, I is told. The whole chart 
 
 ## Buddy on
 
-Rana is the buddy on 99 tasks owned by Mohammed: 48 not built, 51 built and waiting for work and review.
+Rana is the buddy on 100 tasks owned by Mohammed: 49 not built, 51 built and waiting for work and review.
 
 | ID | Task | Area | Status |
 | --- | --- | --- | --- |
@@ -121,7 +121,7 @@ Rana is the buddy on 99 tasks owned by Mohammed: 48 not built, 51 built and wait
 | DAT-12 | Exact locations and 'leads near here' on the server (scaffolds/leads-map) | [Data and imports](../../2-work/tasks/engineering/in-depth/data.md) | Not built |
 | DAT-13 | Finding new numbers for an owner. Must not be advertised until it is built | [Data and imports](../../2-work/tasks/engineering/in-depth/data.md) | Not built |
 | DOC-06 | Keep every page true to the code: when a part changes state, change its page, its chart and the PDFs in the same change | [Docs](../../2-work/tasks/product/in-depth/docs.md) | Not built |
-| INF-22 | Decide whether to retire the production branches, which no longer feed Coolify, and with them the publish step in AGENTS.md | [Infrastructure](../../2-work/tasks/engineering/in-depth/infrastructure.md) | Not built |
+| INF-22 | Decide whether to retire the three production branches that are left (desktop app, Grafana, skip engine; the app branches were retired), and with them the publish step in AGENTS.md | [Infrastructure](../../2-work/tasks/engineering/in-depth/infrastructure.md) | Not built |
 | INF-27 | Finish the owner settings for calling from the CRM and the invitation card | [Infrastructure](../../2-work/tasks/engineering/in-depth/infrastructure.md) | Not built |
 | LAW-22 | Everyone on the team signs an agreement that the code and work belong to the company, with confidentiality | [Legal and compliance](../../2-work/tasks/company/in-depth/legal.md) | Not built |
 | MOB-03 | Decide whether the desktop app stays or the mobile app takes its place | [Mobile and desktop](../../2-work/tasks/engineering/in-depth/mobile-and-desktop.md) | Not built |
@@ -135,6 +135,7 @@ Rana is the buddy on 99 tasks owned by Mohammed: 48 not built, 51 built and wait
 | TEL-30 | The phone service keeps its own copy of recordings, so older calls can still be played | [Calls and texts](../../2-work/tasks/engineering/in-depth/calls-and-texts.md) | Not built |
 | TEL-31 | A guard against the same call placed twice (a lost answer, two tabs) | [Calls and texts](../../2-work/tasks/engineering/in-depth/calls-and-texts.md) | Not built |
 | TEL-32 | One way to call from the CRM: the Calls screen and the phone panel use different settings and code | [Calls and texts](../../2-work/tasks/engineering/in-depth/calls-and-texts.md) | Not built |
+| TEL-33 | An incoming call rings the next available person when the first one does not pick up (today it rings one person, then ends) | [Calls and texts](../../2-work/tasks/engineering/in-depth/calls-and-texts.md) | Not built |
 | AI-02 | Connector skeleton: OAuth in auth, consent page, Connections tab with Connect and Revoke, first tools | [AI and connections](../../2-work/tasks/engineering/in-depth/ai-and-connections.md) | Built, to review |
 | CRM-08 | Booking through the calendar counts once for commission | [CRM backend](../../2-work/tasks/engineering/in-depth/crm-backend.md) | Built, to review |
 | CRM-09 | A removed person's calendar events move when their work is handed on | [CRM backend](../../2-work/tasks/engineering/in-depth/crm-backend.md) | Built, to review |

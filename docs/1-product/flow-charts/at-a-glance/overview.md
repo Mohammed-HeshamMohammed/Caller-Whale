@@ -23,43 +23,55 @@ A lead's life from top to bottom, with the flows around it. The colour says wher
 ```mermaid
 flowchart TB
     LIST["A list comes in"] --> CHECK["Checking the numbers"]
+    CHECK --> POOL["The team's leads<br/>(the path of a lead)"]
+    CHECK --> APPROVE["A client approves a list"]
+    APPROVE --> POOL
     OUT["Leads from outside"] --> POOL
-    CHECK --> POOL["The team's leads"]
-    APPROVE["A client approves a list"] -.-> POOL
-    POOL --> CALL["A call"]
-    POOL --> TEXT["A text"]
-    READY["Getting ready to call and text"] -.-> CALL
-    BUDGET["Budgets"] -.-> CALL
-    BACK["A lead calls back"] --> CALL
-    TEXT --> STOP["❌ When a lead says stop"]
-    CALL --> STOP
-    CALL --> PASS["Passing a lead on"]
+    POOL --> MAP["The leads map"]
+    POOL --> TALK["A call, a text<br/>or an email"]
+    TALK --> PASS["Passing a lead on"]
     PASS --> DEAL["A deal"]
-    CALL -.-> AI["AI helping"]
+    CHAT["Team chat"] -->|"beside the work"| PASS
     classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
     classDef sim fill:#FEF3C7,stroke:#D97706,color:#78350F
     classDef off fill:#CCFBF1,stroke:#0D9488,color:#134E4A
     classDef built fill:#DCFCE7,stroke:#16A34A,color:#14532D
-    class CALL,TEXT,READY,BACK,STOP sim
-    class BUDGET off
+    class TALK sim
+```
+
+Around the calls, texts and emails:
+
+```mermaid
+flowchart TB
+    READY["Getting ready<br/>to call and text"] -->|"opens"| CT["A call, a text"]
+    BUDGET["Budgets"] -->|"limit"| CT
+    BACK["A lead calls back"] -->|"becomes"| CT
+    AI["AI helping"] -->|"helps"| CT
+    AI -->|"helps"| MAIL["An email"]
+    CT --> STOP["❌ When a lead says stop"]
+    CT --> PASS["Passing a lead on"]
+    MAIL --> PASS
+    classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
+    classDef sim fill:#FEF3C7,stroke:#D97706,color:#78350F
+    classDef off fill:#CCFBF1,stroke:#0D9488,color:#134E4A
+    classDef built fill:#DCFCE7,stroke:#16A34A,color:#14532D
+    class READY,BACK,CT,STOP sim
+    class BUDGET,MAIL off
     class AI built
 ```
 
 And around everything:
 
 ```mermaid
-flowchart LR
-    SYS["How it fits together"] --> SIGN["Signing in"]
-    INV["An invitation"] --> SIGN
+flowchart TB
+    INV["An invitation"] --> SIGN["Signing in"]
+    SYS["How it fits together"] -.->|"every step goes<br/>through it"| SIGN
     SIGN --> SAFE["Keeping the leads safe"]
     SAFE --> EXP["Taking leads out"]
     SAFE --> REQ["A person asks about their data"]
     SAFE --> UNDO["↩ Getting things back"]
-    CHAT["Team chat"] ~~~ MAIL["An email"] ~~~ MAP["The leads map"]
     classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
-    classDef off fill:#CCFBF1,stroke:#0D9488,color:#134E4A
     classDef built fill:#DCFCE7,stroke:#16A34A,color:#14532D
-    class MAIL off
     class INV built
 ```
 

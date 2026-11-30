@@ -9,8 +9,8 @@ Every task under the phase of the [project plan](../plans/project-management/pha
 xychart-beta
     title "Tasks not built, by phase"
     x-axis ["0", "1", "2", "3", "4", "5", "6"]
-    y-axis "Tasks" 0 --> 45
-    bar [23, 38, 32, 40, 18, 6, 19]
+    y-axis "Tasks" 0 --> 46
+    bar [23, 38, 32, 41, 18, 6, 19]
 ```
 
 | Phase | Not built | Built, to review |
@@ -18,7 +18,7 @@ xychart-beta
 | [0 Start and decisions](#0-start-and-decisions) | 23 | 7 |
 | [1 Finish the server](#1-finish-the-server) | 38 | 60 |
 | [2 Outside setup and legal](#2-outside-setup-and-legal) | 32 | 0 |
-| [3 Screens and web rebuild](#3-screens-and-web-rebuild) | 40 | 13 |
+| [3 Screens and web rebuild](#3-screens-and-web-rebuild) | 41 | 13 |
 | [4 Testing and pilot](#4-testing-and-pilot) | 18 | 0 |
 | [5 Launch](#5-launch) | 6 | 0 |
 | [6 After launch](#6-after-launch) | 19 | 0 |
@@ -35,7 +35,7 @@ xychart-beta
 | BIZ-16 | Hiring: the profile of a Go developer to help with the backend | [Company and business](company/in-depth/business.md) | [Magdy](../../3-company/team/magdy.md) |  | Not built |
 | DAT-01 | Learn the import path end to end: upload, reading, cleaning, matching, the merge into leads | [Data and imports](engineering/in-depth/data.md) | [Reem](../../3-company/team/reem.md) |  | Not built |
 | INF-01 | Learn the setup: production branches, the image swap, each Coolify app | [Infrastructure](engineering/in-depth/infrastructure.md) | [Magdy](../../3-company/team/magdy.md) |  | Not built |
-| INF-22 | Decide whether to retire the production branches, which no longer feed Coolify, and with them the publish step in AGENTS.md | [Infrastructure](engineering/in-depth/infrastructure.md) | [Mohammed](../../3-company/team/mohammed.md) | [Rana](../../3-company/team/rana.md) | Not built |
+| INF-22 | Decide whether to retire the three production branches that are left (desktop app, Grafana, skip engine; the app branches were retired), and with them the publish step in AGENTS.md | [Infrastructure](engineering/in-depth/infrastructure.md) | [Mohammed](../../3-company/team/mohammed.md) | [Rana](../../3-company/team/rana.md) | Not built |
 | LAW-01 | Shortlist US lawyers who know TCPA, texting and privacy, with prices; Mohammed and Rana choose | [Legal and compliance](company/in-depth/legal.md) | [Rana](../../3-company/team/rana.md) | [Mohammed](../../3-company/team/mohammed.md) | Not built |
 | LAW-02 | Send the lawyer the question list, grouped and with the research behind each | [Legal and compliance](company/in-depth/legal.md) | [Rana](../../3-company/team/rana.md) | [Mohammed](../../3-company/team/mohammed.md) | Not built |
 | LAW-22 | Everyone on the team signs an agreement that the code and work belong to the company, with confidentiality | [Legal and compliance](company/in-depth/legal.md) | [Mohammed](../../3-company/team/mohammed.md) | [Rana](../../3-company/team/rana.md) | Not built |
@@ -136,7 +136,7 @@ xychart-beta
 | CRM-47 | The staff dashboard's server: agencies, people, staff work, customer health, usage, surveys, help articles, heartbeats, emails to the founders | [CRM backend](engineering/in-depth/crm-backend.md) | [Mohammed](../../3-company/team/mohammed.md) | [Rana](../../3-company/team/rana.md) | Built, to review |
 | DAT-08 | The import path: upload in pieces, column mapping, tidying, repeats, merge into leads (importing-lists, importing-worker, crm-core) | [Data and imports](engineering/in-depth/data.md) | [Mohammed](../../3-company/team/mohammed.md) | [Rana](../../3-company/team/rana.md) | Built, to review |
 | DAT-10 | The learning store (learning): keyed hashes and shapes only, off by default | [Data and imports](engineering/in-depth/data.md) | [Mohammed](../../3-company/team/mohammed.md) | [Rana](../../3-company/team/rana.md) | Built, to review |
-| INF-12 | Production branches and the publish tool, refreshed after every merge to main | [Infrastructure](engineering/in-depth/infrastructure.md) | [Magdy](../../3-company/team/magdy.md) |  | Built, to review |
+| INF-12 | Production branches (three are left) and the publish tool, refreshed after every merge to main | [Infrastructure](engineering/in-depth/infrastructure.md) | [Magdy](../../3-company/team/magdy.md) |  | Built, to review |
 | INF-13 | CI with the required CI summary check on every pull request | [Infrastructure](engineering/in-depth/infrastructure.md) | [Magdy](../../3-company/team/magdy.md) |  | Built, to review |
 | INF-14 | Monitoring in Grafana, behind its own sign-in check (grafana-proxy) | [Infrastructure](engineering/in-depth/infrastructure.md) | [Magdy](../../3-company/team/magdy.md) |  | Built, to review |
 | INF-15 | Safety and protection: main's ruleset, one CI workflow that always runs, desktop apps with their own workflows | [Infrastructure](engineering/in-depth/infrastructure.md) | [Magdy](../../3-company/team/magdy.md) |  | Built, to review |
@@ -214,6 +214,7 @@ xychart-beta
 | TEL-30 | The phone service keeps its own copy of recordings, so older calls can still be played | [Calls and texts](engineering/in-depth/calls-and-texts.md) | [Mohammed](../../3-company/team/mohammed.md) | [Rana](../../3-company/team/rana.md) | Not built |
 | TEL-31 | A guard against the same call placed twice (a lost answer, two tabs) | [Calls and texts](engineering/in-depth/calls-and-texts.md) | [Mohammed](../../3-company/team/mohammed.md) | [Rana](../../3-company/team/rana.md) | Not built |
 | TEL-32 | One way to call from the CRM: the Calls screen and the phone panel use different settings and code | [Calls and texts](engineering/in-depth/calls-and-texts.md) | [Mohammed](../../3-company/team/mohammed.md) | [Rana](../../3-company/team/rana.md) | Not built |
+| TEL-33 | An incoming call rings the next available person when the first one does not pick up (today it rings one person, then ends) | [Calls and texts](engineering/in-depth/calls-and-texts.md) | [Mohammed](../../3-company/team/mohammed.md) | [Rana](../../3-company/team/rana.md) | Not built |
 | WEB-01 | Inbox switch, new-chat search, requests and block screens; per-agency badges in the switcher | [Web screens](engineering/in-depth/web-frontend.md) | [Reem](../../3-company/team/reem.md) |  | Not built |
 | WEB-02 | Notification categories, Read and Unread tabs, per-category settings | [Web screens](engineering/in-depth/web-frontend.md) | [Reem](../../3-company/team/reem.md) |  | Not built |
 | WEB-03 | The team switch in the CRM for agents in several teams (several team leads, deputies and seat requests are already on the website's access page) | [Web screens](engineering/in-depth/web-frontend.md) | [Reem](../../3-company/team/reem.md) |  | Not built |

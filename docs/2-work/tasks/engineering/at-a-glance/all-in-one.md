@@ -136,11 +136,20 @@ flowchart LR
     CRM_11["CRM-11<br/>Unusual-access alerts..."]
     CRM_13["CRM-13<br/>Notice to the team's..."]
     CRM_14["CRM-14<br/>Notice to the receiving..."]
-    CRM_15["CRM-15<br/>The apps send..."]
     CRM_03 --> CRM_04
     CRM_03 --> CRM_11
     CRM_03 --> CRM_13
     CRM_03 --> CRM_14
+    classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
+    classDef good fill:#DCFCE7,stroke:#16A34A,color:#14532D
+    classDef wait fill:#FEF3C7,stroke:#D97706,color:#78350F
+    classDef built fill:#CCFBF1,stroke:#0D9488,color:#134E4A
+```
+
+```mermaid
+flowchart LR
+    CRM_03["CRM-03<br/>Notification categories"]
+    CRM_15["CRM-15<br/>The apps send..."]
     CRM_03 --> CRM_15
     classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
     classDef good fill:#DCFCE7,stroke:#16A34A,color:#14532D
@@ -232,7 +241,7 @@ Every task with its details and who has it: [CRM backend](../in-depth/crm-backen
 
 ## Calls and texts at a glance
 
-**19 not built, 13 built and waiting for work and review.** **Nothing is finished yet, and no task is done.** A built task is in the code and tested, but still needs work and review before it is done.
+**20 not built, 13 built and waiting for work and review.** **Nothing is finished yet, and no task is done.** A built task is in the code and tested, but still needs work and review before it is done.
 
 ### Where the tasks stand
 
@@ -240,7 +249,7 @@ Every task with its details and who has it: [CRM backend](../in-depth/crm-backen
 %%{init: {'themeVariables': {'pie1': '#2563EB', 'pie2': '#0D9488'}}}%%
 pie showData
     title Calls and texts
-    "Not built" : 19
+    "Not built" : 20
     "Built, to review" : 13
 ```
 
@@ -252,7 +261,7 @@ xychart-beta
     title "Not built, by phase"
     x-axis ["0", "1", "2", "3", "4", "5", "6"]
     y-axis "Tasks" 0 --> 8
-    bar [1, 6, 3, 5, 2, 0, 2]
+    bar [1, 6, 3, 6, 2, 0, 2]
 ```
 
 The phases of the [project plan](../../../plans/project-management/phases.md): **0** Start and decisions · **1** Finish the server · **2** Outside setup and legal · **3** Screens and web rebuild · **4** Testing and pilot · **5** Launch · **6** After launch. Every task by phase: [by phase](../../by-phase.md).
@@ -283,7 +292,7 @@ mindmap
 %%{init: {'themeVariables': {'pie1': '#2563EB', 'pie2': '#DB2777', 'pie3': '#0D9488', 'pie4': '#9333EA'}}}%%
 pie showData
     title Left, by owner
-    "Mohammed" : 10
+    "Mohammed" : 11
     "Rana" : 6
     "Ahmed" : 2
     "Reem" : 1
@@ -312,6 +321,8 @@ mindmap
 ```mermaid
 mindmap
   root((Left))
+    Mohammed
+      TEL-33 An incoming call rings the next available person when the first one does not pick up
     Rana
       TEL-01 Learn the Telnyx setup as it runs today
       TEL-02 Open the real Telnyx account in the company's name and start 10DLC brand registration
@@ -333,23 +344,41 @@ An arrow means the first task must be done before the next. Teal: built, waiting
 ```mermaid
 flowchart LR
     BIZ_02["BIZ-02<br/>Register the US company..."]
+    LAW_10["LAW-10<br/>10DLC campaign wording"]
     TEL_02["TEL-02<br/>Open the real Telnyx..."]
     TEL_04["TEL-04<br/>10DLC campaign per agency"]
-    LAW_10["LAW-10<br/>10DLC campaign wording"]
     TEL_05["TEL-05<br/>Move the dialer from..."]
-    SEC_03["SEC-03<br/>Review the dialer before..."]
-    TEL_06["TEL-06<br/>Split traffic from..."]
-    TEL_10["TEL-10<br/>Tune complaint and..."]
-    TEL_25["TEL-25<br/>Several lines at once"]
-    TEL_26["TEL-26<br/>A second carrier (Twilio)"]
     BIZ_02 --> TEL_02
     TEL_02 --> TEL_04
     LAW_10 --> TEL_04
     TEL_02 --> TEL_05
+    classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
+    classDef good fill:#DCFCE7,stroke:#16A34A,color:#14532D
+    classDef wait fill:#FEF3C7,stroke:#D97706,color:#78350F
+    classDef built fill:#CCFBF1,stroke:#0D9488,color:#134E4A
+```
+
+```mermaid
+flowchart LR
+    SEC_03["SEC-03<br/>Review the dialer before..."]
+    TEL_05["TEL-05<br/>Move the dialer from..."]
+    TEL_06["TEL-06<br/>Split traffic from..."]
+    TEL_10["TEL-10<br/>Tune complaint and..."]
+    TEL_25["TEL-25<br/>Several lines at once"]
     SEC_03 --> TEL_05
     TEL_05 --> TEL_06
     TEL_05 --> TEL_10
     TEL_05 --> TEL_25
+    classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
+    classDef good fill:#DCFCE7,stroke:#16A34A,color:#14532D
+    classDef wait fill:#FEF3C7,stroke:#D97706,color:#78350F
+    classDef built fill:#CCFBF1,stroke:#0D9488,color:#134E4A
+```
+
+```mermaid
+flowchart LR
+    TEL_05["TEL-05<br/>Move the dialer from..."]
+    TEL_26["TEL-26<br/>A second carrier (Twilio)"]
     TEL_05 --> TEL_26
     classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
     classDef good fill:#DCFCE7,stroke:#16A34A,color:#14532D
@@ -486,9 +515,9 @@ An arrow means the first task must be done before the next. Teal: built, waiting
 
 ```mermaid
 flowchart LR
+    CRM_02["CRM-02<br/>Message requests"]
     CRM_01["CRM-01<br/>Personal chats"]
     WEB_01["WEB-01<br/>Inbox switch"]
-    CRM_02["CRM-02<br/>Message requests"]
     WEB_33["WEB-33<br/>Chat search"]
     CRM_01 --> WEB_01
     CRM_02 --> WEB_01
@@ -786,11 +815,21 @@ flowchart LR
     AI_04["AI-04<br/>Outside tools"]
     AI_05["AI-05<br/>Limits per connection"]
     AI_09["AI-09<br/>The MCP tools' names"]
-    AI_01["AI-01<br/>The decisions the AI..."]
     AI_02 --> AI_03
     AI_03 --> AI_04
     AI_04 --> AI_05
     AI_02 --> AI_09
+    classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
+    classDef good fill:#DCFCE7,stroke:#16A34A,color:#14532D
+    classDef wait fill:#FEF3C7,stroke:#D97706,color:#78350F
+    classDef built fill:#CCFBF1,stroke:#0D9488,color:#134E4A
+    class AI_02 built
+```
+
+```mermaid
+flowchart LR
+    AI_01["AI-01<br/>The decisions the AI..."]
+    AI_02["AI-02<br/>Connector skeleton"]
     AI_01 --> AI_02
     classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
     classDef good fill:#DCFCE7,stroke:#16A34A,color:#14532D
@@ -996,7 +1035,7 @@ mindmap
     INF-17 Coolify runs every service from its image, pinned by digest, deployed after approval
     INF-18 npm workspaces and @callerwhale/ packages
     INF-19 The engine in engines/skip-engine
-    INF-12 Production branches and the publish tool, refreshed after every merge to main
+    INF-12 Production branches
     INF-13 CI with the required CI summary check on every pull request
     INF-14 Monitoring in Grafana, behind its own sign-in check grafana-proxy
     INF-25 The monitoring screens' numbers
@@ -1043,7 +1082,7 @@ mindmap
       INF-11 A runbook for the on-call person: what each alert means and the first thing to do
       INF-26 Set the tokens for heartbeats and monitoring
     Mohammed
-      INF-22 Decide whether to retire the production branches
+      INF-22 Decide whether to retire the three production branches that are left
       INF-27 Finish the owner settings for calling from the CRM and the invitation card
 ```
 

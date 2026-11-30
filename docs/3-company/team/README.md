@@ -18,10 +18,10 @@ flowchart TB
         GE["Geeha<br/>Mobile app"]
         JO["Joe<br/>Security"]
     end
-    MO --- AH
-    MO --- MA
+    MO --> AH
+    MO --> MA
     MO <-->|buddies| RA
-    MO --- JJ
+    MO --> JJ
     AH --> ENG
     MA --> ENG
     classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
@@ -36,15 +36,15 @@ flowchart TB
 xychart-beta
     title "Tasks not built, by owner"
     x-axis ["Mohammed", "Ahmed", "Magdy", "Reem", "Rana", "JooJoo", "Geeha", "Joe"]
-    y-axis "Tasks" 0 --> 53
-    bar [48, 13, 19, 43, 33, 6, 3, 11]
+    y-axis "Tasks" 0 --> 54
+    bar [49, 13, 19, 43, 33, 6, 3, 11]
 ```
 
 ## The people
 
 | Person | Role | Owns | Buddy | Not built | Built, to review |
 | --- | --- | --- | --- | --- | --- |
-| [Mohammed](mohammed.md) | Founder · CEO | All Go code, architecture, production approval; the company, EIN and bank | [Rana](rana.md) | 48 | 51 |
+| [Mohammed](mohammed.md) | Founder · CEO | All Go code, architecture, production approval; the company, EIN and bank | [Rana](rana.md) | 49 | 51 |
 | [Ahmed](ahmed.md) | Co-lead with Mohammed · strongest in AI, agentic, CNN | Directs the engineers and builds with them; the customer demo; the dialer security review; checks Reem's pull requests; AI and agentic work, AI prompts |  | 13 | 5 |
 | [Magdy](magdy.md) | Co-founder · COO | Leads engineering day to day; merges pull requests; the servers |  | 19 | 7 |
 | [Reem](reem.md) | Lead developer · eager to learn | The CRM and website front ends; learning Go; data quality, pre-merge checks, second reviewer on Go pull requests, browser tests |  | 43 | 13 |

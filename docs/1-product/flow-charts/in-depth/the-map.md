@@ -7,35 +7,47 @@ How a lead gets its place on the map, and what the map shows. The product side i
 ## Placing a lead
 
 ```mermaid
-flowchart LR
+flowchart TB
     L["A lead"] --> A{"Its own<br/>coordinates?"}
-    A -->|"Yes"| P["Exact"]
+    A -->|"Yes"| P["✅ Placed exactly"]
     A -->|"No"| B{"Address looked up,<br/>once, when asked?"}
-    B -->|"Yes"| P
-    B -->|"Not yet"| Z["ZIP code centre,<br/>marked approximate"]
+    B -->|"Found"| P
+    B -->|"Not found,<br/>or not asked yet"| Q{"A ZIP code?"}
+    Q -->|"Yes"| Z["At the ZIP code's centre,<br/>marked approximate"]
+    Q -->|"No"| N["Not on the map: counted<br/>as without a location"]
     classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
-    classDef hub fill:#1E3A8A,stroke:#172554,color:#FFFFFF
     classDef good fill:#DCFCE7,stroke:#16A34A,color:#14532D
     classDef stop fill:#FEE2E2,stroke:#DC2626,color:#7F1D1D
     classDef wait fill:#FEF3C7,stroke:#D97706,color:#78350F
     classDef ask fill:#EDE9FE,stroke:#7C3AED,color:#4C1D95
     classDef person fill:#CCFBF1,stroke:#0D9488,color:#134E4A
-    class A,B ask
+    classDef hub fill:#1E3A8A,stroke:#172554,color:#FFFFFF
+    class P good
+    class Z wait
+    class N stop
+    class A,B,Q ask
 ```
 
 ## Using the map
 
 ```mermaid
-flowchart LR
-    O["Open the map"] --> V["A pin for every lead in view,<br/>and the list beside it"]
+flowchart TB
+    O["Open the map"] --> C{"Connected?"}
+    C -->|"No"| X["The list shows; the map<br/>needs a connection"]
+    C -->|"Yes"| V["A pin for every lead in view,<br/>and the list beside it"]
     V -->|"move the map"| V
     V -->|"zoom out"| G["Close pins grouped<br/>into a count"]
-    V -->|"pick a pin"| C["The lead's card:<br/>owner, address, stage"]
+    G -->|"zoom in"| V
+    V -->|"pick a pin or a card"| K["The lead's card:<br/>owner, address, stage"]
+    K -->|"open it"| L["The lead's page"]
+    K -->|"close it"| V
     classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
-    classDef hub fill:#1E3A8A,stroke:#172554,color:#FFFFFF
     classDef good fill:#DCFCE7,stroke:#16A34A,color:#14532D
     classDef stop fill:#FEE2E2,stroke:#DC2626,color:#7F1D1D
     classDef wait fill:#FEF3C7,stroke:#D97706,color:#78350F
     classDef ask fill:#EDE9FE,stroke:#7C3AED,color:#4C1D95
     classDef person fill:#CCFBF1,stroke:#0D9488,color:#134E4A
+    classDef hub fill:#1E3A8A,stroke:#172554,color:#FFFFFF
+    class X wait
+    class C ask
 ```

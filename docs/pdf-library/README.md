@@ -1,6 +1,6 @@
 # PDF library
 
-Every page of the docs as a PDF, to print, attach or send to someone who will not open GitHub. The folders here match the docs
+The product, flow charts, plans, tasks and team pages as PDFs, to print, attach or send to someone who will not open GitHub. The folders here match the docs
 folders, so a page in `docs/2-work/tasks/engineering/in-depth/` has its PDF in `pdf-library/tasks/engineering/in-depth/`.
 
 **Nothing is finished yet.** Caller Whale is still being built: no part of it, the apps and the website included, is finished or launched.

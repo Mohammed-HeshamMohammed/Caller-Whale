@@ -36,27 +36,27 @@ How a list of leads gets into Caller Whale: upload, say what each column is, tid
 
 ```mermaid
 flowchart TB
-    A["Upload a CSV or Excel file<br/>sent in small checked pieces"] --> B["Say what each column is<br/>Caller Whale guesses, the person confirms"]
+    A["Upload a CSV or Excel file<br/>sent in small checked pieces"] --> Q{"Readable?"}
+    Q -->|"No"| X["❌ Failed, with the reason"]
+    Q -->|"Yes"| B["Say what each column is<br/>Caller Whale guesses, the person confirms"]
     B --> C["Read again: only the kept<br/>columns are stored, already tidied"]
     C --> D{"Same lead?"}
     D -->|"Surely"| E["Merged"]
     D -->|"Maybe"| F["The person decides,<br/>side by side"]
     D -->|"Another team holds it"| G["Waits: the owner or<br/>an admin decides"]
     D -->|"No"| H["A new lead"]
-    E --> P["✅ Leads ready in the team,<br/>unassigned"]
-    F --> P
-    G --> P
-    H --> P
+    E & F & G & H --> P["✅ Leads ready in the team,<br/>unassigned"]
     classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
-    classDef hub fill:#1E3A8A,stroke:#172554,color:#FFFFFF
     classDef good fill:#DCFCE7,stroke:#16A34A,color:#14532D
     classDef stop fill:#FEE2E2,stroke:#DC2626,color:#7F1D1D
     classDef wait fill:#FEF3C7,stroke:#D97706,color:#78350F
     classDef ask fill:#EDE9FE,stroke:#7C3AED,color:#4C1D95
     classDef person fill:#CCFBF1,stroke:#0D9488,color:#134E4A
+    classDef hub fill:#1E3A8A,stroke:#172554,color:#FFFFFF
     class P good
     class G wait
-    class D ask
+    class X stop
+    class Q,D ask
 ```
 
 #### What happens to the rows
@@ -83,20 +83,28 @@ mindmap
 #### Safe by design
 
 ```mermaid
-flowchart LR
-    U["Upload"] --> O["Original file kept<br/>30 days, never changed"]
+flowchart TB
+    U["Upload"] --> O["Original file kept<br/>30 days, never changed"] --> OD["Then deleted"]
     U --> X["Unkept columns<br/>never stored"]
-    U --> R["Undo a fresh import<br/>within 24 hours"]
-    U --> C["Consent to text<br/>for the whole list"]
-    U --> A["Client approval<br/>before anyone calls"]
+    U --> R{"Undo it?"}
+    R -->|"Within 24 hours,<br/>nobody worked it"| RU["✅ Removed in one go"]
+    R -->|"Later, or worked"| RN["Lead by lead"]
+    U --> C{"Consent to text<br/>for the list?"}
+    C -->|"Yes"| CY["Calls and texts"]
+    C -->|"No"| CN["Calls only"]
+    U --> A{"A client who<br/>approves lists?"}
+    A -->|"Yes"| AY["Nobody calls until<br/>they approve"]
+    A -->|"No"| AN["Ready to work"]
     classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
-    classDef hub fill:#1E3A8A,stroke:#172554,color:#FFFFFF
     classDef good fill:#DCFCE7,stroke:#16A34A,color:#14532D
     classDef stop fill:#FEE2E2,stroke:#DC2626,color:#7F1D1D
     classDef wait fill:#FEF3C7,stroke:#D97706,color:#78350F
     classDef ask fill:#EDE9FE,stroke:#7C3AED,color:#4C1D95
     classDef person fill:#CCFBF1,stroke:#0D9488,color:#134E4A
-    class A person
+    classDef hub fill:#1E3A8A,stroke:#172554,color:#FFFFFF
+    class RU good
+    class AY wait
+    class R,C,A ask
 ```
 
 ### What a person does
@@ -176,48 +184,51 @@ flowchart TB
 
 ```mermaid
 flowchart TB
-    N["A number on the list"] --> A{"On the registry or<br/>the agency's block list?"}
-    A -->|"Yes"| X["❌ Blocked, always"]
-    A -->|"No"| B{"Earlier calls?"}
-    B -->|"Wrong number,<br/>disconnected"| L["Counts against it"]
-    B -->|"Voicemail, no answer"| S["Activity only,<br/>proves nothing"]
-    B -->|"None"| C{"In a block never<br/>handed out?"}
+    N["A number on the list"] --> V{"A real number?"}
+    V -->|"No"| W["❌ Wrong"]
+    V -->|"Yes"| B{"Earlier calls?"}
+    B -->|"Wrong number,<br/>disconnected"| W
+    B -->|"Reached the person"| OK["✅ Corroborated"]
+    B -->|"Both"| L["Suspicious"]
+    B -->|"None, voicemail,<br/>no answer"| C{"Warning signs?"}
     C -->|"Yes"| L
-    C -->|"No"| OK["No warning"]
-    L --> V["A verdict and a reason;<br/>each lead's best number marked"]
-    S --> V
-    OK --> V
+    C -->|"No"| U["Unverified"]
+    W & OK & L & U --> A{"On the registry or<br/>the agency's block list?"}
+    A -->|"Yes"| X["❌ Blocked, always"]
+    A -->|"No"| R["A verdict and a reason; each<br/>lead's best number marked"]
     classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
-    classDef hub fill:#1E3A8A,stroke:#172554,color:#FFFFFF
     classDef good fill:#DCFCE7,stroke:#16A34A,color:#14532D
     classDef stop fill:#FEE2E2,stroke:#DC2626,color:#7F1D1D
     classDef wait fill:#FEF3C7,stroke:#D97706,color:#78350F
     classDef ask fill:#EDE9FE,stroke:#7C3AED,color:#4C1D95
     classDef person fill:#CCFBF1,stroke:#0D9488,color:#134E4A
-    class X stop
+    classDef hub fill:#1E3A8A,stroke:#172554,color:#FFFFFF
+    class W,X stop
+    class OK,R good
     class L wait
-    class A,B,C ask
+    class V,B,C,A ask
 ```
 
 #### How a call status is read
 
 ```mermaid
-flowchart LR
+flowchart TB
     W["A dialer's words:<br/>LVM, NI, RCB, Disco"] --> A{"The agency decided<br/>this wording before?"}
     A -->|"Yes"| D["✅ That decision wins"]
-    A -->|"No"| B{"Every word<br/>understood by the rules?"}
+    A -->|"No"| B{"Every word understood, and not<br/>DNC with another meaning?"}
     B -->|"Yes"| D2["✅ Settled"]
     B -->|"No"| C["A small model on the computer<br/>can only confirm or flag"]
     C --> P["A person decides"]
-    W -.->|"DNC with anything else"| P
+    P -->|"kept for next time"| D
     classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
-    classDef hub fill:#1E3A8A,stroke:#172554,color:#FFFFFF
     classDef good fill:#DCFCE7,stroke:#16A34A,color:#14532D
     classDef stop fill:#FEE2E2,stroke:#DC2626,color:#7F1D1D
     classDef wait fill:#FEF3C7,stroke:#D97706,color:#78350F
     classDef ask fill:#EDE9FE,stroke:#7C3AED,color:#4C1D95
     classDef person fill:#CCFBF1,stroke:#0D9488,color:#134E4A
+    classDef hub fill:#1E3A8A,stroke:#172554,color:#FFFFFF
     class D,D2 good
+    class P wait
     class A,B ask
 ```
 
@@ -299,53 +310,77 @@ mindmap
 #### After a call: what the carrier says
 
 ```mermaid
-flowchart LR
-    C["The carrier says"] --> P["A person answered"] --> P2["What the caller picked"]
-    C --> M["Answering machine"] --> M2["Voicemail"]
-    C --> N["Rang out"] --> N2["No answer"]
-    C --> B["Busy, rejected"] --> B2["Not available"]
-    C --> D["Not in service"] --> D2["Disconnected"]
-    C --> T["Passed to a closer<br/>who answered"] --> T2["Transfer"]
+flowchart TB
+    C["The call ended"] --> A{"What does the<br/>carrier say?"}
+    A -->|"A person answered"| P{"Did the caller<br/>pick a result?"}
+    P -->|"Yes"| P2["What they picked"]
+    P -->|"Not in 10 minutes"| P3["Reached, or Dead call<br/>if it dropped"]
+    A -->|"Answering machine"| M2["Voicemail"]
+    A -->|"Fax"| W2["Wrong number"]
+    A -->|"Silence, or it failed"| DC["Dead call"]
+    A -->|"Rang out"| N2["No answer"]
+    A -->|"Busy, rejected"| B2["Not available"]
+    A -->|"Not in service"| D2["Disconnected"]
+    A -->|"Passed to a closer<br/>who answered"| T2["Transfer"]
+    P2 & P3 & M2 & W2 & DC & N2 & B2 & D2 & T2 --> L["✅ Logged on the lead, once"]
     classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
-    classDef hub fill:#1E3A8A,stroke:#172554,color:#FFFFFF
     classDef good fill:#DCFCE7,stroke:#16A34A,color:#14532D
     classDef stop fill:#FEE2E2,stroke:#DC2626,color:#7F1D1D
     classDef wait fill:#FEF3C7,stroke:#D97706,color:#78350F
     classDef ask fill:#EDE9FE,stroke:#7C3AED,color:#4C1D95
     classDef person fill:#CCFBF1,stroke:#0D9488,color:#134E4A
+    classDef hub fill:#1E3A8A,stroke:#172554,color:#FFFFFF
+    class L good
+    class A,P ask
 ```
 
 #### A lead calls back
 
 ```mermaid
-flowchart LR
-    L["A lead calls"] --> A["Their own agent"]
-    A -->|"busy or away"| B["The team's other<br/>free agents"]
-    B -->|"nobody free"| C["The team leads"]
-    C -->|"nobody free"| V["Voicemail"]
+flowchart TB
+    L["A lead calls"] --> A{"Their own agent<br/>available?"}
+    A -->|"Yes"| R["Rings that one person"]
+    A -->|"No"| B{"Another agent of<br/>the team?"}
+    B -->|"Yes"| R
+    B -->|"No"| C{"A team lead<br/>or deputy?"}
+    C -->|"Yes"| R
+    C -->|"No"| V["Voicemail"]
+    R --> P{"Picked up?"}
+    P -->|"Yes"| T["✅ They talk"]
+    P -->|"No"| M["The call ends: nobody<br/>else is rung yet"]
     classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
-    classDef hub fill:#1E3A8A,stroke:#172554,color:#FFFFFF
     classDef good fill:#DCFCE7,stroke:#16A34A,color:#14532D
     classDef stop fill:#FEE2E2,stroke:#DC2626,color:#7F1D1D
     classDef wait fill:#FEF3C7,stroke:#D97706,color:#78350F
     classDef ask fill:#EDE9FE,stroke:#7C3AED,color:#4C1D95
     classDef person fill:#CCFBF1,stroke:#0D9488,color:#134E4A
+    classDef hub fill:#1E3A8A,stroke:#172554,color:#FFFFFF
+    class T good
+    class V wait
+    class M stop
+    class A,B,C,P ask
 ```
 
 #### Texting standing, over 30 days
 
 ```mermaid
-flowchart LR
-    O["Too many opt-outs<br/>or complaints"] --> W["Warned"] --> L["Limited"] --> S["❌ Suspended"]
+flowchart TB
+    OK["In good standing"] -->|"too many opt-outs<br/>or complaints"| W["Warned"]
+    W -->|"more"| L["Limited"]
+    L -->|"more"| S["❌ Suspended"]
+    W -->|"7 calm days"| OK
+    L -->|"7 calm days"| OK
+    S -->|"staff review ends it"| OK
     classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
-    classDef hub fill:#1E3A8A,stroke:#172554,color:#FFFFFF
     classDef good fill:#DCFCE7,stroke:#16A34A,color:#14532D
     classDef stop fill:#FEE2E2,stroke:#DC2626,color:#7F1D1D
     classDef wait fill:#FEF3C7,stroke:#D97706,color:#78350F
     classDef ask fill:#EDE9FE,stroke:#7C3AED,color:#4C1D95
     classDef person fill:#CCFBF1,stroke:#0D9488,color:#134E4A
-    class S stop
+    classDef hub fill:#1E3A8A,stroke:#172554,color:#FFFFFF
+    class OK good
     class W,L wait
+    class S stop
 ```
 
 ### Calls
@@ -476,27 +511,30 @@ mindmap
 ```mermaid
 flowchart TB
     P["The team's pool"] -->|"shared out or claimed"| O["One owner"]
-    O --> R["A call result:<br/>stage moves, next step dated"]
-    R -->|"call back"| T["A callback task"]
-    T --> R
+    O --> C["A call or a text"]
+    C --> R{"The result"}
+    R -->|"no answer"| C
+    R -->|"call back"| T["A callback task"] --> C
+    R -->|"not interested"| CL["Closed"]
+    R -->|"do not call"| B["❌ Number blocked"]
     R -->|"interested"| H{"Hand off<br/>or book?"}
-    H -->|"hand off"| W["Waits until<br/>the closer accepts"]
-    H -->|"book"| K["A meeting in<br/>the closer's free time"]
-    W --> D["A deal through its stages"]
-    K --> D
+    H -->|"hand off"| W{"The closer"}
+    W -->|"accepts"| D["A deal through its stages"]
+    W -->|"declines"| O
+    H -->|"book"| K["A meeting in<br/>the closer's free time"] --> D
     D --> G["✅ Closed won: closer and<br/>caller both credited"]
-    D --> X["❌ Closed lost"]
+    D --> X["❌ Closed lost,<br/>with a reason"]
     classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
-    classDef hub fill:#1E3A8A,stroke:#172554,color:#FFFFFF
     classDef good fill:#DCFCE7,stroke:#16A34A,color:#14532D
     classDef stop fill:#FEE2E2,stroke:#DC2626,color:#7F1D1D
     classDef wait fill:#FEF3C7,stroke:#D97706,color:#78350F
     classDef ask fill:#EDE9FE,stroke:#7C3AED,color:#4C1D95
     classDef person fill:#CCFBF1,stroke:#0D9488,color:#134E4A
+    classDef hub fill:#1E3A8A,stroke:#172554,color:#FFFFFF
     class G good
-    class X stop
-    class W wait
-    class H ask
+    class X,B stop
+    class T wait
+    class R,H,W ask
 ```
 
 #### Who may do what
@@ -522,36 +560,43 @@ flowchart TB
 #### Leads in, and out
 
 ```mermaid
-flowchart LR
+flowchart TB
     F["Website forms"] --> L["Leads"]
-    K["Keys for outside tools<br/>never call, text or spend"] --> L
-    R["Another agency,<br/>with the person's agreement"] --> L
-    L --> E["Events out:<br/>booked, won"]
+    K["Keys for outside tools"] -->|"add, read"| L
+    K -->|"call, text, spend"| X["❌ Never"]
+    R["Another agency,<br/>with the person's agreement"] --> Q{"Accepted?"}
+    Q -->|"Yes"| L
+    Q -->|"No"| N["Stays there"]
+    L -->|"booked, won"| E["Events out"]
     classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
-    classDef hub fill:#1E3A8A,stroke:#172554,color:#FFFFFF
     classDef good fill:#DCFCE7,stroke:#16A34A,color:#14532D
     classDef stop fill:#FEE2E2,stroke:#DC2626,color:#7F1D1D
     classDef wait fill:#FEF3C7,stroke:#D97706,color:#78350F
     classDef ask fill:#EDE9FE,stroke:#7C3AED,color:#4C1D95
     classDef person fill:#CCFBF1,stroke:#0D9488,color:#134E4A
+    classDef hub fill:#1E3A8A,stroke:#172554,color:#FFFFFF
+    class X stop
+    class Q ask
 ```
 
 #### A person's data request
 
 ```mermaid
-flowchart LR
+flowchart TB
     Q["Someone asks"] --> F["The owner or an admin finds<br/>every record by phone or email"]
-    F --> X["Export it as one file"]
-    F --> D["Or delete all of it"]
+    F --> W{"What did they ask?"}
+    W -->|"To see it"| X["Exported as one file"]
+    W -->|"To be deleted"| D["The owner deletes all of it,<br/>with the second step"]
     D --> B["❌ Their number<br/>stays blocked"]
     classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
-    classDef hub fill:#1E3A8A,stroke:#172554,color:#FFFFFF
     classDef good fill:#DCFCE7,stroke:#16A34A,color:#14532D
     classDef stop fill:#FEE2E2,stroke:#DC2626,color:#7F1D1D
     classDef wait fill:#FEF3C7,stroke:#D97706,color:#78350F
     classDef ask fill:#EDE9FE,stroke:#7C3AED,color:#4C1D95
     classDef person fill:#CCFBF1,stroke:#0D9488,color:#134E4A
+    classDef hub fill:#1E3A8A,stroke:#172554,color:#FFFFFF
     class B stop
+    class W ask
 ```
 
 ### The screens
@@ -666,36 +711,48 @@ apart on purpose: email keeps its own mailbox, threads and replies.
 #### How a chat message travels
 
 ```mermaid
-flowchart LR
-    A["A person writes"] --> M["messaging service<br/>stores it"]
-    M --> L["live server<br/>pushes it at once"]
-    L --> B["The team's Inbox"]
-    M -.->|"if the live link drops:<br/>asks every few seconds"| B
+flowchart TB
+    A["A person writes"] --> M["messaging stores it,<br/>with a row in its outbox"]
+    M --> Q{"Live link up?"}
+    Q -->|"Yes"| L["The live server reads the outbox<br/>and tells the team's apps"]
+    Q -->|"No"| P["The Inbox asks every<br/>few seconds"]
+    L & P --> B["✅ In the team's Inbox"]
     classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
-    classDef hub fill:#1E3A8A,stroke:#172554,color:#FFFFFF
     classDef good fill:#DCFCE7,stroke:#16A34A,color:#14532D
     classDef stop fill:#FEE2E2,stroke:#DC2626,color:#7F1D1D
     classDef wait fill:#FEF3C7,stroke:#D97706,color:#78350F
     classDef ask fill:#EDE9FE,stroke:#7C3AED,color:#4C1D95
     classDef person fill:#CCFBF1,stroke:#0D9488,color:#134E4A
+    classDef hub fill:#1E3A8A,stroke:#172554,color:#FFFFFF
+    class B good
+    class P wait
+    class Q ask
 ```
 
 #### An email with a lead
 
 ```mermaid
 flowchart TB
-    D["The agency's domain,<br/>checked once"] --> S["Email sent: plain text, signed,<br/>postal address, unsubscribe link"]
-    S --> R["The reply lands on the lead"]
-    R -->|"no answer in 15 minutes"| T["A task for the team lead"]
-    S -->|"unsubscribe"| X["❌ Address blocked<br/>for the whole agency"]
+    D{"The agency's domain checked, and<br/>the lead not unsubscribed?"} -->|"No"| N["❌ Not sent, with the reason"]
+    D -->|"Yes"| S["Sent: plain text, signed,<br/>postal address, unsubscribe link"]
+    S --> C{"What comes back?"}
+    C -->|"A reply"| R["It lands on the lead"]
+    C -->|"Unsubscribe"| X["❌ Address blocked<br/>for the whole agency"]
+    C -->|"Nothing"| Z["Nothing to do"]
+    R --> W{"Answered in 15 minutes?"}
+    W -->|"Yes"| OK["✅ Answered"]
+    W -->|"No"| T["A task for the team lead"]
     classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
-    classDef hub fill:#1E3A8A,stroke:#172554,color:#FFFFFF
     classDef good fill:#DCFCE7,stroke:#16A34A,color:#14532D
     classDef stop fill:#FEE2E2,stroke:#DC2626,color:#7F1D1D
     classDef wait fill:#FEF3C7,stroke:#D97706,color:#78350F
     classDef ask fill:#EDE9FE,stroke:#7C3AED,color:#4C1D95
     classDef person fill:#CCFBF1,stroke:#0D9488,color:#134E4A
-    class X stop
+    classDef hub fill:#1E3A8A,stroke:#172554,color:#FFFFFF
+    class N,X stop
+    class OK good
+    class T wait
+    class D,C,W ask
 ```
 
 #### Where it stands
@@ -768,20 +825,25 @@ scaffold.
 #### How a lead gets on the map
 
 ```mermaid
-flowchart LR
+flowchart TB
     L["A lead"] --> A{"Has its own<br/>coordinates?"}
-    A -->|"Yes"| P["Placed exactly"]
+    A -->|"Yes"| P["✅ Placed exactly"]
     A -->|"No"| B{"Address looked up?<br/>once, when asked"}
-    B -->|"Yes"| P
-    B -->|"Not yet"| Z["ZIP code centre,<br/>marked approximate"]
+    B -->|"Found"| P
+    B -->|"Not found,<br/>or not asked yet"| Q{"A ZIP code?"}
+    Q -->|"Yes"| Z["ZIP code centre,<br/>marked approximate"]
+    Q -->|"No"| N["Counted as without<br/>a location"]
     classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
-    classDef hub fill:#1E3A8A,stroke:#172554,color:#FFFFFF
     classDef good fill:#DCFCE7,stroke:#16A34A,color:#14532D
     classDef stop fill:#FEE2E2,stroke:#DC2626,color:#7F1D1D
     classDef wait fill:#FEF3C7,stroke:#D97706,color:#78350F
     classDef ask fill:#EDE9FE,stroke:#7C3AED,color:#4C1D95
     classDef person fill:#CCFBF1,stroke:#0D9488,color:#134E4A
-    class A,B ask
+    classDef hub fill:#1E3A8A,stroke:#172554,color:#FFFFFF
+    class P good
+    class Z wait
+    class N stop
+    class A,B,Q ask
 ```
 
 #### What it does, and not yet
@@ -846,33 +908,40 @@ and it never spends money.
 #### The rule: AI helps, a person acts
 
 ```mermaid
-flowchart LR
-    A["AI suggests,<br/>drafts or summarises"] --> P["A person reads<br/>and changes it"]
-    P --> S["The person sends"]
-    A -.-x|"never"| X["❌ Acting on a lead alone,<br/>spending money"]
+flowchart TB
+    A["AI suggests,<br/>drafts or summarises"] --> P{"A person reads it"}
+    P -->|"changes it, or<br/>takes it as it is"| S["✅ The person sends or saves"]
+    P -->|"drops it"| N["Nothing happens"]
+    A -->|"acting alone,<br/>spending money"| X["❌ Never"]
     classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
-    classDef hub fill:#1E3A8A,stroke:#172554,color:#FFFFFF
     classDef good fill:#DCFCE7,stroke:#16A34A,color:#14532D
     classDef stop fill:#FEE2E2,stroke:#DC2626,color:#7F1D1D
     classDef wait fill:#FEF3C7,stroke:#D97706,color:#78350F
     classDef ask fill:#EDE9FE,stroke:#7C3AED,color:#4C1D95
     classDef person fill:#CCFBF1,stroke:#0D9488,color:#134E4A
+    classDef hub fill:#1E3A8A,stroke:#172554,color:#FFFFFF
+    class S good
     class X stop
+    class P ask
 ```
 
 #### What the AI is sent
 
 ```mermaid
-flowchart LR
+flowchart TB
     L["What the person<br/>may see"] --> F["Phone, email and<br/>address taken out"]
-    F --> AI["The AI"]
+    F --> B{"Under the daily cap<br/>and the budget?"}
+    B -->|"Yes"| AI["The AI"] --> D["A draft, for the person to read"]
+    B -->|"No"| X["❌ Refused"]
     classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
-    classDef hub fill:#1E3A8A,stroke:#172554,color:#FFFFFF
     classDef good fill:#DCFCE7,stroke:#16A34A,color:#14532D
     classDef stop fill:#FEE2E2,stroke:#DC2626,color:#7F1D1D
     classDef wait fill:#FEF3C7,stroke:#D97706,color:#78350F
     classDef ask fill:#EDE9FE,stroke:#7C3AED,color:#4C1D95
     classDef person fill:#CCFBF1,stroke:#0D9488,color:#134E4A
+    classDef hub fill:#1E3A8A,stroke:#172554,color:#FFFFFF
+    class X stop
+    class B ask
 ```
 
 #### Where it stands
@@ -925,38 +994,51 @@ Getting data out of Caller Whale, and getting it back when something goes wrong.
 #### Who may export leads
 
 ```mermaid
-flowchart LR
-    E["Leads as CSV"] --> O["Owner, admins:<br/>any leads"]
-    E --> T["Team lead:<br/>own team, if allowed"]
-    E -.-x C["Callers: never"]
-    O --> R["Every export recorded"]
-    T --> R
+flowchart TB
+    E["Leads as CSV"] --> Q{"Who asks?"}
+    Q -->|"Owner, admin"| O["✅ Any leads"]
+    Q -->|"Team lead"| T{"Owner allows it?"}
+    T -->|"Yes"| OT["✅ Their own team"]
+    T -->|"No"| X["❌ Refused"]
+    Q -->|"Anyone else"| X
+    O & OT --> R["Every export recorded"]
     classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
-    classDef hub fill:#1E3A8A,stroke:#172554,color:#FFFFFF
     classDef good fill:#DCFCE7,stroke:#16A34A,color:#14532D
     classDef stop fill:#FEE2E2,stroke:#DC2626,color:#7F1D1D
     classDef wait fill:#FEF3C7,stroke:#D97706,color:#78350F
     classDef ask fill:#EDE9FE,stroke:#7C3AED,color:#4C1D95
     classDef person fill:#CCFBF1,stroke:#0D9488,color:#134E4A
-    class O,T,C person
+    classDef hub fill:#1E3A8A,stroke:#172554,color:#FFFFFF
+    class O,OT good
+    class X stop
+    class Q,T ask
 ```
 
 #### Getting things back
 
 ```mermaid
-flowchart LR
-    M["A merge"] -->|"undo within 7 days"| B["Back"]
-    I["A fresh import"] -->|"remove within 24 hours"| B
-    A["An archived lead"] -->|"one action"| B
-    G["A whole agency"] -->|"restored by staff,<br/>owner confirms"| B
-    D["A deleted list"] -.->|"recycle bin, 30 days:<br/>scaffold"| B
+flowchart TB
+    Q{"What to get back?"} -->|"Two leads merged"| M{"Within 7 days?"}
+    Q -->|"A fresh import"| I{"Within 24 hours,<br/>not worked?"}
+    Q -->|"An archived lead"| B1["✅ Back, one action"]
+    Q -->|"A whole agency"| G{"The owner<br/>confirms?"}
+    Q -->|"A deleted list"| D["Recycle bin, 30 days:<br/>scaffold, not built"]
+    M -->|"Yes"| B2["✅ Two leads again"]
+    M -->|"No"| N2["Stays one lead"]
+    I -->|"Yes"| B3["✅ Removed in one go"]
+    I -->|"No"| N3["Lead by lead"]
+    G -->|"Yes"| B4["✅ Staff restore it"]
+    G -->|"No"| N4["Stays as it is"]
     classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
-    classDef hub fill:#1E3A8A,stroke:#172554,color:#FFFFFF
     classDef good fill:#DCFCE7,stroke:#16A34A,color:#14532D
     classDef stop fill:#FEE2E2,stroke:#DC2626,color:#7F1D1D
     classDef wait fill:#FEF3C7,stroke:#D97706,color:#78350F
     classDef ask fill:#EDE9FE,stroke:#7C3AED,color:#4C1D95
     classDef person fill:#CCFBF1,stroke:#0D9488,color:#134E4A
+    classDef hub fill:#1E3A8A,stroke:#172554,color:#FFFFFF
+    class B1,B2,B3,B4 good
+    class D wait
+    class Q,M,I,G ask
 ```
 
 ### Exports
@@ -999,19 +1081,31 @@ Who someone is, what they may do, how the leads are kept safe, and how an agency
 
 ```mermaid
 flowchart TB
-    U["A person"] --> G["The gateway<br/>robot check, rate limits"]
-    G --> S["Password or Google,<br/>then a second step"]
-    S --> A["Only their agency's data,<br/>enforced by the database"]
-    A --> R["Only their role's leads"]
-    R --> M["••• 1234 masked numbers"]
-    M --> W["Every open and export recorded,<br/>unusual access raises an alert"]
+    U["A person"] --> G{"Past the gateway?<br/>robot check, rate limits"}
+    G -->|"No"| X["❌ Kept out"]
+    G -->|"Yes"| S{"Password or Google,<br/>then the second step?"}
+    S -->|"Wrong"| X
+    S -->|"Right"| A{"Their agency's data?<br/>enforced by the database"}
+    A -->|"No"| X
+    A -->|"Yes"| R{"One their role may see?"}
+    R -->|"No"| X
+    R -->|"Yes"| M["••• 1234 masked numbers,<br/>below team lead"]
+    M --> W["Every open and export recorded"]
+    W --> Q{"Far more than usual?"}
+    Q -->|"Yes"| AL["An alert for the owner,<br/>and slowed down"]
+    Q -->|"No"| OK["✅ The lead"]
+    AL --> OK
     classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
-    classDef hub fill:#1E3A8A,stroke:#172554,color:#FFFFFF
     classDef good fill:#DCFCE7,stroke:#16A34A,color:#14532D
     classDef stop fill:#FEE2E2,stroke:#DC2626,color:#7F1D1D
     classDef wait fill:#FEF3C7,stroke:#D97706,color:#78350F
     classDef ask fill:#EDE9FE,stroke:#7C3AED,color:#4C1D95
     classDef person fill:#CCFBF1,stroke:#0D9488,color:#134E4A
+    classDef hub fill:#1E3A8A,stroke:#172554,color:#FFFFFF
+    class OK good
+    class X stop
+    class AL wait
+    class G,S,A,R,Q ask
 ```
 
 #### Sessions and the second step
@@ -1035,17 +1129,27 @@ mindmap
 #### How money moves
 
 ```mermaid
-flowchart LR
+flowchart TB
     A["The agency pays"] --> P["Paddle,<br/>the payment provider"]
-    P -->|"tells Caller Whale"| C["Caller Whale records it:<br/>money never passes through"]
+    P --> Q{"Paid?"}
+    Q -->|"Yes"| T["Paddle tells Caller Whale,<br/>in a signed message"]
+    T --> C["✅ The plan is on. Money never<br/>passes through Caller Whale"]
+    Q -->|"No"| G["7 days of grace,<br/>owner and admins warned"]
+    G -->|"paid"| T
+    G -->|"still not"| R["30 days read-only"]
+    R -->|"paid"| T
+    R -->|"still not"| X["❌ Closed to everyone<br/>but the owner"]
     classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
-    classDef hub fill:#1E3A8A,stroke:#172554,color:#FFFFFF
     classDef good fill:#DCFCE7,stroke:#16A34A,color:#14532D
     classDef stop fill:#FEE2E2,stroke:#DC2626,color:#7F1D1D
     classDef wait fill:#FEF3C7,stroke:#D97706,color:#78350F
     classDef ask fill:#EDE9FE,stroke:#7C3AED,color:#4C1D95
     classDef person fill:#CCFBF1,stroke:#0D9488,color:#134E4A
-    class C person
+    classDef hub fill:#1E3A8A,stroke:#172554,color:#FFFFFF
+    class C good
+    class G,R wait
+    class X stop
+    class Q ask
 ```
 
 ### Accounts and sign-in
@@ -1166,23 +1270,28 @@ mindmap
 #### A dangerous action
 
 ```mermaid
-flowchart LR
-    A["A founder or system admin asks"] --> B{"Another founder<br/>to ask?"}
-    B -->|"No, and a founder asks"| R["Done at once"]
-    B -->|"Yes"| W["Waits, up to 7 days"]
+flowchart TB
+    A["A dangerous action is asked for"] --> B{"Another founder<br/>to ask?"}
+    B -->|"No, and a founder asks"| R["✅ Done at once"]
+    B -->|"No, and a system admin asks"| X["❌ Refused"]
+    B -->|"Yes"| W["Waits"]
     W --> D{"Another founder<br/>decides"}
-    D -->|"Approves"| R2["Done once, as the person who asked"]
-    D -->|"Refuses"| X["❌ Not done"]
+    D -->|"Approves"| S{"May the asker<br/>still do it?"}
+    S -->|"Yes"| R2["✅ Done once, as the asker"]
+    S -->|"No"| X
+    D -->|"Refuses"| X
+    W -->|"the asker takes it back,<br/>or 7 days pass"| X
     classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
     classDef good fill:#DCFCE7,stroke:#16A34A,color:#14532D
     classDef stop fill:#FEE2E2,stroke:#DC2626,color:#7F1D1D
     classDef wait fill:#FEF3C7,stroke:#D97706,color:#78350F
     classDef ask fill:#EDE9FE,stroke:#7C3AED,color:#4C1D95
     classDef person fill:#CCFBF1,stroke:#0D9488,color:#134E4A
+    classDef hub fill:#1E3A8A,stroke:#172554,color:#FFFFFF
     class R,R2 good
     class X stop
     class W wait
-    class B,D ask
+    class B,D,S ask
 ```
 
 ### Who may open it
@@ -1543,6 +1652,9 @@ mindmap
       Dialer, auto dialing
       Do-not-call, consent
       Voicemail drop
+    Running it
+      Goal, scorecard, timesheet
+      Founder, legal hold
     Closing
       Handoff, booking
       Deal, pipeline
@@ -1587,5 +1699,17 @@ mindmap
 | **Second step** | The extra sign-in check after the password: an authenticator code, a code by email or Telegram, or approval on another device. In the code: *MFA*. |
 | **Simulator** | A pretend Telnyx inside Caller Whale, used to try calls and texts end to end without real phone lines. |
 | **Telnyx** | The phone carrier Caller Whale's calls and texts go through. |
+| **Live board** | The managers' view of who is available, on a break or on a call, with the live calls. |
+| **Goal** | A number to reach per day, week or month, for the agency, a team or a person. |
+| **Scorecard** | A checklist with points a call is scored against. |
+| **Timesheet** | A person's worked and break time per day, corrected and approved by a manager. |
+| **Open link** | An invitation without an email address: the first person to open it and sign in gets it. |
+| **Founder** | Caller Whale's owner or cofounder. |
+| **System admin, Support, Viewer, Tester** | Caller Whale's other staff roles; see [the staff dashboard](staff-dashboard.md#who-may-open-it). |
+| **Second approval** | Another founder's yes before a dangerous staff action runs. |
+| **Legal hold** | Staff's mark on an agency: none of its leads can be deleted until it is lifted. |
+| **Traceback** | A carrier or regulator asking who made a call. |
+| **Practice agency** | An agency with made-up leads whose calls and texts stay stopped. |
+| **Heartbeat** | A backup or a test reporting that it ran. |
 | **Scaffold** | A part of the code that exists as an empty service, with nothing it should do built yet. |
-| **Caller Whale** | Always two words, capital C and W. **Turf** is the old project name and stays inside the code only. |
+| **Caller Whale** | Always two words, capital C and W. **Turf** is the old project name and stays inside the code only; the repository is named Caller-Whale. |

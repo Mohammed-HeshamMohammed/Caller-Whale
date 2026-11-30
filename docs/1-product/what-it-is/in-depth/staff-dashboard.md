@@ -44,23 +44,28 @@ mindmap
 ### A dangerous action
 
 ```mermaid
-flowchart LR
-    A["A founder or system admin asks"] --> B{"Another founder<br/>to ask?"}
-    B -->|"No, and a founder asks"| R["Done at once"]
-    B -->|"Yes"| W["Waits, up to 7 days"]
+flowchart TB
+    A["A dangerous action is asked for"] --> B{"Another founder<br/>to ask?"}
+    B -->|"No, and a founder asks"| R["✅ Done at once"]
+    B -->|"No, and a system admin asks"| X["❌ Refused"]
+    B -->|"Yes"| W["Waits"]
     W --> D{"Another founder<br/>decides"}
-    D -->|"Approves"| R2["Done once, as the person who asked"]
-    D -->|"Refuses"| X["❌ Not done"]
+    D -->|"Approves"| S{"May the asker<br/>still do it?"}
+    S -->|"Yes"| R2["✅ Done once, as the asker"]
+    S -->|"No"| X
+    D -->|"Refuses"| X
+    W -->|"the asker takes it back,<br/>or 7 days pass"| X
     classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
     classDef good fill:#DCFCE7,stroke:#16A34A,color:#14532D
     classDef stop fill:#FEE2E2,stroke:#DC2626,color:#7F1D1D
     classDef wait fill:#FEF3C7,stroke:#D97706,color:#78350F
     classDef ask fill:#EDE9FE,stroke:#7C3AED,color:#4C1D95
     classDef person fill:#CCFBF1,stroke:#0D9488,color:#134E4A
+    classDef hub fill:#1E3A8A,stroke:#172554,color:#FFFFFF
     class R,R2 good
     class X stop
     class W wait
-    class B,D ask
+    class B,D,S ask
 ```
 
 ## Who may open it

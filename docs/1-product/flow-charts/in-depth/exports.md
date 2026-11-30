@@ -11,19 +11,22 @@ flowchart TB
     E["Export leads as CSV"] --> Q{"Who asks?"}
     Q -->|"Owner or admin"| A["✅ Any leads"]
     Q -->|"Team lead"| T{"Owner allows<br/>team leads?"}
-    T -->|"Yes"| A2["✅ Their own team"]
+    T -->|"Yes"| TT{"A team they lead?"}
     T -->|"No"| X["❌ Refused"]
-    Q -->|"Caller"| X
+    TT -->|"Yes"| A2["✅ That team's leads"]
+    TT -->|"No"| X
+    Q -->|"Anyone else"| X
+    A & A2 --> R["Recorded: who, what, when"]
     classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
-    classDef hub fill:#1E3A8A,stroke:#172554,color:#FFFFFF
     classDef good fill:#DCFCE7,stroke:#16A34A,color:#14532D
     classDef stop fill:#FEE2E2,stroke:#DC2626,color:#7F1D1D
     classDef wait fill:#FEF3C7,stroke:#D97706,color:#78350F
     classDef ask fill:#EDE9FE,stroke:#7C3AED,color:#4C1D95
     classDef person fill:#CCFBF1,stroke:#0D9488,color:#134E4A
+    classDef hub fill:#1E3A8A,stroke:#172554,color:#FFFFFF
     class A,A2 good
     class X stop
-    class Q,T ask
+    class Q,T,TT ask
 ```
 
 ## Making the file

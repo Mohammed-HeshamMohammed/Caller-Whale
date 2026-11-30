@@ -168,19 +168,19 @@ flowchart TB
         direction LR
         T1["Researcher"] --> T2["Team lead"] --> T3["Callers"] --> T4["Closer"]
     end
-    subgraph S["A solo operator"]
+    subgraph S["A solo operator, the same steps alone"]
         direction LR
-        S1["One person does every step"]
+        S1["List in"] --> S2["Shared to oneself"] --> S3["Calls"] --> S4["Deal"]
     end
-    T ~~~ S
+    T -->|"one person<br/>does it all"| S
     classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
-    classDef hub fill:#1E3A8A,stroke:#172554,color:#FFFFFF
     classDef good fill:#DCFCE7,stroke:#16A34A,color:#14532D
     classDef stop fill:#FEE2E2,stroke:#DC2626,color:#7F1D1D
     classDef wait fill:#FEF3C7,stroke:#D97706,color:#78350F
     classDef ask fill:#EDE9FE,stroke:#7C3AED,color:#4C1D95
     classDef person fill:#CCFBF1,stroke:#0D9488,color:#134E4A
-    class T1,T2,T3,T4,S1 person
+    classDef hub fill:#1E3A8A,stroke:#172554,color:#FFFFFF
+    class T1,T2,T3,T4,S1,S2,S3,S4 person
 ```
 
 The same tools for both. A solo operator gets a screen made for one person.
@@ -220,19 +220,24 @@ flowchart TD
     C --> D["Step 4: Call or text"]
     D --> E["Step 5: Write down<br/>what happened"]
     E --> F{"What next?"}
-    F -->|"Call back later"| D
-    F -->|"Ready for a closer"| G["Step 6: Hand off<br/>or book a meeting"]
-    F -->|"Not interested /<br/>do not call"| H["Closed"]
-    G --> I["Step 7: Deal"]
-    I -->|"Won or lost"| H
+    F -->|"No answer, or<br/>call back later"| D
+    F -->|"Ready for a closer"| G{"Step 6: Does a<br/>closer take it?"}
+    F -->|"Not interested"| H["Closed"]
+    F -->|"Do not call"| Y["❌ Blocked for<br/>the whole agency"]
+    G -->|"Not yet"| D
+    G -->|"Yes"| I{"Step 7: The deal"}
+    I -->|"Won"| W["✅ Closed won"]
+    I -->|"Lost"| L["❌ Closed lost"]
     classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
-    classDef hub fill:#1E3A8A,stroke:#172554,color:#FFFFFF
     classDef good fill:#DCFCE7,stroke:#16A34A,color:#14532D
     classDef stop fill:#FEE2E2,stroke:#DC2626,color:#7F1D1D
     classDef wait fill:#FEF3C7,stroke:#D97706,color:#78350F
     classDef ask fill:#EDE9FE,stroke:#7C3AED,color:#4C1D95
     classDef person fill:#CCFBF1,stroke:#0D9488,color:#134E4A
-    class F ask
+    classDef hub fill:#1E3A8A,stroke:#172554,color:#FFFFFF
+    class W good
+    class Y,L stop
+    class F,G,I ask
 ```
 
 ### Who does which step
@@ -273,20 +278,25 @@ A solo operator does all seven.
 #### Step 1 and 2: a list comes in clean
 
 ```mermaid
-flowchart LR
+flowchart TB
     F["Any CSV<br/>or Excel file"] --> M["Say what each<br/>column is"]
-    M --> T["Fake numbers<br/>dropped"]
-    T --> D["Repeats<br/>merged"]
-    D --> N["Best number first,<br/>do-not-call blocked"]
-    N --> P["✅ Clean leads<br/>in the team's pool"]
+    M --> T["Fake numbers dropped,<br/>blocked numbers stay blocked"]
+    T --> D{"Same owner,<br/>same property?"}
+    D -->|"Surely"| J["Made into one lead"]
+    D -->|"Maybe"| Y["You decide,<br/>side by side"]
+    D -->|"Another team has it"| W["The owner decides"]
+    D -->|"No"| N["A new lead"]
+    J & Y & W & N --> P["✅ Clean leads in the team's pool,<br/>best number first"]
     classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
-    classDef hub fill:#1E3A8A,stroke:#172554,color:#FFFFFF
     classDef good fill:#DCFCE7,stroke:#16A34A,color:#14532D
     classDef stop fill:#FEE2E2,stroke:#DC2626,color:#7F1D1D
     classDef wait fill:#FEF3C7,stroke:#D97706,color:#78350F
     classDef ask fill:#EDE9FE,stroke:#7C3AED,color:#4C1D95
     classDef person fill:#CCFBF1,stroke:#0D9488,color:#134E4A
+    classDef hub fill:#1E3A8A,stroke:#172554,color:#FFFFFF
     class P good
+    class W wait
+    class D ask
 ```
 
 The original file is never changed.
@@ -310,43 +320,51 @@ flowchart LR
 #### Step 4 and 5: one call
 
 ```mermaid
-flowchart LR
-    A["Click Call"] --> B["Allowed?<br/>Not blocked?<br/>Right hours?"]
-    B --> C{"Who answers?"}
-    C -->|"A person"| D["Talk"]
-    C -->|"A machine"| E["Voicemail<br/>left for you"]
-    C -->|"Nobody"| F["No answer"]
-    D --> G["One click:<br/>the result and<br/>the next step"]
-    E --> G
-    F --> G
-    G --> H["Next call<br/>starts"]
+flowchart TB
+    A["Click Call, or the dialer<br/>picks the next lead"] --> B{"Allowed? Not blocked?<br/>Right hours?"}
+    B -->|"No"| X["❌ Not called,<br/>and told why"]
+    B -->|"Yes"| C["It rings"]
+    C --> D{"Who answers?"}
+    D -->|"A person"| E["Talk"]
+    D -->|"A machine"| F["Your voicemail is left,<br/>or it hangs up"]
+    D -->|"Nobody"| G["No answer"]
+    E --> H["One click: the result<br/>and the next step"]
+    F & G --> S["Saved by itself"]
+    H & S --> I["✅ On the lead;<br/>the next call starts"]
     classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
-    classDef hub fill:#1E3A8A,stroke:#172554,color:#FFFFFF
     classDef good fill:#DCFCE7,stroke:#16A34A,color:#14532D
     classDef stop fill:#FEE2E2,stroke:#DC2626,color:#7F1D1D
     classDef wait fill:#FEF3C7,stroke:#D97706,color:#78350F
     classDef ask fill:#EDE9FE,stroke:#7C3AED,color:#4C1D95
     classDef person fill:#CCFBF1,stroke:#0D9488,color:#134E4A
-    class B,C ask
+    classDef hub fill:#1E3A8A,stroke:#172554,color:#FFFFFF
+    class X stop
+    class I good
+    class B,D ask
 ```
 
 #### Step 6: passing it on
 
 ```mermaid
-flowchart LR
-    C["Caller"] -->|"hand off"| W["Waits for<br/>the closer"]
-    W -->|"accepted"| CL["Closer owns it"]
-    W -->|"not yet"| C
-    C -->|"book"| K["A free time in<br/>the closer's calendar"]
+flowchart TB
+    C["Caller"] --> Q{"Hand off,<br/>or book?"}
+    Q -->|"Hand off"| W["Waits for the closer"]
+    W --> A{"The closer"}
+    A -->|"accepts"| CL["✅ The closer owns it"]
+    A -->|"declines"| C
+    Q -->|"Book"| K["A free time in<br/>the closer's calendar"]
+    K --> CL2["✅ The closer meets the lead"]
     classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
-    classDef hub fill:#1E3A8A,stroke:#172554,color:#FFFFFF
     classDef good fill:#DCFCE7,stroke:#16A34A,color:#14532D
     classDef stop fill:#FEE2E2,stroke:#DC2626,color:#7F1D1D
     classDef wait fill:#FEF3C7,stroke:#D97706,color:#78350F
     classDef ask fill:#EDE9FE,stroke:#7C3AED,color:#4C1D95
     classDef person fill:#CCFBF1,stroke:#0D9488,color:#134E4A
+    classDef hub fill:#1E3A8A,stroke:#172554,color:#FFFFFF
     class W wait
-    class C,CL person
+    class CL,CL2 good
+    class C person
+    class Q,A ask
 ```
 
 A handed-off lead stays with the caller until the closer accepts, so it is never lost in between.
@@ -354,20 +372,23 @@ A handed-off lead stays with the caller until the closer accepts, so it is never
 #### Step 7: the deal
 
 ```mermaid
-flowchart LR
+flowchart TB
     A["Qualified"] --> B["Appointment"] --> C["Offer<br/>preparation"] --> D["Offer sent"]
     D --> E["Negotiation"] --> F["Under contract"]
-    F --> G["✅ Closed won"]
-    F --> H["❌ Closed lost"]
+    F --> Q{"How does it end?"}
+    A & B & C & D & E -.->|"can end early"| Q
+    Q -->|"Won"| G["✅ Closed won:<br/>caller and closer credited"]
+    Q -->|"Lost, with a reason"| H["❌ Closed lost"]
     classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
-    classDef hub fill:#1E3A8A,stroke:#172554,color:#FFFFFF
     classDef good fill:#DCFCE7,stroke:#16A34A,color:#14532D
     classDef stop fill:#FEE2E2,stroke:#DC2626,color:#7F1D1D
     classDef wait fill:#FEF3C7,stroke:#D97706,color:#78350F
     classDef ask fill:#EDE9FE,stroke:#7C3AED,color:#4C1D95
     classDef person fill:#CCFBF1,stroke:#0D9488,color:#134E4A
+    classDef hub fill:#1E3A8A,stroke:#172554,color:#FFFFFF
     class G good
     class H stop
+    class Q ask
 ```
 
 A won deal credits the caller and the closer.
@@ -430,46 +451,53 @@ flowchart LR
 ### A call
 
 ```mermaid
-flowchart LR
-    A["Click Call,<br/>or the dialer<br/>picks the next lead"] --> B["Checks:<br/>not blocked?<br/>right hours?"]
-    B --> C["It rings, from<br/>a local number"]
+flowchart TB
+    A["Click Call, or the dialer<br/>picks the next lead"] --> B{"Allowed? Not blocked?<br/>Right hours?"}
+    B -->|"No"| X["❌ Not called,<br/>and told why"]
+    B -->|"Yes"| C["It rings"]
     C --> D{"Who answers?"}
-    D -->|"A person"| E["Talk, with<br/>live captions<br/>and tips"]
-    D -->|"A machine"| F["Voicemail<br/>left for you"]
+    D -->|"A person"| E["Talk"]
+    D -->|"A machine"| F["Your voicemail is left,<br/>or it hangs up"]
     D -->|"Nobody"| G["No answer"]
-    E --> H["One click:<br/>the result"]
-    F --> H
-    G --> H
-    H --> I["Saved on the lead,<br/>next call starts"]
+    E --> H["One click: the result<br/>and the next step"]
+    F & G --> S["Saved by itself"]
+    H & S --> I["✅ On the lead;<br/>the next call starts"]
     classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
-    classDef hub fill:#1E3A8A,stroke:#172554,color:#FFFFFF
     classDef good fill:#DCFCE7,stroke:#16A34A,color:#14532D
     classDef stop fill:#FEE2E2,stroke:#DC2626,color:#7F1D1D
     classDef wait fill:#FEF3C7,stroke:#D97706,color:#78350F
     classDef ask fill:#EDE9FE,stroke:#7C3AED,color:#4C1D95
     classDef person fill:#CCFBF1,stroke:#0D9488,color:#134E4A
+    classDef hub fill:#1E3A8A,stroke:#172554,color:#FFFFFF
+    class X stop
+    class I good
     class B,D ask
 ```
 
 ### A text
 
 ```mermaid
-flowchart LR
-    A["Write a text,<br/>or pick a template"] --> B{"Consent?<br/>Right hours?"}
-    B -->|"Yes"| C["Sent"]
-    B -->|"No"| X["Held back"]
-    C --> D["The reply lands<br/>on the lead"]
-    D -->|"STOP"| Y["Texting blocked<br/>at once"]
-    D -->|"No answer in<br/>15 minutes"| Z["The team lead<br/>is told"]
+flowchart TB
+    A["Write a text,<br/>or pick a template"] --> B{"Not blocked, consent,<br/>right hours?"}
+    B -->|"No"| X["❌ Held back,<br/>and told why"]
+    B -->|"Yes"| C["✅ Sent"]
+    C --> D{"A reply?"}
+    D -->|"No"| N["Nothing more to do"]
+    D -->|"STOP"| Y["❌ Blocked at once"]
+    D -->|"Yes"| W{"Answered in<br/>15 minutes?"}
+    W -->|"Yes"| OK["✅ Answered"]
+    W -->|"No"| Z["The team lead is told"]
     classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
-    classDef hub fill:#1E3A8A,stroke:#172554,color:#FFFFFF
     classDef good fill:#DCFCE7,stroke:#16A34A,color:#14532D
     classDef stop fill:#FEE2E2,stroke:#DC2626,color:#7F1D1D
     classDef wait fill:#FEF3C7,stroke:#D97706,color:#78350F
     classDef ask fill:#EDE9FE,stroke:#7C3AED,color:#4C1D95
     classDef person fill:#CCFBF1,stroke:#0D9488,color:#134E4A
+    classDef hub fill:#1E3A8A,stroke:#172554,color:#FFFFFF
     class X,Y stop
-    class B ask
+    class C,OK good
+    class Z wait
+    class B,D,W ask
 ```
 
 ### Where it stands
@@ -501,23 +529,27 @@ A **simulator** is a pretend phone company. Real phone lines come next, through 
 ### The calling rules
 
 ```mermaid
-flowchart LR
-    A["Every call<br/>and text"] --> B{"Do-not-call?"}
+flowchart TB
+    A["A call or a text"] --> B{"Do-not-call?"}
     B -->|"Yes"| X["❌ Blocked for<br/>the whole agency"]
-    B -->|"No"| C{"Inside<br/>8:00 to 21:00?"}
-    C -->|"No"| Y["Waits"]
+    B -->|"No"| T{"A text?"}
+    T -->|"Yes"| Q{"Consent?"}
+    Q -->|"No"| Z["❌ Held back"]
+    Q -->|"Yes"| C
+    T -->|"No, a call"| C{"8:00 to 21:00 where<br/>the lead lives?"}
+    C -->|"No"| Y["Not now"]
     C -->|"Yes"| D["✅ Goes out"]
     classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
-    classDef hub fill:#1E3A8A,stroke:#172554,color:#FFFFFF
     classDef good fill:#DCFCE7,stroke:#16A34A,color:#14532D
     classDef stop fill:#FEE2E2,stroke:#DC2626,color:#7F1D1D
     classDef wait fill:#FEF3C7,stroke:#D97706,color:#78350F
     classDef ask fill:#EDE9FE,stroke:#7C3AED,color:#4C1D95
     classDef person fill:#CCFBF1,stroke:#0D9488,color:#134E4A
+    classDef hub fill:#1E3A8A,stroke:#172554,color:#FFFFFF
+    class X,Z stop
     class D good
-    class X stop
     class Y wait
-    class B,C ask
+    class B,T,Q,C ask
 ```
 
 ---
@@ -646,23 +678,28 @@ flowchart LR
 ### The caller
 
 ```mermaid
-flowchart LR
-    A["Sign in:<br/>'needs you today'"] --> B["Start<br/>the dialer"]
+flowchart TB
+    A["Sign in:<br/>'needs you today'"] --> B["Start the dialer"]
     B --> C{"Who answers?"}
-    C -->|"A machine"| D["Voicemail<br/>left for you"]
+    C -->|"A machine"| D["Voicemail left for you"]
+    C -->|"Nobody"| N["No answer, tried later"]
     C -->|"A person"| E["Talk, with the<br/>lead on screen"]
-    D --> F["One click:<br/>result and next step"]
-    E --> F
-    F -->|"Interested"| G["Book a meeting<br/>or hand off"]
-    F -->|"Next"| B
+    E --> F["One click:<br/>result and next step"]
+    F --> Q{"Interested?"}
+    Q -->|"Yes"| G["Book a meeting<br/>or hand off"]
+    Q -->|"No"| M{"More leads?"}
+    D & N & G --> M
+    M -->|"Yes"| B
+    M -->|"No"| Z["The day's numbers in Team"]
     classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
-    classDef hub fill:#1E3A8A,stroke:#172554,color:#FFFFFF
     classDef good fill:#DCFCE7,stroke:#16A34A,color:#14532D
     classDef stop fill:#FEE2E2,stroke:#DC2626,color:#7F1D1D
     classDef wait fill:#FEF3C7,stroke:#D97706,color:#78350F
     classDef ask fill:#EDE9FE,stroke:#7C3AED,color:#4C1D95
     classDef person fill:#CCFBF1,stroke:#0D9488,color:#134E4A
-    class C ask
+    classDef hub fill:#1E3A8A,stroke:#172554,color:#FFFFFF
+    class Z good
+    class C,Q,M ask
 ```
 
 Between calls, texts from leads come in beside each lead. At the end of the day, **Team** shows their numbers.
@@ -743,22 +780,26 @@ mindmap
 ### Two more people
 
 ```mermaid
-flowchart LR
+flowchart TB
     subgraph S["Solo operator"]
         direction LR
         S1["List in"] --> S2["Check it"] --> S3["Call it"] --> S4["Close the deal"]
     end
     subgraph K["Client"]
         direction LR
-        K1["Signs in"] --> K2["Sees only<br/>what is shared"] --> K3["Approves new lists,<br/>if they asked to"]
+        K1["Signs in"] --> K2["Sees only<br/>what is shared"] --> K3{"A list to<br/>approve?"}
+        K3 -->|"Yes"| K4["Approves it, or<br/>asks for changes"]
+        K3 -->|"No"| K5["Reads what<br/>was shared"]
     end
+    S ~~~ K
     classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
-    classDef hub fill:#1E3A8A,stroke:#172554,color:#FFFFFF
     classDef good fill:#DCFCE7,stroke:#16A34A,color:#14532D
     classDef stop fill:#FEE2E2,stroke:#DC2626,color:#7F1D1D
     classDef wait fill:#FEF3C7,stroke:#D97706,color:#78350F
     classDef ask fill:#EDE9FE,stroke:#7C3AED,color:#4C1D95
     classDef person fill:#CCFBF1,stroke:#0D9488,color:#134E4A
+    classDef hub fill:#1E3A8A,stroke:#172554,color:#FFFFFF
+    class K3 ask
 ```
 
 A solo operator does every step alone, on a screen sized for one. A client is someone the agency calls for, like an investor.

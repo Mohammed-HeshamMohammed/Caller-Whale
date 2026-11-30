@@ -39,10 +39,10 @@ flowchart TB
         GE["Geeha<br/>Mobile app"]
         JO["Joe<br/>Security"]
     end
-    MO --- AH
-    MO --- MA
+    MO --> AH
+    MO --> MA
     MO <-->|buddies| RA
-    MO --- JJ
+    MO --> JJ
     AH --> ENG
     MA --> ENG
     classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
@@ -57,15 +57,15 @@ flowchart TB
 xychart-beta
     title "Tasks not built, by owner"
     x-axis ["Mohammed", "Ahmed", "Magdy", "Reem", "Rana", "JooJoo", "Geeha", "Joe"]
-    y-axis "Tasks" 0 --> 53
-    bar [48, 13, 19, 43, 33, 6, 3, 11]
+    y-axis "Tasks" 0 --> 54
+    bar [49, 13, 19, 43, 33, 6, 3, 11]
 ```
 
 ### The people
 
 | Person | Role | Owns | Buddy | Not built | Built, to review |
 | --- | --- | --- | --- | --- | --- |
-| [Mohammed](mohammed.md) | Founder · CEO | All Go code, architecture, production approval; the company, EIN and bank | [Rana](rana.md) | 48 | 51 |
+| [Mohammed](mohammed.md) | Founder · CEO | All Go code, architecture, production approval; the company, EIN and bank | [Rana](rana.md) | 49 | 51 |
 | [Ahmed](ahmed.md) | Co-lead with Mohammed · strongest in AI, agentic, CNN | Directs the engineers and builds with them; the customer demo; the dialer security review; checks Reem's pull requests; AI and agentic work, AI prompts |  | 13 | 5 |
 | [Magdy](magdy.md) | Co-founder · COO | Leads engineering day to day; merges pull requests; the servers |  | 19 | 7 |
 | [Reem](reem.md) | Lead developer · eager to learn | The CRM and website front ends; learning Go; data quality, pre-merge checks, second reviewer on Go pull requests, browser tests |  | 43 | 13 |
@@ -90,7 +90,7 @@ The people pages and the numbers here are made by `tools/docs-tasks.py` from the
 
 ## Mohammed
 
-**Founder · CEO.** 99 tasks: 48 not built, 51 built and waiting for work and review.
+**Founder · CEO.** 100 tasks: 49 not built, 51 built and waiting for work and review.
 
 **Nothing is finished yet.** Caller Whale is still being built: no part of it, the apps and the website included, is finished or launched.
 
@@ -121,7 +121,7 @@ mindmap
 %%{init: {'themeVariables': {'pie1': '#2563EB', 'pie2': '#0D9488'}}}%%
 pie showData
     title Mohammed's tasks
-    "Not built" : 48
+    "Not built" : 49
     "Built, to review" : 51
 ```
 
@@ -174,7 +174,7 @@ R does the work, A answers for it, C is asked first, I is told. The whole chart 
 | DAT-12 | Exact locations and 'leads near here' on the server (scaffolds/leads-map) | [Data and imports](../../2-work/tasks/engineering/in-depth/data.md) | [6 After launch](../../2-work/tasks/by-phase.md#6-after-launch) | Not built |
 | DAT-13 | Finding new numbers for an owner. Must not be advertised until it is built | [Data and imports](../../2-work/tasks/engineering/in-depth/data.md) | [6 After launch](../../2-work/tasks/by-phase.md#6-after-launch) | Not built |
 | DOC-06 | Keep every page true to the code: when a part changes state, change its page, its chart and the PDFs in the same change | [Docs](../../2-work/tasks/product/in-depth/docs.md) | [5 Launch](../../2-work/tasks/by-phase.md#5-launch) | Not built |
-| INF-22 | Decide whether to retire the production branches, which no longer feed Coolify, and with them the publish step in AGENTS.md | [Infrastructure](../../2-work/tasks/engineering/in-depth/infrastructure.md) | [0 Start and decisions](../../2-work/tasks/by-phase.md#0-start-and-decisions) | Not built |
+| INF-22 | Decide whether to retire the three production branches that are left (desktop app, Grafana, skip engine; the app branches were retired), and with them the publish step in AGENTS.md | [Infrastructure](../../2-work/tasks/engineering/in-depth/infrastructure.md) | [0 Start and decisions](../../2-work/tasks/by-phase.md#0-start-and-decisions) | Not built |
 | INF-27 | Finish the owner settings for calling from the CRM and the invitation card | [Infrastructure](../../2-work/tasks/engineering/in-depth/infrastructure.md) | [1 Finish the server](../../2-work/tasks/by-phase.md#1-finish-the-server) | Not built |
 | LAW-22 | Everyone on the team signs an agreement that the code and work belong to the company, with confidentiality | [Legal and compliance](../../2-work/tasks/company/in-depth/legal.md) | [0 Start and decisions](../../2-work/tasks/by-phase.md#0-start-and-decisions) | Not built |
 | MOB-03 | Decide whether the desktop app stays or the mobile app takes its place | [Mobile and desktop](../../2-work/tasks/engineering/in-depth/mobile-and-desktop.md) | [0 Start and decisions](../../2-work/tasks/by-phase.md#0-start-and-decisions) | Not built |
@@ -188,6 +188,7 @@ R does the work, A answers for it, C is asked first, I is told. The whole chart 
 | TEL-30 | The phone service keeps its own copy of recordings, so older calls can still be played | [Calls and texts](../../2-work/tasks/engineering/in-depth/calls-and-texts.md) | [3 Screens and web rebuild](../../2-work/tasks/by-phase.md#3-screens-and-web-rebuild) | Not built |
 | TEL-31 | A guard against the same call placed twice (a lost answer, two tabs) | [Calls and texts](../../2-work/tasks/engineering/in-depth/calls-and-texts.md) | [3 Screens and web rebuild](../../2-work/tasks/by-phase.md#3-screens-and-web-rebuild) | Not built |
 | TEL-32 | One way to call from the CRM: the Calls screen and the phone panel use different settings and code | [Calls and texts](../../2-work/tasks/engineering/in-depth/calls-and-texts.md) | [3 Screens and web rebuild](../../2-work/tasks/by-phase.md#3-screens-and-web-rebuild) | Not built |
+| TEL-33 | An incoming call rings the next available person when the first one does not pick up (today it rings one person, then ends) | [Calls and texts](../../2-work/tasks/engineering/in-depth/calls-and-texts.md) | [3 Screens and web rebuild](../../2-work/tasks/by-phase.md#3-screens-and-web-rebuild) | Not built |
 | AI-02 | Connector skeleton: OAuth in auth, consent page, Connections tab with Connect and Revoke, first tools | [AI and connections](../../2-work/tasks/engineering/in-depth/ai-and-connections.md) | [1 Finish the server](../../2-work/tasks/by-phase.md#1-finish-the-server) | Built, to review |
 | CRM-08 | Booking through the calendar counts once for commission | [CRM backend](../../2-work/tasks/engineering/in-depth/crm-backend.md) | [1 Finish the server](../../2-work/tasks/by-phase.md#1-finish-the-server) | Built, to review |
 | CRM-09 | A removed person's calendar events move when their work is handed on | [CRM backend](../../2-work/tasks/engineering/in-depth/crm-backend.md) | [1 Finish the server](../../2-work/tasks/by-phase.md#1-finish-the-server) | Built, to review |
@@ -421,7 +422,7 @@ R does the work, A answers for it, C is asked first, I is told. The whole chart 
 | INF-23 | Delete the old build caches and leftovers (Caller Whale CRM/target/, Turf/), with the owner's approval | [Infrastructure](../../2-work/tasks/engineering/in-depth/infrastructure.md) | [1 Finish the server](../../2-work/tasks/by-phase.md#1-finish-the-server) | Not built |
 | INF-24 | The provisioning service: its plan is reserved, nothing is built | [Infrastructure](../../2-work/tasks/engineering/in-depth/infrastructure.md) | [6 After launch](../../2-work/tasks/by-phase.md#6-after-launch) | Not built |
 | INF-26 | Set the tokens for heartbeats and monitoring, have backups and restore tests report in, and try the monitoring screens against the real Prometheus and Loki | [Infrastructure](../../2-work/tasks/engineering/in-depth/infrastructure.md) | [1 Finish the server](../../2-work/tasks/by-phase.md#1-finish-the-server) | Not built |
-| INF-12 | Production branches and the publish tool, refreshed after every merge to main | [Infrastructure](../../2-work/tasks/engineering/in-depth/infrastructure.md) | [1 Finish the server](../../2-work/tasks/by-phase.md#1-finish-the-server) | Built, to review |
+| INF-12 | Production branches (three are left) and the publish tool, refreshed after every merge to main | [Infrastructure](../../2-work/tasks/engineering/in-depth/infrastructure.md) | [1 Finish the server](../../2-work/tasks/by-phase.md#1-finish-the-server) | Built, to review |
 | INF-13 | CI with the required CI summary check on every pull request | [Infrastructure](../../2-work/tasks/engineering/in-depth/infrastructure.md) | [1 Finish the server](../../2-work/tasks/by-phase.md#1-finish-the-server) | Built, to review |
 | INF-14 | Monitoring in Grafana, behind its own sign-in check (grafana-proxy) | [Infrastructure](../../2-work/tasks/engineering/in-depth/infrastructure.md) | [1 Finish the server](../../2-work/tasks/by-phase.md#1-finish-the-server) | Built, to review |
 | INF-15 | Safety and protection: main's ruleset, one CI workflow that always runs, desktop apps with their own workflows | [Infrastructure](../../2-work/tasks/engineering/in-depth/infrastructure.md) | [1 Finish the server](../../2-work/tasks/by-phase.md#1-finish-the-server) | Built, to review |
@@ -623,7 +624,7 @@ R does the work, A answers for it, C is asked first, I is told. The whole chart 
 
 ### Buddy on
 
-Rana is the buddy on 99 tasks owned by Mohammed: 48 not built, 51 built and waiting for work and review.
+Rana is the buddy on 100 tasks owned by Mohammed: 49 not built, 51 built and waiting for work and review.
 
 | ID | Task | Area | Status |
 | --- | --- | --- | --- |
@@ -661,7 +662,7 @@ Rana is the buddy on 99 tasks owned by Mohammed: 48 not built, 51 built and wait
 | DAT-12 | Exact locations and 'leads near here' on the server (scaffolds/leads-map) | [Data and imports](../../2-work/tasks/engineering/in-depth/data.md) | Not built |
 | DAT-13 | Finding new numbers for an owner. Must not be advertised until it is built | [Data and imports](../../2-work/tasks/engineering/in-depth/data.md) | Not built |
 | DOC-06 | Keep every page true to the code: when a part changes state, change its page, its chart and the PDFs in the same change | [Docs](../../2-work/tasks/product/in-depth/docs.md) | Not built |
-| INF-22 | Decide whether to retire the production branches, which no longer feed Coolify, and with them the publish step in AGENTS.md | [Infrastructure](../../2-work/tasks/engineering/in-depth/infrastructure.md) | Not built |
+| INF-22 | Decide whether to retire the three production branches that are left (desktop app, Grafana, skip engine; the app branches were retired), and with them the publish step in AGENTS.md | [Infrastructure](../../2-work/tasks/engineering/in-depth/infrastructure.md) | Not built |
 | INF-27 | Finish the owner settings for calling from the CRM and the invitation card | [Infrastructure](../../2-work/tasks/engineering/in-depth/infrastructure.md) | Not built |
 | LAW-22 | Everyone on the team signs an agreement that the code and work belong to the company, with confidentiality | [Legal and compliance](../../2-work/tasks/company/in-depth/legal.md) | Not built |
 | MOB-03 | Decide whether the desktop app stays or the mobile app takes its place | [Mobile and desktop](../../2-work/tasks/engineering/in-depth/mobile-and-desktop.md) | Not built |
@@ -675,6 +676,7 @@ Rana is the buddy on 99 tasks owned by Mohammed: 48 not built, 51 built and wait
 | TEL-30 | The phone service keeps its own copy of recordings, so older calls can still be played | [Calls and texts](../../2-work/tasks/engineering/in-depth/calls-and-texts.md) | Not built |
 | TEL-31 | A guard against the same call placed twice (a lost answer, two tabs) | [Calls and texts](../../2-work/tasks/engineering/in-depth/calls-and-texts.md) | Not built |
 | TEL-32 | One way to call from the CRM: the Calls screen and the phone panel use different settings and code | [Calls and texts](../../2-work/tasks/engineering/in-depth/calls-and-texts.md) | Not built |
+| TEL-33 | An incoming call rings the next available person when the first one does not pick up (today it rings one person, then ends) | [Calls and texts](../../2-work/tasks/engineering/in-depth/calls-and-texts.md) | Not built |
 | AI-02 | Connector skeleton: OAuth in auth, consent page, Connections tab with Connect and Revoke, first tools | [AI and connections](../../2-work/tasks/engineering/in-depth/ai-and-connections.md) | Built, to review |
 | CRM-08 | Booking through the calendar counts once for commission | [CRM backend](../../2-work/tasks/engineering/in-depth/crm-backend.md) | Built, to review |
 | CRM-09 | A removed person's calendar events move when their work is handed on | [CRM backend](../../2-work/tasks/engineering/in-depth/crm-backend.md) | Built, to review |
@@ -901,7 +903,8 @@ flowchart LR
     O["Open<br/>nobody has it"] --> T["Taken<br/>a name in Taken by"]
     T --> B["Built<br/>in the code,<br/>needs work and review"]
     B --> R["In review"]
-    R --> D(("Done"))
+    R -->|"approved"| D(("Done"))
+    R -->|"changes asked"| T
     O -.-> X["Dropped<br/>with the reason"]
     classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
     classDef built fill:#CCFBF1,stroke:#0D9488,color:#134E4A
@@ -923,11 +926,14 @@ The task lists are in [tasks in depth](../../2-work/tasks/README.md).
 ```mermaid
 flowchart LR
     BR["A branch<br/>named for the change"] --> PR["A pull request<br/>into main"]
-    PR --> CI{{"CI summary<br/>must pass"}}
-    CI --> RV["Review<br/>Reem's pre-merge checks;<br/>Ahmed checks Reem's work;<br/>Reem second on Go"]
-    RV --> MG["Merged<br/>Magdy, with a merge commit"]
+    PR --> CI{{"CI summary<br/>passes?"}}
+    CI -->|"No"| BR
+    CI -->|"Yes"| RV["Review<br/>Reem's pre-merge checks;<br/>Ahmed checks Reem's work;<br/>Reem second on Go"]
+    RV -->|"changes asked"| BR
+    RV -->|"approved"| MG["Merged<br/>Magdy, with a merge commit"]
     MG --> PA{{"Production approval<br/>Mohammed"}}
-    PA --> LV(("Live<br/>Magdy, on the servers"))
+    PA -->|"rejected"| BR
+    PA -->|"approved"| LV(("Live<br/>images put in place;<br/>Magdy watches the servers"))
     classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
     classDef ask fill:#EDE9FE,stroke:#7C3AED,color:#3B0764
     classDef good fill:#DCFCE7,stroke:#16A34A,color:#14532D
@@ -939,7 +945,10 @@ flowchart LR
 2. When the change is done and checked, push the branch and open a pull request into `main`.
 3. The **CI summary** check must pass. If it fails, fix it on the branch.
 4. Review, then merge with a merge commit.
-5. The production branches are refreshed from the merged `main` with `node tools/publish-production.mjs --push`, never by hand.
+5. After CI passes on `main`, GitHub builds the container images that changed. They wait for the **production** approval, then the
+   server puts them in place. Step by step: [operations](../operations/README.md#how-a-change-reaches-the-servers).
+6. The three production branches that are left (desktop app, Grafana, skip engine) are refreshed from the merged `main` with
+   `node tools/publish-production.mjs --push`, never by hand.
 
 `main` takes no direct pushes and no force pushes, for anyone. The full rules are in [AGENTS.md](../../../AGENTS.md).
 

@@ -11,19 +11,24 @@ flowchart TD
     C --> D["Step 4: Call or text"]
     D --> E["Step 5: Write down<br/>what happened"]
     E --> F{"What next?"}
-    F -->|"Call back later"| D
-    F -->|"Ready for a closer"| G["Step 6: Hand off<br/>or book a meeting"]
-    F -->|"Not interested /<br/>do not call"| H["Closed"]
-    G --> I["Step 7: Deal"]
-    I -->|"Won or lost"| H
+    F -->|"No answer, or<br/>call back later"| D
+    F -->|"Ready for a closer"| G{"Step 6: Does a<br/>closer take it?"}
+    F -->|"Not interested"| H["Closed"]
+    F -->|"Do not call"| Y["❌ Blocked for<br/>the whole agency"]
+    G -->|"Not yet"| D
+    G -->|"Yes"| I{"Step 7: The deal"}
+    I -->|"Won"| W["✅ Closed won"]
+    I -->|"Lost"| L["❌ Closed lost"]
     classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
-    classDef hub fill:#1E3A8A,stroke:#172554,color:#FFFFFF
     classDef good fill:#DCFCE7,stroke:#16A34A,color:#14532D
     classDef stop fill:#FEE2E2,stroke:#DC2626,color:#7F1D1D
     classDef wait fill:#FEF3C7,stroke:#D97706,color:#78350F
     classDef ask fill:#EDE9FE,stroke:#7C3AED,color:#4C1D95
     classDef person fill:#CCFBF1,stroke:#0D9488,color:#134E4A
-    class F ask
+    classDef hub fill:#1E3A8A,stroke:#172554,color:#FFFFFF
+    class W good
+    class Y,L stop
+    class F,G,I ask
 ```
 
 ## Who does which step
@@ -64,20 +69,25 @@ A solo operator does all seven.
 ### Step 1 and 2: a list comes in clean
 
 ```mermaid
-flowchart LR
+flowchart TB
     F["Any CSV<br/>or Excel file"] --> M["Say what each<br/>column is"]
-    M --> T["Fake numbers<br/>dropped"]
-    T --> D["Repeats<br/>merged"]
-    D --> N["Best number first,<br/>do-not-call blocked"]
-    N --> P["✅ Clean leads<br/>in the team's pool"]
+    M --> T["Fake numbers dropped,<br/>blocked numbers stay blocked"]
+    T --> D{"Same owner,<br/>same property?"}
+    D -->|"Surely"| J["Made into one lead"]
+    D -->|"Maybe"| Y["You decide,<br/>side by side"]
+    D -->|"Another team has it"| W["The owner decides"]
+    D -->|"No"| N["A new lead"]
+    J & Y & W & N --> P["✅ Clean leads in the team's pool,<br/>best number first"]
     classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
-    classDef hub fill:#1E3A8A,stroke:#172554,color:#FFFFFF
     classDef good fill:#DCFCE7,stroke:#16A34A,color:#14532D
     classDef stop fill:#FEE2E2,stroke:#DC2626,color:#7F1D1D
     classDef wait fill:#FEF3C7,stroke:#D97706,color:#78350F
     classDef ask fill:#EDE9FE,stroke:#7C3AED,color:#4C1D95
     classDef person fill:#CCFBF1,stroke:#0D9488,color:#134E4A
+    classDef hub fill:#1E3A8A,stroke:#172554,color:#FFFFFF
     class P good
+    class W wait
+    class D ask
 ```
 
 The original file is never changed.
@@ -101,43 +111,51 @@ flowchart LR
 ### Step 4 and 5: one call
 
 ```mermaid
-flowchart LR
-    A["Click Call"] --> B["Allowed?<br/>Not blocked?<br/>Right hours?"]
-    B --> C{"Who answers?"}
-    C -->|"A person"| D["Talk"]
-    C -->|"A machine"| E["Voicemail<br/>left for you"]
-    C -->|"Nobody"| F["No answer"]
-    D --> G["One click:<br/>the result and<br/>the next step"]
-    E --> G
-    F --> G
-    G --> H["Next call<br/>starts"]
+flowchart TB
+    A["Click Call, or the dialer<br/>picks the next lead"] --> B{"Allowed? Not blocked?<br/>Right hours?"}
+    B -->|"No"| X["❌ Not called,<br/>and told why"]
+    B -->|"Yes"| C["It rings"]
+    C --> D{"Who answers?"}
+    D -->|"A person"| E["Talk"]
+    D -->|"A machine"| F["Your voicemail is left,<br/>or it hangs up"]
+    D -->|"Nobody"| G["No answer"]
+    E --> H["One click: the result<br/>and the next step"]
+    F & G --> S["Saved by itself"]
+    H & S --> I["✅ On the lead;<br/>the next call starts"]
     classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
-    classDef hub fill:#1E3A8A,stroke:#172554,color:#FFFFFF
     classDef good fill:#DCFCE7,stroke:#16A34A,color:#14532D
     classDef stop fill:#FEE2E2,stroke:#DC2626,color:#7F1D1D
     classDef wait fill:#FEF3C7,stroke:#D97706,color:#78350F
     classDef ask fill:#EDE9FE,stroke:#7C3AED,color:#4C1D95
     classDef person fill:#CCFBF1,stroke:#0D9488,color:#134E4A
-    class B,C ask
+    classDef hub fill:#1E3A8A,stroke:#172554,color:#FFFFFF
+    class X stop
+    class I good
+    class B,D ask
 ```
 
 ### Step 6: passing it on
 
 ```mermaid
-flowchart LR
-    C["Caller"] -->|"hand off"| W["Waits for<br/>the closer"]
-    W -->|"accepted"| CL["Closer owns it"]
-    W -->|"not yet"| C
-    C -->|"book"| K["A free time in<br/>the closer's calendar"]
+flowchart TB
+    C["Caller"] --> Q{"Hand off,<br/>or book?"}
+    Q -->|"Hand off"| W["Waits for the closer"]
+    W --> A{"The closer"}
+    A -->|"accepts"| CL["✅ The closer owns it"]
+    A -->|"declines"| C
+    Q -->|"Book"| K["A free time in<br/>the closer's calendar"]
+    K --> CL2["✅ The closer meets the lead"]
     classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
-    classDef hub fill:#1E3A8A,stroke:#172554,color:#FFFFFF
     classDef good fill:#DCFCE7,stroke:#16A34A,color:#14532D
     classDef stop fill:#FEE2E2,stroke:#DC2626,color:#7F1D1D
     classDef wait fill:#FEF3C7,stroke:#D97706,color:#78350F
     classDef ask fill:#EDE9FE,stroke:#7C3AED,color:#4C1D95
     classDef person fill:#CCFBF1,stroke:#0D9488,color:#134E4A
+    classDef hub fill:#1E3A8A,stroke:#172554,color:#FFFFFF
     class W wait
-    class C,CL person
+    class CL,CL2 good
+    class C person
+    class Q,A ask
 ```
 
 A handed-off lead stays with the caller until the closer accepts, so it is never lost in between.
@@ -145,20 +163,23 @@ A handed-off lead stays with the caller until the closer accepts, so it is never
 ### Step 7: the deal
 
 ```mermaid
-flowchart LR
+flowchart TB
     A["Qualified"] --> B["Appointment"] --> C["Offer<br/>preparation"] --> D["Offer sent"]
     D --> E["Negotiation"] --> F["Under contract"]
-    F --> G["✅ Closed won"]
-    F --> H["❌ Closed lost"]
+    F --> Q{"How does it end?"}
+    A & B & C & D & E -.->|"can end early"| Q
+    Q -->|"Won"| G["✅ Closed won:<br/>caller and closer credited"]
+    Q -->|"Lost, with a reason"| H["❌ Closed lost"]
     classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
-    classDef hub fill:#1E3A8A,stroke:#172554,color:#FFFFFF
     classDef good fill:#DCFCE7,stroke:#16A34A,color:#14532D
     classDef stop fill:#FEE2E2,stroke:#DC2626,color:#7F1D1D
     classDef wait fill:#FEF3C7,stroke:#D97706,color:#78350F
     classDef ask fill:#EDE9FE,stroke:#7C3AED,color:#4C1D95
     classDef person fill:#CCFBF1,stroke:#0D9488,color:#134E4A
+    classDef hub fill:#1E3A8A,stroke:#172554,color:#FFFFFF
     class G good
     class H stop
+    class Q ask
 ```
 
 A won deal credits the caller and the closer.

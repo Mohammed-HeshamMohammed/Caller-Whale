@@ -23,7 +23,7 @@ mindmap
 | --- | --- | --- | --- | --- |
 | 1 | Grow the AI connector now, or wait for crm-data | AI connections | After launch | Open |
 | 2 | Which assistant first: Claude, ChatGPT or Gemini | AI connections | After launch | Open |
-| 3 | `mcp.callerwhale.com` as the name, with its DNS and Coolify entries | AI connections | After launch | Open |
+| 3 | `mcp.callerwhale.com` as the name, with its DNS and Coolify entries | AI connections | After launch | Open; the gateway and the `mcp` service already use the name |
 | 4 | Who at MyVirtualTracker can give the API documentation | AI connections | After launch | Open |
 | 5 | Which plans get connectors | AI connections | After launch | Open |
 | 6 | Team chat on Centrifugo, or Twilio Conversations | Messaging | W02 | Open |

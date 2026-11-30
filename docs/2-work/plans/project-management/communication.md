@@ -6,9 +6,10 @@
 
 ```mermaid
 flowchart LR
-    W["Work is done"] --> PR["A pull request<br/>with what changed"]
-    PR --> CI["CI summary"]
-    CI --> M["Merged<br/>to main"]
+    W["Work is built"] --> PR["A pull request<br/>with what changed"]
+    PR --> CI{{"CI summary and<br/>review pass?"}}
+    CI -->|"No: told on the<br/>pull request"| W
+    CI -->|"Yes"| M["Merged<br/>to main"]
     M --> T["Task list and<br/>status report updated"]
     T --> O(("Mohammed"))
     classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E

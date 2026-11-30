@@ -7,35 +7,52 @@ Undoing mistakes, from one merge to a whole agency. The product side is in [expo
 ## What can be undone, and for how long
 
 ```mermaid
-flowchart LR
-    M["A merge of two leads"] -->|"within 7 days"| U["Undone"]
-    I["A fresh import<br/>nobody has worked"] -->|"within 24 hours"| U
-    A["An archived lead"] -->|"any time, one action"| U
-    D["A deleted list"] -.->|"recycle bin, 30 days:<br/>scaffold"| U
+flowchart TB
+    Q{"What went wrong?"} -->|"Two leads merged"| M{"Within 7 days?"}
+    M -->|"Yes"| U["✅ Undone"]
+    M -->|"No"| N["❌ Stays merged"]
+    Q -->|"A list brought in"| I{"Within 24 hours, and<br/>no lead worked yet?"}
+    I -->|"Yes"| U
+    I -->|"No"| N2["Remove its leads<br/>one by one"]
+    Q -->|"A lead archived"| U
+    Q -->|"A lead deleted for good"| G["Only with a restore<br/>of the whole agency"]
+    Q -->|"A list deleted"| D["Recycle bin, 30 days:<br/>scaffold, not built"]
     classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
-    classDef hub fill:#1E3A8A,stroke:#172554,color:#FFFFFF
     classDef good fill:#DCFCE7,stroke:#16A34A,color:#14532D
     classDef stop fill:#FEE2E2,stroke:#DC2626,color:#7F1D1D
     classDef wait fill:#FEF3C7,stroke:#D97706,color:#78350F
     classDef ask fill:#EDE9FE,stroke:#7C3AED,color:#4C1D95
     classDef person fill:#CCFBF1,stroke:#0D9488,color:#134E4A
+    classDef hub fill:#1E3A8A,stroke:#172554,color:#FFFFFF
+    class U good
+    class N stop
+    class D wait
+    class Q,M,I ask
 ```
 
 ## Restoring one agency
 
 ```mermaid
 flowchart TB
-    S["Caller Whale's staff,<br/>with their second step"] --> C["The agency's owner confirms,<br/>with their second step"]
-    C --> R["The agency is restored<br/>from a server backup"]
-    R --> X["People deleted on request<br/>are deleted again"]
+    A["Staff put a backup into a<br/>separate restore copy"] --> S["Staff ask for the restore,<br/>with their second step"]
+    S --> C{"The agency's owner confirms,<br/>with their second step?"}
+    C -->|"Not yet"| W["Waits"] --> C
+    C -->|"Yes"| R["Staff run it: the agency's data<br/>is replaced with the copy's"]
+    W -->|"staff cancel it"| X["❌ Cancelled"]
+    C -->|"confirmed, then<br/>staff cancel"| X
+    R --> B["Numbers blocked since stay blocked"]
+    R --> D["People deleted on request<br/>are deleted again"]
+    R --> V["Every device starts over"]
     classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
-    classDef hub fill:#1E3A8A,stroke:#172554,color:#FFFFFF
     classDef good fill:#DCFCE7,stroke:#16A34A,color:#14532D
     classDef stop fill:#FEE2E2,stroke:#DC2626,color:#7F1D1D
     classDef wait fill:#FEF3C7,stroke:#D97706,color:#78350F
     classDef ask fill:#EDE9FE,stroke:#7C3AED,color:#4C1D95
     classDef person fill:#CCFBF1,stroke:#0D9488,color:#134E4A
-    class S person
+    classDef hub fill:#1E3A8A,stroke:#172554,color:#FFFFFF
+    class W wait
+    class X stop
+    class C ask
 ```
 
 Server backups of every database are kept off the server; see operations.

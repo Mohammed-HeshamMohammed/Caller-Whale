@@ -38,53 +38,77 @@ mindmap
 ### After a call: what the carrier says
 
 ```mermaid
-flowchart LR
-    C["The carrier says"] --> P["A person answered"] --> P2["What the caller picked"]
-    C --> M["Answering machine"] --> M2["Voicemail"]
-    C --> N["Rang out"] --> N2["No answer"]
-    C --> B["Busy, rejected"] --> B2["Not available"]
-    C --> D["Not in service"] --> D2["Disconnected"]
-    C --> T["Passed to a closer<br/>who answered"] --> T2["Transfer"]
+flowchart TB
+    C["The call ended"] --> A{"What does the<br/>carrier say?"}
+    A -->|"A person answered"| P{"Did the caller<br/>pick a result?"}
+    P -->|"Yes"| P2["What they picked"]
+    P -->|"Not in 10 minutes"| P3["Reached, or Dead call<br/>if it dropped"]
+    A -->|"Answering machine"| M2["Voicemail"]
+    A -->|"Fax"| W2["Wrong number"]
+    A -->|"Silence, or it failed"| DC["Dead call"]
+    A -->|"Rang out"| N2["No answer"]
+    A -->|"Busy, rejected"| B2["Not available"]
+    A -->|"Not in service"| D2["Disconnected"]
+    A -->|"Passed to a closer<br/>who answered"| T2["Transfer"]
+    P2 & P3 & M2 & W2 & DC & N2 & B2 & D2 & T2 --> L["✅ Logged on the lead, once"]
     classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
-    classDef hub fill:#1E3A8A,stroke:#172554,color:#FFFFFF
     classDef good fill:#DCFCE7,stroke:#16A34A,color:#14532D
     classDef stop fill:#FEE2E2,stroke:#DC2626,color:#7F1D1D
     classDef wait fill:#FEF3C7,stroke:#D97706,color:#78350F
     classDef ask fill:#EDE9FE,stroke:#7C3AED,color:#4C1D95
     classDef person fill:#CCFBF1,stroke:#0D9488,color:#134E4A
+    classDef hub fill:#1E3A8A,stroke:#172554,color:#FFFFFF
+    class L good
+    class A,P ask
 ```
 
 ### A lead calls back
 
 ```mermaid
-flowchart LR
-    L["A lead calls"] --> A["Their own agent"]
-    A -->|"busy or away"| B["The team's other<br/>free agents"]
-    B -->|"nobody free"| C["The team leads"]
-    C -->|"nobody free"| V["Voicemail"]
+flowchart TB
+    L["A lead calls"] --> A{"Their own agent<br/>available?"}
+    A -->|"Yes"| R["Rings that one person"]
+    A -->|"No"| B{"Another agent of<br/>the team?"}
+    B -->|"Yes"| R
+    B -->|"No"| C{"A team lead<br/>or deputy?"}
+    C -->|"Yes"| R
+    C -->|"No"| V["Voicemail"]
+    R --> P{"Picked up?"}
+    P -->|"Yes"| T["✅ They talk"]
+    P -->|"No"| M["The call ends: nobody<br/>else is rung yet"]
     classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
-    classDef hub fill:#1E3A8A,stroke:#172554,color:#FFFFFF
     classDef good fill:#DCFCE7,stroke:#16A34A,color:#14532D
     classDef stop fill:#FEE2E2,stroke:#DC2626,color:#7F1D1D
     classDef wait fill:#FEF3C7,stroke:#D97706,color:#78350F
     classDef ask fill:#EDE9FE,stroke:#7C3AED,color:#4C1D95
     classDef person fill:#CCFBF1,stroke:#0D9488,color:#134E4A
+    classDef hub fill:#1E3A8A,stroke:#172554,color:#FFFFFF
+    class T good
+    class V wait
+    class M stop
+    class A,B,C,P ask
 ```
 
 ### Texting standing, over 30 days
 
 ```mermaid
-flowchart LR
-    O["Too many opt-outs<br/>or complaints"] --> W["Warned"] --> L["Limited"] --> S["❌ Suspended"]
+flowchart TB
+    OK["In good standing"] -->|"too many opt-outs<br/>or complaints"| W["Warned"]
+    W -->|"more"| L["Limited"]
+    L -->|"more"| S["❌ Suspended"]
+    W -->|"7 calm days"| OK
+    L -->|"7 calm days"| OK
+    S -->|"staff review ends it"| OK
     classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
-    classDef hub fill:#1E3A8A,stroke:#172554,color:#FFFFFF
     classDef good fill:#DCFCE7,stroke:#16A34A,color:#14532D
     classDef stop fill:#FEE2E2,stroke:#DC2626,color:#7F1D1D
     classDef wait fill:#FEF3C7,stroke:#D97706,color:#78350F
     classDef ask fill:#EDE9FE,stroke:#7C3AED,color:#4C1D95
     classDef person fill:#CCFBF1,stroke:#0D9488,color:#134E4A
-    class S stop
+    classDef hub fill:#1E3A8A,stroke:#172554,color:#FFFFFF
+    class OK good
     class W,L wait
+    class S stop
 ```
 
 ## Calls

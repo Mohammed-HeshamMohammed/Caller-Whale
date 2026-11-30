@@ -34,28 +34,77 @@ flowchart TD
     class K,S,F ask
 ```
 
-## Opening the link
+## Opening a link with an email
 
 ```mermaid
 flowchart TD
-    A["Open the link"] --> B{"Email on the<br/>invitation?"}
-    B -->|"Yes"| C{"Signed in with<br/>that address?"}
-    C -->|"Yes"| OK["✅ Access given"]
-    C -->|"No, signed out"| D["Sign in or sign up,<br/>the address filled in and locked"] --> OK
-    C -->|"Someone else"| E["Nothing given:<br/>sign out and switch"]
-    B -->|"No, an open link"| G{"First to use it?"}
-    G -->|"No"| X["❌ Already used"]
-    G -->|"Yes"| H["Claimed; a new account<br/>confirms its email first"] --> OK
+    A["Open a link with<br/>an email on it"] --> V{"Waiting, and<br/>not ended or declined?"}
+    V -->|"No"| X["❌ Does not work"]
+    V -->|"Yes"| C{"Signed in?"}
+    C -->|"As someone else"| E["Nothing given:<br/>sign out first"]
+    C -->|"No"| D["Sign in or sign up, the address<br/>filled in and locked"]
+    C -->|"With that address"| OK["✅ Access given"]
+    E -->|"signed out"| D
+    D --> OK
     classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
     classDef good fill:#DCFCE7,stroke:#16A34A,color:#14532D
     classDef stop fill:#FEE2E2,stroke:#DC2626,color:#7F1D1D
     classDef wait fill:#FEF3C7,stroke:#D97706,color:#78350F
     classDef ask fill:#EDE9FE,stroke:#7C3AED,color:#4C1D95
     classDef person fill:#CCFBF1,stroke:#0D9488,color:#134E4A
+    classDef hub fill:#1E3A8A,stroke:#172554,color:#FFFFFF
     class OK good
     class X stop
     class E wait
-    class B,C,G ask
+    class V,C ask
+```
+
+## Opening an open link
+
+
+```mermaid
+flowchart TD
+    A["Open a link<br/>without an email"] --> V{"Waiting, and<br/>not ended or used?"}
+    V -->|"No"| X["❌ Does not work"]
+    V -->|"Yes"| O{"The sender, a founder or<br/>someone with a staff role?"}
+    O -->|"Yes"| N["A message; the link<br/>stays open"]
+    O -->|"No"| H["They sign in or sign up,<br/>and the link is theirs"]
+    H --> M{"Email confirmed?"}
+    M -->|"Yes"| OK["✅ Access given"]
+    M -->|"No"| MW["Confirm it"] --> OK
+    classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
+    classDef good fill:#DCFCE7,stroke:#16A34A,color:#14532D
+    classDef stop fill:#FEE2E2,stroke:#DC2626,color:#7F1D1D
+    classDef wait fill:#FEF3C7,stroke:#D97706,color:#78350F
+    classDef ask fill:#EDE9FE,stroke:#7C3AED,color:#4C1D95
+    classDef person fill:#CCFBF1,stroke:#0D9488,color:#134E4A
+    classDef hub fill:#1E3A8A,stroke:#172554,color:#FFFFFF
+    class OK good
+    class X stop
+    class N,MW wait
+    class V,O,M ask
+```
+
+## When the access ends
+
+```mermaid
+flowchart TD
+    A["Access given"] --> Z{"An end date?"}
+    Z -->|"No"| K["Stays until someone removes it"]
+    Z -->|"Yes"| E["Two days before: both are emailed"]
+    E --> C{"The date changed?"}
+    C -->|"Later, or no end"| Z
+    C -->|"No"| T["On the day: the access is taken away,<br/>and it is in the access history"]
+    classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
+    classDef good fill:#DCFCE7,stroke:#16A34A,color:#14532D
+    classDef stop fill:#FEE2E2,stroke:#DC2626,color:#7F1D1D
+    classDef wait fill:#FEF3C7,stroke:#D97706,color:#78350F
+    classDef ask fill:#EDE9FE,stroke:#7C3AED,color:#4C1D95
+    classDef person fill:#CCFBF1,stroke:#0D9488,color:#134E4A
+    classDef hub fill:#1E3A8A,stroke:#172554,color:#FFFFFF
+    class T stop
+    class E wait
+    class Z,C ask
 ```
 
 ## Rules

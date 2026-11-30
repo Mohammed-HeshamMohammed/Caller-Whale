@@ -11,6 +11,11 @@ These are two different jobs, with different containers, so they are planned sep
 
 ## What already exists and what does not
 
+> **Since this was written:** `crm-core` became the single owner of the CRM's data (leads, calls, deals, tasks), so
+> whether phase 2 still needs a separate `crm-data` service is a question to answer before building it. The consent page and OAuth are built in
+> auth. The `mcp` service has four tools today: who am I, plan and usage, people and teams, and asking for a change. None of them
+> reads leads yet.
+
 | Need | State |
 | --- | --- |
 | Who the person is, sessions, second step | **Built**, needs work and review (auth service: tokens, 2-step, roles) |
@@ -21,6 +26,10 @@ These are two different jobs, with different containers, so they are planned sep
 | A place to keep other companies' tokens safely | **Missing** (this plan adds it) |
 
 ## Containers
+
+> **Ports below are out of date:** 8107, 8108 and 8109 belong to `crm-core`, `messaging` and `assistant` now. Take a free one from the
+> [service registry](../../../../contracts/services.md) when building. Services are deployed as images, not from a branch each.
+
 
 Each is its own Coolify application with its own branch `<name>-backend-production`, as the other services are. Ports continue from the reserved `provisioning` (8105).
 

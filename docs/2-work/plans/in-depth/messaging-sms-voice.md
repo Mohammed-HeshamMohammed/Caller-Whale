@@ -16,7 +16,10 @@ Three containers of our own, each a thin layer over something that already exist
 
 `messaging` owns every conversation, internal and external. That is what makes one unified system possible: an SMS thread is a conversation whose messages happen to travel through `sms`.
 
-## What exists today
+## What existed when this plan was written
+
+Not how it is now: calls and texts are in `services/telnyx` (Go), team chat in `services/messaging`. Current state:
+[dialer and SMS](../../../1-product/what-it-is/in-depth/dialer-and-sms.md), [team chat and inbox](../../../1-product/what-it-is/in-depth/team-chat-and-inbox.md).
 
 - `services/telnyx/`: a TypeScript scaffold (health check only) meant to hold calling and texting together.
 - `services/notifications/`: sends email; the rules say it is the only service that talks to an SMS provider.
@@ -108,17 +111,18 @@ These are built in stage A, so that stages B to E are additions and not rewrites
 flowchart LR
     App["CRM (web and desktop)"] -- "socket" --> C["Centrifugo"]
     App -- "HTTPS" --> GW["gateway"]
+    C -- "live prompts" --> App
     GW --> M["messaging"]
     GW --> V["voice"]
-    M -- "publish" --> C
-    M -- "sms.send.requested" --> Bus[("Redis Streams")]
+    C -- "reads the outbox" --> M
+    N["notifications"] -- "sms.send.requested" --> Bus[("Redis Streams")]
+    M -- "sms.send.requested" --> Bus
     Bus --> S["sms"]
     S -- "sms.received, sms.status" --> Bus --> M
     V -- "call.completed" --> Bus --> CRM["crm-core"]
     S <--> Car["Carrier"]
     V <--> Car
     App -- "audio (WebRTC)" --> Car
-    N["notifications"] -- "sms.send.requested" --> Bus
 ```
 
 - Language: **Go** for all three, like `crm-core`, `auth`, `authz` and `gateway`, so token checks, tests and container builds stay the same. (The older plan said TypeScript for `dialer-sms`.)

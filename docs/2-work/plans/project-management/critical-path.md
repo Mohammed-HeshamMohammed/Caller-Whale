@@ -19,7 +19,8 @@ flowchart TB
     RP["Repository moves<br/>W03-W08"] --> BM["Billing and monitoring<br/>W09-W12"]
     BM --> PI
     PI --> GN{{"Go / no-go<br/>W23"}}
-    GN --> LN(("Launch<br/>W24"))
+    GN -->|"no go: fix it"| QA
+    GN -->|"go"| LN(("Launch<br/>W24"))
     classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
     classDef good fill:#DCFCE7,stroke:#16A34A,color:#14532D
     classDef wait fill:#FEF3C7,stroke:#D97706,color:#78350F
