@@ -21,6 +21,7 @@ Everything picked from the three rounds of research on 2026-11-30 (what other pl
 | Keys, webhooks and connected apps across agencies, with an off switch; shared devices; terms accepted | Connections and checks |
 | Backups, restore tests and test calls report in; a failure or a silence is emailed | `POST /v1/heartbeats/{name}` |
 | Staff access review every three months | Manage access |
+| A second approval for management invitations that give system admin or an agency of their own: the link does nothing until another founder approves | Manage access, Reviews |
 | Planned maintenance on the status page | Reviews, Status page |
 | Many records changed at once; the same task, note or renewal for many agencies; saved views (kept in the browser); support lands on Work | Work, Agencies |
 | A weekly email to the founders, on Monday from 07:00 UTC | by itself |
@@ -53,5 +54,4 @@ The kinds under **Work** are records and reminders. They do not do the thing: a 
 | Feature use by agency; comparisons between agencies | agreement on what may be counted |
 | Setup templates (ready scripts and material for a new agency) | a screen for scripts in the CRM: the service has them, the app shows none yet |
 | A phone app for the staff | being picked; the dashboard already works at phone width in a browser |
-| A second approval for management invitations that give system admin or an agency | the owner's answer |
 | The settings check for the other services | a route in each of them |
