@@ -436,6 +436,18 @@ func (s *server) react(ctx context.Context, ev event, c *callRow) {
 	case ev.EventType == "call.recording.saved" && c.ReportState == "reported" && !c.RecordingReported && c.RecordingURL != "":
 		s.reportRecording(ctx, c)
 	}
+	// A person answered a call the caller placed: connect the caller's browser phone to them. With machine detection on, that waits
+	// for its answer, so a machine is never put through to the caller.
+	if c.Direction == "outgoing" && leg == "" && live && c.TransferTo == "" &&
+		((ev.EventType == "call.answered" && c.AMDMode == "") || (strings.HasSuffix(ev.EventType, "detection.ended") && c.AMDResult == "human")) {
+		var username string
+		_ = s.st.db.QueryRow(ctx, `SELECT sip_username FROM agent_credentials WHERE user_id = $1`, c.UserID).Scan(&username)
+		if username == "" {
+			log.Printf("WARN call %s: the caller has no browser phone login, so nobody hears the lead", c.ID)
+			return
+		}
+		do("transfer", map[string]any{"to": "sip:" + username + "@sip.telnyx.com", "client_state": base64.StdEncoding.EncodeToString([]byte(c.ID + ":agent"))})
+	}
 }
 
 // ------------------------------------------------------------------------------------------------------------- the person's part
