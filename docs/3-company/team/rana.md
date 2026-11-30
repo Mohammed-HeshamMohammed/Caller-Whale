@@ -81,4 +81,94 @@ R does the work, A answers for it, C is asked first, I is told. The whole chart 
 | TEL-12 | Opt-out and consent rules for texts | [Calls and texts](../../2-work/tasks/engineering/in-depth/calls-and-texts.md) | [1 Finish the server](../../2-work/tasks/by-phase.md#1-finish-the-server) | Not built |
 | TEL-21 | Consent to text, contact hours, carrier registration and texting standing | [Calls and texts](../../2-work/tasks/engineering/in-depth/calls-and-texts.md) | [1 Finish the server](../../2-work/tasks/by-phase.md#1-finish-the-server) | Built, to review |
 
+## Buddy on
+
+Rana is the buddy on 83 tasks owned by Mohammed: 43 not built, 40 built and waiting for work and review.
+
+| ID | Task | Area | Status |
+| --- | --- | --- | --- |
+| AI-06 | The AI's price, and the shared-learning discount's final size | [AI and connections](../../2-work/tasks/engineering/in-depth/ai-and-connections.md) | Not built |
+| BIZ-02 | Register the US company and get its EIN | [Company and business](../../2-work/tasks/company/in-depth/business.md) | Not built |
+| BIZ-03 | Open the company's bank account | [Company and business](../../2-work/tasks/company/in-depth/business.md) | Not built |
+| BIZ-04 | Find an accountant for US taxes and bookkeeping | [Company and business](../../2-work/tasks/company/in-depth/business.md) | Not built |
+| BIZ-05 | Monthly budget: what each supplier costs today (VPS, Telnyx, Firebase, AI providers, GitHub, domains, tools) and the runway | [Company and business](../../2-work/tasks/company/in-depth/business.md) | Not built |
+| BIZ-06 | Set the spending limit Magdy may approve without Mohammed | [Company and business](../../2-work/tasks/company/in-depth/business.md) | Not built |
+| BIZ-07 | Paddle seller account (live) and Stripe account, in the company's name | [Company and business](../../2-work/tasks/company/in-depth/business.md) | Not built |
+| CRM-01 | Personal chats: the second database, personal routes in messaging, tests that try to cross between the two databases in every direction; roster sync for agency conversations | [CRM backend](../../2-work/tasks/engineering/in-depth/crm-backend.md) | Not built |
+| CRM-02 | Message requests, block, report (90-day copies) and limits | [CRM backend](../../2-work/tasks/engineering/in-depth/crm-backend.md) | Not built |
+| CRM-03 | Notification categories, Read and Unread, per-category settings (server side) | [CRM backend](../../2-work/tasks/engineering/in-depth/crm-backend.md) | Not built |
+| CRM-04 | The daily email during a plan's grace period | [CRM backend](../../2-work/tasks/engineering/in-depth/crm-backend.md) | Not built |
+| CRM-05 | Deleting a closed agency's data after 30 days | [CRM backend](../../2-work/tasks/engineering/in-depth/crm-backend.md) | Not built |
+| CRM-06 | Clients: the main contact inviting colleagues, the client conversation, partners, two agencies of one client | [CRM backend](../../2-work/tasks/engineering/in-depth/crm-backend.md) | Not built |
+| CRM-07 | Skip tracing use counted in budgets (the lead's client and AI use already are, in services/billing) | [CRM backend](../../2-work/tasks/engineering/in-depth/crm-backend.md) | Not built |
+| CRM-10 | Email: the agency's own wait time, HTML email, bounces and complaints feeding the rates | [CRM backend](../../2-work/tasks/engineering/in-depth/crm-backend.md) | Not built |
+| CRM-11 | Unusual-access alerts sent to the owner and admins as a notification | [CRM backend](../../2-work/tasks/engineering/in-depth/crm-backend.md) | Not built |
+| CRM-12 | Overview cards from billing, auth and the dialer put together on the dashboard | [CRM backend](../../2-work/tasks/engineering/in-depth/crm-backend.md) | Not built |
+| CRM-13 | Notice to the team's leads when a website-form lead arrives | [CRM backend](../../2-work/tasks/engineering/in-depth/crm-backend.md) | Not built |
+| CRM-14 | Notice to the receiving owner when a lead is sent from another agency | [CRM backend](../../2-work/tasks/engineering/in-depth/crm-backend.md) | Not built |
+| CRM-15 | The apps send idle_seconds and on_call with each refresh; in-app notice beside the new-device email | [CRM backend](../../2-work/tasks/engineering/in-depth/crm-backend.md) | Not built |
+| CRM-16 | Turn on the teams_v2 switch for a first agency and watch it | [CRM backend](../../2-work/tasks/engineering/in-depth/crm-backend.md) | Not built |
+| CRM-17 | Using the shared learning figures in the AI's suggestions | [CRM backend](../../2-work/tasks/engineering/in-depth/crm-backend.md) | Not built |
+| CRM-36 | Call lists, mail lists and report files as PDF (scaffolds/exports) | [CRM backend](../../2-work/tasks/engineering/in-depth/crm-backend.md) | Not built |
+| CRM-37 | A whole workspace download | [CRM backend](../../2-work/tasks/engineering/in-depth/crm-backend.md) | Not built |
+| CRM-38 | A recycle bin for deleted lists (30 days) and point-in-time restore (scaffolds/backup-restore) | [CRM backend](../../2-work/tasks/engineering/in-depth/crm-backend.md) | Not built |
+| CRM-39 | Texts, push and in-app notifications from the notification service | [CRM backend](../../2-work/tasks/engineering/in-depth/crm-backend.md) | Not built |
+| DAT-04 | Skip tracing and its use counted in budgets | [Data and imports](../../2-work/tasks/engineering/in-depth/data.md) | Not built |
+| DAT-05 | The learning store's switch-on, once the legal checklist is done | [Data and imports](../../2-work/tasks/engineering/in-depth/data.md) | Not built |
+| DAT-11 | Skip tracing on the server (scaffolds/skip-tracing) | [Data and imports](../../2-work/tasks/engineering/in-depth/data.md) | Not built |
+| DAT-12 | Exact locations and 'leads near here' on the server (scaffolds/leads-map) | [Data and imports](../../2-work/tasks/engineering/in-depth/data.md) | Not built |
+| DAT-13 | Finding new numbers for an owner. Must not be advertised until it is built | [Data and imports](../../2-work/tasks/engineering/in-depth/data.md) | Not built |
+| DOC-06 | Keep every page true to the code: when a part changes state, change its page, its chart and the PDFs in the same change | [Docs](../../2-work/tasks/product/in-depth/docs.md) | Not built |
+| INF-22 | Decide whether to retire the production branches, which no longer feed Coolify, and with them the publish step in AGENTS.md | [Infrastructure](../../2-work/tasks/engineering/in-depth/infrastructure.md) | Not built |
+| LAW-22 | Everyone on the team signs an agreement that the code and work belong to the company, with confidentiality | [Legal and compliance](../../2-work/tasks/company/in-depth/legal.md) | Not built |
+| MOB-03 | Decide whether the desktop app stays or the mobile app takes its place | [Mobile and desktop](../../2-work/tasks/engineering/in-depth/mobile-and-desktop.md) | Not built |
+| TEL-05 | Move the dialer from simulate mode to real calls, one test agency first | [Calls and texts](../../2-work/tasks/engineering/in-depth/calls-and-texts.md) | Not built |
+| TEL-06 | Split traffic from dialer-sms onto the six telnyx- containers | [Calls and texts](../../2-work/tasks/engineering/in-depth/calls-and-texts.md) | Not built |
+| TEL-07 | Each lead's own time zone for calling hours and scheduled texts | [Calls and texts](../../2-work/tasks/engineering/in-depth/calls-and-texts.md) | Not built |
+| TEL-08 | Number checks and number health | [Calls and texts](../../2-work/tasks/engineering/in-depth/calls-and-texts.md) | Not built |
+| TEL-11 | Budgets for bulk texts | [Calls and texts](../../2-work/tasks/engineering/in-depth/calls-and-texts.md) | Not built |
+| TEL-25 | Several lines at once, keeping dropped calls under 3% | [Calls and texts](../../2-work/tasks/engineering/in-depth/calls-and-texts.md) | Not built |
+| TEL-26 | A second carrier (Twilio); the place for it is kept in the code | [Calls and texts](../../2-work/tasks/engineering/in-depth/calls-and-texts.md) | Not built |
+| TEL-27 | Texts with leads in the Inbox, beside the team's chats | [Calls and texts](../../2-work/tasks/engineering/in-depth/calls-and-texts.md) | Not built |
+| AI-02 | Connector skeleton: OAuth in auth, consent page, Connections tab with Connect and Revoke, first tools | [AI and connections](../../2-work/tasks/engineering/in-depth/ai-and-connections.md) | Built, to review |
+| CRM-08 | Booking through the calendar counts once for commission | [CRM backend](../../2-work/tasks/engineering/in-depth/crm-backend.md) | Built, to review |
+| CRM-09 | A removed person's calendar events move when their work is handed on | [CRM backend](../../2-work/tasks/engineering/in-depth/crm-backend.md) | Built, to review |
+| CRM-18 | Leads, stages, tasks, notes, tags and files on the server, with virus checks on files | [CRM backend](../../2-work/tasks/engineering/in-depth/crm-backend.md) | Built, to review |
+| CRM-19 | Handoffs that move only on accept, booking in a closer's free time, deals and commissions | [CRM backend](../../2-work/tasks/engineering/in-depth/crm-backend.md) | Built, to review |
+| CRM-20 | Clients, what each one sees, and client approval of a list before calling | [CRM backend](../../2-work/tasks/engineering/in-depth/crm-backend.md) | Built, to review |
+| CRM-21 | Reports and overviews, and the weekly or monthly report by email | [CRM backend](../../2-work/tasks/engineering/in-depth/crm-backend.md) | Built, to review |
+| CRM-22 | Website forms, keys for outside tools, events out | [CRM backend](../../2-work/tasks/engineering/in-depth/crm-backend.md) | Built, to review |
+| CRM-23 | Referring a lead to another agency, with the person's agreement | [CRM backend](../../2-work/tasks/engineering/in-depth/crm-backend.md) | Built, to review |
+| CRM-24 | Merging leads with a 7-day undo, archiving, and the owner's keeping time | [CRM backend](../../2-work/tasks/engineering/in-depth/crm-backend.md) | Built, to review |
+| CRM-25 | Team chat on the server: chats, groups, replies, mentions, reactions, polls, unread counts (messaging, live) | [CRM backend](../../2-work/tasks/engineering/in-depth/crm-backend.md) | Built, to review |
+| CRM-26 | Email with leads from the agency's own domain (crm-core) | [CRM backend](../../2-work/tasks/engineering/in-depth/crm-backend.md) | Built, to review |
+| CRM-27 | Sign-in, the second step, sessions and invitations (auth) | [CRM backend](../../2-work/tasks/engineering/in-depth/crm-backend.md) | Built, to review |
+| CRM-28 | Roles and what each may see, enforced on every request (authz) | [CRM backend](../../2-work/tasks/engineering/in-depth/crm-backend.md) | Built, to review |
+| CRM-29 | Masked numbers, a record of who opened what, unusual-access alerts | [CRM backend](../../2-work/tasks/engineering/in-depth/crm-backend.md) | Built, to review |
+| CRM-30 | Data requests: find, export or delete everything about one person | [CRM backend](../../2-work/tasks/engineering/in-depth/crm-backend.md) | Built, to review |
+| CRM-31 | Restoring one agency from a backup, by staff with the owner's confirmation | [CRM backend](../../2-work/tasks/engineering/in-depth/crm-backend.md) | Built, to review |
+| CRM-32 | Billing: plans, seats, budgets, usage counted (billing). Parked until the main steps are done | [CRM backend](../../2-work/tasks/engineering/in-depth/crm-backend.md) | Built, to review |
+| CRM-33 | Caller Whale's own emails: codes, invitations, reports (notifications) | [CRM backend](../../2-work/tasks/engineering/in-depth/crm-backend.md) | Built, to review |
+| CRM-34 | Google Calendar for closers: busy times and the Caller Whale calendar (server side) | [CRM backend](../../2-work/tasks/engineering/in-depth/crm-backend.md) | Built, to review |
+| CRM-35 | Leads as CSV for the people allowed, every export recorded, formulas written as text | [CRM backend](../../2-work/tasks/engineering/in-depth/crm-backend.md) | Built, to review |
+| DAT-08 | The import path: upload in pieces, column mapping, tidying, repeats, merge into leads (importing-lists, importing-worker, crm-core) | [Data and imports](../../2-work/tasks/engineering/in-depth/data.md) | Built, to review |
+| DAT-10 | The learning store (learning): keyed hashes and shapes only, off by default | [Data and imports](../../2-work/tasks/engineering/in-depth/data.md) | Built, to review |
+| DOC-01 | The at-a-glance product pages, pictures first, with a PDF each and all in one | [Docs](../../2-work/tasks/product/in-depth/docs.md) | Built, to review |
+| DOC-02 | The in-depth product pages, every rule and its state, pictures first, with a PDF each and all in one | [Docs](../../2-work/tasks/product/in-depth/docs.md) | Built, to review |
+| DOC-03 | Flow charts, at a glance and in depth, each with a PDF and all in one | [Docs](../../2-work/tasks/product/in-depth/docs.md) | Built, to review |
+| DOC-04 | The PDF tool: colours by meaning, diagrams drawn large enough to read | [Docs](../../2-work/tasks/product/in-depth/docs.md) | Built, to review |
+| DOC-05 | Every page says plainly that nothing is finished yet, and no page carries a creation date | [Docs](../../2-work/tasks/product/in-depth/docs.md) | Built, to review |
+| DOC-07 | Tasks, at a glance and in depth, with a PDF each and all in one; the at-a-glance pages made from the lists by tools/docs-tasks.py | [Docs](../../2-work/tasks/product/in-depth/docs.md) | Built, to review |
+| DOC-08 | Every task checked against the code: built tasks name the code that shows them, partly built tasks say what is left | [Docs](../../2-work/tasks/product/in-depth/docs.md) | Built, to review |
+| INF-18 | npm workspaces and @callerwhale/ packages; shared Go modules; services in services/<name>; apps in apps/ with one Rust workspace | [Infrastructure](../../2-work/tasks/engineering/in-depth/infrastructure.md) | Built, to review |
+| INF-19 | The engine in engines/skip-engine, scaffolds in scaffolds/, env/, contracts/, tools/, deploy/ and docs/ at the root | [Infrastructure](../../2-work/tasks/engineering/in-depth/infrastructure.md) | Built, to review |
+| TEL-16 | Click to call and auto dialing, tried with the simulator | [Calls and texts](../../2-work/tasks/engineering/in-depth/calls-and-texts.md) | Built, to review |
+| TEL-17 | Machine detection, voicemail drops and recording with its spoken notice | [Calls and texts](../../2-work/tasks/engineering/in-depth/calls-and-texts.md) | Built, to review |
+| TEL-18 | Listen, whisper, take over and transfer | [Calls and texts](../../2-work/tasks/engineering/in-depth/calls-and-texts.md) | Built, to review |
+| TEL-19 | Incoming calls: the lead's agent, then free agents, then team leads, then voicemail | [Calls and texts](../../2-work/tasks/engineering/in-depth/calls-and-texts.md) | Built, to review |
+| TEL-20 | Texts: one thread per lead, takeovers, notes, templates, scheduled and bulk texts, the unanswered-text alert | [Calls and texts](../../2-work/tasks/engineering/in-depth/calls-and-texts.md) | Built, to review |
+| TEL-22 | Budgets: every call and text checked with billing before it goes and charged after | [Calls and texts](../../2-work/tasks/engineering/in-depth/calls-and-texts.md) | Built, to review |
+| TEL-23 | Opt-outs by word rules: stop texts, stop calls, both, or wait for a person; START lifts | [Calls and texts](../../2-work/tasks/engineering/in-depth/calls-and-texts.md) | Built, to review |
+| TEL-24 | The built-in Telnyx simulator, with the scenario tests every call plays | [Calls and texts](../../2-work/tasks/engineering/in-depth/calls-and-texts.md) | Built, to review |
+
 This page is made by `tools/docs-tasks.py` from the roles page and the task lists: change those, then run `python tools/docs-tasks.py`.

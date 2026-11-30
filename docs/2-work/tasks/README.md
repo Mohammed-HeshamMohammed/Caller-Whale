@@ -10,21 +10,21 @@ task is in the code and tested, but it still needs work and review before it cou
 <!-- counts: written by tools/docs-tasks.py -->
 In all: **232 tasks**. **170** are not built yet (open, taken or in review), and **62** are built but need work and review. None is done.
 
-| Field | Area | Not built | Built, to review | Owners |
-| --- | --- | --- | --- | --- |
-| [Engineering](engineering/README.md) | [CRM backend](engineering/in-depth/crm-backend.md) ([at a glance](engineering/at-a-glance/crm-backend.md)) | 19 | 20 | [Mohammed](../../3-company/team/mohammed.md) |
-| [Engineering](engineering/README.md) | [Calls and texts](engineering/in-depth/calls-and-texts.md) ([at a glance](engineering/at-a-glance/calls-and-texts.md)) | 18 | 9 | [Mohammed](../../3-company/team/mohammed.md), [Rana](../../3-company/team/rana.md), [Ahmed](../../3-company/team/ahmed.md), [Reem](../../3-company/team/reem.md) |
-| [Engineering](engineering/README.md) | [Web screens](engineering/in-depth/web-frontend.md) ([at a glance](engineering/at-a-glance/web-frontend.md)) | 29 | 5 | [Reem](../../3-company/team/reem.md) |
-| [Engineering](engineering/README.md) | [Data and imports](engineering/in-depth/data.md) ([at a glance](engineering/at-a-glance/data.md)) | 9 | 4 | [Mohammed](../../3-company/team/mohammed.md), [Reem](../../3-company/team/reem.md) |
-| [Engineering](engineering/README.md) | [AI and connections](engineering/in-depth/ai-and-connections.md) ([at a glance](engineering/at-a-glance/ai-and-connections.md)) | 10 | 5 | [Ahmed](../../3-company/team/ahmed.md), [Mohammed](../../3-company/team/mohammed.md) |
-| [Engineering](engineering/README.md) | [Security](engineering/in-depth/security.md) ([at a glance](engineering/at-a-glance/security.md)) | 11 | 3 | [Joe](../../3-company/team/joe.md), [Ahmed](../../3-company/team/ahmed.md) |
-| [Engineering](engineering/README.md) | [Infrastructure](engineering/in-depth/infrastructure.md) ([at a glance](engineering/at-a-glance/infrastructure.md)) | 16 | 8 | [Magdy](../../3-company/team/magdy.md), [Mohammed](../../3-company/team/mohammed.md) |
-| [Engineering](engineering/README.md) | [Mobile and desktop](engineering/in-depth/mobile-and-desktop.md) ([at a glance](engineering/at-a-glance/mobile-and-desktop.md)) | 7 | 1 | [Reem](../../3-company/team/reem.md), [Geeha](../../3-company/team/geeha.md), [Mohammed](../../3-company/team/mohammed.md) |
-| [Engineering](engineering/README.md) | [Testing](engineering/in-depth/testing.md) ([at a glance](engineering/at-a-glance/testing.md)) | 6 | 0 | [Reem](../../3-company/team/reem.md) |
-| [Product](product/README.md) | [Product specs](product/in-depth/product-specs.md) ([at a glance](product/at-a-glance/product-specs.md)) | 6 | 0 | [Rana](../../3-company/team/rana.md), [Ahmed](../../3-company/team/ahmed.md) |
-| [Product](product/README.md) | [Docs](product/in-depth/docs.md) ([at a glance](product/at-a-glance/docs.md)) | 1 | 7 | [Mohammed](../../3-company/team/mohammed.md) |
-| [Company](company/README.md) | [Company and business](company/in-depth/business.md) ([at a glance](company/at-a-glance/business.md)) | 16 | 0 | [Mohammed](../../3-company/team/mohammed.md), [JooJoo](../../3-company/team/joojoo.md), [Magdy](../../3-company/team/magdy.md), [Rana](../../3-company/team/rana.md) |
-| [Company](company/README.md) | [Legal and compliance](company/in-depth/legal.md) ([at a glance](company/at-a-glance/legal.md)) | 22 | 0 | [Rana](../../3-company/team/rana.md), [Mohammed](../../3-company/team/mohammed.md) |
+| Field | Area | Not built | Built, to review | Owners | Buddies |
+| --- | --- | --- | --- | --- | --- |
+| [Engineering](engineering/README.md) | [CRM backend](engineering/in-depth/crm-backend.md) ([at a glance](engineering/at-a-glance/crm-backend.md)) | 19 | 20 | [Mohammed](../../3-company/team/mohammed.md) | [Rana](../../3-company/team/rana.md) |
+| [Engineering](engineering/README.md) | [Calls and texts](engineering/in-depth/calls-and-texts.md) ([at a glance](engineering/at-a-glance/calls-and-texts.md)) | 18 | 9 | [Mohammed](../../3-company/team/mohammed.md), [Rana](../../3-company/team/rana.md), [Ahmed](../../3-company/team/ahmed.md), [Reem](../../3-company/team/reem.md) | [Rana](../../3-company/team/rana.md), [Mohammed](../../3-company/team/mohammed.md) |
+| [Engineering](engineering/README.md) | [Web screens](engineering/in-depth/web-frontend.md) ([at a glance](engineering/at-a-glance/web-frontend.md)) | 29 | 5 | [Reem](../../3-company/team/reem.md) |  |
+| [Engineering](engineering/README.md) | [Data and imports](engineering/in-depth/data.md) ([at a glance](engineering/at-a-glance/data.md)) | 9 | 4 | [Mohammed](../../3-company/team/mohammed.md), [Reem](../../3-company/team/reem.md) | [Rana](../../3-company/team/rana.md) |
+| [Engineering](engineering/README.md) | [AI and connections](engineering/in-depth/ai-and-connections.md) ([at a glance](engineering/at-a-glance/ai-and-connections.md)) | 10 | 5 | [Ahmed](../../3-company/team/ahmed.md), [Mohammed](../../3-company/team/mohammed.md) | [Rana](../../3-company/team/rana.md) |
+| [Engineering](engineering/README.md) | [Security](engineering/in-depth/security.md) ([at a glance](engineering/at-a-glance/security.md)) | 11 | 3 | [Joe](../../3-company/team/joe.md), [Ahmed](../../3-company/team/ahmed.md) |  |
+| [Engineering](engineering/README.md) | [Infrastructure](engineering/in-depth/infrastructure.md) ([at a glance](engineering/at-a-glance/infrastructure.md)) | 16 | 8 | [Magdy](../../3-company/team/magdy.md), [Mohammed](../../3-company/team/mohammed.md) | [Rana](../../3-company/team/rana.md) |
+| [Engineering](engineering/README.md) | [Mobile and desktop](engineering/in-depth/mobile-and-desktop.md) ([at a glance](engineering/at-a-glance/mobile-and-desktop.md)) | 7 | 1 | [Reem](../../3-company/team/reem.md), [Geeha](../../3-company/team/geeha.md), [Mohammed](../../3-company/team/mohammed.md) | [Rana](../../3-company/team/rana.md) |
+| [Engineering](engineering/README.md) | [Testing](engineering/in-depth/testing.md) ([at a glance](engineering/at-a-glance/testing.md)) | 6 | 0 | [Reem](../../3-company/team/reem.md) |  |
+| [Product](product/README.md) | [Product specs](product/in-depth/product-specs.md) ([at a glance](product/at-a-glance/product-specs.md)) | 6 | 0 | [Rana](../../3-company/team/rana.md), [Ahmed](../../3-company/team/ahmed.md) | [Mohammed](../../3-company/team/mohammed.md) |
+| [Product](product/README.md) | [Docs](product/in-depth/docs.md) ([at a glance](product/at-a-glance/docs.md)) | 1 | 7 | [Mohammed](../../3-company/team/mohammed.md) | [Rana](../../3-company/team/rana.md) |
+| [Company](company/README.md) | [Company and business](company/in-depth/business.md) ([at a glance](company/at-a-glance/business.md)) | 16 | 0 | [Mohammed](../../3-company/team/mohammed.md), [JooJoo](../../3-company/team/joojoo.md), [Magdy](../../3-company/team/magdy.md), [Rana](../../3-company/team/rana.md) | [Rana](../../3-company/team/rana.md), [Mohammed](../../3-company/team/mohammed.md) |
+| [Company](company/README.md) | [Legal and compliance](company/in-depth/legal.md) ([at a glance](company/at-a-glance/legal.md)) | 22 | 0 | [Rana](../../3-company/team/rana.md), [Mohammed](../../3-company/team/mohammed.md) | [Mohammed](../../3-company/team/mohammed.md), [Rana](../../3-company/team/rana.md) |
 <!-- /counts -->
 
 ## Ways in
@@ -54,6 +54,7 @@ writes their name in **Taken by**, and the task moves through the statuses below
 | **Needs** | Other task IDs, or a decision, that must come first |
 | **Source** | The plan, step or decision it comes from, linked to the plan |
 | **Owner** | Who answers for it, from the team's roles |
+| **Buddy** | The owner's set partner, from the [roles page](../plans/project-management/roles.md#buddies): Rana on Mohammed's tasks, Mohammed on Rana's |
 | **Taken by** | Empty until someone takes it |
 | **Status** | `open` → `taken` → `built` (in the code, needs work and review) → `in review` → `done` (or `dropped`, with the reason) |
 
