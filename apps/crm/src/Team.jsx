@@ -9,6 +9,9 @@ import { api } from "./remote/api.ts";
 import { Avatar, Badge, Button, Card, PageHeader, money } from "./ui.jsx";
 import { SignInMark } from "./SignInMarks.jsx";
 import { TeamMonitor } from "./TeamMonitor.jsx";
+import { Goals } from "./Goals.jsx";
+import { Quality } from "./Quality.jsx";
+import { Attendance } from "./Attendance.jsx";
 import { PhoneNumbers } from "./PhoneNumbers.jsx";
 
 /** Everyone on the team in one place: what they own, what is waiting on them and where to go next. */
@@ -71,7 +74,10 @@ export function Team() {
       <PageHeader title="Team" description="Who owns what, and what is waiting on them.">
         {solo && <Button variant="primary" disabled={upgrading} onClick={upgrade}>{upgrading ? "Upgrading…" : "Make this an agency"}</Button>}
       </PageHeader>
+      {state.remote && <Goals />}
       {state.remote && <TeamMonitor />}
+      {state.remote && <Quality />}
+      {state.remote && <Attendance />}
       {owner && <PhoneNumbers notify={notify} />}
       <div className="metrics-grid">
         {[

@@ -1,6 +1,8 @@
 import { ImportStrip } from "./ImportStrip.jsx";
 import { ArrowUpRight, ChatCircle, Phone, CheckCircle, Clock, Users, Handshake, ShieldCheck, Database, HardDrives, GearSix, Plus } from "@phosphor-icons/react";
 import { Suspense, lazy } from "react";
+const GoalsCard = lazy(() => import("./Goals.jsx").then(module => ({ default: module.Goals })));
+const MyReviews = lazy(() => import("./Quality.jsx").then(module => ({ default: module.MyReviews })));
 import { ROLES, TODAY } from "./data.ts";
 import { callbackLabel, capability, conversationPath, dayLabel, leadCounts, personalProfile, visibleLeads, visibleTasks, visibleThreads } from "./model.ts";
 import { useCrm } from "./context.jsx";
@@ -96,6 +98,7 @@ export function Dashboard() {
           </Button>
         )}
       </PageHeader>
+      {state.remote && !isClient && <Suspense fallback={null}><GoalsCard /><MyReviews /></Suspense>}
       <div className="metrics-grid">
         <Metric
           label={isClient ? "Shared properties" : state.role === "researcher" ? "Project leads" : "Active leads"}
