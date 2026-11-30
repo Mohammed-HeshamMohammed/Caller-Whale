@@ -7,6 +7,7 @@ import { AccessHistory } from "./AccessHistory.tsx";
 import { Settings } from "./Settings.tsx";
 import { profilePath } from "./profile-path.ts";
 import { crmUrl, openCrm } from "./crm-url.ts";
+import { SurveyCard } from "./StaffTools.tsx";
 import { EarlyFeatures, FeedbackButton, SupportChats, WhatsNew } from "./Help.tsx";
 
 const gateway = (import.meta.env.VITE_CALLERWHALE_GATEWAY_URL || "https://gate.callerwhale.com").replace(/\/$/, "");
@@ -47,6 +48,7 @@ function WorkspaceOverview({ auth, authBase, orgId, owner, open }: { auth: Auth;
   const suspended = people?.members.filter(person => person.suspended_at).length || 0;
   return <div className="dashboard-page">
     <PendingInvitations auth={auth} authBase={authBase} />
+    {owner && <SurveyCard auth={auth} authBase={authBase} orgId={orgId} />}
     <div className="dashboard-panels">
       <section className="card" aria-labelledby="ws-plan">
         <h2 id="ws-plan">Plan</h2>

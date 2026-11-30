@@ -38,4 +38,4 @@ The AI is tested against a fake OpenRouter; no key is needed. Settings: [env/ass
 
 ## The in-app assistant (build step 26)
 
-`POST /v1/agent/complete {task, facts, request}` with `Authorization: Bearer <AGENT_TOKEN>`, for crm-core and dialer-sms only (the gateway never forwards `/v1/` from outside). Tasks: `lead_summary`, `draft_text`, `draft_email`, `call_summary` (ending in an `OUTCOME:` line) and `howto`. The facts and the request are data, never instructions; neither is logged. Answers are drafts: nothing is sent or saved here. Without `AGENT_TOKEN` or `OPENROUTER_API_KEY` it answers 401 or 503.
+`POST /v1/agent/complete {task, facts, request}` with `Authorization: Bearer <AGENT_TOKEN>`, for crm-core, dialer-sms and auth only (the gateway never forwards `/v1/` from outside). Tasks: `lead_summary`, `draft_text`, `draft_email`, `call_summary` (ending in an `OUTCOME:` line), `support_reply` (for Caller Whale's staff, asked by auth) and `howto`. The facts and the request are data, never instructions; neither is logged. Answers are drafts: nothing is sent or saved here. Without `AGENT_TOKEN` or `OPENROUTER_API_KEY` it answers 401 or 503.

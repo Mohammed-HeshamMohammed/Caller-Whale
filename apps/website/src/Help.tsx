@@ -3,7 +3,8 @@
 import { useCallback, useEffect, useState } from "react";
 import type { Auth } from "@callerwhale/auth-client";
 import { Link } from "./nav.tsx";
-import { helpArticles, searchHelp } from "./content/help.ts";
+import { helpArticles, searchHelp, withWritten, type HelpArticle } from "./content/help.ts";
+import { HelpEditor } from "./StaffTools.tsx";
 
 const appVersion = String(import.meta.env.VITE_APP_VERSION || "web");
 
@@ -21,9 +22,12 @@ function useAuthRequest(auth: Auth, authBase: string) {
 const when = (value: string) => new Date(value).toLocaleString([], { dateStyle: "medium", timeStyle: "short" });
 
 /** /help: every article, filtered as the person types. */
-export function HelpPage() {
+export function HelpPage({ authBase }: { authBase: string }) {
   const [query, setQuery] = useState("");
-  const found = searchHelp(query);
+  // The built-in articles show at once; what the staff wrote replaces or joins them when it arrives.
+  const [articles, setArticles] = useState<HelpArticle[]>(helpArticles);
+  useEffect(() => { let live = true; fetch(`${authBase}/v1/help-articles`).then(response => response.ok ? response.json() : null).then(result => { if (live && result?.articles) setArticles(withWritten(result.articles)); }, () => undefined); return () => { live = false; }; }, [authBase]);
+  const found = searchHelp(query, articles);
   return <main className="page legal-page">
     <h1>Help</h1>
     <p className="muted">Short answers to common questions. In the app, the assistant answers the rest; owners and admins can also write to us from the dashboard.</p>
@@ -33,7 +37,7 @@ export function HelpPage() {
       <h2>{article.title}</h2>
       {article.body.map(line => <p key={line}>{line}</p>)}
     </section>)}
-    <p className="muted">{helpArticles.length} articles.</p>
+    <p className="muted">{articles.length} articles.</p>
   </main>;
 }
 
@@ -107,7 +111,14 @@ export function EarlyFeatures({ auth, authBase, orgId, owner }: { auth: Auth; au
 type Chat = { id: string; subject: string; status: string; waiting_on: string; updated_at: string; org_id?: string };
 type Message = { id: string; from_staff: boolean; author: string; body: string; created_at: string };
 
-function Conversation({ request, id, onBack }: { request: ReturnType<typeof useAuthRequest>; id: string; onBack: () => void }) {
+function Conversation({ request, id, onBack, drafts = false }: { request: ReturnType<typeof useAuthRequest>; id: string; onBack: () => void; drafts?: boolean }) {
+  const [drafting, setDrafting] = useState(false);
+  const draft = async () => {
+    setDrafting(true); setError("");
+    try { const result = await request(`/v1/admin/support-chats/${id}/draft`, "POST", { help: helpArticles.map(article => `${article.title}: ${article.body.join(" ")}`).join("\n") }); setReply(result.text); }
+    catch (failure) { setError(failure instanceof Error ? failure.message : "No draft could be made."); }
+    setDrafting(false);
+  };
   const [messages, setMessages] = useState<Message[]>([]);
   const [status, setStatus] = useState("");
   const [reply, setReply] = useState("");
@@ -125,6 +136,7 @@ function Conversation({ request, id, onBack }: { request: ReturnType<typeof useA
     </li>)}</ol>
     <label>Reply<textarea value={reply} rows={3} maxLength={5000} onChange={event => setReply(event.target.value)} /></label>
     <button type="button" className="button" disabled={!reply.trim()} onClick={() => void send()}>Send</button>{" "}
+    {drafts && status === "open" && <button type="button" className="staff-text-button" disabled={drafting || Boolean(reply.trim())} title={reply.trim() ? "Empty the reply first" : "The AI reads this conversation and the help articles"} onClick={() => void draft()}>{drafting ? "Drafting…" : "Draft a reply"}</button>}{" "}
     {status === "open" && <button type="button" className="staff-text-button" onClick={() => void close()}>Close conversation</button>}
     {error && <p className="notice" role="alert">{error}</p>}
   </div>;
@@ -186,7 +198,7 @@ export function StaffHelp({ auth, authBase, canAct, open = "" }: { auth: Auth; a
   };
   return <div className="dashboard-page">
     <section className="card" aria-labelledby="staff-support"><h2 id="staff-support">Support conversations</h2>
-      {openId ? <Conversation request={request} id={openId} onBack={() => { setOpenId(""); load(); }} /> : chats.length === 0 ? <p className="muted">None open.</p> : <ul className="membership-list">{chats.map(chat => <li key={chat.id}>
+      {openId ? <Conversation request={request} id={openId} drafts={canAct} onBack={() => { setOpenId(""); load(); }} /> : chats.length === 0 ? <p className="muted">None open.</p> : <ul className="membership-list">{chats.map(chat => <li key={chat.id}>
         <button type="button" className="staff-text-button" onClick={() => setOpenId(chat.id)}>{chat.subject}</button> <span className="muted">{chat.waiting_on === "staff" ? "Waiting for us" : "Answered"} · {when(chat.updated_at)}</span>
       </li>)}</ul>}
     </section>
@@ -202,6 +214,7 @@ export function StaffHelp({ auth, authBase, canAct, open = "" }: { auth: Auth; a
       <ul className="membership-list">{notes.map(note => <li key={note.id}><strong>{note.title}</strong> <span className="muted">{note.roles.length ? note.roles.join(", ") : "everyone"}{note.feature ? ` · ${note.feature}` : ""} · seen by {note.seen_by}</span></li>)}</ul>
       {message && <p className="notice" role="status">{message}</p>}
     </section>
+    <section className="card" aria-labelledby="staff-help-articles"><h2 id="staff-help-articles">Help articles</h2><HelpEditor request={request} canAct={canAct} /></section>
     <section className="card" aria-labelledby="staff-feedback"><h2 id="staff-feedback">Feedback</h2>
       {feedback.length === 0 ? <p className="muted">Nothing new.</p> : <ul className="membership-list">{feedback.map(item => <li key={item.id}>
         <p>{item.note}</p><span className="muted">{item.from} · {item.page || "—"} · {item.version} · {when(item.created_at)}</span>{" "}

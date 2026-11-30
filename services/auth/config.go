@@ -29,15 +29,17 @@ type config struct {
 	firebaseIdentity string
 	firebaseToken    string
 
-	notifyURL    string
-	notifyToken  string
+	notifyURL   string
+	notifyToken string
 	// What a backup, a restore test or a test call reports in with (POST /v1/heartbeats/{name}); empty: off.
 	heartbeatToken string
-	authzURL     string
-	authzToken   string
-	billingURL   string
-	billingToken string
-	mcpToken     string // the shared secret the mcp service sends to ask who an assistant's token belongs to; empty: connectors are off
+	// The in-app assistant, to draft answers to support conversations; empty: no drafts.
+	assistantURL, assistantToken string
+	authzURL                     string
+	authzToken                   string
+	billingURL                   string
+	billingToken                 string
+	mcpToken                     string // the shared secret the mcp service sends to ask who an assistant's token belongs to; empty: connectors are off
 
 	google, apple provider // Google and Apple sign-in; a provider with no client of its own is left to Firebase
 
@@ -84,6 +86,8 @@ func loadConfig(getenv func(string) string) (config, error) {
 		notifyURL:        trimSlash(getenv("AUTH_NOTIFY_URL")),
 		notifyToken:      strings.TrimSpace(getenv("AUTH_NOTIFY_TOKEN")),
 		heartbeatToken:   strings.TrimSpace(getenv("AUTH_HEARTBEAT_TOKEN")),
+		assistantURL:     trimSlash(getenv("AUTH_ASSISTANT_URL")),
+		assistantToken:   strings.TrimSpace(getenv("AUTH_ASSISTANT_TOKEN")),
 		authzURL:         trimSlash(getenv("AUTHZ_URL")),
 		authzToken:       strings.TrimSpace(getenv("AUTHZ_TOKEN")),
 		billingURL:       trimSlash(getenv("AUTH_BILLING_URL")),

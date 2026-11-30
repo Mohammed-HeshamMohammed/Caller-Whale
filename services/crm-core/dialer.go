@@ -15,6 +15,7 @@ import (
 	"regexp"
 	"slices"
 	"strings"
+	"time"
 )
 
 func (s *server) dialerRoutes(mux *http.ServeMux) {
@@ -131,6 +132,10 @@ func (s *server) dialerLead(w http.ResponseWriter, r *http.Request, ask dialerAs
 	}
 	// What Caller Whale's staff stopped or capped for this agency.
 	if err := limitLead(ctx, tx, sc.orgID, asString(lead["id"]), reply); err != nil {
+		return err
+	}
+	// The calling rules of the number's area code.
+	if err := ruleLead(ctx, tx, asString(lead["phone"]), reply, time.Now()); err != nil {
 		return err
 	}
 	// For the lead's text thread: who works the lead, its team's leads and deputies (told when a text waits too long), and

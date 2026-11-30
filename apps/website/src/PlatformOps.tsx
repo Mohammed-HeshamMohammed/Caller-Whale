@@ -1,6 +1,8 @@
 import { useEffect, useState, type FormEvent } from "react";
 import type { Auth } from "@callerwhale/auth-client";
+import type { Api } from "./OwnerViews.tsx";
 import { gatewayCall } from "./ReviewsInbox.tsx";
+import { CallingRules, Practice } from "./StaffTools.tsx";
 import { needsSecondStep, useSecondStep } from "./SecondStep.tsx";
 
 const when = (value?: string | null) => (value ? new Date(value).toLocaleString([], { dateStyle: "medium", timeStyle: "short" }) : "—");
@@ -16,14 +18,16 @@ function useCrm(auth: Auth, path: string, again = 0) {
 }
 
 /** What staff may do about an agency's calling, texting and data from the CRM's side. */
-export function PlatformOps({ auth, canManage, onAgency }: { auth: Auth; canManage: boolean; onAgency: (org: string) => void }) {
-  const [tab, setTab] = useState<"carrier" | "limits" | "restores" | "learning">("carrier");
-  const tabs = [["carrier", "Carrier and texting"], ["limits", "Stops and limits"], ["restores", "Restores"], ["learning", "Shared learning"]] as const;
+export function PlatformOps({ request, auth, canManage, onAgency }: { request: Api; auth: Auth; canManage: boolean; onAgency: (org: string) => void }) {
+  const [tab, setTab] = useState<"carrier" | "limits" | "rules" | "restores" | "learning" | "practice">("carrier");
+  const tabs = [["carrier", "Carrier and texting"], ["limits", "Stops and limits"], ["rules", "Calling rules"], ["restores", "Restores"], ["learning", "Shared learning"], ["practice", "Practice agencies"]] as const;
   return <section className="admin-manage card" aria-label="Calling and data">
     <div><span className="eyebrow">Operations</span><h2>Calling and data</h2><p className="muted">How each agency stands with the carriers, what is stopped or capped, and requests about its data.</p></div>
     <div className="settings-tabs" role="tablist" aria-label="Calling and data">{tabs.map(([key, label]) => <button key={key} type="button" role="tab" aria-selected={tab === key} onClick={() => setTab(key)}>{label}</button>)}</div>
     {tab === "carrier" && <Carrier auth={auth} canManage={canManage} onAgency={onAgency} />}
     {tab === "limits" && <AllLimits auth={auth} onAgency={onAgency} />}
+    {tab === "rules" && <CallingRules auth={auth} canManage={canManage} />}
+    {tab === "practice" && <Practice request={request} auth={auth} canManage={canManage} onAgency={onAgency} />}
     {tab === "restores" && <Restores auth={auth} canManage={canManage} onAgency={onAgency} />}
     {tab === "learning" && <Learning auth={auth} canManage={canManage} onAgency={onAgency} />}
   </section>;

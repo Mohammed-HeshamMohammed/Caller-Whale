@@ -52,6 +52,17 @@ export const helpArticles: HelpArticle[] = [
   ] },
 ];
 
+export type WrittenArticle = { slug: string; topic: string; title: string; body: string; hidden: boolean };
+
+/** The built-in articles with what the staff wrote: theirs replaces one of the same address, or hides it, or is added. */
+export function withWritten(written: WrittenArticle[]): HelpArticle[] {
+  const own = new Map(written.map(article => [article.slug, article]));
+  const shown = written.filter(article => !article.hidden).map(article => ({ slug: article.slug, topic: article.topic, title: article.title, roles: [], body: article.body.split(/\n\s*\n/).map(part => part.trim()).filter(Boolean) }));
+  const at = new Map(shown.map(article => [article.slug, article]));
+  const built = helpArticles.filter(article => !own.get(article.slug)?.hidden).map(article => at.get(article.slug) || article);
+  return [...built, ...shown.filter(article => !helpArticles.some(x => x.slug === article.slug))];
+}
+
 /** Articles matching every word of the search, in title, topic or text. */
 export function searchHelp(query: string, articles = helpArticles): HelpArticle[] {
   const words = query.toLowerCase().split(/\s+/).filter(Boolean);

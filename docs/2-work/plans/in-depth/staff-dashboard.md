@@ -22,6 +22,15 @@ Everything picked from the three rounds of research on 2026-11-30 (what other pl
 | Backups, restore tests and test calls report in; a failure or a silence is emailed | `POST /v1/heartbeats/{name}` |
 | Staff access review every three months | Manage access |
 | Planned maintenance on the status page | Reviews, Status page |
+| Many records changed at once; the same task, note or renewal for many agencies; saved views (kept in the browser); support lands on Work | Work, Agencies |
+| A weekly email to the founders, on Monday from 07:00 UTC | by itself |
+| "Would you recommend us", asked of owners and admins after 30 days and then every 90; a low answer is due in two days | the agency's dashboard; answers under Work, Feedback talks |
+| Help articles written, changed or hidden by the staff | Support and feedback; shows on /help |
+| A drafted reply to a support conversation, never sent by itself, at most 200 a day. The conversation goes to the AI. Off until set | `AUTH_ASSISTANT_URL`, `AUTH_ASSISTANT_TOKEN` |
+| Calling rules by area code: hours, days, calls in a day, texts too if wanted. Empty until someone enters the lawyer's list | Calling and data, Calling rules |
+| Practice agencies: 24 made-up leads, calls and texts stopped | Calling and data |
+| The sign-in service's missing settings, by name | Connections and checks |
+| A short explanation on each page | each page |
 
 The kinds under **Work** are records and reminders. They do not do the thing: a business check does not block calling, an agency leaving is deleted by hand, a referral partner is not paid, and a number transfer is ordered with Telnyx.
 
@@ -29,10 +38,10 @@ The kinds under **Work** are records and reminders. They do not do the thing: a 
 
 | What | Waits for |
 | --- | --- |
-| Calling rules by state (hours, days, calls per day) | the lawyer's list; the caps and the stop are there to build on |
+| Calling rules: what each state asks | the lawyer's list, entered as calling rules. A rule goes by the number's area code, not by where the person lives |
 | Skip-tracing purpose and search log | which data sources are used, and what their contracts ask |
 | State deletion lists (California and others) | whether Caller Whale is a data broker: the lawyer |
-| View as an agency, read only | a read-only token every service honours; its own design and review |
+| View as an agency without asking its owner | the owner's decision. With the owner's leave it exists: they let support in for a time (Support access), and staff then see everything and change only settings |
 | Allowed addresses or zero-trust for the staff dashboard | Cloudflare Access (an owner setting), or a separate staff site |
 | Real AI cost by agency | the assistant must report tokens, not only uses |
 | Email bounces and complaints | the mail provider's webhooks |
@@ -42,8 +51,7 @@ The kinds under **Work** are records and reminders. They do not do the thing: a 
 | A test robot that signs in, calls and texts | accounts for it; it reports in through the heartbeats |
 | Promo codes; paying referral partners | the payment provider's side |
 | Feature use by agency; comparisons between agencies | agreement on what may be counted |
-| Actions on many agencies at once; saved views; a home page per role | which ones are really repeated |
-| AI helper for staff; setup templates; practice agency; help article editor; guided tips; phone version | being picked |
-| Customer surveys sent by themselves; a weekly email to the founders | being picked |
+| Setup templates (ready scripts and material for a new agency) | a screen for scripts in the CRM: the service has them, the app shows none yet |
+| A phone app for the staff | being picked; the dashboard already works at phone width in a browser |
 | A second approval for management invitations that give system admin or an agency | the owner's answer |
-| Settings check: which settings each service is missing, by name | being picked |
+| The settings check for the other services | a route in each of them |

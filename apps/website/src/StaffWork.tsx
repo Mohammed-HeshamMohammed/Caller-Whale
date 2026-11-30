@@ -2,6 +2,7 @@ import { useEffect, useState, type FormEvent } from "react";
 import type { Auth } from "@callerwhale/auth-client";
 import type { Api } from "./OwnerViews.tsx";
 import { gatewayCall } from "./ReviewsInbox.tsx";
+import { SavedViews } from "./StaffTools.tsx";
 import { WORK_KINDS, dueWords, kindOfWork, stepName, type WorkKind } from "./staff-work.ts";
 
 type Work = { id: string; kind: string; org_id: string; org_name?: string; title: string; body: string; status: string; closed: boolean; fields: Record<string, string>; assignee_id: string; assignee_name: string; due_at: number; created_name: string; created_at: number; updated_at: number };
@@ -14,32 +15,35 @@ const fromDay = (day: string) => (day ? Math.floor(new Date(`${day}T17:00`).getT
 /** The staff's work: today's list across every kind, or one kind with its form. */
 export function StaffWork({ request, auth, canManage, canAct, onAgency }: { request: Api; auth: Auth; canManage: boolean; canAct: boolean; onAgency: (org: string) => void }) {
   const [tab, setTab] = useState("today");
+  const [filters, setFilters] = useState<{ query: string; closed: boolean } | undefined>();
   const kinds = WORK_KINDS.filter(kind => canManage || !kind.manage);
   const kind = kindOfWork(tab);
   return <section className="admin-manage card" aria-label="Staff work">
     <div><span className="eyebrow">Work</span><h2>{kind ? kind.name : "Today"}</h2><p className="muted">{kind ? kind.about : "Everything open that has a date, soonest first."}</p></div>
-    <div className="access-history-tools"><label>Show<select value={tab} onChange={event => setTab(event.target.value)}><option value="today">Today, every kind</option>{kinds.map(item => <option key={item.key} value={item.key}>{item.name}</option>)}</select></label></div>
+    <div className="access-history-tools"><label>Show<select value={tab} onChange={event => { setFilters(undefined); setTab(event.target.value); }}><option value="today">Today, every kind</option>{kinds.map(item => <option key={item.key} value={item.key}>{item.name}</option>)}</select></label></div>
     {tab === "traceback" && <Traceback auth={auth} onAgency={onAgency} />}
-    <WorkList key={tab} request={request} kind={kind} canAct={canAct} canManage={canManage} onAgency={onAgency} />
+    <WorkList key={tab} request={request} kind={kind} canAct={canAct} canManage={canManage} onAgency={onAgency} start={filters} onView={view => { if (view.tab === "today" || kinds.some(item => item.key === view.tab)) { setFilters({ query: view.query || "", closed: view.state === "closed" }); setTab(view.tab); } }} />
   </section>;
 }
 
 /** The records of one kind, one agency, or (neither) everything with a date. */
-export function WorkList({ request, kind, org = "", canAct, canManage, onAgency }: { request: Api; kind?: WorkKind; org?: string; canAct: boolean; canManage: boolean; onAgency?: (org: string) => void }) {
+export function WorkList({ request, kind, org = "", canAct, canManage, onAgency, start, onView }: { request: Api; kind?: WorkKind; org?: string; canAct: boolean; canManage: boolean; onAgency?: (org: string) => void; start?: { query: string; closed: boolean }; onView?: (view: Record<string, string>) => void }) {
   const [list, setList] = useState<Work[] | null>(null);
-  const [closed, setClosed] = useState(false);
+  const [closed, setClosed] = useState(start?.closed || false);
+  const [chosen, setChosen] = useState<string[]>([]);
+  useEffect(() => { if (start) { setQuery(start.query); setClosed(start.closed); } }, [start]);
   const [again, setAgain] = useState(0);
   const [open, setOpen] = useState<Work | null>(null);
   const [adding, setAdding] = useState("");
   const [error, setError] = useState("");
-  const [query, setQuery] = useState("");
+  const [query, setQuery] = useState(start?.query || "");
   const [staff, setStaff] = useState<Person[]>([]);
   const [agencies, setAgencies] = useState<Agency[]>([]);
   useEffect(() => {
     let live = true;
     setError("");
     const path = `/v1/admin/records?${new URLSearchParams({ ...(kind ? { kind: kind.key } : {}), ...(org ? { org } : {}), ...(closed ? { closed: "1" } : {}) })}`;
-    request("GET", path).then(result => live && setList(result.records || []), reason => { if (live) { setList([]); setError(reason instanceof Error ? reason.message : "This could not be loaded."); } });
+    request("GET", path).then(result => { if (live) { setList(result.records || []); setChosen([]); } }, reason => { if (live) { setList([]); setError(reason instanceof Error ? reason.message : "This could not be loaded."); } });
     return () => { live = false; };
   }, [kind?.key, org, closed, again]);
   useEffect(() => {
@@ -52,20 +56,42 @@ export function WorkList({ request, kind, org = "", canAct, canManage, onAgency 
   if (form) return <WorkForm request={request} kind={form} org={org} staff={staff} agencies={agencies} canAct={canAct} onDone={done} />;
   const addable = kind ? [kind] : org ? WORK_KINDS.filter(item => ["note", "task", "renewal", "abuse", ...(canManage ? ["business_check", "contract", "offboarding"] : [])].includes(item.key)) : [];
   const shown = (list || []).filter(item => `${item.title} ${item.body} ${item.org_name || ""} ${Object.values(item.fields || {}).join(" ")}`.toLowerCase().includes(query.trim().toLowerCase()));
+  // Only what is on the screen is ever changed: a search narrows what was ticked.
+  const ticked = shown.filter(item => chosen.includes(item.id));
+  const sameKind = ticked.length > 0 && ticked.every(item => item.kind === ticked[0].kind) ? kindOfWork(ticked[0].kind) : undefined;
+  const changeAll = async (change: object) => {
+    setError("");
+    try { await request("POST", "/v1/admin/records/bulk", { ids: ticked.map(item => item.id), ...change }); setAgain(n => n + 1); }
+    catch (reason) { setError(reason instanceof Error ? reason.message : "Nothing was changed."); }
+  };
   return <>
     <div className="access-history-tools">
       <label>Search<input type="search" value={query} onChange={event => setQuery(event.target.value)} /></label>
       <label>State<select value={closed ? "closed" : "open"} onChange={event => setClosed(event.target.value === "closed")}><option value="open">Open</option><option value="closed">Finished</option></select></label>
+      {onView && <SavedViews name="work" value={{ tab: kind?.key || "today", query, state: closed ? "closed" : "open" }} onPick={onView} />}
       {canAct && addable.map(item => <button key={item.key} type="button" className="button raised" onClick={() => setAdding(item.key)}>{item.add}</button>)}
     </div>
     {error && <p role="alert">{error}</p>}
-    {!list ? <p className="muted" role="status">Loading…</p> : shown.length === 0 ? <p className="muted">{list.length ? "Nothing matches." : closed ? "Nothing finished yet." : "Nothing open."}</p> : <div className="admin-table-wrap"><table className="admin-table"><thead><tr><th>What</th>{!org && <th>Agency</th>}<th>Step</th><th>With</th><th>Due</th></tr></thead><tbody>
+    {ticked.length > 0 && <div className="access-history-tools bulk-tools" role="group" aria-label="Change the ticked ones">
+      <strong>{ticked.length} ticked</strong>
+      {sameKind && <label>Step<select value="" onChange={event => event.target.value && void changeAll({ status: event.target.value })}><option value="">Leave</option>{sameKind.steps.map(step => <option key={step} value={step}>{stepName(step)}</option>)}</select></label>}
+      <label>With<select value="" onChange={event => event.target.value && void changeAll({ assignee_id: event.target.value === "nobody" ? "" : event.target.value })}><option value="">Leave</option><option value="nobody">Nobody</option>{staff.map(person => <option key={person.user_id} value={person.user_id}>{person.name || person.email}</option>)}</select></label>
+      <BulkDate onSet={due => void changeAll({ due_at: due })} />
+      <button type="button" className="staff-text-button" onClick={() => setChosen([])}>Untick</button>
+    </div>}
+    {!list ? <p className="muted" role="status">Loading…</p> : shown.length === 0 ? <p className="muted">{list.length ? "Nothing matches." : closed ? "Nothing finished yet." : "Nothing open."}</p> : <div className="admin-table-wrap"><table className="admin-table"><thead><tr>{canAct && <th><input type="checkbox" aria-label="Tick all" checked={ticked.length > 0 && ticked.length === Math.min(shown.length, 200)} onChange={event => setChosen(event.target.checked ? shown.slice(0, 200).map(item => item.id) : [])} /></th>}<th>What</th>{!org && <th>Agency</th>}<th>Step</th><th>With</th><th>Due</th></tr></thead><tbody>
       {shown.map(item => { const due = dueWords(item.due_at); return <tr key={item.id}>
+        {canAct && <td><input type="checkbox" aria-label={`Tick ${item.title}`} checked={chosen.includes(item.id)} onChange={event => setChosen(event.target.checked ? [...chosen, item.id] : chosen.filter(id => id !== item.id))} /></td>}
         <td><button type="button" className="staff-text-button" onClick={() => setOpen(item)}>{item.title}</button>{!kind && <small className="admin-member-email">{kindOfWork(item.kind)?.name || item.kind}</small>}</td>
         {!org && <td>{item.org_name || "—"}</td>}<td>{stepName(item.status)}</td><td>{item.assignee_name || "Nobody"}</td>
         <td className={due.late && !item.closed ? "reviews-bad" : ""}>{item.closed ? "" : due.text || "—"}</td></tr>; })}
     </tbody></table></div>}
   </>;
+}
+
+function BulkDate({ onSet }: { onSet: (due: number) => void }) {
+  const [day, setDay] = useState("");
+  return <><label>Due<input type="date" value={day} onChange={event => setDay(event.target.value)} /></label><button type="button" className="staff-text-button" disabled={!day} onClick={() => onSet(fromDay(day))}>Set the date</button></>;
 }
 
 function WorkForm({ request, kind, record, org = "", staff, agencies, canAct, onDone, onAgency }: { request: Api; kind: WorkKind; record?: Work; org?: string; staff: Person[]; agencies: Agency[]; canAct: boolean; onDone: () => void; onAgency?: (org: string) => void }) {
