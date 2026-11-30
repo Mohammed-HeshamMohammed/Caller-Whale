@@ -39,6 +39,12 @@ Grafana is built with its data source and four dashboards inside the image (`gra
 
 The services are probed by their private names on the shared Coolify network (`gateway:8100`, `auth:8101`, `authz:8104`, `billing:8103`, `notifications:8102`, `grafana-proxy:8120`). If a name does not resolve (the app has no network alias with that name), that service shows as down; add the alias in Coolify or change the address in `prometheus/prometheus.yml`.
 
+## The dashboard's own screens
+
+Staff who manage see the same numbers without Grafana under Monitoring in the dashboard: Server, Containers, Services, Traffic, Logs and Alerts. `alert-relay` answers `GET /monitor/{page}` (`services/alert-relay/monitor.go`): fixed questions to Prometheus and Loki, never a query from outside. Only auth asks it, with `MONITOR_TOKEN` (auth's `AUTH_MONITOR_TOKEN`, the same value), after it checked the person's role and second step. Nothing of it is public. Without the token the screens say they are off and Grafana works as before. Alerts listed there are kept in memory since the relay last started.
+
+To switch them on: make a value with `openssl rand -hex 32`, set it as `MONITOR_TOKEN` on this resource and as `AUTH_MONITOR_TOKEN` on auth, and redeploy both.
+
 ## Alerts (build step 42)
 
 Grafana's alert rules, contact points and night hold are built into the image (`grafana/provisioning/alerting/alerts.yml`, written by `node deploy/grafana/alerts.mjs`; change the rules there). They appear under Alerting, folder "Caller Whale alerts".
@@ -52,7 +58,7 @@ Grafana's alert rules, contact points and night hold are built into the image (`
 | Speed targets (D302): opening a lead or list over 1 s, saving a change or sending a text or call outcome over 0.5 s, for one person in four, over 15 minutes | 15 minutes | both, held at night |
 | The web app erroring: more than 30 browser errors in 15 minutes | — | both, held at night |
 
-Grafana sends each alert to `alert-relay` (`services/alert-relay`), which pushes it with ntfy (open source; an app on each phone): urgent ones to whoever is on call this week (`ONCALL_ORDER`, a week each from `ONCALL_FROM`), and to the other person when that push fails; routine ones to both. Each push opens Grafana's alert list. It also answers `GET /probes` on the platform network (alias `alert-relay`): whether each service answers its health check, read from Prometheus (which stays on this resource's private network), for auth's public status page. Setup: install the ntfy app, each person subscribes to a long random topic of their own (it is the secret), and put both in `PUSH_TARGETS`; set `RELAY_TOKEN`.
+Grafana sends each alert to `alert-relay` (`services/alert-relay`), which pushes it with ntfy (open source; an app on each phone): urgent ones to whoever is on call this week (`ONCALL_ORDER`, a week each from `ONCALL_FROM`), and to the other person when that push fails; routine ones to both. Each push opens the dashboard's monitoring screens. It also answers `GET /probes` on the platform network (alias `alert-relay`): whether each service answers its health check, read from Prometheus (which stays on this resource's private network), for auth's public status page. Setup: install the ntfy app, each person subscribes to a long random topic of their own (it is the secret), and put both in `PUSH_TARGETS`; set `RELAY_TOKEN`.
 
 The probes now also cover crm-core, the dialer, messaging, the assistant and the relay. Databases are watched through the services that use them (each `/healthz` checks its database), the containers' use (cAdvisor) and the disk.
 

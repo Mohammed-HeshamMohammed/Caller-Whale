@@ -35,5 +35,5 @@ export const TIPS: Record<string, string[]> = {
   costs: ["What Caller Whale pays each month. Profit on the overview comes from these."],
   announcement: ["The banner and side tab on the website. Nothing shows until you save."],
   help: ["Answer owners here. Draft a reply makes a first version for you to check and change; it never sends by itself.", "Help articles you write or change show on the public help page at once."],
-  monitoring: ["The servers and services, as the monitoring stack sees them."],
+  monitoring: ["The server, its containers, the services and their traffic, read every minute while this is open.", "Logs searches the last 7 days. Grafana's own screens are in the last tab; it still decides when alerts start."],
 };

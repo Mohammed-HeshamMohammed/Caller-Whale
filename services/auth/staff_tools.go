@@ -31,6 +31,7 @@ func (s *server) staffToolRoutes(mux *http.ServeMux) {
 	mux.Handle("DELETE /v1/admin/help-articles/{slug}", serve(s.deleteHelpArticle))
 	mux.Handle("POST /v1/admin/support-chats/{id}/draft", serve(s.draftReply))
 	mux.Handle("GET /v1/admin/settings-check", serve(s.settingsCheck))
+	mux.Handle("GET /v1/admin/monitoring/{page}", serve(s.monitoringPage))
 }
 
 // ---- many records at once ----
@@ -450,6 +451,7 @@ func (s *server) settingsCheck(w http.ResponseWriter, r *http.Request) error {
 	check(s.billingConnected(), "Usage and money are empty; memberships are kept here.", "AUTH_BILLING_URL", "AUTH_BILLING_TOKEN")
 	check(c.heartbeatToken != "", "Backups and tests cannot report in.", "AUTH_HEARTBEAT_TOKEN")
 	check(c.assistantURL != "" && c.assistantToken != "", "No drafted answers in support.", "AUTH_ASSISTANT_URL", "AUTH_ASSISTANT_TOKEN")
+	check(c.monitorToken != "", "The monitoring screens are empty; Grafana still works.", "AUTH_MONITOR_TOKEN")
 	check(c.mcpToken != "", "AI assistants cannot be connected.", "AUTH_MCP_TOKEN")
 	check(len(c.statusProbes) > 0, "The status page shows incidents only, not the monitoring's own checks.", "STATUS_PROBES")
 	check(c.telegramToken != "" && c.telegramBot != "" && c.telegramSecret != "", "Codes are not offered over Telegram.", "AUTH_TELEGRAM_BOT_TOKEN", "AUTH_TELEGRAM_BOT_NAME", "AUTH_TELEGRAM_WEBHOOK_SECRET")

@@ -23,6 +23,17 @@ Follow "Switching from simulate to live Telnyx" in [services/telnyx/README.md](.
 
 Until then, Connections and checks says it is off.
 
+## The dashboard's monitoring screens
+
+1. Make a value: `openssl rand -hex 32`.
+2. In Coolify, set it as `MONITOR_TOKEN` on the monitoring resource and as `AUTH_MONITOR_TOKEN` on the sign-in service. Redeploy both.
+
+Until then, Monitoring says it is off and its Grafana tab works as before.
+
+## The website's assistant
+
+`assistant.callerwhale.com` has no DNS record, so the chat on the website cannot reach its assistant. Add the record, and `assistant.callerwhale.com=http://assistant:8109` to the gateway's `ROUTES` if it is missing.
+
 ## Before the repository goes private
 
 The desktop app downloads its updates from this repository's releases, which stop working without signing in. Move them first.
