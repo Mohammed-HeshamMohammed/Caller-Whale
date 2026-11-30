@@ -441,6 +441,8 @@ func (s *server) earlyFeatures(w http.ResponseWriter, r *http.Request) error {
 			map[string]any{"on": body.On, "actor_id": c.Sub, "actor_second_step": c.MFA}, nil); err != nil {
 			return err
 		}
+		agency, _ := s.agencyName(r, org)
+		s.logAccess(r.Context(), "platform", "", c.Sub, "", "", "feature.set_by_owner", map[string]any{"org_id": org, "org_name": agency, "name": r.PathValue("name"), "on": body.On})
 	}
 	var out struct {
 		Features []json.RawMessage `json:"features"`

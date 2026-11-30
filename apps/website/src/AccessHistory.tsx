@@ -7,7 +7,7 @@ export type HistoryEntry = { id: string | number; at: number; actor_id: string; 
 
 const kinds = { all: "Everything", invitations: "Invitations", people: "People and roles", teams: "Teams", staff: "Staff and memberships", ends: "Access end dates" } as const;
 type Kind = keyof typeof kinds;
-const kindOf = (action: string): Kind => action.startsWith("access.") ? "ends" : action.startsWith("invitation.") ? "invitations" : action.startsWith("team.") ? "teams" : action.startsWith("staff.") || action.startsWith("membership.") ? "staff" : "people";
+const kindOf = (action: string): Kind => action.startsWith("access.") ? "ends" : action.startsWith("invitation.") ? "invitations" : action.startsWith("team.") ? "teams" : action.startsWith("staff.") || action.startsWith("feature.") || action.startsWith("membership.") ? "staff" : "people";
 
 const list = (value: unknown) => Array.isArray(value) ? value.map(String).filter(Boolean) : [];
 const roleWords = (roles: string[]) => roles.map(role => workspaceRoleName(role)).join(", ");
@@ -41,6 +41,8 @@ export function describeEntry(e: HistoryEntry, scope: "platform" | "workspace"):
     case "staff.approval_refused": return `${actor} refused: ${text(d.what)}`;
     case "staff.approval_failed": return `Approved, but it could not be done: ${text(d.what)}`;
     case "staff.pause_set": return `${actor} ${d.on ? "paused" : "ended the pause of"} ${text(d.org_name) || "an agency"}`;
+    case "staff.feature_set":
+    case "feature.set_by_owner": return `${actor} turned ${prettyRole(text(d.name))} ${d.on ? "on" : "off"} for ${text(d.org_name) || "an agency"}${e.action === "feature.set_by_owner" ? " (its owner)" : ""}`;
     case "staff.breach_notice": return `${actor} sent breach notices to ${d.agencies === 1 ? "1 agency" : `${d.agencies} agencies`}`;
     case "review.invitation_report": return `${actor} closed a reported invitation`;
     case "access.ended": return `${target}'s access ended on its date`;

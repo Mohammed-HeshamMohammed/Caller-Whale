@@ -121,12 +121,13 @@ export function PlatformOverview({ request, openCosts }: { request: Api; openCos
 
 type Member = { id: string; name: string; email: string; joined_at: number; last_active: number; email_verified: boolean; two_step: boolean; disabled: boolean; workspaces: number; roles: string[] };
 
-export function MembersTable({ request, canGive = false, auth }: { request: Api; canGive?: boolean; auth?: Auth }) {
+export function MembersTable({ request, canGive = false, auth, find = "" }: { request: Api; canGive?: boolean; auth?: Auth; find?: string }) {
   const [reload, setReload] = useState(0);
   const [giving, setGiving] = useState<Member | null>(null);
   const [given, setGiven] = useState("");
   const { data, error, loading } = useLoad<{ members: Member[]; total: number; shown: number }>(request, "/v1/admin/members", reload);
-  const [query, setQuery] = useState("");
+  const [query, setQuery] = useState(find);
+  useEffect(() => { if (find) setQuery(find); }, [find]);
   const [filter, setFilter] = useState("all");
   const rows = useMemo(() => (data?.members || []).filter(member => {
     if (!`${member.name} ${member.email}`.toLowerCase().includes(query.trim().toLowerCase())) return false;

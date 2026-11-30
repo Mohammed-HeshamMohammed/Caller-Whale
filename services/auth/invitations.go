@@ -1202,7 +1202,8 @@ func (s *server) putTeamDeputies(w http.ResponseWriter, r *http.Request) error {
 
 // putWorkspaceFeature turns a workspace's switch on or off (D104): Caller Whale's owner or cofounder, with a second step.
 func (s *server) putWorkspaceFeature(w http.ResponseWriter, r *http.Request) error {
-	if _, err := s.staffActor(r, true); err != nil {
+	c, err := s.staffActor(r, true)
+	if err != nil {
 		return err
 	}
 	org, name := r.PathValue("org"), r.PathValue("name")
@@ -1218,6 +1219,8 @@ func (s *server) putWorkspaceFeature(w http.ResponseWriter, r *http.Request) err
 	if _, err := s.authzCall(r, http.MethodPut, "/v1/orgs/"+org+"/features/"+name, map[string]any{"on": body.On}, nil); err != nil {
 		return err
 	}
+	agency, _ := s.agencyName(r, org)
+	s.logAccess(r.Context(), "platform", "", c.Sub, "", "", "staff.feature_set", map[string]any{"org_id": org, "org_name": agency, "name": name, "on": body.On})
 	writeJSON(w, http.StatusOK, map[string]any{"ok": true, "name": name, "on": body.On})
 	return nil
 }

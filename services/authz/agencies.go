@@ -49,6 +49,6 @@ func (s *server) listAgencies(w http.ResponseWriter, r *http.Request) error {
 			list[i].Features = []string{}
 		}
 	}
-	writeJSON(w, http.StatusOK, map[string]any{"agencies": list, "at": s.now().Unix()})
+	writeJSON(w, http.StatusOK, map[string]any{"agencies": list, "everywhere": s.cfg.featuresEverywhere, "at": s.now().Unix()})
 	return nil
 }

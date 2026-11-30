@@ -163,10 +163,11 @@ export function SupportChats({ auth, authBase, orgId }: { auth: Auth; authBase: 
 }
 
 /** Staff: support conversations, What's new notes and feedback (D292, D293, D295). */
-export function StaffHelp({ auth, authBase, canAct }: { auth: Auth; authBase: string; canAct: boolean }) {
+export function StaffHelp({ auth, authBase, canAct, open = "" }: { auth: Auth; authBase: string; canAct: boolean; open?: string }) {
   const request = useAuthRequest(auth, authBase);
   const [chats, setChats] = useState<Chat[]>([]);
-  const [openId, setOpenId] = useState("");
+  const [openId, setOpenId] = useState(open);
+  useEffect(() => { if (open) setOpenId(open); }, [open]);
   const [notes, setNotes] = useState<(Note & { roles: string[]; feature: string; seen_by: number })[]>([]);
   const [feedback, setFeedback] = useState<{ id: string; from: string; page: string; version: string; note: string; created_at: string }[]>([]);
   const [draft, setDraft] = useState({ title: "", body: "", roles: "", feature: "", kind: "feature" });

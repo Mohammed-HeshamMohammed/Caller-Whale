@@ -10,7 +10,7 @@ type Agency = { org_id: string; owner_id: string; name: string; features: string
 const DAY = 24 * 60 * 60;
 const date = (seconds?: number | null) => (seconds ? new Date(seconds * 1000).toLocaleDateString([], { dateStyle: "medium" }) : "—");
 const ago = (seconds?: number) => { if (!seconds) return "Never"; const days = Math.floor((Date.now() / 1000 - seconds) / DAY); return days <= 0 ? "Today" : days === 1 ? "Yesterday" : `${days} days ago`; };
-const FEATURES: Record<string, string> = { teams_v2: "New team rules (several leads, deputies, admins)" };
+export const FEATURES: Record<string, string> = { teams_v2: "New team rules (several leads, deputies, admins)" };
 
 /** Why an agency may need a call from Caller Whale: the owner stopped signing in, nobody joined, its plan is about to end or ended,
  * it is unpaid or paused. Newest problems first. */

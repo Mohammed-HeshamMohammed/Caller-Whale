@@ -31,12 +31,14 @@ type staffAgency struct {
 }
 
 // readAgencies is every agency from authorization, with its owner and plan from here.
-func (s *server) readAgencies(r *http.Request) ([]staffAgency, error) {
+// The second list is the switches that are on for every agency by authorization's own settings.
+func (s *server) readAgencies(r *http.Request) ([]staffAgency, []string, error) {
 	var listed struct {
-		Agencies []staffAgency `json:"agencies"`
+		Agencies   []staffAgency `json:"agencies"`
+		Everywhere []string      `json:"everywhere"`
 	}
 	if _, err := s.authzCall(r, http.MethodGet, "/v1/orgs", nil, &listed); err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 	ctx := r.Context()
 	for i := range listed.Agencies {
@@ -48,7 +50,7 @@ func (s *server) readAgencies(r *http.Request) ([]staffAgency, error) {
 			a.Features = []string{}
 		}
 	}
-	return listed.Agencies, nil
+	return listed.Agencies, nonNilStrings(listed.Everywhere), nil
 }
 
 // adminAgencies answers GET /v1/admin/agencies: every agency, for staff.
@@ -56,11 +58,11 @@ func (s *server) adminAgencies(w http.ResponseWriter, r *http.Request) error {
 	if _, err := s.staffActor(r, false); err != nil {
 		return err
 	}
-	list, err := s.readAgencies(r)
+	list, everywhere, err := s.readAgencies(r)
 	if err != nil {
 		return err
 	}
-	writeJSON(w, http.StatusOK, map[string]any{"agencies": list})
+	writeJSON(w, http.StatusOK, map[string]any{"agencies": list, "everywhere": everywhere})
 	return nil
 }
 
