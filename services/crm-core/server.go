@@ -166,6 +166,7 @@ func (s *server) handler() http.Handler {
 	mux.Handle("GET /api/v1/leads/{id}/twins", s.member(s.leadTwins))
 	s.blockRoutes(mux)
 	s.goalRoutes(mux)
+	s.qaRoutes(mux)
 	s.scriptRoutes(mux)
 	s.assistantRoutes(mux)
 	s.commissionRoutes(mux)
