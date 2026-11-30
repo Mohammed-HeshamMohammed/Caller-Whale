@@ -28,7 +28,7 @@ const statusWords = (item: Invitation) => {
 };
 /** How an invitation's email went: sent, failed (tried and refused), or not set up (email is switched off on this server). */
 const deliveryWords = (state: string) => state === "link" ? "Open link" : state === "sent" ? "Emailed" : state === "failed" ? "Email failed" : "Not emailed (email is off)";
-type Member = { user_id: string; email?: string; name?: string; roles: string[]; team_ids?: string[]; suspended_at?: number; suspended_reason?: string };
+type Member = { user_id: string; email?: string; name?: string; roles: string[]; team_ids?: string[]; suspended_at?: number; suspended_reason?: string; access_ends_at?: number };
 type Team = { team_id: string; name: string; manager_id: string; manager_ids?: string[]; deputy_ids?: string[] };
 /** A team's leads: several under the new team rules, the one manager from an older server. */
 const leadsOf = (team: Team) => team.manager_ids?.length ? team.manager_ids : team.manager_id ? [team.manager_id] : [];
@@ -39,6 +39,17 @@ const workspaceRoles = ["manager", "caller", "closer", "client"];
 const agentRoles = ["caller", "closer", "researcher"];
 const isAgent = (role: string) => agentRoles.includes(role);
 const roleLabel = (role: string) => workspaceRoleName(role);
+/** How long access can last when it is given: no end, or a number of days (access that ends by itself, access_ends.go). */
+export const accessLengths = [0, 1, 7, 14, 30, 60, 90, 180, 365];
+export const lengthWords = (days: number) => days === 0 ? "No end (until removed)" : days === 1 ? "1 day" : `${days} days`;
+/** Asks how many days from now someone's access should end; null when cancelled, 0 to keep it with no end. */
+export const askAccessDays = (who: string, endsAt?: number) => {
+  const answer = prompt(`${endsAt ? `${who}'s access ends on ${new Date(endsAt * 1000).toLocaleString()}. ` : ""}End ${who}'s access in how many days (1 to 365)? Leave it empty for no end.`, endsAt ? "" : "30");
+  if (answer === null) return null;
+  const days = Number(answer.trim() || "0");
+  if (!Number.isInteger(days) || days < 0 || days > 365) { alert("Enter a whole number of days from 1 to 365, or leave it empty for no end."); return null; }
+  return days;
+};
 
 async function call(auth: Auth, base: string, method: string, path: string, body?: object) {
   const token = await auth.accessToken();
@@ -86,6 +97,7 @@ export function InviteManager({ auth, authBase, scope, orgId = "", founder = fal
   useEffect(() => { void load(); }, [auth, authBase, path]);
   useEffect(() => { if (scope === "workspace") call(auth, authBase, "GET", `/v1/orgs/${orgId}/roles`).then(result => setRoles([...new Set<string>(result.roles)]), () => setMessage("Custom roles could not be loaded. The standard roles are available.")); }, [auth, authBase, orgId, scope]);
   // Platform staff invitations are for the owner and cofounders, and need a second step done just now: the code box appears here.
+  const [accessDays, setAccessDays] = useState(0);
   const second = useSecondStep(auth, "Inviting platform staff needs a code entered just now.");
   // Withdrawing asks for its code beside the list, where the Withdraw button was pressed, not at the top of the page.
   const secondWithdraw = useSecondStep(auth, "Withdrawing an invitation needs a code entered just now.");
@@ -96,8 +108,8 @@ export function InviteManager({ auth, authBase, scope, orgId = "", founder = fal
       setBusy(true); setMessage(""); setHandout(""); setCopied(false);
       try {
         const invited = email.trim();
-        const result = await call(auth, authBase, "POST", path, { email: invited, role, ...(needsTeam ? { team_id: teamId } : {}), ...(scope === "workspace" && role === "manager" && leadTeams.length ? { lead_team_ids: leadTeams } : {}), ...(scope === "platform" ? extras.body() : {}), ...(scope === "platform" && slug ? { link_name: slug } : {}), ...(scope === "platform" ? { card_name: cardName.trim(), card_message: cardMessage.trim() } : {}) });
-        setEmail(""); setLinkName(""); setCardName(""); setCardMessage(""); setLeadTeams([]); await load();
+        const result = await call(auth, authBase, "POST", path, { email: invited, role, ...(needsTeam ? { team_id: teamId } : {}), ...(scope === "workspace" && role === "manager" && leadTeams.length ? { lead_team_ids: leadTeams } : {}), ...(scope === "platform" ? extras.body() : {}), ...(scope === "platform" && slug ? { link_name: slug } : {}), ...(scope === "platform" ? { card_name: cardName.trim(), card_message: cardMessage.trim() } : {}), ...(accessDays ? { access_days: accessDays } : {}) });
+        setEmail(""); setLinkName(""); setCardName(""); setCardMessage(""); setLeadTeams([]); setAccessDays(0); await load();
         if (scope === "platform") {
           // The link is the invitation: shown to copy and send any way, and emailed too when email is on.
           setMessage(!invited ? "Open link made. Send it to the person you are inviting: the first person to open it and sign in or sign up gets the access, once. It works for 24 hours. Opening it yourself does not use it." : result.delivery_state === "sent" ? "Invitation saved and emailed. You can also copy its link and send it yourself:" : "Invitation saved. Copy its link and send it to the person (email is not sending it):");
@@ -152,7 +164,7 @@ export function InviteManager({ auth, authBase, scope, orgId = "", founder = fal
   };
   return <section className="admin-manage card" aria-label={`${scope} invitations`}>
     <div><span className="eyebrow">Invitation</span><h2>Invite {scope === "platform" ? "someone to the management" : "workspace members"}</h2><p className="muted">{scope === "platform" ? `You get a link to send any way you like, and access starts as soon as they open it and sign in or sign up. With an email address, it works only for that address, once, for 7 days. Without one, it is an open link: the first person to use it gets it, once, within 24 hours (a new account confirms its email first).${founder ? "" : " System admins invite testers."}` : <>Access starts as soon as they open the link and sign in, or sign up, with this email. Invitations last <select aria-label="How long invitations last" value={validDays} disabled={busy} onChange={event => void saveDays(Number(event.target.value))}>{[1, 2, 3, 5, 7, 10, 14, 21, 30].map(days => <option key={days} value={days}>{days} {days === 1 ? "day" : "days"}</option>)}</select>. Each can be resent three times (once an hour) and extended twice.</>}</p></div>
-    {second.prompt}<form className="staff-form" onSubmit={invite}><div className="staff-fields"><label>Email address{scope === "platform" && <small className="muted"> (optional)</small>}<input type="email" required={scope !== "platform"} value={email} onChange={event => setEmail(event.target.value)} placeholder={scope === "platform" ? "Leave empty for an open link" : "person@example.com"} /></label>{scope === "platform" && <label>Link name<small className="muted"> (optional)</small><input value={linkName} maxLength={60} onChange={event => setLinkName(event.target.value)} placeholder="rana the smartest" /></label>}<label>{scope === "platform" ? "Management role" : "Role"}<select value={role} onChange={event => setRole(event.target.value)}>{roles.map(value => <option key={value} value={value}>{scope === "platform" ? (value ? staffRoleLabel(value) : "No staff role") : roleLabel(value)}</option>)}</select></label>{needsTeam && <label>Team<select required value={teamId} onChange={event => setTeamId(event.target.value)}><option value="">Choose a team</option>{teams.map(team => <option key={team.team_id} value={team.team_id}>{team.name}</option>)}</select></label>}<button className="button primary" disabled={busy || (needsTeam && !teamId) || (scope === "platform" && !extras.ready(role))}>{busy ? "Saving…" : scope === "platform" ? "Create invitation link" : "Send invitation"}</button></div>{scope === "platform" && <div className="invite-card-fields">
+    {second.prompt}<form className="staff-form" onSubmit={invite}><div className="staff-fields"><label>Email address{scope === "platform" && <small className="muted"> (optional)</small>}<input type="email" required={scope !== "platform"} value={email} onChange={event => setEmail(event.target.value)} placeholder={scope === "platform" ? "Leave empty for an open link" : "person@example.com"} /></label>{scope === "platform" && <label>Link name<small className="muted"> (optional)</small><input value={linkName} maxLength={60} onChange={event => setLinkName(event.target.value)} placeholder="rana the smartest" /></label>}<label>{scope === "platform" ? "Management role" : "Role"}<select value={role} onChange={event => setRole(event.target.value)}>{roles.map(value => <option key={value} value={value}>{scope === "platform" ? (value ? staffRoleLabel(value) : "No staff role") : roleLabel(value)}</option>)}</select></label><label>Access lasts<select value={accessDays} onChange={event => setAccessDays(Number(event.target.value))}>{accessLengths.map(days => <option key={days} value={days}>{lengthWords(days)}</option>)}</select></label>{needsTeam && <label>Team<select required value={teamId} onChange={event => setTeamId(event.target.value)}><option value="">Choose a team</option>{teams.map(team => <option key={team.team_id} value={team.team_id}>{team.name}</option>)}</select></label>}<button className="button primary" disabled={busy || (needsTeam && !teamId) || (scope === "platform" && !extras.ready(role))}>{busy ? "Saving…" : scope === "platform" ? "Create invitation link" : "Send invitation"}</button></div>{scope === "platform" && <div className="invite-card-fields">
       <label>Their name<small className="muted"> (optional, on the link preview)</small><input value={cardName} maxLength={60} onChange={event => setCardName(event.target.value)} placeholder="Rana" /></label>
       <label>Message<small className="muted"> (optional, under it)</small><textarea value={cardMessage} maxLength={200} rows={2} onChange={event => setCardMessage(event.target.value)} placeholder="Welcome to the team! You're going to love this." /></label>
       <figure className="link-card-preview" aria-label="How the link looks when you send it">
@@ -347,6 +359,11 @@ export function WorkspaceManager({ auth, authBase, orgId }: { auth: Auth; authBa
     if (!confirm(`Remove ${nameOf(person.user_id)} from this workspace?`)) return Promise.resolve();
     return act(() => call(auth, authBase, "DELETE", `/v1/orgs/${orgId}/members/${person.user_id}`), `${nameOf(person.user_id)} was removed.`);
   };
+  const endAccess = (person: Member) => {
+    const days = askAccessDays(nameOf(person.user_id), person.access_ends_at);
+    if (days === null) return Promise.resolve();
+    return act(() => call(auth, authBase, "PUT", `/v1/orgs/${orgId}/access-ends/${person.user_id}`, { days }), days ? `${nameOf(person.user_id)}'s access ends in ${lengthWords(days)}. They and you get an email two days before.` : `${nameOf(person.user_id)}'s access has no end now.`);
+  };
   const addTeam = (event: React.FormEvent) => {
     event.preventDefault();
     return act(async () => { await call(auth, authBase, "PUT", `/v1/orgs/${orgId}/teams/${crypto.randomUUID()}`, { name: newTeam.trim(), manager_id: newManager }); setNewTeam(""); setNewManager(""); }, "Team created.");
@@ -370,10 +387,11 @@ export function WorkspaceManager({ auth, authBase, orgId }: { auth: Auth; authBa
         <td>{person.name || person.email || "Account"}<small className="admin-member-email">{person.email}</small></td>
         <td>{person.roles.map(roleLabel).join(", ")}</td>
         <td>{[person.roles.includes("manager") ? (runs(person.user_id).map(team => `leads ${team.name}`).join(", ") || "Leads no team yet") : "", teamsOf(person)].filter(Boolean).join(" · ") || "—"}</td>
-        <td>{person.suspended_at ? <span title={person.suspended_reason || ""}>Suspended</span> : "Active"}</td>
+        <td>{person.suspended_at ? <span title={person.suspended_reason || ""}>Suspended</span> : "Active"}{person.access_ends_at ? <small className="admin-member-email">Access ends {new Date(person.access_ends_at * 1000).toLocaleDateString()}</small> : null}</td>
         <td>{!isOwnerRow(person) && <span className="admin-row-actions">
           {leads && <button type="button" className="staff-text-button" disabled={busy} onClick={() => { setEditing(person.user_id); setRole(person.roles[0] || "caller"); setRoleList(person.roles); setTeamId(person.team_ids?.[0] || ""); setTeamList(person.team_ids || []); setMessage(""); }}>Change role or team</button>}
           {(leads || (you.manager && isAgent(person.roles[0] || ""))) && <button type="button" className="staff-text-button" disabled={busy} onClick={() => void suspend(person)}>{person.suspended_at ? "Restore" : "Suspend"}</button>}
+          {leads && <button type="button" className="staff-text-button" disabled={busy} onClick={() => void endAccess(person)}>{person.access_ends_at ? "Change end date" : "Set end date"}</button>}
           {leads && <button type="button" className="staff-text-button" disabled={busy} onClick={() => void remove(person)}>Remove</button>}
         </span>}</td>
       </tr>)}</tbody></table></div></div>

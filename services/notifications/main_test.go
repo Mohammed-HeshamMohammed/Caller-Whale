@@ -286,6 +286,12 @@ func TestNewSignInTemplate(t *testing.T) {
 
 // Step 40: a support reply names the reply and links to the conversation.
 func TestSupportReplyEmail(t *testing.T) {
+	if m, err := Render("access_ending", "owner@example.com", map[string]any{"title": "Rana's access ends in two days", "message": "Rana's access ends on 1 December.", "link": "https://callerwhale.com/dashboard"}); err != nil || m.Subject != "Rana's access ends in two days" || !strings.Contains(m.HTML, "Open the dashboard") {
+		t.Fatalf("access_ending: %v %+v", err, m)
+	}
+	if _, err := Render("access_ending", "x@example.com", map[string]any{"title": "T", "message": "", "link": "https://x"}); err == nil {
+		t.Fatal("access_ending without a message")
+	}
 	m, err := Render("support_reply", "owner@example.com", map[string]any{"title": "Caller Whale support replied", "message": "Map the Owner column to name.", "link": "https://callerwhale.com/dashboard/support"})
 	if err != nil || !strings.Contains(m.Text, "Map the Owner column") || !strings.Contains(m.HTML, "Read and reply") {
 		t.Fatalf("%v %+v", err, m)

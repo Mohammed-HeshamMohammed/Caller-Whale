@@ -6,7 +6,7 @@ import { PLATFORM_ROLES } from "./roles.ts";
 import { ApiError, needsSecondStep, useSecondStep } from "./SecondStep.tsx";
 import { AnnouncementManager } from "./AnnouncementManager.tsx";
 import { CostsManager, MembersTable, PlatformOverview } from "./OwnerViews.tsx";
-import { InviteManager, PendingInvitations, WorkspaceManager, WorkspaceSecondStep } from "./AccessManagement.tsx";
+import { InviteManager, PendingInvitations, WorkspaceManager, WorkspaceSecondStep, askAccessDays, lengthWords } from "./AccessManagement.tsx";
 import { AccessHistory } from "./AccessHistory.tsx";
 import { AIRequests, AgencyStanding, HandOver, SeatChoice, SupportAccess, SupportedAgencies, OfferedAgencies, OwnerlessAgencies, askTakeover } from "./Ownership.tsx";
 import { MonitoringPanel } from "./MonitoringPanel.tsx";
@@ -16,7 +16,7 @@ import { profilePath } from "./profile-path.ts";
 import { WorkspaceDashboard } from "./WorkspaceDashboard.tsx";
 import { FeedbackButton, StaffHelp, WhatsNew } from "./Help.tsx";
 
-type StaffMember = { name: string; email?: string; role: string };
+type StaffMember = { name: string; email?: string; role: string; user_id?: string; access_ends_at?: number };
 /** Up to two capital letters from a name or an email address: "Mohammed Hesham" is MH. */
 const initials = (text: string) => (text.split("@")[0].split(/[\s._-]+/).filter(Boolean).slice(0, 2).map(word => word[0]).join("") || "?").toUpperCase();
 /** Only the first name goes under the role in the sidebar: the saved one, or the first word of the display name. */
@@ -209,6 +209,22 @@ function StaffDashboard({ access, auth, authBase, me, onSaved }: { access: Acces
       setBusy(false);
     });
   };
+  const endStaffAccess = (person: StaffMember) => {
+    const days = askAccessDays(person.name || person.email || "This person", person.access_ends_at);
+    if (days === null || !person.user_id) return Promise.resolve();
+    return second.guard(async () => {
+      setBusy(true); setMessage("");
+      try {
+        await request("PUT", `/v1/admin/access-ends/${person.user_id}`, { days });
+        setMessage(days ? `End date saved: ${person.name || person.email}'s role ends in ${lengthWords(days)}. They and you get an email two days before.` : `End date removed: ${person.name || person.email}'s role has no end now.`);
+        await load();
+      } catch (error) {
+        if (needsSecondStep(error)) { setBusy(false); throw error; }
+        setMessage(error instanceof Error ? error.message : "Could not set the end.");
+      }
+      setBusy(false);
+    });
+  };
   const setup = async () => {
     setMessage(""); setBusy(true);
     try { setSetupDetails(await auth.setupMfa()); }
@@ -283,7 +299,7 @@ function StaffDashboard({ access, auth, authBase, me, onSaved }: { access: Acces
     {status === "ready" && shownView === "monitoring" && <MonitoringPanel auth={auth} />}
     {status === "ready" && shownView === "team" && <section className="admin-team card" aria-labelledby="admin-team-title"><div className="admin-section-heading"><div><span className="eyebrow">Access directory</span><h2 id="admin-team-title">Staff directory</h2><p className="muted">Owner and cofounder roles are permanent. System admin and tester roles can be managed here.</p></div><span className="admin-count">{query || roleFilter !== "all" ? `${visibleStaff.length} of ${staff.length}` : staff.length} {staff.length === 1 ? "person" : "people"}</span></div>
         <div className="admin-toolbar"><label>Search people<input type="search" placeholder="Name or email" value={query} onChange={event => setQuery(event.target.value)} /></label><label>Role<select value={roleFilter} onChange={event => setRoleFilter(event.target.value)}><option value="all">All roles</option><option value="owner">Owner</option><option value="cofounder">Cofounder</option><option value="system_admin">System admin</option><option value="tester">Tester</option></select></label></div>
-        {staff.length === 0 ? <div className="admin-empty"><h3>No staff to show yet</h3><p>When an account receives platform access, it will appear here.</p>{canManage && <button type="button" className="button primary" onClick={() => document.getElementById("staff-role-form")?.scrollIntoView({ block: "center", behavior: "smooth" })}>Assign a role</button>}</div> : visibleStaff.length === 0 ? <div className="admin-empty"><h3>No matches</h3><p>Try a different name, email, or role.</p><button type="button" className="button raised" onClick={() => { setQuery(""); setRoleFilter("all"); }}>Clear filters</button></div> : <div className="admin-table-wrap"><table className="admin-table"><thead><tr><th scope="col">Person</th><th scope="col">Role</th><th scope="col">Access</th><th scope="col"><span className="sr-only">Action</span></th></tr></thead><tbody>{visibleStaff.map((person, index) => <tr key={person.email || `${person.role}-${index}`}><td data-label="Person"><span className="admin-person"><span className="admin-person-avatar" aria-hidden="true">{(person.name || person.email || "?").charAt(0).toUpperCase()}</span><span><strong>{person.name || person.email}</strong>{person.email && <small>{person.email}</small>}</span></span></td><td data-label="Role"><span className={`staff-role staff-role-${person.role}`}>{roleNames[person.role] || person.role}</span></td><td data-label="Access">{person.role === "owner" || person.role === "cofounder" ? "Permanent" : "Managed"}</td><td data-label="Action">{canManage && person.email && (person.role === "system_admin" || person.role === "tester") && <button type="button" className="staff-text-button" onClick={() => editRole(person)}>Edit role</button>}</td></tr>)}</tbody></table></div>}
+        {staff.length === 0 ? <div className="admin-empty"><h3>No staff to show yet</h3><p>When an account receives platform access, it will appear here.</p>{canManage && <button type="button" className="button primary" onClick={() => document.getElementById("staff-role-form")?.scrollIntoView({ block: "center", behavior: "smooth" })}>Assign a role</button>}</div> : visibleStaff.length === 0 ? <div className="admin-empty"><h3>No matches</h3><p>Try a different name, email, or role.</p><button type="button" className="button raised" onClick={() => { setQuery(""); setRoleFilter("all"); }}>Clear filters</button></div> : <div className="admin-table-wrap"><table className="admin-table"><thead><tr><th scope="col">Person</th><th scope="col">Role</th><th scope="col">Access</th><th scope="col"><span className="sr-only">Action</span></th></tr></thead><tbody>{visibleStaff.map((person, index) => <tr key={person.email || `${person.role}-${index}`}><td data-label="Person"><span className="admin-person"><span className="admin-person-avatar" aria-hidden="true">{(person.name || person.email || "?").charAt(0).toUpperCase()}</span><span><strong>{person.name || person.email}</strong>{person.email && <small>{person.email}</small>}</span></span></td><td data-label="Role"><span className={`staff-role staff-role-${person.role}`}>{roleNames[person.role] || person.role}</span></td><td data-label="Access">{person.role === "owner" || person.role === "cofounder" ? "Permanent" : person.access_ends_at ? `Ends ${new Date(person.access_ends_at * 1000).toLocaleDateString()}` : "Until removed"}</td><td data-label="Action">{canManage && person.email && (person.role === "system_admin" || person.role === "tester") && <span className="invitation-row-actions"><button type="button" className="staff-text-button" onClick={() => editRole(person)}>Edit role</button>{person.user_id && <button type="button" className="staff-text-button" disabled={busy} onClick={() => void endStaffAccess(person)}>{person.access_ends_at ? "Change end date" : "Set end date"}</button>}</span>}</td></tr>)}</tbody></table></div>}
       </section>}
     {canManage && status === "ready" && shownView === "team" && <section id="staff-role-form" className="admin-manage card" aria-labelledby="admin-manage-title"><div><span className="eyebrow">Role management</span><h2 id="admin-manage-title">Change current staff roles</h2><p className="muted">Select a person in the staff directory, or enter the email of an account that has already signed in. Founder roles are permanent.</p></div>{second.prompt}<form className="staff-form" onSubmit={assign}><div className="staff-fields"><label>Account email<input type="email" required value={email} onChange={event => setEmail(event.target.value)} placeholder="person@example.com" /></label><label>Role<select value={role} onChange={event => setRole(event.target.value)}><option value="system_admin">System admin</option><option value="tester">Tester</option><option value="">Remove role</option></select></label><button className="button primary" disabled={busy}>{busy ? "Saving…" : "Save access"}</button></div>{message && <p className={message.includes("saved") || message.includes("removed") ? "notice" : "notice bad"} role="status">{message}</p>}</form></section>}
     {canManage && status === "ready" && shownView === "access" && <InviteManager auth={auth} authBase={authBase} scope="platform" founder={access.platform_role === "owner" || access.platform_role === "cofounder"} myOrgId={access.workspaces.find(space => space.business_owner)?.org_id || ""} />}
