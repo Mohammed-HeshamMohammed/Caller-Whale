@@ -175,6 +175,13 @@
 .invitation-row-actions { display: inline-flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px 18px; }
 .staff-last-active { display: block; color: var(--muted); }
 .admin-member-email.idle-flag, .staff-last-active.idle-flag { color: var(--danger-ink); font-weight: 600; }
+.reviews-count { display: inline-grid; place-items: center; min-width: 20px; height: 20px; margin-left: 8px; padding: 0 6px; border-radius: 10px; background: var(--danger-ink); color: #fff; font-size: 12px; font-weight: 700; }
+.reviews-text { max-width: 380px; white-space: pre-wrap; }
+.reviews-bad { color: var(--danger-ink); }
+.reviews-incidents { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
+.reviews-incidents > li { display: grid; gap: 6px; padding: 12px; border-radius: 14px; background: var(--raised); }
+.reviews-parts { display: flex; flex-wrap: wrap; gap: 8px 16px; border: 0; padding: 0; margin: 0; }
+.reviews-parts legend { font-weight: 600; margin-bottom: 6px; }
 .invite-approval { display: flex; gap: 8px; align-items: center; margin-top: 10px; font-weight: 500; }
 .access-history-tools { display: flex; flex-wrap: wrap; gap: 12px 16px; align-items: end; }
 .access-history-tools label { display: grid; gap: 6px; flex: 1 1 160px; }
