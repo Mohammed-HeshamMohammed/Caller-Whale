@@ -31,7 +31,7 @@ xychart-beta
 | BIZ-05 | Monthly budget: what each supplier costs today (VPS, Telnyx, Firebase, AI providers, GitHub, domains, tools) and the runway | [Company and business](company/in-depth/business.md) | [Mohammed](../../3-company/team/mohammed.md) | Not built |
 | BIZ-06 | Set the spending limit Magdy may approve without Mohammed | [Company and business](company/in-depth/business.md) | [Mohammed](../../3-company/team/mohammed.md) | Not built |
 | BIZ-13 | Team onboarding pack: what Caller Whale is, the repo, the docs, who to ask | [Company and business](company/in-depth/business.md) | [Magdy](../../3-company/team/magdy.md) | Not built |
-| BIZ-15 | Weekly meeting and status format between Mohammed and Magdy | [Company and business](company/in-depth/business.md) | [Magdy](../../3-company/team/magdy.md) | Not built |
+| BIZ-15 | Weekly meeting and status format between Mohammed with Rana (buddies) and Magdy | [Company and business](company/in-depth/business.md) | [Magdy](../../3-company/team/magdy.md) | Not built |
 | BIZ-16 | Hiring: the profile of a Go developer to help with the backend | [Company and business](company/in-depth/business.md) | [Magdy](../../3-company/team/magdy.md) | Not built |
 | DAT-01 | Learn the import path end to end: upload, reading, cleaning, matching, the merge into leads | [Data and imports](engineering/in-depth/data.md) | [Reem](../../3-company/team/reem.md) | Not built |
 | INF-01 | Learn the setup: production branches, the image swap, each Coolify app | [Infrastructure](engineering/in-depth/infrastructure.md) | [Magdy](../../3-company/team/magdy.md) | Not built |
@@ -159,7 +159,7 @@ xychart-beta
 | BIZ-04 | Find an accountant for US taxes and bookkeeping | [Company and business](company/in-depth/business.md) | [Mohammed](../../3-company/team/mohammed.md) | Not built |
 | BIZ-07 | Paddle seller account (live) and Stripe account, in the company's name | [Company and business](company/in-depth/business.md) | [Mohammed](../../3-company/team/mohammed.md) | Not built |
 | BIZ-08 | Final prices per tier: what each tier holds and the margin on each feature | [Company and business](company/in-depth/business.md) | [JooJoo](../../3-company/team/joojoo.md) | Not built |
-| DAT-06 | Business numbers for Mohammed and JooJoo: what a sign-up, an import and a call cost us, from the real data | [Data and imports](engineering/in-depth/data.md) | [Reem](../../3-company/team/reem.md) | Not built |
+| DAT-06 | Business numbers for Mohammed with Rana (buddies) and JooJoo: what a sign-up, an import and a call cost us, from the real data | [Data and imports](engineering/in-depth/data.md) | [Reem](../../3-company/team/reem.md) | Not built |
 | INF-06 | Amazon SES: login, leaving the sandbox, the reply domain's MX record, the SNS topic | [Infrastructure](engineering/in-depth/infrastructure.md) | [Magdy](../../3-company/team/magdy.md) | Not built |
 | INF-07 | Google Cloud app for calendars, and Google's verification of it | [Infrastructure](engineering/in-depth/infrastructure.md) | [Magdy](../../3-company/team/magdy.md) | Not built |
 | LAW-03 | Terms of service and privacy policy, covering personal chats, reports and shared learning (drafts in apps/website/src/legal/ need the lawyer; the governing state is still a placeholder) | [Legal and compliance](company/in-depth/legal.md) | [Rana](../../3-company/team/rana.md) | Not built |

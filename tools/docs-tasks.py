@@ -276,11 +276,14 @@ TEAMDIR = "docs/3-company/team/"
 ROLES = "docs/2-work/plans/project-management/roles.md"
 os.makedirs(TEAMDIR, exist_ok=True)
 roles_text = open(ROLES, encoding="utf-8").read()
-people, raci, who_cols = {}, [], []
+people, raci, who_cols, buddy, rule = {}, [], [], {}, {}
 for line in roles_text.splitlines():
     cells = [c.strip() for c in line.strip().strip("|").split("|")]
     if len(cells) == 3 and cells[0] in TEAM:
         people[cells[0]] = dict(role=cells[1], owns=cells[2])
+    if len(cells) == 2 and cells[0] in TEAM and cells[1] in TEAM:  # the roles page's buddies: a person and their set partner
+        buddy[cells[0]] = cells[1]
+        rule.setdefault("pair", (cells[0], cells[1]))  # the first row says who always teams up with whom
     if cells[0] == "Work" and "Mohammed" in cells:
         who_cols = cells[1:]
     elif who_cols and len(cells) == len(who_cols) + 1 and not cells[0].startswith("---"):
@@ -302,7 +305,12 @@ for p in TEAM:
     owns = [o.strip() for o in info["owns"].split(";") if o.strip()]
     out = [f"# {p}", "", f"**{info['role']}.** {len(mine)} tasks: {left} not built, {built} built and waiting for work and review.", "",
            "**Nothing is finished yet.** Caller Whale is still being built: no part of it, the apps and the website included, is finished or launched.", ""]
+    if p in buddy:
+        out += [f"**Buddy: [{buddy[p]}]({slug(buddy[p])}.md).** {p} and {buddy[p]} are buddies: whenever {rule['pair'][0]} teams up on a piece of work, it is with {rule['pair'][1]}. "
+                "The buddies are on the [roles page](../../2-work/plans/project-management/roles.md#buddies).", ""]
     mm = ["mindmap", f"  root(({p}))", "    Owns"] + [f"      {mind(o)}" for o in owns]
+    if p in buddy:
+        mm += ["    Buddy", f"      {buddy[p]}"]
     if rows["A"]:
         mm += ["    Answers for"] + [f"      {mind(w)}" for w in rows["A"]]
     out += ["## What " + p + " owns", "", M("\n".join(mm))]
@@ -350,7 +358,7 @@ team = ["# Team", "", "Who is on the team, what each person owns and decides, an
     end
     MO --- AH
     MO --- MA
-    MO --- RA
+    MO <-->|buddies| RA
     MO --- JJ
     AH --> ENG
     MA --> ENG
@@ -365,8 +373,9 @@ xychart-beta
     y-axis "Tasks" 0 --> {max(per[p][0] for p in TEAM) + 5}
     bar [{", ".join(str(per[p][0]) for p in TEAM)}]
 '''),
-  "## The people", "", "| Person | Role | Owns | Not built | Built, to review |", "| --- | --- | --- | --- | --- |"]
-team += [f"| [{p}]({slug(p)}.md) | {people[p]['role']} | {people[p]['owns']} | {per[p][0]} | {per[p][1]} |" for p in TEAM]
+  "## The people", "", "| Person | Role | Owns | Buddy | Not built | Built, to review |", "| --- | --- | --- | --- | --- | --- |"]
+team += [f"| [{p}]({slug(p)}.md) | {people[p]['role']} | {people[p]['owns']} | {f'[{buddy[p]}]({slug(buddy[p])}.md)' if p in buddy else ''} | {per[p][0]} | {per[p][1]} |" for p in TEAM]
+team += ["", "**Buddies:** when a piece of work is teamed up, each person has a set partner. Mohammed always teams up with Rana."]
 team += ["", "Outside the team: the lawyer (terms, privacy, calling and texting law), the phone company (Telnyx) and the pilot agency.", "",
   "## More", "", "- [How we work](how-we-work.md): how a task is taken, built, reviewed and released.",
   "- [Roles and the RACI chart](../../2-work/plans/project-management/roles.md): who does, answers for, is asked and is told, for each kind of work.",

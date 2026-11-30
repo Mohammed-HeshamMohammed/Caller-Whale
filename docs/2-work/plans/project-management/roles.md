@@ -17,6 +17,15 @@
 | Geeha | Mobile | The mobile app |
 | Joe | Security | Security: reviews, hardening and the security task list |
 
+## Buddies
+
+When a piece of work is teamed up, each person has a set partner, their buddy. Mohammed always teams up with Rana.
+
+| Person | Buddy |
+| --- | --- |
+| Mohammed | Rana |
+| Rana | Mohammed |
+
 ## Who owns what
 
 ```mermaid
@@ -27,6 +36,7 @@ mindmap
       Architecture
       Production approval
       Company, EIN, bank
+      Buddy: Rana
     Ahmed, co-lead
       Directs the engineers
       Customer demo
@@ -44,6 +54,7 @@ mindmap
       Specs and API contract
       Compliance
       Carriers, Telnyx, 10DLC, SIP
+      Buddy: Mohammed
     JooJoo, CRO
       Sales and demos
       First-line support
@@ -75,7 +86,7 @@ Outside the team: the lawyer (terms, privacy, calling and texting law), the phon
 
 | Work | Mohammed | Ahmed | Magdy | Reem | Rana | JooJoo | Geeha | Joe | Lawyer |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| Open decisions | **A, R** | C | C | | C | | | | |
+| Open decisions | **A, R** | C | C | | R (buddy) | | | | |
 | Server features (Go) and architecture | **A, R** | C | I | C | | | | | |
 | CRM screens and the website | I | **A** | C | **R** | C | | | | |
 | Mobile app | I | C | **A** | | | | **R** | | |
@@ -91,9 +102,9 @@ Outside the team: the lawyer (terms, privacy, calling and texting law), the phon
 | Servers | C | | **A, R** | | | | | | |
 | Customer demo | I | **A, R** | | | | R | | | |
 | Sales and first-line support | I | C | | | | **A, R** | | | |
-| Company, EIN and bank | **A, R** | | | | C | | | | |
-| Pilot | **A** | R | R | R | | R | | | |
-| Go / no-go | **A, R** | C | C | C | C | C | | C | C |
+| Company, EIN and bank | **A, R** | | | | R (buddy) | | | | |
+| Pilot | **A** | R | R | R | R (buddy) | R | | | |
+| Go / no-go | **A, R** | C | C | C | R (buddy) | C | | C | C |
 | Release and publish | **A** (production approval) | | **R** | | | | | | |
 
-One person answers (A) for each row.
+One person answers (A) for each row. Where Mohammed works on a row with someone, it is Rana, his buddy.
