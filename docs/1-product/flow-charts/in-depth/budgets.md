@@ -27,8 +27,8 @@ sequenceDiagram
 
 ```mermaid
 flowchart LR
-    O["👑 Owner and admins"] --> S["Budgets per team,<br/>person or client"]
-    TL["🧭 A team lead"] --> S2["Budgets for<br/>their people"]
+    O["Owner and admins"] --> S["Budgets per team,<br/>person or client"]
+    TL["A team lead"] --> S2["Budgets for<br/>their people"]
     U["Used up"] --> R["A request to raise it"] --> S
     classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
     classDef hub fill:#1E3A8A,stroke:#172554,color:#FFFFFF

@@ -51,20 +51,22 @@ mindmap
 
 ## Work packages and their task lists
 
-| Work package | Owner | Task list (in the tasks PDFs) | Not built | Built, to review |
+<!-- work packages: written by tools/docs-tasks.py -->
+| Work package | Owner | Task list | Not built | Built, to review |
 | --- | --- | --- | --- | --- |
-| CRM server | Mohammed | CRM backend | 19 | 20 |
-| Calls and texts | Rana (carriers), Mohammed (code) | Calls and texts | 18 | 9 |
-| Screens and website | Reem | Web frontend | 29 | 5 |
-| Lists and skip tracing | Reem | Data | 9 | 4 |
-| AI | Ahmed | AI and connections | 10 | 5 |
-| Security | Joe | Security | 11 | 3 |
-| Hosting and releases | Magdy | Infrastructure | 11 | 3 |
-| Desktop app | Reem (screens), Geeha (mobile) | Mobile and desktop | 7 | 1 |
-| Checks | Reem | Testing | 6 | 0 |
-| Specs | Rana | Product specs | 6 | 0 |
-| Legal | Rana, with the lawyer | Legal | 22 | 0 |
-| Business | Mohammed, JooJoo | Business | 16 | 0 |
-| Docs | Mohammed | Docs | 1 | 7 |
+| CRM server | Mohammed | [CRM backend](../../tasks/engineering/in-depth/crm-backend.md) | 19 | 20 |
+| Calls and texts | Rana (carriers), Mohammed (code) | [Calls and texts](../../tasks/engineering/in-depth/calls-and-texts.md) | 18 | 9 |
+| Screens and website | Reem | [Web screens](../../tasks/engineering/in-depth/web-frontend.md) | 29 | 5 |
+| Lists and skip tracing | Reem | [Data and imports](../../tasks/engineering/in-depth/data.md) | 9 | 4 |
+| AI | Ahmed | [AI and connections](../../tasks/engineering/in-depth/ai-and-connections.md) | 10 | 5 |
+| Security | Joe | [Security](../../tasks/engineering/in-depth/security.md) | 11 | 3 |
+| Hosting and releases | Magdy | [Infrastructure](../../tasks/engineering/in-depth/infrastructure.md) | 16 | 8 |
+| Desktop app | Reem (screens), Geeha (mobile) | [Mobile and desktop](../../tasks/engineering/in-depth/mobile-and-desktop.md) | 7 | 1 |
+| Checks | Reem | [Testing](../../tasks/engineering/in-depth/testing.md) | 6 | 0 |
+| Specs | Rana | [Product specs](../../tasks/product/in-depth/product-specs.md) | 6 | 0 |
+| Legal | Rana, with the lawyer | [Legal and compliance](../../tasks/company/in-depth/legal.md) | 22 | 0 |
+| Business | Mohammed, JooJoo | [Company and business](../../tasks/company/in-depth/business.md) | 16 | 0 |
+| Docs | Mohammed | [Docs](../../tasks/product/in-depth/docs.md) | 1 | 7 |
+<!-- /work packages -->
 
-Every task, with its ID: *Caller Whale: tasks in depth* (tasks-in-depth.pdf).
+Every task, with its ID, in the [task lists](../../tasks/README.md), and every task under its phase in [tasks by phase](../../tasks/by-phase.md).

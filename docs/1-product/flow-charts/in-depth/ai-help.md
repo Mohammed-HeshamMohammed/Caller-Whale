@@ -29,7 +29,7 @@ The reading is word rules, the same for every agency, learning from nobody's cal
 
 ```mermaid
 flowchart LR
-    O["👑 The owner turns them on"] --> TL["🧭 A team lead may turn<br/>them off for the team"]
+    O["The owner turns them on"] --> TL["A team lead may turn<br/>them off for the team"]
     TL --> P["A person may hide them"]
     classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
     classDef hub fill:#1E3A8A,stroke:#172554,color:#FFFFFF
@@ -46,7 +46,7 @@ flowchart LR
 ```mermaid
 flowchart LR
     L["What the person may see"] --> F["Phone, email and<br/>address taken out"]
-    F --> AI["✨ The AI"]
+    F --> AI["The AI"]
     AI --> D["A draft or a summary"]
     D --> P["The person reads,<br/>changes and sends"]
     classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
@@ -64,7 +64,7 @@ flowchart LR
 flowchart LR
     U["A person connects Claude,<br/>ChatGPT or Gemini"] --> T["Picks which tools<br/>it may use"]
     T --> M["mcp.callerwhale.com"]
-    M -.-x X["⛔ Nothing it does can call,<br/>text or spend"]
+    M -.-x X["❌ Nothing it does can call,<br/>text or spend"]
     classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
     classDef hub fill:#1E3A8A,stroke:#172554,color:#FFFFFF
     classDef good fill:#DCFCE7,stroke:#16A34A,color:#14532D

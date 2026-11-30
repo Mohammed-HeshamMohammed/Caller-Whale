@@ -8,8 +8,8 @@
 
 ```mermaid
 flowchart LR
-    A["🤖 An AI assistant"] -->|"which leads have a callback today?"| C(("🐋 Caller Whale"))
-    C -->|"a task in ClickUp,<br/>a Google Meet"| T["🔌 Other tools"]
+    A["An AI assistant"] -->|"which leads have a callback today?"| C(("Caller Whale"))
+    C -->|"a task in ClickUp,<br/>a Google Meet"| T["Other tools"]
 
     classDef hub fill:#1E3A8A,stroke:#172554,color:#FFFFFF
     class C hub

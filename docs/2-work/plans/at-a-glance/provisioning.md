@@ -8,8 +8,8 @@
 
 ```mermaid
 flowchart LR
-    P["💳 A customer pays for a plan"] --> B["Caller Whale buys a phone number<br/>and the minutes behind the plan"]
-    B --> R["📝 A record of what was bought<br/>and what it cost"]
+    P["A customer pays for a plan"] --> B["Caller Whale buys a phone number<br/>and the minutes behind the plan"]
+    B --> R["A record of what was bought<br/>and what it cost"]
     Q["A workspace nears its allowance"] --> T["Extra minutes put in the bank<br/>before it runs out"]
     F["A purchase fails"] --> V["It shows, and can be retried"]
 ```

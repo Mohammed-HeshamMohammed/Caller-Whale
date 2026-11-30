@@ -5,11 +5,11 @@
 ```mermaid
 flowchart TB
     A["Write a text"] --> B{"Did the lead agree<br/>to texts?"}
-    B -->|"No"| X["⛔ Not sent"]
+    B -->|"No"| X["❌ Not sent"]
     B -->|"Yes"| C{"Between 8:00<br/>and 21:00?"}
-    C -->|"No"| W["⏸️ Sent in the morning"]
+    C -->|"No"| W["Sent in the morning"]
     C -->|"Yes"| S["✅ Sent"]
-    S --> R["💬 The reply lands on the lead"]
+    S --> R["The reply lands on the lead"]
     R -->|"no answer in 15 minutes"| T["The team lead is told"]
     classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
     classDef hub fill:#1E3A8A,stroke:#172554,color:#FFFFFF

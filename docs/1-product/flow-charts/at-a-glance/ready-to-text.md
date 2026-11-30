@@ -4,10 +4,10 @@
 
 ```mermaid
 flowchart LR
-    O["👑 The owner sends<br/>the business details"] --> B["The brand is checked"]
-    B -->|"✅ approved"| C["📞 The agency may call"]
+    O["The owner sends<br/>the business details"] --> B["The brand is checked"]
+    B -->|"✅ approved"| C["The agency may call"]
     C --> P["The texting campaign<br/>is checked"]
-    P -->|"✅ approved"| T["💬 The agency may text"]
+    P -->|"✅ approved"| T["The agency may text"]
     B -->|"refused"| F["Fix and send again"]
     F --> B
     classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E

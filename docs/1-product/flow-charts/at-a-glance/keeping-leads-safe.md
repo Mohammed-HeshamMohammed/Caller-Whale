@@ -4,12 +4,12 @@
 
 ```mermaid
 flowchart TB
-    U["A person"] --> A["🚪 One front door,<br/>robots kept out"]
-    A --> B["🔑 Password and a second step"]
-    B --> C["🏢 Only their agency's leads"]
-    C --> D["👤 Only their own leads"]
+    U["A person"] --> A["One front door,<br/>robots kept out"]
+    A --> B["Password and a second step"]
+    B --> C["Only their agency's leads"]
+    C --> D["Only their own leads"]
     D --> E["••• 1234: numbers hidden"]
-    E --> F["📝 Every look is recorded"]
+    E --> F["Every look is recorded"]
     classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
     classDef hub fill:#1E3A8A,stroke:#172554,color:#FFFFFF
     classDef good fill:#DCFCE7,stroke:#16A34A,color:#14532D

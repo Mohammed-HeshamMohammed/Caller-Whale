@@ -30,19 +30,19 @@ flowchart TD
 
 ```mermaid
 flowchart TB
-    subgraph R["🔎 Researcher"]
+    subgraph R["Researcher"]
         direction LR
         S1["Step 1: List in"] --> S2["Step 2: Clean it"]
     end
-    subgraph M["🧭 Team lead"]
+    subgraph M["Team lead"]
         direction LR
         S3["Step 3: Share out"]
     end
-    subgraph C["📞 Caller"]
+    subgraph C["Caller"]
         direction LR
         S4["Step 4: Call or text"] --> S5["Step 5: Write it down"] --> S6["Step 6: Hand off"]
     end
-    subgraph CL["🤝 Closer"]
+    subgraph CL["Closer"]
         direction LR
         S7["Step 7: Deal"]
     end
@@ -65,7 +65,7 @@ A solo operator does all seven.
 
 ```mermaid
 flowchart LR
-    F["📄 Any CSV<br/>or Excel file"] --> M["Say what each<br/>column is"]
+    F["Any CSV<br/>or Excel file"] --> M["Say what each<br/>column is"]
     M --> T["Fake numbers<br/>dropped"]
     T --> D["Repeats<br/>merged"]
     D --> N["Best number first,<br/>do-not-call blocked"]
@@ -125,10 +125,10 @@ flowchart LR
 
 ```mermaid
 flowchart LR
-    C["📞 Caller"] -->|"hand off"| W["Waits for<br/>the closer"]
-    W -->|"accepted"| CL["🤝 Closer owns it"]
+    C["Caller"] -->|"hand off"| W["Waits for<br/>the closer"]
+    W -->|"accepted"| CL["Closer owns it"]
     W -->|"not yet"| C
-    C -->|"book"| K["📅 A free time in<br/>the closer's calendar"]
+    C -->|"book"| K["A free time in<br/>the closer's calendar"]
     classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
     classDef hub fill:#1E3A8A,stroke:#172554,color:#FFFFFF
     classDef good fill:#DCFCE7,stroke:#16A34A,color:#14532D
@@ -168,17 +168,17 @@ A won deal credits the caller and the closer.
 ```mermaid
 mindmap
   root((Keeps the path working))
-    💬 Team chat
+    Team chat
       The team talks beside the leads
-    📊 The manager's view
+    The manager's view
       Who is calling now
       What is overdue
       Weekly reports
-    ⚖️ Calling rules
+    Calling rules
       Do-not-call
       Consent to text
       Calling hours
-    🔒 Safety
+    Safety
       Two-step sign-in
       Hidden numbers
       Who opened what

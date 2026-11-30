@@ -6,15 +6,15 @@
 
 ```mermaid
 flowchart LR
-    I["📄 Importing lists"] -->|"clean lists"| D
-    S["🔎 Skip tracing"] -->|"fewer bad numbers"| D
-    K["🗂️ CRM"] -->|"an owner and a<br/>next step for each lead"| D
-    C["💬 Team chat and inbox"] -->|"talk where<br/>the work is"| D
-    M["🗺️ Leads map"] -->|"plan by area"| D
-    A["✨ AI"] -->|"less writing"| D
-    E["📤 Exports, backup"] -->|"nothing lost"| D
-    X["🔒 Accounts and security"] -->|"data kept safe"| D
-    D(("📞 The calling"))
+    I["Importing lists"] -->|"clean lists"| D
+    S["Skip tracing"] -->|"fewer bad numbers"| D
+    K["CRM"] -->|"an owner and a<br/>next step for each lead"| D
+    C["Team chat and inbox"] -->|"talk where<br/>the work is"| D
+    M["Leads map"] -->|"plan by area"| D
+    A["AI"] -->|"less writing"| D
+    E["Exports, backup"] -->|"nothing lost"| D
+    X["Accounts and security"] -->|"data kept safe"| D
+    D(("The calling"))
     classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
     classDef hub fill:#1E3A8A,stroke:#172554,color:#FFFFFF
     classDef good fill:#DCFCE7,stroke:#16A34A,color:#14532D
@@ -30,7 +30,7 @@ flowchart LR
 ```mermaid
 mindmap
   root((Where it stands))
-    🔨 In progress, not finished
+    In progress, not finished
       Importing lists
       Skip tracing, desktop app
       CRM
@@ -38,12 +38,12 @@ mindmap
       Leads map
       Leads to a spreadsheet
       Sign-in, roles, protection
-    🛠️ Built, not on yet
+    Built, not on yet
       Email with leads
       AI helpers
       Restore by staff
       Plans and payment
-    🕓 Planned
+    ❌ Planned
       AI campaigns
       Call lists and PDF reports
       A recycle bin for lists

@@ -4,14 +4,14 @@
 
 ```mermaid
 flowchart TB
-    A["📄 A list comes in"] --> B["🔎 Its numbers are checked"]
-    B --> C["🧭 The team lead shares it out"]
-    C --> D["📞 A caller calls or texts"]
+    A["A list comes in"] --> B["Its numbers are checked"]
+    B --> C["The team lead shares it out"]
+    C --> D["A caller calls or texts"]
     D --> E{"How did it go?"}
     E -->|"Call back later"| D
-    E -->|"Interested"| F["🤝 Passed to a closer"]
+    E -->|"Interested"| F["Passed to a closer"]
     E -->|"Not interested"| X["Closed"]
-    E -->|"Don't call me"| Y["⛔ Blocked for everyone"]
+    E -->|"Don't call me"| Y["❌ Blocked for everyone"]
     F --> G{"The deal"}
     G -->|"Won"| W["✅ Closed won"]
     G -->|"Lost"| X

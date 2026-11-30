@@ -8,7 +8,7 @@ When a client wants to see a list before anyone calls it. The product side is in
 
 ```mermaid
 flowchart TB
-    L["A list for a client who<br/>approves lists first"] --> W["⏸️ Waiting for the client:<br/>no calls, no texts"]
+    L["A list for a client who<br/>approves lists first"] --> W["Waiting for the client:<br/>no calls, no texts"]
     W --> Q{"The client"}
     Q -->|"approves"| OK["✅ The team may call and text"]
     Q -->|"asks for changes"| C["Shows on the agency's Overview"]
@@ -29,8 +29,8 @@ flowchart TB
 
 ```mermaid
 flowchart LR
-    A["🏢 The agency"] -->|"chooses"| S["Some leads, a call,<br/>a deal, a file"]
-    S --> C["👀 The client's people<br/>see only this"]
+    A["The agency"] -->|"chooses"| S["Some leads, a call,<br/>a deal, a file"]
+    S --> C["The client's people<br/>see only this"]
     classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
     classDef hub fill:#1E3A8A,stroke:#172554,color:#FFFFFF
     classDef good fill:#DCFCE7,stroke:#16A34A,color:#14532D

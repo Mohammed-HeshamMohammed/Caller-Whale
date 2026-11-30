@@ -4,7 +4,7 @@
 
 ```mermaid
 flowchart LR
-    L["📄 A list for the client"] --> W["⏸️ Waits: nobody calls"]
+    L["A list for the client"] --> W["Waits: nobody calls"]
     W --> A{"The client"}
     A -->|"approves"| OK["✅ Calling starts"]
     A -->|"asks for changes"| W

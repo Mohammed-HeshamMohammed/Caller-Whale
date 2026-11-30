@@ -23,17 +23,17 @@ pie showData
 
 | Workstream | Built, to review | Of | Status | Why |
 | --- | --- | --- | --- | --- |
-| CRM server | 20 | 39 | 🟠 Amber | Personal chats wait for the lawyer; what is built needs review |
-| Calls and texts | 9 | 27 | 🟠 Amber | Built against the pretend phone company; registration not started |
-| Screens and website | 5 | 34 | 🔴 Red | Most CRM screens still use demo data |
-| Lists and skip tracing | 4 | 13 | 🟠 Amber | Skip tracing not in budgets |
-| AI | 5 | 15 | 🟠 Amber | The connector is built but needs work and review; the rest is after launch |
-| Security | 3 | 14 | 🟠 Amber | Review not started |
-| Hosting and releases | 3 | 14 | 🟠 Amber | Repository moves not started |
-| Desktop app | 1 | 8 | 🟠 Amber | Signing and licence check left |
-| Checks | 0 | 6 | 🔴 Red | Not started |
-| Legal | 0 | 22 | 🔴 Red | Questions not yet sent; blocks launch |
-| Business | 0 | 16 | 🔴 Red | Not started |
+| CRM server | 20 | 39 | Amber | Personal chats wait for the lawyer; what is built needs review |
+| Calls and texts | 9 | 27 | Amber | Built against the pretend phone company; registration not started |
+| Screens and website | 5 | 34 | Red | Most CRM screens still use demo data |
+| Lists and skip tracing | 4 | 13 | Amber | Skip tracing not in budgets |
+| AI | 5 | 15 | Amber | The connector is built but needs work and review; the rest is after launch |
+| Security | 3 | 14 | Amber | Review not started |
+| Hosting and releases | 8 | 24 | Amber | Repository moves built and to review; backups, alerts and the billing restart left |
+| Desktop app | 1 | 8 | Amber | Signing and licence check left |
+| Checks | 0 | 6 | Red | Not started |
+| Legal | 0 | 22 | Red | Questions not yet sent; blocks launch |
+| Business | 0 | 16 | Red | Not started |
 
 Green: on track. Amber: under way with a problem. Red: blocked or not started. The counts come from the task lists; built tasks still need work and review, so none is done.
 

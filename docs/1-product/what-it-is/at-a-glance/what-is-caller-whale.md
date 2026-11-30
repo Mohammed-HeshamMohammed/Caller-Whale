@@ -8,13 +8,13 @@
 
 ```mermaid
 flowchart LR
-    S["📄 Spreadsheet<br/>the list"] --> CW
-    D["📞 Dialer<br/>the calls"] --> CW
-    C["🗂️ CRM<br/>the notes"] --> CW
-    T["💬 Texting app"] --> CW
-    K["📅 Calendar"] --> CW
-    G["👥 Group chat"] --> CW
-    CW(("🐋 Caller Whale<br/>all of it,<br/>in one place"))
+    S["Spreadsheet<br/>the list"] --> CW
+    D["Dialer<br/>the calls"] --> CW
+    C["CRM<br/>the notes"] --> CW
+    T["Texting app"] --> CW
+    K["Calendar"] --> CW
+    G["Group chat"] --> CW
+    CW(("Caller Whale<br/>all of it,<br/>in one place"))
     classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
     classDef hub fill:#1E3A8A,stroke:#172554,color:#FFFFFF
     classDef good fill:#DCFCE7,stroke:#16A34A,color:#14532D
@@ -67,10 +67,10 @@ mindmap
 ```mermaid
 flowchart TB
     A(("One account,<br/>the same leads"))
-    A --> D["Desktop app<br/>Windows<br/>🔨 In progress"]
-    A --> W["Web app<br/>app.callerwhale.com<br/>🔨 In progress"]
-    A --> S["Website<br/>callerwhale.com<br/>🔨 In progress"]
-    A -.-> M["Mobile app<br/>iPhone and Android<br/>🕓 Planned"]
+    A --> D["Desktop app<br/>Windows<br/>In progress"]
+    A --> W["Web app<br/>app.callerwhale.com<br/>In progress"]
+    A --> S["Website<br/>callerwhale.com<br/>In progress"]
+    A -.-> M["Mobile app<br/>iPhone and Android<br/>❌ Planned"]
     classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
     classDef hub fill:#1E3A8A,stroke:#172554,color:#FFFFFF
     classDef good fill:#DCFCE7,stroke:#16A34A,color:#14532D
@@ -84,7 +84,7 @@ flowchart TB
 
 ## The name
 
-🐋 A play on *killer whale*: the orca is the brand animal, and "caller" is the work. Always **Caller Whale**, two words.
+A play on *killer whale*: the orca is the brand animal, and "caller" is the work. Always **Caller Whale**, two words.
 
 ---
 

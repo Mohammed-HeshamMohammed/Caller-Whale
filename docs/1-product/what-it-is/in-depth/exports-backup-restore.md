@@ -8,10 +8,10 @@ Getting data out of Caller Whale, and getting it back when something goes wrong.
 
 ```mermaid
 flowchart LR
-    E["Leads as CSV"] --> O["👑 Owner, admins:<br/>any leads"]
-    E --> T["🧭 Team lead:<br/>own team, if allowed"]
-    E -.-x C["📞 Callers: never"]
-    O --> R["📝 Every export recorded"]
+    E["Leads as CSV"] --> O["Owner, admins:<br/>any leads"]
+    E --> T["Team lead:<br/>own team, if allowed"]
+    E -.-x C["Callers: never"]
+    O --> R["Every export recorded"]
     T --> R
     classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
     classDef hub fill:#1E3A8A,stroke:#172554,color:#FFFFFF

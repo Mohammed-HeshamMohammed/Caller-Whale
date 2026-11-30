@@ -360,7 +360,7 @@ What happens when a lead calls one of the agency's numbers. The product side is 
 
 ```mermaid
 flowchart TB
-    L["📞 A lead calls an agency number"] --> A{"Their own agent<br/>available?"}
+    L["A lead calls an agency number"] --> A{"Their own agent<br/>available?"}
     A -->|"Yes"| R1["Rings their agent"]
     A -->|"No"| B{"Another agent of<br/>the team free?"}
     B -->|"Yes"| R2["Rings the team's<br/>free agents"]
@@ -496,7 +496,7 @@ flowchart TB
 
 ```mermaid
 flowchart LR
-    R["💬 The lead replies"] --> W{"Answered within the<br/>agency's wait? 15 minutes<br/>by default"}
+    R["The lead replies"] --> W{"Answered within the<br/>agency's wait? 15 minutes<br/>by default"}
     W -->|"Yes"| OK["✅ Nothing to do"]
     W -->|"No"| A["The team's leads and deputies<br/>are told, or the owner<br/>when the team has none"]
     H["Outside working hours"] -.->|"the wait stops"| W
@@ -517,9 +517,9 @@ flowchart LR
 flowchart LR
     S["A text with a send time"] --> H{"Inside 8:00 to 21:00,<br/>agency time?"}
     H -->|"Yes"| G["Sent"]
-    H -->|"No"| Q["⏸️ Waits for the hours"]
+    H -->|"No"| Q["Waits for the hours"]
     S --> B{"Number blocked<br/>meanwhile?"}
-    B -->|"Yes"| X["⛔ Cancelled"]
+    B -->|"Yes"| X["❌ Cancelled"]
     BU["One text to many leads:<br/>owner, admins, team leads"] --> L["One text per lead, plus the list<br/>of leads that cannot be texted"]
     classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
     classDef hub fill:#1E3A8A,stroke:#172554,color:#FFFFFF
@@ -545,11 +545,11 @@ What a lead's "stop" does, and how an agency's texting standing is kept. The pro
 
 ```mermaid
 flowchart TB
-    R["💬 A reply from a lead"] --> Q{"Is it only an opt-out?"}
-    Q -->|"stop texting me"| T["⛔ Texts blocked at once"]
-    Q -->|"stop calling me"| C["⛔ Calls blocked:<br/>the agency's block list"]
-    Q -->|"STOP or leave me alone"| B["⛔ Both blocked"]
-    Q -->|"stop inside a sentence"| W["⏸️ Waiting: nothing is sent until<br/>the thread's sender decides"]
+    R["A reply from a lead"] --> Q{"Is it only an opt-out?"}
+    Q -->|"stop texting me"| T["❌ Texts blocked at once"]
+    Q -->|"stop calling me"| C["❌ Calls blocked:<br/>the agency's block list"]
+    Q -->|"STOP or leave me alone"| B["❌ Both blocked"]
+    Q -->|"stop inside a sentence"| W["Waiting: nothing is sent until<br/>the thread's sender decides"]
     S["START"] -->|"lifts what a reply made"| T
     classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
     classDef hub fill:#1E3A8A,stroke:#172554,color:#FFFFFF
@@ -572,7 +572,7 @@ flowchart LR
     L["The lead says<br/>don't call me"] --> C["Captions spot an opt-out"]
     C --> P["The wrap-up pre-selects<br/>Do not call"]
     P --> A["The agent confirms"]
-    A --> X["⛔ Number blocked for the agency,<br/>or for anyone when the lead said so"]
+    A --> X["❌ Number blocked for the agency,<br/>or for anyone when the lead said so"]
     classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
     classDef hub fill:#1E3A8A,stroke:#172554,color:#FFFFFF
     classDef good fill:#DCFCE7,stroke:#16A34A,color:#14532D
@@ -587,7 +587,7 @@ flowchart LR
 
 ```mermaid
 flowchart LR
-    O["Opt-outs and complaints<br/>counted over 30 days"] --> W["⚠️ Warned"] --> L["⏸️ Limited"] --> S["⛔ Suspended"]
+    O["Opt-outs and complaints<br/>counted over 30 days"] --> W["Warned"] --> L["Limited"] --> S["❌ Suspended"]
     classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
     classDef hub fill:#1E3A8A,stroke:#172554,color:#FFFFFF
     classDef good fill:#DCFCE7,stroke:#16A34A,color:#14532D
@@ -628,8 +628,8 @@ stateDiagram-v2
 
 ```mermaid
 flowchart LR
-    B["Brand verified"] --> C["📞 The agency may call"]
-    P["Campaign provisioned"] --> T["💬 The agency may text;<br/>its numbers are put on the campaign"]
+    B["Brand verified"] --> C["The agency may call"]
+    P["Campaign provisioned"] --> T["The agency may text;<br/>its numbers are put on the campaign"]
     classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
     classDef hub fill:#1E3A8A,stroke:#172554,color:#FFFFFF
     classDef good fill:#DCFCE7,stroke:#16A34A,color:#14532D
@@ -672,8 +672,8 @@ sequenceDiagram
 
 ```mermaid
 flowchart LR
-    O["👑 Owner and admins"] --> S["Budgets per team,<br/>person or client"]
-    TL["🧭 A team lead"] --> S2["Budgets for<br/>their people"]
+    O["Owner and admins"] --> S["Budgets per team,<br/>person or client"]
+    TL["A team lead"] --> S2["Budgets for<br/>their people"]
     U["Used up"] --> R["A request to raise it"] --> S
     classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
     classDef hub fill:#1E3A8A,stroke:#172554,color:#FFFFFF
@@ -827,7 +827,7 @@ flowchart LR
     O["Owner or admin adds<br/>the agency's domain"] --> R["Adds the DNS records<br/>Caller Whale gives"]
     R --> C{"Checked?"}
     C -->|"Yes"| OK["✅ Emails go out<br/>from that domain"]
-    C -->|"Not yet"| W["⏸️ Waits"]
+    C -->|"Not yet"| W["Waits"]
     classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
     classDef hub fill:#1E3A8A,stroke:#172554,color:#FFFFFF
     classDef good fill:#DCFCE7,stroke:#16A34A,color:#14532D
@@ -990,7 +990,7 @@ flowchart TB
     Q -->|"Owner or admin"| A["✅ Any leads"]
     Q -->|"Team lead"| T{"Owner allows<br/>team leads?"}
     T -->|"Yes"| A2["✅ Their own team"]
-    T -->|"No"| X["⛔ Refused"]
+    T -->|"No"| X["❌ Refused"]
     Q -->|"Caller"| X
     classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
     classDef hub fill:#1E3A8A,stroke:#172554,color:#FFFFFF
@@ -1010,7 +1010,7 @@ flowchart TB
 flowchart LR
     S["The leads chosen"] --> F["Cells that look like formulas<br/>written as plain text"]
     F --> W["The CSV file"]
-    W --> R["📝 Recorded: who,<br/>when, which leads"]
+    W --> R["Recorded: who,<br/>when, which leads"]
     classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
     classDef hub fill:#1E3A8A,stroke:#172554,color:#FFFFFF
     classDef good fill:#DCFCE7,stroke:#16A34A,color:#14532D
@@ -1082,7 +1082,7 @@ flowchart TB
     F --> W{"What did they ask?"}
     W -->|"What do you hold?"| E["Export it as one file"]
     W -->|"Delete me"| D["Delete all of it"]
-    D --> B["⛔ Their number stays blocked,<br/>so they are not called again"]
+    D --> B["❌ Their number stays blocked,<br/>so they are not called again"]
     D --> K["Stays deleted after any restore"]
     classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
     classDef hub fill:#1E3A8A,stroke:#172554,color:#FFFFFF
@@ -1107,10 +1107,10 @@ Website forms, keys for other tools, events out, and sending a lead to another a
 
 ```mermaid
 flowchart LR
-    F["🌐 A form on the<br/>agency's website"] -->|"with the consent<br/>wording ticked"| L["Leads"]
-    K["🔌 A key for another tool"] -->|"add and read<br/>leads and deals"| L
+    F["A form on the<br/>agency's website"] -->|"with the consent<br/>wording ticked"| L["Leads"]
+    K["A key for another tool"] -->|"add and read<br/>leads and deals"| L
     L -->|"booked, won"| E["Events out to<br/>another system"]
-    K -.-x X["⛔ A key never calls,<br/>texts or spends"]
+    K -.-x X["❌ A key never calls,<br/>texts or spends"]
     classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
     classDef hub fill:#1E3A8A,stroke:#172554,color:#FFFFFF
     classDef good fill:#DCFCE7,stroke:#16A34A,color:#14532D
@@ -1174,7 +1174,7 @@ The reading is word rules, the same for every agency, learning from nobody's cal
 
 ```mermaid
 flowchart LR
-    O["👑 The owner turns them on"] --> TL["🧭 A team lead may turn<br/>them off for the team"]
+    O["The owner turns them on"] --> TL["A team lead may turn<br/>them off for the team"]
     TL --> P["A person may hide them"]
     classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
     classDef hub fill:#1E3A8A,stroke:#172554,color:#FFFFFF
@@ -1191,7 +1191,7 @@ flowchart LR
 ```mermaid
 flowchart LR
     L["What the person may see"] --> F["Phone, email and<br/>address taken out"]
-    F --> AI["✨ The AI"]
+    F --> AI["The AI"]
     AI --> D["A draft or a summary"]
     D --> P["The person reads,<br/>changes and sends"]
     classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
@@ -1209,7 +1209,7 @@ flowchart LR
 flowchart LR
     U["A person connects Claude,<br/>ChatGPT or Gemini"] --> T["Picks which tools<br/>it may use"]
     T --> M["mcp.callerwhale.com"]
-    M -.-x X["⛔ Nothing it does can call,<br/>text or spend"]
+    M -.-x X["❌ Nothing it does can call,<br/>text or spend"]
     classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
     classDef hub fill:#1E3A8A,stroke:#172554,color:#FFFFFF
     classDef good fill:#DCFCE7,stroke:#16A34A,color:#14532D
@@ -1276,10 +1276,10 @@ How a lead gets its place on the map, and what the map shows. The product side i
 ```mermaid
 flowchart LR
     L["A lead"] --> A{"Its own<br/>coordinates?"}
-    A -->|"Yes"| P["📍 Exact"]
+    A -->|"Yes"| P["Exact"]
     A -->|"No"| B{"Address looked up,<br/>once, when asked?"}
     B -->|"Yes"| P
-    B -->|"Not yet"| Z["📍 ZIP code centre,<br/>marked approximate"]
+    B -->|"Not yet"| Z["ZIP code centre,<br/>marked approximate"]
     classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
     classDef hub fill:#1E3A8A,stroke:#172554,color:#FFFFFF
     classDef good fill:#DCFCE7,stroke:#16A34A,color:#14532D
@@ -1319,7 +1319,7 @@ When a client wants to see a list before anyone calls it. The product side is in
 
 ```mermaid
 flowchart TB
-    L["A list for a client who<br/>approves lists first"] --> W["⏸️ Waiting for the client:<br/>no calls, no texts"]
+    L["A list for a client who<br/>approves lists first"] --> W["Waiting for the client:<br/>no calls, no texts"]
     W --> Q{"The client"}
     Q -->|"approves"| OK["✅ The team may call and text"]
     Q -->|"asks for changes"| C["Shows on the agency's Overview"]
@@ -1340,8 +1340,8 @@ flowchart TB
 
 ```mermaid
 flowchart LR
-    A["🏢 The agency"] -->|"chooses"| S["Some leads, a call,<br/>a deal, a file"]
-    S --> C["👀 The client's people<br/>see only this"]
+    A["The agency"] -->|"chooses"| S["Some leads, a call,<br/>a deal, a file"]
+    S --> C["The client's people<br/>see only this"]
     classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
     classDef hub fill:#1E3A8A,stroke:#172554,color:#FFFFFF
     classDef good fill:#DCFCE7,stroke:#16A34A,color:#14532D

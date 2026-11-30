@@ -4,7 +4,7 @@
 
 ```mermaid
 flowchart TB
-    A["📄 Pick any CSV or Excel file"] --> B["It is sent in small pieces"]
+    A["Pick any CSV or Excel file"] --> B["It is sent in small pieces"]
     B --> C["Say what each column is"]
     C --> D["Fake numbers dropped,<br/>best number first"]
     D --> E{"Same person twice?"}

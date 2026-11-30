@@ -36,9 +36,9 @@ Every page in one, made by `tools/docs-pdf.mjs` from the pages themselves: chang
 ```mermaid
 %%{init: {'themeVariables': {'pie1': '#2563EB', 'pie2': '#0D9488'}}}%%
 pie showData
-    title 222 tasks, none done
-    "Not built" : 165
-    "Built, to review" : 57
+    title 232 tasks, none done
+    "Not built" : 170
+    "Built, to review" : 62
 ```
 
 No task is done. A built task is in the code and tested, but still needs work and review before it is done. The counts come from the task lists, checked against the code.
@@ -118,7 +118,7 @@ Weeks are estimates for planning, not promises. Week 1 (W01) is the week this pl
 
 ```mermaid
 flowchart LR
-    NOW["Today: lists, calls, texts<br/>and follow-ups in many tools"] --> CW(("🐋 Caller Whale"))
+    NOW["Today: lists, calls, texts<br/>and follow-ups in many tools"] --> CW(("Caller Whale"))
     CW --> GOAL["One place for calling teams,<br/>so a team gets the most done"]
     classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
     classDef good fill:#DCFCE7,stroke:#16A34A,color:#14532D
@@ -242,12 +242,28 @@ Amber: under way. Blue: not started. Purple: a gate.
 | Phase | Delivers | Weeks | Gate |
 | --- | --- | --- | --- |
 | 0 Start and decisions | Answers to the open decisions; questions to the lawyer | W01-W02 | Every decision answered |
-| 1 Finish the server | The 9 partly built steps, personal chats, the repository moves, billing and monitoring | W01-W16 | All 54 people-plan steps built and tested |
+| 1 Finish the server | The 10 partly built steps, personal chats, the repository moves, billing and monitoring | W01-W16 | All 54 people-plan steps built and tested |
 | 2 Outside setup and legal | Telnyx account and carrier registration; terms, privacy, DPA | W01-W12 | Registration accepted; the lawyer signs off |
 | 3 Screens and web rebuild | CRM screens on the real server; the rebuilt website and dashboard; desktop signing | W03-W18 | Every screen uses the real server |
 | 4 Testing and pilot | Security review, checks by hand, three weeks with a first agency | W15-W22 | Every check passes; the pilot raised nothing blocking |
 | 5 Launch | Go / no-go, release, monitoring watched | W23-W24 | Go / no-go says go |
 | 6 After launch | AI connections phases 2 to 4, Twilio, group texts, provisioning | W25-W36 | Each plan's own "done when" |
+
+### Tasks in each phase
+
+<!-- phase counts: written by tools/docs-tasks.py -->
+Each task's **Phase** column says which phase it belongs to: its scope.
+
+| Phase | Tasks not built | Built, to review |
+| --- | --- | --- |
+| [0 Start and decisions](../../tasks/by-phase.md#0-start-and-decisions) | 23 | 7 |
+| [1 Finish the server](../../tasks/by-phase.md#1-finish-the-server) | 37 | 47 |
+| [2 Outside setup and legal](../../tasks/by-phase.md#2-outside-setup-and-legal) | 32 | 0 |
+| [3 Screens and web rebuild](../../tasks/by-phase.md#3-screens-and-web-rebuild) | 38 | 8 |
+| [4 Testing and pilot](../../tasks/by-phase.md#4-testing-and-pilot) | 16 | 0 |
+| [5 Launch](../../tasks/by-phase.md#5-launch) | 6 | 0 |
+| [6 After launch](../../tasks/by-phase.md#6-after-launch) | 18 | 0 |
+<!-- /phase counts -->
 
 Phases overlap: the server, outside setup and legal all start in week 1, because the lawyer and the carriers take weeks.
 
@@ -280,7 +296,7 @@ gantt
     Carriers review the registration :cr, 2024-01-15, 28d
     Real calls and texts tested :ct, 2024-02-12, 21d
     section Server
-    Finish the 9 partly built steps :active, sp, 2024-01-01, 42d
+    Finish the 10 partly built steps :active, sp, 2024-01-01, 42d
     Personal chats and notifications (6-9, 14) :crit, sc, 2024-03-25, 28d
     Repository moves (steps 48-54) :rp, 2024-01-15, 42d
     Billing and monitoring switched on :bm, 2024-02-26, 28d
@@ -335,7 +351,7 @@ Weeks are estimates for planning, not promises. Week 1 (W01) is the week this pl
 | Telnyx account, registration sent | W01-W02 | 2 weeks |
 | Carriers review the registration | W03-W06 | 4 weeks |
 | Real calls and texts tested | W07-W09 | 3 weeks |
-| Finish the 9 partly built steps | W01-W06 | 6 weeks |
+| Finish the 10 partly built steps | W01-W06 | 6 weeks |
 | Personal chats and notifications (6-9, 14) | W13-W16 | 4 weeks |
 | Repository moves (steps 48-54) | W03-W08 | 6 weeks |
 | Billing and monitoring switched on | W09-W12 | 4 weeks |
@@ -390,7 +406,7 @@ gantt
 | --- | --- | --- | --- | --- | --- |
 | M1 | Decisions made | W02 | Every open decision has an answer | Mohammed | Not reached |
 | M2 | Registration sent | W02 | Carrier registration submitted | Rana | Not reached |
-| M3 | Repository moved | W08 | Steps 48 to 54 merged | Magdy | Not reached |
+| M3 | Repository moved | W08 | Steps 48 to 54 merged | Magdy | Nearly: steps 49 to 54 merged, step 48 partly ([INF-21](../../tasks/engineering/in-depth/infrastructure.md)) |
 | M4 | Server features built | W16 | Every people-plan step built and tested | Mohammed | Not reached |
 | M5 | Legal text approved | W12 | The lawyer signs off terms, privacy and DPA | Rana | Not reached |
 | M6 | Real phones work | W09 | A real call and text from the CRM | Rana | Not reached |
@@ -456,23 +472,25 @@ mindmap
 
 ### Work packages and their task lists
 
-| Work package | Owner | Task list (in the tasks PDFs) | Not built | Built, to review |
+<!-- work packages: written by tools/docs-tasks.py -->
+| Work package | Owner | Task list | Not built | Built, to review |
 | --- | --- | --- | --- | --- |
-| CRM server | Mohammed | CRM backend | 19 | 20 |
-| Calls and texts | Rana (carriers), Mohammed (code) | Calls and texts | 18 | 9 |
-| Screens and website | Reem | Web frontend | 29 | 5 |
-| Lists and skip tracing | Reem | Data | 9 | 4 |
-| AI | Ahmed | AI and connections | 10 | 5 |
-| Security | Joe | Security | 11 | 3 |
-| Hosting and releases | Magdy | Infrastructure | 11 | 3 |
-| Desktop app | Reem (screens), Geeha (mobile) | Mobile and desktop | 7 | 1 |
-| Checks | Reem | Testing | 6 | 0 |
-| Specs | Rana | Product specs | 6 | 0 |
-| Legal | Rana, with the lawyer | Legal | 22 | 0 |
-| Business | Mohammed, JooJoo | Business | 16 | 0 |
-| Docs | Mohammed | Docs | 1 | 7 |
+| CRM server | Mohammed | [CRM backend](../../tasks/engineering/in-depth/crm-backend.md) | 19 | 20 |
+| Calls and texts | Rana (carriers), Mohammed (code) | [Calls and texts](../../tasks/engineering/in-depth/calls-and-texts.md) | 18 | 9 |
+| Screens and website | Reem | [Web screens](../../tasks/engineering/in-depth/web-frontend.md) | 29 | 5 |
+| Lists and skip tracing | Reem | [Data and imports](../../tasks/engineering/in-depth/data.md) | 9 | 4 |
+| AI | Ahmed | [AI and connections](../../tasks/engineering/in-depth/ai-and-connections.md) | 10 | 5 |
+| Security | Joe | [Security](../../tasks/engineering/in-depth/security.md) | 11 | 3 |
+| Hosting and releases | Magdy | [Infrastructure](../../tasks/engineering/in-depth/infrastructure.md) | 16 | 8 |
+| Desktop app | Reem (screens), Geeha (mobile) | [Mobile and desktop](../../tasks/engineering/in-depth/mobile-and-desktop.md) | 7 | 1 |
+| Checks | Reem | [Testing](../../tasks/engineering/in-depth/testing.md) | 6 | 0 |
+| Specs | Rana | [Product specs](../../tasks/product/in-depth/product-specs.md) | 6 | 0 |
+| Legal | Rana, with the lawyer | [Legal and compliance](../../tasks/company/in-depth/legal.md) | 22 | 0 |
+| Business | Mohammed, JooJoo | [Company and business](../../tasks/company/in-depth/business.md) | 16 | 0 |
+| Docs | Mohammed | [Docs](../../tasks/product/in-depth/docs.md) | 1 | 7 |
+<!-- /work packages -->
 
-Every task, with its ID: *Caller Whale: tasks in depth* (tasks-in-depth.pdf).
+Every task, with its ID, in the [task lists](../../tasks/README.md), and every task under its phase in [tasks by phase](../../tasks/by-phase.md).
 
 ---
 
@@ -783,7 +801,7 @@ flowchart LR
     PR --> CI["CI summary"]
     CI --> M["Merged<br/>to main"]
     M --> T["Task list and<br/>status report updated"]
-    T --> O(("👤 Mohammed"))
+    T --> O(("Mohammed"))
     classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
     classDef good fill:#DCFCE7,stroke:#16A34A,color:#14532D
     classDef wait fill:#FEF3C7,stroke:#D97706,color:#78350F
@@ -866,17 +884,17 @@ pie showData
 
 | Workstream | Built, to review | Of | Status | Why |
 | --- | --- | --- | --- | --- |
-| CRM server | 20 | 39 | 🟠 Amber | Personal chats wait for the lawyer; what is built needs review |
-| Calls and texts | 9 | 27 | 🟠 Amber | Built against the pretend phone company; registration not started |
-| Screens and website | 5 | 34 | 🔴 Red | Most CRM screens still use demo data |
-| Lists and skip tracing | 4 | 13 | 🟠 Amber | Skip tracing not in budgets |
-| AI | 5 | 15 | 🟠 Amber | The connector is built but needs work and review; the rest is after launch |
-| Security | 3 | 14 | 🟠 Amber | Review not started |
-| Hosting and releases | 3 | 14 | 🟠 Amber | Repository moves not started |
-| Desktop app | 1 | 8 | 🟠 Amber | Signing and licence check left |
-| Checks | 0 | 6 | 🔴 Red | Not started |
-| Legal | 0 | 22 | 🔴 Red | Questions not yet sent; blocks launch |
-| Business | 0 | 16 | 🔴 Red | Not started |
+| CRM server | 20 | 39 | Amber | Personal chats wait for the lawyer; what is built needs review |
+| Calls and texts | 9 | 27 | Amber | Built against the pretend phone company; registration not started |
+| Screens and website | 5 | 34 | Red | Most CRM screens still use demo data |
+| Lists and skip tracing | 4 | 13 | Amber | Skip tracing not in budgets |
+| AI | 5 | 15 | Amber | The connector is built but needs work and review; the rest is after launch |
+| Security | 3 | 14 | Amber | Review not started |
+| Hosting and releases | 8 | 24 | Amber | Repository moves built and to review; backups, alerts and the billing restart left |
+| Desktop app | 1 | 8 | Amber | Signing and licence check left |
+| Checks | 0 | 6 | Red | Not started |
+| Legal | 0 | 22 | Red | Questions not yet sent; blocks launch |
+| Business | 0 | 16 | Red | Not started |
 
 Green: on track. Amber: under way with a problem. Red: blocked or not started. The counts come from the task lists; built tasks still need work and review, so none is done.
 

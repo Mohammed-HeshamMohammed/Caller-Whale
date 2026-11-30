@@ -7,13 +7,13 @@ calling better.**
 
 ```mermaid
 flowchart LR
-    L["📄 Clean lists"] --> D
-    S["🔎 Checked numbers"] --> D
-    K["🗂️ The lead's history"] --> D
-    D(("📞 Calling<br/>and texting"))
-    D --> R["✍️ Results"]
-    D --> H["🤝 Handoffs"]
-    D --> N["📊 The team's numbers"]
+    L["Clean lists"] --> D
+    S["Checked numbers"] --> D
+    K["The lead's history"] --> D
+    D(("Calling<br/>and texting"))
+    D --> R["Results"]
+    D --> H["Handoffs"]
+    D --> N["The team's numbers"]
     classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
     classDef hub fill:#1E3A8A,stroke:#172554,color:#FFFFFF
     classDef good fill:#DCFCE7,stroke:#16A34A,color:#14532D
@@ -75,10 +75,10 @@ flowchart LR
 ```mermaid
 mindmap
   root((Where it stands))
-    🔨 In progress, not finished
+    In progress, not finished
       Call log and results
       Do-not-call blocking
-    🛠️ Built, tested with a simulator
+    Built, tested with a simulator
       Click to call
       Auto dialing
       Texts
@@ -86,7 +86,7 @@ mindmap
       Local numbers
       Live captions and tips
       Consent to text, calling hours
-    🕓 Planned
+    ❌ Planned
       Several lines at once
       The lead's own time zone and state rules
 ```
@@ -98,9 +98,9 @@ A **simulator** is a pretend phone company. Real phone lines come next, through 
 ```mermaid
 flowchart LR
     A["Every call<br/>and text"] --> B{"Do-not-call?"}
-    B -->|"Yes"| X["⛔ Blocked for<br/>the whole agency"]
+    B -->|"Yes"| X["❌ Blocked for<br/>the whole agency"]
     B -->|"No"| C{"Inside<br/>8:00 to 21:00?"}
-    C -->|"No"| Y["⏸️ Waits"]
+    C -->|"No"| Y["Waits"]
     C -->|"Yes"| D["✅ Goes out"]
     classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
     classDef hub fill:#1E3A8A,stroke:#172554,color:#FFFFFF

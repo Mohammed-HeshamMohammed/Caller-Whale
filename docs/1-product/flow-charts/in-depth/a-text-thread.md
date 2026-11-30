@@ -27,7 +27,7 @@ flowchart TB
 
 ```mermaid
 flowchart LR
-    R["💬 The lead replies"] --> W{"Answered within the<br/>agency's wait? 15 minutes<br/>by default"}
+    R["The lead replies"] --> W{"Answered within the<br/>agency's wait? 15 minutes<br/>by default"}
     W -->|"Yes"| OK["✅ Nothing to do"]
     W -->|"No"| A["The team's leads and deputies<br/>are told, or the owner<br/>when the team has none"]
     H["Outside working hours"] -.->|"the wait stops"| W
@@ -48,9 +48,9 @@ flowchart LR
 flowchart LR
     S["A text with a send time"] --> H{"Inside 8:00 to 21:00,<br/>agency time?"}
     H -->|"Yes"| G["Sent"]
-    H -->|"No"| Q["⏸️ Waits for the hours"]
+    H -->|"No"| Q["Waits for the hours"]
     S --> B{"Number blocked<br/>meanwhile?"}
-    B -->|"Yes"| X["⛔ Cancelled"]
+    B -->|"Yes"| X["❌ Cancelled"]
     BU["One text to many leads:<br/>owner, admins, team leads"] --> L["One text per lead, plus the list<br/>of leads that cannot be texted"]
     classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
     classDef hub fill:#1E3A8A,stroke:#172554,color:#FFFFFF

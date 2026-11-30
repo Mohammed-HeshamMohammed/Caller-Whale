@@ -57,20 +57,20 @@ A lead's life from top to bottom, with the flows around it. The colour says wher
 
 ```mermaid
 flowchart TB
-    LIST["📄 A list comes in"] --> CHECK["🔎 Checking the numbers"]
-    OUT["🌐 Leads from outside"] --> POOL
+    LIST["A list comes in"] --> CHECK["Checking the numbers"]
+    OUT["Leads from outside"] --> POOL
     CHECK --> POOL["The team's leads"]
-    APPROVE["👀 A client approves a list"] -.-> POOL
-    POOL --> CALL["📞 A call"]
-    POOL --> TEXT["💬 A text"]
+    APPROVE["A client approves a list"] -.-> POOL
+    POOL --> CALL["A call"]
+    POOL --> TEXT["A text"]
     READY["Getting ready to call and text"] -.-> CALL
     BUDGET["Budgets"] -.-> CALL
-    BACK["📞 A lead calls back"] --> CALL
-    TEXT --> STOP["⛔ When a lead says stop"]
+    BACK["A lead calls back"] --> CALL
+    TEXT --> STOP["❌ When a lead says stop"]
     CALL --> STOP
-    CALL --> PASS["🤝 Passing a lead on"]
+    CALL --> PASS["Passing a lead on"]
     PASS --> DEAL["A deal"]
-    CALL -.-> AI["✨ AI helping"]
+    CALL -.-> AI["AI helping"]
     classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
     classDef sim fill:#FEF3C7,stroke:#D97706,color:#78350F
     classDef off fill:#CCFBF1,stroke:#0D9488,color:#134E4A
@@ -84,12 +84,12 @@ And around everything:
 
 ```mermaid
 flowchart LR
-    SYS["How it fits together"] --> SIGN["🔑 Signing in"]
-    SIGN --> SAFE["🔒 Keeping the leads safe"]
-    SAFE --> EXP["📤 Taking leads out"]
+    SYS["How it fits together"] --> SIGN["Signing in"]
+    SIGN --> SAFE["Keeping the leads safe"]
+    SAFE --> EXP["Taking leads out"]
     SAFE --> REQ["A person asks about their data"]
-    SAFE --> UNDO["↩️ Getting things back"]
-    CHAT["💬 Team chat"] ~~~ MAIL["✉️ An email"] ~~~ MAP["🗺️ The leads map"]
+    SAFE --> UNDO["↩ Getting things back"]
+    CHAT["Team chat"] ~~~ MAIL["An email"] ~~~ MAP["The leads map"]
     classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
     classDef off fill:#CCFBF1,stroke:#0D9488,color:#134E4A
     class MAIL off
@@ -135,14 +135,14 @@ The same flows with every rule and every part of the system: [flow charts in dep
 
 ```mermaid
 flowchart TB
-    A["📄 A list comes in"] --> B["🔎 Its numbers are checked"]
-    B --> C["🧭 The team lead shares it out"]
-    C --> D["📞 A caller calls or texts"]
+    A["A list comes in"] --> B["Its numbers are checked"]
+    B --> C["The team lead shares it out"]
+    C --> D["A caller calls or texts"]
     D --> E{"How did it go?"}
     E -->|"Call back later"| D
-    E -->|"Interested"| F["🤝 Passed to a closer"]
+    E -->|"Interested"| F["Passed to a closer"]
     E -->|"Not interested"| X["Closed"]
-    E -->|"Don't call me"| Y["⛔ Blocked for everyone"]
+    E -->|"Don't call me"| Y["❌ Blocked for everyone"]
     F --> G{"The deal"}
     G -->|"Won"| W["✅ Closed won"]
     G -->|"Lost"| X
@@ -169,7 +169,7 @@ flowchart TB
 
 ```mermaid
 flowchart TB
-    A["📄 Pick any CSV or Excel file"] --> B["It is sent in small pieces"]
+    A["Pick any CSV or Excel file"] --> B["It is sent in small pieces"]
     B --> C["Say what each column is"]
     C --> D["Fake numbers dropped,<br/>best number first"]
     D --> E{"Same person twice?"}
@@ -205,9 +205,9 @@ flowchart TB
     N["A number"] --> A{"Real?"}
     A -->|"No"| X["❌ Bad"]
     A -->|"Yes"| B{"On a do-not-call list?"}
-    B -->|"Yes"| Y["⛔ Blocked"]
+    B -->|"Yes"| Y["❌ Blocked"]
     B -->|"No"| C{"What happened<br/>last time?"}
-    C -->|"Wrong number"| L["⚠️ Lower"]
+    C -->|"Wrong number"| L["Lower"]
     C -->|"Someone answered"| H["✅ Higher"]
     L --> R["The best number goes first"]
     H --> R
@@ -237,7 +237,7 @@ It checks the numbers a list already has. It does not find new ones.
 ```mermaid
 flowchart TB
     A["Click Call"] --> B{"Allowed? Not blocked?<br/>Right hours?"}
-    B -->|"No"| X["⛔ Not called"]
+    B -->|"No"| X["❌ Not called"]
     B -->|"Yes"| C["It rings"]
     C --> D{"Who answers?"}
     D -->|"A person"| E["Talk"]
@@ -268,7 +268,7 @@ flowchart TB
 
 ```mermaid
 flowchart TB
-    L["📞 A lead calls"] --> A["Their own caller"]
+    L["A lead calls"] --> A["Their own caller"]
     A -->|"busy"| B["Another free caller<br/>in the team"]
     B -->|"nobody free"| C["The team lead"]
     C -->|"nobody free"| V["Voicemail"]
@@ -292,11 +292,11 @@ flowchart TB
 ```mermaid
 flowchart TB
     A["Write a text"] --> B{"Did the lead agree<br/>to texts?"}
-    B -->|"No"| X["⛔ Not sent"]
+    B -->|"No"| X["❌ Not sent"]
     B -->|"Yes"| C{"Between 8:00<br/>and 21:00?"}
-    C -->|"No"| W["⏸️ Sent in the morning"]
+    C -->|"No"| W["Sent in the morning"]
     C -->|"Yes"| S["✅ Sent"]
-    S --> R["💬 The reply lands on the lead"]
+    S --> R["The reply lands on the lead"]
     R -->|"no answer in 15 minutes"| T["The team lead is told"]
     classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
     classDef hub fill:#1E3A8A,stroke:#172554,color:#FFFFFF
@@ -321,10 +321,10 @@ flowchart TB
 
 ```mermaid
 flowchart TB
-    R["💬 The lead replies"] --> Q{"Is it just stop?"}
-    Q -->|"Yes"| X["⛔ Blocked at once"]
-    Q -->|"Stop is part<br/>of a sentence"| P["⏸️ A person decides"]
-    C["📞 On a call: don't call me"] --> D["Do not call, in one click"]
+    R["The lead replies"] --> Q{"Is it just stop?"}
+    Q -->|"Yes"| X["❌ Blocked at once"]
+    Q -->|"Stop is part<br/>of a sentence"| P["A person decides"]
+    C["On a call: don't call me"] --> D["Do not call, in one click"]
     D --> X
     classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
     classDef hub fill:#1E3A8A,stroke:#172554,color:#FFFFFF
@@ -348,10 +348,10 @@ flowchart TB
 
 ```mermaid
 flowchart LR
-    O["👑 The owner sends<br/>the business details"] --> B["The brand is checked"]
-    B -->|"✅ approved"| C["📞 The agency may call"]
+    O["The owner sends<br/>the business details"] --> B["The brand is checked"]
+    B -->|"✅ approved"| C["The agency may call"]
     C --> P["The texting campaign<br/>is checked"]
-    P -->|"✅ approved"| T["💬 The agency may text"]
+    P -->|"✅ approved"| T["The agency may text"]
     B -->|"refused"| F["Fix and send again"]
     F --> B
     classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
@@ -398,10 +398,10 @@ flowchart LR
 
 ```mermaid
 flowchart TB
-    C["📞 The caller"] -->|"hand off"| W["⏸️ Waits for the closer"]
-    W -->|"accepts"| OK["🤝 The closer has it"]
+    C["The caller"] -->|"hand off"| W["Waits for the closer"]
+    W -->|"accepts"| OK["The closer has it"]
     W -->|"declines"| C
-    C -->|"book"| K["📅 A meeting in the<br/>closer's free time"]
+    C -->|"book"| K["A meeting in the<br/>closer's free time"]
     K --> OK
     classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
     classDef hub fill:#1E3A8A,stroke:#172554,color:#FFFFFF
@@ -455,7 +455,7 @@ flowchart TB
     A["Write to a lead"] --> B["Sent from the agency's own address,<br/>with an unsubscribe link"]
     B --> R["The reply lands on the lead"]
     R -->|"no answer in 15 minutes"| T["A task for the team lead"]
-    B -->|"unsubscribe"| X["⛔ Never emailed again"]
+    B -->|"unsubscribe"| X["❌ Never emailed again"]
     classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
     classDef hub fill:#1E3A8A,stroke:#172554,color:#FFFFFF
     classDef good fill:#DCFCE7,stroke:#16A34A,color:#14532D
@@ -478,7 +478,7 @@ Clicks are counted. Whether an email was opened is never tracked.
 
 ```mermaid
 flowchart LR
-    A["💬 Someone writes"] --> S["Caller Whale keeps it"]
+    A["Someone writes"] --> S["Caller Whale keeps it"]
     S --> T["The whole team sees it<br/>at once"]
     classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
     classDef hub fill:#1E3A8A,stroke:#172554,color:#FFFFFF
@@ -529,12 +529,12 @@ flowchart TB
 
 ```mermaid
 flowchart TB
-    U["A person"] --> A["🚪 One front door,<br/>robots kept out"]
-    A --> B["🔑 Password and a second step"]
-    B --> C["🏢 Only their agency's leads"]
-    C --> D["👤 Only their own leads"]
+    U["A person"] --> A["One front door,<br/>robots kept out"]
+    A --> B["Password and a second step"]
+    B --> C["Only their agency's leads"]
+    C --> D["Only their own leads"]
     D --> E["••• 1234: numbers hidden"]
-    E --> F["📝 Every look is recorded"]
+    E --> F["Every look is recorded"]
     classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
     classDef hub fill:#1E3A8A,stroke:#172554,color:#FFFFFF
     classDef good fill:#DCFCE7,stroke:#16A34A,color:#14532D
@@ -557,8 +557,8 @@ flowchart TB
     E["Export leads"] --> Q{"Who?"}
     Q -->|"Owner or admin"| A["✅ Any leads"]
     Q -->|"Team lead, if allowed"| T["✅ Their team's leads"]
-    Q -->|"Caller"| X["⛔ No"]
-    A --> R["📝 Recorded"]
+    Q -->|"Caller"| X["❌ No"]
+    A --> R["Recorded"]
     T --> R
     classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
     classDef hub fill:#1E3A8A,stroke:#172554,color:#FFFFFF
@@ -609,7 +609,7 @@ flowchart TB
     Q["Someone asks"] --> F["The owner finds everything<br/>about them"]
     F --> E["Sends it as one file"]
     F --> D["Or deletes all of it"]
-    D --> B["⛔ Their number stays blocked"]
+    D --> B["❌ Their number stays blocked"]
     classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
     classDef hub fill:#1E3A8A,stroke:#172554,color:#FFFFFF
     classDef good fill:#DCFCE7,stroke:#16A34A,color:#14532D
@@ -630,9 +630,9 @@ flowchart TB
 
 ```mermaid
 flowchart LR
-    W["🌐 A form on the<br/>agency's website"] --> L["New leads"]
-    T["🔌 Another tool"] --> L
-    O["🏢 Another agency,<br/>with the person's OK"] --> L
+    W["A form on the<br/>agency's website"] --> L["New leads"]
+    T["Another tool"] --> L
+    O["Another agency,<br/>with the person's OK"] --> L
     classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
     classDef hub fill:#1E3A8A,stroke:#172554,color:#FFFFFF
     classDef good fill:#DCFCE7,stroke:#16A34A,color:#14532D
@@ -654,7 +654,7 @@ Other tools can add leads, but can never call, text or spend.
 
 ```mermaid
 flowchart TB
-    A["✨ The AI writes the call out,<br/>suggests, drafts or sums up"] --> P["A person reads it"]
+    A["The AI writes the call out,<br/>suggests, drafts or sums up"] --> P["A person reads it"]
     P --> S["The person decides<br/>and sends"]
     L["The lead's phone, email<br/>and address"] -.-x A
     classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
@@ -679,8 +679,8 @@ The AI is never sent a lead's phone number, email or address.
 ```mermaid
 flowchart LR
     L["A lead"] --> A{"Exact place known?"}
-    A -->|"Yes"| P["📍 On the map"]
-    A -->|"No"| Z["📍 Near the middle of<br/>its ZIP code"]
+    A -->|"Yes"| P["On the map"]
+    A -->|"No"| Z["Near the middle of<br/>its ZIP code"]
     P --> M["Pins and a list,<br/>like a property website"]
     Z --> M
     classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
@@ -703,7 +703,7 @@ flowchart LR
 
 ```mermaid
 flowchart LR
-    L["📄 A list for the client"] --> W["⏸️ Waits: nobody calls"]
+    L["A list for the client"] --> W["Waits: nobody calls"]
     W --> A{"The client"}
     A -->|"approves"| OK["✅ Calling starts"]
     A -->|"asks for changes"| W
@@ -731,17 +731,17 @@ flowchart LR
 flowchart TB
     subgraph A["The apps"]
         direction LR
-        D["🖥️ Desktop"]
-        W["🌐 Web app"]
-        S["🏠 Website"]
+        D["Desktop"]
+        W["Web app"]
+        S["Website"]
     end
-    G["🚪 One front door"]
+    G["One front door"]
     subgraph B["Behind it"]
         direction LR
-        C["🗂️ Leads"]
-        P["📞 Calls and texts"]
-        T["💬 Team chat"]
-        K["🔑 Sign-in"]
+        C["Leads"]
+        P["Calls and texts"]
+        T["Team chat"]
+        K["Sign-in"]
     end
     A --> G --> B
     P --> X["Telnyx,<br/>the phone company"]
