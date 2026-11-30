@@ -1,13 +1,13 @@
 #!/usr/bin/env python3
-# Writes docs/tasks/simple/ (the tasks in pictures) from the lists in docs/tasks/detailed/, so the two never disagree.
+# Writes docs/2-work/tasks/at-a-glance/ (the tasks in pictures) from the lists in docs/2-work/tasks/in-depth/, so the two never disagree.
 #
 #   python tools/docs-tasks.py      then   node tools/docs-pdf.mjs   to rebuild the PDFs and all-in-one pages
 
 import re, os
 from collections import Counter
 
-DET = "docs/tasks/detailed/"
-SIM = "docs/tasks/simple/"
+DET = "docs/2-work/tasks/in-depth/"
+SIM = "docs/2-work/tasks/at-a-glance/"
 os.makedirs(SIM, exist_ok=True)
 
 AREAS = [  # file, short name, title
@@ -81,7 +81,7 @@ pages = []
 for file, shortname, title in AREAS:
     rows = data[file]
     left, done, moving, finished = counts(rows)
-    out = [f"# {title}, simply", "", f"**{left} not built, {done} built and waiting for work and review.** {NOT}", ""]
+    out = [f"# {title} at a glance", "", f"**{left} not built, {done} built and waiting for work and review.** {NOT}", ""]
     # Mermaid colours a pie's slices largest first, so the slices are listed largest first with their colours.
     slices = [("Not built", left - moving, BLUE)] + ([("Being worked on", moving, AMBER)] if moving else []) + \
         ([("Built, to review", done, TEAL)] if done else []) + ([("Done", finished, GREEN)] if finished else [])
@@ -149,7 +149,7 @@ for file, shortname, title in AREAS:
             if built: lines.append(f"    class {','.join(built)} built")
             if wait: lines.append(f"    class {','.join(wait)} wait")
             out += [M(chr(10).join(lines))]
-    out += [f"Every task with its details and who has it: [{title}](../detailed/{file}.md).", ""]
+    out += [f"Every task with its details and who has it: [{title}](../in-depth/{file}.md).", ""]
     open(SIM + file + ".md", "w", encoding="utf-8", newline="\n").write("\n".join(out))
     pages.append((file, title, left, done))
 
@@ -165,7 +165,7 @@ names = ", ".join(f'"{s}"' for _, s, _ in AREAS)
 lefts = ", ".join(str(counts(data[f])[0]) for f, _, _ in AREAS)
 dones = ", ".join(str(counts(data[f])[1]) for f, _, _ in AREAS)
 top = max(counts(data[f])[0] for f, _, _ in AREAS) + 5
-ov = [ "# All the tasks, simply", "", f"**{tl} not built, {td} built and waiting for work and review.** {NOT}", "",
+ov = [ "# All the tasks at a glance", "", f"**{tl} not built, {td} built and waiting for work and review.** {NOT}", "",
   "## Where the tasks stand", "", M(colours(BLUE, TEAL) + f'''
 pie showData
     title Every task
@@ -195,19 +195,19 @@ xychart-beta
 '''),
   "## Each person", "", "Who owns each kind of work is on the [roles page](../../plans/project-management/roles.md) of the project plan.", "",
   "| Person | Not built | Built, to review |", "| --- | --- | --- |"] + [f"| {p} | {byowner[p][0]} | {byowner[p][1]} |" for p in TEAM] + ["",
-  "## Each area", "", "| Area | Not built | Built, to review | Simply | In detail |", "| --- | --- | --- | --- | --- |" ]
+  "## Each area", "", "| Area | Not built | Built, to review | At a glance | In depth |", "| --- | --- | --- | --- | --- |" ]
 for file, title, left, done in pages:
-    ov.append(f"| {title} | {left} | {done} | [simply]({file}.md) | [in detail](../detailed/{file}.md) |")
+    ov.append(f"| {title} | {left} | {done} | [at a glance]({file}.md) | [in depth](../in-depth/{file}.md) |")
 ov.append("")
 open(SIM + "overview.md", "w", encoding="utf-8", newline="\n").write("\n".join(ov))
 
-readme = ["# Tasks, simply", "", "Every area's tasks in pictures: how many are built and how many are not, what is built and waiting for review, what is left, and what has to come first.",
-  "The full lists, with who has each task, are in [detailed/](../detailed/README.md).", "", NOT, "",
+readme = ["# Tasks at a glance", "", "Every area's tasks in pictures: how many are built and how many are not, what is built and waiting for review, what is left, and what has to come first.",
+  "The full lists, with who has each task, are in [in depth](../in-depth/README.md).", "", NOT, "",
   "| Page | Not built | Built, to review | PDF |", "| --- | --- | --- | --- |",
-  f"| [All the tasks](overview.md) | {tl} | {td} | [PDF](pdf/overview.pdf) |"]
+  f"| [All the tasks](overview.md) | {tl} | {td} | [PDF](../../../pdf-library/tasks/at-a-glance/overview.pdf) |"]
 for file, title, left, done in pages:
-    readme.append(f"| [{title}]({file}.md) | {left} | {done} | [PDF](pdf/{file}.pdf) |")
-readme += ["", "All of them in one: [as one page](all-in-one.md) and [as one PDF](pdf/caller-whale-tasks-simply.pdf).", "",
-  "These pages are made from the detailed lists by `tools/docs-tasks.py`: change a list, run `python tools/docs-tasks.py`, then `node tools/docs-pdf.mjs`.", ""]
+    readme.append(f"| [{title}]({file}.md) | {left} | {done} | [PDF](../../../pdf-library/tasks/at-a-glance/{file}.pdf) |")
+readme += ["", "All of them in one: [as one page](all-in-one.md) and [as one PDF](../../../pdf-library/tasks/at-a-glance/tasks-at-a-glance.pdf).", "",
+  "These pages are made from the in-depth lists by `tools/docs-tasks.py`: change a list, run `python tools/docs-tasks.py`, then `node tools/docs-pdf.mjs`.", ""]
 open(SIM + "README.md", "w", encoding="utf-8", newline="\n").write("\n".join(readme))
 print(tl, td, [p[0] for p in pages])
