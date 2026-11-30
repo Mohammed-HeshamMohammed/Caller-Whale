@@ -996,6 +996,8 @@ type member struct {
 	Tag             string   `json:"tag,omitempty"`
 	Phone           string   `json:"phone,omitempty"` // only where the person's own setting lets this viewer see it (D3)
 	AccessEndsAt    int64    `json:"access_ends_at,omitempty"`
+	// When they last used Caller Whale (access_checkup.go), for the owner and leads; 0 when never.
+	LastActiveAt int64 `json:"last_active_at"`
 }
 
 // team is one team of a workspace with its leads and deputies, as authz keeps it. ManagerID is the first lead.
@@ -1106,10 +1108,19 @@ func (s *server) workspaceMembers(w http.ResponseWriter, r *http.Request) error 
 			shown[i].Phone = phone
 		}
 	}
-	// When anyone's access is set to end (access_ends.go).
+	// When anyone's access is set to end (access_ends.go), and when each person was last active (access_checkup.go).
 	if ends, err := s.accessEndsIn(r.Context(), "workspace", org); err == nil {
 		for i := range shown {
 			shown[i].AccessEndsAt = ends[shown[i].UserID]
+		}
+	}
+	ids := make([]string, 0, len(shown))
+	for _, m := range shown {
+		ids = append(ids, m.UserID)
+	}
+	if seen, err := s.lastActive(r.Context(), ids); err == nil {
+		for i := range shown {
+			shown[i].LastActiveAt = seen[shown[i].UserID]
 		}
 	}
 	// The switches on for this workspace (D104), so the screens offer several leads, deputies and admins only when they work.
