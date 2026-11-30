@@ -72,6 +72,14 @@ func (s *server) adminStaff(w http.ResponseWriter, r *http.Request) error {
 	if err != nil {
 		return err
 	}
+	ids := make([]string, 0, len(listed.Staff))
+	for _, member := range listed.Staff {
+		ids = append(ids, member.UserID)
+	}
+	seen, err := s.lastActive(r.Context(), ids)
+	if err != nil {
+		return err
+	}
 	staff := []map[string]any{}
 	for _, member := range listed.Staff {
 		var email, name string
@@ -82,7 +90,7 @@ func (s *server) adminStaff(w http.ResponseWriter, r *http.Request) error {
 		} else if err != nil {
 			return err
 		}
-		person := map[string]any{"role": member.Role, "name": name, "email": email, "user_id": member.UserID}
+		person := map[string]any{"role": member.Role, "name": name, "email": email, "user_id": member.UserID, "last_active_at": seen[member.UserID]}
 		if at := ends[member.UserID]; at > 0 {
 			person["access_ends_at"] = at
 		}
