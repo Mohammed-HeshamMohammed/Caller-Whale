@@ -1,6 +1,6 @@
 # Docs at a glance
 
-**1 not built, 7 built and waiting for work and review.** **Nothing is finished yet, and no task is done.** A built task is in the code and tested, but still needs work and review before it is done.
+**3 not built, 7 built and waiting for work and review.** **Nothing is finished yet, and no task is done.** A built task is in the code and tested, but still needs work and review before it is done.
 
 ## Where the tasks stand
 
@@ -9,7 +9,7 @@
 pie showData
     title Docs
     "Built, to review" : 7
-    "Not built" : 1
+    "Not built" : 3
 ```
 
 ## Not built, by phase
@@ -20,7 +20,7 @@ xychart-beta
     title "Not built, by phase"
     x-axis ["0", "1", "2", "3", "4", "5", "6"]
     y-axis "Tasks" 0 --> 3
-    bar [0, 0, 0, 0, 0, 1, 0]
+    bar [1, 0, 0, 1, 0, 1, 0]
 ```
 
 The phases of the [project plan](../../../plans/project-management/phases.md): **0** Start and decisions · **1** Finish the server · **2** Outside setup and legal · **3** Screens and web rebuild · **4** Testing and pilot · **5** Launch · **6** After launch. Every task by phase: [by phase](../../by-phase.md).
@@ -46,6 +46,8 @@ mindmap
   root((Left))
     Mohammed
       DOC-06 Keep every page true to the code
+      DOC-09 Tasks of an early phase that need a later one
+      DOC-10 Bring services/telnyx/README.md up to date
 ```
 
 Every task with its details and who has it: [Docs](../in-depth/docs.md).

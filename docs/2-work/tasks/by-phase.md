@@ -9,16 +9,16 @@ Every task under the phase of the [project plan](../plans/project-management/pha
 xychart-beta
     title "Tasks not built, by phase"
     x-axis ["0", "1", "2", "3", "4", "5", "6"]
-    y-axis "Tasks" 0 --> 50
-    bar [23, 38, 33, 45, 18, 6, 20]
+    y-axis "Tasks" 0 --> 56
+    bar [25, 38, 35, 51, 18, 6, 20]
 ```
 
 | Phase | Not built | Built, to review |
 | --- | --- | --- |
-| [0 Start and decisions](#0-start-and-decisions) | 23 | 7 |
+| [0 Start and decisions](#0-start-and-decisions) | 25 | 7 |
 | [1 Finish the server](#1-finish-the-server) | 38 | 62 |
-| [2 Outside setup and legal](#2-outside-setup-and-legal) | 33 | 0 |
-| [3 Screens and web rebuild](#3-screens-and-web-rebuild) | 45 | 13 |
+| [2 Outside setup and legal](#2-outside-setup-and-legal) | 35 | 0 |
+| [3 Screens and web rebuild](#3-screens-and-web-rebuild) | 51 | 13 |
 | [4 Testing and pilot](#4-testing-and-pilot) | 18 | 0 |
 | [5 Launch](#5-launch) | 6 | 0 |
 | [6 After launch](#6-after-launch) | 20 | 0 |
@@ -34,6 +34,7 @@ xychart-beta
 | BIZ-15 | Weekly meeting and status format between Mohammed with Rana (buddies) and Magdy | [Company and business](company/in-depth/business.md) | [Magdy](../../3-company/team/magdy.md) |  | Not built |
 | BIZ-16 | Hiring: the profile of a Go developer to help with the backend | [Company and business](company/in-depth/business.md) | [Magdy](../../3-company/team/magdy.md) |  | Not built |
 | DAT-01 | Learn the import path end to end: upload, reading, cleaning, matching, the merge into leads | [Data and imports](engineering/in-depth/data.md) | [Reem](../../3-company/team/reem.md) |  | Not built |
+| DOC-09 | Tasks of an early phase that need a later one: move the phase or drop the need (TEL-06, AI-08, AI-10, CRM-17, WEB-34) | [Docs](product/in-depth/docs.md) | [Mohammed](../../3-company/team/mohammed.md) | [Rana](../../3-company/team/rana.md) | Not built |
 | INF-01 | Learn the setup: production branches, the image swap, each Coolify app | [Infrastructure](engineering/in-depth/infrastructure.md) | [Magdy](../../3-company/team/magdy.md) |  | Not built |
 | INF-22 | Decide whether to retire the three production branches that are left (desktop app, Grafana, skip engine; the app branches were retired), and with them the publish step in AGENTS.md | [Infrastructure](engineering/in-depth/infrastructure.md) | [Mohammed](../../3-company/team/mohammed.md) | [Rana](../../3-company/team/rana.md) | Not built |
 | LAW-01 | Shortlist US lawyers who know TCPA, texting and privacy, with prices; Mohammed and Rana choose | [Legal and compliance](company/in-depth/legal.md) | [Rana](../../3-company/team/rana.md) | [Mohammed](../../3-company/team/mohammed.md) | Not built |
@@ -46,6 +47,7 @@ xychart-beta
 | QA-03 | A bug report template (steps, expected, actual, screenshot, role, browser) and where bugs go | [Testing](engineering/in-depth/testing.md) | [Reem](../../3-company/team/reem.md) |  | Not built |
 | SEC-01 | Read the security setup: the gateway's shield, sign-in and second step, authz grants, Cloudflare rules | [Security](engineering/in-depth/security.md) | [Joe](../../3-company/team/joe.md) |  | Not built |
 | SEC-12 | Who can read the repository: least access per person, two-factor sign-in on GitHub required, access removed the day someone leaves | [Security](engineering/in-depth/security.md) | [Joe](../../3-company/team/joe.md) |  | Not built |
+| SEC-16 | Decide on the server addresses and security test notes in the public old docs: take them out, or leave them | [Security](engineering/in-depth/security.md) | [Joe](../../3-company/team/joe.md) |  | Not built |
 | SPEC-01 | Read contracts/api-v1.yaml and contracts/events.md against the running gateway; list what is missing or out of date | [Product specs](product/in-depth/product-specs.md) | [Rana](../../3-company/team/rana.md) | [Mohammed](../../3-company/team/mohammed.md) | Not built |
 | SPEC-02 | A spec template: the problem, who it is for, the screens, the API calls, the acceptance checks Reem tests | [Product specs](product/in-depth/product-specs.md) | [Rana](../../3-company/team/rana.md) | [Mohammed](../../3-company/team/mohammed.md) | Not built |
 | SPEC-06 | Learn enough Go to read the assistant and mcp services and change their prompts and tool lists, with Mohammed | [Product specs](product/in-depth/product-specs.md) | [Ahmed](../../3-company/team/ahmed.md) |  | Not built |
@@ -196,6 +198,8 @@ xychart-beta
 | LAW-19 | An end-user licence agreement (EULA) for the desktop app: licensed, not sold; no copying, decompiling, reverse engineering, removing protections or building a competing product; accepted at install | [Legal and compliance](company/in-depth/legal.md) | [Rana](../../3-company/team/rana.md) | [Mohammed](../../3-company/team/mohammed.md) | Not built |
 | LAW-20 | Strengthen section 6 of the terms: no copying, scraping, reverse engineering or imitating the service, its screens or its data; a new terms version (every account accepts it again) | [Legal and compliance](company/in-depth/legal.md) | [Rana](../../3-company/team/rana.md) | [Mohammed](../../3-company/team/mohammed.md) | Not built |
 | LAW-21 | Register the Caller Whale name and logo as a US trademark, and copyright in the code if the lawyer advises it | [Legal and compliance](company/in-depth/legal.md) | [Rana](../../3-company/team/rana.md) | [Mohammed](../../3-company/team/mohammed.md) | Not built |
+| LAW-23 | The privacy notice says how long contact form messages are kept (the code keeps them 180 days) | [Legal and compliance](company/in-depth/legal.md) | [Rana](../../3-company/team/rana.md) | [Mohammed](../../3-company/team/mohammed.md) | Not built |
+| LAW-24 | Timesheets: what may be used for pay, and what people must be told | [Legal and compliance](company/in-depth/legal.md) | [Rana](../../3-company/team/rana.md) | [Mohammed](../../3-company/team/mohammed.md) | Not built |
 | TEL-02 | Open the real Telnyx account in the company's name and start 10DLC brand registration | [Calls and texts](engineering/in-depth/calls-and-texts.md) | [Rana](../../3-company/team/rana.md) | [Mohammed](../../3-company/team/mohammed.md) | Not built |
 | TEL-03 | Decide who registers with the carriers: each customer's business under our account, and what we collect at sign-up | [Calls and texts](engineering/in-depth/calls-and-texts.md) | [Rana](../../3-company/team/rana.md) | [Mohammed](../../3-company/team/mohammed.md) | Not built |
 | TEL-04 | 10DLC campaign per agency, with the lawyer's wording | [Calls and texts](engineering/in-depth/calls-and-texts.md) | [Rana](../../3-company/team/rana.md) | [Mohammed](../../3-company/team/mohammed.md) | Not built |
@@ -206,6 +210,7 @@ xychart-beta
 | ID | Task | Area | Owner | Buddy | Status |
 | --- | --- | --- | --- | --- | --- |
 | CRM-49 | Decide whether call reviews (1 to 5 per item) and QA scorecards (points) stay two ways or become one | [CRM backend](engineering/in-depth/crm-backend.md) | [Mohammed](../../3-company/team/mohammed.md) | [Rana](../../3-company/team/rana.md) | Not built |
+| DOC-10 | Bring services/telnyx/README.md up to date: its 'Not built yet', its state and its folder name are older than the code | [Docs](product/in-depth/docs.md) | [Mohammed](../../3-company/team/mohammed.md) | [Rana](../../3-company/team/rana.md) | Not built |
 | DSK-01 | Upgrade the desktop app's glib dependency (still 0.18.5; Tauri is on version 2) | [Mobile and desktop](engineering/in-depth/mobile-and-desktop.md) | [Reem](../../3-company/team/reem.md) |  | Not built |
 | INF-08 | Delete the two old stopped Coolify apps (Landing Web, Dashboard) once the new ones are proven | [Infrastructure](engineering/in-depth/infrastructure.md) | [Magdy](../../3-company/team/magdy.md) |  | Not built |
 | QA-04 | Write the checks for each new screen as it is built (WEB tasks) | [Testing](engineering/in-depth/testing.md) | [Reem](../../3-company/team/reem.md) |  | Not built |
@@ -222,6 +227,11 @@ xychart-beta
 | TEL-38 | Ring only people whose browser phone is connected, and have the browser phone connect again by itself | [Calls and texts](engineering/in-depth/calls-and-texts.md) | [Mohammed](../../3-company/team/mohammed.md) | [Rana](../../3-company/team/rana.md) | Not built |
 | TEL-39 | A SIP login ends when its person is disabled, removed or loses the calling role (today it is kept) | [Calls and texts](engineering/in-depth/calls-and-texts.md) | [Mohammed](../../3-company/team/mohammed.md) | [Rana](../../3-company/team/rana.md) | Not built |
 | TEL-40 | The browser phone answers by itself only the leg it expects, not anything that rings in those two minutes | [Calls and texts](engineering/in-depth/calls-and-texts.md) | [Reem](../../3-company/team/reem.md) |  | Not built |
+| TEL-42 | Fix: an incoming call that ends in voicemail, or that nobody picks up, is logged as missed or voicemail, not Reached | [Calls and texts](engineering/in-depth/calls-and-texts.md) | [Mohammed](../../3-company/team/mohammed.md) | [Rana](../../3-company/team/rana.md) | Not built |
+| TEL-43 | Fix: when machine detection is not sure, treat the call as decided (today a person may answer and hear nobody) | [Calls and texts](engineering/in-depth/calls-and-texts.md) | [Mohammed](../../3-company/team/mohammed.md) | [Rana](../../3-company/team/rana.md) | Not built |
+| TEL-44 | Fix: a person answered but the caller's browser phone does not pick up: end the call properly and count it as abandoned | [Calls and texts](engineering/in-depth/calls-and-texts.md) | [Mohammed](../../3-company/team/mohammed.md) | [Rana](../../3-company/team/rana.md) | Not built |
+| TEL-45 | Fix: a scheduled text checks the lead's hours again when it is sent (today only when it is scheduled, so one sent late after an outage can go at night) | [Calls and texts](engineering/in-depth/calls-and-texts.md) | [Mohammed](../../3-company/team/mohammed.md) | [Rana](../../3-company/team/rana.md) | Not built |
+| TEL-46 | Check the area code and time zone table against the official list | [Calls and texts](engineering/in-depth/calls-and-texts.md) | [Rana](../../3-company/team/rana.md) | [Mohammed](../../3-company/team/mohammed.md) | Not built |
 | WEB-01 | Inbox switch, new-chat search, requests and block screens; per-agency badges in the switcher | [Web screens](engineering/in-depth/web-frontend.md) | [Reem](../../3-company/team/reem.md) |  | Not built |
 | WEB-02 | Notification categories, Read and Unread tabs, per-category settings | [Web screens](engineering/in-depth/web-frontend.md) | [Reem](../../3-company/team/reem.md) |  | Not built |
 | WEB-03 | The team switch in the CRM for agents in several teams (several team leads, deputies and seat requests are already on the website's access page) | [Web screens](engineering/in-depth/web-frontend.md) | [Reem](../../3-company/team/reem.md) |  | Not built |

@@ -241,7 +241,7 @@ Every task with its details and who has it: [CRM backend](../in-depth/crm-backen
 
 ## Calls and texts at a glance
 
-**26 not built, 15 built and waiting for work and review.** **Nothing is finished yet, and no task is done.** A built task is in the code and tested, but still needs work and review before it is done.
+**31 not built, 15 built and waiting for work and review.** **Nothing is finished yet, and no task is done.** A built task is in the code and tested, but still needs work and review before it is done.
 
 ### Where the tasks stand
 
@@ -249,7 +249,7 @@ Every task with its details and who has it: [CRM backend](../in-depth/crm-backen
 %%{init: {'themeVariables': {'pie1': '#2563EB', 'pie2': '#0D9488'}}}%%
 pie showData
     title Calls and texts
-    "Not built" : 26
+    "Not built" : 31
     "Built, to review" : 15
 ```
 
@@ -260,8 +260,8 @@ pie showData
 xychart-beta
     title "Not built, by phase"
     x-axis ["0", "1", "2", "3", "4", "5", "6"]
-    y-axis "Tasks" 0 --> 12
-    bar [1, 6, 4, 10, 2, 0, 3]
+    y-axis "Tasks" 0 --> 17
+    bar [1, 6, 4, 15, 2, 0, 3]
 ```
 
 The phases of the [project plan](../../../plans/project-management/phases.md): **0** Start and decisions · **1** Finish the server · **2** Outside setup and legal · **3** Screens and web rebuild · **4** Testing and pilot · **5** Launch · **6** After launch. Every task by phase: [by phase](../../by-phase.md).
@@ -294,13 +294,13 @@ mindmap
 %%{init: {'themeVariables': {'pie1': '#2563EB', 'pie2': '#DB2777', 'pie3': '#0D9488', 'pie4': '#9333EA'}}}%%
 pie showData
     title Left, by owner
-    "Mohammed" : 15
-    "Rana" : 7
+    "Mohammed" : 19
+    "Rana" : 8
     "Ahmed" : 2
     "Reem" : 2
 ```
 
-### Left (1 of 3)
+### Left (1 of 4)
 
 ```mermaid
 mindmap
@@ -318,7 +318,7 @@ mindmap
       TEL-32 One way to call from the CRM
 ```
 
-### Left (2 of 3)
+### Left (2 of 4)
 
 ```mermaid
 mindmap
@@ -329,27 +329,40 @@ mindmap
       TEL-38 Ring only people whose browser phone is connected
       TEL-39 A SIP login ends when its person is disabled, removed or loses the calling role
       TEL-41 Our own SIP server
+      TEL-42 Fix
+      TEL-43 Fix
+      TEL-44 Fix
+      TEL-45 Fix
     Rana
       TEL-01 Learn the Telnyx setup as it runs today
-      TEL-02 Open the real Telnyx account in the company's name and start 10DLC brand registration
-      TEL-03 Decide who registers with the carriers
-      TEL-04 10DLC campaign per agency, with the lawyer's wording
-      TEL-10 Tune complaint and opt-out rate limits with real traffic
 ```
 
-### Left (3 of 3)
+### Left (3 of 4)
 
 ```mermaid
 mindmap
   root((Left))
     Rana
+      TEL-02 Open the real Telnyx account in the company's name and start 10DLC brand registration
+      TEL-03 Decide who registers with the carriers
+      TEL-04 10DLC campaign per agency, with the lawyer's wording
+      TEL-10 Tune complaint and opt-out rate limits with real traffic
       TEL-12 Opt-out and consent rules for texts
       TEL-36 Make the credential SIP connection at Telnyx and set it
+      TEL-46 Check the area code and time zone table against the official list
     Ahmed
       TEL-09 Captions on incoming calls; the agent's own words in captions; Spanish
       TEL-13 The AI reading replies and captions for opt-outs today: word rules
     Reem
       TEL-14 Test the microphone and browser calling inside the desktop app's window
+```
+
+### Left (4 of 4)
+
+```mermaid
+mindmap
+  root((Left))
+    Reem
       TEL-40 The browser phone answers by itself only the leg it expects
 ```
 
@@ -377,11 +390,45 @@ flowchart LR
 ```mermaid
 flowchart LR
     SEC_03["SEC-03<br/>Review the dialer before..."]
+    TEL_36["TEL-36<br/>Make the credential SIP..."]
+    TEL_37["TEL-37<br/>Limit where a call may be..."]
+    TEL_38["TEL-38<br/>Ring only people whose..."]
+    TEL_05["TEL-05<br/>Move the dialer from..."]
+    SEC_03 --> TEL_05
+    TEL_36 --> TEL_05
+    TEL_37 --> TEL_05
+    TEL_38 --> TEL_05
+    classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
+    classDef good fill:#DCFCE7,stroke:#16A34A,color:#14532D
+    classDef wait fill:#FEF3C7,stroke:#D97706,color:#78350F
+    classDef built fill:#CCFBF1,stroke:#0D9488,color:#134E4A
+```
+
+```mermaid
+flowchart LR
+    TEL_39["TEL-39<br/>A SIP login ends when its..."]
+    TEL_40["TEL-40<br/>The browser phone answers..."]
+    TEL_42["TEL-42<br/>Fix"]
+    TEL_43["TEL-43<br/>Fix"]
+    TEL_05["TEL-05<br/>Move the dialer from..."]
+    TEL_39 --> TEL_05
+    TEL_40 --> TEL_05
+    TEL_42 --> TEL_05
+    TEL_43 --> TEL_05
+    classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
+    classDef good fill:#DCFCE7,stroke:#16A34A,color:#14532D
+    classDef wait fill:#FEF3C7,stroke:#D97706,color:#78350F
+    classDef built fill:#CCFBF1,stroke:#0D9488,color:#134E4A
+```
+
+```mermaid
+flowchart LR
+    TEL_44["TEL-44<br/>Fix"]
     TEL_05["TEL-05<br/>Move the dialer from..."]
     TEL_06["TEL-06<br/>Split traffic from..."]
     TEL_10["TEL-10<br/>Tune complaint and..."]
     TEL_25["TEL-25<br/>Several lines at once"]
-    SEC_03 --> TEL_05
+    TEL_44 --> TEL_05
     TEL_05 --> TEL_06
     TEL_05 --> TEL_10
     TEL_05 --> TEL_25
@@ -900,7 +947,7 @@ Every task with its details and who has it: [AI and connections](../in-depth/ai-
 
 ## Security at a glance
 
-**12 not built, 3 built and waiting for work and review.** **Nothing is finished yet, and no task is done.** A built task is in the code and tested, but still needs work and review before it is done.
+**13 not built, 3 built and waiting for work and review.** **Nothing is finished yet, and no task is done.** A built task is in the code and tested, but still needs work and review before it is done.
 
 ### Where the tasks stand
 
@@ -908,7 +955,7 @@ Every task with its details and who has it: [AI and connections](../in-depth/ai-
 %%{init: {'themeVariables': {'pie1': '#2563EB', 'pie2': '#0D9488'}}}%%
 pie showData
     title Security
-    "Not built" : 12
+    "Not built" : 13
     "Built, to review" : 3
 ```
 
@@ -920,7 +967,7 @@ xychart-beta
     title "Not built, by phase"
     x-axis ["0", "1", "2", "3", "4", "5", "6"]
     y-axis "Tasks" 0 --> 9
-    bar [2, 1, 0, 2, 7, 0, 0]
+    bar [3, 1, 0, 2, 7, 0, 0]
 ```
 
 The phases of the [project plan](../../../plans/project-management/phases.md): **0** Start and decisions · **1** Finish the server · **2** Outside setup and legal · **3** Screens and web rebuild · **4** Testing and pilot · **5** Launch · **6** After launch. Every task by phase: [by phase](../../by-phase.md).
@@ -941,7 +988,7 @@ mindmap
 %%{init: {'themeVariables': {'pie1': '#4F46E5', 'pie2': '#0D9488'}}}%%
 pie showData
     title Left, by owner
-    "Joe" : 11
+    "Joe" : 12
     "Ahmed" : 1
 ```
 
@@ -970,6 +1017,7 @@ mindmap
   root((Left))
     Joe
       SEC-15 Review what is new and powerful
+      SEC-16 Decide on the server addresses and security test notes in the public old docs
     Ahmed
       SEC-03 Review the dialer before it leaves simulate mode
 ```

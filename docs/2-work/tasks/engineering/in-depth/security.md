@@ -17,6 +17,7 @@ Review of `gateway`, `auth`, `authz`, `grafana-proxy`; Cloudflare and firewall; 
 | SEC-11 | The desktop app: code-signed installers, a licence check against the account at start, and Rust built stripped of symbols (updates are already signed) | [3](../../../plans/project-management/phases.md#what-each-phase-delivers) | Desktop un-parked, LAW-19 | Anti-cloning | Joe |  |  | open |
 | SEC-12 | Who can read the repository: least access per person, two-factor sign-in on GitHub required, access removed the day someone leaves | [0](../../../plans/project-management/phases.md#what-each-phase-delivers) | — | Anti-cloning | Joe |  |  | open |
 | SEC-15 | Review what is new and powerful: invitation links, second approvals, disabling accounts, stops and legal holds, calling rules, the monitoring questions | [4](../../../plans/project-management/phases.md#what-each-phase-delivers) | — | [To review](../../../reviews/to-review.md) | Joe |  |  | open |
+| SEC-16 | Decide on the server addresses and security test notes in the public old docs: take them out, or leave them | [0](../../../plans/project-management/phases.md#what-each-phase-delivers) | — | `docs/4-history/old-docs` | Joe |  |  | open |
 
 ## Built, needs work and review
 
