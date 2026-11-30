@@ -6,7 +6,8 @@
 // Settings: RELAY_TOKEN (32+ characters; Grafana's contact points send it), PUSH_TARGETS ("owner=https://ntfy.sh/<topic>,
 // cofounder=https://ntfy.sh/<topic>"), ONCALL_ORDER ("owner,cofounder": whose week comes first), ONCALL_FROM (the Monday the
 // first person's week starts, 2026-11-23), ALERTS_URL (the link sent with each alert, Grafana's alert list), PROMETHEUS_URL
-// (default http://prometheus:9090, for GET /probes: which services answer their health check, read by auth's status page), PORT (8121).
+// (default http://prometheus:9090, for GET /probes: which services answer their health check, read by auth's status page), LOKI_URL
+// (default http://loki:3100) and MONITOR_TOKEN (32+ characters, empty: off) for GET /monitor (monitor.go), PORT (8121).
 package main
 
 import (
@@ -28,6 +29,8 @@ type config struct {
 	port, token, alertsURL string
 	prometheus             string            // PROMETHEUS_URL: the monitoring resource's Prometheus, for GET /probes
 	targets                map[string]string // person -> push URL
+	loki                   string            // LOKI_URL: the logs, for GET /monitor
+	monitorToken           string            // MONITOR_TOKEN: auth's key to GET /monitor; empty: off
 	order                  []string
 	from                   time.Time
 }
@@ -39,6 +42,12 @@ func loadConfig(getenv func(string) string) (config, error) {
 	}
 	if c.prometheus = strings.TrimRight(strings.TrimSpace(getenv("PROMETHEUS_URL")), "/"); c.prometheus == "" {
 		c.prometheus = "http://prometheus:9090"
+	}
+	if c.loki = strings.TrimRight(strings.TrimSpace(getenv("LOKI_URL")), "/"); c.loki == "" {
+		c.loki = "http://loki:3100"
+	}
+	if c.monitorToken = strings.TrimSpace(getenv("MONITOR_TOKEN")); c.monitorToken != "" && len(c.monitorToken) < 32 {
+		return c, errors.New("MONITOR_TOKEN needs at least 32 characters")
 	}
 	if len(c.token) < 32 {
 		return c, errors.New("RELAY_TOKEN needs at least 32 characters")
@@ -96,6 +105,9 @@ type server struct {
 	http  *http.Client
 	now   func() time.Time
 	cache probeCache
+
+	monitoring monitorCache
+	started    time.Time
 }
 
 // grafanaMessage is the part of Grafana's webhook this relay reads.
@@ -184,6 +196,7 @@ func (s *server) alerts(w http.ResponseWriter, r *http.Request) {
 			firing++
 		}
 		lines = append(lines, plain(text, 300))
+		s.keepAlert(keptAlert{At: s.now().Unix(), Name: plain(a.Labels["alertname"], 120), Text: plain(a.Annotations["summary"], 300), Urgent: urgent, Firing: a.Status != "resolved"})
 	}
 	if len(lines) == 0 {
 		w.WriteHeader(http.StatusNoContent)
@@ -235,6 +248,9 @@ func (s *server) handler() http.Handler {
 	})
 	mux.HandleFunc("POST /alerts", s.alerts)
 	mux.HandleFunc("GET /probes", s.probes)
+	mux.HandleFunc("GET /monitor/logs", s.monitorLogs)
+	mux.HandleFunc("GET /monitor/alerts", s.monitorAlerts)
+	mux.HandleFunc("GET /monitor/{page}", s.monitor)
 	return mux
 }
 
@@ -254,7 +270,7 @@ func main() {
 	if err != nil {
 		log.Fatal(err)
 	}
-	s := &server{cfg: cfg, http: &http.Client{Timeout: 10 * time.Second}, now: time.Now}
+	s := &server{cfg: cfg, http: &http.Client{Timeout: 10 * time.Second}, now: time.Now, started: time.Now()}
 	log.Printf("INFO alert relay on port %s; on call this week: %s", cfg.port, cfg.onCall(time.Now()))
 	srv := &http.Server{Addr: ":" + cfg.port, Handler: s.handler(), ReadHeaderTimeout: 10 * time.Second}
 	log.Fatal(srv.ListenAndServe())
