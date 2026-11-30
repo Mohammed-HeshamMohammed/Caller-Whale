@@ -23,14 +23,14 @@ const DETAILED_PAGES = [
   ["lists-and-importing", "Lists and importing"], ["skip-tracing", "Skip tracing"], ["dialer-and-sms", "Dialer and SMS"],
   ["crm", "CRM"], ["team-chat-and-inbox", "Team chat and inbox"], ["leads-map", "Leads map"], ["ai", "AI"],
   ["exports-backup-restore", "Exports, backup and restore"], ["accounts-security-billing", "Accounts, security and billing"],
-  ["the-apps", "The apps"], ["roles", "A day with each role"], ["status", "Where each part stands"], ["glossary", "Words we use"],
+  ["staff-dashboard", "The staff dashboard"], ["the-apps", "The apps"], ["roles", "A day with each role"], ["status", "Where each part stands"], ["glossary", "Words we use"],
 ];
 const detailed = ([name, title]) => ({
   dir: DETAILED, file: `${name}.pdf`, title: `Caller Whale: ${title}`, short: true,
   parts: [`docs/1-product/what-it-is/in-depth/${name}.md`],
 });
-const FLOW_SIMPLE = ["overview", "lead-journey", "a-list-comes-in", "checking-numbers", "a-call", "a-lead-calls-back", "a-text", "stopping-texts", "ready-to-text", "budgets", "passing-a-lead-on", "a-deal", "an-email", "team-chat", "signing-in", "keeping-leads-safe", "exporting", "getting-things-back", "a-data-request", "leads-from-outside", "ai-help", "the-map", "a-client-approves", "the-system"];
-const FLOW_DETAILED = ["lead-journey", "list-import", "skip-tracing", "a-call", "incoming-call", "a-text", "a-text-thread", "stopping-texts-and-calls", "carrier-registration", "budgets", "a-handoff", "a-deal", "an-email", "team-chat", "sign-in", "exports", "getting-things-back", "a-data-request", "leads-from-outside", "ai-help", "merge-and-archive", "the-map", "client-approval", "system-map"];
+const FLOW_SIMPLE = ["overview", "lead-journey", "a-list-comes-in", "checking-numbers", "a-call", "a-lead-calls-back", "a-text", "stopping-texts", "ready-to-text", "budgets", "passing-a-lead-on", "a-deal", "an-email", "team-chat", "an-invitation", "signing-in", "keeping-leads-safe", "exporting", "getting-things-back", "a-data-request", "leads-from-outside", "ai-help", "the-map", "a-client-approves", "the-system"];
+const FLOW_DETAILED = ["lead-journey", "list-import", "skip-tracing", "a-call", "incoming-call", "a-text", "a-text-thread", "stopping-texts-and-calls", "carrier-registration", "budgets", "a-handoff", "a-deal", "an-email", "team-chat", "an-invitation", "sign-in", "exports", "getting-things-back", "a-data-request", "leads-from-outside", "ai-help", "merge-and-archive", "the-map", "client-approval", "system-map"];
 const titleOf = path => readFileSync(join(root, path), "utf8").split(String.fromCharCode(10))[0].replace(/^# /, "").trim();
 // A folder of pages: one PDF and one all-in-one page with all of them, and a short PDF of each. The PDFs go in the PDF library,
 // in the same place as the folder: docs/2-work/tasks/engineering/in-depth -> docs/pdf-library/tasks/engineering/in-depth.
@@ -188,6 +188,7 @@ const BOOKS = [
       "docs/1-product/what-it-is/in-depth/ai.md",
       "docs/1-product/what-it-is/in-depth/exports-backup-restore.md",
       "docs/1-product/what-it-is/in-depth/accounts-security-billing.md",
+      "docs/1-product/what-it-is/in-depth/staff-dashboard.md",
       "docs/1-product/what-it-is/in-depth/the-apps.md",
       "docs/1-product/what-it-is/in-depth/roles.md",
       "docs/1-product/what-it-is/in-depth/status.md",

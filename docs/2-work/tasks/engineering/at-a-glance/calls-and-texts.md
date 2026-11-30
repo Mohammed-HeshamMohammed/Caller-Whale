@@ -1,16 +1,15 @@
 # Calls and texts at a glance
 
-**18 not built, 9 built and waiting for work and review.** **Nothing is finished yet, and no task is done.** A built task is in the code and tested, but still needs work and review before it is done.
+**19 not built, 13 built and waiting for work and review.** **Nothing is finished yet, and no task is done.** A built task is in the code and tested, but still needs work and review before it is done.
 
 ## Where the tasks stand
 
 ```mermaid
-%%{init: {'themeVariables': {'pie1': '#2563EB', 'pie2': '#0D9488', 'pie3': '#D97706'}}}%%
+%%{init: {'themeVariables': {'pie1': '#2563EB', 'pie2': '#0D9488'}}}%%
 pie showData
     title Calls and texts
-    "Not built" : 17
-    "Built, to review" : 9
-    "Being worked on" : 1
+    "Not built" : 19
+    "Built, to review" : 13
 ```
 
 ## Not built, by phase
@@ -20,8 +19,8 @@ pie showData
 xychart-beta
     title "Not built, by phase"
     x-axis ["0", "1", "2", "3", "4", "5", "6"]
-    y-axis "Tasks" 0 --> 9
-    bar [1, 7, 3, 3, 2, 0, 2]
+    y-axis "Tasks" 0 --> 8
+    bar [1, 6, 3, 5, 2, 0, 2]
 ```
 
 The phases of the [project plan](../../../plans/project-management/phases.md): **0** Start and decisions · **1** Finish the server · **2** Outside setup and legal · **3** Screens and web rebuild · **4** Testing and pilot · **5** Launch · **6** After launch. Every task by phase: [by phase](../../by-phase.md).
@@ -40,6 +39,10 @@ mindmap
     TEL-22 Budgets: every call and text checked with billing before it goes and charged after
     TEL-23 Opt-outs by word rules: stop texts, stop calls, both, or wait for a person; START lifts
     TEL-24 The built-in Telnyx simulator, with the scenario tests every call plays
+    TEL-07 Each lead's own time zone for calling hours and scheduled texts
+    TEL-15 Wire the CRM's Calls screen to the dialer, so a click calls through it
+    TEL-28 The caller's browser phone joined to an outgoing call when a person answers
+    TEL-29 Texts stopped before they go link shorteners, refused topics, requests for secrets
 ```
 
 ## Who owns what is left
@@ -48,10 +51,10 @@ mindmap
 %%{init: {'themeVariables': {'pie1': '#2563EB', 'pie2': '#DB2777', 'pie3': '#0D9488', 'pie4': '#9333EA'}}}%%
 pie showData
     title Left, by owner
-    "Mohammed" : 8
+    "Mohammed" : 10
     "Rana" : 6
     "Ahmed" : 2
-    "Reem" : 2
+    "Reem" : 1
 ```
 
 ## Left (1 of 2)
@@ -62,15 +65,14 @@ mindmap
     Mohammed
       TEL-05 Move the dialer from simulate mode to real calls, one test agency first
       TEL-06 Split traffic from dialer-sms onto the six telnyx- containers
-      TEL-07 Each lead's own time zone for calling hours and scheduled texts
       TEL-08 Number checks and number health
       TEL-11 Budgets for bulk texts
       TEL-25 Several lines at once, keeping dropped calls under 3%
       TEL-26 A second carrier Twilio; the place for it is kept in the code
       TEL-27 Texts with leads in the Inbox, beside the team's chats
-    Rana
-      TEL-01 Learn the Telnyx setup as it runs today
-      TEL-02 Open the real Telnyx account in the company's name and start 10DLC brand registration
+      TEL-30 The phone service keeps its own copy of recordings, so older calls can still be played
+      TEL-31 A guard against the same call placed twice a lost answer, two tabs
+      TEL-32 One way to call from the CRM
 ```
 
 ## Left (2 of 2)
@@ -79,6 +81,8 @@ mindmap
 mindmap
   root((Left))
     Rana
+      TEL-01 Learn the Telnyx setup as it runs today
+      TEL-02 Open the real Telnyx account in the company's name and start 10DLC brand registration
       TEL-03 Decide who registers with the carriers
       TEL-04 10DLC campaign per agency, with the lawyer's wording
       TEL-10 Tune complaint and opt-out rate limits with real traffic
@@ -88,7 +92,6 @@ mindmap
       TEL-13 The AI reading replies and captions for opt-outs today: word rules
     Reem
       TEL-14 Test the microphone and browser calling inside the desktop app's window
-      TEL-15 Wire the CRM's Calls screen to the dialer, so a click calls through it - Ahmed, in review
 ```
 
 ## What has to come first

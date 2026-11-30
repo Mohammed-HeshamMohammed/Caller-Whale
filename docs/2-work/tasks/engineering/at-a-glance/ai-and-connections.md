@@ -1,6 +1,6 @@
 # AI and connections at a glance
 
-**10 not built, 5 built and waiting for work and review.** **Nothing is finished yet, and no task is done.** A built task is in the code and tested, but still needs work and review before it is done.
+**10 not built, 6 built and waiting for work and review.** **Nothing is finished yet, and no task is done.** A built task is in the code and tested, but still needs work and review before it is done.
 
 ## Where the tasks stand
 
@@ -9,7 +9,7 @@
 pie showData
     title AI and connections
     "Not built" : 10
-    "Built, to review" : 5
+    "Built, to review" : 6
 ```
 
 ## Not built, by phase
@@ -35,6 +35,7 @@ mindmap
     AI-13 The website helper chat: a written script first, then an AI that never states a price
     AI-14 AI assistants connect at mcp.callerwhale.com
     AI-02 Connector skeleton
+    AI-16 Drafted replies in support conversations, never sent by themselves
 ```
 
 ## Who owns what is left

@@ -10,7 +10,7 @@ xychart-beta
     title "Share of tasks built, waiting for review, %"
     x-axis ["CRM", "Calls", "Screens", "Lists", "AI", "Security", "Hosting", "Desktop", "Checks", "Legal", "Business"]
     y-axis "Built, %" 0 --> 100
-    bar [51, 33, 15, 31, 33, 21, 21, 12, 0, 0, 0]
+    bar [57, 41, 24, 31, 38, 20, 33, 12, 0, 0, 0]
 ```
 
 ```mermaid
@@ -23,15 +23,15 @@ pie showData
 
 | Workstream | Built, to review | Of | Status | Why |
 | --- | --- | --- | --- | --- |
-| CRM server | 20 | 39 | Amber | Personal chats wait for the lawyer; what is built needs review |
-| Calls and texts | 9 | 27 | Amber | Built against the pretend phone company; registration not started |
-| Screens and website | 5 | 34 | Red | Most CRM screens still use demo data |
+| CRM server | 28 | 49 | Amber | Personal chats wait for the lawyer; what is built needs review |
+| Calls and texts | 13 | 32 | Amber | Built against the pretend phone company, calling screens included; registration not started |
+| Screens and website | 9 | 37 | Red | Calling, manager and staff screens built and not reviewed; many CRM screens still to come |
 | Lists and skip tracing | 4 | 13 | Amber | Skip tracing not in budgets |
-| AI | 5 | 15 | Amber | The connector is built but needs work and review; the rest is after launch |
-| Security | 3 | 14 | Amber | Review not started |
-| Hosting and releases | 8 | 24 | Amber | Repository moves built and to review; backups, alerts and the billing restart left |
+| AI | 6 | 16 | Amber | The connector is built but needs work and review; the rest is after launch |
+| Security | 3 | 15 | Amber | Review not started |
+| Hosting and releases | 9 | 27 | Amber | Repository moves built and to review; backups, alerts and the billing restart left |
 | Desktop app | 1 | 8 | Amber | Signing and licence check left |
-| Checks | 0 | 6 | Red | Not started |
+| Checks | 0 | 7 | Red | Not started |
 | Legal | 0 | 22 | Red | Questions not yet sent; blocks launch |
 | Business | 0 | 16 | Red | Not started |
 
@@ -42,3 +42,4 @@ Green: on track. Amber: under way with a problem. Red: blocked or not started. T
 1. Send the lawyer the questions: the legal text is on the critical path.
 2. Open the Telnyx account and send the carrier registration.
 3. Answer the open decisions.
+4. Review what is built: nothing has been reviewed, and [the list](../../reviews/to-review.md) is growing.

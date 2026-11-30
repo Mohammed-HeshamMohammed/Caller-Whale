@@ -30,7 +30,8 @@ None of these is true yet.
 | Area | Must be true | Proven by | Status |
 | --- | --- | --- | --- |
 | Legal | The lawyer approved terms, privacy and the DPA | The lawyer's sign-off | Not yet |
-| Legal | Quiet hours, opt-out and do-not-call enforced by state | Tests and checks by hand | Built on the server; not checked by hand |
+| Reviews | Everything in [to review](../../reviews/to-review.md) has been reviewed | The reviews | Not yet |
+| Legal | Quiet hours, opt-out and do-not-call enforced by state | Tests and checks by hand | Built on the server, with rules by area code still empty; not reviewed or checked by hand |
 | Phones | Carrier registration accepted | The Telnyx account | Not yet |
 | Phones | A real call and a real text from the CRM | Real phone tests | Not yet |
 | Product | Every CRM screen uses the real server | Checks by hand | Not yet |

@@ -21,6 +21,7 @@ are in [at a glance](../at-a-glance/README.md).
 | [A deal](a-deal.md) | A deal from the first stage to won or lost, and who is credited. | [PDF](../../../pdf-library/flow-charts/in-depth/a-deal.pdf) |
 | [An email with a lead](an-email.md) | From setting up the agency's domain to a reply landing on the lead. | [PDF](../../../pdf-library/flow-charts/in-depth/an-email.pdf) |
 | [A team chat message](team-chat.md) | How a message in the Inbox reaches the rest of the team. | [PDF](../../../pdf-library/flow-charts/in-depth/team-chat.pdf) |
+| [An invitation](an-invitation.md) | From making the link to the access ending. The product side is in [accounts, security and billing](../../what-it-is/in-depth/accounts-security-billing.md#invitations). | [PDF](../../../pdf-library/flow-charts/in-depth/an-invitation.pdf) |
 | [Signing in](sign-in.md) | How a person signs in, with the second step, and how each server then knows who they are. The product side is in [accounts, security and billing](../../what-it-is/in-depth/accounts-security-billing.md). | [PDF](../../../pdf-library/flow-charts/in-depth/sign-in.pdf) |
 | [An export](exports.md) | Who may take leads out of Caller Whale, and what happens when they do. | [PDF](../../../pdf-library/flow-charts/in-depth/exports.pdf) |
 | [Getting things back](getting-things-back.md) | Undoing mistakes, from one merge to a whole agency. | [PDF](../../../pdf-library/flow-charts/in-depth/getting-things-back.pdf) |

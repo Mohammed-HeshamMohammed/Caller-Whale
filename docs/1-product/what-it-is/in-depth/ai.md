@@ -10,6 +10,7 @@ and it never spends money.
 | **Lead summary** | A short summary of a lead's history. | Built, to review |
 | **Drafted texts and emails** | The AI drafts; the person reads, changes and sends. Never a text to a blocked number. | Built, to review |
 | **"How do I..."** | Ask how to do something in Caller Whale. Private, not kept. | Built, to review |
+| **Drafted support replies** | In the staff dashboard, a drafted answer to a support conversation, never sent by itself, at most 200 a day. The conversation goes to the AI. Off until it is set up. | Built, to review |
 | **Website helper** | The round button on callerwhale.com: common questions answered from a written script, the rest by an AI that sticks to Caller Whale and never states a price. | In progress |
 | **AI assistants (MCP)** | Connect Claude, ChatGPT or Gemini to Caller Whale at `mcp.callerwhale.com`. The person picks which tools it may use; nothing it does can call, text or spend. | Built, to review |
 | **AI campaigns** | AI writes a message for each lead, sends in steps and reads the replies. | Scaffold (`scaffolds/ai-campaigns`) |
@@ -58,6 +59,7 @@ mindmap
       Suggestions on a call
       Lead summary
       Drafted texts and emails
+      Drafted support replies
       How do I
       AI assistants via MCP
     In progress

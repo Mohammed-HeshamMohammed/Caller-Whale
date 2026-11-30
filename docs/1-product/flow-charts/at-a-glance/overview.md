@@ -1,6 +1,6 @@
 # All the flow charts at a glance
 
-**23 flows, one picture each, and how they fit together.**
+**24 flows, one picture each, and how they fit together.**
 
 **Nothing is finished yet.** Caller Whale is still being built: no part of it, the apps and the website included, is finished or launched.
 
@@ -9,11 +9,11 @@
 ```mermaid
 %%{init: {'themeVariables': {'pie1': '#2563EB', 'pie2': '#D97706', 'pie3': '#0D9488', 'pie4': '#16A34A'}}}%%
 pie showData
-    title 23 flows
+    title 24 flows
     "In progress, not finished" : 15
     "Built, tested with a pretend phone company, to review" : 5
     "Built, not switched on yet, to review" : 2
-    "Built, to review" : 1
+    "Built, to review" : 2
 ```
 
 ## How the flows fit together
@@ -50,6 +50,7 @@ And around everything:
 ```mermaid
 flowchart LR
     SYS["How it fits together"] --> SIGN["Signing in"]
+    INV["An invitation"] --> SIGN
     SIGN --> SAFE["Keeping the leads safe"]
     SAFE --> EXP["Taking leads out"]
     SAFE --> REQ["A person asks about their data"]
@@ -57,7 +58,9 @@ flowchart LR
     CHAT["Team chat"] ~~~ MAIL["An email"] ~~~ MAP["The leads map"]
     classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
     classDef off fill:#CCFBF1,stroke:#0D9488,color:#134E4A
+    classDef built fill:#DCFCE7,stroke:#16A34A,color:#14532D
     class MAIL off
+    class INV built
 ```
 
 Blue: in progress. Amber: built and tested with a pretend phone company. Teal: built, not switched on yet. Green: built.
@@ -83,7 +86,8 @@ Blue: in progress. Amber: built and tested with a pretend phone company. Teal: b
 | Talking | [An email](an-email.md) | Built, not switched on yet, to review |
 | | [Team chat](team-chat.md) | In progress |
 | | [AI helping](ai-help.md) | Built, to review |
-| Safety and data | [Signing in](signing-in.md) | In progress |
+| Safety and data | [An invitation](an-invitation.md) | Built, to review |
+| | [Signing in](signing-in.md) | In progress |
 | | [Keeping the leads safe](keeping-leads-safe.md) | In progress |
 | | [Taking leads out](exporting.md) | In progress |
 | | [Getting things back](getting-things-back.md) | Partly in progress; the recycle bin is planned |

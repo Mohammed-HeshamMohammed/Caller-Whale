@@ -309,7 +309,7 @@ flowchart LR
 ```
 
 **State:** built, needs work and review; tested end to end with a *simulator* (a pretend phone company), not with real phone lines yet. The calling
-screen is being connected next. Dialing **several lines at once** (calling a few leads together and connecting you to the first
+screens are built too, and wait for review and their settings. Dialing **several lines at once** (calling a few leads together and connecting you to the first
 who answers) is planned.
 
 ### Writing down what happened
@@ -464,10 +464,10 @@ flowchart LR
 | --- | --- | --- |
 | **Do-not-call** | A blocked number is never called or texted, by anyone in the agency. | In progress |
 | **Consent to text** | No text goes out unless the person texted first, agreed on a call or a form, or the agency has consent for the list. | Built, to review |
-| **Calling hours** | Calls and texts only between 8:00 and 21:00 in the agency's time zone. | Built, to review |
+| **Calling hours** | Calls and texts only between 8:00 and 21:00 in the lead's own time, from their area code. | Built, to review |
 | **Carrier registration** | US phone companies require every business that texts to register. Each agency registers once, through Caller Whale. | Built, to review |
 | **Good standing** | Too many opt-outs or complaints first warn the agency, then limit it, then stop its texting. | Built, to review |
-| **The lead's own time zone and state rules** | Checked before every call. | Planned |
+| **Rules of each state** | Entered by area code; the list waits for the lawyer. | Built, to review |
 
 ### Team chat
 
@@ -495,6 +495,7 @@ mindmap
     Live team
       Who is calling
       Who is on a break
+    Goals and attendance
     Coaching
       Call reviews
       Scripts
@@ -505,7 +506,9 @@ mindmap
 
 - **"Needs you today":** overdue callbacks, leads waiting to be shared out, emails and texts waiting for an answer.
 - **Live team:** who is calling, who is on a break.
-- **Call reviews:** score a call against the agency's checklist and leave a comment.
+- **Goals:** a number to reach each day, week or month (built, to review).
+- **Call reviews:** score a call against the agency's checklist or a scorecard and leave a comment (scorecards are built, to review).
+- **Attendance:** shifts, worked time and timesheets (built, to review).
 - **Scripts:** one per client, which callers read but cannot change.
 - **Reports by email** every week or month: calls, people reached, meetings, deals won.
 - **Training material** given to people with a due date.
@@ -696,6 +699,8 @@ mindmap
       Calling and texting, with a simulator
       Email with leads
       AI helpers
+      Goals, scorecards, attendance
+      The staff dashboard
       Plans and payment
     ❌ Planned
       Mobile app
@@ -713,6 +718,10 @@ mindmap
 | Finding new numbers for an owner | Planned |
 | Leads, tasks, notes, handoffs, booking, deals | In progress |
 | Calling and texting | Built and tested with a simulator, to review; real phone lines next |
+| Calling from the CRM, live board | Built, to review |
+| Goals, scorecards, attendance | Built, to review |
+| Invitation links, access that ends | Built, to review |
+| The staff dashboard | Built, to review |
 | Dialing several lines at once | Planned |
 | Calling rules | Do-not-call in progress; the rest built |
 | Team chat | In progress |

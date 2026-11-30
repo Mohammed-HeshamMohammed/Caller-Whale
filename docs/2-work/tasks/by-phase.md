@@ -9,19 +9,19 @@ Every task under the phase of the [project plan](../plans/project-management/pha
 xychart-beta
     title "Tasks not built, by phase"
     x-axis ["0", "1", "2", "3", "4", "5", "6"]
-    y-axis "Tasks" 0 --> 43
-    bar [23, 37, 32, 38, 16, 6, 18]
+    y-axis "Tasks" 0 --> 45
+    bar [23, 38, 32, 40, 18, 6, 19]
 ```
 
 | Phase | Not built | Built, to review |
 | --- | --- | --- |
 | [0 Start and decisions](#0-start-and-decisions) | 23 | 7 |
-| [1 Finish the server](#1-finish-the-server) | 37 | 47 |
+| [1 Finish the server](#1-finish-the-server) | 38 | 60 |
 | [2 Outside setup and legal](#2-outside-setup-and-legal) | 32 | 0 |
-| [3 Screens and web rebuild](#3-screens-and-web-rebuild) | 38 | 8 |
-| [4 Testing and pilot](#4-testing-and-pilot) | 16 | 0 |
+| [3 Screens and web rebuild](#3-screens-and-web-rebuild) | 40 | 13 |
+| [4 Testing and pilot](#4-testing-and-pilot) | 18 | 0 |
 | [5 Launch](#5-launch) | 6 | 0 |
-| [6 After launch](#6-after-launch) | 18 | 0 |
+| [6 After launch](#6-after-launch) | 19 | 0 |
 
 ## 0 Start and decisions
 
@@ -90,10 +90,11 @@ xychart-beta
 | INF-20 | The engine gets its own pyproject.toml and lock file (it still installs from requirements.txt) | [Infrastructure](engineering/in-depth/infrastructure.md) | [Magdy](../../3-company/team/magdy.md) |  | Not built |
 | INF-21 | Billing stops restarting: the short core-api= token leaves BILLING_TOKENS | [Infrastructure](engineering/in-depth/infrastructure.md) | [Magdy](../../3-company/team/magdy.md) |  | Not built |
 | INF-23 | Delete the old build caches and leftovers (Caller Whale CRM/target/, Turf/), with the owner's approval | [Infrastructure](engineering/in-depth/infrastructure.md) | [Magdy](../../3-company/team/magdy.md) |  | Not built |
+| INF-26 | Set the tokens for heartbeats and monitoring, have backups and restore tests report in, and try the monitoring screens against the real Prometheus and Loki | [Infrastructure](engineering/in-depth/infrastructure.md) | [Magdy](../../3-company/team/magdy.md) |  | Not built |
+| INF-27 | Finish the owner settings for calling from the CRM and the invitation card | [Infrastructure](engineering/in-depth/infrastructure.md) | [Mohammed](../../3-company/team/mohammed.md) | [Rana](../../3-company/team/rana.md) | Not built |
 | SEC-10 | Limits against scraping: rate limits per account and per address at the gateway, alerts on bulk reads, Cloudflare bot rules | [Security](engineering/in-depth/security.md) | [Joe](../../3-company/team/joe.md) |  | Not built |
 | SPEC-04 | Every new endpoint added to api-v1.yaml before its code, and reviewed in the pull request | [Product specs](product/in-depth/product-specs.md) | [Rana](../../3-company/team/rana.md) | [Mohammed](../../3-company/team/mohammed.md) | Not built |
 | TEL-06 | Split traffic from dialer-sms onto the six telnyx- containers | [Calls and texts](engineering/in-depth/calls-and-texts.md) | [Mohammed](../../3-company/team/mohammed.md) | [Rana](../../3-company/team/rana.md) | Not built |
-| TEL-07 | Each lead's own time zone for calling hours and scheduled texts | [Calls and texts](engineering/in-depth/calls-and-texts.md) | [Mohammed](../../3-company/team/mohammed.md) | [Rana](../../3-company/team/rana.md) | Not built |
 | TEL-08 | Number checks and number health | [Calls and texts](engineering/in-depth/calls-and-texts.md) | [Mohammed](../../3-company/team/mohammed.md) | [Rana](../../3-company/team/rana.md) | Not built |
 | TEL-09 | Captions on incoming calls; the agent's own words in captions; Spanish | [Calls and texts](engineering/in-depth/calls-and-texts.md) | [Ahmed](../../3-company/team/ahmed.md) |  | Not built |
 | TEL-11 | Budgets for bulk texts | [Calls and texts](engineering/in-depth/calls-and-texts.md) | [Mohammed](../../3-company/team/mohammed.md) | [Rana](../../3-company/team/rana.md) | Not built |
@@ -104,6 +105,7 @@ xychart-beta
 | AI-12 | Lead summaries, drafted texts and emails, and 'How do I...' (assistant) | [AI and connections](engineering/in-depth/ai-and-connections.md) | [Ahmed](../../3-company/team/ahmed.md) |  | Built, to review |
 | AI-13 | The website helper chat: a written script first, then an AI that never states a price | [AI and connections](engineering/in-depth/ai-and-connections.md) | [Ahmed](../../3-company/team/ahmed.md) |  | Built, to review |
 | AI-14 | AI assistants connect at mcp.callerwhale.com; nothing they do can call, text or spend (mcp) | [AI and connections](engineering/in-depth/ai-and-connections.md) | [Ahmed](../../3-company/team/ahmed.md) |  | Built, to review |
+| AI-16 | Drafted replies in support conversations, never sent by themselves | [AI and connections](engineering/in-depth/ai-and-connections.md) | [Ahmed](../../3-company/team/ahmed.md) |  | Built, to review |
 | CRM-08 | Booking through the calendar counts once for commission | [CRM backend](engineering/in-depth/crm-backend.md) | [Mohammed](../../3-company/team/mohammed.md) | [Rana](../../3-company/team/rana.md) | Built, to review |
 | CRM-09 | A removed person's calendar events move when their work is handed on | [CRM backend](engineering/in-depth/crm-backend.md) | [Mohammed](../../3-company/team/mohammed.md) | [Rana](../../3-company/team/rana.md) | Built, to review |
 | CRM-18 | Leads, stages, tasks, notes, tags and files on the server, with virus checks on files | [CRM backend](engineering/in-depth/crm-backend.md) | [Mohammed](../../3-company/team/mohammed.md) | [Rana](../../3-company/team/rana.md) | Built, to review |
@@ -124,6 +126,14 @@ xychart-beta
 | CRM-33 | Caller Whale's own emails: codes, invitations, reports (notifications) | [CRM backend](engineering/in-depth/crm-backend.md) | [Mohammed](../../3-company/team/mohammed.md) | [Rana](../../3-company/team/rana.md) | Built, to review |
 | CRM-34 | Google Calendar for closers: busy times and the Caller Whale calendar (server side) | [CRM backend](engineering/in-depth/crm-backend.md) | [Mohammed](../../3-company/team/mohammed.md) | [Rana](../../3-company/team/rana.md) | Built, to review |
 | CRM-35 | Leads as CSV for the people allowed, every export recorded, formulas written as text | [CRM backend](engineering/in-depth/crm-backend.md) | [Mohammed](../../3-company/team/mohammed.md) | [Rana](../../3-company/team/rana.md) | Built, to review |
+| CRM-40 | Goals per agency, team and person, with each person's progress | [CRM backend](engineering/in-depth/crm-backend.md) | [Mohammed](../../3-company/team/mohammed.md) | [Rana](../../3-company/team/rana.md) | Built, to review |
+| CRM-41 | QA scorecards: calls scored against a checklist with points | [CRM backend](engineering/in-depth/crm-backend.md) | [Mohammed](../../3-company/team/mohammed.md) | [Rana](../../3-company/team/rana.md) | Built, to review |
+| CRM-42 | Shifts, attendance and timesheets, counted from each person's status | [CRM backend](engineering/in-depth/crm-backend.md) | [Mohammed](../../3-company/team/mohammed.md) | [Rana](../../3-company/team/rana.md) | Built, to review |
+| CRM-43 | Staff stops and caps per agency, legal hold, traceback search, calling rules by area code, practice agencies | [CRM backend](engineering/in-depth/crm-backend.md) | [Mohammed](../../3-company/team/mohammed.md) | [Rana](../../3-company/team/rana.md) | Built, to review |
+| CRM-44 | Invitation links that give the access: management invitations, open links, link names, the preview card, withdrawing that wipes the link | [CRM backend](engineering/in-depth/crm-backend.md) | [Mohammed](../../3-company/team/mohammed.md) | [Rana](../../3-company/team/rana.md) | Built, to review |
+| CRM-45 | Access history, access that ends on a date, invite requests, the access check-up | [CRM backend](engineering/in-depth/crm-backend.md) | [Mohammed](../../3-company/team/mohammed.md) | [Rana](../../3-company/team/rana.md) | Built, to review |
+| CRM-46 | Staff roles Support and Viewer, and a second founder's approval for dangerous actions and powerful invitations | [CRM backend](engineering/in-depth/crm-backend.md) | [Mohammed](../../3-company/team/mohammed.md) | [Rana](../../3-company/team/rana.md) | Built, to review |
+| CRM-47 | The staff dashboard's server: agencies, people, staff work, customer health, usage, surveys, help articles, heartbeats, emails to the founders | [CRM backend](engineering/in-depth/crm-backend.md) | [Mohammed](../../3-company/team/mohammed.md) | [Rana](../../3-company/team/rana.md) | Built, to review |
 | DAT-08 | The import path: upload in pieces, column mapping, tidying, repeats, merge into leads (importing-lists, importing-worker, crm-core) | [Data and imports](engineering/in-depth/data.md) | [Mohammed](../../3-company/team/mohammed.md) | [Rana](../../3-company/team/rana.md) | Built, to review |
 | DAT-10 | The learning store (learning): keyed hashes and shapes only, off by default | [Data and imports](engineering/in-depth/data.md) | [Mohammed](../../3-company/team/mohammed.md) | [Rana](../../3-company/team/rana.md) | Built, to review |
 | INF-12 | Production branches and the publish tool, refreshed after every merge to main | [Infrastructure](engineering/in-depth/infrastructure.md) | [Magdy](../../3-company/team/magdy.md) |  | Built, to review |
@@ -134,9 +144,11 @@ xychart-beta
 | INF-17 | Coolify runs every service from its image, pinned by digest, deployed after approval | [Infrastructure](engineering/in-depth/infrastructure.md) | [Magdy](../../3-company/team/magdy.md) |  | Built, to review |
 | INF-18 | npm workspaces and @callerwhale/ packages; shared Go modules; services in services/<name>; apps in apps/ with one Rust workspace | [Infrastructure](engineering/in-depth/infrastructure.md) | [Mohammed](../../3-company/team/mohammed.md) | [Rana](../../3-company/team/rana.md) | Built, to review |
 | INF-19 | The engine in engines/skip-engine, scaffolds in scaffolds/, env/, contracts/, tools/, deploy/ and docs/ at the root | [Infrastructure](engineering/in-depth/infrastructure.md) | [Mohammed](../../3-company/team/mohammed.md) | [Rana](../../3-company/team/rana.md) | Built, to review |
+| INF-25 | The monitoring screens' numbers: fixed questions to Prometheus and Loki through alert-relay | [Infrastructure](engineering/in-depth/infrastructure.md) | [Magdy](../../3-company/team/magdy.md) |  | Built, to review |
 | SEC-09 | The web apps ship no source maps in production, and their code is minified | [Security](engineering/in-depth/security.md) | [Joe](../../3-company/team/joe.md) |  | Built, to review |
 | SEC-13 | The gateway's shield: robot check on sign-up and sign-in, rate limits, pausing addresses that probe | [Security](engineering/in-depth/security.md) | [Joe](../../3-company/team/joe.md) |  | Built, to review |
 | SEC-14 | Each agency sees only its own data, enforced by the database on every request | [Security](engineering/in-depth/security.md) | [Joe](../../3-company/team/joe.md) |  | Built, to review |
+| TEL-07 | Each lead's own time zone for calling hours and scheduled texts | [Calls and texts](engineering/in-depth/calls-and-texts.md) | [Mohammed](../../3-company/team/mohammed.md) | [Rana](../../3-company/team/rana.md) | Built, to review |
 | TEL-16 | Click to call and auto dialing, tried with the simulator | [Calls and texts](engineering/in-depth/calls-and-texts.md) | [Mohammed](../../3-company/team/mohammed.md) | [Rana](../../3-company/team/rana.md) | Built, to review |
 | TEL-17 | Machine detection, voicemail drops and recording with its spoken notice | [Calls and texts](engineering/in-depth/calls-and-texts.md) | [Mohammed](../../3-company/team/mohammed.md) | [Rana](../../3-company/team/rana.md) | Built, to review |
 | TEL-18 | Listen, whisper, take over and transfer | [Calls and texts](engineering/in-depth/calls-and-texts.md) | [Mohammed](../../3-company/team/mohammed.md) | [Rana](../../3-company/team/rana.md) | Built, to review |
@@ -146,6 +158,8 @@ xychart-beta
 | TEL-22 | Budgets: every call and text checked with billing before it goes and charged after | [Calls and texts](engineering/in-depth/calls-and-texts.md) | [Mohammed](../../3-company/team/mohammed.md) | [Rana](../../3-company/team/rana.md) | Built, to review |
 | TEL-23 | Opt-outs by word rules: stop texts, stop calls, both, or wait for a person; START lifts | [Calls and texts](engineering/in-depth/calls-and-texts.md) | [Mohammed](../../3-company/team/mohammed.md) | [Rana](../../3-company/team/rana.md) | Built, to review |
 | TEL-24 | The built-in Telnyx simulator, with the scenario tests every call plays | [Calls and texts](engineering/in-depth/calls-and-texts.md) | [Mohammed](../../3-company/team/mohammed.md) | [Rana](../../3-company/team/rana.md) | Built, to review |
+| TEL-28 | The caller's browser phone joined to an outgoing call when a person answers; status changes told to the CRM | [Calls and texts](engineering/in-depth/calls-and-texts.md) | [Mohammed](../../3-company/team/mohammed.md) | [Rana](../../3-company/team/rana.md) | Built, to review |
+| TEL-29 | Texts stopped before they go (link shorteners, refused topics, requests for secrets); numbers outside the US and Canada closed unless opened | [Calls and texts](engineering/in-depth/calls-and-texts.md) | [Mohammed](../../3-company/team/mohammed.md) | [Rana](../../3-company/team/rana.md) | Built, to review |
 
 ## 2 Outside setup and legal
 
@@ -188,7 +202,7 @@ xychart-beta
 
 | ID | Task | Area | Owner | Buddy | Status |
 | --- | --- | --- | --- | --- | --- |
-| TEL-15 | Wire the CRM's Calls screen to the dialer, so a click calls through it | [Calls and texts](engineering/in-depth/calls-and-texts.md) | [Reem](../../3-company/team/reem.md) |  | In review |
+| CRM-49 | Decide whether call reviews (1 to 5 per item) and QA scorecards (points) stay two ways or become one | [CRM backend](engineering/in-depth/crm-backend.md) | [Mohammed](../../3-company/team/mohammed.md) | [Rana](../../3-company/team/rana.md) | Not built |
 | DSK-01 | Upgrade the desktop app's glib dependency (still 0.18.5; Tauri is on version 2) | [Mobile and desktop](engineering/in-depth/mobile-and-desktop.md) | [Reem](../../3-company/team/reem.md) |  | Not built |
 | INF-08 | Delete the two old stopped Coolify apps (Landing Web, Dashboard) once the new ones are proven | [Infrastructure](engineering/in-depth/infrastructure.md) | [Magdy](../../3-company/team/magdy.md) |  | Not built |
 | QA-04 | Write the checks for each new screen as it is built (WEB tasks) | [Testing](engineering/in-depth/testing.md) | [Reem](../../3-company/team/reem.md) |  | Not built |
@@ -197,6 +211,9 @@ xychart-beta
 | SPEC-03 | Specs for the next web screens Reem builds, one per screen, from the web rebuild | [Product specs](product/in-depth/product-specs.md) | [Rana](../../3-company/team/rana.md) | [Mohammed](../../3-company/team/mohammed.md) | Not built |
 | TEL-14 | Test the microphone and browser calling inside the desktop app's window | [Calls and texts](engineering/in-depth/calls-and-texts.md) | [Reem](../../3-company/team/reem.md) |  | Not built |
 | TEL-27 | Texts with leads in the Inbox, beside the team's chats | [Calls and texts](engineering/in-depth/calls-and-texts.md) | [Mohammed](../../3-company/team/mohammed.md) | [Rana](../../3-company/team/rana.md) | Not built |
+| TEL-30 | The phone service keeps its own copy of recordings, so older calls can still be played | [Calls and texts](engineering/in-depth/calls-and-texts.md) | [Mohammed](../../3-company/team/mohammed.md) | [Rana](../../3-company/team/rana.md) | Not built |
+| TEL-31 | A guard against the same call placed twice (a lost answer, two tabs) | [Calls and texts](engineering/in-depth/calls-and-texts.md) | [Mohammed](../../3-company/team/mohammed.md) | [Rana](../../3-company/team/rana.md) | Not built |
+| TEL-32 | One way to call from the CRM: the Calls screen and the phone panel use different settings and code | [Calls and texts](engineering/in-depth/calls-and-texts.md) | [Mohammed](../../3-company/team/mohammed.md) | [Rana](../../3-company/team/rana.md) | Not built |
 | WEB-01 | Inbox switch, new-chat search, requests and block screens; per-agency badges in the switcher | [Web screens](engineering/in-depth/web-frontend.md) | [Reem](../../3-company/team/reem.md) |  | Not built |
 | WEB-02 | Notification categories, Read and Unread tabs, per-category settings | [Web screens](engineering/in-depth/web-frontend.md) | [Reem](../../3-company/team/reem.md) |  | Not built |
 | WEB-03 | The team switch in the CRM for agents in several teams (several team leads, deputies and seat requests are already on the website's access page) | [Web screens](engineering/in-depth/web-frontend.md) | [Reem](../../3-company/team/reem.md) |  | Not built |
@@ -204,12 +221,12 @@ xychart-beta
 | WEB-05 | Handing on a callback to someone else | [Web screens](engineering/in-depth/web-frontend.md) | [Reem](../../3-company/team/reem.md) |  | Not built |
 | WEB-06 | Budgets and requests to raise them | [Web screens](engineering/in-depth/web-frontend.md) | [Reem](../../3-company/team/reem.md) |  | Not built |
 | WEB-07 | Clients' screens and the client's own view | [Web screens](engineering/in-depth/web-frontend.md) | [Reem](../../3-company/team/reem.md) |  | Not built |
-| WEB-08 | Do-not-call screens for agencies and staff | [Web screens](engineering/in-depth/web-frontend.md) | [Reem](../../3-company/team/reem.md) |  | Not built |
-| WEB-09 | Scripts, call review and the assistant's screens | [Web screens](engineering/in-depth/web-frontend.md) | [Reem](../../3-company/team/reem.md) |  | Not built |
+| WEB-08 | Do-not-call screens for agencies (the staff's review of shared numbers is built: WEB-37) | [Web screens](engineering/in-depth/web-frontend.md) | [Reem](../../3-company/team/reem.md) |  | Not built |
+| WEB-09 | Scripts and the assistant's screens (scoring calls is built: WEB-35) | [Web screens](engineering/in-depth/web-frontend.md) | [Reem](../../3-company/team/reem.md) |  | Not built |
 | WEB-10 | Commission screen | [Web screens](engineering/in-depth/web-frontend.md) | [Reem](../../3-company/team/reem.md) |  | Not built |
 | WEB-11 | Closers' availability and booking in the CRM, and the closer joining the call (the deals pipeline screen exists) | [Web screens](engineering/in-depth/web-frontend.md) | [Reem](../../3-company/team/reem.md) |  | Not built |
 | WEB-12 | Email screens for agency and client sending domains | [Web screens](engineering/in-depth/web-frontend.md) | [Reem](../../3-company/team/reem.md) |  | Not built |
-| WEB-13 | The call button that dials through the dialer, and the export and access screens (masked numbers are already on screen) | [Web screens](engineering/in-depth/web-frontend.md) | [Reem](../../3-company/team/reem.md) |  | Not built |
+| WEB-13 | The export and access screens (masked numbers and the call button are built: WEB-35) | [Web screens](engineering/in-depth/web-frontend.md) | [Reem](../../3-company/team/reem.md) |  | Not built |
 | WEB-14 | First setup for a new agency, with its checklist, and the walk-through per role | [Web screens](engineering/in-depth/web-frontend.md) | [Reem](../../3-company/team/reem.md) |  | Not built |
 | WEB-15 | Overviews per role | [Web screens](engineering/in-depth/web-frontend.md) | [Reem](../../3-company/team/reem.md) |  | Not built |
 | WEB-16 | Keys for outside tools and outgoing events | [Web screens](engineering/in-depth/web-frontend.md) | [Reem](../../3-company/team/reem.md) |  | Not built |
@@ -219,8 +236,7 @@ xychart-beta
 | WEB-21 | Carrier registration per agency | [Web screens](engineering/in-depth/web-frontend.md) | [Reem](../../3-company/team/reem.md) |  | Not built |
 | WEB-22 | Feedback button and 'What's new' inside the CRM (the website's Dashboard has both); more help articles as screens are built | [Web screens](engineering/in-depth/web-frontend.md) | [Reem](../../3-company/team/reem.md) |  | Not built |
 | WEB-23 | Data requests from leads | [Web screens](engineering/in-depth/web-frontend.md) | [Reem](../../3-company/team/reem.md) |  | Not built |
-| WEB-24 | Shared learning agreement screens | [Web screens](engineering/in-depth/web-frontend.md) | [Reem](../../3-company/team/reem.md) |  | Not built |
-| WEB-25 | Staff screen for incidents and notices | [Web screens](engineering/in-depth/web-frontend.md) | [Reem](../../3-company/team/reem.md) |  | Not built |
+| WEB-24 | Shared learning agreement screens for agencies (the staff's view is built: WEB-37) | [Web screens](engineering/in-depth/web-frontend.md) | [Reem](../../3-company/team/reem.md) |  | Not built |
 | WEB-26 | Web rebuild: baseline inventory of every page, section and route (keep, improve or remake) | [Web screens](engineering/in-depth/web-frontend.md) | [Reem](../../3-company/team/reem.md) |  | Not built |
 | WEB-27 | Web rebuild: full home, sign-in and Dashboard layouts in both themes and sizes | [Web screens](engineering/in-depth/web-frontend.md) | [Reem](../../3-company/team/reem.md) |  | Not built |
 | WEB-28 | Web rebuild: public pages, account pages, Dashboard pages, in the plan's order | [Web screens](engineering/in-depth/web-frontend.md) | [Reem](../../3-company/team/reem.md) |  | Not built |
@@ -229,11 +245,16 @@ xychart-beta
 | DAT-07 | Package the skip engine for the desktop app as a sidecar | [Data and imports](engineering/in-depth/data.md) | [Reem](../../3-company/team/reem.md) |  | Built, to review |
 | DAT-09 | Skip tracing on the computer: the engine in the desktop app, verdicts, call statuses, do-not-call | [Data and imports](engineering/in-depth/data.md) | [Reem](../../3-company/team/reem.md) |  | Built, to review |
 | DSK-03 | The desktop app wraps the CRM screens and runs the skip tracing engine, with its own updates (apps/crm-desktop) | [Mobile and desktop](engineering/in-depth/mobile-and-desktop.md) | [Reem](../../3-company/team/reem.md) |  | Built, to review |
+| TEL-15 | Wire the CRM's Calls screen to the dialer, so a click calls through it | [Calls and texts](engineering/in-depth/calls-and-texts.md) | [Reem](../../3-company/team/reem.md) |  | Built, to review |
 | WEB-20 | Files on leads | [Web screens](engineering/in-depth/web-frontend.md) | [Reem](../../3-company/team/reem.md) |  | Built, to review |
+| WEB-25 | Staff screen for incidents and notices | [Web screens](engineering/in-depth/web-frontend.md) | [Reem](../../3-company/team/reem.md) |  | Built, to review |
 | WEB-29 | The CRM's screens, the same in the desktop and web apps: Overview, Leads, Deals, Handoffs, Tasks, Calendar, Inbox, Mail, Source lists, Skip Tracing, Team, Reports | [Web screens](engineering/in-depth/web-frontend.md) | [Reem](../../3-company/team/reem.md) |  | Built, to review |
 | WEB-30 | The website: home and product pages, sign-in, account page, Dashboard, staff dashboard | [Web screens](engineering/in-depth/web-frontend.md) | [Reem](../../3-company/team/reem.md) |  | Built, to review |
 | WEB-31 | The leads map in the apps, with pins, the list in view and grouping | [Web screens](engineering/in-depth/web-frontend.md) | [Reem](../../3-company/team/reem.md) |  | Built, to review |
 | WEB-32 | The sample workspace: the desktop app with made-up leads and no server, for demos | [Web screens](engineering/in-depth/web-frontend.md) | [Reem](../../3-company/team/reem.md) |  | Built, to review |
+| WEB-35 | In the CRM: the phone panel, the Call button, the live board, goals, call quality, attendance and timesheets | [Web screens](engineering/in-depth/web-frontend.md) | [Reem](../../3-company/team/reem.md) |  | Built, to review |
+| WEB-36 | The invitation page, one for every link, and the access screens (history, end dates, requests, check-up) | [Web screens](engineering/in-depth/web-frontend.md) | [Reem](../../3-company/team/reem.md) |  | Built, to review |
+| WEB-37 | The staff dashboard: agencies, people, reviews, search, switches, announcements, work, health, money, connections, calling rules, monitoring | [Web screens](engineering/in-depth/web-frontend.md) | [Reem](../../3-company/team/reem.md) |  | Built, to review |
 
 ## 4 Testing and pilot
 
@@ -247,12 +268,14 @@ xychart-beta
 | INF-09 | Tune alert lines with real traffic | [Infrastructure](engineering/in-depth/infrastructure.md) | [Magdy](../../3-company/team/magdy.md) |  | Not built |
 | QA-02 | Run every check by hand on the current build and report what fails | [Testing](engineering/in-depth/testing.md) | [Reem](../../3-company/team/reem.md) |  | Not built |
 | QA-06 | First automated browser tests for sign-in and the main CRM pages | [Testing](engineering/in-depth/testing.md) | [Reem](../../3-company/team/reem.md) |  | Not built |
+| QA-07 | Go through everything in to review by hand, as each role, and write down what fails | [Testing](engineering/in-depth/testing.md) | [Reem](../../3-company/team/reem.md) |  | Not built |
 | SEC-02 | Dismiss the withdrawn advisory on GitHub, with the reason | [Security](engineering/in-depth/security.md) | [Joe](../../3-company/team/joe.md) |  | Not built |
 | SEC-03 | Review the dialer before it leaves simulate mode: webhook signatures, budgets, who can call | [Security](engineering/in-depth/security.md) | [Ahmed](../../3-company/team/ahmed.md) |  | Not built |
 | SEC-04 | The monthly update review (Dependabot), written down each month | [Security](engineering/in-depth/security.md) | [Joe](../../3-company/team/joe.md) |  | Not built |
 | SEC-05 | The yearly secret change, tried once now on one service to prove the procedure | [Security](engineering/in-depth/security.md) | [Joe](../../3-company/team/joe.md) |  | Not built |
 | SEC-06 | Choose and book the outside security test before opening, with what it must cover | [Security](engineering/in-depth/security.md) | [Joe](../../3-company/team/joe.md) |  | Not built |
 | SEC-07 | The breach procedure walked through once as a drill | [Security](engineering/in-depth/security.md) | [Joe](../../3-company/team/joe.md) |  | Not built |
+| SEC-15 | Review what is new and powerful: invitation links, second approvals, disabling accounts, stops and legal holds, calling rules, the monitoring questions | [Security](engineering/in-depth/security.md) | [Joe](../../3-company/team/joe.md) |  | Not built |
 | TEL-05 | Move the dialer from simulate mode to real calls, one test agency first | [Calls and texts](engineering/in-depth/calls-and-texts.md) | [Mohammed](../../3-company/team/mohammed.md) | [Rana](../../3-company/team/rana.md) | Not built |
 | TEL-10 | Tune complaint and opt-out rate limits with real traffic | [Calls and texts](engineering/in-depth/calls-and-texts.md) | [Rana](../../3-company/team/rana.md) | [Mohammed](../../3-company/team/mohammed.md) | Not built |
 
@@ -279,6 +302,7 @@ xychart-beta
 | CRM-37 | A whole workspace download | [CRM backend](engineering/in-depth/crm-backend.md) | [Mohammed](../../3-company/team/mohammed.md) | [Rana](../../3-company/team/rana.md) | Not built |
 | CRM-38 | A recycle bin for deleted lists (30 days) and point-in-time restore (scaffolds/backup-restore) | [CRM backend](engineering/in-depth/crm-backend.md) | [Mohammed](../../3-company/team/mohammed.md) | [Rana](../../3-company/team/rana.md) | Not built |
 | CRM-39 | Texts, push and in-app notifications from the notification service | [CRM backend](engineering/in-depth/crm-backend.md) | [Mohammed](../../3-company/team/mohammed.md) | [Rana](../../3-company/team/rana.md) | Not built |
+| CRM-48 | What the staff dashboard still leaves to build, each part once what it waits for is there | [CRM backend](engineering/in-depth/crm-backend.md) | [Mohammed](../../3-company/team/mohammed.md) | [Rana](../../3-company/team/rana.md) | Not built |
 | DAT-05 | The learning store's switch-on, once the legal checklist is done | [Data and imports](engineering/in-depth/data.md) | [Mohammed](../../3-company/team/mohammed.md) | [Rana](../../3-company/team/rana.md) | Not built |
 | DAT-11 | Skip tracing on the server (scaffolds/skip-tracing) | [Data and imports](engineering/in-depth/data.md) | [Mohammed](../../3-company/team/mohammed.md) | [Rana](../../3-company/team/rana.md) | Not built |
 | DAT-12 | Exact locations and 'leads near here' on the server (scaffolds/leads-map) | [Data and imports](engineering/in-depth/data.md) | [Mohammed](../../3-company/team/mohammed.md) | [Rana](../../3-company/team/rana.md) | Not built |

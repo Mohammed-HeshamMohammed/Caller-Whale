@@ -1,6 +1,6 @@
 # Joe
 
-**Security.** 13 tasks: 10 not built, 3 built and waiting for work and review.
+**Security.** 14 tasks: 11 not built, 3 built and waiting for work and review.
 
 **Nothing is finished yet.** Caller Whale is still being built: no part of it, the apps and the website included, is finished or launched.
 
@@ -21,7 +21,7 @@ mindmap
 %%{init: {'themeVariables': {'pie1': '#2563EB', 'pie2': '#0D9488'}}}%%
 pie showData
     title Joe's tasks
-    "Not built" : 10
+    "Not built" : 11
     "Built, to review" : 3
 ```
 
@@ -49,6 +49,7 @@ R does the work, A answers for it, C is asked first, I is told. The whole chart 
 | SEC-10 | Limits against scraping: rate limits per account and per address at the gateway, alerts on bulk reads, Cloudflare bot rules | [Security](../../2-work/tasks/engineering/in-depth/security.md) | [1 Finish the server](../../2-work/tasks/by-phase.md#1-finish-the-server) | Not built |
 | SEC-11 | The desktop app: code-signed installers, a licence check against the account at start, and Rust built stripped of symbols (updates are already signed) | [Security](../../2-work/tasks/engineering/in-depth/security.md) | [3 Screens and web rebuild](../../2-work/tasks/by-phase.md#3-screens-and-web-rebuild) | Not built |
 | SEC-12 | Who can read the repository: least access per person, two-factor sign-in on GitHub required, access removed the day someone leaves | [Security](../../2-work/tasks/engineering/in-depth/security.md) | [0 Start and decisions](../../2-work/tasks/by-phase.md#0-start-and-decisions) | Not built |
+| SEC-15 | Review what is new and powerful: invitation links, second approvals, disabling accounts, stops and legal holds, calling rules, the monitoring questions | [Security](../../2-work/tasks/engineering/in-depth/security.md) | [4 Testing and pilot](../../2-work/tasks/by-phase.md#4-testing-and-pilot) | Not built |
 | SEC-09 | The web apps ship no source maps in production, and their code is minified | [Security](../../2-work/tasks/engineering/in-depth/security.md) | [1 Finish the server](../../2-work/tasks/by-phase.md#1-finish-the-server) | Built, to review |
 | SEC-13 | The gateway's shield: robot check on sign-up and sign-in, rate limits, pausing addresses that probe | [Security](../../2-work/tasks/engineering/in-depth/security.md) | [1 Finish the server](../../2-work/tasks/by-phase.md#1-finish-the-server) | Built, to review |
 | SEC-14 | Each agency sees only its own data, enforced by the database on every request | [Security](../../2-work/tasks/engineering/in-depth/security.md) | [1 Finish the server](../../2-work/tasks/by-phase.md#1-finish-the-server) | Built, to review |

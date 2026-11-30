@@ -19,6 +19,7 @@
 | [a-deal.pdf](a-deal.pdf) | A deal. Made from [a-deal.md](../../../1-product/flow-charts/at-a-glance/a-deal.md). |
 | [an-email.pdf](an-email.pdf) | An email. Made from [an-email.md](../../../1-product/flow-charts/at-a-glance/an-email.md). |
 | [team-chat.pdf](team-chat.pdf) | Team chat. Made from [team-chat.md](../../../1-product/flow-charts/at-a-glance/team-chat.md). |
+| [an-invitation.pdf](an-invitation.pdf) | An invitation. Made from [an-invitation.md](../../../1-product/flow-charts/at-a-glance/an-invitation.md). |
 | [signing-in.pdf](signing-in.pdf) | Signing in. Made from [signing-in.md](../../../1-product/flow-charts/at-a-glance/signing-in.md). |
 | [keeping-leads-safe.pdf](keeping-leads-safe.pdf) | Keeping the leads safe. Made from [keeping-leads-safe.md](../../../1-product/flow-charts/at-a-glance/keeping-leads-safe.md). |
 | [exporting.pdf](exporting.pdf) | Taking leads out. Made from [exporting.md](../../../1-product/flow-charts/at-a-glance/exporting.md). |

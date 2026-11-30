@@ -4,6 +4,8 @@ Everything picked from the three rounds of research on 2026-11-30 (what other pl
 
 ## Built
 
+Built is not done: none of this has been reviewed. What to look at is in [to review](../../reviews/to-review.md).
+
 | What | Where |
 | --- | --- |
 | A page for each person; disable, enable, sign out everywhere | Members, agency page, search |

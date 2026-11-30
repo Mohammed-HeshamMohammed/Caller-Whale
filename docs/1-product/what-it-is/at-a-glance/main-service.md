@@ -86,12 +86,15 @@ mindmap
       Local numbers
       Live captions and tips
       Consent to text, calling hours
+      The lead's own time zone
+    Built, to review
+      Calling from the CRM
+      Live board
     ❌ Planned
       Several lines at once
-      The lead's own time zone and state rules
 ```
 
-A **simulator** is a pretend phone company. Real phone lines come next, through Telnyx; the calling screen is being connected.
+A **simulator** is a pretend phone company. Real phone lines come next, through Telnyx. The calling screens are built and wait for review and their settings.
 
 ## The calling rules
 

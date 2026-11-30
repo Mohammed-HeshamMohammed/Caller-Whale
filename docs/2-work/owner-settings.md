@@ -4,13 +4,30 @@ Settings only the owner can change. Nothing in the code does them. Remove a line
 
 ## Calling from the CRM
 
-Until these are done, the CRM's phone panel says calling is not connected yet.
+There are two addresses, both for the phone service:
 
-1. Give the phone service a public host: the gateway's `ROUTES` in Coolify, and DNS.
+- `CALLERWHALE_DIALER_URL`, for the **Calls screen**: the repository variable is set to `https://dialer.callerwhale.com`, which answers and runs the simulator. A CRM image built since then uses it.
+- `VITE_CALLERWHALE_PHONE_URL`, for the **phone panel, Call button and live board**: not set. Until the steps below are done, the phone panel says calling is not connected yet.
+
+1. The phone service's public host: done (`dialer.callerwhale.com`).
 2. Allow the CRM's addresses in the phone service's CORS setting.
 3. Add a repository Actions variable with the phone URL.
 4. Then map `VITE_CALLERWHALE_PHONE_URL` to it under crm-web's `buildArgs` in `tools/production.json`. A missing variable fails the image build, so the variable comes first.
 5. Set `VITE_CALLERWHALE_PHONE_URL` in the desktop app's environment.
+
+`CALLERWHALE_REAL_CALL_NUMBERS` and `CALLERWHALE_REAL_CALL_FROM` (Option B, the team's own phones) are not set, so no real call can be made that way.
+
+## The invitation card
+
+Put landing-web on the same internal network as the sign-in service (the alias `auth` the gateway uses). Until then the link preview shows the link's name, not the person's name and message.
+
+## Drafted support replies
+
+Set `AUTH_ASSISTANT_URL` and `AUTH_ASSISTANT_TOKEN` on the sign-in service. Until then drafting is off.
+
+## Calling rules
+
+Enter the lawyer's list under Calling and data. Until then no area code has rules of its own.
 
 ## Live Telnyx
 

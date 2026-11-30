@@ -1,6 +1,6 @@
 # Web screens at a glance
 
-**29 not built, 5 built and waiting for work and review.** **Nothing is finished yet, and no task is done.** A built task is in the code and tested, but still needs work and review before it is done.
+**28 not built, 9 built and waiting for work and review.** **Nothing is finished yet, and no task is done.** A built task is in the code and tested, but still needs work and review before it is done.
 
 ## Where the tasks stand
 
@@ -8,8 +8,8 @@
 %%{init: {'themeVariables': {'pie1': '#2563EB', 'pie2': '#0D9488'}}}%%
 pie showData
     title Web screens
-    "Not built" : 29
-    "Built, to review" : 5
+    "Not built" : 28
+    "Built, to review" : 9
 ```
 
 ## Not built, by phase
@@ -19,8 +19,8 @@ pie showData
 xychart-beta
     title "Not built, by phase"
     x-axis ["0", "1", "2", "3", "4", "5", "6"]
-    y-axis "Tasks" 0 --> 31
-    bar [0, 0, 0, 29, 0, 0, 0]
+    y-axis "Tasks" 0 --> 30
+    bar [0, 0, 0, 28, 0, 0, 0]
 ```
 
 The phases of the [project plan](../../../plans/project-management/phases.md): **0** Start and decisions · **1** Finish the server · **2** Outside setup and legal · **3** Screens and web rebuild · **4** Testing and pilot · **5** Launch · **6** After launch. Every task by phase: [by phase](../../by-phase.md).
@@ -35,6 +35,10 @@ mindmap
     WEB-31 The leads map in the apps, with pins, the list in view and grouping
     WEB-32 The sample workspace: the desktop app with made-up leads and no server, for demos
     WEB-20 Files on leads
+    WEB-25 Staff screen for incidents and notices
+    WEB-35 In the CRM
+    WEB-36 The invitation page, one for every link, and the access screens
+    WEB-37 The staff dashboard
 ```
 
 ## Left (1 of 3)
@@ -50,8 +54,8 @@ mindmap
       WEB-05 Handing on a callback to someone else
       WEB-06 Budgets and requests to raise them
       WEB-07 Clients' screens and the client's own view
-      WEB-08 Do-not-call screens for agencies and staff
-      WEB-09 Scripts, call review and the assistant's screens
+      WEB-08 Do-not-call screens for agencies the staff's review of shared numbers is built: WEB-37
+      WEB-09 Scripts and the assistant's screens scoring calls is built: WEB-35
       WEB-10 Commission screen
 ```
 
@@ -63,7 +67,7 @@ mindmap
     Reem
       WEB-11 Closers' availability and booking in the CRM, and the closer joining the call
       WEB-12 Email screens for agency and client sending domains
-      WEB-13 The call button that dials through the dialer, and the export and access screens
+      WEB-13 The export and access screens masked numbers and the call button are built: WEB-35
       WEB-14 First setup for a new agency, with its checklist, and the walk-through per role
       WEB-15 Overviews per role
       WEB-16 Keys for outside tools and outgoing events
@@ -81,8 +85,7 @@ mindmap
     Reem
       WEB-22 Feedback button and 'What's new' inside the CRM the website's Dashboard has both
       WEB-23 Data requests from leads
-      WEB-24 Shared learning agreement screens
-      WEB-25 Staff screen for incidents and notices
+      WEB-24 Shared learning agreement screens for agencies the staff's view is built: WEB-37
       WEB-26 Web rebuild: baseline inventory of every page, section and route keep, improve or remake
       WEB-27 Web rebuild: full home, sign-in and Dashboard layouts in both themes and sizes
       WEB-28 Web rebuild: public pages, account pages, Dashboard pages, in the plan's order

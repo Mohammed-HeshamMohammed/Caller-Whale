@@ -1,6 +1,6 @@
 # Ahmed
 
-**Co-lead with Mohammed · strongest in AI, agentic, CNN.** 17 tasks: 13 not built, 4 built and waiting for work and review.
+**Co-lead with Mohammed · strongest in AI, agentic, CNN.** 18 tasks: 13 not built, 5 built and waiting for work and review.
 
 **Nothing is finished yet.** Caller Whale is still being built: no part of it, the apps and the website included, is finished or launched.
 
@@ -29,7 +29,7 @@ mindmap
 pie showData
     title Ahmed's tasks
     "Not built" : 13
-    "Built, to review" : 4
+    "Built, to review" : 5
 ```
 
 ## In the RACI chart
@@ -63,5 +63,6 @@ R does the work, A answers for it, C is asked first, I is told. The whole chart 
 | AI-12 | Lead summaries, drafted texts and emails, and 'How do I...' (assistant) | [AI and connections](../../2-work/tasks/engineering/in-depth/ai-and-connections.md) | [1 Finish the server](../../2-work/tasks/by-phase.md#1-finish-the-server) | Built, to review |
 | AI-13 | The website helper chat: a written script first, then an AI that never states a price | [AI and connections](../../2-work/tasks/engineering/in-depth/ai-and-connections.md) | [1 Finish the server](../../2-work/tasks/by-phase.md#1-finish-the-server) | Built, to review |
 | AI-14 | AI assistants connect at mcp.callerwhale.com; nothing they do can call, text or spend (mcp) | [AI and connections](../../2-work/tasks/engineering/in-depth/ai-and-connections.md) | [1 Finish the server](../../2-work/tasks/by-phase.md#1-finish-the-server) | Built, to review |
+| AI-16 | Drafted replies in support conversations, never sent by themselves | [AI and connections](../../2-work/tasks/engineering/in-depth/ai-and-connections.md) | [1 Finish the server](../../2-work/tasks/by-phase.md#1-finish-the-server) | Built, to review |
 
 This page is made by `tools/docs-tasks.py` from the roles page and the task lists: change those, then run `python tools/docs-tasks.py`.

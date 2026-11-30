@@ -20,6 +20,7 @@ Every page in one, made by `tools/docs-pdf.mjs` from the pages themselves: chang
 - [A deal](#a-deal)
 - [An email](#an-email)
 - [Team chat](#team-chat)
+- [An invitation](#an-invitation)
 - [Signing in](#signing-in)
 - [Keeping the leads safe](#keeping-the-leads-safe)
 - [Taking leads out](#taking-leads-out)
@@ -35,7 +36,7 @@ Every page in one, made by `tools/docs-pdf.mjs` from the pages themselves: chang
 
 ## All the flow charts at a glance
 
-**23 flows, one picture each, and how they fit together.**
+**24 flows, one picture each, and how they fit together.**
 
 **Nothing is finished yet.** Caller Whale is still being built: no part of it, the apps and the website included, is finished or launched.
 
@@ -44,11 +45,11 @@ Every page in one, made by `tools/docs-pdf.mjs` from the pages themselves: chang
 ```mermaid
 %%{init: {'themeVariables': {'pie1': '#2563EB', 'pie2': '#D97706', 'pie3': '#0D9488', 'pie4': '#16A34A'}}}%%
 pie showData
-    title 23 flows
+    title 24 flows
     "In progress, not finished" : 15
     "Built, tested with a pretend phone company, to review" : 5
     "Built, not switched on yet, to review" : 2
-    "Built, to review" : 1
+    "Built, to review" : 2
 ```
 
 ### How the flows fit together
@@ -85,6 +86,7 @@ And around everything:
 ```mermaid
 flowchart LR
     SYS["How it fits together"] --> SIGN["Signing in"]
+    INV["An invitation"] --> SIGN
     SIGN --> SAFE["Keeping the leads safe"]
     SAFE --> EXP["Taking leads out"]
     SAFE --> REQ["A person asks about their data"]
@@ -92,7 +94,9 @@ flowchart LR
     CHAT["Team chat"] ~~~ MAIL["An email"] ~~~ MAP["The leads map"]
     classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
     classDef off fill:#CCFBF1,stroke:#0D9488,color:#134E4A
+    classDef built fill:#DCFCE7,stroke:#16A34A,color:#14532D
     class MAIL off
+    class INV built
 ```
 
 Blue: in progress. Amber: built and tested with a pretend phone company. Teal: built, not switched on yet. Green: built.
@@ -118,7 +122,8 @@ Blue: in progress. Amber: built and tested with a pretend phone company. Teal: b
 | Talking | [An email](an-email.md) | Built, not switched on yet, to review |
 | | [Team chat](team-chat.md) | In progress |
 | | [AI helping](ai-help.md) | Built, to review |
-| Safety and data | [Signing in](signing-in.md) | In progress |
+| Safety and data | [An invitation](an-invitation.md) | Built, to review |
+| | [Signing in](signing-in.md) | In progress |
 | | [Keeping the leads safe](keeping-leads-safe.md) | In progress |
 | | [Taking leads out](exporting.md) | In progress |
 | | [Getting things back](getting-things-back.md) | Partly in progress; the recycle bin is planned |
@@ -491,6 +496,36 @@ flowchart LR
 ```
 
 **Where it stands:** in progress, not finished. More detail: [team chat, in depth](../in-depth/team-chat.md).
+
+---
+
+## An invitation
+
+**One link gives the access.**
+
+```mermaid
+flowchart TB
+    A["Someone is invited"] --> P{"Needs an<br/>approval first?"}
+    P -->|"Yes"| W["Waits"]
+    W -->|"Refused"| X["❌ The link never works"]
+    W -->|"Approved"| L["The link"]
+    P -->|"No"| L
+    L --> O["They open it, and sign in<br/>or make an account"]
+    O --> OK["✅ They are in"]
+    OK --> E["Ends on its date,<br/>if it has one"]
+    classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
+    classDef good fill:#DCFCE7,stroke:#16A34A,color:#14532D
+    classDef stop fill:#FEE2E2,stroke:#DC2626,color:#7F1D1D
+    classDef wait fill:#FEF3C7,stroke:#D97706,color:#78350F
+    classDef ask fill:#EDE9FE,stroke:#7C3AED,color:#4C1D95
+    classDef person fill:#CCFBF1,stroke:#0D9488,color:#134E4A
+    class OK good
+    class X stop
+    class W wait
+    class P ask
+```
+
+**Where it stands:** built, needs work and review. More detail: [an invitation, in depth](../in-depth/an-invitation.md).
 
 ---
 

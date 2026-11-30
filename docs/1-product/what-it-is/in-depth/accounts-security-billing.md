@@ -64,7 +64,7 @@ flowchart LR
 
 - **Sign in** with email and password, or with Google. The desktop app signs in through the person's own browser, never inside
   its window.
-- **Sign-up is by invitation** for now. An invitation is tied to one email address and lasts an hour.
+- **Sign-up is by invitation** for now. See [invitations](#invitations) below.
 - **A second step:** an authenticator app, a code by email or Telegram, or approval on another device. Recovery codes for a lost
   phone. Owners, admins, team leads and staff give it again every 7 days. The owner can require it of everyone.
 - **Sessions** last 30 days, or 12 hours on a shared computer. The owner sets an idle limit (8 hours by default). A caller on a
@@ -73,6 +73,30 @@ flowchart LR
 - **One person, several agencies:** a person can belong to more than one agency and pick which one to work in.
 - **Ownership** can be handed to another member, who must accept.
 - **Support access:** Caller Whale's support can only look into an agency the owner opened to them, for the hours the owner chose.
+
+## Invitations
+
+**State:** built, to review. Drawn in [an invitation](../../flow-charts/in-depth/an-invitation.md).
+
+| Part | What it does |
+| --- | --- |
+| **The link gives the access** | Opening it and signing in, or signing up inside it, is enough. Every link opens one page that says who invites, what it gives and the steps left. |
+| **Agency invitations** | Tied to one email address. They last 7 days, or the 1 to 30 days the owner picks. |
+| **Management invitations** | A staff role, and from the owner or cofounder also a place in their agency or an agency of the person's own. With an email: one person, once, 7 days. At most 50 a day. System admins invite testers only. |
+| **Open links** | A management invitation without an email: the first person to open it and sign in gets it, once, within 24 hours. A new account confirms its email first. |
+| **Link name, card, message** | The link can carry a name; the preview in a chat shows the person's name and a message. |
+| **Withdrawing** | The invitation leaves the list and its link is wiped. |
+| **Team leads' invitations** | The owner can make them wait for an approval before they are sent. |
+| **Access that ends** | An invitation, a staff role or a place in an agency can end after 1 to 365 days. Both people are emailed two days before. Never the owner or a founder. |
+| **Second approval** | A management invitation that gives system admin or an agency does nothing until another founder approves it. |
+| **Access history** | Who was invited, accepted, changed or removed, and when; kept two years. |
+| **Access check-up** | Who has not been active for 30 days or more, and testers with no end date. |
+
+## Caller Whale's staff
+
+Founders, system admins, **Support** (works in the staff dashboard, manages nothing), **Viewer** (reads only) and testers.
+Pausing an agency, giving a membership, sending breach notices and making a system admin wait for a second founder, unless there is
+only one. Built, to review: see [the staff dashboard](staff-dashboard.md).
 
 ## Protecting the leads
 
@@ -84,6 +108,7 @@ flowchart LR
 | **Who opened what** | Opening a lead and every export are recorded, kept 90 days by default. | In progress |
 | **Unusual access** | Someone opening far more leads than usual raises an alert for the owner and is slowed down. Nothing is blocked. | In progress |
 | **Bot protection** | The gateway checks for robots on sign-up and sign-in, rate-limits everyone, and pauses addresses that probe for things that are not there. | In progress |
+| **Legal hold** | Staff can hold an agency: the database refuses every deletion of its leads, by any path. | Built, to review |
 | **Virus scan on files** | Every file on a lead is scanned before anyone can open it. | In progress |
 
 ## Billing
@@ -95,6 +120,7 @@ flowchart LR
   [pricing and market](../../pricing-and-market/README.md).
 - **Call minutes, texts and AI use** are counted against the plan and against monthly budgets per team, person or client.
 - **Seats:** when a smaller plan leaves more people than seats, the owner picks who stays.
+- **Usage alerts:** the founders are emailed when an agency passes 80% or all of its minutes. Built, to review.
 - **Closing an agency** (by the owner) can be undone within 30 days.
 
 ## Diagram

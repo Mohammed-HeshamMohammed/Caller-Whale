@@ -1,0 +1,46 @@
+# To review
+
+The newest work that is in the code and **has not been reviewed by a person**. Merged means its automatic tests passed, nothing more.
+When a part is reviewed, write the review in this folder and take its line out of here. Older work that also waits is in
+[where each part stands](../../1-product/what-it-is/in-depth/status.md) and marked `built` in the [task lists](../tasks/README.md).
+
+## Calling
+
+| Part | Pull requests | What to look at |
+| --- | --- | --- |
+| Calls screen through the dialer, and Option B | [#178](https://github.com/Mohammed-HeshamMohammed/Turf/pull/178) | Calls on the simulator; a call ended early; a lost answer; that Option B can only reach the team's phones |
+| Phone panel, Call button, live board, the caller's audio | [#231](https://github.com/Mohammed-HeshamMohammed/Turf/pull/231) | Needs its address first ([owner settings](../owner-settings.md)); listen, whisper, take over |
+| Hours in the lead's own time zone | [#226](https://github.com/Mohammed-HeshamMohammed/Turf/pull/226) | The area codes against a trusted list; area codes in two zones; moved numbers |
+| Calling rules by area code | [#240](https://github.com/Mohammed-HeshamMohammed/Turf/pull/240) | The lawyer's list; that an empty list changes nothing |
+| Stops, caps, closed countries, refused texts | [#239](https://github.com/Mohammed-HeshamMohammed/Turf/pull/239) | That a stop works at once; texts stopped by mistake |
+
+## Managers
+
+| Part | Pull requests | What to look at |
+| --- | --- | --- |
+| Goals | [#227](https://github.com/Mohammed-HeshamMohammed/Turf/pull/227) | Who may set what; the numbers against the reports |
+| QA scorecards | [#229](https://github.com/Mohammed-HeshamMohammed/Turf/pull/229) | Who sees whose reviews; recordings that no longer play |
+| Shifts, attendance, timesheets | [#230](https://github.com/Mohammed-HeshamMohammed/Turf/pull/230) | Worked time, late and absent, the 12-hour cap. Pay may depend on it: ask the lawyer |
+
+## Invitations and access
+
+| Part | Pull requests | What to look at |
+| --- | --- | --- |
+| Invitation links, open links, names, card, withdrawing | [#197](https://github.com/Mohammed-HeshamMohammed/Turf/pull/197), [#200](https://github.com/Mohammed-HeshamMohammed/Turf/pull/200), [#203](https://github.com/Mohammed-HeshamMohammed/Turf/pull/203), [#205](https://github.com/Mohammed-HeshamMohammed/Turf/pull/205), [#207](https://github.com/Mohammed-HeshamMohammed/Turf/pull/207), [#209](https://github.com/Mohammed-HeshamMohammed/Turf/pull/209), [#219](https://github.com/Mohammed-HeshamMohammed/Turf/pull/219), [#220](https://github.com/Mohammed-HeshamMohammed/Turf/pull/220) | Every state of the page signed in; a guessed link name; a forwarded link |
+| Access history, end dates, requests, check-up | [#222](https://github.com/Mohammed-HeshamMohammed/Turf/pull/222), [#223](https://github.com/Mohammed-HeshamMohammed/Turf/pull/223), [#224](https://github.com/Mohammed-HeshamMohammed/Turf/pull/224), [#225](https://github.com/Mohammed-HeshamMohammed/Turf/pull/225) | That access really ends; what each role sees |
+| Support and Viewer, second approval | [#235](https://github.com/Mohammed-HeshamMohammed/Turf/pull/235), [#236](https://github.com/Mohammed-HeshamMohammed/Turf/pull/236), [#241](https://github.com/Mohammed-HeshamMohammed/Turf/pull/241) | That Viewer can change nothing; that nobody approves their own request |
+
+## The staff dashboard
+
+| Part | Pull requests | What to look at |
+| --- | --- | --- |
+| Reviews, agencies, search, switches, announcements, agency numbers | [#232](https://github.com/Mohammed-HeshamMohammed/Turf/pull/232), [#233](https://github.com/Mohammed-HeshamMohammed/Turf/pull/233), [#237](https://github.com/Mohammed-HeshamMohammed/Turf/pull/237), [#238](https://github.com/Mohammed-HeshamMohammed/Turf/pull/238) | Who can open each page; what is recorded |
+| People, legal hold, traceback, staff work, health, usage and money, heartbeats | [#239](https://github.com/Mohammed-HeshamMohammed/Turf/pull/239) | Disabling an account; the money numbers against billing; legal hold on every way of deleting |
+| Bulk changes, surveys, help editor, drafted replies, practice agencies | [#240](https://github.com/Mohammed-HeshamMohammed/Turf/pull/240) | What is sent to the AI; emails that go out by themselves |
+| Monitoring screens | [#242](https://github.com/Mohammed-HeshamMohammed/Turf/pull/242) | Against the real Prometheus and Loki: only tried with made-up data |
+
+## Questions found while writing this
+
+1. **Two ways to call.** The Calls screen and the phone panel use different settings and different code. Keep both, or make them one? ([TEL-32](../tasks/engineering/in-depth/calls-and-texts.md))
+2. **Two ways to score a call.** Call reviews (1 to 5) and QA scorecards (points) both exist. Keep both, or make them one? ([CRM-49](../tasks/engineering/in-depth/crm-backend.md))
+3. **The privacy notice** still says to confirm how long contact form messages are kept; the code keeps them 180 days.

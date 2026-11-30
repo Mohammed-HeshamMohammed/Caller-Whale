@@ -20,7 +20,7 @@ Every page in one, made by `tools/docs-pdf.mjs` from the pages themselves: chang
 
 ## CRM backend at a glance
 
-**19 not built, 20 built and waiting for work and review.** **Nothing is finished yet, and no task is done.** A built task is in the code and tested, but still needs work and review before it is done.
+**21 not built, 28 built and waiting for work and review.** **Nothing is finished yet, and no task is done.** A built task is in the code and tested, but still needs work and review before it is done.
 
 ### Where the tasks stand
 
@@ -28,8 +28,8 @@ Every page in one, made by `tools/docs-pdf.mjs` from the pages themselves: chang
 %%{init: {'themeVariables': {'pie1': '#0D9488', 'pie2': '#2563EB'}}}%%
 pie showData
     title CRM backend
-    "Built, to review" : 20
-    "Not built" : 19
+    "Built, to review" : 28
+    "Not built" : 21
 ```
 
 ### Not built, by phase
@@ -40,7 +40,7 @@ xychart-beta
     title "Not built, by phase"
     x-axis ["0", "1", "2", "3", "4", "5", "6"]
     y-axis "Tasks" 0 --> 16
-    bar [0, 14, 0, 0, 1, 0, 4]
+    bar [0, 14, 0, 1, 1, 0, 5]
 ```
 
 The phases of the [project plan](../../../plans/project-management/phases.md): **0** Start and decisions · **1** Finish the server · **2** Outside setup and legal · **3** Screens and web rebuild · **4** Testing and pilot · **5** Launch · **6** After launch. Every task by phase: [by phase](../../by-phase.md).
@@ -70,9 +70,17 @@ mindmap
     CRM-35 Leads as CSV for the people allowed, every export recorded, formulas written as text
     CRM-08 Booking through the calendar counts once for commission
     CRM-09 A removed person's calendar events move when their work is handed on
+    CRM-40 Goals per agency, team and person, with each person's progress
+    CRM-41 QA scorecards: calls scored against a checklist with points
+    CRM-42 Shifts, attendance and timesheets, counted from each person's status
+    CRM-43 Staff stops and caps per agency
+    CRM-44 Invitation links that give the access
+    CRM-45 Access history, access that ends on a date, invite requests, the access check-up
+    CRM-46 Staff roles Support and Viewer
+    CRM-47 The staff dashboard's server
 ```
 
-### Left (1 of 2)
+### Left (1 of 3)
 
 ```mermaid
 mindmap
@@ -90,7 +98,7 @@ mindmap
       CRM-12 Overview cards from billing, auth and the dialer put together on the dashboard
 ```
 
-### Left (2 of 2)
+### Left (2 of 3)
 
 ```mermaid
 mindmap
@@ -105,6 +113,16 @@ mindmap
       CRM-37 A whole workspace download
       CRM-38 A recycle bin for deleted lists
       CRM-39 Texts, push and in-app notifications from the notification service
+      CRM-48 What the staff dashboard still leaves to build, each part once what it waits for is there
+```
+
+### Left (3 of 3)
+
+```mermaid
+mindmap
+  root((Left))
+    Mohammed
+      CRM-49 Decide whether call reviews
 ```
 
 ### What has to come first
@@ -214,17 +232,16 @@ Every task with its details and who has it: [CRM backend](../in-depth/crm-backen
 
 ## Calls and texts at a glance
 
-**18 not built, 9 built and waiting for work and review.** **Nothing is finished yet, and no task is done.** A built task is in the code and tested, but still needs work and review before it is done.
+**19 not built, 13 built and waiting for work and review.** **Nothing is finished yet, and no task is done.** A built task is in the code and tested, but still needs work and review before it is done.
 
 ### Where the tasks stand
 
 ```mermaid
-%%{init: {'themeVariables': {'pie1': '#2563EB', 'pie2': '#0D9488', 'pie3': '#D97706'}}}%%
+%%{init: {'themeVariables': {'pie1': '#2563EB', 'pie2': '#0D9488'}}}%%
 pie showData
     title Calls and texts
-    "Not built" : 17
-    "Built, to review" : 9
-    "Being worked on" : 1
+    "Not built" : 19
+    "Built, to review" : 13
 ```
 
 ### Not built, by phase
@@ -234,8 +251,8 @@ pie showData
 xychart-beta
     title "Not built, by phase"
     x-axis ["0", "1", "2", "3", "4", "5", "6"]
-    y-axis "Tasks" 0 --> 9
-    bar [1, 7, 3, 3, 2, 0, 2]
+    y-axis "Tasks" 0 --> 8
+    bar [1, 6, 3, 5, 2, 0, 2]
 ```
 
 The phases of the [project plan](../../../plans/project-management/phases.md): **0** Start and decisions · **1** Finish the server · **2** Outside setup and legal · **3** Screens and web rebuild · **4** Testing and pilot · **5** Launch · **6** After launch. Every task by phase: [by phase](../../by-phase.md).
@@ -254,6 +271,10 @@ mindmap
     TEL-22 Budgets: every call and text checked with billing before it goes and charged after
     TEL-23 Opt-outs by word rules: stop texts, stop calls, both, or wait for a person; START lifts
     TEL-24 The built-in Telnyx simulator, with the scenario tests every call plays
+    TEL-07 Each lead's own time zone for calling hours and scheduled texts
+    TEL-15 Wire the CRM's Calls screen to the dialer, so a click calls through it
+    TEL-28 The caller's browser phone joined to an outgoing call when a person answers
+    TEL-29 Texts stopped before they go link shorteners, refused topics, requests for secrets
 ```
 
 ### Who owns what is left
@@ -262,10 +283,10 @@ mindmap
 %%{init: {'themeVariables': {'pie1': '#2563EB', 'pie2': '#DB2777', 'pie3': '#0D9488', 'pie4': '#9333EA'}}}%%
 pie showData
     title Left, by owner
-    "Mohammed" : 8
+    "Mohammed" : 10
     "Rana" : 6
     "Ahmed" : 2
-    "Reem" : 2
+    "Reem" : 1
 ```
 
 ### Left (1 of 2)
@@ -276,15 +297,14 @@ mindmap
     Mohammed
       TEL-05 Move the dialer from simulate mode to real calls, one test agency first
       TEL-06 Split traffic from dialer-sms onto the six telnyx- containers
-      TEL-07 Each lead's own time zone for calling hours and scheduled texts
       TEL-08 Number checks and number health
       TEL-11 Budgets for bulk texts
       TEL-25 Several lines at once, keeping dropped calls under 3%
       TEL-26 A second carrier Twilio; the place for it is kept in the code
       TEL-27 Texts with leads in the Inbox, beside the team's chats
-    Rana
-      TEL-01 Learn the Telnyx setup as it runs today
-      TEL-02 Open the real Telnyx account in the company's name and start 10DLC brand registration
+      TEL-30 The phone service keeps its own copy of recordings, so older calls can still be played
+      TEL-31 A guard against the same call placed twice a lost answer, two tabs
+      TEL-32 One way to call from the CRM
 ```
 
 ### Left (2 of 2)
@@ -293,6 +313,8 @@ mindmap
 mindmap
   root((Left))
     Rana
+      TEL-01 Learn the Telnyx setup as it runs today
+      TEL-02 Open the real Telnyx account in the company's name and start 10DLC brand registration
       TEL-03 Decide who registers with the carriers
       TEL-04 10DLC campaign per agency, with the lawyer's wording
       TEL-10 Tune complaint and opt-out rate limits with real traffic
@@ -302,7 +324,6 @@ mindmap
       TEL-13 The AI reading replies and captions for opt-outs today: word rules
     Reem
       TEL-14 Test the microphone and browser calling inside the desktop app's window
-      TEL-15 Wire the CRM's Calls screen to the dialer, so a click calls through it - Ahmed, in review
 ```
 
 ### What has to come first
@@ -366,7 +387,7 @@ Every task with its details and who has it: [Calls and texts](../in-depth/calls-
 
 ## Web screens at a glance
 
-**29 not built, 5 built and waiting for work and review.** **Nothing is finished yet, and no task is done.** A built task is in the code and tested, but still needs work and review before it is done.
+**28 not built, 9 built and waiting for work and review.** **Nothing is finished yet, and no task is done.** A built task is in the code and tested, but still needs work and review before it is done.
 
 ### Where the tasks stand
 
@@ -374,8 +395,8 @@ Every task with its details and who has it: [Calls and texts](../in-depth/calls-
 %%{init: {'themeVariables': {'pie1': '#2563EB', 'pie2': '#0D9488'}}}%%
 pie showData
     title Web screens
-    "Not built" : 29
-    "Built, to review" : 5
+    "Not built" : 28
+    "Built, to review" : 9
 ```
 
 ### Not built, by phase
@@ -385,8 +406,8 @@ pie showData
 xychart-beta
     title "Not built, by phase"
     x-axis ["0", "1", "2", "3", "4", "5", "6"]
-    y-axis "Tasks" 0 --> 31
-    bar [0, 0, 0, 29, 0, 0, 0]
+    y-axis "Tasks" 0 --> 30
+    bar [0, 0, 0, 28, 0, 0, 0]
 ```
 
 The phases of the [project plan](../../../plans/project-management/phases.md): **0** Start and decisions · **1** Finish the server · **2** Outside setup and legal · **3** Screens and web rebuild · **4** Testing and pilot · **5** Launch · **6** After launch. Every task by phase: [by phase](../../by-phase.md).
@@ -401,6 +422,10 @@ mindmap
     WEB-31 The leads map in the apps, with pins, the list in view and grouping
     WEB-32 The sample workspace: the desktop app with made-up leads and no server, for demos
     WEB-20 Files on leads
+    WEB-25 Staff screen for incidents and notices
+    WEB-35 In the CRM
+    WEB-36 The invitation page, one for every link, and the access screens
+    WEB-37 The staff dashboard
 ```
 
 ### Left (1 of 3)
@@ -416,8 +441,8 @@ mindmap
       WEB-05 Handing on a callback to someone else
       WEB-06 Budgets and requests to raise them
       WEB-07 Clients' screens and the client's own view
-      WEB-08 Do-not-call screens for agencies and staff
-      WEB-09 Scripts, call review and the assistant's screens
+      WEB-08 Do-not-call screens for agencies the staff's review of shared numbers is built: WEB-37
+      WEB-09 Scripts and the assistant's screens scoring calls is built: WEB-35
       WEB-10 Commission screen
 ```
 
@@ -429,7 +454,7 @@ mindmap
     Reem
       WEB-11 Closers' availability and booking in the CRM, and the closer joining the call
       WEB-12 Email screens for agency and client sending domains
-      WEB-13 The call button that dials through the dialer, and the export and access screens
+      WEB-13 The export and access screens masked numbers and the call button are built: WEB-35
       WEB-14 First setup for a new agency, with its checklist, and the walk-through per role
       WEB-15 Overviews per role
       WEB-16 Keys for outside tools and outgoing events
@@ -447,8 +472,7 @@ mindmap
     Reem
       WEB-22 Feedback button and 'What's new' inside the CRM the website's Dashboard has both
       WEB-23 Data requests from leads
-      WEB-24 Shared learning agreement screens
-      WEB-25 Staff screen for incidents and notices
+      WEB-24 Shared learning agreement screens for agencies the staff's view is built: WEB-37
       WEB-26 Web rebuild: baseline inventory of every page, section and route keep, improve or remake
       WEB-27 Web rebuild: full home, sign-in and Dashboard layouts in both themes and sizes
       WEB-28 Web rebuild: public pages, account pages, Dashboard pages, in the plan's order
@@ -684,7 +708,7 @@ Every task with its details and who has it: [Data and imports](../in-depth/data.
 
 ## AI and connections at a glance
 
-**10 not built, 5 built and waiting for work and review.** **Nothing is finished yet, and no task is done.** A built task is in the code and tested, but still needs work and review before it is done.
+**10 not built, 6 built and waiting for work and review.** **Nothing is finished yet, and no task is done.** A built task is in the code and tested, but still needs work and review before it is done.
 
 ### Where the tasks stand
 
@@ -693,7 +717,7 @@ Every task with its details and who has it: [Data and imports](../in-depth/data.
 pie showData
     title AI and connections
     "Not built" : 10
-    "Built, to review" : 5
+    "Built, to review" : 6
 ```
 
 ### Not built, by phase
@@ -719,6 +743,7 @@ mindmap
     AI-13 The website helper chat: a written script first, then an AI that never states a price
     AI-14 AI assistants connect at mcp.callerwhale.com
     AI-02 Connector skeleton
+    AI-16 Drafted replies in support conversations, never sent by themselves
 ```
 
 ### Who owns what is left
@@ -815,7 +840,7 @@ Every task with its details and who has it: [AI and connections](../in-depth/ai-
 
 ## Security at a glance
 
-**11 not built, 3 built and waiting for work and review.** **Nothing is finished yet, and no task is done.** A built task is in the code and tested, but still needs work and review before it is done.
+**12 not built, 3 built and waiting for work and review.** **Nothing is finished yet, and no task is done.** A built task is in the code and tested, but still needs work and review before it is done.
 
 ### Where the tasks stand
 
@@ -823,7 +848,7 @@ Every task with its details and who has it: [AI and connections](../in-depth/ai-
 %%{init: {'themeVariables': {'pie1': '#2563EB', 'pie2': '#0D9488'}}}%%
 pie showData
     title Security
-    "Not built" : 11
+    "Not built" : 12
     "Built, to review" : 3
 ```
 
@@ -834,8 +859,8 @@ pie showData
 xychart-beta
     title "Not built, by phase"
     x-axis ["0", "1", "2", "3", "4", "5", "6"]
-    y-axis "Tasks" 0 --> 8
-    bar [2, 1, 0, 2, 6, 0, 0]
+    y-axis "Tasks" 0 --> 9
+    bar [2, 1, 0, 2, 7, 0, 0]
 ```
 
 The phases of the [project plan](../../../plans/project-management/phases.md): **0** Start and decisions · **1** Finish the server · **2** Outside setup and legal · **3** Screens and web rebuild · **4** Testing and pilot · **5** Launch · **6** After launch. Every task by phase: [by phase](../../by-phase.md).
@@ -856,7 +881,7 @@ mindmap
 %%{init: {'themeVariables': {'pie1': '#4F46E5', 'pie2': '#0D9488'}}}%%
 pie showData
     title Left, by owner
-    "Joe" : 10
+    "Joe" : 11
     "Ahmed" : 1
 ```
 
@@ -883,6 +908,8 @@ mindmap
 ```mermaid
 mindmap
   root((Left))
+    Joe
+      SEC-15 Review what is new and powerful
     Ahmed
       SEC-03 Review the dialer before it leaves simulate mode
 ```
@@ -934,7 +961,7 @@ Every task with its details and who has it: [Security](../in-depth/security.md).
 
 ## Infrastructure at a glance
 
-**16 not built, 8 built and waiting for work and review.** **Nothing is finished yet, and no task is done.** A built task is in the code and tested, but still needs work and review before it is done.
+**18 not built, 9 built and waiting for work and review.** **Nothing is finished yet, and no task is done.** A built task is in the code and tested, but still needs work and review before it is done.
 
 ### Where the tasks stand
 
@@ -942,8 +969,8 @@ Every task with its details and who has it: [Security](../in-depth/security.md).
 %%{init: {'themeVariables': {'pie1': '#2563EB', 'pie2': '#0D9488'}}}%%
 pie showData
     title Infrastructure
-    "Not built" : 16
-    "Built, to review" : 8
+    "Not built" : 18
+    "Built, to review" : 9
 ```
 
 ### Not built, by phase
@@ -953,8 +980,8 @@ pie showData
 xychart-beta
     title "Not built, by phase"
     x-axis ["0", "1", "2", "3", "4", "5", "6"]
-    y-axis "Tasks" 0 --> 10
-    bar [2, 8, 2, 1, 1, 1, 1]
+    y-axis "Tasks" 0 --> 12
+    bar [2, 10, 2, 1, 1, 1, 1]
 ```
 
 The phases of the [project plan](../../../plans/project-management/phases.md): **0** Start and decisions · **1** Finish the server · **2** Outside setup and legal · **3** Screens and web rebuild · **4** Testing and pilot · **5** Launch · **6** After launch. Every task by phase: [by phase](../../by-phase.md).
@@ -972,6 +999,7 @@ mindmap
     INF-12 Production branches and the publish tool, refreshed after every merge to main
     INF-13 CI with the required CI summary check on every pull request
     INF-14 Monitoring in Grafana, behind its own sign-in check grafana-proxy
+    INF-25 The monitoring screens' numbers
 ```
 
 ### Who owns what is left
@@ -980,8 +1008,8 @@ mindmap
 %%{init: {'themeVariables': {'pie1': '#D97706', 'pie2': '#2563EB'}}}%%
 pie showData
     title Left, by owner
-    "Magdy" : 15
-    "Mohammed" : 1
+    "Magdy" : 16
+    "Mohammed" : 2
 ```
 
 ### Left (1 of 2)
@@ -1013,8 +1041,10 @@ mindmap
       INF-09 Tune alert lines with real traffic
       INF-10 Set the agent, assistant and billing settings in Coolify
       INF-11 A runbook for the on-call person: what each alert means and the first thing to do
+      INF-26 Set the tokens for heartbeats and monitoring
     Mohammed
       INF-22 Decide whether to retire the production branches
+      INF-27 Finish the owner settings for calling from the CRM and the invitation card
 ```
 
 ### What has to come first
@@ -1182,7 +1212,7 @@ Every task with its details and who has it: [Mobile and desktop](../in-depth/mob
 
 ## Testing at a glance
 
-**6 not built, 0 built and waiting for work and review.** **Nothing is finished yet, and no task is done.** A built task is in the code and tested, but still needs work and review before it is done.
+**7 not built, 0 built and waiting for work and review.** **Nothing is finished yet, and no task is done.** A built task is in the code and tested, but still needs work and review before it is done.
 
 ### Where the tasks stand
 
@@ -1190,7 +1220,7 @@ Every task with its details and who has it: [Mobile and desktop](../in-depth/mob
 %%{init: {'themeVariables': {'pie1': '#2563EB'}}}%%
 pie showData
     title Testing
-    "Not built" : 6
+    "Not built" : 7
 ```
 
 ### Not built, by phase
@@ -1200,8 +1230,8 @@ pie showData
 xychart-beta
     title "Not built, by phase"
     x-axis ["0", "1", "2", "3", "4", "5", "6"]
-    y-axis "Tasks" 0 --> 4
-    bar [2, 0, 0, 1, 2, 1, 0]
+    y-axis "Tasks" 0 --> 5
+    bar [2, 0, 0, 1, 3, 1, 0]
 ```
 
 The phases of the [project plan](../../../plans/project-management/phases.md): **0** Start and decisions · **1** Finish the server · **2** Outside setup and legal · **3** Screens and web rebuild · **4** Testing and pilot · **5** Launch · **6** After launch. Every task by phase: [by phase](../../by-phase.md).
@@ -1218,6 +1248,7 @@ mindmap
       QA-04 Write the checks for each new screen as it is built WEB tasks
       QA-05 The release sign-off: the list that must pass before Mohammed approves a release
       QA-06 First automated browser tests for sign-in and the main CRM pages
+      QA-07 Go through everything in to review by hand, as each role, and write down what fails
 ```
 
 ### What has to come first
