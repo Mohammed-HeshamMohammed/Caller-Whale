@@ -291,6 +291,8 @@ func (s *server) createInvitation(w http.ResponseWriter, r *http.Request, scope,
 		// The invited person's name and a short message for the link's preview card and page (invitation_card.go).
 		CardName    string `json:"card_name"`
 		CardMessage string `json:"card_message"`
+		// How many days the access lasts once accepted (access_ends.go); 0 for no end.
+		AccessDays int `json:"access_days"`
 		managementExtras
 	}
 	if err := readJSON(w, r, &body); err != nil {
@@ -304,6 +306,9 @@ func (s *server) createInvitation(w http.ResponseWriter, r *http.Request, scope,
 	}
 	if body.LeadTeamIDs == nil {
 		body.LeadTeamIDs = []string{}
+	}
+	if body.AccessDays < 0 || body.AccessDays > maxAccessDays {
+		return bad("Choose how long the access lasts: 1 to 365 days, or no end.")
 	}
 	if len(body.Roles) > 4 || len(body.TeamIDs) > 5 || len(body.LeadTeamIDs) > 20 {
 		return bad("Choose up to four roles, five teams and twenty teams to lead.")
@@ -480,6 +485,11 @@ func (s *server) createInvitation(w http.ResponseWriter, r *http.Request, scope,
 		}
 		return err
 	}
+	if body.AccessDays > 0 {
+		if _, err := s.db.Exec(r.Context(), "UPDATE access_invitations SET access_days=$1 WHERE id=$2", body.AccessDays, id); err != nil {
+			return err
+		}
+	}
 	// A management invitation's link is the keyed one, shown to its sender to copy and send any way they like: it opens sign-up with
 	// the address filled in and locked. The agency's copy of a workspace invitation stays the plain link (the email carries the key).
 	link, emailed := s.invitationLink(id), ""
@@ -506,6 +516,9 @@ func (s *server) createInvitation(w http.ResponseWriter, r *http.Request, scope,
 	}
 	if linkName != nil {
 		made["link_name"] = *linkName
+	}
+	if body.AccessDays > 0 {
+		made["access_days"] = body.AccessDays
 	}
 	s.logAccess(r.Context(), scope, org, c.Sub, "", email, "invitation.sent", made)
 	writeJSON(w, http.StatusCreated, map[string]any{"id": id, "delivery_state": state, "expires_at": expires, "link": link})
@@ -857,6 +870,9 @@ func (s *server) acceptInvitation(w http.ResponseWriter, r *http.Request) error 
 	// membership is already in place; a team that cannot take them (deleted, or already led under the old rules) is reported.
 	notLed := s.leadTeamsOnAccept(r, item, c.Sub)
 	s.logInvitation(r.Context(), item, c.Sub, c.Sub, "invitation.accepted", nil)
+	if item.Scope == "workspace" || item.Role != "" {
+		s.startInvitedAccessEnd(r.Context(), item, c.Sub)
+	}
 	// org_id lets the app open the agency just joined rather than the one used last (problem 17).
 	opened := item.OrgID
 	if ownOrg != "" {
@@ -954,6 +970,7 @@ type member struct {
 	Name            string   `json:"name,omitempty"`
 	Tag             string   `json:"tag,omitempty"`
 	Phone           string   `json:"phone,omitempty"` // only where the person's own setting lets this viewer see it (D3)
+	AccessEndsAt    int64    `json:"access_ends_at,omitempty"`
 }
 
 // team is one team of a workspace with its leads and deputies, as authz keeps it. ManagerID is the first lead.
@@ -1062,6 +1079,12 @@ func (s *server) workspaceMembers(w http.ResponseWriter, r *http.Request) error 
 		_ = s.db.QueryRow(r.Context(), "SELECT email,display_name,tag,phone,phone_visible FROM users WHERE id=$1", shown[i].UserID).Scan(&shown[i].Email, &shown[i].Name, &shown[i].Tag, &phone, &visible)
 		if shown[i].UserID == seat.c.Sub || (phoneShown(visible, leadOrAbove) && !(seat.staff && !seat.owner)) {
 			shown[i].Phone = phone
+		}
+	}
+	// When anyone's access is set to end (access_ends.go).
+	if ends, err := s.accessEndsIn(r.Context(), "workspace", org); err == nil {
+		for i := range shown {
+			shown[i].AccessEndsAt = ends[shown[i].UserID]
 		}
 	}
 	// The switches on for this workspace (D104), so the screens offer several leads, deputies and admins only when they work.
