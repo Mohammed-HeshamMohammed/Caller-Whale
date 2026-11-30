@@ -12,6 +12,8 @@ import (
 	"net/http"
 	"net/url"
 	"slices"
+	"sort"
+	"strconv"
 	"strings"
 
 	"github.com/google/uuid"
@@ -235,6 +237,9 @@ func (s *server) resendInvitation(w http.ResponseWriter, r *http.Request) error 
 	} else if _, err := s.db.Exec(r.Context(), "UPDATE access_invitations SET last_sent_at=$1 WHERE id=$2", now(), item.ID); err != nil {
 		return err
 	}
+	if who, err := s.person(r); err == nil {
+		s.logInvitation(r.Context(), item, who.Sub, "", "invitation.resent", nil)
+	}
 	answer := map[string]any{"ok": true, "delivery_state": state, "resends_left": maxResends - item.resent - 1}
 	if link != "" {
 		answer["link"] = link
@@ -267,6 +272,9 @@ func (s *server) extendInvitation(w http.ResponseWriter, r *http.Request) error 
 	if tag.RowsAffected() == 0 {
 		return conflict("This invitation just changed. Look again.")
 	}
+	if who, err := s.person(r); err == nil {
+		s.logInvitation(r.Context(), item, who.Sub, "", "invitation.extended", map[string]any{"until": expires})
+	}
 	writeJSON(w, http.StatusOK, map[string]any{"ok": true, "expires_at": expires, "extends_left": maxExtends - item.extended - 1})
 	return nil
 }
@@ -292,6 +300,7 @@ func (s *server) declineInvitation(w http.ResponseWriter, r *http.Request) error
 	if err := tx.Commit(r.Context()); err != nil {
 		return err
 	}
+	s.logInvitation(r.Context(), item, c.Sub, c.Sub, "invitation.declined", nil)
 	writeJSON(w, http.StatusOK, map[string]any{"ok": true})
 	return nil
 }
@@ -605,6 +614,32 @@ func (s *server) peopleLog(w http.ResponseWriter, r *http.Request) error {
 	if listed.Entries == nil {
 		listed.Entries = []map[string]any{}
 	}
+	// The invitations side of the history is kept here: all of it for those who see everything, a person's own invitations otherwise.
+	only := c.Sub
+	if listed.View == "all" {
+		only = ""
+	}
+	dayCount, _ := strconv.Atoi(days)
+	invites, err := s.readAccessLog(r.Context(), "workspace", org, only, dayCount)
+	if err != nil {
+		return err
+	}
+	for _, e := range invites {
+		listed.Entries = append(listed.Entries, map[string]any{"id": e.ID, "at": e.At, "actor_id": e.ActorID, "actor_name": e.ActorName, "target_id": e.TargetID,
+			"target_name": e.TargetName, "target_email": e.TargetEmail, "action": e.Action, "detail": e.Detail, "team_ids": []string{}})
+	}
+	sort.SliceStable(listed.Entries, func(i, j int) bool { return entryAt(listed.Entries[i]) > entryAt(listed.Entries[j]) })
 	writeJSON(w, http.StatusOK, map[string]any{"entries": listed.Entries, "view": listed.View})
 	return nil
+}
+
+// entryAt is when a history entry happened, whichever service wrote it.
+func entryAt(e map[string]any) int64 {
+	switch at := e["at"].(type) {
+	case float64:
+		return int64(at)
+	case int64:
+		return at
+	}
+	return 0
 }

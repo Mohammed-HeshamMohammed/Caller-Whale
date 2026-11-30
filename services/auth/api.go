@@ -88,6 +88,7 @@ func (s *server) handler() http.Handler {
 	mux.Handle("GET /v1/admin/staff", serve(s.adminStaff))
 	mux.Handle("POST /v1/admin/staff", serve(s.assignStaff))
 	mux.Handle("GET /v1/admin/invitations", serve(s.listPlatformInvitations))
+	mux.Handle("GET /v1/admin/access-log", serve(s.adminAccessLog))
 	mux.Handle("GET /v1/admin/members", serve(s.adminMembers))
 	mux.Handle("GET /v1/admin/overview", serve(s.adminOverview))
 	mux.Handle("GET /v1/announcement", serve(s.getAnnouncement))
