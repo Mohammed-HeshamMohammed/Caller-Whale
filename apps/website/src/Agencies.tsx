@@ -29,7 +29,7 @@ export function riskOf(a: Agency): string[] {
 }
 
 /** Every agency, searchable, with the ones that may need a call first; one opens on its own page. */
-export function Agencies({ request, auth, canManage, openOrg, onOpen }: { request: Api; auth: Auth; canManage: boolean; openOrg: string; onOpen: (org: string) => void }) {
+export function Agencies({ request, auth, canManage, openOrg, onOpen, onPerson }: { request: Api; auth: Auth; canManage: boolean; openOrg: string; onOpen: (org: string) => void; onPerson: (user: string) => void }) {
   const [list, setList] = useState<Agency[] | null>(null);
   const [error, setError] = useState("");
   const [query, setQuery] = useState("");
@@ -43,7 +43,7 @@ export function Agencies({ request, auth, canManage, openOrg, onOpen }: { reques
     if (filter === "paused") return a.paused;
     return true;
   }).sort((a, b) => riskOf(b).length - riskOf(a).length || a.name.localeCompare(b.name)), [list, query, filter]);
-  if (openOrg) return <AgencyPage request={request} auth={auth} canManage={canManage} org={openOrg} onBack={() => onOpen("")} />;
+  if (openOrg) return <AgencyPage request={request} auth={auth} canManage={canManage} org={openOrg} onBack={() => onOpen("")} onPerson={onPerson} />;
   const risky = (list || []).filter(a => riskOf(a).length > 0).length;
   return <section className="admin-manage card" aria-label="Agencies">
     <div><span className="eyebrow">Agencies</span><h2>Every agency</h2><p className="muted">{list ? `${list.length} agencies. ${risky} may need a call from you.` : "Loading…"}</p></div>
@@ -65,7 +65,7 @@ export function Agencies({ request, auth, canManage, openOrg, onOpen }: { reques
 }
 
 /** One agency on one page: owner, plan, standing, people and when they were last active, teams, support, invitations and history. */
-function AgencyPage({ request, auth, canManage, org, onBack }: { request: Api; auth: Auth; canManage: boolean; org: string; onBack: () => void }) {
+function AgencyPage({ request, auth, canManage, org, onBack, onPerson }: { request: Api; auth: Auth; canManage: boolean; org: string; onBack: () => void; onPerson: (user: string) => void }) {
   const [data, setData] = useState<any>(null);
   // The CRM keeps these: undefined while they load, null when the CRM cannot be reached.
   const [numbers, setNumbers] = useState<{ calls: number; reached: number; callers: number; minutes: number } | null | undefined>();
@@ -104,7 +104,7 @@ function AgencyPage({ request, auth, canManage, org, onBack }: { request: Api; a
       </div>}
       <h3>People</h3>
       <div className="admin-table-wrap"><table className="admin-table"><thead><tr><th>Person</th><th>Role</th><th>Team</th><th>Last active</th></tr></thead><tbody>
-        {(data.people || []).map((person: any) => <tr key={person.user_id}><td>{person.name || person.email}<small className="admin-member-email">{person.email}</small></td><td>{(person.roles || []).map(workspaceRoleName).join(", ")}{person.suspended_at ? " · suspended" : ""}</td><td>{(person.team_ids || []).map(teamName).filter(Boolean).join(", ") || "—"}</td><td className={!person.last_active_at || Date.now() / 1000 - person.last_active_at > 30 * DAY ? "reviews-bad" : ""}>{ago(person.last_active_at)}</td></tr>)}
+        {(data.people || []).map((person: any) => <tr key={person.user_id}><td><button type="button" className="staff-text-button" onClick={() => onPerson(person.user_id)}>{person.name || person.email}</button><small className="admin-member-email">{person.email}</small></td><td>{(person.roles || []).map(workspaceRoleName).join(", ")}{person.suspended_at ? " · suspended" : ""}</td><td>{(person.team_ids || []).map(teamName).filter(Boolean).join(", ") || "—"}</td><td className={!person.last_active_at || Date.now() / 1000 - person.last_active_at > 30 * DAY ? "reviews-bad" : ""}>{ago(person.last_active_at)}</td></tr>)}
       </tbody></table></div>
       {(data.support_threads || []).length > 0 && <><h3>Support conversations</h3><ul className="goals-set">{data.support_threads.map((thread: any) => <li key={thread.id}><strong>{thread.subject}</strong> <span className="muted">{thread.status}{thread.waiting_on ? ` · waiting on ${thread.waiting_on}` : ""} · {new Date(thread.updated_at).toLocaleString()}</span></li>)}</ul></>}
       <h3>History, last 90 days</h3>

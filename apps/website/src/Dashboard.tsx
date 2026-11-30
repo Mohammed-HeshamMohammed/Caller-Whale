@@ -3,6 +3,7 @@ import { Agencies } from "./Agencies.tsx";
 import { StaffSearch } from "./StaffSearch.tsx";
 import type { Found } from "./staff-search.ts";
 import { Switches } from "./Switches.tsx";
+import { Person } from "./Person.tsx";
 import { useEffect, useState } from "react";
 import type { Auth, Me } from "@callerwhale/auth-client";
 import { Link } from "./nav.tsx";
@@ -30,11 +31,12 @@ const roleNames: Record<string, string> = Object.fromEntries(PLATFORM_ROLES.map(
 
 const managerRoles = new Set(["owner", "cofounder", "system_admin"]); // manage staff and the platform; system admins do what the founders do (D391)
 const staffRoles = new Set([...managerRoles, "support", "viewer"]); // the staff dashboard: support works in it, a viewer only reads it
-type AdminView = "overview" | "team" | "members" | "agencies" | "switches" | "reviews" | "access" | "costs" | "announcement" | "help" | "monitoring" | "profile" | "account";
+type AdminView = "overview" | "team" | "members" | "person" | "agencies" | "switches" | "reviews" | "access" | "costs" | "announcement" | "help" | "monitoring" | "profile" | "account";
 const viewFromHash = (hash: string): AdminView => {
   if (hash === "#team" || hash === "#admin-team") return "team";
   if (hash === "#access" || hash === "#admin-manage") return "access";
   if (hash === "#members") return "members";
+  if (hash === "#person") return "person";
   if (hash === "#reviews") return "reviews";
   if (hash === "#agencies") return "agencies";
   if (hash === "#switches") return "switches";
@@ -263,9 +265,11 @@ function StaffDashboard({ access, auth, authBase, me, onSaved }: { access: Acces
   // Where a search result opens: its own page, or its view with the person already searched for.
   const [findMember, setFindMember] = useState("");
   const [openChat, setOpenChat] = useState("");
+  const [openPerson, setOpenPerson] = useState("");
+  const showPerson = (user: string) => { setOpenPerson(user); openView("person"); };
   const openFound = (found: Found) => {
     if (found.kind === "agency") { setOpenAgency(found.id); openView("agencies"); }
-    else if (found.kind === "person") { setFindMember(found.detail); openView("members"); }
+    else if (found.kind === "person") showPerson(found.id);
     else if (found.kind === "staff") { setQuery(found.detail); setRoleFilter("all"); openView("team"); }
     else if (found.kind === "chat") { setOpenChat(found.id); openView("help"); }
     else openView("access");
@@ -275,6 +279,7 @@ function StaffDashboard({ access, auth, authBase, me, onSaved }: { access: Acces
     overview: "Overview",
     team: "Platform team",
     members: "Members",
+    person: "Person",
     reviews: "Reviews",
     agencies: "Agencies",
     switches: "Feature switches",
@@ -323,12 +328,13 @@ function StaffDashboard({ access, auth, authBase, me, onSaved }: { access: Acces
         </div>
       </>
       : <UsageOverview access={access} auth={auth} authBase={authBase} me={me} />)}
-    {status === "ready" && shownView === "members" && <MembersTable request={request} canGive={canManage} auth={auth} find={findMember} />}
+    {status === "ready" && shownView === "members" && <MembersTable request={request} canGive={canManage} auth={auth} find={findMember} onOpen={showPerson} />}
+    {status === "ready" && shownView === "person" && (openPerson ? <Person request={request} auth={auth} canManage={canManage} user={openPerson} onAgency={org => { setOpenAgency(org); openView("agencies"); }} onBack={() => openView("members")} /> : <MembersTable request={request} canGive={canManage} auth={auth} onOpen={showPerson} />)}
     {canManage && status === "ready" && shownView === "costs" && <CostsManager request={request} auth={auth} saved={String(me.currency || "")} />}
     {canManage && status === "ready" && shownView === "announcement" && <AnnouncementManager request={request} auth={auth} />}
     {status === "ready" && shownView === "help" && <StaffHelp auth={auth} authBase={authBase} canAct={canAct} open={openChat} />}
     {canManage && status === "ready" && shownView === "switches" && <Switches request={request} auth={auth} onAgency={org => { setOpenAgency(org); openView("agencies"); }} />}
-    {status === "ready" && shownView === "agencies" && <Agencies request={request} auth={auth} canManage={canManage} openOrg={openAgency} onOpen={setOpenAgency} />}
+    {status === "ready" && shownView === "agencies" && <Agencies request={request} auth={auth} canManage={canManage} openOrg={openAgency} onOpen={setOpenAgency} onPerson={showPerson} />}
     {status === "ready" && shownView === "reviews" && <ReviewsInbox request={request} auth={auth} canManage={canManage} canAct={canAct} />}
     {canManage && status === "ready" && shownView === "monitoring" && <MonitoringPanel auth={auth} />}
     {status === "ready" && shownView === "team" && <section className="admin-team card" aria-labelledby="admin-team-title"><div className="admin-section-heading"><div><span className="eyebrow">Access directory</span><h2 id="admin-team-title">Staff directory</h2><p className="muted">Owner and cofounder roles are permanent. The other roles can be managed here.</p></div><span className="admin-count">{query || roleFilter !== "all" ? `${visibleStaff.length} of ${staff.length}` : staff.length} {staff.length === 1 ? "person" : "people"}</span></div>

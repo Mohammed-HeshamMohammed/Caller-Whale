@@ -323,6 +323,18 @@ func Render(template, to string, data map[string]any) (Message, error) {
 			e(title) + `</strong></p><p style="white-space:pre-wrap">` + e(message) + `</p><p><a href="` + e(link) + `">Open the dashboard</a></p>` +
 			`<p style="color:#666;font-size:13px">You get this because someone's Caller Whale access is set to end.</p></div>`
 		return Message{To: to, Subject: title, Text: text, HTML: page}, nil
+	case "staff_alert":
+		// Something sensitive was done in the staff dashboard, or waits there: to the founders.
+		title, message, link := str("title"), str("message"), str("link")
+		if title == "" || len(title) > 160 || strings.ContainsAny(title, "\r\n") || message == "" || len(message) > 2000 || !strings.HasPrefix(link, "http") {
+			return Message{}, errors.New("staff_alert needs a title, the message and a link")
+		}
+		e := html.EscapeString
+		text := title + "\n\n" + message + "\n\nOpen the dashboard: " + link + "\n\nYou get this because you are a founder of Caller Whale. If you did not expect it, look at the access history."
+		page := `<div style="font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;font-size:15px;line-height:1.5;color:#1b1b1b;max-width:520px"><p><strong>` +
+			e(title) + `</strong></p><p style="white-space:pre-wrap">` + e(message) + `</p><p><a href="` + e(link) + `">Open the dashboard</a></p>` +
+			`<p style="color:#666;font-size:13px">You get this because you are a founder of Caller Whale. If you did not expect it, look at the access history.</p></div>`
+		return Message{To: to, Subject: title, Text: text, HTML: page}, nil
 	case "support_reply":
 		// Caller Whale's staff answered an agency's support conversation (D292).
 		title, message, link := str("title"), str("message"), str("link")
