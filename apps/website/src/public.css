@@ -172,6 +172,7 @@
 .staff-code-row { display: flex; flex-wrap: wrap; gap: 10px; }
 .staff-code-row input { flex: 1 1 170px; width: 100%; min-width: 0; min-height: 44px; padding: 10px 14px; border: 1px solid var(--line); border-radius: var(--inner); background: var(--card); color: var(--ink); font: inherit; font-size: 17px; letter-spacing: .08em; }
 .staff-code-row .button { min-height: 44px; }
+.invite-actions { display: inline-flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px 18px; }
 .staff-text-button { justify-self: start; padding: 5px 0; border: 0; background: transparent; color: var(--accent-ink); font: inherit; text-decoration: underline; cursor: pointer; }
 .staff-recovery { width: 100%; background: var(--accent-soft); }
 .staff-recovery ol { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 22px; width: 100%; margin: 0; padding: 0; list-style: none; counter-reset: recovery; }

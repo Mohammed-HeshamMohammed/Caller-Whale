@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import type { Auth } from "@callerwhale/auth-client";
 
 /** An error from the staff API that keeps the service's own code (like "step_up_required"), so a screen can act on it. */
@@ -38,6 +38,12 @@ export function SecondStep({ auth, onDone, onCancel, reason }: { auth: Auth; onD
   const [code, setCode] = useState("");
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
+  const box = useRef<HTMLFormElement>(null);
+  const field = useRef<HTMLInputElement>(null);
+  // The box opens where the action was asked for, which may be off screen: bring it into view, and put the cursor in the code field
+  // once it can be typed in.
+  useEffect(() => { box.current?.scrollIntoView?.({ behavior: "smooth", block: "center" }); }, []);
+  useEffect(() => { if (challenge) field.current?.focus({ preventScroll: true }); }, [challenge]);
 
   useEffect(() => {
     let live = true;
@@ -68,11 +74,11 @@ export function SecondStep({ auth, onDone, onCancel, reason }: { auth: Auth; onD
     setBusy(false);
   };
 
-  return <form className="staff-code-form" onSubmit={(event: FormEvent) => { event.preventDefault(); if (code.trim()) void submit(code.trim()); }}>
+  return <form ref={box} className="staff-code-form" onSubmit={(event: FormEvent) => { event.preventDefault(); if (code.trim()) void submit(code.trim()); }}>
     <h3>Confirm it's you</h3>
     <p className="muted">{reason ? `${reason} ` : ""}{challenge && challenge.method !== "totp" ? `Enter the code we sent you by ${challenge.method}.` : "Enter the 6-digit code from your authenticator app."}</p>
     <div className="staff-code-row">
-      <input inputMode="numeric" autoComplete="one-time-code" autoFocus required maxLength={6} placeholder="000000" aria-label="Six-digit code" value={code} disabled={!challenge || busy}
+      <input ref={field} inputMode="numeric" autoComplete="one-time-code" autoFocus required maxLength={6} placeholder="000000" aria-label="Six-digit code" value={code} disabled={!challenge || busy}
         onChange={event => { const value = event.target.value.replace(/\D/g, "").slice(0, 6); setCode(value); if (value.length === 6) void submit(value); }} />
       <button className="button primary" disabled={!challenge || busy}>{busy ? "Checking…" : "Verify"}</button>
       {onCancel && <button type="button" className="button raised" disabled={busy} onClick={onCancel}>Cancel</button>}
