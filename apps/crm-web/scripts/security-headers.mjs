@@ -2,7 +2,8 @@
 // security policy names the other addresses the app may talk to (the auth service and the gateway), so they come from the
 // same build settings the app is built with, and the build stops when one is missing or is not a safe address.
 //
-//   node security-headers.mjs <output file>      reads VITE_CALLERWHALE_AUTH_URL and VITE_CALLERWHALE_API_URL
+//   node security-headers.mjs <output file>      reads VITE_CALLERWHALE_AUTH_URL and VITE_CALLERWHALE_API_URL, and VITE_CALLERWHALE_PHONE_URL
+//                                                when calling is set up
 import { writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 
@@ -19,9 +20,11 @@ export function originOf(value, setting) {
 }
 
 /** The headers, one `add_header` per line. Included again in every nginx location that sets a header of its own. */
-export function securityHeaders(authUrl, apiUrl) {
+export function securityHeaders(authUrl, apiUrl, phoneUrl = "") {
   const auth = originOf(authUrl, "VITE_CALLERWHALE_AUTH_URL");
   const api = originOf(apiUrl, "VITE_CALLERWHALE_API_URL");
+  // The phone service, and the carrier's browser phone (Telnyx WebRTC), only when calling is set up.
+  const phone = phoneUrl ? `${originOf(phoneUrl, "VITE_CALLERWHALE_PHONE_URL")} wss://rtc.telnyx.com https://rtc.telnyx.com` : "";
   const events = new URL(api);
   events.protocol = events.protocol === "https:" ? "wss:" : "ws:";
   const policy = [
@@ -33,8 +36,9 @@ export function securityHeaders(authUrl, apiUrl) {
     // Map tiles, people's profile pictures and GIFs come from other hosts.
     "img-src 'self' data: blob: https:",
     "font-src 'self' data:",
-    "media-src 'self' blob: data:",
-    `connect-src 'self' ${auth} ${api} ${events.origin} https://www.google.com/recaptcha/ https://api.giphy.com https://cloudflareinsights.com`,
+    // Call recordings play from the carrier's storage.
+    "media-src 'self' blob: data: https:",
+    `connect-src 'self' ${auth} ${api} ${events.origin}${phone ? " " + phone : ""} https://www.google.com/recaptcha/ https://api.giphy.com https://cloudflareinsights.com`,
     "frame-src https://www.google.com/recaptcha/ https://recaptcha.google.com/recaptcha/",
     "worker-src 'self' blob:",
     "form-action 'self'",
@@ -58,5 +62,5 @@ export function securityHeaders(authUrl, apiUrl) {
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const [file] = process.argv.slice(2);
   if (!file) throw new Error("Usage: node security-headers.mjs <output file>");
-  writeFileSync(file, securityHeaders(process.env.VITE_CALLERWHALE_AUTH_URL, process.env.VITE_CALLERWHALE_API_URL));
+  writeFileSync(file, securityHeaders(process.env.VITE_CALLERWHALE_AUTH_URL, process.env.VITE_CALLERWHALE_API_URL, process.env.VITE_CALLERWHALE_PHONE_URL));
 }

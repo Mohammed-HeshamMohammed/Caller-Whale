@@ -1,3 +1,4 @@
+import { CallButton } from "./PhonePanel.jsx";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { PropertyMap } from "./PropertyMap.jsx";
 import { LeadsMap } from "./LeadsMap.jsx";
@@ -504,6 +505,7 @@ export function LeadDetail({ id }) {
         </p>
       )}
       <PageHeader title={lead.name} shared="lead-title" description={lead.address + " · " + lead.city}>
+        {state.remote && state.role !== "client" && <CallButton lead={lead} notify={notify} />}
         {pending && <Badge tone="peach">Pending sync</Badge>}
         {lead.archived && <Badge tone="danger">Archived</Badge>}
         {lead.archived && editable ? (
