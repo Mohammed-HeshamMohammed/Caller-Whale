@@ -63,7 +63,7 @@ func (s *server) sendText(ctx context.Context, sc scope, ask textAsk) (*smsRow, 
 		return nil, err
 	}
 	// Only inside the hours leads may be texted (D151); later ones can be scheduled.
-	if err := s.mayContactNow(ctx, sc.orgID); err != nil {
+	if err := s.mayContactNow(ctx, sc.orgID, to); err != nil {
 		return nil, err
 	}
 	if err := s.mayUse(ctx, sc.orgID, sc.userID, lead, "texts"); err != nil {
