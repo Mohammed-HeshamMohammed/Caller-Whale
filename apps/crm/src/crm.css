@@ -8162,6 +8162,18 @@ tbody tr.is-clickable { cursor: pointer; }
 .team-monitor { margin-bottom: 19px; }
 .goals-card { margin-bottom: 19px; }
 .qa-card { margin-bottom: 19px; }
+.attendance-card { margin-bottom: 19px; }
+.attendance-card td > small { display: block; color: var(--muted); }
+.attendance-card td > small.late-flag { color: var(--danger-ink); }
+.attendance-people { display: flex; flex-wrap: wrap; gap: 6px 12px; align-items: center; }
+.attendance-foot { margin-top: 12px; }
+.shift-form { display: grid; gap: 10px; padding: 16px; border-radius: 18px; background: var(--raised); margin-bottom: 14px; }
+.shift-form h3 { margin: 0; }
+.shift-form > label { display: grid; gap: 6px; max-width: 320px; }
+.shift-days { display: grid; gap: 8px; }
+.shift-day { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.shift-day .qa-check { min-width: 80px; }
+.row-actions { display: inline-flex; gap: 12px; }
 .qa-section { margin-top: 18px; }
 .qa-section h3 { margin: 0 0 10px; }
 .qa-section-head { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; align-items: center; }
