@@ -47,9 +47,10 @@ func TestTeamNumbersHoursStatusAndInboundRinging(t *testing.T) {
 		t.Fatalf("a moved lead keeps the number it knows: %s", from)
 	}
 
-	// Hours: not at 22:00; the agency may shorten them, never lengthen.
+	// Hours, in the lead's own time (a 512 number: Chicago): not at 22:00; the agency may shorten them, never lengthen.
 	day := e.now()
-	e.setClock(time.Date(day.Year(), day.Month(), day.Day(), 22, 0, 0, 0, time.UTC))
+	chicago, _ := time.LoadLocation("America/Chicago")
+	e.setClock(time.Date(day.Year(), day.Month(), day.Day(), 22, 0, 0, 0, chicago))
 	if status, out := e.call("POST", "/api/v1/sms", map[string]any{"lead_id": lead, "text": "Late"}); status != 409 || out["error"].(map[string]any)["code"] != "outside_hours" {
 		t.Fatalf("a text at 22:00: %d %v", status, out)
 	}
@@ -59,11 +60,11 @@ func TestTeamNumbersHoursStatusAndInboundRinging(t *testing.T) {
 	if status, _ := e.call("PUT", "/api/v1/sms/settings", map[string]any{"contact_from": 9, "contact_until": 17}); status != 200 {
 		t.Fatalf("shorter hours: %d", status)
 	}
-	e.setClock(time.Date(day.Year(), day.Month(), day.Day(), 18, 0, 0, 0, time.UTC))
+	e.setClock(time.Date(day.Year(), day.Month(), day.Day(), 18, 0, 0, 0, chicago))
 	if status, _ := e.call("POST", "/api/v1/sms", map[string]any{"lead_id": lead, "text": "Evening"}); status != 409 {
 		t.Fatalf("a text after the agency's own hours: %d", status)
 	}
-	e.setClock(time.Date(day.Year(), day.Month(), day.Day(), 12, 0, 0, 0, time.UTC))
+	e.setClock(time.Date(day.Year(), day.Month(), day.Day(), 12, 0, 0, 0, chicago))
 
 	// Status, and who an incoming call from the lead rings: its agent, else the team's available agents, then its leads.
 	e.crm.mu.Lock()

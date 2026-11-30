@@ -224,8 +224,8 @@ func (s *server) scheduleText(ctx context.Context, sc scope, ask textAsk, at tim
 	if err != nil {
 		return nil, err
 	}
-	from0, until, zone := s.contactWindow(ctx, sc.orgID)
-	at = textingWindowIn(at, zone, from0, until)
+	from0, until, zones := s.leadWindow(ctx, sc.orgID, to)
+	at = nextInsideHours(at, zones, from0, until)
 	from, err := s.numberFor(ctx, sc, lead, ask.From, "texts")
 	if err != nil {
 		return nil, err
