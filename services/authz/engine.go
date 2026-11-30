@@ -84,6 +84,8 @@ type engine interface {
 	setCofounder(ctx context.Context, user string) error
 	// workspaces lists the workspaces a person belongs to.
 	workspaces(ctx context.Context, user string) ([]string, error)
+	// agencies lists every workspace, for the staff dashboard.
+	agencies(ctx context.Context) ([]agencyRow, error)
 }
 
 var errOwnerTaken = errors.New("Caller Whale already has an owner")
