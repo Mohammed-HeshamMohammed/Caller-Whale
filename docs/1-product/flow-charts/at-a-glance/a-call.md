@@ -5,7 +5,7 @@
 ```mermaid
 flowchart TB
     A["Click Call"] --> B{"Allowed? Not blocked?<br/>Right hours?"}
-    B -->|"No"| X["⛔ Not called"]
+    B -->|"No"| X["Not called"]
     B -->|"Yes"| C["It rings"]
     C --> D{"Who answers?"}
     D -->|"A person"| E["Talk"]

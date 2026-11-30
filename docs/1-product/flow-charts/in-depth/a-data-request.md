@@ -12,7 +12,7 @@ flowchart TB
     F --> W{"What did they ask?"}
     W -->|"What do you hold?"| E["Export it as one file"]
     W -->|"Delete me"| D["Delete all of it"]
-    D --> B["⛔ Their number stays blocked,<br/>so they are not called again"]
+    D --> B["Their number stays blocked,<br/>so they are not called again"]
     D --> K["Stays deleted after any restore"]
     classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
     classDef hub fill:#1E3A8A,stroke:#172554,color:#FFFFFF

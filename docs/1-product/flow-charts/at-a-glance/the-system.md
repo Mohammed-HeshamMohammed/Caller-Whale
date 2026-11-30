@@ -6,17 +6,17 @@
 flowchart TB
     subgraph A["The apps"]
         direction LR
-        D["🖥️ Desktop"]
-        W["🌐 Web app"]
-        S["🏠 Website"]
+        D["Desktop"]
+        W["Web app"]
+        S["Website"]
     end
-    G["🚪 One front door"]
+    G["One front door"]
     subgraph B["Behind it"]
         direction LR
-        C["🗂️ Leads"]
-        P["📞 Calls and texts"]
-        T["💬 Team chat"]
-        K["🔑 Sign-in"]
+        C["Leads"]
+        P["Calls and texts"]
+        T["Team chat"]
+        K["Sign-in"]
     end
     A --> G --> B
     P --> X["Telnyx,<br/>the phone company"]

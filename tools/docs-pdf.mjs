@@ -151,6 +151,8 @@ const BOOKS = [
   ...folderBooks("docs/2-work/plans/at-a-glance", ["overview", "people-teams-chats-clients", "messaging", "ai-connections", "provisioning", "web-rebuild"],
     "Caller Whale: plans at a glance", "plans-at-a-glance"),
   ...folderBooks("docs/2-work/plans/in-depth", PLANS_DETAILED, "Caller Whale: plans in depth", "plans-in-depth", ["README"]),
+  ...folderBooks("docs/3-company/team", ["mohammed", "ahmed", "magdy", "reem", "rana", "joojoo", "geeha", "joe", "how-we-work"],
+    "Caller Whale: the team", "team", ["README"]),
   ...folderBooks("docs/2-work/plans/project-management", PLANS_PM, "Caller Whale: the project plan", "project-plan"),
   {
     dir: "docs/pdf-library/product",

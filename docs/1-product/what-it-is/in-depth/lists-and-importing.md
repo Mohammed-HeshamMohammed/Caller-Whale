@@ -11,7 +11,7 @@ How a list of leads gets into Caller Whale: upload, say what each column is, tid
 
 ```mermaid
 flowchart TB
-    A["📄 Upload a CSV or Excel file<br/>sent in small checked pieces"] --> B["Say what each column is<br/>Caller Whale guesses, the person confirms"]
+    A["Upload a CSV or Excel file<br/>sent in small checked pieces"] --> B["Say what each column is<br/>Caller Whale guesses, the person confirms"]
     B --> C["Read again: only the kept<br/>columns are stored, already tidied"]
     C --> D{"Same lead?"}
     D -->|"Surely"| E["Merged"]

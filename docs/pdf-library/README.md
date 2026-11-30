@@ -20,6 +20,7 @@ folders, so a page in `docs/2-work/tasks/in-depth/` has its PDF in `pdf-library/
 | [project-plan.pdf](plans/project-management/project-plan.pdf) | The whole as one project: phases, Gantt chart, RACI, risks. | [project management](plans/project-management/README.md) |
 | [tasks-at-a-glance.pdf](tasks/at-a-glance/tasks-at-a-glance.pdf) | Each area's tasks in pictures. | [tasks at a glance](tasks/at-a-glance/README.md) |
 | [tasks-in-depth.pdf](tasks/in-depth/tasks-in-depth.pdf) | Every task, who has it and its status. | [tasks in depth](tasks/in-depth/README.md) |
+| [team.pdf](team/team.pdf) | Who is on the team, a page per person, and how we work. | [team](team/README.md) |
 
 ## How they are made
 

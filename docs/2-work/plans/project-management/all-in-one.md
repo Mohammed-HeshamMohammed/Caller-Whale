@@ -118,7 +118,7 @@ Weeks are estimates for planning, not promises. Week 1 (W01) is the week this pl
 
 ```mermaid
 flowchart LR
-    NOW["Today: lists, calls, texts<br/>and follow-ups in many tools"] --> CW(("🐋 Caller Whale"))
+    NOW["Today: lists, calls, texts<br/>and follow-ups in many tools"] --> CW(("Caller Whale"))
     CW --> GOAL["One place for calling teams,<br/>so a team gets the most done"]
     classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
     classDef good fill:#DCFCE7,stroke:#16A34A,color:#14532D
@@ -783,7 +783,7 @@ flowchart LR
     PR --> CI["CI summary"]
     CI --> M["Merged<br/>to main"]
     M --> T["Task list and<br/>status report updated"]
-    T --> O(("👤 Mohammed"))
+    T --> O(("Mohammed"))
     classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
     classDef good fill:#DCFCE7,stroke:#16A34A,color:#14532D
     classDef wait fill:#FEF3C7,stroke:#D97706,color:#78350F
@@ -866,17 +866,17 @@ pie showData
 
 | Workstream | Built, to review | Of | Status | Why |
 | --- | --- | --- | --- | --- |
-| CRM server | 20 | 39 | 🟠 Amber | Personal chats wait for the lawyer; what is built needs review |
-| Calls and texts | 9 | 27 | 🟠 Amber | Built against the pretend phone company; registration not started |
-| Screens and website | 5 | 34 | 🔴 Red | Most CRM screens still use demo data |
-| Lists and skip tracing | 4 | 13 | 🟠 Amber | Skip tracing not in budgets |
-| AI | 5 | 15 | 🟠 Amber | The connector is built but needs work and review; the rest is after launch |
-| Security | 3 | 14 | 🟠 Amber | Review not started |
-| Hosting and releases | 3 | 14 | 🟠 Amber | Repository moves not started |
-| Desktop app | 1 | 8 | 🟠 Amber | Signing and licence check left |
-| Checks | 0 | 6 | 🔴 Red | Not started |
-| Legal | 0 | 22 | 🔴 Red | Questions not yet sent; blocks launch |
-| Business | 0 | 16 | 🔴 Red | Not started |
+| CRM server | 20 | 39 | Amber | Personal chats wait for the lawyer; what is built needs review |
+| Calls and texts | 9 | 27 | Amber | Built against the pretend phone company; registration not started |
+| Screens and website | 5 | 34 | Red | Most CRM screens still use demo data |
+| Lists and skip tracing | 4 | 13 | Amber | Skip tracing not in budgets |
+| AI | 5 | 15 | Amber | The connector is built but needs work and review; the rest is after launch |
+| Security | 3 | 14 | Amber | Review not started |
+| Hosting and releases | 3 | 14 | Amber | Repository moves not started |
+| Desktop app | 1 | 8 | Amber | Signing and licence check left |
+| Checks | 0 | 6 | Red | Not started |
+| Legal | 0 | 22 | Red | Questions not yet sent; blocks launch |
+| Business | 0 | 16 | Red | Not started |
 
 Green: on track. Amber: under way with a problem. Red: blocked or not started. The counts come from the task lists; built tasks still need work and review, so none is done.
 

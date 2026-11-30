@@ -8,10 +8,10 @@
 
 ```mermaid
 flowchart TB
-    T1["08.30 · 🔎 Researcher<br/>brings a list in, checks the numbers"] --> T2["09.00 · 🧭 Team lead<br/>shares the leads out"]
-    T2 --> T3["09.15 · 📞 Caller<br/>starts the dialer"] --> T4["11.00 · 🧭 Team lead<br/>listens in, scores a call"]
-    T4 --> T5["14.00 · 📞 Caller<br/>books a meeting"] --> T6["15.30 · 🤝 Closer<br/>accepts handoffs, moves a deal"]
-    T6 --> T7["17.00 · 👑 Owner<br/>looks at the day"]
+    T1["08.30 · Researcher<br/>brings a list in, checks the numbers"] --> T2["09.00 · Team lead<br/>shares the leads out"]
+    T2 --> T3["09.15 · Caller<br/>starts the dialer"] --> T4["11.00 · Team lead<br/>listens in, scores a call"]
+    T4 --> T5["14.00 · Caller<br/>books a meeting"] --> T6["15.30 · Closer<br/>accepts handoffs, moves a deal"]
+    T6 --> T7["17.00 · Owner<br/>looks at the day"]
     classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
     classDef hub fill:#1E3A8A,stroke:#172554,color:#FFFFFF
     classDef good fill:#DCFCE7,stroke:#16A34A,color:#14532D
@@ -26,11 +26,11 @@ flowchart TB
 
 ```mermaid
 flowchart LR
-    R["🔎 Researcher<br/>a clean list"] -->|"leads in the pool"| M["🧭 Team lead<br/>shares them out"]
-    M -->|"leads to call"| C["📞 Caller<br/>calls and texts"]
-    C -->|"an interested lead"| CL["🤝 Closer<br/>works the deal"]
+    R["Researcher<br/>a clean list"] -->|"leads in the pool"| M["Team lead<br/>shares them out"]
+    M -->|"leads to call"| C["Caller<br/>calls and texts"]
+    C -->|"an interested lead"| CL["Closer<br/>works the deal"]
     CL --> W["✅ Closed won"]
-    O["👑 Owner<br/>sets it all up"] -.-> M
+    O["Owner<br/>sets it all up"] -.-> M
     classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
     classDef hub fill:#1E3A8A,stroke:#172554,color:#FFFFFF
     classDef good fill:#DCFCE7,stroke:#16A34A,color:#14532D
@@ -42,7 +42,7 @@ flowchart LR
     class R,M,C,CL,O person
 ```
 
-## 📞 The caller
+## The caller
 
 ```mermaid
 flowchart LR
@@ -66,11 +66,11 @@ flowchart LR
 
 Between calls, texts from leads come in beside each lead. At the end of the day, **Team** shows their numbers.
 
-## 🔎 The researcher
+## The researcher
 
 ```mermaid
 flowchart LR
-    A["📄 A new<br/>county list"] --> B["Upload, say what<br/>each column is"]
+    A["A new<br/>county list"] --> B["Upload, say what<br/>each column is"]
     B --> C["Decide on<br/>possible repeats"]
     C --> D["Check the numbers,<br/>do-not-call blocked"]
     D --> E["Clean leads in the<br/>team's pool"]
@@ -83,11 +83,11 @@ flowchart LR
     classDef person fill:#CCFBF1,stroke:#0D9488,color:#134E4A
 ```
 
-## 🧭 The team lead
+## The team lead
 
 ```mermaid
 mindmap
-  root((🧭 Team lead))
+  root((Team lead))
     Morning
       Overdue callbacks
       New leads to share out
@@ -102,7 +102,7 @@ mindmap
       The weekly report by email
 ```
 
-## 🤝 The closer
+## The closer
 
 ```mermaid
 flowchart LR
@@ -120,11 +120,11 @@ flowchart LR
     class E good
 ```
 
-## 👑 The owner
+## The owner
 
 ```mermaid
 mindmap
-  root((👑 Owner))
+  root((Owner))
     Sets up the agency
       Hours, teams, numbers
       Two-step sign-in for everyone
@@ -143,11 +143,11 @@ mindmap
 
 ```mermaid
 flowchart LR
-    subgraph S["🙋 Solo operator"]
+    subgraph S["Solo operator"]
         direction LR
         S1["List in"] --> S2["Check it"] --> S3["Call it"] --> S4["Close the deal"]
     end
-    subgraph K["👀 Client"]
+    subgraph K["Client"]
         direction LR
         K1["Signs in"] --> K2["Sees only<br/>what is shared"] --> K3["Approves new lists,<br/>if they asked to"]
     end

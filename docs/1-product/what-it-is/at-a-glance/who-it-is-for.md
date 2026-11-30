@@ -6,11 +6,11 @@
 
 ```mermaid
 flowchart LR
-    O["👑 Owner<br/>runs the agency"] -.-> M
-    R["🔎 Researcher<br/>brings lists in"] --> M["🧭 Team lead<br/>shares the leads out"]
-    M --> C["📞 Caller<br/>calls and texts"]
-    C -->|"a ready lead"| CL["🤝 Closer<br/>takes it to a deal"]
-    CL -.->|"only what is shared"| CLI["👀 Client<br/>the agency calls for"]
+    O["Owner<br/>runs the agency"] -.-> M
+    R["Researcher<br/>brings lists in"] --> M["Team lead<br/>shares the leads out"]
+    M --> C["Caller<br/>calls and texts"]
+    C -->|"a ready lead"| CL["Closer<br/>takes it to a deal"]
+    CL -.->|"only what is shared"| CLI["Client<br/>the agency calls for"]
     classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
     classDef hub fill:#1E3A8A,stroke:#172554,color:#FFFFFF
     classDef good fill:#DCFCE7,stroke:#16A34A,color:#14532D
@@ -28,22 +28,22 @@ A lead moves along the arrows. Each person does one part of the work.
 ```mermaid
 mindmap
   root((The team))
-    📞 Caller
+    Caller
       Calls fast
       The lead's history on screen
       The result in one click
-    🔎 Researcher
+    Researcher
       Lists in, cleaned
       The best number first
-    🤝 Closer
+    Closer
       Ready leads
       Everything said before
       Booked meetings
-    🧭 Team lead
+    Team lead
       Shares leads out
       Sees who is calling
       Listens in and helps
-    👑 Owner
+    Owner
       Every team
       People, settings, clients
 ```
@@ -54,11 +54,11 @@ mindmap
 flowchart TB
     subgraph T["A calling team"]
         direction LR
-        T1["🔎 Researcher"] --> T2["🧭 Team lead"] --> T3["📞 Callers"] --> T4["🤝 Closer"]
+        T1["Researcher"] --> T2["Team lead"] --> T3["Callers"] --> T4["Closer"]
     end
     subgraph S["A solo operator"]
         direction LR
-        S1["🙋 One person does every step"]
+        S1["One person does every step"]
     end
     T ~~~ S
     classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E

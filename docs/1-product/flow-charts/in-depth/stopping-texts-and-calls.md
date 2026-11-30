@@ -8,11 +8,11 @@ What a lead's "stop" does, and how an agency's texting standing is kept. The pro
 
 ```mermaid
 flowchart TB
-    R["💬 A reply from a lead"] --> Q{"Is it only an opt-out?"}
-    Q -->|"stop texting me"| T["⛔ Texts blocked at once"]
-    Q -->|"stop calling me"| C["⛔ Calls blocked:<br/>the agency's block list"]
-    Q -->|"STOP or leave me alone"| B["⛔ Both blocked"]
-    Q -->|"stop inside a sentence"| W["⏸️ Waiting: nothing is sent until<br/>the thread's sender decides"]
+    R["A reply from a lead"] --> Q{"Is it only an opt-out?"}
+    Q -->|"stop texting me"| T["Texts blocked at once"]
+    Q -->|"stop calling me"| C["Calls blocked:<br/>the agency's block list"]
+    Q -->|"STOP or leave me alone"| B["Both blocked"]
+    Q -->|"stop inside a sentence"| W["Waiting: nothing is sent until<br/>the thread's sender decides"]
     S["START"] -->|"lifts what a reply made"| T
     classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
     classDef hub fill:#1E3A8A,stroke:#172554,color:#FFFFFF
@@ -35,7 +35,7 @@ flowchart LR
     L["The lead says<br/>don't call me"] --> C["Captions spot an opt-out"]
     C --> P["The wrap-up pre-selects<br/>Do not call"]
     P --> A["The agent confirms"]
-    A --> X["⛔ Number blocked for the agency,<br/>or for anyone when the lead said so"]
+    A --> X["Number blocked for the agency,<br/>or for anyone when the lead said so"]
     classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
     classDef hub fill:#1E3A8A,stroke:#172554,color:#FFFFFF
     classDef good fill:#DCFCE7,stroke:#16A34A,color:#14532D
@@ -50,7 +50,7 @@ flowchart LR
 
 ```mermaid
 flowchart LR
-    O["Opt-outs and complaints<br/>counted over 30 days"] --> W["⚠️ Warned"] --> L["⏸️ Limited"] --> S["⛔ Suspended"]
+    O["Opt-outs and complaints<br/>counted over 30 days"] --> W["Warned"] --> L["Limited"] --> S["Suspended"]
     classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
     classDef hub fill:#1E3A8A,stroke:#172554,color:#FFFFFF
     classDef good fill:#DCFCE7,stroke:#16A34A,color:#14532D

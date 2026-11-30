@@ -4,7 +4,7 @@
 
 ```mermaid
 flowchart TB
-    L["📞 A lead calls"] --> A["Their own caller"]
+    L["A lead calls"] --> A["Their own caller"]
     A -->|"busy"| B["Another free caller<br/>in the team"]
     B -->|"nobody free"| C["The team lead"]
     C -->|"nobody free"| V["Voicemail"]

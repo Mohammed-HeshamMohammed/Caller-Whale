@@ -211,3 +211,107 @@ readme += ["", "All of them in one: [as one page](all-in-one.md) and [as one PDF
   "These pages are made from the in-depth lists by `tools/docs-tasks.py`: change a list, run `python tools/docs-tasks.py`, then `node tools/docs-pdf.mjs`.", ""]
 open(SIM + "README.md", "w", encoding="utf-8", newline="\n").write("\n".join(readme))
 print(tl, td, [p[0] for p in pages])
+
+# The team: one page per person, from the roles page of the project plan (who owns what, the RACI chart) and the task lists,
+# so a person's page always shows the tasks they own now.
+TEAMDIR = "docs/3-company/team/"
+ROLES = "docs/2-work/plans/project-management/roles.md"
+os.makedirs(TEAMDIR, exist_ok=True)
+roles_text = open(ROLES, encoding="utf-8").read()
+people, raci, who_cols = {}, [], []
+for line in roles_text.splitlines():
+    cells = [c.strip() for c in line.strip().strip("|").split("|")]
+    if len(cells) == 3 and cells[0] in TEAM:
+        people[cells[0]] = dict(role=cells[1], owns=cells[2])
+    if cells[0] == "Work" and "Mohammed" in cells:
+        who_cols = cells[1:]
+    elif who_cols and len(cells) == len(who_cols) + 1 and not cells[0].startswith("---"):
+        raci.append((cells[0], dict(zip(who_cols, cells[1:]))))
+assert set(people) == set(TEAM), people.keys()
+AREA_TITLE = {f: t for f, _, t in AREAS}
+slug = lambda p: p.lower()
+STATUS_WORD = {"open": "Not built", "taken": "Being worked on", "in review": "In review", "built": "Built, to review", "done": "Done"}
+
+def letters(cell):
+    return set(re.findall(r"\b[ARCI]\b", re.sub(r"\(.*?\)", "", cell.replace("*", ""))))
+
+for p in TEAM:
+    info = people[p]
+    mine = [(f, r) for f in data for r in data[f] if r["owner"] == p]
+    left = sum(r["status"] != "built" and r["status"] != "done" for _, r in mine)
+    built = sum(r["status"] == "built" for _, r in mine)
+    rows = {k: [w for w, cols in raci if k in letters(cols.get(p, ""))] for k in "ARCI"}
+    owns = [o.strip() for o in info["owns"].split(";") if o.strip()]
+    out = [f"# {p}", "", f"**{info['role']}.** {len(mine)} tasks: {left} not built, {built} built and waiting for work and review.", "",
+           "**Nothing is finished yet.** Caller Whale is still being built: no part of it, the apps and the website included, is finished or launched.", ""]
+    mm = ["mindmap", f"  root(({p}))", "    Owns"] + [f"      {mind(o)}" for o in owns]
+    if rows["A"]:
+        mm += ["    Answers for"] + [f"      {mind(w)}" for w in rows["A"]]
+    out += ["## What " + p + " owns", "", M("\n".join(mm))]
+    if mine:
+        out += ["## Where the tasks stand", "", M(colours(BLUE, TEAL) + f'''
+pie showData
+    title {p}'s tasks
+    "Not built" : {left}
+    "Built, to review" : {built}
+''')]
+    out += ["## In the RACI chart", "", "R does the work, A answers for it, C is asked first, I is told. The whole chart is on the "
+            "[roles page](../../2-work/plans/project-management/roles.md).", "", "| | Work |", "| --- | --- |"]
+    for k, word in (("A", "Answers for"), ("R", "Does"), ("C", "Is asked first"), ("I", "Is told")):
+        if rows[k]:
+            out.append(f"| **{word}** | {'; '.join(rows[k])} |")
+    out.append("")
+    if mine:
+        out += ["## The tasks", "", "| ID | Task | Area | Status |", "| --- | --- | --- | --- |"]
+        order = {"in review": 0, "taken": 1, "open": 2, "built": 3, "done": 4}
+        for f, r in sorted(mine, key=lambda x: (order.get(x[1]["status"], 9), x[1]["id"])):
+            out.append(f"| {r['id']} | {plain(r['task'])} | [{AREA_TITLE[f]}](../../2-work/tasks/in-depth/{f}.md) | {STATUS_WORD.get(r['status'], r['status'])} |")
+        out.append("")
+    out += ["This page is made by `tools/docs-tasks.py` from the roles page and the task lists: change those, then run "
+            "`python tools/docs-tasks.py`.", ""]
+    open(TEAMDIR + slug(p) + ".md", "w", encoding="utf-8", newline="\n").write("\n".join(out))
+
+per = {p: [0, 0] for p in TEAM}
+for rows in data.values():
+    for r in rows:
+        if r["status"] != "done":
+            per[r["owner"]][r["status"] == "built"] += 1
+team = ["# Team", "", "Who is on the team, what each person owns and decides, and how work moves between people.", "",
+  "**Nothing is finished yet.** Caller Whale is still being built: no part of it, the apps and the website included, is finished or launched.", "",
+  "## Who leads what", "", M('''flowchart TB
+    MO["Mohammed<br/>Founder, CEO<br/>Go code, architecture, production approval"]
+    AH["Ahmed<br/>Co-lead<br/>directs the engineers, AI"]
+    MA["Magdy<br/>Co-founder, COO<br/>engineering day to day, servers"]
+    RA["Rana<br/>CPO<br/>specs, compliance, carriers"]
+    JJ["JooJoo<br/>CRO<br/>sales, demos, support"]
+    subgraph ENG["The engineers"]
+        RE["Reem<br/>Lead developer<br/>CRM and website screens"]
+        GE["Geeha<br/>Mobile app"]
+        JO["Joe<br/>Security"]
+    end
+    MO --- AH
+    MO --- MA
+    MO --- RA
+    MO --- JJ
+    AH --> ENG
+    MA --> ENG
+    classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
+    classDef lead fill:#EDE9FE,stroke:#7C3AED,color:#3B0764
+    class MO lead
+'''),
+  "## Tasks each person owns", "", M(bars(BLUE) + f'''
+xychart-beta
+    title "Tasks not built, by owner"
+    x-axis [{", ".join(f'"{p}"' for p in TEAM)}]
+    y-axis "Tasks" 0 --> {max(per[p][0] for p in TEAM) + 5}
+    bar [{", ".join(str(per[p][0]) for p in TEAM)}]
+'''),
+  "## The people", "", "| Person | Role | Owns | Not built | Built, to review |", "| --- | --- | --- | --- | --- |"]
+team += [f"| [{p}]({slug(p)}.md) | {people[p]['role']} | {people[p]['owns']} | {per[p][0]} | {per[p][1]} |" for p in TEAM]
+team += ["", "Outside the team: the lawyer (terms, privacy, calling and texting law), the phone company (Telnyx) and the pilot agency.", "",
+  "## More", "", "- [How we work](how-we-work.md): how a task is taken, built, reviewed and released.",
+  "- [Roles and the RACI chart](../../2-work/plans/project-management/roles.md): who does, answers for, is asked and is told, for each kind of work.",
+  "- [Every task](../../2-work/tasks/in-depth/README.md), with its owner.", "",
+  "The people pages and the numbers here are made by `tools/docs-tasks.py` from the roles page and the task lists.", ""]
+open(TEAMDIR + "README.md", "w", encoding="utf-8", newline="\n").write("\n".join(team))
+print("team", {p: per[p] for p in TEAM})

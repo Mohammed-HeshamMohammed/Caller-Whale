@@ -8,12 +8,12 @@ Who someone is, what they may do, how the leads are kept safe, and how an agency
 
 ```mermaid
 flowchart TB
-    U["A person"] --> G["🚪 The gateway<br/>robot check, rate limits"]
-    G --> S["🔑 Password or Google,<br/>then a second step"]
-    S --> A["🏢 Only their agency's data,<br/>enforced by the database"]
-    A --> R["👤 Only their role's leads"]
+    U["A person"] --> G["The gateway<br/>robot check, rate limits"]
+    G --> S["Password or Google,<br/>then a second step"]
+    S --> A["Only their agency's data,<br/>enforced by the database"]
+    A --> R["Only their role's leads"]
     R --> M["••• 1234 masked numbers"]
-    M --> W["📝 Every open and export recorded,<br/>unusual access raises an alert"]
+    M --> W["Every open and export recorded,<br/>unusual access raises an alert"]
     classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
     classDef hub fill:#1E3A8A,stroke:#172554,color:#FFFFFF
     classDef good fill:#DCFCE7,stroke:#16A34A,color:#14532D
@@ -45,7 +45,7 @@ mindmap
 
 ```mermaid
 flowchart LR
-    A["🏢 The agency pays"] --> P["Paddle,<br/>the payment provider"]
+    A["The agency pays"] --> P["Paddle,<br/>the payment provider"]
     P -->|"tells Caller Whale"| C["Caller Whale records it:<br/>money never passes through"]
     classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
     classDef hub fill:#1E3A8A,stroke:#172554,color:#FFFFFF

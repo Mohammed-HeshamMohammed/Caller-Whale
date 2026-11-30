@@ -8,7 +8,7 @@ What happens when a lead calls one of the agency's numbers. The product side is 
 
 ```mermaid
 flowchart TB
-    L["📞 A lead calls an agency number"] --> A{"Their own agent<br/>available?"}
+    L["A lead calls an agency number"] --> A{"Their own agent<br/>available?"}
     A -->|"Yes"| R1["Rings their agent"]
     A -->|"No"| B{"Another agent of<br/>the team free?"}
     B -->|"Yes"| R2["Rings the team's<br/>free agents"]

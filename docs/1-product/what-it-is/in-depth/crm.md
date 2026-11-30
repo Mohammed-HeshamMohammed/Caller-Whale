@@ -43,8 +43,8 @@ flowchart TB
     R -->|"call back"| T["A callback task"]
     T --> R
     R -->|"interested"| H{"Hand off<br/>or book?"}
-    H -->|"hand off"| W["⏸️ Waits until<br/>the closer accepts"]
-    H -->|"book"| K["📅 A meeting in<br/>the closer's free time"]
+    H -->|"hand off"| W["Waits until<br/>the closer accepts"]
+    H -->|"book"| K["A meeting in<br/>the closer's free time"]
     W --> D["A deal through its stages"]
     K --> D
     D --> G["✅ Closed won: closer and<br/>caller both credited"]
@@ -66,12 +66,12 @@ flowchart TB
 
 ```mermaid
 flowchart TB
-    OW["👑 Owner<br/>everything, billing, deleting for good"] --> AD["Admin<br/>people, teams, clients, settings"]
-    AD --> TL["🧭 Team lead and deputy<br/>their own teams"]
-    TL --> CL["🤝 Closer<br/>handed-off and booked leads"]
-    TL --> CA["📞 Caller<br/>their own leads"]
-    TL --> RE["🔎 Researcher<br/>lists in, checked"]
-    OW -.->|"chooses what to share"| CI["👀 Client<br/>only what is shared"]
+    OW["Owner<br/>everything, billing, deleting for good"] --> AD["Admin<br/>people, teams, clients, settings"]
+    AD --> TL["Team lead and deputy<br/>their own teams"]
+    TL --> CL["Closer<br/>handed-off and booked leads"]
+    TL --> CA["Caller<br/>their own leads"]
+    TL --> RE["Researcher<br/>lists in, checked"]
+    OW -.->|"chooses what to share"| CI["Client<br/>only what is shared"]
     classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
     classDef hub fill:#1E3A8A,stroke:#172554,color:#FFFFFF
     classDef good fill:#DCFCE7,stroke:#16A34A,color:#14532D
@@ -86,9 +86,9 @@ flowchart TB
 
 ```mermaid
 flowchart LR
-    F["🌐 Website forms"] --> L["Leads"]
-    K["🔌 Keys for outside tools<br/>never call, text or spend"] --> L
-    R["🏢 Another agency,<br/>with the person's agreement"] --> L
+    F["Website forms"] --> L["Leads"]
+    K["Keys for outside tools<br/>never call, text or spend"] --> L
+    R["Another agency,<br/>with the person's agreement"] --> L
     L --> E["Events out:<br/>booked, won"]
     classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
     classDef hub fill:#1E3A8A,stroke:#172554,color:#FFFFFF
@@ -106,7 +106,7 @@ flowchart LR
     Q["Someone asks"] --> F["The owner or an admin finds<br/>every record by phone or email"]
     F --> X["Export it as one file"]
     F --> D["Or delete all of it"]
-    D --> B["⛔ Their number<br/>stays blocked"]
+    D --> B["Their number<br/>stays blocked"]
     classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
     classDef hub fill:#1E3A8A,stroke:#172554,color:#FFFFFF
     classDef good fill:#DCFCE7,stroke:#16A34A,color:#14532D

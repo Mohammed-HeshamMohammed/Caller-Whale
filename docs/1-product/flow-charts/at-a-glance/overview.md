@@ -22,20 +22,20 @@ A lead's life from top to bottom, with the flows around it. The colour says wher
 
 ```mermaid
 flowchart TB
-    LIST["📄 A list comes in"] --> CHECK["🔎 Checking the numbers"]
-    OUT["🌐 Leads from outside"] --> POOL
+    LIST["A list comes in"] --> CHECK["Checking the numbers"]
+    OUT["Leads from outside"] --> POOL
     CHECK --> POOL["The team's leads"]
-    APPROVE["👀 A client approves a list"] -.-> POOL
-    POOL --> CALL["📞 A call"]
-    POOL --> TEXT["💬 A text"]
+    APPROVE["A client approves a list"] -.-> POOL
+    POOL --> CALL["A call"]
+    POOL --> TEXT["A text"]
     READY["Getting ready to call and text"] -.-> CALL
     BUDGET["Budgets"] -.-> CALL
-    BACK["📞 A lead calls back"] --> CALL
-    TEXT --> STOP["⛔ When a lead says stop"]
+    BACK["A lead calls back"] --> CALL
+    TEXT --> STOP["When a lead says stop"]
     CALL --> STOP
-    CALL --> PASS["🤝 Passing a lead on"]
+    CALL --> PASS["Passing a lead on"]
     PASS --> DEAL["A deal"]
-    CALL -.-> AI["✨ AI helping"]
+    CALL -.-> AI["AI helping"]
     classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
     classDef sim fill:#FEF3C7,stroke:#D97706,color:#78350F
     classDef off fill:#CCFBF1,stroke:#0D9488,color:#134E4A
@@ -49,12 +49,12 @@ And around everything:
 
 ```mermaid
 flowchart LR
-    SYS["How it fits together"] --> SIGN["🔑 Signing in"]
-    SIGN --> SAFE["🔒 Keeping the leads safe"]
-    SAFE --> EXP["📤 Taking leads out"]
+    SYS["How it fits together"] --> SIGN["Signing in"]
+    SIGN --> SAFE["Keeping the leads safe"]
+    SAFE --> EXP["Taking leads out"]
     SAFE --> REQ["A person asks about their data"]
-    SAFE --> UNDO["↩️ Getting things back"]
-    CHAT["💬 Team chat"] ~~~ MAIL["✉️ An email"] ~~~ MAP["🗺️ The leads map"]
+    SAFE --> UNDO["↩ Getting things back"]
+    CHAT["Team chat"] ~~~ MAIL["An email"] ~~~ MAP["The leads map"]
     classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
     classDef off fill:#CCFBF1,stroke:#0D9488,color:#134E4A
     class MAIL off

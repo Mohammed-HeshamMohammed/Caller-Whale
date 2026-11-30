@@ -4,10 +4,10 @@
 
 ```mermaid
 flowchart TB
-    R["💬 The lead replies"] --> Q{"Is it just stop?"}
-    Q -->|"Yes"| X["⛔ Blocked at once"]
-    Q -->|"Stop is part<br/>of a sentence"| P["⏸️ A person decides"]
-    C["📞 On a call: don't call me"] --> D["Do not call, in one click"]
+    R["The lead replies"] --> Q{"Is it just stop?"}
+    Q -->|"Yes"| X["Blocked at once"]
+    Q -->|"Stop is part<br/>of a sentence"| P["A person decides"]
+    C["On a call: don't call me"] --> D["Do not call, in one click"]
     D --> X
     classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
     classDef hub fill:#1E3A8A,stroke:#172554,color:#FFFFFF

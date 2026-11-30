@@ -7,7 +7,7 @@ flowchart TB
     A["Write to a lead"] --> B["Sent from the agency's own address,<br/>with an unsubscribe link"]
     B --> R["The reply lands on the lead"]
     R -->|"no answer in 15 minutes"| T["A task for the team lead"]
-    B -->|"unsubscribe"| X["⛔ Never emailed again"]
+    B -->|"unsubscribe"| X["Never emailed again"]
     classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
     classDef hub fill:#1E3A8A,stroke:#172554,color:#FFFFFF
     classDef good fill:#DCFCE7,stroke:#16A34A,color:#14532D

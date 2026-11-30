@@ -8,7 +8,7 @@
 
 ```mermaid
 flowchart LR
-    NOW["Today: lists, calls, texts<br/>and follow-ups in many tools"] --> CW(("🐋 Caller Whale"))
+    NOW["Today: lists, calls, texts<br/>and follow-ups in many tools"] --> CW(("Caller Whale"))
     CW --> GOAL["One place for calling teams,<br/>so a team gets the most done"]
     classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
     classDef good fill:#DCFCE7,stroke:#16A34A,color:#14532D

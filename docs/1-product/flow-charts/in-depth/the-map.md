@@ -9,10 +9,10 @@ How a lead gets its place on the map, and what the map shows. The product side i
 ```mermaid
 flowchart LR
     L["A lead"] --> A{"Its own<br/>coordinates?"}
-    A -->|"Yes"| P["📍 Exact"]
+    A -->|"Yes"| P["Exact"]
     A -->|"No"| B{"Address looked up,<br/>once, when asked?"}
     B -->|"Yes"| P
-    B -->|"Not yet"| Z["📍 ZIP code centre,<br/>marked approximate"]
+    B -->|"Not yet"| Z["ZIP code centre,<br/>marked approximate"]
     classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
     classDef hub fill:#1E3A8A,stroke:#172554,color:#FFFFFF
     classDef good fill:#DCFCE7,stroke:#16A34A,color:#14532D

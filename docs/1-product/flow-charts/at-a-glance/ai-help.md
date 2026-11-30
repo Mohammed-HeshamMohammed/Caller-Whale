@@ -4,7 +4,7 @@
 
 ```mermaid
 flowchart TB
-    A["✨ The AI writes the call out,<br/>suggests, drafts or sums up"] --> P["A person reads it"]
+    A["The AI writes the call out,<br/>suggests, drafts or sums up"] --> P["A person reads it"]
     P --> S["The person decides<br/>and sends"]
     L["The lead's phone, email<br/>and address"] -.-x A
     classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E

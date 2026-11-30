@@ -4,7 +4,7 @@
 
 ```mermaid
 flowchart LR
-    A["💬 Someone writes"] --> S["Caller Whale keeps it"]
+    A["Someone writes"] --> S["Caller Whale keeps it"]
     S --> T["The whole team sees it<br/>at once"]
     classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
     classDef hub fill:#1E3A8A,stroke:#172554,color:#FFFFFF

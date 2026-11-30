@@ -4,10 +4,10 @@
 
 ```mermaid
 flowchart TB
-    C["📞 The caller"] -->|"hand off"| W["⏸️ Waits for the closer"]
-    W -->|"accepts"| OK["🤝 The closer has it"]
+    C["The caller"] -->|"hand off"| W["Waits for the closer"]
+    W -->|"accepts"| OK["The closer has it"]
     W -->|"declines"| C
-    C -->|"book"| K["📅 A meeting in the<br/>closer's free time"]
+    C -->|"book"| K["A meeting in the<br/>closer's free time"]
     K --> OK
     classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
     classDef hub fill:#1E3A8A,stroke:#172554,color:#FFFFFF

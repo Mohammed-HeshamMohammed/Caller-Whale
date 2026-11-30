@@ -5,8 +5,8 @@
 ```mermaid
 flowchart LR
     L["A lead"] --> A{"Exact place known?"}
-    A -->|"Yes"| P["📍 On the map"]
-    A -->|"No"| Z["📍 Near the middle of<br/>its ZIP code"]
+    A -->|"Yes"| P["On the map"]
+    A -->|"No"| Z["Near the middle of<br/>its ZIP code"]
     P --> M["Pins and a list,<br/>like a property website"]
     Z --> M
     classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
