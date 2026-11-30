@@ -97,6 +97,57 @@
 .admin-access-summary strong { font-size: clamp(20px, 2vw, 28px); font-weight: 600; }
 .admin-team, .admin-manage, .admin-account { min-width: 0; padding: clamp(16px, 2vw, 24px); }
 .admin-monitoring { display: grid; gap: 16px; min-width: 0; padding: clamp(16px, 2vw, 24px); }
+.monitor, .monitor-page { display: grid; gap: 16px; min-width: 0; }
+.monitor-page.is-old { opacity: .55; }
+.monitor > .access-history-tools label, .monitor-page > .access-history-tools label { flex: 0 1 220px; }
+.agency-facts > .stat-warn { box-shadow: inset 0 0 0 2px var(--accent); }
+.agency-facts > .stat-bad { box-shadow: inset 0 0 0 2px var(--danger-ink); }
+.agency-facts > .stat-bad strong { color: var(--danger-ink); }
+.line-charts { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 380px), 1fr)); gap: 16px; }
+.line-chart { display: grid; gap: 10px; margin: 0; padding: 16px; min-width: 0; align-content: start; }
+.line-chart figcaption { display: flex; flex-wrap: wrap; gap: 4px 16px; justify-content: space-between; }
+.line-chart details summary { color: var(--muted); cursor: pointer; font-size: 13px; }
+.line-legend { display: flex; flex-wrap: wrap; gap: 4px 14px; color: var(--muted); font-size: 13px; }
+.line-legend i, .line-tip i { display: inline-block; width: 14px; height: 3px; margin-right: 6px; border-radius: 2px; vertical-align: middle; }
+.line-plot { display: grid; grid-template-columns: auto 1fr; gap: 4px 8px; }
+.line-y { display: flex; flex-direction: column; justify-content: space-between; height: 150px; text-align: right; color: var(--muted); font-size: 12px; line-height: 1; }
+.line-x { grid-column: 2; display: flex; justify-content: space-between; color: var(--muted); font-size: 12px; }
+.line-area { position: relative; height: 150px; touch-action: pan-y; }
+.line-area svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.line-area path { fill: none; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; vector-effect: non-scaling-stroke; }
+.line-grid { stroke: var(--line); vector-effect: non-scaling-stroke; }
+.line-cross { stroke: var(--muted); vector-effect: non-scaling-stroke; }
+.line-tip { position: absolute; top: 0; z-index: 2; display: grid; gap: 2px; margin-left: 10px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 10px; background: #fff; font-size: 13px; white-space: nowrap; pointer-events: none; }
+.line-tip.is-left { margin-left: -10px; transform: translateX(-100%); }
+.spark { width: 110px; height: 28px; }
+.spark path { fill: none; stroke: #2a78d6; stroke-width: 1.5; vector-effect: non-scaling-stroke; }
+.monitor-name { overflow-wrap: anywhere; }
+.up-strip { display: flex; gap: 1px; width: 180px; height: 22px; }
+.up-strip i { flex: 1; min-width: 0; border-radius: 1px; background: var(--line); }
+.up-strip .is-up { background: #7fb98b; }
+.up-strip .is-down { background: var(--danger-ink); }
+@media (max-width: 600px) {
+  .monitor-table td::before { display: block; color: var(--muted); font-size: 12px; }
+  .mt-containers td:nth-child(2)::before { content: "CPU"; }
+  .mt-containers td:nth-child(4)::before { content: "Memory"; }
+  .mt-containers td:nth-child(5)::before { content: "Network in, out"; }
+  .mt-containers td:nth-child(6)::before { content: "Disk read, written"; }
+  .mt-containers td:nth-child(7)::before { content: "Restarts"; }
+  .mt-services td:nth-child(3)::before { content: "Answered"; }
+  .mt-services td:nth-child(5)::before { content: "Slowest check"; }
+  .mt-services td:nth-child(6)::before { content: "Last check"; }
+  .mt-traffic td:nth-child(2)::before { content: "Requests"; }
+  .mt-traffic td:nth-child(4)::before { content: "Refused"; }
+  .mt-traffic td:nth-child(5)::before { content: "Too many"; }
+  .mt-traffic td:nth-child(6)::before { content: "Errors"; }
+}
+.monitor-logs { display: grid; gap: 12px; min-width: 0; padding: clamp(16px, 2vw, 24px); }
+.log-lines { display: grid; gap: 2px; margin: 0; padding: 0; list-style: none; font-size: 13px; }
+.log-lines li { padding: 6px 8px; border-left: 3px solid var(--line); background: #fff; }
+.log-lines li.is-warn { border-left-color: var(--accent); }
+.log-lines li.is-error { border-left-color: var(--danger-ink); }
+.log-lines time { color: var(--muted); }
+.log-lines code { display: block; overflow-wrap: anywhere; white-space: pre-wrap; }
 .admin-monitoring iframe { width: 100%; min-height: 70vh; border: 1px solid var(--line); border-radius: 12px; background: var(--card); }
 .admin-team { display: grid; gap: 16px; }
 .admin-section-heading { display: flex; justify-content: space-between; align-items: start; gap: 20px; }

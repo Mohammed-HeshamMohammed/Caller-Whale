@@ -20,6 +20,7 @@ type config struct {
 	websiteURL     string
 	landingURL     string            // where a sign-in or a confirmation link started from the public site returns
 	statusProbes   map[string]string // STATUS_PROBES: part=health address, as the monitoring stack checks it
+	monitorToken   string            // AUTH_MONITOR_TOKEN: what the monitoring screens' numbers are read with, at the same address; empty: off
 	statusSource   string            // STATUS_SOURCE_URL: where those checks are read (alert-relay); default http://alert-relay:8121
 	appURL         string
 	devTokens      bool // development only: return email confirmation tokens in answers
@@ -88,6 +89,7 @@ func loadConfig(getenv func(string) string) (config, error) {
 		heartbeatToken:   strings.TrimSpace(getenv("AUTH_HEARTBEAT_TOKEN")),
 		assistantURL:     trimSlash(getenv("AUTH_ASSISTANT_URL")),
 		assistantToken:   strings.TrimSpace(getenv("AUTH_ASSISTANT_TOKEN")),
+		monitorToken:     strings.TrimSpace(getenv("AUTH_MONITOR_TOKEN")),
 		authzURL:         trimSlash(getenv("AUTHZ_URL")),
 		authzToken:       strings.TrimSpace(getenv("AUTHZ_TOKEN")),
 		billingURL:       trimSlash(getenv("AUTH_BILLING_URL")),

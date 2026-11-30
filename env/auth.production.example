@@ -52,6 +52,8 @@ AUTH_HEARTBEAT_TOKEN=
 AUTH_ASSISTANT_URL=
 # Secret: the same value as the assistant's AGENT_TOKEN, 32+ characters.
 AUTH_ASSISTANT_TOKEN=
+# Secret: the same value as the monitoring resource's MONITOR_TOKEN, 32+ characters, for the dashboard's monitoring screens (read at STATUS_SOURCE_URL). Empty: they are off.
+AUTH_MONITOR_TOKEN=
 # Optional. Billing service private address (http://billing:8103), never a public one. Leave empty until a payment provider is used: auth then keeps the memberships staff give (plans, limits, seats) itself. Set with AUTH_BILLING_TOKEN.
 AUTH_BILLING_URL=http://billing:8103
 # Secret caller token: the auth entry in billing's BILLING_TOKENS (auth=<token>), saved as a runtime variable. Without it the dashboard shows no revenue or usage.
