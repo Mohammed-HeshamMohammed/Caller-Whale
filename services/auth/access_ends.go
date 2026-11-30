@@ -76,7 +76,7 @@ func endsAtFrom(body accessEndBody) (int64, error) {
 	return at, nil
 }
 
-// putAdminAccessEnd is PUT /v1/admin/access-ends/{user}: when a system admin's or tester's role ends. The owner and cofounder
+// putAdminAccessEnd is PUT /v1/admin/access-ends/{user}: when a staff role (never a founder's) ends. The owner and cofounder
 // only, with a second step done just now, like changing the role itself.
 func (s *server) putAdminAccessEnd(w http.ResponseWriter, r *http.Request) error {
 	c, err := s.ownerActor(r)
@@ -99,8 +99,8 @@ func (s *server) putAdminAccessEnd(w http.ResponseWriter, r *http.Request) error
 	if err != nil {
 		return errAccessUnavailable
 	}
-	if profile.PlatformRole != "system_admin" && profile.PlatformRole != "tester" {
-		return bad("Only a system admin's or tester's role can end on a date.")
+	if !endableStaffRole(profile.PlatformRole) {
+		return bad("Only a system admin's, support person's, viewer's or tester's role can end on a date.")
 	}
 	if err := s.setAccessEnd(r.Context(), "platform", "", user, at, c.Sub); err != nil {
 		return err
@@ -282,7 +282,7 @@ func (s *server) takeAccessAway(ctx context.Context, d dueAccess) error {
 		if profile.PlatformRole == "" {
 			return nil // already taken away by hand
 		}
-		if profile.PlatformRole != "system_admin" && profile.PlatformRole != "tester" {
+		if !endableStaffRole(profile.PlatformRole) {
 			return fmt.Errorf("the role %s does not end", profile.PlatformRole)
 		}
 		return s.authzDo(ctx, http.MethodPut, "/v1/staff/"+d.user, map[string]any{"actor_id": d.by, "actor_second_step": true, "role": ""})

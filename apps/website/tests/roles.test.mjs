@@ -19,6 +19,6 @@ test("a role is listed once, however many lists mention it", () => {
 test("a custom role gets words from its key, and the staff roles stay in their own group", () => {
   assert.equal(prettyRole("senior_closer"), "Senior closer");
   assert.equal(workspaceRoleName("senior_closer"), "Senior closer");
-  assert.deepEqual(PLATFORM_ROLES.map(role => role.key), ["owner", "cofounder", "system_admin", "tester"]);
+  assert.deepEqual(PLATFORM_ROLES.map(role => role.key), ["owner", "cofounder", "system_admin", "support", "viewer", "tester"]);
   assert.equal(workspaceRoleName("cofounder"), "Cofounder");
 });

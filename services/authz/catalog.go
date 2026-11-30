@@ -33,11 +33,22 @@ var platformRoleNames = []struct{ Key, Name string }{
 	{"owner", "Platform owner"},
 	{"cofounder", "Cofounder"},
 	{"system_admin", "System admin"},
+	{"support", "Support"},
+	{"viewer", "Viewer"},
 	{"tester", "Tester"},
 }
 
+// assignableStaff are the staff roles that can be given and taken away. The platform owner and cofounder are permanent. Support works
+// in the staff dashboard without managing it; a viewer only reads it. Neither is staffBoss: nothing here opens an agency to them.
+var assignableStaff = []string{"system_admin", "support", "viewer", "tester"}
+
 // platformRole is true for a key on the staff ladder: never a workspace role, even one stored under that key long ago.
+// Except support and viewer, which agencies could name a custom role until these staff roles came: theirs keep working. No new custom
+// role takes either name (reserved).
 func platformRole(key string) bool {
+	if key == "support" || key == "viewer" {
+		return false
+	}
 	return slices.ContainsFunc(platformRoleNames, func(p struct{ Key, Name string }) bool { return p.Key == key })
 }
 

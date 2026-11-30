@@ -163,7 +163,7 @@ export function SupportChats({ auth, authBase, orgId }: { auth: Auth; authBase: 
 }
 
 /** Staff: support conversations, What's new notes and feedback (D292, D293, D295). */
-export function StaffHelp({ auth, authBase }: { auth: Auth; authBase: string }) {
+export function StaffHelp({ auth, authBase, canAct }: { auth: Auth; authBase: string; canAct: boolean }) {
   const request = useAuthRequest(auth, authBase);
   const [chats, setChats] = useState<Chat[]>([]);
   const [openId, setOpenId] = useState("");
@@ -190,21 +190,21 @@ export function StaffHelp({ auth, authBase }: { auth: Auth; authBase: string }) 
       </li>)}</ul>}
     </section>
     <section className="card" aria-labelledby="staff-whats-new"><h2 id="staff-whats-new">What's new</h2>
-      <div className="staff-fields">
+      {canAct && <div className="staff-fields">
         <label>Title<input value={draft.title} maxLength={120} onChange={event => setDraft({ ...draft, title: event.target.value })} /></label>
         <label>Note<textarea value={draft.body} rows={3} maxLength={4000} onChange={event => setDraft({ ...draft, body: event.target.value })} /></label>
         <label>Roles (comma-separated; empty: everyone)<input value={draft.roles} onChange={event => setDraft({ ...draft, roles: event.target.value })} placeholder="caller, closer" /></label>
         <label>Switch (only where it is on)<input value={draft.feature} onChange={event => setDraft({ ...draft, feature: event.target.value })} placeholder="teams_v2" /></label>
         <label>Kind<select value={draft.kind} onChange={event => setDraft({ ...draft, kind: event.target.value })}><option value="feature">Feature</option><option value="fix">Fix</option><option value="terms">Terms or privacy</option></select></label>
         <button type="button" className="button" onClick={() => void publish()}>Publish</button>
-      </div>
+      </div>}
       <ul className="membership-list">{notes.map(note => <li key={note.id}><strong>{note.title}</strong> <span className="muted">{note.roles.length ? note.roles.join(", ") : "everyone"}{note.feature ? ` · ${note.feature}` : ""} · seen by {note.seen_by}</span></li>)}</ul>
       {message && <p className="notice" role="status">{message}</p>}
     </section>
     <section className="card" aria-labelledby="staff-feedback"><h2 id="staff-feedback">Feedback</h2>
       {feedback.length === 0 ? <p className="muted">Nothing new.</p> : <ul className="membership-list">{feedback.map(item => <li key={item.id}>
         <p>{item.note}</p><span className="muted">{item.from} · {item.page || "—"} · {item.version} · {when(item.created_at)}</span>{" "}
-        <button type="button" className="staff-text-button" onClick={() => void request(`/v1/admin/feedback/${item.id}/handled`, "POST").then(load)}>Handled</button>
+        <button type="button" className="staff-text-button" disabled={!canAct} onClick={() => void request(`/v1/admin/feedback/${item.id}/handled`, "POST").then(load)}>Handled</button>
       </li>)}</ul>}
     </section>
   </div>;

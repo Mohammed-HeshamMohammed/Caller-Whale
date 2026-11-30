@@ -75,7 +75,7 @@ async function call(auth: Auth, base: string, method: string, path: string, body
  * admin invites testers. */
 export function InviteManager({ auth, authBase, scope, orgId = "", founder = false, myOrgId = "" }: { auth: Auth; authBase: string; scope: "platform" | "workspace"; orgId?: string; founder?: boolean; myOrgId?: string }) {
   const path = scope === "platform" ? "/v1/admin/invitations" : `/v1/orgs/${orgId}/invitations`;
-  const [roles, setRoles] = useState(scope === "platform" ? (founder ? ["tester", "system_admin", ""] : ["tester"]) : workspaceRoles);
+  const [roles, setRoles] = useState(scope === "platform" ? (founder ? ["tester", "support", "viewer", "system_admin", ""] : ["tester"]) : workspaceRoles);
   const [items, setItems] = useState<Invitation[]>([]);
   const [email, setEmail] = useState("");
   // A management invitation's link can carry a name instead of the random one (an open link's gets four random characters after it).

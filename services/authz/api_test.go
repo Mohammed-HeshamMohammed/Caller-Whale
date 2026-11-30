@@ -280,6 +280,18 @@ func TestStaffChanges(t *testing.T) {
 	if code, out := h.call(gatewayToken, "POST", "/v1/check", map[string]any{"user_id": strangerID, "permission": "tester"}); code != 200 || out["allowed"] != true {
 		t.Errorf("tester check: %d %v", code, out)
 	}
+	// Support and viewers are staff of the dashboard only: they get no grant across agencies and manage no staff.
+	for _, role := range []string{"support", "viewer"} {
+		if code := put(ownerID, strangerID, role, true); code != 200 {
+			t.Errorf("the owner gives %s: %d", role, code)
+		}
+		if code, out := h.call(coreToken, "POST", "/v1/grant", map[string]any{"user_id": strangerID, "action": "platform", "second_step_passed": true}); code != 200 || out["allowed"] != false {
+			t.Errorf("%s cannot get the staff grant: %d %v", role, code, out)
+		}
+		if code := put(strangerID, strangerID, "system_admin", true); code != 403 {
+			t.Errorf("%s cannot raise themselves: %d", role, code)
+		}
+	}
 	if code := put(callerID, strangerID, "system_admin", true); code != 200 {
 		t.Errorf("the cofounder makes a system admin: %d", code)
 	}
@@ -417,7 +429,7 @@ func TestACustomRoleCannotTakeAStandardRolesName(t *testing.T) {
 		code, _ := h.call(coreToken, "PUT", "/v1/orgs/"+org1+"/roles/"+key, map[string]any{"actor_id": ownerID, "actor_second_step": true, "capabilities": []string{"edit"}})
 		return code
 	}
-	for _, key := range []string{"caller", "closer", "manager", "researcher", "client", "solo", "owner", "cofounder", "system_admin", "tester", "admin"} {
+	for _, key := range []string{"caller", "closer", "manager", "researcher", "client", "solo", "owner", "cofounder", "system_admin", "support", "viewer", "tester", "admin"} {
 		if code := put(key); code != 403 {
 			t.Errorf("a custom role called %s was accepted: %d", key, code)
 		}
@@ -478,7 +490,7 @@ func TestTheRoleCatalogHasThePlatformRolesInTheirOwnGroup(t *testing.T) {
 	}
 	workspace, _ := out["workspace"].([]any)
 	platform, _ := out["platform"].([]any)
-	if len(workspace) != len(presets) || len(platform) != 4 { // owner, cofounder, system admin (back, D391), tester
+	if len(workspace) != len(presets) || len(platform) != len(platformRoleNames) {
 		t.Fatalf("workspace %d, platform %d", len(workspace), len(platform))
 	}
 	first, _ := platform[0].(map[string]any)

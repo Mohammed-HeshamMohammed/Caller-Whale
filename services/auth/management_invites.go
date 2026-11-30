@@ -1,7 +1,7 @@
 package main
 
 // One link invites someone into the management, instead of waiting for them to sign up and then changing their role. A platform
-// invitation gives a staff role (system admin or tester), and the owner or cofounder can make the same link also place the person
+// invitation gives a staff role (system admin, support, viewer or tester), and the owner or cofounder can make the same link also place the person
 // in their own agency (with a role and a team, to test it for real) and give them an agency of their own (a trial or free plan).
 // The link is keyed and bound to the invited address: it opens sign-up with that address locked, and only an account with that
 // address, confirmed, can accept it. Everything it gives is applied together when they accept.
@@ -90,7 +90,7 @@ func (s *server) checkManagementInvite(r *http.Request, c claims, email, role st
 	}
 	wantsMore := len(extras.AgencyRoles) > 0 || len(extras.AgencyTeamIDs) > 0 || extras.OwnAgency != nil
 	if !founderRole(profile.PlatformRole) && (role != "tester" || wantsMore) {
-		return plan, forbidden("System admins can invite testers only. A place in an agency, an agency of their own, and the system admin role are given by the owner or cofounder.")
+		return plan, forbidden("System admins can invite testers only. A place in an agency, an agency of their own, and every other staff role are given by the owner or cofounder.")
 	}
 	if role == "" && !wantsMore {
 		return plan, bad("Choose what the invitation gives: a staff role, a place in your agency, or an agency of their own.")

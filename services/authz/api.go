@@ -669,7 +669,7 @@ func (s *server) putStanding(w http.ResponseWriter, r *http.Request) error {
 	return nil
 }
 
-// putStaff assigns system admins and testers. The platform owner and cofounder may do this;
+// putStaff assigns system admins, support, viewers and testers. The platform owner and cofounder may do this;
 // neither permanent role can be changed here.
 func (s *server) putStaff(w http.ResponseWriter, r *http.Request) error {
 	user := r.PathValue("user")
@@ -683,8 +683,8 @@ func (s *server) putStaff(w http.ResponseWriter, r *http.Request) error {
 	if err := readJSON(w, r, &body); err != nil {
 		return err
 	}
-	if body.Role != "" && body.Role != "system_admin" && body.Role != "tester" {
-		return bad("A staff role is system_admin, tester, or empty to take it away.")
+	if body.Role != "" && !slices.Contains(assignableStaff, body.Role) {
+		return bad("A staff role is system_admin, support, viewer, tester, or empty to take it away.")
 	}
 	if disabledRoles[body.Role] {
 		return forbidden(roleTitle(body.Role) + " is switched off for now.")
@@ -731,6 +731,8 @@ var ladder = map[string]string{
 	"owner":        "Caller Whale owner",
 	"cofounder":    "Cofounder",
 	"system_admin": "System admin",
+	"support":      "Support",
+	"viewer":       "Viewer",
 	"tester":       "Tester",
 	"held":         "Agency owner",
 }
