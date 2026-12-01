@@ -151,13 +151,14 @@ The standard is that **the call always comes**.
 | When it comes | What they see | What they can do |
 | --- | --- | --- |
 | Auto dial, next call not started | Auto dial stops, the call rings | Answer, Decline, Voicemail, Pass to a teammate |
-| Our outgoing call still ringing | The call is shown | Wait and answer when theirs ends; drop theirs and answer; Voicemail; Pass |
+| Our outgoing call, dialed by hand, still ringing | The call is shown | Wait and answer when theirs ends; drop theirs and answer; Voicemail; Pass |
 | On a call with a lead | The call is shown | Hold and answer, Voicemail, Pass to a teammate |
 | Saving a result | The call rings; the result is kept as a draft | Answer, Decline, Voicemail, Pass |
 
 - **Why an outgoing call that is still ringing cannot be held:** if that lead picks up while the caller is on the other call, they hear nobody.
   That counts as an abandoned call, which US rules limit to 3%. So answering the incoming call drops ours, and the dropped one goes back
-  in the queue as **Not finished**.
+  in the queue as **Not finished**. **During auto dial** other calls can keep ringing for a free teammate:
+  [topic 2](02-dialing-style.md#9-a-call-comes-in-while-auto-dialing-d412).
 - **Voicemail:** the own caller picks which of several recorded greetings the incoming person hears. Playing a recording to somebody **we**
   called is a different matter and belongs to topic 3 (voicemail drops), with the lawyer.
 - **Pass to a teammate** rings that person for 20 seconds, then voicemail. It moves **only the call**, never the lead.
@@ -205,7 +206,7 @@ The owner and admins change the agency's; a team lead their team's. The AI can s
 | Switch | Standard | Other options | Set for |
 | --- | --- | --- | --- |
 | Incoming during auto dial | Always comes | Only between calls; never while dialing | Agency, team, number |
-| A blocked lead calls in | Team lead | Own caller with a warning; straight to voicemail; short message and hang up | Agency, team |
+| A blocked lead calls in | Team lead | Own caller with a warning; straight to voicemail; short message and hang up; refused and only logged (D412) | Agency, team |
 | Weak voice or internet | Warn | Block calling | Agency |
 | Numbers offered for a new lead | Theirs and the open ones | All the agency's | Agency, team |
 | A lead that knows two numbers | Last one used | First one used | Agency |
@@ -230,7 +231,7 @@ Each line is a check to pass before this counts as built.
 8. Own caller on a call: everyone on the number sees it at once; own caller on Break: everyone at once.
 9. Two people answer in the same instant: one has the call, the other sees "already taken".
 10. Eight people auto dialing: one incoming call stops only the own caller's auto dial.
-11. Outgoing still ringing and the incoming is answered: the outgoing is dropped, and no lead ever hears nobody.
+11. A hand-dialed call still ringing and the incoming is answered: the outgoing is dropped, and no lead ever hears nobody.
 12. Hold pauses recording and captions; auto dial waits for both results.
 13. A blocked lead rings only the team lead, and stays blocked.
 14. Somebody who may not see the lead sees it only until the result is saved.
@@ -269,4 +270,4 @@ Tasks are written from this page when the owner says to.
 | D117: a moved lead keeps its known number | Kept, until somebody in the new team calls from a new one and the lead answers; closers use their own number (D396) |
 | D150: own agent, then the team one by one, then managers | Own caller, then everyone on the number at once, then voicemail (D397) |
 | D152: incoming calls use the person's status | Kept, but being on a call or auto dialing no longer hides the call (D398) |
-| D279: one lead at a time, never several numbers at once | **Not changed here.** Topic 2 must settle it: several lines at once was proposed there |
+| D279: one lead at a time, never several numbers at once | Settled in [topic 2](02-dialing-style.md): one at a time is the standard, several lines is a switch (D404) |

@@ -63,6 +63,7 @@ const PLANS_DETAILED = [
   "messaging-sms-voice-detail",
   "calls-and-texts/README",
   "calls-and-texts/01-how-a-caller-calls",
+  "calls-and-texts/02-dialing-style",
   "ai-connectors",
   "staff-dashboard",
   "provisioning-service",
