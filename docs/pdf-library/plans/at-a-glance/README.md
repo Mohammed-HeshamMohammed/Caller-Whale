@@ -8,6 +8,7 @@
 | [overview.pdf](overview.pdf) | All the plans at a glance |
 | [people-teams-chats-clients.pdf](people-teams-chats-clients.pdf) | People, teams, chats and clients at a glance |
 | [messaging.pdf](messaging.pdf) | Messaging, texting and calling at a glance |
+| [calls-and-texts.pdf](calls-and-texts.pdf) | Calls and texts: the standard at a glance |
 | [ai-connections.pdf](ai-connections.pdf) | AI assistants and tool connections at a glance |
 | [provisioning.pdf](provisioning.pdf) | Provisioning service at a glance |
 | [web-rebuild.pdf](web-rebuild.pdf) | Web rebuild at a glance |

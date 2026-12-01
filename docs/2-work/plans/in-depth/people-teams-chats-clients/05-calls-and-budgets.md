@@ -4,15 +4,17 @@
 
 Phone numbers per team, recordings, joining a live call, scripts and the AI's suggestions, call review, commission, and how paid usage is shared and limited.
 
+How calls must work is being agreed topic by topic in [calls and texts](../calls-and-texts/README.md) (D392 onwards), which wins where they differ.
+
 ## Decisions
 
 | # | Decision | Step |
 | --- | --- | --- |
-| D116 | Each team has its own phone numbers, given by the owner or an admin. A team without one uses the agency's default number. | 21 |
-| D117 | A lead that moves to another team keeps the number it already knows, so replies still arrive. New leads of a team use that team's number. | 21 |
+| D116 | Each team has its own phone numbers, given by the owner or an admin. A team without one uses the agency's default number. *Amended by D395.* | 21 |
+| D117 | A lead that moves to another team keeps the number it already knows, so replies still arrive. New leads of a team use that team's number. *Amended by D396.* | 21 |
 | D118 | Call recordings and transcripts are open to the same people as the lead thread, and move with the lead. | 21 |
 | D119 | A manager or deputy can join an agent's live call: listen silently, speak only to the agent, or take the call over, by rank as in D76. The agent always sees that someone joined. Whether the lead must be told depends on the law where they are. | 21, lawyer |
-| D150 | When a lead calls back, it rings the agent assigned to that lead. If they are busy or away it rings the team's other available agents, then its managers, then goes to voicemail in the lead's thread. | 21 |
+| D150 | When a lead calls back, it rings the agent assigned to that lead. If they are busy or away it rings the team's other available agents, then its managers, then goes to voicemail in the lead's thread. *Replaced by D397.* | 21 |
 | D151 | Calls and texts are blocked outside the allowed hours in the lead's own time zone. Caller Whale sets the legal window by the lead's location; an agency can make it shorter, never longer. | 21, lawyer |
 | D152 | Agents have a status: available, on a call (automatic), on a break, off (set by the agent). Inbound calls, unanswered-text alerts and assignments use it, and managers see their team's status. | 21 |
 | D153 | A callback that comes due while its agent is away stays with the agent, flagged overdue. After the agency's wait time the team's managers and deputies are told and can give that one call to someone else. | 21 |

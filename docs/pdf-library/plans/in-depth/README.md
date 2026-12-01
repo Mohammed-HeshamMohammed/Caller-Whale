@@ -18,6 +18,8 @@
 | [people-teams-chats-clients-checks-by-hand.pdf](people-teams-chats-clients-checks-by-hand.pdf) | Checks to try by hand |
 | [messaging-sms-voice.pdf](messaging-sms-voice.pdf) | Messaging, texting and calling: three containers, built on what already exists |
 | [messaging-sms-voice-detail.pdf](messaging-sms-voice-detail.pdf) | Messaging, texting and calling: the detail |
+| [calls-and-texts-README.pdf](calls-and-texts-README.pdf) | Calls and texts: the agreed standard |
+| [calls-and-texts-01-how-a-caller-calls.pdf](calls-and-texts-01-how-a-caller-calls.pdf) | How a caller calls |
 | [ai-connectors.pdf](ai-connectors.pdf) | AI assistants and tool connections |
 | [staff-dashboard.pdf](staff-dashboard.pdf) | The staff dashboard |
 | [provisioning-service.pdf](provisioning-service.pdf) | Provisioning service: buying from providers when a customer buys |
