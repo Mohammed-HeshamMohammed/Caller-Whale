@@ -1,6 +1,6 @@
 # Calls and texts: the standard at a glance
 
-**How calls must work, agreed topic by topic. Topic 1 is closed: decided, not built.**
+**How calls must work, agreed topic by topic. Topics 1 and 2 are closed: decided, not built.**
 
 **Nothing is finished yet.** Caller Whale is still being built: no part of it, the apps and the website included, is finished or launched.
 
@@ -12,7 +12,7 @@ flowchart LR
     T6 --> T7["7 Numbers"] --> T8["8 Recording<br/>and captions"] --> T9["9 Rules"] --> T10["10 Money<br/>and limits"] --> T11["11 Going live"] --> TX["Then texts"]
     classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
     classDef good fill:#DCFCE7,stroke:#16A34A,color:#14532D
-    class T1 good
+    class T1,T2 good
 ```
 
 Green: agreed. Blue: not yet.
@@ -47,6 +47,18 @@ flowchart TB
 
 If the own caller is on a call, everyone with that number sees it at once. If they are on Break, Off or closed, it goes straight to everyone.
 
+## Which lead is dialed next
+
+```mermaid
+flowchart LR
+    A["Due callbacks"] --> B["New leads"] --> C["Retries"] --> D["Locked until<br/>the result is saved"]
+    classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
+    classDef good fill:#DCFCE7,stroke:#16A34A,color:#14532D
+    class D good
+```
+
+Blocked leads, and leads outside their hours or at their limits, are skipped. The priority engine sorts inside each group.
+
 ## In short
 
 | Question | Answer |
@@ -57,6 +69,11 @@ If the own caller is on a call, everyone with that number sees it at once. If th
 | A blocked lead calls? | Only the team lead sees it. The block stays. |
 | My microphone is bad? | It is checked when your shift starts and when your headset changes. |
 | Can one agency use all the lines? | No. Each has a limit, and 20% is kept for incoming. |
+| Does it dial one lead at a time? | Yes. Several lines and predictive are built, but Coming soon until Caller Whale turns them on. |
+| How often is a lead called? | 2 times in 24 hours, 6 in total, 4 hours apart. Never more than 3 in 24 hours. |
+| What stops auto dial? | Break, Meeting, shift off, a lost app, the team lead or the owner. |
+| I do not save the result? | Nothing is dialed. After 10 minutes it is Reached and I am on Break. |
+| Somebody answers and nobody is free? | A short message and a Top Priority task. It should never happen. |
 | Can my agency change this? | Yes, on one Calls settings page, except the legal rules and the line limit. |
 
-Every rule: [how a caller calls](../in-depth/calls-and-texts/01-how-a-caller-calls.md). All the topics: [the standard](../in-depth/calls-and-texts/README.md).
+Every rule: [how a caller calls](../in-depth/calls-and-texts/01-how-a-caller-calls.md), [dialing style](../in-depth/calls-and-texts/02-dialing-style.md). All the topics: [the standard](../in-depth/calls-and-texts/README.md).

@@ -66,7 +66,7 @@ Every item links to the file that holds it, where the surrounding decisions give
 | D151 | Calls and texts are blocked outside the allowed hours in the lead's own time zone. Caller Whale sets the legal window by the lead's location; an agency can make it shorter, never longer. | [05-calls-and-budgets](05-calls-and-budgets.md) |
 | D214 | A lead not contacted for a long time (6 months to start) has its number checked against the reassigned-numbers database before the next contact. The lawyer confirms which countries need it. | [05-calls-and-budgets](05-calls-and-budgets.md) |
 | D272 | At opening, calling and texting are for the US only. Other countries follow one by one, each with its own rules checked by the lawyer. | [06-do-not-call](06-do-not-call.md) |
-| D279 | Agents dial one lead at a time; auto dial moves to the next after each outcome. Caller Whale does not dial several numbers at once, since abandoned calls are strictly limited by law. | [05-calls-and-budgets](05-calls-and-budgets.md) |
+| D279 | Agents dial one lead at a time; auto dial moves to the next after each outcome. Caller Whale does not dial several numbers at once, since abandoned calls are strictly limited by law. *Replaced by D404.* | [05-calls-and-budgets](05-calls-and-budgets.md) |
 
 ## Documents the lawyer is asked to write
 

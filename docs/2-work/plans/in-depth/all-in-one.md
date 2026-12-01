@@ -22,6 +22,7 @@ Every page in one, made by `tools/docs-pdf.mjs` from the pages themselves: chang
 - [Messaging, texting and calling: the detail](#messaging-texting-and-calling-the-detail)
 - [Calls and texts: the agreed standard](#calls-and-texts-the-agreed-standard)
 - [How a caller calls](#how-a-caller-calls)
+- [Dialing style](#dialing-style)
 - [AI assistants and tool connections](#ai-assistants-and-tool-connections)
 - [The staff dashboard](#the-staff-dashboard)
 - [Provisioning service: buying from providers when a customer buys](#provisioning-service-buying-from-providers-when-a-customer-buys)
@@ -87,7 +88,7 @@ Only work that is not finished lives here. When a plan is done it moves to [hist
 | [Staff dashboard](staff-dashboard.md) | In progress: what is built (none of it reviewed) and what each left part waits for |
 | [Web rebuild](web-rebuild/README.md) | Proposed: the public website and Dashboard rebuild, page by page |
 | [Messaging, texting and calling](messaging-sms-voice.md) ([detail](messaging-sms-voice-detail.md)) | In progress: chat, texts and calls built on the server, tested with a simulator |
-| [Calls and texts: the agreed standard](calls-and-texts/README.md) | Being agreed topic by topic; topic 1, [how a caller calls](calls-and-texts/01-how-a-caller-calls.md), is closed: decided, not built |
+| [Calls and texts: the agreed standard](calls-and-texts/README.md) | Being agreed topic by topic; topics 1, [how a caller calls](calls-and-texts/01-how-a-caller-calls.md), and 2, [dialing style](calls-and-texts/02-dialing-style.md), are closed: decided, not built |
 | [AI assistants and tool connections](ai-connectors.md) | In progress: the connector is built, the rest not started |
 | [Provisioning service](provisioning-service.md) | Reserved, nothing built |
 | [database-and-backend.pdf](../../../pdf-library/plans/in-depth/database-and-backend.pdf) | Database and backend overview |
@@ -477,7 +478,7 @@ Gaps filled in the same review: erasure keeps only the blocked number (D367), re
 | D149 | If commission tracking is built, the owner sets the rules per role or person (for example a fixed amount per appointment for callers and a percentage of the deal for closers, with a split when both worked the lead) and can override any figure. | [05-calls-and-budgets](people-teams-chats-clients/05-calls-and-budgets.md) |
 | D150 | When a lead calls back, it rings the agent assigned to that lead. If they are busy or away it rings the team's other available agents, then its managers, then goes to voicemail in the lead's thread. *Replaced by D397.* | [05-calls-and-budgets](people-teams-chats-clients/05-calls-and-budgets.md) |
 | D151 | Calls and texts are blocked outside the allowed hours in the lead's own time zone. Caller Whale sets the legal window by the lead's location; an agency can make it shorter, never longer. | [05-calls-and-budgets](people-teams-chats-clients/05-calls-and-budgets.md) |
-| D152 | Agents have a status: available, on a call (automatic), on a break, off (set by the agent). Inbound calls, unanswered-text alerts and assignments use it, and managers see their team's status. | [05-calls-and-budgets](people-teams-chats-clients/05-calls-and-budgets.md) |
+| D152 | Agents have a status: available, on a call (automatic), on a break, off (set by the agent). Inbound calls, unanswered-text alerts and assignments use it, and managers see their team's status. *Amended by D406.* | [05-calls-and-budgets](people-teams-chats-clients/05-calls-and-budgets.md) |
 | D153 | A callback that comes due while its agent is away stays with the agent, flagged overdue. After the agency's wait time the team's managers and deputies are told and can give that one call to someone else. | [05-calls-and-budgets](people-teams-chats-clients/05-calls-and-budgets.md) |
 | D154 | The owner or an admin sets the agency's pipeline stages. A client's work can have its own stages when it needs them. Teams and agents cannot change stages. | [02-teams-and-leads](people-teams-chats-clients/02-teams-and-leads.md) |
 | D155 | Closers have availability for appointments. A caller of the same team sees the free slots and who is responsible for each, and books one; the closer is notified and it appears on their calendar. If the closer is live on the call with the caller, they can help set the right time during it. | [02-teams-and-leads](people-teams-chats-clients/02-teams-and-leads.md) |
@@ -604,7 +605,7 @@ Gaps filled in the same review: erasure keeps only the blocked number (D367), re
 | D276 | The owner switches call recording on for the agency or for chosen teams. When it is on, Caller Whale plays or prompts the notice the lead's state requires (some states need everyone's consent). The lawyer confirms the wording. | [05-calls-and-budgets](people-teams-chats-clients/05-calls-and-budgets.md) |
 | D277 | An agent can pause and resume recording during a call. The recording shows where it was paused and for how long, and captions pause with it. | [05-calls-and-budgets](people-teams-chats-clients/05-calls-and-budgets.md) |
 | D278 | Team leads, admins and the owner record voicemail messages per client or team. An agent picks one on reaching a voicemail; it plays while the agent moves to the next call. | [05-calls-and-budgets](people-teams-chats-clients/05-calls-and-budgets.md) |
-| D279 | Agents dial one lead at a time; auto dial moves to the next after each outcome. Caller Whale does not dial several numbers at once, since abandoned calls are strictly limited by law. | [05-calls-and-budgets](people-teams-chats-clients/05-calls-and-budgets.md) |
+| D279 | Agents dial one lead at a time; auto dial moves to the next after each outcome. Caller Whale does not dial several numbers at once, since abandoned calls are strictly limited by law. *Replaced by D404.* | [05-calls-and-budgets](people-teams-chats-clients/05-calls-and-budgets.md) |
 | D280 | A deal's money (offer, contract price, expected profit) is seen by the closer working it, the team's leads and deputies, admins and the owner. Callers see the deal's stage but not its figures. | [02-teams-and-leads](people-teams-chats-clients/02-teams-and-leads.md) |
 | D281 | Reports show a client their deal count and total value. A single deal's figures appear to them only if the agency shares that deal. | [04-clients](people-teams-chats-clients/04-clients.md) |
 | D282 | A property is its own record within a client's work, and the people linked to it (owner, tenant, heir) are leads. Notes about the property are shared by everyone working any of its leads for that client. | [02-teams-and-leads](people-teams-chats-clients/02-teams-and-leads.md) |
@@ -721,12 +722,23 @@ Gaps filled in the same review: erasure keeps only the blocked number (D367), re
 | D395 | A number belongs to the agency and is open to everyone or assigned to people or a team (amends D116). A new lead is called from the closest number the caller has: same area code, city, state, then the default. | [calls and texts](calls-and-texts/01-how-a-caller-calls.md) |
 | D396 | A lead is called from the number it knows, the last one used, also by another caller of the same team. Closers use their own. A lead moved to another team keeps its number until somebody there calls from a new one and the lead answers (amends D117). | [calls and texts](calls-and-texts/01-how-a-caller-calls.md) |
 | D397 | An incoming call rings the lead's own caller for 12 seconds, then everyone on the number at once for 20, then goes to voicemail. The first to connect wins, decided by the server, and the others see who took it. If the own caller is on a call, everyone sees it at once; on Break, Off or closed, it goes straight to everyone (replaces D150). | [calls and texts](calls-and-texts/01-how-a-caller-calls.md) |
-| D398 | An incoming call always comes, also during auto dial or a call (switch). Auto dial stops only for the own caller. During a call they hold and answer, send it to a greeting they pick, or pass that call to a teammate. An outgoing call still ringing is dropped when they answer, so no lead hears nobody. | [calls and texts](calls-and-texts/01-how-a-caller-calls.md) |
-| D399 | A blocked lead calling in rings only the team lead, with a warning, else voicemail (switch). The block stays. | [calls and texts](calls-and-texts/01-how-a-caller-calls.md) |
+| D398 | An incoming call always comes, also during auto dial or a call (switch). Auto dial stops only for the own caller. During a call they hold and answer, send it to a greeting they pick, or pass that call to a teammate. An outgoing call still ringing is dropped when they answer, so no lead hears nobody. *Amended by D412.* | [calls and texts](calls-and-texts/01-how-a-caller-calls.md) |
+| D399 | A blocked lead calling in rings only the team lead, with a warning, else voicemail (switch). The block stays. *Amended by D412.* | [calls and texts](calls-and-texts/01-how-a-caller-calls.md) |
 | D400 | When somebody else answers, the lead stays with its own caller (or moves, the agency's option), and the one who answered sees it only during the call and the result. When nobody answers: voicemail and a callback task within the hour, the team lead's if the shift is over. | [calls and texts](calls-and-texts/01-how-a-caller-calls.md) |
 | D401 | Each agency has a stated limit of lines, set by Caller Whale and split by the agency between its teams. 20% of it, at least one line, is kept for incoming calls; the share is adjustable. | [calls and texts](calls-and-texts/01-how-a-caller-calls.md) |
 | D402 | Dialing a number that is not a lead is off; managers turn it on for their callers and themselves. Teammate calls run inside Caller Whale without the phone company, voice only, one to one, not recorded, built after real calls work. | [calls and texts](calls-and-texts/01-how-a-caller-calls.md) |
 | D403 | Every call switch is on one Calls settings page: its standard, who it applies to (agency, team, role, person, number), and who changed it. The closest one wins, never looser than the one above. | [calls and texts](calls-and-texts/01-how-a-caller-calls.md) |
+| D404 | Manual calls and auto dial of one lead at a time are the standard. Several lines (2 or 3, the first to answer gets the caller) and predictive (at least 5 callers, built last) are built as switches the owner, admins and team leads turn on, never callers (replaces D279). Both wait for machine detection. | [calls and texts](calls-and-texts/02-dialing-style.md) |
+| D405 | Several lines and predictive each have a platform switch (On, Off, Coming soon) that only Caller Whale's owner or a system admin changes: one setting for everyone, which can be opened for a single agency. Both start as Coming soon until the lawyer has answered. | [calls and texts](calls-and-texts/02-dialing-style.md) |
+| D406 | Each person starts and ends their shift with an indicator; managers see it live and keep the history. Meeting is a new status that counts as work, with a limit managers may set (amends D152). A shift left on ends at the last activity after 30 minutes with the app closed, marked for the manager. | [calls and texts](calls-and-texts/02-dialing-style.md) |
+| D407 | Auto dial starts with the shift on, the voice check passed and a list. The server keeps the queue. It stops after the current call on Break, Meeting or shift off, after 20 seconds without the app, and when a team lead (a person) or the owner (everyone) stops it. Manual calls need the shift on too. | [calls and texts](calls-and-texts/02-dialing-style.md) |
+| D408 | Pace: a 3 second countdown, nothing dialed until the result is saved (after 10 minutes Reached and Break, which counts as break time from then), a pause after Callback or Transfer, 25 seconds of ringing. Managers adjust each inside its range. | [calls and texts](calls-and-texts/02-dialing-style.md) |
+| D409 | Order: due callbacks, new leads, retries, sorted inside each group by a priority engine built from the owner's dataset; switches for other orders, random included. Leads outside their hours are skipped, manual calls to them are blocked, and the server locks a lead from dialing until its result. | [calls and texts](calls-and-texts/02-dialing-style.md) |
+| D410 | A lead is called at most 2 times in 24 hours, 6 in total, 4 hours apart. The owner adjusts these and the return times inside fixed ranges (3 in 24 hours is the most), team leads only stricter. Auto dial checks the return dates. At the total the lead is Tried enough. | [calls and texts](calls-and-texts/02-dialing-style.md) |
+| D411 | When several people answer, the first gets the caller and the next another free caller, else a short message; that is abandoned and becomes a Top Priority task called back by hand. A call cut while ringing is Not finished, first of the retries. A warning at 2% abandoned; at 3% one line. | [calls and texts](calls-and-texts/02-dialing-style.md) |
+| D412 | During auto dial an incoming call comes first: no new calls, ours keep ringing for another free caller and are cut only when nobody is free. If a lead we dialed picks up first, the incoming call moves to everyone on the number (amends D398). Managers may have a blocked lead's call refused and only logged (amends D399). | [calls and texts](calls-and-texts/02-dialing-style.md) |
+| D413 | With too few lines, fewer are used and the screen says why. At the agency's limit its owner and management are told and can request more. At 80% of the phone company account Caller Whale's owner and system admins are told to meet the phone company. | [calls and texts](calls-and-texts/02-dialing-style.md) |
+| D414 | Reminders: the caller 10 minutes before a callback, when it is due and when a waiting lead can be called again; the team lead when one is 15 minutes overdue, and daily; the owner daily. Managers adjust the times and nothing sounds during a live call. | [calls and texts](calls-and-texts/02-dialing-style.md) |
 
 ---
 
@@ -1166,7 +1178,7 @@ How calls must work is being agreed topic by topic in [calls and texts](calls-an
 | D119 | A manager or deputy can join an agent's live call: listen silently, speak only to the agent, or take the call over, by rank as in D76. The agent always sees that someone joined. Whether the lead must be told depends on the law where they are. | 21, lawyer |
 | D150 | When a lead calls back, it rings the agent assigned to that lead. If they are busy or away it rings the team's other available agents, then its managers, then goes to voicemail in the lead's thread. *Replaced by D397.* | 21 |
 | D151 | Calls and texts are blocked outside the allowed hours in the lead's own time zone. Caller Whale sets the legal window by the lead's location; an agency can make it shorter, never longer. | 21, lawyer |
-| D152 | Agents have a status: available, on a call (automatic), on a break, off (set by the agent). Inbound calls, unanswered-text alerts and assignments use it, and managers see their team's status. | 21 |
+| D152 | Agents have a status: available, on a call (automatic), on a break, off (set by the agent). Inbound calls, unanswered-text alerts and assignments use it, and managers see their team's status. *Amended by D406.* | 21 |
 | D153 | A callback that comes due while its agent is away stays with the agent, flagged overdue. After the agency's wait time the team's managers and deputies are told and can give that one call to someone else. | 21 |
 | D210 | The owner, admins and team leads write text templates per client or team, with fields such as the lead's first name. Agents pick one and can edit it before sending. | 10 |
 | D211 | A text can be scheduled. It is sent only inside the lead's allowed hours and is cancelled automatically if the number is blocked before then. | 10 |
@@ -1181,7 +1193,7 @@ How calls must work is being agreed topic by topic in [calls and texts](calls-an
 | D276 | The owner switches call recording on for the agency or for chosen teams. When it is on, Caller Whale plays or prompts the notice the lead's state requires (some states need everyone's consent). The lawyer confirms the wording. | 21, lawyer |
 | D277 | An agent can pause and resume recording during a call. The recording shows where it was paused and for how long, and captions pause with it. | 21 |
 | D278 | Team leads, admins and the owner record voicemail messages per client or team. An agent picks one on reaching a voicemail; it plays while the agent moves to the next call. | 21 |
-| D279 | Agents dial one lead at a time; auto dial moves to the next after each outcome. Caller Whale does not dial several numbers at once, since abandoned calls are strictly limited by law. | 21 |
+| D279 | Agents dial one lead at a time; auto dial moves to the next after each outcome. Caller Whale does not dial several numbers at once, since abandoned calls are strictly limited by law. *Replaced by D404.* | 21 |
 | D285 | Captions and the AI's call suggestions work in English at opening, with Spanish next. The app's own screens stay in English (D171). | 26 |
 | D316 | Link clicks in emails to leads are recorded on the lead. Email opens are not tracked. | 29 |
 | D317 | Every email to a lead carries an unsubscribe link and the agency's address. Unsubscribing blocks email to that address for the agency, like a text opt-out. | 29, lawyer |
@@ -1481,7 +1493,7 @@ Every item links to the file that holds it, where the surrounding decisions give
 | D151 | Calls and texts are blocked outside the allowed hours in the lead's own time zone. Caller Whale sets the legal window by the lead's location; an agency can make it shorter, never longer. | [05-calls-and-budgets](people-teams-chats-clients/05-calls-and-budgets.md) |
 | D214 | A lead not contacted for a long time (6 months to start) has its number checked against the reassigned-numbers database before the next contact. The lawyer confirms which countries need it. | [05-calls-and-budgets](people-teams-chats-clients/05-calls-and-budgets.md) |
 | D272 | At opening, calling and texting are for the US only. Other countries follow one by one, each with its own rules checked by the lawyer. | [06-do-not-call](people-teams-chats-clients/06-do-not-call.md) |
-| D279 | Agents dial one lead at a time; auto dial moves to the next after each outcome. Caller Whale does not dial several numbers at once, since abandoned calls are strictly limited by law. | [05-calls-and-budgets](people-teams-chats-clients/05-calls-and-budgets.md) |
+| D279 | Agents dial one lead at a time; auto dial moves to the next after each outcome. Caller Whale does not dial several numbers at once, since abandoned calls are strictly limited by law. *Replaced by D404.* | [05-calls-and-budgets](people-teams-chats-clients/05-calls-and-budgets.md) |
 
 ### Documents the lawyer is asked to write
 
@@ -2759,7 +2771,7 @@ No detector is right every time, and tuning one error down pushes the other up. 
 
 ## Calls and texts: the agreed standard
 
-**State:** being discussed, topic by topic, since 2026-12-01. Topic 1 is closed. What is written here is **decided, not built**: it says how
+**State:** being discussed, topic by topic, since 2026-12-01. Topics 1 and 2 are closed. What is written here is **decided, not built**: it says how
 Caller Whale must work, and each page says where the code differs today.
 
 **Nothing is finished yet.** Caller Whale is still being built: no part of it, the apps and the website included, is finished or launched.
@@ -2777,8 +2789,8 @@ Caller Whale must work, and each page says where the code differs today.
 | # | Topic | State | Page |
 | --- | --- | --- | --- |
 | 1 | How a caller calls: screens, numbers, who rings, what happens after | **Closed 2026-12-01** | [How a caller calls](calls-and-texts/01-how-a-caller-calls.md) |
-| 2 | Dialing style: auto dial, pace, how often a lead is called | Next | |
-| 3 | When someone answers: machine detection, voicemail drops | Not discussed | |
+| 2 | Dialing style: auto dial, pace, how often a lead is called | **Closed 2026-12-02** | [Dialing style](calls-and-texts/02-dialing-style.md) |
+| 3 | When someone answers: machine detection, voicemail drops | Next | |
 | 4 | Incoming calls: what topic 1 left, such as greetings and hours | Not discussed | |
 | 5 | Transfers, and joining a live call | Not discussed | |
 | 6 | Results after a call | Not discussed | |
@@ -2791,7 +2803,7 @@ Caller Whale must work, and each page says where the code differs today.
 
 The same in pictures: [at a glance](../at-a-glance/calls-and-texts.md). The plan these belong to:
 [messaging, texting and calling](messaging-sms-voice.md). Each decision is also in the
-[decision list](people-teams-chats-clients/README.md#every-decision), D392 to D403.
+[decision list](people-teams-chats-clients/README.md#every-decision), D392 to D414.
 
 ---
 
@@ -2948,13 +2960,14 @@ The standard is that **the call always comes**.
 | When it comes | What they see | What they can do |
 | --- | --- | --- |
 | Auto dial, next call not started | Auto dial stops, the call rings | Answer, Decline, Voicemail, Pass to a teammate |
-| Our outgoing call still ringing | The call is shown | Wait and answer when theirs ends; drop theirs and answer; Voicemail; Pass |
+| Our outgoing call, dialed by hand, still ringing | The call is shown | Wait and answer when theirs ends; drop theirs and answer; Voicemail; Pass |
 | On a call with a lead | The call is shown | Hold and answer, Voicemail, Pass to a teammate |
 | Saving a result | The call rings; the result is kept as a draft | Answer, Decline, Voicemail, Pass |
 
 - **Why an outgoing call that is still ringing cannot be held:** if that lead picks up while the caller is on the other call, they hear nobody.
   That counts as an abandoned call, which US rules limit to 3%. So answering the incoming call drops ours, and the dropped one goes back
-  in the queue as **Not finished**.
+  in the queue as **Not finished**. **During auto dial** other calls can keep ringing for a free teammate:
+  [topic 2](calls-and-texts/02-dialing-style.md#9-a-call-comes-in-while-auto-dialing-d412).
 - **Voicemail:** the own caller picks which of several recorded greetings the incoming person hears. Playing a recording to somebody **we**
   called is a different matter and belongs to topic 3 (voicemail drops), with the lawyer.
 - **Pass to a teammate** rings that person for 20 seconds, then voicemail. It moves **only the call**, never the lead.
@@ -3002,7 +3015,7 @@ The owner and admins change the agency's; a team lead their team's. The AI can s
 | Switch | Standard | Other options | Set for |
 | --- | --- | --- | --- |
 | Incoming during auto dial | Always comes | Only between calls; never while dialing | Agency, team, number |
-| A blocked lead calls in | Team lead | Own caller with a warning; straight to voicemail; short message and hang up | Agency, team |
+| A blocked lead calls in | Team lead | Own caller with a warning; straight to voicemail; short message and hang up; refused and only logged (D412) | Agency, team |
 | Weak voice or internet | Warn | Block calling | Agency |
 | Numbers offered for a new lead | Theirs and the open ones | All the agency's | Agency, team |
 | A lead that knows two numbers | Last one used | First one used | Agency |
@@ -3027,7 +3040,7 @@ Each line is a check to pass before this counts as built.
 8. Own caller on a call: everyone on the number sees it at once; own caller on Break: everyone at once.
 9. Two people answer in the same instant: one has the call, the other sees "already taken".
 10. Eight people auto dialing: one incoming call stops only the own caller's auto dial.
-11. Outgoing still ringing and the incoming is answered: the outgoing is dropped, and no lead ever hears nobody.
+11. A hand-dialed call still ringing and the incoming is answered: the outgoing is dropped, and no lead ever hears nobody.
 12. Hold pauses recording and captions; auto dial waits for both results.
 13. A blocked lead rings only the team lead, and stays blocked.
 14. Somebody who may not see the lead sees it only until the result is saved.
@@ -3066,7 +3079,319 @@ Tasks are written from this page when the owner says to.
 | D117: a moved lead keeps its known number | Kept, until somebody in the new team calls from a new one and the lead answers; closers use their own number (D396) |
 | D150: own agent, then the team one by one, then managers | Own caller, then everyone on the number at once, then voicemail (D397) |
 | D152: incoming calls use the person's status | Kept, but being on a call or auto dialing no longer hides the call (D398) |
-| D279: one lead at a time, never several numbers at once | **Not changed here.** Topic 2 must settle it: several lines at once was proposed there |
+| D279: one lead at a time, never several numbers at once | Settled in [topic 2](calls-and-texts/02-dialing-style.md): one at a time is the standard, several lines is a switch (D404) |
+
+---
+
+## Dialing style
+
+Topic 2 of the [calls and texts standard](calls-and-texts/README.md): how calls are dialed, what starts and stops auto dial, its pace, which lead is next,
+how often a lead is called, and what happens when several people answer.
+
+**State:** decided 2026-12-02, not built. Where the code differs today is at the [end](#what-the-code-does-today).
+
+### Words used here
+
+| Word | Means |
+| --- | --- |
+| **Manual** | The caller presses Call for one lead. |
+| **Auto dial** | The next lead is dialed by itself, one at a time. The standard. |
+| **Several lines** | 2 or 3 leads of the list are dialed at once for one caller. The first to answer gets the caller. |
+| **Predictive** | The system dials ahead, guessing when a caller will be free. |
+| **Abandoned call** | A person answered a call of ours and nobody was there to talk. |
+| **Cut call** | A call of ours that we ended while it was still ringing, before anybody answered. |
+| **Free caller** | On shift, Available, not on a call, and allowed to auto dial. |
+| **Managers** | The owner, admins and team leads. A team lead only for their own team. |
+| **System admin** | Our own staff role on the platform (D391), not an agency's admin. |
+
+### 1. Four ways to dial (D404)
+
+| Way | Standard | Who can turn it on | Needs first |
+| --- | --- | --- | --- |
+| Manual | Always there | | The shift on |
+| Auto dial, one lead at a time | On | Managers can turn it off per person | [Section 4](#4-starting-stopping-and-a-lost-connection-d407) |
+| Several lines, 2 or 3 | Off | Owner and admins, then team leads for their team. Never a caller | [The platform switch](#2-the-platform-switch-d405), machine detection, counting abandoned calls |
+| Predictive | Off | The same | The same, **at least 5 callers** on the same list, and several lines proven. Built last |
+
+- Callers, closers and team leads may auto dial.
+- Fewer than 5 callers on a predictive list: it uses several lines instead.
+- **Both wait for machine detection** (topic 3). Without it a voicemail would "answer first" and the real person would be dropped. Whether
+  the detection runs on our server or the phone company's is settled in topic 3.
+
+### 2. The platform switch (D405)
+
+Several lines and predictive are built, and shown as **Coming soon**. Each has its own switch, above every agency's:
+
+| Setting | What an agency sees |
+| --- | --- |
+| **Coming soon** (standard) | It is shown, and cannot be turned on |
+| **On** | Its owner and admins can turn it on |
+| **Off** | It is not shown |
+
+- Only Caller Whale's owner or a system admin changes it. It is one setting for everyone, and can be opened **for a single agency**, for example to test.
+- Turning it off stops new calls of that kind at once. Calls already running finish.
+- It stays at Coming soon until the lawyer has answered ([to confirm](#still-to-confirm)).
+
+### 3. Shift, Break and Meeting (D406)
+
+Each person starts and ends their own shift with the **shift indicator**. Managers see it live and keep the history.
+
+```mermaid
+flowchart TB
+    A["The person starts<br/>their shift"] --> B["Available"]
+    B --> C{"What changes?"}
+    C -->|"Break"| D["Break: auto dial stops after<br/>the current call. Break time"]
+    C -->|"Meeting, by hand or<br/>from the calendar"| E["Meeting: auto dial stops after<br/>the current call. Work time"]
+    C -->|"Ends the shift"| F["Off"]
+    C -->|"The app stays closed<br/>30 minutes"| G["The shift ends at the last<br/>activity, marked for the manager"]
+    classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
+    classDef good fill:#DCFCE7,stroke:#16A34A,color:#14532D
+    classDef stop fill:#FEE2E2,stroke:#DC2626,color:#7F1D1D
+    classDef wait fill:#FEF3C7,stroke:#D97706,color:#78350F
+    classDef ask fill:#EDE9FE,stroke:#7C3AED,color:#4C1D95
+    class B good
+    class D,E,G wait
+    class F stop
+    class C ask
+```
+
+- **Managers see live:** who is on shift, late or missing. **The history:** start, end, calls, talk time, results, Break, Meeting and idle time.
+- **Meeting** is a new status beside Available, Break and Off (amends D152). It counts as work and is shown separately. A manager sets a limit for the
+  people under them or leaves it unlimited, and sees the hours calculated.
+- **An incoming call during Meeting** goes straight to everyone on the number, as during Break.
+- **Manual calls need the shift on too**, but no list.
+
+### 4. Starting, stopping and a lost connection (D407)
+
+- **To start auto dial:** the shift is on, the voice check has passed ([topic 1](calls-and-texts/01-how-a-caller-calls.md)) and a list is chosen.
+- **The server keeps the queue.** A refresh continues where it was.
+- **The app is closed or the connection is lost:** no new call starts. After 20 seconds auto dial is off and the team lead sees it.
+- **Break, Meeting or shift off:** it stops after the current call.
+- **Who else can stop it, at once:** the team lead for a person, the owner for everyone.
+
+### 5. Pace (D408)
+
+| Part | Standard | Managers can set |
+| --- | --- | --- |
+| Countdown before the next call, with Pause and Skip | 3 seconds | 0 to 30 |
+| Waiting for the result: nothing is dialed until it is saved | 10 minutes, then saved as Reached and the person goes on Break | 1 to 30 minutes |
+| After Callback or Transfer | Auto dial pauses | Continue |
+| How long a call rings | 25 seconds | 15 to 40 |
+
+The minutes spent waiting for the result are **work time**. Break time starts when they run out. A manager can correct it.
+
+### 6. Which lead is next (D409)
+
+```mermaid
+flowchart TB
+    A["Auto dial needs a lead"] --> B["Their own leads, then their team's<br/>leads that have no caller"]
+    B --> C{"May it be called now?"}
+    C -->|"No: blocked, outside hours,<br/>at its limits, not due,<br/>or locked by somebody"| D["Skipped, not failed"]
+    C -->|"Yes"| E["Due callbacks, then new leads,<br/>then retries"]
+    E --> F["Inside each group:<br/>the priority engine's order"]
+    F --> G["Locked on the server<br/>until its result is saved"]
+    classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
+    classDef good fill:#DCFCE7,stroke:#16A34A,color:#14532D
+    classDef wait fill:#FEF3C7,stroke:#D97706,color:#78350F
+    classDef ask fill:#EDE9FE,stroke:#7C3AED,color:#4C1D95
+    class G good
+    class D wait
+    class C ask
+```
+
+- **Order:** due callbacks, then new leads, then retries. A cut call goes first among the retries. Switch: newest first, oldest first, the
+  list's order, or **random**. With every choice due callbacks stay first; random only mixes the rest.
+- **The priority engine** sorts inside each group by itself. It is built as standard from a dataset the owner has and improves over time. On as
+  standard; managers can turn it off or pin a lead to the top. Until it exists, the order above is used without it.
+- **Time zones:** leads whose calling hours end soonest come first. Leads outside their hours are skipped.
+- **Manual calls follow the hours too:** outside them the call is **blocked**, and the next allowed time is shown.
+- **The lock:** from the moment a lead is dialed until its result is saved, nobody else can call it.
+- **A lead added or blocked** while dialing is picked up or skipped at the next call.
+
+### 7. How often a lead is called (D410)
+
+| Setting | Standard | The owner can set |
+| --- | --- | --- |
+| Calls to one lead in 24 hours | 2 | 1 to 3 |
+| Calls in total | 6 | 1 to 12 |
+| Gap between calls | 4 hours | 1 to 72 hours |
+| Voicemail and Not available come back after | 1 day | 1 to 30 days |
+| Not interested comes back after | 90 days | 30 to 365 days |
+| Not finished waits | 4 hours | 1 to 72 hours |
+
+- The owner sets the agency's values. A team lead can only be **stricter**. Nobody goes past the last column.
+- They count for manual and auto dial together. **Auto dial checks the return dates** when it picks a lead.
+- **At the total,** the lead leaves the queue and shows as **Tried enough** for the team lead to decide.
+- **A lead with several phone numbers:** the best one first, the next one on the next try. All count toward the same limits.
+- **A Not finished call** counts if it rang.
+- **Why 3 is the most:** some states are reported to cap sales calls on the same subject at 3 in 24 hours (Oklahoma, Maryland and, in most
+  sources, Florida). The lawyer confirms.
+
+### 8. Several people answer, and lost calls (D411)
+
+```mermaid
+flowchart TB
+    A["Several leads ring<br/>for one caller"] --> B["The first to answer<br/>gets the caller"]
+    A --> C{"What about<br/>the others?"}
+    C -->|"Still ringing"| D["Cut. Not finished,<br/>first among the retries"]
+    C -->|"Answered too"| E{"Another free<br/>caller?"}
+    E -->|"Yes"| F["Goes to that caller"]
+    E -->|"No"| G["Short message with the agency's<br/>name and number"]
+    G --> H["Counts as abandoned,<br/>Top Priority task"]
+    classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
+    classDef good fill:#DCFCE7,stroke:#16A34A,color:#14532D
+    classDef stop fill:#FEE2E2,stroke:#DC2626,color:#7F1D1D
+    classDef wait fill:#FEF3C7,stroke:#D97706,color:#78350F
+    classDef ask fill:#EDE9FE,stroke:#7C3AED,color:#4C1D95
+    class B,F good
+    class D wait
+    class G,H stop
+    class C,E ask
+```
+
+- **By design no call is lost.** If one is, its **Top Priority** task goes to the own caller, or the team lead if their shift is over. A
+  person calls back **by hand**. It skips the gap, but never goes past 3 calls in 24 hours or outside calling hours.
+- **A cut call** has no result to save. It counts as a try, and its wait applies.
+- **Abandoned calls:** a warning at 2%. At 3% it drops to one line by itself. Counting them is built before several lines.
+
+### 9. A call comes in while auto dialing (D412)
+
+The incoming call has priority. **No new call starts.** Calls already ringing go on.
+
+```mermaid
+flowchart TB
+    A["A lead calls in. No new call<br/>is dialed, ours keep ringing"] --> B{"Which comes first?"}
+    B -->|"The caller answers<br/>the incoming call"| C{"Another free caller?"}
+    C -->|"Yes"| D["Ours keep ringing. A lead who<br/>picks up goes to that caller"]
+    C -->|"No"| E["Ours are cut<br/>before they pick up"]
+    B -->|"A lead we dialed<br/>picks up"| F["The caller stays with that lead"]
+    F --> G["The incoming call moves to everyone<br/>on the number, then voicemail"]
+    B -->|"Neither"| H["Topic 1: after 12 seconds<br/>it rings everyone"]
+    classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
+    classDef good fill:#DCFCE7,stroke:#16A34A,color:#14532D
+    classDef wait fill:#FEF3C7,stroke:#D97706,color:#78350F
+    classDef ask fill:#EDE9FE,stroke:#7C3AED,color:#4C1D95
+    class D,F,G good
+    class E wait
+    class B,C ask
+```
+
+- When the caller stays with the lead who picked up, they still see the incoming call and can hold and answer, as in topic 1.
+- This amends D398 for **auto dial**. A single call dialed by hand keeps topic 1's rule: answering drops it.
+- **A blocked lead calls in:** the standard stays topic 1's, only the team lead. Managers can instead choose **refused and only logged**
+  (amends D399). It never reaches callers or auto dial, and choosing does not lift the block. A blocked lead is never dialed.
+
+### 10. Lines run out (D413)
+
+- With too few lines free, it uses fewer by itself and shows why. The lines kept for incoming calls are never used.
+- Example: 3 callers with 3 lines each want 9 calls, but a limit of 10 leaves 8.
+
+| What is reached | Who is told | What they can do |
+| --- | --- | --- |
+| The agency's own limit | Its owner and management | **Request more lines**, which goes to Caller Whale's owner |
+| 80% of the phone company account, then all of it | Caller Whale's owner and the system admins | Meet the phone company to go above level 2 |
+
+### 11. Reminders (D414)
+
+| Who | When |
+| --- | --- |
+| Caller | 10 minutes before a callback, when it is due, and when a waiting lead can be called again |
+| Team lead | A callback 15 minutes overdue, and a daily summary |
+| Owner | A daily summary |
+
+Managers adjust the times. Nothing sounds during a live call. D153 stays: an overdue callback stays with its caller, and the team lead can give
+it to somebody else.
+
+### 12. The switches
+
+They are on the Calls settings page of [topic 1](calls-and-texts/01-how-a-caller-calls.md), with the same rules.
+
+| Switch | Standard | Other options | Set for |
+| --- | --- | --- | --- |
+| Auto dial | On | Off | Person |
+| Several lines | Off | 2 or 3 lines, when the platform switch is on | Agency, team |
+| Predictive | Off | On, when the platform switch is on | Agency, team |
+| Countdown | 3 seconds | 0 to 30 | Agency, team |
+| Waiting for the result | 10 minutes | 1 to 30 | Agency, team |
+| After Callback or Transfer | Pause | Continue | Agency, team |
+| Ring time | 25 seconds | 15 to 40 | Agency, team |
+| Order | Callbacks, new, retries | Newest, oldest, the list's order, random | Agency, team |
+| Priority engine | On | Off; pin a lead | Agency, team |
+| Whose leads | Own, then the team's without a caller | Own only | Agency, team |
+| How often a lead is called | [Section 7](#7-how-often-a-lead-is-called-d410) | Inside its ranges | Agency; a team only stricter |
+| Meeting limit | Unlimited | Minutes a day | Team, person |
+| A blocked lead calls in | Team lead | Adds: refused and only logged | Agency, team |
+| Reminder times | [Section 11](#11-reminders-d414) | Other times | Agency, team |
+
+**Not switches:** calling hours, blocked leads, 3 calls in 24 hours, the 3% drop to one line, the lead lock, and the platform switch.
+
+### How we know it works
+
+Each line is a check to pass before this counts as built.
+
+1. Auto dial does not start without the shift, the voice check and a list.
+2. Refresh while dialing: the queue continues. Close the app: no new call, off after 20 seconds, the team lead sees it.
+3. Break, Meeting and shift off each let the current call finish and dial nothing more.
+4. The team lead stops one person; the owner stops everyone.
+5. Pause and Skip work in the countdown. No result: nothing is dialed, and after 10 minutes it is Reached and Break starts then.
+6. Two people reach the same lead at the same moment: only one call is placed.
+7. Outside hours: auto dial skips the lead, a manual call is refused and shows the next allowed time.
+8. Voicemail today is not dialed again before its return date.
+9. The 3rd call in 24 hours is refused at the standard, and the 4th even when the owner set 3. The 6th try makes it Tried enough.
+10. A team lead cannot set a looser limit than the owner's.
+11. Coming soon: no agency can turn it on. Opened for one agency: only that one can.
+12. Turned off on the platform during calls: no new ones, the live ones finish.
+13. Several lines: the first person gets the caller, a voicemail never does.
+14. A second person answers: another free caller takes it; with none, the message, the count and the Top Priority task.
+15. At 3% abandoned it drops to one line by itself.
+16. Incoming answered with nobody else free: ours are cut before anybody picks up. A lead we dialed picks up first: the incoming call moves on.
+17. The agency at its limit, and the account at 80%: the right people are told.
+18. Nothing sounds during a live call.
+
+### What the code does today
+
+Read on 2026-12-01 and 2026-12-02.
+
+| Part | Today | Task |
+| --- | --- | --- |
+| Auto dial | One lead at a time; the queue is in the browser (`Work.jsx`), so a refresh loses it | No task yet |
+| Countdown | None | No task yet |
+| Which leads | Every lead with a phone the person may edit, in the list's order; return dates are not checked | No task yet |
+| Ring time | 30 seconds | No task yet |
+| Result not saved | The phone service settles the call after 10 minutes from what the phone company said; the person's status does not change | No task yet |
+| Callback or Transfer | Auto dial pauses, as decided | |
+| Limits | Staff can cap an agency's calls per lead in 24 hours, per day and at once; no total, no gap, and the agency sets none of them | No task yet |
+| Status | Available, Break, Off; a live board, shifts and attendance exist; no shift indicator and no Meeting | [CRM-42](../../tasks/engineering/in-depth/crm-backend.md) |
+| A shift left on | Counts up to 12 hours | [CRM-42](../../tasks/engineering/in-depth/crm-backend.md) |
+| Several lines | None | [TEL-25](../../tasks/engineering/in-depth/calls-and-texts.md), whose wording must grow to this page |
+| Abandoned calls | Not counted | [TEL-44](../../tasks/engineering/in-depth/calls-and-texts.md) counts one case |
+| Machine detection not sure | Connects nobody | [TEL-43](../../tasks/engineering/in-depth/calls-and-texts.md) |
+| Predictive, the platform switch, the engine, the lead lock, line alerts, these reminders | Not found, or not checked for this page: look before building | No task yet |
+
+Tasks are written from this page when the owner says to.
+
+### Still to confirm
+
+| Question | Who answers | Until then |
+| --- | --- | --- |
+| Are several lines and predictive allowed, and with what consent and in which states? | The lawyer | Both stay at Coming soon |
+| Over what time are the 2% and 3% counted, and for what: agency, list or number? | The lawyer | Nothing is turned on |
+| The 3 calls in 24 hours, by state | The lawyer | 3 is the most |
+| May a message play when nobody is free, and what must it say? | The lawyer | Not recorded |
+| How level 2's lines are raised | Telnyx (nothing is sent before the owner sees it) | 10 lines for everyone |
+| The dataset for the priority engine: what it holds, and where it is | The owner, when it is built | The order without the engine |
+
+**Our reading, to correct if wrong:** a free caller is one of the **same team**, and somebody who may not normally see the lead sees it only until the
+result is saved (as in D400).
+
+### What it changes in earlier decisions
+
+| Earlier | Now |
+| --- | --- |
+| D279: one lead at a time, never several numbers at once | One at a time is the standard. Several lines and predictive are built as switches, behind the platform switch (D404, D405) |
+| D152: available, on a call, break, off | Meeting is added (D406) |
+| D398: answering an incoming call drops the outgoing one | During auto dial ours keep ringing for another free caller, and are cut only when nobody is free (D412) |
+| D399: a blocked lead rings only the team lead, with a switch | Kept, and refused and only logged is one more option (D412) |
 
 ---
 
