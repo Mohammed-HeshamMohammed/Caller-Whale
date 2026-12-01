@@ -9,6 +9,7 @@ Every page in one, made by `tools/docs-pdf.mjs` from the pages themselves: chang
 - [All the plans at a glance](#all-the-plans-at-a-glance)
 - [People, teams, chats and clients at a glance](#people-teams-chats-and-clients-at-a-glance)
 - [Messaging, texting and calling at a glance](#messaging-texting-and-calling-at-a-glance)
+- [Calls and texts: the standard at a glance](#calls-and-texts-the-standard-at-a-glance)
 - [AI assistants and tool connections at a glance](#ai-assistants-and-tool-connections-at-a-glance)
 - [Provisioning service at a glance](#provisioning-service-at-a-glance)
 - [Web rebuild at a glance](#web-rebuild-at-a-glance)
@@ -17,7 +18,7 @@ Every page in one, made by `tools/docs-pdf.mjs` from the pages themselves: chang
 
 ## All the plans at a glance
 
-**Six plans for work being built or about to be.**
+**Seven plans for work being built or about to be.**
 
 **Nothing is finished yet.** Caller Whale is still being built: no part of it, the apps and the website included, is finished or launched.
 
@@ -26,6 +27,7 @@ flowchart TB
     P["People, teams,<br/>chats and clients"] -->|"who may see<br/>and text a lead"| M["Messaging, texting<br/>and calling"]
     P -->|"roles and records"| S["Staff dashboard"]
     P -->|"what an AI may do"| A["AI assistants and<br/>tool connections"]
+    M -->|"how calls<br/>must work"| C["Calls and texts:<br/>the standard"]
     M -->|"numbers and minutes<br/>to buy"| V["Provisioning service"]
     S -->|"its screens move into"| W["Web rebuild"]
     classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
@@ -35,7 +37,7 @@ flowchart TB
     classDef ask fill:#EDE9FE,stroke:#7C3AED,color:#4C1D95
     classDef person fill:#CCFBF1,stroke:#0D9488,color:#134E4A
     classDef hub fill:#1E3A8A,stroke:#172554,color:#FFFFFF
-    class P,M,A,S wait
+    class P,M,A,S,C wait
 ```
 
 
@@ -43,6 +45,7 @@ flowchart TB
 | --- | --- | --- | --- |
 | People, teams, chats and clients | 39 of 54 steps built, 10 partly | [at a glance](people-teams-chats-clients.md) | [in depth](../in-depth/people-teams-chats-clients/README.md) |
 | Messaging, texting and calling | Chat, texts and calls built on the server, tested with a pretend phone company | [at a glance](messaging.md) | [in depth](../in-depth/messaging-sms-voice.md) |
+| Calls and texts: the standard | Being agreed topic by topic; topic 1 is decided, not built | [at a glance](calls-and-texts.md) | [in depth](../in-depth/calls-and-texts/README.md) |
 | AI assistants and tool connections | The connector is built; the rest is not started | [at a glance](ai-connections.md) | [in depth](../in-depth/ai-connectors.md) |
 | Staff dashboard | Most of it built, none of it reviewed | | [in depth](../in-depth/staff-dashboard.md) |
 | Provisioning service | Reserved, nothing built | [at a glance](provisioning.md) | [in depth](../in-depth/provisioning-service.md) |
@@ -247,6 +250,71 @@ flowchart LR
 ```
 
 The whole plan, with its rules and costs: [the plan](../in-depth/messaging-sms-voice.md) and [its detail](../in-depth/messaging-sms-voice-detail.md).
+
+---
+
+## Calls and texts: the standard at a glance
+
+**How calls must work, agreed topic by topic. Topic 1 is closed: decided, not built.**
+
+**Nothing is finished yet.** Caller Whale is still being built: no part of it, the apps and the website included, is finished or launched.
+
+### The topics
+
+```mermaid
+flowchart LR
+    T1["1 How a caller calls"] --> T2["2 Dialing style"] --> T3["3 When someone<br/>answers"] --> T4["4 Incoming"] --> T5["5 Transfers<br/>and joining"] --> T6["6 Results"]
+    T6 --> T7["7 Numbers"] --> T8["8 Recording<br/>and captions"] --> T9["9 Rules"] --> T10["10 Money<br/>and limits"] --> T11["11 Going live"] --> TX["Then texts"]
+    classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
+    classDef good fill:#DCFCE7,stroke:#16A34A,color:#14532D
+    class T1 good
+```
+
+Green: agreed. Blue: not yet.
+
+### The rule
+
+```mermaid
+mindmap
+  root((Every topic))
+    What is decided is the standard
+    What can vary is a switch
+      Owner, admins and team leads
+      Or the AI helps, a manager confirms
+    The legal rules are not switches
+```
+
+### A lead calls back
+
+```mermaid
+flowchart TB
+    A["A lead calls"] --> B["Their own caller rings<br/>first, 12 seconds"]
+    B -->|"answers"| D["Connected. Everyone<br/>sees who took it"]
+    B -->|"does not"| C["Everyone with that number<br/>rings at once, 20 seconds"]
+    C -->|"first to connect"| D
+    C -->|"nobody"| E["Voicemail, and a task<br/>to call back within the hour"]
+    classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
+    classDef good fill:#DCFCE7,stroke:#16A34A,color:#14532D
+    classDef wait fill:#FEF3C7,stroke:#D97706,color:#78350F
+    class D good
+    class E wait
+```
+
+If the own caller is on a call, everyone with that number sees it at once. If they are on Break, Off or closed, it goes straight to everyone.
+
+### In short
+
+| Question | Answer |
+| --- | --- |
+| Where do I call from? | One place at a time: web, desktop or phone. The others only notify. |
+| Which number do I use? | The one the lead knows. A new lead gets the closest area code. Closers use their own. |
+| What if I am auto dialing? | The call still comes: auto dial stops, or you hold, send to voicemail or pass it on. |
+| A blocked lead calls? | Only the team lead sees it. The block stays. |
+| My microphone is bad? | It is checked when your shift starts and when your headset changes. |
+| Can one agency use all the lines? | No. Each has a limit, and 20% is kept for incoming. |
+| Can my agency change this? | Yes, on one Calls settings page, except the legal rules and the line limit. |
+
+Every rule: [how a caller calls](../in-depth/calls-and-texts/01-how-a-caller-calls.md). All the topics: [the standard](../in-depth/calls-and-texts/README.md).
 
 ---
 

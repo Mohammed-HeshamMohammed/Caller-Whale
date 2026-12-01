@@ -9,6 +9,7 @@ Each plan in pictures: what it is for, its steps, and where each one stands. Eve
 | [All the plans at a glance](overview.md) | [PDF](../../../pdf-library/plans/at-a-glance/overview.pdf) |
 | [People, teams, chats and clients at a glance](people-teams-chats-clients.md) | [PDF](../../../pdf-library/plans/at-a-glance/people-teams-chats-clients.pdf) |
 | [Messaging, texting and calling at a glance](messaging.md) | [PDF](../../../pdf-library/plans/at-a-glance/messaging.pdf) |
+| [Calls and texts: the standard at a glance](calls-and-texts.md) | [PDF](../../../pdf-library/plans/at-a-glance/calls-and-texts.pdf) |
 | [AI assistants and tool connections at a glance](ai-connections.md) | [PDF](../../../pdf-library/plans/at-a-glance/ai-connections.pdf) |
 | [Provisioning service at a glance](provisioning.md) | [PDF](../../../pdf-library/plans/at-a-glance/provisioning.pdf) |
 | [Web rebuild at a glance](web-rebuild.md) | [PDF](../../../pdf-library/plans/at-a-glance/web-rebuild.pdf) |

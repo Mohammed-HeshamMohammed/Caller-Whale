@@ -1,0 +1,62 @@
+# Calls and texts: the standard at a glance
+
+**How calls must work, agreed topic by topic. Topic 1 is closed: decided, not built.**
+
+**Nothing is finished yet.** Caller Whale is still being built: no part of it, the apps and the website included, is finished or launched.
+
+## The topics
+
+```mermaid
+flowchart LR
+    T1["1 How a caller calls"] --> T2["2 Dialing style"] --> T3["3 When someone<br/>answers"] --> T4["4 Incoming"] --> T5["5 Transfers<br/>and joining"] --> T6["6 Results"]
+    T6 --> T7["7 Numbers"] --> T8["8 Recording<br/>and captions"] --> T9["9 Rules"] --> T10["10 Money<br/>and limits"] --> T11["11 Going live"] --> TX["Then texts"]
+    classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
+    classDef good fill:#DCFCE7,stroke:#16A34A,color:#14532D
+    class T1 good
+```
+
+Green: agreed. Blue: not yet.
+
+## The rule
+
+```mermaid
+mindmap
+  root((Every topic))
+    What is decided is the standard
+    What can vary is a switch
+      Owner, admins and team leads
+      Or the AI helps, a manager confirms
+    The legal rules are not switches
+```
+
+## A lead calls back
+
+```mermaid
+flowchart TB
+    A["A lead calls"] --> B["Their own caller rings<br/>first, 12 seconds"]
+    B -->|"answers"| D["Connected. Everyone<br/>sees who took it"]
+    B -->|"does not"| C["Everyone with that number<br/>rings at once, 20 seconds"]
+    C -->|"first to connect"| D
+    C -->|"nobody"| E["Voicemail, and a task<br/>to call back within the hour"]
+    classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
+    classDef good fill:#DCFCE7,stroke:#16A34A,color:#14532D
+    classDef wait fill:#FEF3C7,stroke:#D97706,color:#78350F
+    class D good
+    class E wait
+```
+
+If the own caller is on a call, everyone with that number sees it at once. If they are on Break, Off or closed, it goes straight to everyone.
+
+## In short
+
+| Question | Answer |
+| --- | --- |
+| Where do I call from? | One place at a time: web, desktop or phone. The others only notify. |
+| Which number do I use? | The one the lead knows. A new lead gets the closest area code. Closers use their own. |
+| What if I am auto dialing? | The call still comes: auto dial stops, or you hold, send to voicemail or pass it on. |
+| A blocked lead calls? | Only the team lead sees it. The block stays. |
+| My microphone is bad? | It is checked when your shift starts and when your headset changes. |
+| Can one agency use all the lines? | No. Each has a limit, and 20% is kept for incoming. |
+| Can my agency change this? | Yes, on one Calls settings page, except the legal rules and the line limit. |
+
+Every rule: [how a caller calls](../in-depth/calls-and-texts/01-how-a-caller-calls.md). All the topics: [the standard](../in-depth/calls-and-texts/README.md).
