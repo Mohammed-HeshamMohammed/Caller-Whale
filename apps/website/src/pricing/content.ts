@@ -8,7 +8,7 @@ export const tiers = [
   {
     id: "pro", name: "Pro", who: "Teams with power features", text: "For teams that work leads all day and need more than the standard plan includes.", unit: "seat / month",
     includes: [
-      "Multi-line dialing (2 to 3 lines) with voicemail drop",
+      "Multi-line dialing (2 to 3 lines) and voicemail drop: coming soon",
       "Number health checks and rotation",
       "Custom roles and API access",
       "Scheduled and custom reports",

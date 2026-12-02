@@ -183,7 +183,7 @@ export const MORE_PLANS = [
   { id: "lean-partners", name: "Lean Partners", who: "Exactly 2 partners", text: "Two people, the core loop only: import, skip trace, the CRM and the map.", selection: pick(2, { "importing-lists": "standard", "skip-tracing": "standard", "leads-map": "standard" }) },
   { id: "owner-callers", name: "Owner and Callers", who: "An owner who preps lists, and 4 callers", text: "The owner imports and skip traces alone, and four callers pay only for the dialer. The CRM is included for all five.", selection: pick(5, { "importing-lists": "standard", "skip-tracing": "standard", "dialer-and-sms": "standard" }, { "importing-lists": 1, "skip-tracing": 1, "dialer-and-sms": 4 }) },
   { id: "call-floor", name: "Call Floor", who: "5 callers and closers", text: "A calling team: lists, skip tracing, the dialer and the CRM for everyone, with roles.", selection: pick(5, { "importing-lists": "standard", "skip-tracing": "standard", "dialer-and-sms": "standard" }) },
-  { id: "power-callers", name: "Power Callers", who: "3 callers who dial all day", text: "Multi-line dialing with voicemail drop, backed by skip tracing and the CRM.", selection: pick(3, { "importing-lists": "standard", "skip-tracing": "standard", "dialer-and-sms": "power" }) },
+  { id: "power-callers", name: "Power Callers", who: "3 callers who dial all day", text: "Multi-line dialing and voicemail drop (coming soon), backed by skip tracing and the CRM.", selection: pick(3, { "importing-lists": "standard", "skip-tracing": "standard", "dialer-and-sms": "power" }) },
 ];
 
 /** What a ready-made tier costs and what the same features would cost one by one. Team and Pro are per person, for a team of three. */
