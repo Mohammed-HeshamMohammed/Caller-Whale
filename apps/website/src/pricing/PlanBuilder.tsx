@@ -118,7 +118,7 @@ export function PlanBuilder({ initial }: { initial: Selection | null }) {
             <strong className="line-price">Included</strong>
           </li>
         </ul>
-        <p className="fine">Power versions (multi-line dialing and higher limits) need three or more people on that feature.</p>
+        <p className="fine">Power versions (higher limits, and multi-line dialing when it is ready) need three or more people on that feature.</p>
 
         <h3 className="addons-title">Extras, only when you need them</h3>
         <ul className="addons">
