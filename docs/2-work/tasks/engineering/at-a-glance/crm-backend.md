@@ -52,7 +52,7 @@ mindmap
     CRM-09 A removed person's calendar events move when their work is handed on
     CRM-40 Goals per agency, team and person, with each person's progress
     CRM-41 QA scorecards: calls scored against a checklist with points
-    CRM-42 Shifts, attendance and timesheets, counted from each person's status
+    CRM-42 Shifts, attendance and timesheets, counted from each person's status, shift indicator and Meeting not built
     CRM-43 Staff stops and caps per agency
     CRM-44 Invitation links that give the access
     CRM-45 Access history, access that ends on a date, invite requests, the access check-up

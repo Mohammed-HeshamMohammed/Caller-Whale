@@ -284,15 +284,21 @@ the team's leads.
 Calling is the heart of Caller Whale: the part people pay for.
 
 - **Click to call.** Click a lead and talk through the computer. No phone needed.
-- **Auto dialing.** When you finish a call, the next lead is called by itself.
+- **Auto dialing.** Start your shift and pick a list; when you finish a call and save what happened, the next lead is called by itself
+  after a 3 second countdown. Callbacks that are due come first, and nobody is called more than twice a day.
 - **The lead on screen.** While it rings, you see the lead's details, every earlier call and note, and the script.
 - **Answering machines.** Caller Whale notices a machine and either hangs up or leaves your recorded voicemail for you, so you
   only talk to people.
 - **Recording.** The owner can record calls for training; a short notice plays first.
 - **Help from the team lead.** A team lead can listen in, whisper advice only you hear, or take over the call.
 - **Transfer.** Pass an interested person straight to a closer while they are on the line.
-- **Callbacks.** When a lead calls back, it rings their caller first, then other free callers, then the team lead.
-- **Local numbers.** Each team can call from its own local number, so people see a number from their area.
+- **Callbacks.** When a lead calls back, it rings their own caller first, then everyone who uses that number at once. If nobody
+  answers, the lead hears a voicemail greeting and their caller gets a task to call back within the hour.
+- **Local numbers.** The agency's numbers are shared out to people or teams. A new lead is called from the number closest to their
+  area, and after that always from the number they already know.
+
+These are the agreed standard for every agency ([calls and texts](../../../2-work/plans/in-depth/calls-and-texts/README.md)). Parts of it are not built yet: today a
+call back rings one person, and the next lead is picked in the browser.
 
 ```mermaid
 flowchart TB
@@ -319,8 +325,8 @@ flowchart TB
 ```
 
 **State:** built, needs work and review; tested end to end with a *simulator* (a pretend phone company), not with real phone lines yet. The calling
-screens are built too, and wait for review and their settings. Dialing **several lines at once** (calling a few leads together and connecting you to the first
-who answers) is planned.
+screens are built too, and wait for review and their settings. Dialing **several lines at once** (calling 2 or 3 leads together and connecting you to the first
+who answers) is decided, not built: it will show as "Coming soon" until a lawyer has checked it, and then only managers can switch it on.
 
 ### Writing down what happened
 
@@ -519,8 +525,9 @@ mindmap
       Leads to share out
       Unanswered texts
     Live team
+      Who started their shift
       Who is calling
-      Who is on a break
+      Who is on a break or in a meeting
     Goals and attendance
     Coaching
       Call reviews
@@ -531,7 +538,7 @@ mindmap
 ```
 
 - **"Needs you today":** overdue callbacks, leads waiting to be shared out, emails and texts waiting for an answer.
-- **Live team:** who is calling, who is on a break.
+- **Live team:** who started their shift, who is calling, who is on a break or in a meeting (the shift and Meeting are decided, not built).
 - **Goals:** a number to reach each day, week or month (built, to review).
 - **Call reviews:** score a call against the agency's checklist or a scorecard and leave a comment (scorecards are built, to review).
 - **Attendance:** shifts, worked time and timesheets (built, to review).
@@ -742,7 +749,7 @@ mindmap
     ❌ Planned
       Mobile app
       Finding new numbers
-      Several lines at once
+      Several lines at once, decided
       AI campaigns
 ```
 
@@ -759,7 +766,7 @@ mindmap
 | Goals, scorecards, attendance | Built, to review |
 | Invitation links, access that ends | Built, to review |
 | The staff dashboard | Built, to review |
-| Dialing several lines at once | Planned |
+| Dialing several lines at once | Decided, not built; "Coming soon" until the lawyer answers |
 | Calling rules | Do-not-call in progress; the rest built |
 | Team chat | In progress |
 | Email with leads | Built, needs switching on, to review |
@@ -788,7 +795,7 @@ The full, in-depth version is [where each part stands](../in-depth/status.md).
 | **Handoff** | Passing a lead to someone else; it moves only when they accept. |
 | **Deal** | What a closer works towards, until it is won or lost. |
 | **Dialer** | The part of Caller Whale that makes the calls. |
-| **Auto dialing** | Calling the next lead automatically when the last call ends. |
+| **Auto dialing** | Calling the next lead automatically once the last call's result is saved. |
 | **Skip tracing** | Here: checking and ranking the phone numbers a lead already has. |
 | **Do-not-call (DNC)** | A number that must not be called or texted. |
 | **Consent to text** | Proof a person agreed to get texts. |

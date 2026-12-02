@@ -10,7 +10,7 @@ Built is not done: none of this has been reviewed. What to look at is in [to rev
 | --- | --- |
 | A page for each person; disable, enable, sign out everywhere | Members, agency page, search |
 | Emails to the founders about sensitive staff actions | by itself |
-| Stop an agency's calls or texts; cap calls per lead, per day, at once | agency page, Calling and data |
+| Stop an agency's calls or texts; cap calls per lead, per day, at once (the agency's own line limit and per-lead limits are decided in the [calls standard](calls-and-texts/README.md), D401 and D410, not built) | agency page, Calling and data |
 | Numbers outside the US and Canada closed unless opened; Caribbean and premium codes closed | `TELNYX_ALLOWED_PREFIXES` |
 | Texts with link shorteners, refused topics or requests for secrets stopped | phone service, `content.go` |
 | Legal hold: no lead of a held agency is deleted by any path | agency page |

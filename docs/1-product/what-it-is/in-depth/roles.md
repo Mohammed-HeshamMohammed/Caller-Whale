@@ -46,7 +46,7 @@ flowchart TB
 ## The caller
 
 1. Signs in on the desktop app. **Overview** shows "needs you today": three callbacks due this morning, one text waiting.
-2. Opens **Calls** and starts the dialer on their leads. Each lead's details, history, script and last notes are on screen as it
+2. Starts their shift (the microphone is checked), opens **Calls** and starts the dialer on a list of their leads. Due callbacks come first. Each lead's details, history, script and last notes are on screen as it
    rings.
 3. A machine answers: Caller Whale leaves the recorded voicemail and moves on.
 4. A person answers. The caller talks, with captions and suggestions beside them if the agency has them on.
@@ -74,7 +74,7 @@ flowchart TB
 
 1. Opens **Overview** for the team: overdue callbacks, unassigned leads, emails waiting.
 2. Shares the new leads out to the callers, or opens the pool for them to claim.
-3. Watches **Team**: who is calling, who is on a break.
+3. Watches **Team**: who is on shift, who is calling, who is on a break or in a meeting.
 4. Listens in on a new caller's call, whispers a tip, then scores the call against the checklist.
 5. Gets the weekly report by email on Monday.
 

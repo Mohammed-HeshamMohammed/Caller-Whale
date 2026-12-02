@@ -246,7 +246,7 @@ Each line is a check to pass before this counts as built.
 | Active place | None; a person is rung without checking that their app is connected | [TEL-38](../../../tasks/engineering/in-depth/calls-and-texts.md) |
 | Numbers | One person per number, plus optionally a team | No task yet |
 | Closest area code | Not used to choose the number | No task yet |
-| Incoming | Rings **one** person, then ends | [TEL-33](../../../tasks/engineering/in-depth/calls-and-texts.md), whose wording (the next person, one by one) must change to this page |
+| Incoming | Rings **one** person, then ends | [TEL-33](../../../tasks/engineering/in-depth/calls-and-texts.md), worded to this page |
 | Incoming nobody takes | Logged as Reached | [TEL-42](../../../tasks/engineering/in-depth/calls-and-texts.md) |
 | Answering | The browser phone answers anything for two minutes after a call is placed | [TEL-40](../../../tasks/engineering/in-depth/calls-and-texts.md) |
 | Hold, pass, greetings to pick, quality check, line limits per agency, the Calls settings page | Not checked for this page: look before building | No task yet |

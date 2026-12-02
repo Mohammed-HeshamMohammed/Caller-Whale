@@ -13,7 +13,7 @@ flowchart TB
     Q -->|"A lead calls back"| R{"You pick up?"}
     Q -->|"A team lead joins"| J["You see who joined"]
     R -->|"Yes"| T["✅ You talk"]
-    R -->|"No"| M["The call ends"] --> D
+    R -->|"No"| M["Your teammates on<br/>that number see it"] --> D
     P --> T
     T --> H["Hang up, and say how it went"]
     J --> T
@@ -31,5 +31,8 @@ flowchart TB
 ```
 
 Your voice goes straight to the phone company, not through Caller Whale's servers.
+
+When a lead calls back and you don't pick up, the others on that number get it ([a lead calls back](a-lead-calls-back.md)).
+Today the code still ends the call instead.
 
 **Where it stands:** built and tested with a pretend phone company, with no real voice yet, needs work and review. More detail: [SIP and the browser phone, in depth](../in-depth/sip-and-the-browser-phone.md).

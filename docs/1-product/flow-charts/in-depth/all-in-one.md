@@ -316,6 +316,11 @@ What happens when a caller calls a lead, from the click to the result on the lea
 
 **State:** built and tried with the simulator, needs work and review. The CRM's calling screens are built, to review; real Telnyx calls are next.
 
+This page shows what the code does today. The agreed standard adds checks that are decided, not built: the shift on and the voice
+check passed, the lines kept for incoming calls (20% of the agency's limit, split by team), and at most 2 calls a lead in 24 hours,
+6 in total, 4 hours apart ([how a caller calls](../../../2-work/plans/in-depth/calls-and-texts/01-how-a-caller-calls.md),
+[dialing style](../../../2-work/plans/in-depth/calls-and-texts/02-dialing-style.md)).
+
 ### The checks before it rings
 
 ```mermaid
@@ -662,6 +667,10 @@ flowchart TB
 The dialer checks that a SIP login **exists** and, for an incoming call, that the person's status is Available. It does not check that
 their browser phone is connected at that moment (task [TEL-38](../../../2-work/tasks/engineering/in-depth/calls-and-texts.md)).
 
+This page shows what the code does today. The agreed standard differs: an incoming call rings the lead's own caller for 12 seconds, then
+everyone on the number at once, and a person's calls are active in one place only
+([how a caller calls](../../../2-work/plans/in-depth/calls-and-texts/01-how-a-caller-calls.md)).
+
 #### A transfer
 
 ```mermaid
@@ -762,7 +771,7 @@ flowchart TB
 | --- | --- |
 | `call.initiated`, incoming | Answers it |
 | `call.answered`, outgoing, machine detection off | Puts the agent's SIP leg through |
-| `call.answered`, incoming | Rings the first available person's SIP leg, or records a voicemail |
+| `call.answered`, incoming | Rings the first available person's SIP leg, or records a voicemail (today; the standard order is in [how a caller calls](../../../2-work/plans/in-depth/calls-and-texts/01-how-a-caller-calls.md#5-who-an-incoming-call-rings-d397)) |
 | `call.answered`, recording on | Plays the notice, then records |
 | Machine detection ended: a person | Puts the agent's SIP leg through |
 | Machine detection ended: a machine, no voicemail picked | Hangs up |

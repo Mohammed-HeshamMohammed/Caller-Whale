@@ -2,6 +2,11 @@
 
 Calling and texting leads from inside Caller Whale. The main service: the part people pay for.
 
+**The standard.** How calls work for every agency is being agreed topic by topic in the
+[calls and texts standard](../../../2-work/plans/in-depth/calls-and-texts/README.md): [how a caller calls](../../../2-work/plans/in-depth/calls-and-texts/01-how-a-caller-calls.md)
+and [dialing style](../../../2-work/plans/in-depth/calls-and-texts/02-dialing-style.md) are decided. Where this page says "today", the code does it differently, and the
+standard is decided, not built.
+
 **State:** the server side is built and tried end to end with a built-in simulator of Telnyx, and still needs work and review. It has not made a real
 call to a lead. The CRM has two ways to call it, the Calls screen and the phone panel ([below](#calling-from-the-crm)), both built and neither reviewed. Code: `services/telnyx` (runs as
 one program, `dialer-sms`, until it is split into six containers).
@@ -31,8 +36,11 @@ mindmap
       Carrier registration
     In progress
       Do-not-call
+    Decided, not built
+      Several lines and predictive, Coming soon
+      Shift indicator and Meeting
+      Incoming order, numbers by area code
     Planned
-      Several lines at once
       Number health, a second carrier
 ```
 
@@ -63,20 +71,23 @@ flowchart TB
     class A,P ask
 ```
 
-### A lead calls back
+### A lead calls back (the standard, D397 to D400)
+
+Today the code rings one person and then the call ends; the order below is decided, not built.
 
 ```mermaid
 flowchart TB
-    L["A lead calls"] --> A{"Their own agent<br/>available?"}
-    A -->|"Yes"| R["Rings that one person"]
-    A -->|"No"| B{"Another agent of<br/>the team?"}
-    B -->|"Yes"| R
-    B -->|"No"| C{"A team lead<br/>or deputy?"}
-    C -->|"Yes"| R
-    C -->|"No"| V["Voicemail"]
-    R --> P{"Picked up?"}
-    P -->|"Yes"| T["✅ They talk"]
-    P -->|"No"| M["The call ends: nobody<br/>else is rung yet"]
+    L["A lead calls"] --> B{"A blocked lead?"}
+    B -->|"Yes"| M["Rings only the team lead,<br/>with a warning"]
+    B -->|"No"| A{"Their own caller?"}
+    A -->|"Free or auto dialing"| R["Rings them alone,<br/>12 seconds"]
+    A -->|"On a call"| E["Shown to them and everyone<br/>on the number, 20 seconds"]
+    A -->|"Break, Off or closed"| E
+    R -->|"Not taken"| E
+    R -->|"Answered"| T["✅ They talk"]
+    E --> P{"Does anybody take it?"}
+    P -->|"Yes: the first to connect"| T
+    P -->|"No"| V["Voicemail, and a callback<br/>task within the hour"]
     classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
     classDef good fill:#DCFCE7,stroke:#16A34A,color:#14532D
     classDef stop fill:#FEE2E2,stroke:#DC2626,color:#7F1D1D
@@ -87,7 +98,7 @@ flowchart TB
     class T good
     class V wait
     class M stop
-    class A,B,C,P ask
+    class A,B,P ask
 ```
 
 ### Texting standing, over 30 days
@@ -117,16 +128,16 @@ flowchart TB
 | Feature | What it does | State |
 | --- | --- | --- |
 | **Click to call** | The caller clicks a lead and hears them through the computer. Caller Whale always dials its own copy of the lead's number, never one the screen sent. | Built, simulator, to review |
-| **Auto dialing** | The next lead is called as soon as the last call is wrapped up. | Built, simulator, to review |
-| **Several lines at once** | Dial a few leads together, connect the caller to the first person who answers, keep dropped calls under 3%. | Planned |
+| **Auto dialing** | Today: the next lead is called as soon as the last call is wrapped up, from a queue kept in the browser. The standard: it starts with the shift on, the voice check passed and a list; the server keeps the queue; a 3 second countdown, 25 seconds of ringing, due callbacks first, and at most 2 calls a lead in 24 hours ([dialing style](../../../2-work/plans/in-depth/calls-and-texts/02-dialing-style.md)). | Built, simulator, to review; the standard is decided, not built |
+| **Several lines at once** | Dial 2 or 3 leads together and connect the caller to the first person who answers; predictive dialing for teams of at least 5. Switches the owner, admins and team leads turn on, never callers. Both stay **Coming soon** for everyone until the lawyer has answered. | Decided, not built |
 | **Answering machine detection** | A machine is hung up on, or a recorded voicemail is left after the beep. | Built, simulator, to review |
 | **Voicemail drops** | Record a message once; leave it on any machine in one click. | Built, simulator, to review |
 | **Recording** | The owner turns it on for the agency or a team. A spoken notice plays first; the caller can pause it. | Built, simulator, to review |
 | **Listen, whisper, take over** | A team lead joins a live call: listen only, speak to the caller only, or take the call. | Built, simulator, to review |
 | **Transfer** | The caller passes a live lead to a closer. | Built, simulator, to review |
-| **Incoming calls** | A lead calling back rings their agent, then the team's other free agents, then the team leads. Nobody free: voicemail. | Built, simulator, to review |
+| **Incoming calls** | Today: a lead calling back rings one person, then the call ends. The standard: their own caller for 12 seconds, then everyone on the number for 20, then voicemail and a callback task ([the chart above](#a-lead-calls-back-the-standard-d397-to-d400)). | Built, simulator, to review; the standard is decided, not built |
 | **Live captions and suggestions** | The call is written out as it happens; the AI may suggest what to say. See [AI](ai.md). | Built, to review |
-| **Status** | Each caller is available, on a break or off. "On a call" is worked out by itself. | Built, to review |
+| **Status** | Today: each caller is available, on a break or off. "On a call" is worked out by itself. The standard adds a shift indicator that managers see live, and a Meeting status that counts as work ([dialing style](../../../2-work/plans/in-depth/calls-and-texts/02-dialing-style.md#3-shift-break-and-meeting-d406)). | Built, to review; shift and Meeting decided, not built |
 
 ### Calling from the CRM
 
@@ -139,9 +150,10 @@ flowchart TB
 | **Caller's audio** | When a person answers an outgoing call, the caller's browser phone is joined to it. | Built, to review |
 | **Option B** | A demo shortcut: the browser itself calls one of the team's own phones through a Telnyx trial account. Only numbers listed when the app is built. | Built, to review |
 
-The two ways use different settings and different code (`calling.ts` and `remote/phone.ts`). Whether they become one is a question
-for the [review](../../../2-work/reviews/to-review.md). Nothing yet stops the same call being placed twice after a lost answer or
-from two tabs.
+The two ways use different settings and different code (`calling.ts` and `remote/phone.ts`). Decided: both screens stay, with one
+phone underneath, and a person's calls are active in one place at a time
+([how a caller calls](../../../2-work/plans/in-depth/calls-and-texts/01-how-a-caller-calls.md#1-one-person-one-active-place-d393)). Not built: nothing yet stops the same
+call being placed twice after a lost answer or from two tabs.
 
 ### SIP and the browser phone
 
@@ -196,12 +208,17 @@ had been logged by hand: stage, next step, callback task, do-not-call, the team'
 | **Other countries** | Numbers outside the US and Canada, and Caribbean and premium codes, are never called or texted unless opened (`TELNYX_ALLOWED_PREFIXES`). | Built, to review |
 | **Texts that may not go out** | A public link shortener, a topic carriers refuse, or a request for secrets stops the text. | Built, to review |
 | **Stops and caps by staff** | Staff can stop one agency's calls or texts, or cap its calls per lead, per day and at once. The owner is told. | Built, to review |
+| **How often a lead is called** | At most 2 calls in 24 hours, 6 in total, 4 hours apart; then the lead is Tried enough. The owner adjusts these inside fixed ranges (3 in 24 hours is the most), team leads only stricter ([dialing style](../../../2-work/plans/in-depth/calls-and-texts/02-dialing-style.md#7-how-often-a-lead-is-called-d410)). | Decided, not built |
+| **Lines** | Each agency has a stated limit of lines at once, set by Caller Whale and split between its teams; 20% of it, at least one line, is kept for incoming calls ([how a caller calls](../../../2-work/plans/in-depth/calls-and-texts/01-how-a-caller-calls.md#9-lines-d401)). | Decided, not built |
 | **Carrier registration (10DLC)** | Every agency registers its texting brand with the US carriers through Telnyx. Nobody calls until the brand is verified, or texts until the campaign is approved. | Built, to review |
 | **Texting standing** | Too many opt-outs or complaints over 30 days: warned, then limited, then suspended. | Built, to review |
 
 ## Numbers and budgets
 
-- **Local numbers.** Each team can have its own number; a lead is always called and texted from the number it already knows.
+- **Local numbers.** A number belongs to the agency and is open to everyone or given to people or a team. A new lead is called from the
+  caller's closest number (same area code, city, state, then the default); after that a lead is always called and texted from the number
+  it already knows ([how a caller calls](../../../2-work/plans/in-depth/calls-and-texts/01-how-a-caller-calls.md#4-which-number-a-call-goes-out-from-d395-d396)). Today one
+  person has a number, plus optionally a team.
 - **Budgets.** Monthly minutes and texts per team, person or client. A call or text is checked before it goes and charged after.
   When one runs out, the person can ask for more. (Billing is built and parked, and needs work and review; see [accounts, security and billing](accounts-security-billing.md).)
 - **Number health and rotation:** planned.

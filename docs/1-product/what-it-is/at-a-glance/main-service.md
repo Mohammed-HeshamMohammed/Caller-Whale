@@ -98,8 +98,9 @@ mindmap
       Calling from the CRM
       The phone in the app
       Live board
-    ❌ Planned
-      Several lines at once
+    ❌ Decided, not built
+      Several lines at once, Coming soon
+      Shift indicator and Meeting
 ```
 
 A **simulator** is a pretend phone company. Real phone lines come next, through Telnyx. The calling screens are built and wait for review and their settings.

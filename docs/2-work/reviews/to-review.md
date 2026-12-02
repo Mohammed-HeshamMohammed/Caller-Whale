@@ -21,7 +21,7 @@ When a part is reviewed, write the review in this folder and take its line out o
 | --- | --- | --- |
 | Goals | [#227](https://github.com/Mohammed-HeshamMohammed/Caller-Whale/pull/227) | Who may set what; the numbers against the reports |
 | QA scorecards | [#229](https://github.com/Mohammed-HeshamMohammed/Caller-Whale/pull/229) | Who sees whose reviews; recordings that no longer play |
-| Shifts, attendance, timesheets | [#230](https://github.com/Mohammed-HeshamMohammed/Caller-Whale/pull/230) | Worked time, late and absent, the 12-hour cap. Pay may depend on it: ask the lawyer |
+| Shifts, attendance, timesheets | [#230](https://github.com/Mohammed-HeshamMohammed/Caller-Whale/pull/230) | Worked time, late and absent. The 12-hour cap is replaced by the shift indicator and Meeting (D406, [dialing style](../plans/in-depth/calls-and-texts/02-dialing-style.md#3-shift-break-and-meeting-d406)), not built. Pay may depend on it: ask the lawyer |
 
 ## Invitations and access
 
@@ -44,13 +44,13 @@ When a part is reviewed, write the review in this folder and take its line out o
 
 1. **Two ways to call.** The Calls screen and the phone panel use different settings and different code. [Decided](../plans/in-depth/calls-and-texts/01-how-a-caller-calls.md): both screens, one phone underneath. ([TEL-32](../tasks/engineering/in-depth/calls-and-texts.md))
 2. **Two ways to score a call.** Call reviews (1 to 5) and QA scorecards (points) both exist. Keep both, or make them one? ([CRM-49](../tasks/engineering/in-depth/crm-backend.md))
-3. **An incoming call nobody takes is logged as Reached.** The dialer answers every incoming call itself, and an answered incoming call is logged as Reached, voicemail included (`calls.go`, `outcome.go`). ([TEL-42](../tasks/engineering/in-depth/calls-and-texts.md))
+3. **An incoming call nobody takes is logged as Reached.** The dialer answers every incoming call itself, and an answered incoming call is logged as Reached, voicemail included (`calls.go`, `outcome.go`). Decided: nobody taking it means voicemail and a callback task within the hour (D400, [how a caller calls](../plans/in-depth/calls-and-texts/01-how-a-caller-calls.md#8-after-somebody-else-takes-it-or-nobody-does-d400)). ([TEL-42](../tasks/engineering/in-depth/calls-and-texts.md))
 4. **An incoming call rings one person only.** When they do not pick up, nobody else is rung. [Decided](../plans/in-depth/calls-and-texts/01-how-a-caller-calls.md): then everyone on the number at once. ([TEL-33](../tasks/engineering/in-depth/calls-and-texts.md))
 5. **The privacy notice** still says to confirm how long contact form messages are kept; the code keeps them 180 days. ([LAW-23](../tasks/company/in-depth/legal.md))
 6. **Tasks in an earlier phase that need a later one.** TEL-06 (phase 1) needs TEL-05 (4), AI-08 (1) and AI-10 (2) need AI-07 (4), CRM-17 (1) needs LAW-17 (6), WEB-34 (3) needs DAT-12 (6). Move the phase, or drop the need? ([DOC-09](../tasks/product/in-depth/docs.md))
 7. **A transfer can go anywhere.** An agent can transfer their own call to any phone number or any SIP address: the allowed countries and the block list are not checked. That can cost money. ([TEL-37](../tasks/engineering/in-depth/calls-and-texts.md))
 8. **A SIP login outlives its person.** Nothing in the phone service ends it when someone is disabled or removed. ([TEL-39](../tasks/engineering/in-depth/calls-and-texts.md))
-9. **"Available" does not mean connected.** A lead can be put through to a browser phone that is closed. ([TEL-38](../tasks/engineering/in-depth/calls-and-texts.md))
+9. **"Available" does not mean connected.** A lead can be put through to a browser phone that is closed. Decided: a person's calls are active in one place at a time, which must be connected (D393, [how a caller calls](../plans/in-depth/calls-and-texts/01-how-a-caller-calls.md#1-one-person-one-active-place-d393)). ([TEL-38](../tasks/engineering/in-depth/calls-and-texts.md))
 10. **The browser phone answers anything for two minutes after a call is placed**, so another lead calling in could be answered by itself. ([TEL-40](../tasks/engineering/in-depth/calls-and-texts.md))
 11. **Machine detection that is not sure** connects nobody and hangs up on nobody. What should happen? ([TEL-43](../tasks/engineering/in-depth/calls-and-texts.md))
 12. **An answered call with no caller.** When a person answers and the caller's browser phone does not pick up, the lead hears nobody. That is an abandoned call. ([TEL-44](../tasks/engineering/in-depth/calls-and-texts.md))

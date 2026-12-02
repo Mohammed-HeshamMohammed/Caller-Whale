@@ -119,7 +119,7 @@ mindmap
 ```mermaid
 mindmap
   root((Calls, budgets, do-not-call))
-    21 Team phone numbers, the number a moved lead keeps, recordings following the lead (partly built)
+    21 Phone numbers by person or team, the number a moved lead keeps, recordings following the lead (partly built)
     ✅ 22 Budgets: agency pool, optional team budgets, limits set by managers, charging the lead's team
     ✅ 25 "Do not call": the three kinds, Caller Whale's own database learning from every agency
     26 Scripts per client with a team's own version (partly built)
@@ -191,7 +191,7 @@ flowchart TB
     A["Invitations, then teams and roles"] --> B["Name tags, the web cache"]
     B --> C["Personal chats and notifications<br/>once the lawyer's text is ready"]
     C --> D["Ownership, solo upgrade, plans, support access"]
-    D --> E["Lead threads, team numbers, live calls, budgets"]
+    D --> E["Lead threads, numbers, live calls, budgets"]
     E --> F["Clients, AI limits, do-not-call"]
     F --> G["Scripts, call review, commission,<br/>pipeline, booking, email"]
     G --> H["Protecting leads, setup, reports,<br/>integrations, forms, files"]

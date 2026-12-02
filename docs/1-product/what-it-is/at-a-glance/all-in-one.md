@@ -521,8 +521,9 @@ mindmap
       Calling from the CRM
       The phone in the app
       Live board
-    ❌ Planned
-      Several lines at once
+    ❌ Decided, not built
+      Several lines at once, Coming soon
+      Shift indicator and Meeting
 ```
 
 A **simulator** is a pretend phone company. Real phone lines come next, through Telnyx. The calling screens are built and wait for review and their settings.
@@ -680,7 +681,8 @@ flowchart LR
 
 ```mermaid
 flowchart TB
-    A["Sign in:<br/>'needs you today'"] --> B["Start the dialer"]
+    A["Sign in:<br/>'needs you today'"] --> S["Start the shift,<br/>voice check"]
+    S --> B["Start the dialer<br/>on a list"]
     B --> C{"Who answers?"}
     C -->|"A machine"| D["Voicemail left for you"]
     C -->|"Nobody"| N["No answer, tried later"]
@@ -731,8 +733,9 @@ mindmap
       Overdue callbacks
       New leads to share out
     All day
+      Who is on shift
       Who is calling
-      Who is on a break
+      Who is on a break or in a meeting
     Coaching
       Listen in
       Whisper a tip

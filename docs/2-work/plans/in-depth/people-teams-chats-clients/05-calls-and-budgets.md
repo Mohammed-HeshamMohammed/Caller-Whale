@@ -2,7 +2,7 @@
 
 **State:** plan only, nothing built. Scope is the **web version**; the desktop app and other local apps are out of scope for now. Index and build order: [README.md](README.md).
 
-Phone numbers per team, recordings, joining a live call, scripts and the AI's suggestions, call review, commission, and how paid usage is shared and limited.
+Phone numbers (the agency's, given to people or teams since D395), recordings, joining a live call, scripts and the AI's suggestions, call review, commission, and how paid usage is shared and limited.
 
 How calls must work is being agreed topic by topic in [calls and texts](../calls-and-texts/README.md) (D392 onwards), which wins where they differ.
 
