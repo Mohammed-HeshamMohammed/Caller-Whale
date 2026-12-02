@@ -54,7 +54,7 @@ Every person on the list always has an owner and a next step, so nobody is forgo
 | Without Caller Whale | With Caller Whale |
 | --- | --- |
 | The list is in a spreadsheet, the calls in a dialer, the notes somewhere else. | The list, the calls, the texts and the notes are on the same screen. |
-| Callers copy numbers between tools and lose time between calls. | The next call starts by itself when the last one is wrapped up. |
+| Callers copy numbers between tools and lose time between calls. | Once the caller saves what happened, the next call starts by itself after a short countdown. |
 | "Who called this person last, and what did they say?" | Every call, text and note is on the person's page, in order. |
 | Callbacks live in someone's head or a sticky note. | A callback becomes a task with a date, and comes back on time. |
 | The manager asks around to know how the day is going. | The manager sees who is calling, who is on a break, and today's numbers. |
