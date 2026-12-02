@@ -23,6 +23,7 @@ Every page in one, made by `tools/docs-pdf.mjs` from the pages themselves: chang
 - [Calls and texts: the agreed standard](#calls-and-texts-the-agreed-standard)
 - [How a caller calls](#how-a-caller-calls)
 - [Dialing style](#dialing-style)
+- [When someone answers](#when-someone-answers)
 - [AI assistants and tool connections](#ai-assistants-and-tool-connections)
 - [The staff dashboard](#the-staff-dashboard)
 - [Provisioning service: buying from providers when a customer buys](#provisioning-service-buying-from-providers-when-a-customer-buys)
@@ -88,7 +89,7 @@ Only work that is not finished lives here. When a plan is done it moves to [hist
 | [Staff dashboard](staff-dashboard.md) | In progress: what is built (none of it reviewed) and what each left part waits for |
 | [Web rebuild](web-rebuild/README.md) | Proposed: the public website and Dashboard rebuild, page by page |
 | [Messaging, texting and calling](messaging-sms-voice.md) ([detail](messaging-sms-voice-detail.md)) | In progress: chat, texts and calls built on the server, tested with a simulator |
-| [Calls and texts: the agreed standard](calls-and-texts/README.md) | Being agreed topic by topic; topics 1, [how a caller calls](calls-and-texts/01-how-a-caller-calls.md), and 2, [dialing style](calls-and-texts/02-dialing-style.md), are closed: decided, not built |
+| [Calls and texts: the agreed standard](calls-and-texts/README.md) | Being agreed topic by topic; topics 1, [how a caller calls](calls-and-texts/01-how-a-caller-calls.md), 2, [dialing style](calls-and-texts/02-dialing-style.md), and 3, [when someone answers](calls-and-texts/03-when-someone-answers.md), are closed: decided, not built |
 | [AI assistants and tool connections](ai-connectors.md) | In progress: the connector is built, the rest not started |
 | [Provisioning service](provisioning-service.md) | Reserved, nothing built |
 | [database-and-backend.pdf](../../../pdf-library/plans/in-depth/database-and-backend.pdf) | Database and backend overview |
@@ -604,7 +605,7 @@ Gaps filled in the same review: erasure keeps only the blocked number (D367), re
 | D275 | Registry access is its own cost in each agency's plan, priced as a feature of its own. | [06-do-not-call](people-teams-chats-clients/06-do-not-call.md) |
 | D276 | The owner switches call recording on for the agency or for chosen teams. When it is on, Caller Whale plays or prompts the notice the lead's state requires (some states need everyone's consent). The lawyer confirms the wording. | [05-calls-and-budgets](people-teams-chats-clients/05-calls-and-budgets.md) |
 | D277 | An agent can pause and resume recording during a call. The recording shows where it was paused and for how long, and captions pause with it. | [05-calls-and-budgets](people-teams-chats-clients/05-calls-and-budgets.md) |
-| D278 | Team leads, admins and the owner record voicemail messages per client or team. An agent picks one on reaching a voicemail; it plays while the agent moves to the next call. | [05-calls-and-budgets](people-teams-chats-clients/05-calls-and-budgets.md) |
+| D278 | Team leads, admins and the owner record voicemail messages per client or team. An agent picks one on reaching a voicemail; it plays while the agent moves to the next call. *Amended by D423 and D424.* | [05-calls-and-budgets](people-teams-chats-clients/05-calls-and-budgets.md) |
 | D279 | Agents dial one lead at a time; auto dial moves to the next after each outcome. Caller Whale does not dial several numbers at once, since abandoned calls are strictly limited by law. *Replaced by D404.* | [05-calls-and-budgets](people-teams-chats-clients/05-calls-and-budgets.md) |
 | D280 | A deal's money (offer, contract price, expected profit) is seen by the closer working it, the team's leads and deputies, admins and the owner. Callers see the deal's stage but not its figures. | [02-teams-and-leads](people-teams-chats-clients/02-teams-and-leads.md) |
 | D281 | Reports show a client their deal count and total value. A single deal's figures appear to them only if the agency shares that deal. | [04-clients](people-teams-chats-clients/04-clients.md) |
@@ -722,7 +723,7 @@ Gaps filled in the same review: erasure keeps only the blocked number (D367), re
 | D395 | A number belongs to the agency and is open to everyone or assigned to people or a team (amends D116). A new lead is called from the closest number the caller has: same area code, city, state, then the default. | [calls and texts](calls-and-texts/01-how-a-caller-calls.md) |
 | D396 | A lead is called from the number it knows, the last one used, also by another caller of the same team. Closers use their own. A lead moved to another team keeps its number until somebody there calls from a new one and the lead answers (amends D117). | [calls and texts](calls-and-texts/01-how-a-caller-calls.md) |
 | D397 | An incoming call rings the lead's own caller for 12 seconds, then everyone on the number at once for 20, then goes to voicemail. The first to connect wins, decided by the server, and the others see who took it. If the own caller is on a call, everyone sees it at once; on Break, Off or closed, it goes straight to everyone (replaces D150). | [calls and texts](calls-and-texts/01-how-a-caller-calls.md) |
-| D398 | An incoming call always comes, also during auto dial or a call (switch). Auto dial stops only for the own caller. During a call they hold and answer, send it to a greeting they pick, or pass that call to a teammate. An outgoing call still ringing is dropped when they answer, so no lead hears nobody. *Amended by D412.* | [calls and texts](calls-and-texts/01-how-a-caller-calls.md) |
+| D398 | An incoming call always comes, also during auto dial or a call (switch). Auto dial stops only for the own caller. During a call they hold and answer, send it to a greeting they pick, or pass that call to a teammate. An outgoing call still ringing is dropped when they answer, so no lead hears nobody. *Amended by D412 and D415.* | [calls and texts](calls-and-texts/01-how-a-caller-calls.md) |
 | D399 | A blocked lead calling in rings only the team lead, with a warning, else voicemail (switch). The block stays. *Amended by D412.* | [calls and texts](calls-and-texts/01-how-a-caller-calls.md) |
 | D400 | When somebody else answers, the lead stays with its own caller (or moves, the agency's option), and the one who answered sees it only during the call and the result. When nobody answers: voicemail and a callback task within the hour, the team lead's if the shift is over. | [calls and texts](calls-and-texts/01-how-a-caller-calls.md) |
 | D401 | Each agency has a stated limit of lines, set by Caller Whale and split by the agency between its teams. 20% of it, at least one line, is kept for incoming calls; the share is adjustable. | [calls and texts](calls-and-texts/01-how-a-caller-calls.md) |
@@ -735,10 +736,21 @@ Gaps filled in the same review: erasure keeps only the blocked number (D367), re
 | D408 | Pace: a 3 second countdown, nothing dialed until the result is saved (after 10 minutes Reached and Break, which counts as break time from then), a pause after Callback or Transfer, 25 seconds of ringing. Managers adjust each inside its range. | [calls and texts](calls-and-texts/02-dialing-style.md) |
 | D409 | Order: due callbacks, new leads, retries, sorted inside each group by a priority engine built from the owner's dataset; switches for other orders, random included. Leads outside their hours are skipped, manual calls to them are blocked, and the server locks a lead from dialing until its result. | [calls and texts](calls-and-texts/02-dialing-style.md) |
 | D410 | A lead is called at most 2 times in 24 hours, 6 in total, 4 hours apart. The owner adjusts these and the return times inside fixed ranges (3 in 24 hours is the most), team leads only stricter. Auto dial checks the return dates. At the total the lead is Tried enough. | [calls and texts](calls-and-texts/02-dialing-style.md) |
-| D411 | When several people answer, the first gets the caller and the next another free caller, else a short message; that is abandoned and becomes a Top Priority task called back by hand. A call cut while ringing is Not finished, first of the retries. A warning at 2% abandoned; at 3% one line. | [calls and texts](calls-and-texts/02-dialing-style.md) |
-| D412 | During auto dial an incoming call comes first: no new calls, ours keep ringing for another free caller and are cut only when nobody is free. If a lead we dialed picks up first, the incoming call moves to everyone on the number (amends D398). Managers may have a blocked lead's call refused and only logged (amends D399). | [calls and texts](calls-and-texts/02-dialing-style.md) |
+| D411 | When several people answer, the first gets the caller and the next another free caller, else a short message; that is abandoned and becomes a Top Priority task called back by hand. A call cut while ringing is Not finished, first of the retries. A warning at 2% abandoned; at 3% one line. *Amended by D415 and D416.* | [calls and texts](calls-and-texts/02-dialing-style.md) |
+| D412 | During auto dial an incoming call comes first: no new calls, ours keep ringing for another free caller and are cut only when nobody is free. If a lead we dialed picks up first, the incoming call moves to everyone on the number (amends D398). Managers may have a blocked lead's call refused and only logged (amends D399). *Amended by D415.* | [calls and texts](calls-and-texts/02-dialing-style.md) |
 | D413 | With too few lines, fewer are used and the screen says why. At the agency's limit its owner and management are told and can request more. At 80% of the phone company account Caller Whale's owner and system admins are told to meet the phone company. | [calls and texts](calls-and-texts/02-dialing-style.md) |
 | D414 | Reminders: the caller 10 minutes before a callback, when it is due and when a waiting lead can be called again; the team lead when one is 15 minutes overdue, and daily; the owner daily. Managers adjust the times and nothing sounds during a live call. | [calls and texts](calls-and-texts/02-dialing-style.md) |
+| D415 | No call of ours is cut before it has rung 15 seconds, as the law requires. Whoever answers meanwhile goes to a free caller, else hears the message and counts as abandoned. Dialing slows by itself as abandoned calls rise (amends D398, D411, D412). | [calls and texts](calls-and-texts/03-when-someone-answers.md) |
+| D416 | When a person answers and no caller is connected within 2 seconds, the message plays: a sales call, the agency's name, a number to be put on do-not-call, and an opt-out on the spot. It is not a switch; the agency picks press 9 (standard) or saying "stop". The lawyer checks the wording. | [calls and texts](calls-and-texts/03-when-someone-answers.md) |
+| D417 | Machine detection has three engines: the phone company's standard and premium, and our own later. Caller Whale's owner or a system admin picks them for everyone or for one agency. Detection is included in every plan. | [calls and texts](calls-and-texts/03-when-someone-answers.md) |
+| D418 | Where detection runs, as standard: premium on several lines and predictive, standard on one-line auto dial, none on manual calls. The agency turns it on or off for each way of dialing. | [calls and texts](calls-and-texts/03-when-someone-answers.md) |
+| D419 | If detection has not decided at 2 seconds, or is not sure, a free caller is connected; managers can turn the 2 second connect off, and those waits count toward the 3%. A caller's phone that does not pick up in 2 seconds passes the call to the next free caller, else the message. | [calls and texts](calls-and-texts/03-when-someone-answers.md) |
+| D420 | A caller marks "Was a person" when a lead says detection hung up on them, and managers see the rate per agency. "It's a voicemail" ends a call detection took for a person, or plays the voicemail drop. | [calls and texts](calls-and-texts/03-when-someone-answers.md) |
+| D421 | iPhone call screening and phone menus connect the caller (a keypad for menus); a recorded name for screening is the agency's option, off until the lawyer answers. Silence connects for 5 seconds with automatic suggestions, then the caller decides. A fax hangs up as Wrong number. | [calls and texts](calls-and-texts/03-when-someone-answers.md) |
+| D422 | The agency chooses when recording starts: from the answer, with the notice to whoever answers (standard, as today), or only once a person is detected. | [calls and texts](calls-and-texts/03-when-someone-answers.md) |
+| D423 | Voicemail drops are a main feature, built behind a platform switch (Coming soon, On, Off) that only Caller Whale's owner or a system admin changes, for everyone or one agency. Coming soon until the lawyer answers; later perhaps only with written consent. Ringless voicemail never; a caller speaking live after the beep always (amends D278). | [calls and texts](calls-and-texts/03-when-someone-answers.md) |
+| D424 | Each list has a default voicemail message chosen before dialing, changed in one click during the call. It plays by itself after the beep, in either order of beep and detection, up to 30 seconds. One per lead in 7 days, 3 in total, the owner only lower. A switch lets callers record their own, approved by the team lead (amends D278). | [calls and texts](calls-and-texts/03-when-someone-answers.md) |
+| D425 | Voicemail is saved by itself. Every answer is kept (person, machine, not sure, silence, fax, time to connect) and managers see rates per list and number. Abandoned calls are counted per list and per agency over 30 days; the worse one triggers topic 2's warning and drop to one line. | [calls and texts](calls-and-texts/03-when-someone-answers.md) |
 
 ---
 
@@ -1192,7 +1204,7 @@ How calls must work is being agreed topic by topic in [calls and texts](calls-an
 | D270 | A new agency can set up, import and invite freely, but calling and texting open only after its business details pass the registration check, with a quick staff look for the first agencies. | 39 |
 | D276 | The owner switches call recording on for the agency or for chosen teams. When it is on, Caller Whale plays or prompts the notice the lead's state requires (some states need everyone's consent). The lawyer confirms the wording. | 21, lawyer |
 | D277 | An agent can pause and resume recording during a call. The recording shows where it was paused and for how long, and captions pause with it. | 21 |
-| D278 | Team leads, admins and the owner record voicemail messages per client or team. An agent picks one on reaching a voicemail; it plays while the agent moves to the next call. | 21 |
+| D278 | Team leads, admins and the owner record voicemail messages per client or team. An agent picks one on reaching a voicemail; it plays while the agent moves to the next call. *Amended by D423 and D424.* | 21 |
 | D279 | Agents dial one lead at a time; auto dial moves to the next after each outcome. Caller Whale does not dial several numbers at once, since abandoned calls are strictly limited by law. *Replaced by D404.* | 21 |
 | D285 | Captions and the AI's call suggestions work in English at opening, with Spanish next. The app's own screens stay in English (D171). | 26 |
 | D316 | Link clicks in emails to leads are recorded on the lead. Email opens are not tracked. | 29 |
@@ -2771,7 +2783,7 @@ No detector is right every time, and tuning one error down pushes the other up. 
 
 ## Calls and texts: the agreed standard
 
-**State:** being discussed, topic by topic, since 2026-12-01. Topics 1 and 2 are closed. What is written here is **decided, not built**: it says how
+**State:** being discussed, topic by topic, since 2026-12-01. Topics 1, 2 and 3 are closed. What is written here is **decided, not built**: it says how
 Caller Whale must work, and each page says where the code differs today.
 
 **Nothing is finished yet.** Caller Whale is still being built: no part of it, the apps and the website included, is finished or launched.
@@ -2790,8 +2802,8 @@ Caller Whale must work, and each page says where the code differs today.
 | --- | --- | --- | --- |
 | 1 | How a caller calls: screens, numbers, who rings, what happens after | **Closed 2026-12-01** | [How a caller calls](calls-and-texts/01-how-a-caller-calls.md) |
 | 2 | Dialing style: auto dial, pace, how often a lead is called | **Closed 2026-12-02** | [Dialing style](calls-and-texts/02-dialing-style.md) |
-| 3 | When someone answers: machine detection, voicemail drops | Next | |
-| 4 | Incoming calls: what topic 1 left, such as greetings and hours | Not discussed | |
+| 3 | When someone answers: machine detection, voicemail drops | **Closed 2026-12-02** | [When someone answers](calls-and-texts/03-when-someone-answers.md) |
+| 4 | Incoming calls: what topic 1 left, such as greetings and hours | Next | |
 | 5 | Transfers, and joining a live call | Not discussed | |
 | 6 | Results after a call | Not discussed | |
 | 7 | Numbers: buying, health, replacing | Not discussed | |
@@ -2803,7 +2815,7 @@ Caller Whale must work, and each page says where the code differs today.
 
 The same in pictures: [at a glance](../at-a-glance/calls-and-texts.md). The plan these belong to:
 [messaging, texting and calling](messaging-sms-voice.md). Each decision is also in the
-[decision list](people-teams-chats-clients/README.md#every-decision), D392 to D414.
+[decision list](people-teams-chats-clients/README.md#every-decision), D392 to D425.
 
 ---
 
@@ -2966,10 +2978,11 @@ The standard is that **the call always comes**.
 
 - **Why an outgoing call that is still ringing cannot be held:** if that lead picks up while the caller is on the other call, they hear nobody.
   That counts as an abandoned call, which US rules limit to 3%. So answering the incoming call drops ours, and the dropped one goes back
-  in the queue as **Not finished**. **During auto dial** other calls can keep ringing for a free teammate:
+  in the queue as **Not finished**. *Amended by topic 3 (D415):* ours is dropped only once it has rung 15 seconds, as the law requires; if
+  the lead picks up before then, they hear [the message](calls-and-texts/03-when-someone-answers.md#2-the-message-when-nobody-is-free-d416). **During auto dial** other calls can keep ringing for a free teammate:
   [topic 2](calls-and-texts/02-dialing-style.md#9-a-call-comes-in-while-auto-dialing-d412).
 - **Voicemail:** the own caller picks which of several recorded greetings the incoming person hears. Playing a recording to somebody **we**
-  called is a different matter and belongs to topic 3 (voicemail drops), with the lawyer.
+  called is a different matter: [topic 3](calls-and-texts/03-when-someone-answers.md#9-voicemail-drops-d423), with the lawyer.
 - **Pass to a teammate** rings that person for 20 seconds, then voicemail. It moves **only the call**, never the lead.
 - **Hold:** a reminder after 60 seconds. Recording and captions pause. A held call uses a second line.
 - **Afterwards** both results must be saved before auto dial continues.
@@ -3115,8 +3128,8 @@ how often a lead is called, and what happens when several people answer.
 
 - Callers, closers and team leads may auto dial.
 - Fewer than 5 callers on a predictive list: it uses several lines instead.
-- **Both wait for machine detection** (topic 3). Without it a voicemail would "answer first" and the real person would be dropped. Whether
-  the detection runs on our server or the phone company's is settled in topic 3.
+- **Both wait for machine detection.** Without it a voicemail would "answer first" and the real person would be dropped. Which detection
+  runs where is settled in [topic 3](calls-and-texts/03-when-someone-answers.md#3-which-detection-d417).
 
 ### 2. The platform switch (D405)
 
@@ -3233,10 +3246,10 @@ flowchart TB
 flowchart TB
     A["Several leads ring<br/>for one caller"] --> B["The first to answer<br/>gets the caller"]
     A --> C{"What about<br/>the others?"}
-    C -->|"Still ringing"| D["Cut. Not finished,<br/>first among the retries"]
+    C -->|"Still ringing"| D["Cut once it has rung<br/>15 seconds. Not finished,<br/>first among the retries"]
     C -->|"Answered too"| E{"Another free<br/>caller?"}
     E -->|"Yes"| F["Goes to that caller"]
-    E -->|"No"| G["Short message with the agency's<br/>name and number"]
+    E -->|"No"| G["The message: the agency's name,<br/>a number and an opt-out"]
     G --> H["Counts as abandoned,<br/>Top Priority task"]
     classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
     classDef good fill:#DCFCE7,stroke:#16A34A,color:#14532D
@@ -3251,7 +3264,9 @@ flowchart TB
 
 - **By design no call is lost.** If one is, its **Top Priority** task goes to the own caller, or the team lead if their shift is over. A
   person calls back **by hand**. It skips the gap, but never goes past 3 calls in 24 hours or outside calling hours.
-- **A cut call** has no result to save. It counts as a try, and its wait applies.
+- **A cut call** has no result to save. It counts as a try, and its wait applies. No call is cut before it has rung 15 seconds, as the law
+  requires ([topic 3](calls-and-texts/03-when-someone-answers.md#1-ringing-at-least-15-seconds-d415)).
+- **The message** and its opt-out are set in [topic 3](calls-and-texts/03-when-someone-answers.md#2-the-message-when-nobody-is-free-d416).
 - **Abandoned calls:** a warning at 2%. At 3% it drops to one line by itself. Counting them is built before several lines.
 
 ### 9. A call comes in while auto dialing (D412)
@@ -3263,7 +3278,7 @@ flowchart TB
     A["A lead calls in. No new call<br/>is dialed, ours keep ringing"] --> B{"Which comes first?"}
     B -->|"The caller answers<br/>the incoming call"| C{"Another free caller?"}
     C -->|"Yes"| D["Ours keep ringing. A lead who<br/>picks up goes to that caller"]
-    C -->|"No"| E["Ours are cut<br/>before they pick up"]
+    C -->|"No"| E["Ours ring at least 15 seconds,<br/>then are cut"]
     B -->|"A lead we dialed<br/>picks up"| F["The caller stays with that lead"]
     F --> G["The incoming call moves to everyone<br/>on the number, then voicemail"]
     B -->|"Neither"| H["Topic 1: after 12 seconds<br/>it rings everyone"]
@@ -3277,7 +3292,7 @@ flowchart TB
 ```
 
 - When the caller stays with the lead who picked up, they still see the incoming call and can hold and answer, as in topic 1.
-- This amends D398 for **auto dial**. A single call dialed by hand keeps topic 1's rule: answering drops it.
+- This amends D398 for **auto dial**. A single call dialed by hand keeps topic 1's rule: answering drops it, once it has rung 15 seconds (D415).
 - **A blocked lead calls in:** the standard stays topic 1's, only the team lead. Managers can instead choose **refused and only logged**
   (amends D399). It never reaches callers or auto dial, and choosing does not lift the block. A blocked lead is never dialed.
 
@@ -3342,9 +3357,9 @@ Each line is a check to pass before this counts as built.
 11. Coming soon: no agency can turn it on. Opened for one agency: only that one can.
 12. Turned off on the platform during calls: no new ones, the live ones finish.
 13. Several lines: the first person gets the caller, a voicemail never does.
-14. A second person answers: another free caller takes it; with none, the message, the count and the Top Priority task.
+14. A second person answers: another free caller takes it; with none, the message, the count and the Top Priority task. No call is cut before 15 seconds of ringing.
 15. At 3% abandoned it drops to one line by itself.
-16. Incoming answered with nobody else free: ours are cut before anybody picks up. A lead we dialed picks up first: the incoming call moves on.
+16. Incoming answered with nobody else free: ours ring at least 15 seconds and are then cut; a lead who picks up before then hears the message. A lead we dialed picks up first: the incoming call moves on.
 17. The agency at its limit, and the account at 80%: the right people are told.
 18. Nothing sounds during a live call.
 
@@ -3391,8 +3406,290 @@ result is saved (as in D400).
 | D279: one lead at a time, never several numbers at once | One at a time is the standard. Several lines and predictive are built as switches, behind the platform switch (D404, D405) |
 | D152: available, on a call, break, off | Meeting is added (D406) |
 | D226: the team lead's overview shows who is available, on a call or on a break | It also shows who is on shift and who is in a meeting (D406) |
-| D398: answering an incoming call drops the outgoing one | During auto dial ours keep ringing for another free caller, and are cut only when nobody is free (D412) |
+| D398: answering an incoming call drops the outgoing one | During auto dial ours keep ringing for another free caller, and are cut only when nobody is free (D412), and never before 15 seconds of ringing (D415) |
 | D399: a blocked lead rings only the team lead, with a switch | Kept, and refused and only logged is one more option (D412) |
+
+---
+
+## When someone answers
+
+Topic 3 of the [calls and texts standard](calls-and-texts/README.md): telling a person from a machine, what happens in the first seconds, special
+answers, voicemail drops, and how abandoned calls are counted. It also corrects two rules of [topic 2](calls-and-texts/02-dialing-style.md).
+
+**State:** decided 2026-12-02, not built. Where the code differs today is at the [end](#what-the-code-does-today).
+
+This is not legal advice. The rules quoted are the US federal ones (47 CFR 64.1200); the lawyer confirms them and the states.
+
+### Words used here
+
+| Word | Means |
+| --- | --- |
+| **Machine detection** | Listening to the first seconds of an answer to tell a person from an answering machine. |
+| **Standard, premium, our own** | The phone company's two kinds of detection, and the one we build on our own server later ([TEL-41](../../tasks/engineering/in-depth/calls-and-texts.md)). Premium costs about $0.0065 a call against $0.002, listens longer and knows iPhone call screening. |
+| **Greeting** | The first words of whoever answers, "Hello?" or a voicemail message. |
+| **Abandoned call** | A person answered a call of ours and no caller was connected within 2 seconds of the end of their greeting. |
+| **The message** | What a person hears when nobody is free: who called, a number to call back, and a way to opt out on the spot. |
+| **Voicemail drop** | A recorded message of ours left on an answering machine after the beep. |
+| **Ringless voicemail** | A message put straight into a voicemail box without the phone ringing. |
+| **Free caller** | As in topic 2: on shift, Available, not on a call, allowed to auto dial, in the same team. |
+
+### 1. Ringing at least 15 seconds (D415)
+
+The law says a sales call must ring **at least 15 seconds or 4 rings** before we hang up. Other dialers enforce it the same way: 8x8 and
+Cisco's outbound dialer both require a ring time of at least 15 seconds, and ReadyMode slows its dialing by itself to stay under the
+abandoned limit.
+
+- **No call of ours is cut before it has rung 15 seconds.** This corrects topic 2, which cut ringing calls at once when the caller was
+  taken (D411) or answered an incoming call with nobody else free (D412).
+- **Whoever answers in those 15 seconds** goes to a free caller. With none free, they hear [the message](#2-the-message-when-nobody-is-free-d416)
+  and it counts as abandoned, with topic 2's Top Priority task.
+- **After 15 seconds** a call still ringing can be cut. It is Not finished, first among the retries, as in topic 2.
+- **The ring time switch** (topic 2, 25 seconds, 15 to 40) never goes below 15.
+- **Dialing slows by itself** as the abandoned count rises: fewer lines at once before topic 2's warning at 2%, one line at 3%.
+
+```mermaid
+flowchart TB
+    A["Our call is ringing"] --> B{"Answered?"}
+    B -->|"Not yet, under 15 seconds"| A
+    B -->|"Not yet, 15 seconds or more,<br/>and we need the line"| C["Cut. Not finished,<br/>first among the retries"]
+    B -->|"Yes"| D{"A free caller?"}
+    D -->|"Yes"| E["Connected within<br/>2 seconds"]
+    D -->|"No"| F["The message,<br/>counts as abandoned"]
+    classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
+    classDef good fill:#DCFCE7,stroke:#16A34A,color:#14532D
+    classDef stop fill:#FEE2E2,stroke:#DC2626,color:#7F1D1D
+    classDef wait fill:#FEF3C7,stroke:#D97706,color:#78350F
+    classDef ask fill:#EDE9FE,stroke:#7C3AED,color:#4C1D95
+    class E good
+    class C wait
+    class F stop
+    class B,D ask
+```
+
+### 2. The message when nobody is free (D416)
+
+The law requires it whenever a person answers and no caller is connected within 2 seconds. It is a legal rule, so it is **not a switch**.
+
+- **It plays within 2 seconds** of the end of their greeting.
+- **It says only:** that it was a sales call, the agency's name, a number they can call back to be put on the do-not-call list, and how to
+  opt out now. No selling.
+- **The opt-out works on the spot.** The agency chooses how:
+
+| Way | What the person does |
+| --- | --- |
+| **Press 9** (standard) | Presses 9 during the message |
+| **Say "stop"** | Says it, for people who cannot press a key |
+
+- An opt-out blocks the number at once, as a do-not-call request.
+- **The wording** is the same for every agency, with its name and number filled in. The lawyer checks it before it is recorded.
+
+### 3. Which detection (D417)
+
+| Engine | Cost to us | When |
+| --- | --- | --- |
+| Standard | About $0.002 a call | Today |
+| Premium | About $0.0065 a call | When the phone company account is live |
+| Our own | Our server's cost | When our own SIP server is built ([TEL-41](../../tasks/engineering/in-depth/calls-and-texts.md)) |
+
+- **Caller Whale's owner or a system admin** picks which engines are used, for everyone or for a single agency.
+- **Detection is included in every plan.** Agencies never pay extra for it, as with other dialers.
+
+### 4. Where detection runs (D418)
+
+So it costs only where it matters, the standard is:
+
+| Way of dialing | Detection | Why |
+| --- | --- | --- |
+| Several lines and predictive | **Premium** | A wrong guess there gives a voicemail the caller and drops a real person |
+| Auto dial, one lead | **Standard** | Cheaper; the caller waits on the line anyway |
+| Manual | **None** | The caller hears everything and decides |
+
+- **The agency can turn detection on or off for each way of dialing.** Which engine runs stays the platform's choice (section 3).
+- Several lines and predictive need it to work well; with it off, machines reach the callers more often.
+
+### 5. The first seconds (D419)
+
+```mermaid
+flowchart TB
+    A["Somebody answers"] --> B{"What does<br/>detection say?"}
+    B -->|"A person"| C{"A free caller?"}
+    B -->|"Not sure"| C
+    B -->|"Still listening<br/>at 2 seconds"| C
+    B -->|"A machine"| M["Section 7: voicemail"]
+    C -->|"Yes"| D{"Their phone picks<br/>up in 2 seconds?"}
+    C -->|"No"| F["The message,<br/>counts as abandoned"]
+    D -->|"Yes"| E["✅ Connected"]
+    D -->|"No"| G{"Another free caller?"}
+    G -->|"Yes"| E
+    G -->|"No"| F
+    classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
+    classDef good fill:#DCFCE7,stroke:#16A34A,color:#14532D
+    classDef stop fill:#FEE2E2,stroke:#DC2626,color:#7F1D1D
+    classDef wait fill:#FEF3C7,stroke:#D97706,color:#78350F
+    classDef ask fill:#EDE9FE,stroke:#7C3AED,color:#4C1D95
+    class E good
+    class M wait
+    class F stop
+    class B,C,D,G ask
+```
+
+- **Connect at 2 seconds:** if detection has not decided after 2 seconds and a caller is free, the caller is connected and hears the rest.
+  Managers can turn this off; then detection may take longer, and each person who waits more than 2 seconds counts toward the 3%. The
+  screen says so beside the switch.
+- **Not sure:** the caller is connected.
+- **The caller's phone does not pick up within 2 seconds:** the next free caller gets it, else the message. This is the standard, not a switch.
+
+### 6. When detection is wrong (D420)
+
+| Mistake | What happens |
+| --- | --- |
+| **It said machine, but it was a person** | The caller never heard them. When the lead is called again and says so, the caller marks **"Was a person"**. Managers see the rate per agency. |
+| **It said person, but it is a machine** | The caller presses **"It's a voicemail"**: the call ends, or the voicemail drop plays and the caller moves on. |
+
+### 7. Special answers (D421)
+
+| Answer | What happens | Switch |
+| --- | --- | --- |
+| **iPhone call screening** ("Who is calling?") | The caller is connected and says who is calling | The agency can choose a **recorded name** instead. It is a recorded voice on a sales call, so it stays off until the lawyer answers |
+| **A phone menu** ("Press 1...") | The caller is connected and gets a keypad | |
+| **Silence** | The caller is connected for 5 seconds, then decides. Automatic suggestions help, such as "say hello again" or "probably a dead line, hang up" | |
+| **Fax** | Hang up; the result is Wrong number, as today | |
+| **A machine** | Hang up, or the voicemail drop (section 9) | |
+
+### 8. Recording and detection (D422)
+
+Recording itself is topic 8; here only when it starts.
+
+| Option | What happens |
+| --- | --- |
+| **From the answer** (standard, as today) | The notice plays to whoever answers, a voicemail included, and the whole call is recorded. Some agencies need it all |
+| **Only once a person is detected** | Nothing is played or recorded until detection says person |
+
+The agency chooses. The notice's wording per state is still the lawyer's (D276).
+
+### 9. Voicemail drops (D423)
+
+- **A main feature, and built,** but behind a **platform switch** like topic 2's: Coming soon (standard), On or Off, changed only by Caller
+  Whale's owner or a system admin, for everyone or for a single agency.
+- **Why it waits:** the law wants written consent for recorded sales messages, and the FCC treats messages left in a voicemail box as calls.
+  It stays at Coming soon until the lawyer answers. Later it may be **only for leads with written consent**.
+- **The pricing page** shows it as coming soon (done 2026-12-02).
+- **Ringless voicemail:** never.
+- **A caller speaking live after the beep** is always allowed. It is not a recording.
+
+### 10. How a drop works (D424)
+
+```mermaid
+flowchart TB
+    A["Before dialing: the list's<br/>default message is chosen"] --> B["A machine answers"]
+    B --> C{"Beep before or after<br/>detection ends?"}
+    C -->|"After"| D["Waits for the beep"]
+    C -->|"Before"| E["Plays at once"]
+    D --> F["The message plays by itself,<br/>up to 30 seconds"]
+    E --> F
+    B --> G["The caller moves<br/>to the next call"]
+    F --> H["✅ Voicemail saved,<br/>with the message"]
+    classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
+    classDef good fill:#DCFCE7,stroke:#16A34A,color:#14532D
+    classDef ask fill:#EDE9FE,stroke:#7C3AED,color:#4C1D95
+    class H good
+    class C ask
+```
+
+- **Who records them:** the owner, admins and team leads, per team or client (D278). A switch lets callers record their own, approved by the
+  team lead.
+- **When it is picked:** each list has a **default message**, chosen before dialing because the phone company needs it then. The caller can
+  change it with one click during the call. This amends D278, which said it is picked on reaching the voicemail.
+- **How it plays:** after the beep, by itself, while the caller goes on. At most 30 seconds. It works whether the beep comes before or after
+  detection ends.
+- **How often:** one drop per lead in 7 days, 3 in total. The owner can only lower these.
+
+### 11. Results and counts (D425)
+
+- **Result:** Voicemail is saved by itself, with or without a message. The caller does not wait. The lead comes back on topic 2's dates.
+- **Every answer is kept:** person, machine, not sure, silence, fax, and the time to connect. Managers see the rates per list and per number,
+  which also shows a number being labeled as spam.
+- **The 3%:** the law counts per campaign over 30 days, out of calls answered by a person. We count **per list and per agency** over 30 days,
+  and act on whichever is worse: the warning at 2%, one line at 3% (topic 2).
+
+### 12. The switches
+
+They are on the Calls settings page of [topic 1](calls-and-texts/01-how-a-caller-calls.md), with the same rules.
+
+| Switch | Standard | Other options | Set for |
+| --- | --- | --- | --- |
+| Opt-out in the message | Press 9 | Say "stop" | Agency |
+| Detection, per way of dialing | Section 4 | On or off for each | Agency, team |
+| Connect at 2 seconds | On | Off | Agency, team |
+| iPhone call screening | The caller speaks | A recorded name, once the lawyer allows it | Agency |
+| When recording starts | From the answer | Once a person is detected | Agency, team |
+| Who records voicemail messages | Owner, admins, team leads | Callers too, approved by the team lead | Agency, team |
+| Default voicemail message | None | One per list | List |
+| Voicemail drops per lead | 1 in 7 days, 3 in total | Only lower | Agency |
+
+**Platform switches**, Caller Whale's owner or a system admin only: which detection engines run, and voicemail drops (Coming soon).
+
+**Not switches:** the 15 seconds of ringing, the message and its content, connecting within 2 seconds when someone is free, and never
+ringless voicemail.
+
+### How we know it works
+
+Each line is a check to pass before this counts as built.
+
+1. No call of ours is cut before 15 seconds of ringing, in any way of dialing, also when an incoming call is answered.
+2. The ring time cannot be set below 15 seconds.
+3. A person answers with nobody free: the message starts within 2 seconds of their greeting and says only what section 2 lists.
+4. Pressing 9, or saying "stop" when the agency chose it, blocks the number at once.
+5. Premium runs on several lines, standard on one-line auto dial, none on manual calls, unless the agency changed it.
+6. The platform admin switches an agency to another engine: only that agency changes.
+7. Still listening at 2 seconds with a caller free: the caller is connected. Not sure: the caller is connected.
+8. The caller's phone does not pick up in 2 seconds: the next free caller gets it, else the message.
+9. "Was a person" and "It's a voicemail" work and are counted.
+10. iPhone screening, a phone menu and silence connect the caller; a fax hangs up as Wrong number.
+11. Recording from the answer and only once a person is detected both work.
+12. Voicemail drops at Coming soon: no agency can use them. Opened for one agency: only that one can.
+13. A drop plays after the beep in both orders, is cut at 30 seconds, and the caller is already on the next call.
+14. A second drop within 7 days, or a fourth in total, is refused.
+15. The abandoned rate per list and per agency matches the calls; the worse one triggers the warning and the drop to one line.
+
+### What the code does today
+
+Read on 2026-12-02.
+
+| Part | Today | Task |
+| --- | --- | --- |
+| Ringing calls | Topic 2's cutting is not built; nothing enforces 15 seconds | [TEL-25](../../tasks/engineering/in-depth/calls-and-texts.md) |
+| Detection | Telnyx standard, on for every call unless the app turns it off (`TELNYX_AMD`, "detect") | [TEL-17](../../tasks/engineering/in-depth/calls-and-texts.md) |
+| Not sure, silence | Nobody is connected; silence is Dead call | [TEL-43](../../tasks/engineering/in-depth/calls-and-texts.md) |
+| Caller's phone does not pick up | Not handled | [TEL-44](../../tasks/engineering/in-depth/calls-and-texts.md) |
+| The message | None | No task yet |
+| Fax | Hang up, Wrong number, as decided | |
+| Recording notice | Plays on answer, before detection, as the standard | |
+| Voicemail drop | Plays only when the greeting ends after detection said machine; a beep before that never drops. Picked before dialing | [TEL-17](../../tasks/engineering/in-depth/calls-and-texts.md) |
+| Our own detection | None | [TEL-41](../../tasks/engineering/in-depth/calls-and-texts.md) |
+| Platform switch, opt-out, "Was a person", counting per list | Not found, or not checked for this page: look before building | No task yet |
+
+Tasks are written from this page when the owner says to.
+
+### Still to confirm
+
+| Question | Who answers | Until then |
+| --- | --- | --- |
+| May voicemail drops be used, and with what consent? | The lawyer | Coming soon |
+| The message's wording, and is saying "stop" enough as the opt-out? | The lawyer | Not recorded |
+| May a recorded name answer iPhone call screening? | The lawyer | Off |
+| Is a 2026 FCC notice asking whether the 3% and the 15 seconds still make sense? Found only in a secondary source | The lawyer | The rules as they stand |
+| The states' own rules on ringing, abandoned calls and recorded messages | The lawyer | The federal rules |
+
+### What it changes in earlier decisions
+
+| Earlier | Now |
+| --- | --- |
+| D398: answering an incoming call drops our call still ringing | Dropped only once it has rung 15 seconds; a lead who picks up before then hears the message (D415) |
+| D411: calls still ringing are cut when the first person answers | Cut only after 15 seconds; the message gets an opt-out (D415, D416) |
+| D412: ours are cut when nobody else is free | Cut only after 15 seconds; whoever answers before then hears the message (D415) |
+| D278: an agent picks a voicemail message on reaching a voicemail | A default per list, chosen before dialing and changed in one click; drops behind a platform switch (D423, D424) |
+| Topic 2 §1: where detection runs is settled in topic 3 | Sections 3 and 4 |
 
 ---
 

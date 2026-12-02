@@ -1,6 +1,6 @@
 # Calls and texts: the standard at a glance
 
-**How calls must work, agreed topic by topic. Topics 1 and 2 are closed: decided, not built.**
+**How calls must work, agreed topic by topic. Topics 1 to 3 are closed: decided, not built.**
 
 **Nothing is finished yet.** Caller Whale is still being built: no part of it, the apps and the website included, is finished or launched.
 
@@ -12,7 +12,7 @@ flowchart LR
     T6 --> T7["7 Numbers"] --> T8["8 Recording<br/>and captions"] --> T9["9 Rules"] --> T10["10 Money<br/>and limits"] --> T11["11 Going live"] --> TX["Then texts"]
     classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
     classDef good fill:#DCFCE7,stroke:#16A34A,color:#14532D
-    class T1,T2 good
+    class T1,T2,T3 good
 ```
 
 Green: agreed. Blue: not yet.
@@ -59,6 +59,29 @@ flowchart LR
 
 Blocked leads, and leads outside their hours or at their limits, are skipped. The priority engine sorts inside each group.
 
+## When someone answers
+
+```mermaid
+flowchart TB
+    A["Somebody answers"] --> B{"Person or machine?"}
+    B -->|"A person, not sure,<br/>or still listening at 2 seconds"| C{"A free caller?"}
+    B -->|"A machine"| V["Voicemail, and the drop<br/>when it is open"]
+    C -->|"Yes"| D["Connected within<br/>2 seconds"]
+    C -->|"No"| E["The message,<br/>with an opt-out"]
+    classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
+    classDef good fill:#DCFCE7,stroke:#16A34A,color:#14532D
+    classDef stop fill:#FEE2E2,stroke:#DC2626,color:#7F1D1D
+    classDef wait fill:#FEF3C7,stroke:#D97706,color:#78350F
+    classDef ask fill:#EDE9FE,stroke:#7C3AED,color:#4C1D95
+    class D good
+    class V wait
+    class E stop
+    class B,C ask
+```
+
+Our calls ring at least 15 seconds before they are cut. Detection is premium on several lines and predictive, standard on one-line auto
+dial, and off on manual calls.
+
 ## In short
 
 | Question | Answer |
@@ -73,7 +96,10 @@ Blocked leads, and leads outside their hours or at their limits, are skipped. Th
 | How often is a lead called? | 2 times in 24 hours, 6 in total, 4 hours apart. Never more than 3 in 24 hours. |
 | What stops auto dial? | Break, Meeting, shift off, a lost app, the team lead or the owner. |
 | I do not save the result? | Nothing is dialed. After 10 minutes it is Reached and I am on Break. |
-| Somebody answers and nobody is free? | A short message and a Top Priority task. It should never happen. |
+| Somebody answers and nobody is free? | The message, with press 9 or "stop" to opt out, and a Top Priority task. It should never happen. |
+| How long does our call ring? | At least 15 seconds, by law. |
+| Who pays for machine detection? | Nobody extra: it is in every plan. |
+| Can I leave a recorded voicemail? | Built, but Coming soon until the lawyer answers. Speaking live after the beep is always fine. |
 | Can my agency change this? | Yes, on one Calls settings page, except the legal rules and the line limit. |
 
-Every rule: [how a caller calls](../in-depth/calls-and-texts/01-how-a-caller-calls.md), [dialing style](../in-depth/calls-and-texts/02-dialing-style.md). All the topics: [the standard](../in-depth/calls-and-texts/README.md).
+Every rule: [how a caller calls](../in-depth/calls-and-texts/01-how-a-caller-calls.md), [dialing style](../in-depth/calls-and-texts/02-dialing-style.md), [when someone answers](../in-depth/calls-and-texts/03-when-someone-answers.md). All the topics: [the standard](../in-depth/calls-and-texts/README.md).

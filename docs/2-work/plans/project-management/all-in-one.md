@@ -971,6 +971,7 @@ mindmap
 | — | Telnyx first, Twilio as backup | Messaging | — | Decided |
 | — | How a caller calls, topic 1 of [calls and texts](../in-depth/calls-and-texts/README.md) | Messaging | — | Decided 2026-12-01 (D392 to D403) |
 | — | Dialing style, topic 2 of [calls and texts](../in-depth/calls-and-texts/README.md) | Messaging | — | Decided 2026-12-02 (D404 to D414) |
+| — | When someone answers, topic 3 of [calls and texts](../in-depth/calls-and-texts/README.md) | Messaging | — | Decided 2026-12-02 (D415 to D425) |
 
 The plans these come from: *Caller Whale: plans in depth* (plans-in-depth.pdf).
 

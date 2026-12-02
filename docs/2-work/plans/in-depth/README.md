@@ -15,7 +15,7 @@ Only work that is not finished lives here. When a plan is done it moves to [hist
 | [Staff dashboard](staff-dashboard.md) | In progress: what is built (none of it reviewed) and what each left part waits for |
 | [Web rebuild](web-rebuild/README.md) | Proposed: the public website and Dashboard rebuild, page by page |
 | [Messaging, texting and calling](messaging-sms-voice.md) ([detail](messaging-sms-voice-detail.md)) | In progress: chat, texts and calls built on the server, tested with a simulator |
-| [Calls and texts: the agreed standard](calls-and-texts/README.md) | Being agreed topic by topic; topics 1, [how a caller calls](calls-and-texts/01-how-a-caller-calls.md), and 2, [dialing style](calls-and-texts/02-dialing-style.md), are closed: decided, not built |
+| [Calls and texts: the agreed standard](calls-and-texts/README.md) | Being agreed topic by topic; topics 1, [how a caller calls](calls-and-texts/01-how-a-caller-calls.md), 2, [dialing style](calls-and-texts/02-dialing-style.md), and 3, [when someone answers](calls-and-texts/03-when-someone-answers.md), are closed: decided, not built |
 | [AI assistants and tool connections](ai-connectors.md) | In progress: the connector is built, the rest not started |
 | [Provisioning service](provisioning-service.md) | Reserved, nothing built |
 | [database-and-backend.pdf](../../../pdf-library/plans/in-depth/database-and-backend.pdf) | Database and backend overview |
