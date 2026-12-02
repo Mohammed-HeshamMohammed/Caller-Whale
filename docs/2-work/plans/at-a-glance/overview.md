@@ -27,7 +27,7 @@ flowchart TB
 | --- | --- | --- | --- |
 | People, teams, chats and clients | 39 of 54 steps built, 10 partly | [at a glance](people-teams-chats-clients.md) | [in depth](../in-depth/people-teams-chats-clients/README.md) |
 | Messaging, texting and calling | Chat, texts and calls built on the server, tested with a pretend phone company | [at a glance](messaging.md) | [in depth](../in-depth/messaging-sms-voice.md) |
-| Calls and texts: the standard | Being agreed topic by topic; topics 1 and 2 are decided, not built | [at a glance](calls-and-texts.md) | [in depth](../in-depth/calls-and-texts/README.md) |
+| Calls and texts: the standard | Being agreed topic by topic; topics 1 to 3 are decided, not built | [at a glance](calls-and-texts.md) | [in depth](../in-depth/calls-and-texts/README.md) |
 | AI assistants and tool connections | The connector is built; the rest is not started | [at a glance](ai-connections.md) | [in depth](../in-depth/ai-connectors.md) |
 | Staff dashboard | Most of it built, none of it reviewed | | [in depth](../in-depth/staff-dashboard.md) |
 | Provisioning service | Reserved, nothing built | [at a glance](provisioning.md) | [in depth](../in-depth/provisioning-service.md) |

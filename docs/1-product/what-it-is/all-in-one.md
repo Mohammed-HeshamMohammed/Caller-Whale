@@ -1107,7 +1107,7 @@ Calling and texting leads from inside Caller Whale. The main service: the part p
 
 **The standard.** How calls work for every agency is being agreed topic by topic in the
 [calls and texts standard](../../2-work/plans/in-depth/calls-and-texts/README.md): [how a caller calls](../../2-work/plans/in-depth/calls-and-texts/01-how-a-caller-calls.md)
-and [dialing style](../../2-work/plans/in-depth/calls-and-texts/02-dialing-style.md) are decided. Where this page says "today", the code does it differently, and the
+[dialing style](../../2-work/plans/in-depth/calls-and-texts/02-dialing-style.md) and [when someone answers](../../2-work/plans/in-depth/calls-and-texts/03-when-someone-answers.md) are decided. Where this page says "today", the code does it differently, and the
 standard is decided, not built.
 
 **State:** the server side is built and tried end to end with a built-in simulator of Telnyx, and still needs work and review. It has not made a real
@@ -1233,8 +1233,8 @@ flowchart TB
 | **Click to call** | The caller clicks a lead and hears them through the computer. Caller Whale always dials its own copy of the lead's number, never one the screen sent. | Built, simulator, to review |
 | **Auto dialing** | Today: the next lead is called as soon as the last call is wrapped up, from a queue kept in the browser. The standard: it starts with the shift on, the voice check passed and a list; the server keeps the queue; a 3 second countdown, 25 seconds of ringing, due callbacks first, and at most 2 calls a lead in 24 hours ([dialing style](../../2-work/plans/in-depth/calls-and-texts/02-dialing-style.md)). | Built, simulator, to review; the standard is decided, not built |
 | **Several lines at once** | Dial 2 or 3 leads together and connect the caller to the first person who answers; predictive dialing for teams of at least 5. Switches the owner, admins and team leads turn on, never callers. Both stay **Coming soon** for everyone until the lawyer has answered. | Decided, not built |
-| **Answering machine detection** | A machine is hung up on, or a recorded voicemail is left after the beep. | Built, simulator, to review |
-| **Voicemail drops** | Record a message once; leave it on any machine in one click. | Built, simulator, to review |
+| **Answering machine detection** | A machine is hung up on, or a recorded voicemail is left after the beep. Today the phone company's standard detection runs on every call. The standard: premium on several lines and predictive, standard on one-line auto dial, none on manual calls, in every plan; a person or a "not sure" is connected within 2 seconds, and if nobody is free they hear a message with an opt-out. Our calls ring at least 15 seconds ([when someone answers](../../2-work/plans/in-depth/calls-and-texts/03-when-someone-answers.md)). | Built, simulator, to review; the standard is decided, not built |
+| **Voicemail drops** | Record a message once; leave it on any machine in one click. The standard: a default message per list, played by itself after the beep, at most once a week per lead. Behind a platform switch at **Coming soon** until the lawyer answers. | Built, simulator, to review; Coming soon |
 | **Recording** | The owner turns it on for the agency or a team. A spoken notice plays first; the caller can pause it. | Built, simulator, to review |
 | **Listen, whisper, take over** | A team lead joins a live call: listen only, speak to the caller only, or take the call. | Built, simulator, to review |
 | **Transfer** | The caller passes a live lead to a closer. | Built, simulator, to review |
@@ -2441,7 +2441,7 @@ pie showData
 | Real calls to the team's own phones (Option B) | Built, to review | A demo shortcut, off until its numbers are set. |
 | Several lines at once, predictive dialing | Decided, not built | Switches managers turn on; "Coming soon" for everyone until the lawyer answers ([dialing style](../../2-work/plans/in-depth/calls-and-texts/02-dialing-style.md)). |
 | Shift indicator, Meeting, the agreed incoming order and limits per lead | Decided, not built | The [calls and texts standard](../../2-work/plans/in-depth/calls-and-texts/README.md), topics 1 and 2. |
-| Recording, voicemail drops, machine detection | Built, simulator, to review | |
+| Recording, voicemail drops, machine detection | Built, simulator, to review | Voicemail drops Coming soon until the lawyer answers; the detection standard is decided, not built ([when someone answers](../../2-work/plans/in-depth/calls-and-texts/03-when-someone-answers.md)). |
 | Listen, whisper, take over, transfer | Built, simulator, to review | |
 | Texts, threads, templates, scheduled and bulk | Built, simulator, to review | |
 | Do-not-call | In progress | |
@@ -2577,7 +2577,8 @@ mindmap
 | **Webhook** | A signed message the carrier sends when something happens. |
 | **Wrap-up** | The moment after a call when the caller picks the result and the next step. |
 | **Result** | What happened on a call: reached, no answer, voicemail, not interested, callback, do not call, transfer... In the code: *disposition* or *outcome*. |
-| **Voicemail drop** | A recorded message left on an answering machine in one click. |
+| **Voicemail drop** | A recorded message left on an answering machine in one click. "Coming soon" until the lawyer answers. |
+| **Machine detection** | Telling a person from an answering machine in the first seconds of an answer. Standard, premium, or our own later. |
 | **Masked number** | A phone shown as "••• 1234" to people who should not see it whole. |
 | **Second step** | The extra sign-in check after the password: an authenticator code, a code by email or Telegram, or approval on another device. In the code: *MFA*. |
 | **Simulator** | A pretend Telnyx inside Caller Whale, used to try calls and texts end to end without real phone lines. |

@@ -64,6 +64,7 @@ const PLANS_DETAILED = [
   "calls-and-texts/README",
   "calls-and-texts/01-how-a-caller-calls",
   "calls-and-texts/02-dialing-style",
+  "calls-and-texts/03-when-someone-answers",
   "ai-connectors",
   "staff-dashboard",
   "provisioning-service",

@@ -65,7 +65,7 @@ pie showData
 | Real calls to the team's own phones (Option B) | Built, to review | A demo shortcut, off until its numbers are set. |
 | Several lines at once, predictive dialing | Decided, not built | Switches managers turn on; "Coming soon" for everyone until the lawyer answers ([dialing style](../../../2-work/plans/in-depth/calls-and-texts/02-dialing-style.md)). |
 | Shift indicator, Meeting, the agreed incoming order and limits per lead | Decided, not built | The [calls and texts standard](../../../2-work/plans/in-depth/calls-and-texts/README.md), topics 1 and 2. |
-| Recording, voicemail drops, machine detection | Built, simulator, to review | |
+| Recording, voicemail drops, machine detection | Built, simulator, to review | Voicemail drops Coming soon until the lawyer answers; the detection standard is decided, not built ([when someone answers](../../../2-work/plans/in-depth/calls-and-texts/03-when-someone-answers.md)). |
 | Listen, whisper, take over, transfer | Built, simulator, to review | |
 | Texts, threads, templates, scheduled and bulk | Built, simulator, to review | |
 | Do-not-call | In progress | |

@@ -157,10 +157,11 @@ The standard is that **the call always comes**.
 
 - **Why an outgoing call that is still ringing cannot be held:** if that lead picks up while the caller is on the other call, they hear nobody.
   That counts as an abandoned call, which US rules limit to 3%. So answering the incoming call drops ours, and the dropped one goes back
-  in the queue as **Not finished**. **During auto dial** other calls can keep ringing for a free teammate:
+  in the queue as **Not finished**. *Amended by topic 3 (D415):* ours is dropped only once it has rung 15 seconds, as the law requires; if
+  the lead picks up before then, they hear [the message](03-when-someone-answers.md#2-the-message-when-nobody-is-free-d416). **During auto dial** other calls can keep ringing for a free teammate:
   [topic 2](02-dialing-style.md#9-a-call-comes-in-while-auto-dialing-d412).
 - **Voicemail:** the own caller picks which of several recorded greetings the incoming person hears. Playing a recording to somebody **we**
-  called is a different matter and belongs to topic 3 (voicemail drops), with the lawyer.
+  called is a different matter: [topic 3](03-when-someone-answers.md#9-voicemail-drops-d423), with the lawyer.
 - **Pass to a teammate** rings that person for 20 seconds, then voicemail. It moves **only the call**, never the lead.
 - **Hold:** a reminder after 60 seconds. Recording and captions pause. A held call uses a second line.
 - **Afterwards** both results must be saved before auto dial continues.

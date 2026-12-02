@@ -288,7 +288,7 @@ Calling is the heart of Caller Whale: the part people pay for.
   after a 3 second countdown. Callbacks that are due come first, and nobody is called more than twice a day.
 - **The lead on screen.** While it rings, you see the lead's details, every earlier call and note, and the script.
 - **Answering machines.** Caller Whale notices a machine and either hangs up or leaves your recorded voicemail for you, so you
-  only talk to people.
+  only talk to people. Leaving a recorded voicemail is coming soon, once a lawyer has checked it; you can always speak after the beep.
 - **Recording.** The owner can record calls for training; a short notice plays first.
 - **Help from the team lead.** A team lead can listen in, whisper advice only you hear, or take over the call.
 - **Transfer.** Pass an interested person straight to a closer while they are on the line.
@@ -799,7 +799,7 @@ The full, in-depth version is [where each part stands](../in-depth/status.md).
 | **Skip tracing** | Here: checking and ranking the phone numbers a lead already has. |
 | **Do-not-call (DNC)** | A number that must not be called or texted. |
 | **Consent to text** | Proof a person agreed to get texts. |
-| **Voicemail drop** | A recorded message left on a machine in one click. |
+| **Voicemail drop** | A recorded message left on a machine in one click. Coming soon, until a lawyer has checked it. |
 | **Second step** | The extra check after the password when signing in. |
 | **Simulator** | A pretend phone company, used to test calls and texts before real lines. |
 | **Client** | Someone the agency calls for, who sees only what is shared with them. |

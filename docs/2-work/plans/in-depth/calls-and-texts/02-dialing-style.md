@@ -30,8 +30,8 @@ how often a lead is called, and what happens when several people answer.
 
 - Callers, closers and team leads may auto dial.
 - Fewer than 5 callers on a predictive list: it uses several lines instead.
-- **Both wait for machine detection** (topic 3). Without it a voicemail would "answer first" and the real person would be dropped. Whether
-  the detection runs on our server or the phone company's is settled in topic 3.
+- **Both wait for machine detection.** Without it a voicemail would "answer first" and the real person would be dropped. Which detection
+  runs where is settled in [topic 3](03-when-someone-answers.md#3-which-detection-d417).
 
 ## 2. The platform switch (D405)
 
@@ -148,10 +148,10 @@ flowchart TB
 flowchart TB
     A["Several leads ring<br/>for one caller"] --> B["The first to answer<br/>gets the caller"]
     A --> C{"What about<br/>the others?"}
-    C -->|"Still ringing"| D["Cut. Not finished,<br/>first among the retries"]
+    C -->|"Still ringing"| D["Cut once it has rung<br/>15 seconds. Not finished,<br/>first among the retries"]
     C -->|"Answered too"| E{"Another free<br/>caller?"}
     E -->|"Yes"| F["Goes to that caller"]
-    E -->|"No"| G["Short message with the agency's<br/>name and number"]
+    E -->|"No"| G["The message: the agency's name,<br/>a number and an opt-out"]
     G --> H["Counts as abandoned,<br/>Top Priority task"]
     classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
     classDef good fill:#DCFCE7,stroke:#16A34A,color:#14532D
@@ -166,7 +166,9 @@ flowchart TB
 
 - **By design no call is lost.** If one is, its **Top Priority** task goes to the own caller, or the team lead if their shift is over. A
   person calls back **by hand**. It skips the gap, but never goes past 3 calls in 24 hours or outside calling hours.
-- **A cut call** has no result to save. It counts as a try, and its wait applies.
+- **A cut call** has no result to save. It counts as a try, and its wait applies. No call is cut before it has rung 15 seconds, as the law
+  requires ([topic 3](03-when-someone-answers.md#1-ringing-at-least-15-seconds-d415)).
+- **The message** and its opt-out are set in [topic 3](03-when-someone-answers.md#2-the-message-when-nobody-is-free-d416).
 - **Abandoned calls:** a warning at 2%. At 3% it drops to one line by itself. Counting them is built before several lines.
 
 ## 9. A call comes in while auto dialing (D412)
@@ -178,7 +180,7 @@ flowchart TB
     A["A lead calls in. No new call<br/>is dialed, ours keep ringing"] --> B{"Which comes first?"}
     B -->|"The caller answers<br/>the incoming call"| C{"Another free caller?"}
     C -->|"Yes"| D["Ours keep ringing. A lead who<br/>picks up goes to that caller"]
-    C -->|"No"| E["Ours are cut<br/>before they pick up"]
+    C -->|"No"| E["Ours ring at least 15 seconds,<br/>then are cut"]
     B -->|"A lead we dialed<br/>picks up"| F["The caller stays with that lead"]
     F --> G["The incoming call moves to everyone<br/>on the number, then voicemail"]
     B -->|"Neither"| H["Topic 1: after 12 seconds<br/>it rings everyone"]
@@ -192,7 +194,7 @@ flowchart TB
 ```
 
 - When the caller stays with the lead who picked up, they still see the incoming call and can hold and answer, as in topic 1.
-- This amends D398 for **auto dial**. A single call dialed by hand keeps topic 1's rule: answering drops it.
+- This amends D398 for **auto dial**. A single call dialed by hand keeps topic 1's rule: answering drops it, once it has rung 15 seconds (D415).
 - **A blocked lead calls in:** the standard stays topic 1's, only the team lead. Managers can instead choose **refused and only logged**
   (amends D399). It never reaches callers or auto dial, and choosing does not lift the block. A blocked lead is never dialed.
 
@@ -257,9 +259,9 @@ Each line is a check to pass before this counts as built.
 11. Coming soon: no agency can turn it on. Opened for one agency: only that one can.
 12. Turned off on the platform during calls: no new ones, the live ones finish.
 13. Several lines: the first person gets the caller, a voicemail never does.
-14. A second person answers: another free caller takes it; with none, the message, the count and the Top Priority task.
+14. A second person answers: another free caller takes it; with none, the message, the count and the Top Priority task. No call is cut before 15 seconds of ringing.
 15. At 3% abandoned it drops to one line by itself.
-16. Incoming answered with nobody else free: ours are cut before anybody picks up. A lead we dialed picks up first: the incoming call moves on.
+16. Incoming answered with nobody else free: ours ring at least 15 seconds and are then cut; a lead who picks up before then hears the message. A lead we dialed picks up first: the incoming call moves on.
 17. The agency at its limit, and the account at 80%: the right people are told.
 18. Nothing sounds during a live call.
 
@@ -306,5 +308,5 @@ result is saved (as in D400).
 | D279: one lead at a time, never several numbers at once | One at a time is the standard. Several lines and predictive are built as switches, behind the platform switch (D404, D405) |
 | D152: available, on a call, break, off | Meeting is added (D406) |
 | D226: the team lead's overview shows who is available, on a call or on a break | It also shows who is on shift and who is in a meeting (D406) |
-| D398: answering an incoming call drops the outgoing one | During auto dial ours keep ringing for another free caller, and are cut only when nobody is free (D412) |
+| D398: answering an incoming call drops the outgoing one | During auto dial ours keep ringing for another free caller, and are cut only when nobody is free (D412), and never before 15 seconds of ringing (D415) |
 | D399: a blocked lead rings only the team lead, with a switch | Kept, and refused and only logged is one more option (D412) |

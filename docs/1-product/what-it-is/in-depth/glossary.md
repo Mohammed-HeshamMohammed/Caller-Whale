@@ -77,7 +77,8 @@ mindmap
 | **Webhook** | A signed message the carrier sends when something happens. |
 | **Wrap-up** | The moment after a call when the caller picks the result and the next step. |
 | **Result** | What happened on a call: reached, no answer, voicemail, not interested, callback, do not call, transfer... In the code: *disposition* or *outcome*. |
-| **Voicemail drop** | A recorded message left on an answering machine in one click. |
+| **Voicemail drop** | A recorded message left on an answering machine in one click. "Coming soon" until the lawyer answers. |
+| **Machine detection** | Telling a person from an answering machine in the first seconds of an answer. Standard, premium, or our own later. |
 | **Masked number** | A phone shown as "••• 1234" to people who should not see it whole. |
 | **Second step** | The extra sign-in check after the password: an authenticator code, a code by email or Telegram, or approval on another device. In the code: *MFA*. |
 | **Simulator** | A pretend Telnyx inside Caller Whale, used to try calls and texts end to end without real phone lines. |
