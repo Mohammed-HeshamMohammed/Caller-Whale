@@ -193,7 +193,8 @@ people: a lead, a call, a deal, a file. A client who wants to approve lists firs
 ## For managers
 
 - **Live board:** who is available, on a call or on a break, today's numbers, and live calls to join. Built, to review; it needs the
-  phone's address.
+  phone's address. Decided, not built: who has started their shift and who is in a Meeting
+  ([dialing style](../../../2-work/plans/in-depth/calls-and-texts/02-dialing-style.md#3-shift-break-and-meeting-d406)).
 - **Goals:** a number to reach per day, week or month, for the agency, a team or one person: calls, people reached, qualified,
   callbacks, tasks done, leads worked. A person's goal beats the team's, which beats the agency's. The owner and admins set any;
   team leads set their teams' and their people's. Built, to review.
@@ -202,8 +203,9 @@ people: a lead, a call, a deal, a file. A client who wants to approve lists firs
   with the recording), 30-day averages, and the caller marks each review as seen. Nobody reviews themselves. Built, to review.
   Older recordings may not play: the carrier's links can expire.
 - **Shifts, attendance and timesheets:** worked and break minutes per day from each person's status, start time against their shift,
-  late minutes, absences; a manager corrects a day with a reason and approves it; CSV download. A status left on counts 12 hours at
-  most. Built, to review; time only counts once people set their status in the phone panel.
+  late minutes, absences; a manager corrects a day with a reason and approves it; CSV download. Built, to review; time only counts once
+  people set their status in the phone panel. Today a status left on counts 12 hours at most. Decided, not built: a shift indicator,
+  Meeting counted as work, and a shift left on ends at the last activity after 30 minutes with the app closed, marked for the manager.
 - **Scripts:** one per client, with a team's own version if it wants one. Callers read them; they don't change them.
 - **Weekly or monthly reports** by email: calls, reached, appointments, deals won. Never a lead's details.
 - **Training material** assigned to people, with a due date and progress.

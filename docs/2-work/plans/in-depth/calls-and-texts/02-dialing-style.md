@@ -269,7 +269,7 @@ Read on 2026-12-01 and 2026-12-02.
 
 | Part | Today | Task |
 | --- | --- | --- |
-| Auto dial | One lead at a time; the queue is in the browser (`Work.jsx`), so a refresh loses it | No task yet |
+| Auto dial | One lead at a time; the queue is in the browser (`Work.jsx`), so a refresh loses it | [TEL-16](../../../tasks/engineering/in-depth/calls-and-texts.md) is what is built; no task yet for the standard |
 | Countdown | None | No task yet |
 | Which leads | Every lead with a phone the person may edit, in the list's order; return dates are not checked | No task yet |
 | Ring time | 30 seconds | No task yet |
@@ -278,7 +278,7 @@ Read on 2026-12-01 and 2026-12-02.
 | Limits | Staff can cap an agency's calls per lead in 24 hours, per day and at once; no total, no gap, and the agency sets none of them | No task yet |
 | Status | Available, Break, Off; a live board, shifts and attendance exist; no shift indicator and no Meeting | [CRM-42](../../../tasks/engineering/in-depth/crm-backend.md) |
 | A shift left on | Counts up to 12 hours | [CRM-42](../../../tasks/engineering/in-depth/crm-backend.md) |
-| Several lines | None | [TEL-25](../../../tasks/engineering/in-depth/calls-and-texts.md), whose wording must grow to this page |
+| Several lines | None | [TEL-25](../../../tasks/engineering/in-depth/calls-and-texts.md), worded to this page |
 | Abandoned calls | Not counted | [TEL-44](../../../tasks/engineering/in-depth/calls-and-texts.md) counts one case |
 | Machine detection not sure | Connects nobody | [TEL-43](../../../tasks/engineering/in-depth/calls-and-texts.md) |
 | Predictive, the platform switch, the engine, the lead lock, line alerts, these reminders | Not found, or not checked for this page: look before building | No task yet |
@@ -305,5 +305,6 @@ result is saved (as in D400).
 | --- | --- |
 | D279: one lead at a time, never several numbers at once | One at a time is the standard. Several lines and predictive are built as switches, behind the platform switch (D404, D405) |
 | D152: available, on a call, break, off | Meeting is added (D406) |
+| D226: the team lead's overview shows who is available, on a call or on a break | It also shows who is on shift and who is in a meeting (D406) |
 | D398: answering an incoming call drops the outgoing one | During auto dial ours keep ringing for another free caller, and are cut only when nobody is free (D412) |
 | D399: a blocked lead rings only the team lead, with a switch | Kept, and refused and only logged is one more option (D412) |

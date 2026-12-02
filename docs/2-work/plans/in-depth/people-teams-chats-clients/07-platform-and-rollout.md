@@ -129,7 +129,7 @@ The web cache, shared devices, what plans and billing do to people, support acce
 D166 means the opening date is set by the slowest of these, none of which is only code:
 
 - **The lawyer:** terms and privacy text for personal chats and reports, retention periods, telling a lead about a joined or recorded call, client lists on leaving, calling hours, and the three kinds of "do not call".
-- **The SMS and calling stage:** lead threads, takeover, team numbers, live calls, inbound routing and budgets (steps 10, 21, 22) cannot be finished before texts and calls themselves work.
+- **The SMS and calling stage:** lead threads, takeover, numbers (D395), live calls, inbound routing (D397) and budgets (steps 10, 21, 22) cannot be finished before texts and calls themselves work.
 - **Google's review:** connecting Google Calendar needs Google to approve the app.
 - **Carrier registration:** each agency's texting brand must be approved by the carriers (D268), which takes days to weeks per agency.
 - **Services not yet read for this plan:** billing, the dialer, imports, the assistant and call helpers, mail, calendar and deals, and the existing do-not-call code. Until they are read, those steps say what should happen, not how long they take.

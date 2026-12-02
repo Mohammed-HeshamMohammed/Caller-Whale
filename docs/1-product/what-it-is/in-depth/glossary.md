@@ -59,8 +59,12 @@ mindmap
 | **Block** | A do-not-call mark on one number, for calls, texts or both. |
 | **Consent to text** | Proof that a lead agreed to get texts. Needed before any text goes. |
 | **10DLC** | The US carriers' registration for texting from ordinary ten-digit numbers. Every agency registers its own brand. |
-| **Auto dialing** | Calling the next lead as soon as the last call is wrapped up. |
-| **Several lines at once** | Dialing a few leads together and connecting to the first who answers. In the industry: *power* or *parallel dialing*. |
+| **Auto dialing** | Calling the next lead from a list once the last call's result is saved, after a short countdown. Needs the shift on. |
+| **Several lines at once** | Dialing 2 or 3 leads together and connecting to the first who answers. In the industry: *power* or *parallel dialing*. A switch managers turn on, "Coming soon" until the lawyer answers. |
+| **Predictive dialing** | Dialing more leads than there are free callers, guessing how many will answer. Only for teams of at least 5; built last. |
+| **Abandoned call** | A call a person answers but no caller joins within 2 seconds of their greeting. US rules allow at most 3%. |
+| **Shift** | The time a person says they are working, started and ended with the shift indicator. Managers see it live. |
+| **Meeting** | A status that counts as work but takes no calls; managers may set a limit. |
 | **SIP** | The standard way phone systems set up calls over the internet. Caller Whale uses it to reach a person's browser phone. |
 | **SIP login** | A person's own sign-in at the carrier for the browser phone. In the code: *agent credential*, *telephony credential*. |
 | **SIP connection** | The place at Telnyx that SIP logins belong to. |
@@ -78,7 +82,7 @@ mindmap
 | **Second step** | The extra sign-in check after the password: an authenticator code, a code by email or Telegram, or approval on another device. In the code: *MFA*. |
 | **Simulator** | A pretend Telnyx inside Caller Whale, used to try calls and texts end to end without real phone lines. |
 | **Telnyx** | The phone carrier Caller Whale's calls and texts go through. |
-| **Live board** | The managers' view of who is available, on a break or on a call, with the live calls. |
+| **Live board** | The managers' view of who is available, on a break or on a call, with the live calls. Shift and Meeting are decided, not built. |
 | **Goal** | A number to reach per day, week or month, for the agency, a team or a person. |
 | **Scorecard** | A checklist with points a call is scored against. |
 | **Timesheet** | A person's worked and break time per day, corrected and approved by a manager. |

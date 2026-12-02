@@ -110,7 +110,7 @@ Calls marked "Spam Likely" are the dialer's commercial problem, and the fixes ar
 
 1. **Full attestation** (the carrier vouches that we may use the number). It needs numbers held at the carrier placing the call. This is a second reason failover between carriers needs care: a Telnyx number sent out through another carrier arrives with weaker attestation.
 2. **Register every number** at the Free Caller Registry, which informs the three companies that label calls for the networks, and set the caller name.
-3. **Spread calls over a pool of numbers** and limit calls per number per day. No source gave a reliable limit; start low (about 50 a day per number), measure answer rate per number, and adjust.
+3. **Spread calls over a pool of numbers** and limit calls per number per day. No source gave a reliable limit; start low (about 50 a day per number), measure answer rate per number, and adjust. *Amended by the calls standard (D395, D396):* the spread comes from giving the agency's numbers to people or teams and calling a new lead from the closest one; a lead already called is always called from the number it knows, never rotated ([how a caller calls](calls-and-texts/01-how-a-caller-calls.md#4-which-number-a-call-goes-out-from-d395-d396)).
 4. **Watch each number's answer rate.** A sudden fall is the sign it has been labelled. Rest it or retire it; sources agree that retiring is usually quicker than appealing.
 5. **Local numbers must be real.** Showing a local number is fine when we hold it and it rings back to the business. Showing numbers we do not hold is spoofing.
 
@@ -118,8 +118,8 @@ A new factor in 2026: iPhones now screen unknown callers by asking who is callin
 
 ### How a call is placed
 
-- **Click to call and single-line power dialing:** the app calls out directly through the carrier's browser kit with a short-lived token from `voice`. The caller hears the ring and the answer. No machine detection.
-- **Multi-line:** `voice` asks the carrier to place several calls with machine detection; the caller waits on an open line; the first call answered by a person is joined to the caller. The join must happen inside the two-second limit. **This pattern was not found as a ready example for Telnyx and must be prototyped and timed before it is promised.**
+- **Click to call and single-line power dialing:** the app calls out directly through the carrier's browser kit with a short-lived token from `voice`. The caller hears the ring and the answer. No machine detection. *Not what was built or decided:* the server places every call and joins the caller's browser phone when a person answers, and the auto dial queue is kept on the server (D407, [dialing style](calls-and-texts/02-dialing-style.md#4-starting-stopping-and-a-lost-connection-d407)).
+- **Multi-line** (decided as a switch, D404 and D405, [dialing style](calls-and-texts/02-dialing-style.md)): `voice` asks the carrier to place several calls with machine detection; the caller waits on an open line; the first call answered by a person is joined to the caller. The join must happen inside the two-second limit. **This pattern was not found as a ready example for Telnyx and must be prototyped and timed before it is promised.**
 - Either way the carrier's events (ringing, answered, machine, ended, recording ready) arrive as signed webhooks; `voice` stores them raw, and publishes `call.completed` for `crm-core` to record against the lead.
 
 ### Machine detection
