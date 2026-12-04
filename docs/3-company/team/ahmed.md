@@ -42,7 +42,7 @@ R does the work, A answers for it, C is asked first, I is told. The whole chart 
 | --- | --- |
 | **Answers for** | CRM screens and the website; AI, agentic work and prompts; Specs and the API contract; Dialer security review; Customer demo |
 | **Does** | AI, agentic work and prompts; Specs and the API contract; Dialer security review; Customer demo; Pilot |
-| **Is asked first** | Open decisions; Server features (Go) and architecture; Mobile app; Tech research; Security review; Pre-merge checks and browser tests; Merging pull requests; Sales and first-line support; Go / no-go |
+| **Is asked first** | Open decisions; Server features (Go) and architecture; Mobile app; Security review; Pre-merge checks and browser tests; Merging pull requests; Sales and first-line support; Go / no-go |
 
 ## The tasks
 

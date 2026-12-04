@@ -80,14 +80,14 @@ Outside the team: the lawyer (terms, privacy, calling and texting law), the phon
 | Work | Mohammed | Ahmed | Magdy | Reem | Rana | JooJoo | Geeha | Joe | Lawyer |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | Open decisions | **A, R** | C | C | | | | | | |
-| Server features (Go) and architecture | **A, R** | C | I | C | C | | | | |
+| Server features (Go) and architecture | **A, R** | C | I | C | | | | | |
 | CRM screens and the website | I | **A** | C | **R** | | | | | |
 | Mobile app | I | C | **A** | | | | **R** | | |
 | AI, agentic work and prompts | C | **A, R** | | | | | | | |
 | Specs and the API contract | C | **A, R** | | C | | | | | |
-| Carriers, Telnyx, 10DLC, numbers, SIP | **A, R** | | | | C | | | | C |
+| Carriers, Telnyx, 10DLC, numbers, SIP | **A, R** | | | | | | | | C |
 | Terms, privacy, compliance | **A** | | | | | | | | **R** |
-| Tech research | C | C | | | **A, R** | | | | |
+| Tech research | | | | | **A, R** | | | | |
 | Security review | I | C | | | | | | **A, R** | |
 | Dialer security review | I | **A, R** | | | | | | R | |
 | Data quality | C | | | **A, R** | | | | | |
@@ -101,4 +101,4 @@ Outside the team: the lawyer (terms, privacy, calling and texting law), the phon
 | Go / no-go | **A, R** | C | C | C | | C | | C | C |
 | Release and publish | **A** (production approval) | | **R** | | | | | | |
 
-One person answers (A) for each row. **Rana does only research, and only on the tech**: carriers, Telnyx, numbers and SIP, and the tools the product is built on. She does no legal, business or other work that is not tech.
+One person answers (A) for each row. **Rana does only research, and only on the tech**: carriers, Telnyx, numbers and SIP, and the tools the product is built on. She does no legal, business or other work that is not tech, and she works on her own: she is not paired with anyone, and she is on no other row. The topics are on [tech research topics](../../research/tech-research-topics.md).

@@ -41,7 +41,6 @@ flowchart TB
     end
     MO --> AH
     MO --> MA
-    MO --- RA
     MO --> JJ
     AH --> ENG
     MA --> ENG
@@ -131,7 +130,7 @@ R does the work, A answers for it, C is asked first, I is told. The whole chart 
 | --- | --- |
 | **Answers for** | Open decisions; Server features (Go) and architecture; Carriers, Telnyx, 10DLC, numbers, SIP; Terms, privacy, compliance; Company, EIN and bank; Pilot; Go / no-go; Release and publish |
 | **Does** | Open decisions; Server features (Go) and architecture; Carriers, Telnyx, 10DLC, numbers, SIP; Company, EIN and bank; Go / no-go |
-| **Is asked first** | AI, agentic work and prompts; Specs and the API contract; Tech research; Data quality; Servers |
+| **Is asked first** | AI, agentic work and prompts; Specs and the API contract; Data quality; Servers |
 | **Is told** | CRM screens and the website; Mobile app; Security review; Dialer security review; Customer demo; Sales and first-line support |
 
 ### The tasks
@@ -330,7 +329,7 @@ R does the work, A answers for it, C is asked first, I is told. The whole chart 
 | --- | --- |
 | **Answers for** | CRM screens and the website; AI, agentic work and prompts; Specs and the API contract; Dialer security review; Customer demo |
 | **Does** | AI, agentic work and prompts; Specs and the API contract; Dialer security review; Customer demo; Pilot |
-| **Is asked first** | Open decisions; Server features (Go) and architecture; Mobile app; Tech research; Security review; Pre-merge checks and browser tests; Merging pull requests; Sales and first-line support; Go / no-go |
+| **Is asked first** | Open decisions; Server features (Go) and architecture; Mobile app; Security review; Pre-merge checks and browser tests; Merging pull requests; Sales and first-line support; Go / no-go |
 
 ### The tasks
 
@@ -582,14 +581,13 @@ R does the work, A answers for it, C is asked first, I is told. The whole chart 
 | --- | --- |
 | **Answers for** | Tech research |
 | **Does** | Tech research |
-| **Is asked first** | Server features (Go) and architecture; Carriers, Telnyx, 10DLC, numbers, SIP |
 
 ### The tasks
 
 | ID | Task | Area | Phase | Status |
 | --- | --- | --- | --- | --- |
-| TEL-01 | Research the Telnyx setup as it runs today: simulate mode, the six containers, webhooks, budgets | [Calls and texts](../../2-work/tasks/engineering/in-depth/calls-and-texts.md) | [0 Start and decisions](../../2-work/tasks/by-phase.md#0-start-and-decisions) | Not built |
-| TEL-46 | Research the official area code and time zone list and check our table against it | [Calls and texts](../../2-work/tasks/engineering/in-depth/calls-and-texts.md) | [3 Screens and web rebuild](../../2-work/tasks/by-phase.md#3-screens-and-web-rebuild) | Not built |
+| RES-01 | Research the Telnyx setup as it runs today: simulate mode, the six containers, webhooks, budgets | [Tech research](../../2-work/tasks/engineering/in-depth/tech-research.md) | [0 Start and decisions](../../2-work/tasks/by-phase.md#0-start-and-decisions) | Not built |
+| RES-02 | Research the official area code and time zone list and check our table against it | [Tech research](../../2-work/tasks/engineering/in-depth/tech-research.md) | [3 Screens and web rebuild](../../2-work/tasks/by-phase.md#3-screens-and-web-rebuild) | Not built |
 
 This page is made by `tools/docs-tasks.py` from the roles page and the task lists: change those, then run `python tools/docs-tasks.py`.
 

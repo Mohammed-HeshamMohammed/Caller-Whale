@@ -33,13 +33,12 @@ R does the work, A answers for it, C is asked first, I is told. The whole chart 
 | --- | --- |
 | **Answers for** | Tech research |
 | **Does** | Tech research |
-| **Is asked first** | Server features (Go) and architecture; Carriers, Telnyx, 10DLC, numbers, SIP |
 
 ## The tasks
 
 | ID | Task | Area | Phase | Status |
 | --- | --- | --- | --- | --- |
-| TEL-01 | Research the Telnyx setup as it runs today: simulate mode, the six containers, webhooks, budgets | [Calls and texts](../../2-work/tasks/engineering/in-depth/calls-and-texts.md) | [0 Start and decisions](../../2-work/tasks/by-phase.md#0-start-and-decisions) | Not built |
-| TEL-46 | Research the official area code and time zone list and check our table against it | [Calls and texts](../../2-work/tasks/engineering/in-depth/calls-and-texts.md) | [3 Screens and web rebuild](../../2-work/tasks/by-phase.md#3-screens-and-web-rebuild) | Not built |
+| RES-01 | Research the Telnyx setup as it runs today: simulate mode, the six containers, webhooks, budgets | [Tech research](../../2-work/tasks/engineering/in-depth/tech-research.md) | [0 Start and decisions](../../2-work/tasks/by-phase.md#0-start-and-decisions) | Not built |
+| RES-02 | Research the official area code and time zone list and check our table against it | [Tech research](../../2-work/tasks/engineering/in-depth/tech-research.md) | [3 Screens and web rebuild](../../2-work/tasks/by-phase.md#3-screens-and-web-rebuild) | Not built |
 
 This page is made by `tools/docs-tasks.py` from the roles page and the task lists: change those, then run `python tools/docs-tasks.py`.

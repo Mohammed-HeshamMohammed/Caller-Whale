@@ -30,6 +30,7 @@ AREAS = [  # file, short name, title
     ("infrastructure", "Infra", "Infrastructure"),
     ("mobile-and-desktop", "Apps", "Mobile and desktop"),
     ("testing", "Testing", "Testing"),
+    ("tech-research", "Research", "Tech research"),
     ("product-specs", "Specs", "Product specs"),
     ("docs", "Docs", "Docs"),
     ("business", "Business", "Company and business"),
@@ -353,7 +354,6 @@ team = ["# Team", "", "Who is on the team, what each person owns and decides, an
     end
     MO --> AH
     MO --> MA
-    MO --- RA
     MO --> JJ
     AH --> ENG
     MA --> ENG
@@ -412,7 +412,7 @@ wb = open(PM + "work-breakdown.md", encoding="utf-8").read().replace("\r\n", "\n
 wa = wb.index("<!-- work packages: written by tools/docs-tasks.py -->"); wz = wb.index("<!-- /work packages -->")
 LIST = {"CRM backend": "crm-backend", "Calls and texts": "calls-and-texts", "Web frontend": "web-frontend", "Web screens": "web-frontend",
         "Data": "data", "Data and imports": "data", "AI and connections": "ai-and-connections", "Security": "security",
-        "Infrastructure": "infrastructure", "Mobile and desktop": "mobile-and-desktop", "Testing": "testing", "Product specs": "product-specs",
+        "Infrastructure": "infrastructure", "Mobile and desktop": "mobile-and-desktop", "Testing": "testing", "Tech research": "tech-research", "Product specs": "product-specs",
         "Legal": "legal", "Legal and compliance": "legal", "Business": "business", "Company and business": "business", "Docs": "docs"}
 wrows = ["| Work package | Owner | Task list | Not built | Built, to review |", "| --- | --- | --- | --- | --- |"]
 for line in wb[wa:wz].split("\n"):

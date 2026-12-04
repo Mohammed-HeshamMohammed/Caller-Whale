@@ -18,9 +18,9 @@ pie showData
 %%{init: {'themeVariables': {'xyChart': {'plotColorPalette': '#2563EB'}}}}%%
 xychart-beta
     title "Tasks not built"
-    x-axis ["CRM", "Calls", "Web", "Data", "AI", "Security", "Infra", "Apps", "Testing", "Specs", "Docs", "Business", "Legal"]
-    y-axis "Tasks" 0 --> 36
-    bar [21, 31, 28, 9, 10, 13, 18, 7, 7, 6, 3, 16, 24]
+    x-axis ["CRM", "Calls", "Web", "Data", "AI", "Security", "Infra", "Apps", "Testing", "Research", "Specs", "Docs", "Business", "Legal"]
+    y-axis "Tasks" 0 --> 34
+    bar [21, 29, 28, 9, 10, 13, 18, 7, 7, 2, 6, 3, 16, 24]
 ```
 
 ## Tasks built, waiting for work and review, by area
@@ -29,9 +29,9 @@ xychart-beta
 %%{init: {'themeVariables': {'xyChart': {'plotColorPalette': '#0D9488'}}}}%%
 xychart-beta
     title "Built, to review"
-    x-axis ["CRM", "Calls", "Web", "Data", "AI", "Security", "Infra", "Apps", "Testing", "Specs", "Docs", "Business", "Legal"]
-    y-axis "Tasks" 0 --> 36
-    bar [28, 15, 9, 4, 6, 3, 9, 1, 0, 0, 7, 0, 0]
+    x-axis ["CRM", "Calls", "Web", "Data", "AI", "Security", "Infra", "Apps", "Testing", "Research", "Specs", "Docs", "Business", "Legal"]
+    y-axis "Tasks" 0 --> 34
+    bar [28, 15, 9, 4, 6, 3, 9, 1, 0, 0, 0, 7, 0, 0]
 ```
 
 ## Tasks not built, by phase
@@ -78,7 +78,7 @@ Who owns each kind of work is on the [roles page](../plans/project-management/ro
 | Field | Area | Not built | Built, to review | At a glance | In depth |
 | --- | --- | --- | --- | --- | --- |
 | [Engineering](engineering/README.md) | CRM backend | 21 | 28 | [at a glance](engineering/at-a-glance/crm-backend.md) | [in depth](engineering/in-depth/crm-backend.md) |
-| [Engineering](engineering/README.md) | Calls and texts | 31 | 15 | [at a glance](engineering/at-a-glance/calls-and-texts.md) | [in depth](engineering/in-depth/calls-and-texts.md) |
+| [Engineering](engineering/README.md) | Calls and texts | 29 | 15 | [at a glance](engineering/at-a-glance/calls-and-texts.md) | [in depth](engineering/in-depth/calls-and-texts.md) |
 | [Engineering](engineering/README.md) | Web screens | 28 | 9 | [at a glance](engineering/at-a-glance/web-frontend.md) | [in depth](engineering/in-depth/web-frontend.md) |
 | [Engineering](engineering/README.md) | Data and imports | 9 | 4 | [at a glance](engineering/at-a-glance/data.md) | [in depth](engineering/in-depth/data.md) |
 | [Engineering](engineering/README.md) | AI and connections | 10 | 6 | [at a glance](engineering/at-a-glance/ai-and-connections.md) | [in depth](engineering/in-depth/ai-and-connections.md) |
@@ -86,6 +86,7 @@ Who owns each kind of work is on the [roles page](../plans/project-management/ro
 | [Engineering](engineering/README.md) | Infrastructure | 18 | 9 | [at a glance](engineering/at-a-glance/infrastructure.md) | [in depth](engineering/in-depth/infrastructure.md) |
 | [Engineering](engineering/README.md) | Mobile and desktop | 7 | 1 | [at a glance](engineering/at-a-glance/mobile-and-desktop.md) | [in depth](engineering/in-depth/mobile-and-desktop.md) |
 | [Engineering](engineering/README.md) | Testing | 7 | 0 | [at a glance](engineering/at-a-glance/testing.md) | [in depth](engineering/in-depth/testing.md) |
+| [Engineering](engineering/README.md) | Tech research | 2 | 0 | [at a glance](engineering/at-a-glance/tech-research.md) | [in depth](engineering/in-depth/tech-research.md) |
 | [Product](product/README.md) | Product specs | 6 | 0 | [at a glance](product/at-a-glance/product-specs.md) | [in depth](product/in-depth/product-specs.md) |
 | [Product](product/README.md) | Docs | 3 | 7 | [at a glance](product/at-a-glance/docs.md) | [in depth](product/in-depth/docs.md) |
 | [Company](company/README.md) | Company and business | 16 | 0 | [at a glance](company/at-a-glance/business.md) | [in depth](company/in-depth/business.md) |

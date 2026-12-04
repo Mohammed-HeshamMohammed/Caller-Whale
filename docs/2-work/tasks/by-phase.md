@@ -45,13 +45,13 @@ xychart-beta
 | MOB-03 | Decide whether the desktop app stays or the mobile app takes its place | [Mobile and desktop](engineering/in-depth/mobile-and-desktop.md) | [Mohammed](../../3-company/team/mohammed.md) | Not built |
 | QA-01 | Learn the CRM as each role sees it (owner, team lead, agent, client) using a test agency | [Testing](engineering/in-depth/testing.md) | [Reem](../../3-company/team/reem.md) | Not built |
 | QA-03 | A bug report template (steps, expected, actual, screenshot, role, browser) and where bugs go | [Testing](engineering/in-depth/testing.md) | [Reem](../../3-company/team/reem.md) | Not built |
+| RES-01 | Research the Telnyx setup as it runs today: simulate mode, the six containers, webhooks, budgets | [Tech research](engineering/in-depth/tech-research.md) | [Rana](../../3-company/team/rana.md) | Not built |
 | SEC-01 | Read the security setup: the gateway's shield, sign-in and second step, authz grants, Cloudflare rules | [Security](engineering/in-depth/security.md) | [Joe](../../3-company/team/joe.md) | Not built |
 | SEC-12 | Who can read the repository: least access per person, two-factor sign-in on GitHub required, access removed the day someone leaves | [Security](engineering/in-depth/security.md) | [Joe](../../3-company/team/joe.md) | Not built |
 | SEC-16 | Decide on the server addresses and security test notes in the public old docs: take them out, or leave them | [Security](engineering/in-depth/security.md) | [Joe](../../3-company/team/joe.md) | Not built |
 | SPEC-01 | Read contracts/api-v1.yaml and contracts/events.md against the running gateway; list what is missing or out of date | [Product specs](product/in-depth/product-specs.md) | [Ahmed](../../3-company/team/ahmed.md) | Not built |
 | SPEC-02 | A spec template: the problem, who it is for, the screens, the API calls, the acceptance checks Reem tests | [Product specs](product/in-depth/product-specs.md) | [Ahmed](../../3-company/team/ahmed.md) | Not built |
 | SPEC-06 | Learn enough Go to read the assistant and mcp services and change their prompts and tool lists, with Mohammed | [Product specs](product/in-depth/product-specs.md) | [Ahmed](../../3-company/team/ahmed.md) | Not built |
-| TEL-01 | Research the Telnyx setup as it runs today: simulate mode, the six containers, webhooks, budgets | [Calls and texts](engineering/in-depth/calls-and-texts.md) | [Rana](../../3-company/team/rana.md) | Not built |
 | DOC-01 | The at-a-glance product pages, pictures first, with a PDF each and all in one | [Docs](product/in-depth/docs.md) | [Mohammed](../../3-company/team/mohammed.md) | Built, to review |
 | DOC-02 | The in-depth product pages, every rule and its state, pictures first, with a PDF each and all in one | [Docs](product/in-depth/docs.md) | [Mohammed](../../3-company/team/mohammed.md) | Built, to review |
 | DOC-03 | Flow charts, at a glance and in depth, each with a PDF and all in one | [Docs](product/in-depth/docs.md) | [Mohammed](../../3-company/team/mohammed.md) | Built, to review |
@@ -214,6 +214,7 @@ xychart-beta
 | DSK-01 | Upgrade the desktop app's glib dependency (still 0.18.5; Tauri is on version 2) | [Mobile and desktop](engineering/in-depth/mobile-and-desktop.md) | [Reem](../../3-company/team/reem.md) | Not built |
 | INF-08 | Delete the two old stopped Coolify apps (Landing Web, Dashboard) once the new ones are proven | [Infrastructure](engineering/in-depth/infrastructure.md) | [Magdy](../../3-company/team/magdy.md) | Not built |
 | QA-04 | Write the checks for each new screen as it is built (WEB tasks) | [Testing](engineering/in-depth/testing.md) | [Reem](../../3-company/team/reem.md) | Not built |
+| RES-02 | Research the official area code and time zone list and check our table against it | [Tech research](engineering/in-depth/tech-research.md) | [Rana](../../3-company/team/rana.md) | Not built |
 | SEC-08 | The glib fix with the desktop upgrade | [Security](engineering/in-depth/security.md) | [Joe](../../3-company/team/joe.md) | Not built |
 | SEC-11 | The desktop app: code-signed installers, a licence check against the account at start, and Rust built stripped of symbols (updates are already signed) | [Security](engineering/in-depth/security.md) | [Joe](../../3-company/team/joe.md) | Not built |
 | SPEC-03 | Specs for the next web screens Reem builds, one per screen, from the web rebuild | [Product specs](product/in-depth/product-specs.md) | [Ahmed](../../3-company/team/ahmed.md) | Not built |
@@ -231,7 +232,6 @@ xychart-beta
 | TEL-43 | Fix: when machine detection is not sure, treat the call as decided (today a person may answer and hear nobody) | [Calls and texts](engineering/in-depth/calls-and-texts.md) | [Mohammed](../../3-company/team/mohammed.md) | Not built |
 | TEL-44 | Fix: a person answered but the caller's browser phone does not pick up: end the call properly and count it as abandoned | [Calls and texts](engineering/in-depth/calls-and-texts.md) | [Mohammed](../../3-company/team/mohammed.md) | Not built |
 | TEL-45 | Fix: a scheduled text checks the lead's hours again when it is sent (today only when it is scheduled, so one sent late after an outage can go at night) | [Calls and texts](engineering/in-depth/calls-and-texts.md) | [Mohammed](../../3-company/team/mohammed.md) | Not built |
-| TEL-46 | Research the official area code and time zone list and check our table against it | [Calls and texts](engineering/in-depth/calls-and-texts.md) | [Rana](../../3-company/team/rana.md) | Not built |
 | WEB-01 | Inbox switch, new-chat search, requests and block screens; per-agency badges in the switcher | [Web screens](engineering/in-depth/web-frontend.md) | [Reem](../../3-company/team/reem.md) | Not built |
 | WEB-02 | Notification categories, Read and Unread tabs, per-category settings | [Web screens](engineering/in-depth/web-frontend.md) | [Reem](../../3-company/team/reem.md) | Not built |
 | WEB-03 | The team switch in the CRM for agents in several teams (several team leads, deputies and seat requests are already on the website's access page) | [Web screens](engineering/in-depth/web-frontend.md) | [Reem](../../3-company/team/reem.md) | Not built |
