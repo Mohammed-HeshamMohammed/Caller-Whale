@@ -20,7 +20,7 @@ flowchart TB
     end
     MO --> AH
     MO --> MA
-    MO <-->|buddies| RA
+    MO --- RA
     MO --> JJ
     AH --> ENG
     MA --> ENG
@@ -42,18 +42,16 @@ xychart-beta
 
 ## The people
 
-| Person | Role | Owns | Buddy | Not built | Built, to review |
-| --- | --- | --- | --- | --- | --- |
-| [Mohammed](mohammed.md) | Founder · CEO | All Go code, architecture, production approval; the company, EIN and bank | [Rana](rana.md) | 59 | 53 |
-| [Ahmed](ahmed.md) | Co-lead with Mohammed · strongest in AI, agentic, CNN | Directs the engineers and builds with them; the customer demo; the dialer security review; checks Reem's pull requests; AI and agentic work, AI prompts |  | 13 | 5 |
-| [Magdy](magdy.md) | Co-founder · COO | Leads engineering day to day; merges pull requests; the servers |  | 19 | 7 |
-| [Reem](reem.md) | Lead developer · eager to learn | The CRM and website front ends; learning Go; data quality, pre-merge checks, second reviewer on Go pull requests, browser tests |  | 44 | 13 |
-| [Rana](rana.md) | CPO · knows mobile networks | Specs, the API contract, compliance; US company research, carriers, the Telnyx account, 10DLC, numbers and SIP setup | [Mohammed](mohammed.md) | 37 | 1 |
-| [JooJoo](joojoo.md) | CRO | Sales, demos, first-line support |  | 6 | 0 |
-| [Geeha](geeha.md) | Mobile | The mobile app |  | 3 | 0 |
-| [Joe](joe.md) | Security | Security: reviews, hardening and the security task list |  | 12 | 3 |
-
-**Buddies:** when a piece of work is teamed up, each person has a set partner. Mohammed always teams up with Rana.
+| Person | Role | Owns | Not built | Built, to review |
+| --- | --- | --- | --- | --- |
+| [Mohammed](mohammed.md) | Founder · CEO | All Go code, architecture, production approval; the company, EIN and bank | 59 | 53 |
+| [Ahmed](ahmed.md) | Co-lead with Mohammed · strongest in AI, agentic, CNN | Directs the engineers and builds with them; the customer demo; the dialer security review; checks Reem's pull requests; AI and agentic work, AI prompts | 13 | 5 |
+| [Magdy](magdy.md) | Co-founder · COO | Leads engineering day to day; merges pull requests; the servers | 19 | 7 |
+| [Reem](reem.md) | Lead developer · eager to learn | The CRM and website front ends; learning Go; data quality, pre-merge checks, second reviewer on Go pull requests, browser tests | 44 | 13 |
+| [Rana](rana.md) | CPO · knows mobile networks | Specs, the API contract, compliance; US company research, carriers, the Telnyx account, 10DLC, numbers and SIP setup | 37 | 1 |
+| [JooJoo](joojoo.md) | CRO | Sales, demos, first-line support | 6 | 0 |
+| [Geeha](geeha.md) | Mobile | The mobile app | 3 | 0 |
+| [Joe](joe.md) | Security | Security: reviews, hardening and the security task list | 12 | 3 |
 
 Outside the team: the lawyer (terms, privacy, calling and texting law), the phone company (Telnyx) and the pilot agency.
 

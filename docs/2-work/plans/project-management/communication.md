@@ -25,9 +25,9 @@ flowchart LR
 | --- | --- | --- | --- |
 | A pull request per change | The team | Every change | GitHub |
 | Checks passed or failed | The team | Every pull request | CI summary on GitHub |
-| Status report | Magdy, to Mohammed and Rana (buddies) | Every week | The status report page |
+| Status report | Magdy, to Mohammed | Every week | The status report page |
 | Tasks taken, built, in review, done | The team | When a task moves | The task lists |
-| Decisions | Mohammed with Rana (buddies), asking the team | When made | The decision list (D-numbers) in the people plan |
+| Decisions | Mohammed, asking the team | When made | The decision list (D-numbers) in the people plan |
 | Questions to the lawyer | Rana and the lawyer | In batches | Email |
 | Outages | Everyone using it | When they happen | The public status page and the outage banner |
 | What's new | Customers | Each release | What's new in the dashboard |
