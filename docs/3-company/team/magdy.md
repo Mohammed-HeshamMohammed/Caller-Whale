@@ -45,7 +45,7 @@ R does the work, A answers for it, C is asked first, I is told. The whole chart 
 | ID | Task | Area | Phase | Status |
 | --- | --- | --- | --- | --- |
 | BIZ-13 | Team onboarding pack: what Caller Whale is, the repo, the docs, who to ask | [Company and business](../../2-work/tasks/company/in-depth/business.md) | [0 Start and decisions](../../2-work/tasks/by-phase.md#0-start-and-decisions) | Not built |
-| BIZ-15 | Weekly meeting and status format between Mohammed with Rana (buddies) and Magdy | [Company and business](../../2-work/tasks/company/in-depth/business.md) | [0 Start and decisions](../../2-work/tasks/by-phase.md#0-start-and-decisions) | Not built |
+| BIZ-15 | Weekly meeting and status format between Mohammed and Magdy | [Company and business](../../2-work/tasks/company/in-depth/business.md) | [0 Start and decisions](../../2-work/tasks/by-phase.md#0-start-and-decisions) | Not built |
 | BIZ-16 | Hiring: the profile of a Go developer to help with the backend | [Company and business](../../2-work/tasks/company/in-depth/business.md) | [0 Start and decisions](../../2-work/tasks/by-phase.md#0-start-and-decisions) | Not built |
 | INF-01 | Learn the setup: production branches, the image swap, each Coolify app | [Infrastructure](../../2-work/tasks/engineering/in-depth/infrastructure.md) | [0 Start and decisions](../../2-work/tasks/by-phase.md#0-start-and-decisions) | Not built |
 | INF-02 | Set up the daily off-server backups of every database in Coolify, kept 30 days | [Infrastructure](../../2-work/tasks/engineering/in-depth/infrastructure.md) | [1 Finish the server](../../2-work/tasks/by-phase.md#1-finish-the-server) | Not built |

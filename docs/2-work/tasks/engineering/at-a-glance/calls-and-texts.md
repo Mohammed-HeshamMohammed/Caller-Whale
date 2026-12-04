@@ -30,10 +30,10 @@ The phases of the [project plan](../../../plans/project-management/phases.md): *
 ```mermaid
 mindmap
   root((Built, to review))
-    TEL-16 Click to call and auto dialing, tried with the simulator, standard not built
+    TEL-16 Click to call and auto dialing of one lead with the queue in the browser
     TEL-17 Machine detection, voicemail drops and recording with its spoken notice
     TEL-18 Listen, whisper, take over and transfer
-    TEL-19 Incoming calls ring one person, else voicemail
+    TEL-19 Incoming calls ring one person
     TEL-20 Texts
     TEL-21 Consent to text, contact hours, carrier registration and texting standing
     TEL-22 Budgets: every call and text checked with billing before it goes and charged after
@@ -69,7 +69,7 @@ mindmap
       TEL-06 Split traffic from dialer-sms onto the six telnyx- containers
       TEL-08 Number checks and number health
       TEL-11 Budgets for bulk texts
-      TEL-25 Several lines and predictive, behind switches, abandoned under 3%
+      TEL-25 Several lines
       TEL-26 A second carrier Twilio; the place for it is kept in the code
       TEL-27 Texts with leads in the Inbox, beside the team's chats
       TEL-30 The phone service keeps its own copy of recordings, so older calls can still be played
@@ -83,7 +83,7 @@ mindmap
 mindmap
   root((Left))
     Mohammed
-      TEL-33 An incoming call rings the own caller, then everyone on the number, then voicemail
+      TEL-33 An incoming call rings the lead's own caller for 12 seconds
       TEL-37 Limit where a call may be transferred
       TEL-38 Ring only people whose browser phone is connected
       TEL-39 A SIP login ends when its person is disabled, removed or loses the calling role
@@ -186,7 +186,7 @@ flowchart LR
     TEL_05["TEL-05<br/>Move the dialer from..."]
     TEL_06["TEL-06<br/>Split traffic from..."]
     TEL_10["TEL-10<br/>Tune complaint and..."]
-    TEL_25["TEL-25<br/>Several lines and predictive"]
+    TEL_25["TEL-25<br/>Several lines"]
     TEL_44 --> TEL_05
     TEL_05 --> TEL_06
     TEL_05 --> TEL_10

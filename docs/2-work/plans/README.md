@@ -25,8 +25,6 @@ Every page is also a PDF, in the [PDF library](../../pdf-library/README.md), and
 | Geeha | Mobile | The mobile app |
 | Joe | Security | Security: reviews, hardening and the security task list |
 
-**Buddies:** Mohammed and Rana. Whenever Mohammed teams up on a piece of work, it is with Rana.
-
 Who does what in each piece of work is the RACI chart on the [roles](project-management/roles.md) page. Every task has an owner
 from this table, in the [task lists](../tasks/README.md).
 

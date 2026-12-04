@@ -492,7 +492,7 @@ mindmap
 | Checks | Reem | [Testing](../../tasks/engineering/in-depth/testing.md) | 7 | 0 |
 | Specs | Rana | [Product specs](../../tasks/product/in-depth/product-specs.md) | 6 | 0 |
 | Legal | Rana, with the lawyer | [Legal and compliance](../../tasks/company/in-depth/legal.md) | 24 | 0 |
-| Business | Mohammed with Rana (buddies), JooJoo | [Company and business](../../tasks/company/in-depth/business.md) | 16 | 0 |
+| Business | Mohammed, JooJoo | [Company and business](../../tasks/company/in-depth/business.md) | 16 | 0 |
 | Docs | Mohammed | [Docs](../../tasks/product/in-depth/docs.md) | 3 | 7 |
 <!-- /work packages -->
 
@@ -569,15 +569,6 @@ Weeks are estimates for planning, not promises. Week 1 (W01) is the week this pl
 | Geeha | Mobile | The mobile app |
 | Joe | Security | Security: reviews, hardening and the security task list |
 
-### Buddies
-
-When a piece of work is teamed up, each person has a set partner, their buddy. Mohammed always teams up with Rana.
-
-| Person | Buddy |
-| --- | --- |
-| Mohammed | Rana |
-| Rana | Mohammed |
-
 ### Who owns what
 
 ```mermaid
@@ -588,7 +579,6 @@ mindmap
       Architecture
       Production approval
       Company, EIN, bank
-      Buddy: Rana
     Ahmed, co-lead
       Directs the engineers
       Customer demo
@@ -606,7 +596,6 @@ mindmap
       Specs and API contract
       Compliance
       Carriers, Telnyx, 10DLC, SIP
-      Buddy: Mohammed
     JooJoo, CRO
       Sales and demos
       First-line support
@@ -641,7 +630,7 @@ Outside the team: the lawyer (terms, privacy, calling and texting law), the phon
 
 | Work | Mohammed | Ahmed | Magdy | Reem | Rana | JooJoo | Geeha | Joe | Lawyer |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| Open decisions | **A, R** | C | C | | R (buddy) | | | | |
+| Open decisions | **A, R** | C | C | | C | | | | |
 | Server features (Go) and architecture | **A, R** | C | I | C | | | | | |
 | CRM screens and the website | I | **A** | C | **R** | C | | | | |
 | Mobile app | I | C | **A** | | | | **R** | | |
@@ -657,12 +646,12 @@ Outside the team: the lawyer (terms, privacy, calling and texting law), the phon
 | Servers | C | | **A, R** | | | | | | |
 | Customer demo | I | **A, R** | | | | R | | | |
 | Sales and first-line support | I | C | | | | **A, R** | | | |
-| Company, EIN and bank | **A, R** | | | | R (buddy) | | | | |
-| Pilot | **A** | R | R | R | R (buddy) | R | | | |
-| Go / no-go | **A, R** | C | C | C | R (buddy) | C | | C | C |
+| Company, EIN and bank | **A, R** | | | | C | | | | |
+| Pilot | **A** | R | R | R | | R | | | |
+| Go / no-go | **A, R** | C | C | C | C | C | | C | C |
 | Release and publish | **A** (production approval) | | **R** | | | | | | |
 
-One person answers (A) for each row. Where Mohammed works on a row with someone, it is Rana, his buddy.
+One person answers (A) for each row.
 
 ---
 
@@ -764,8 +753,6 @@ Each agency's own calls, texts and AI are paid by that agency's plan; budgets st
 | Lawyer | Terms, privacy, DPA, calling and texting law |
 | Pilot agency | Three weeks of real use |
 
-**Buddies:** Mohammed and Rana. Whenever Mohammed teams up on a piece of work, it is with Rana.
-
 Each person's role is on the [roles](roles.md) page.
 
 ---
@@ -845,9 +832,9 @@ flowchart LR
 | --- | --- | --- | --- |
 | A pull request per change | The team | Every change | GitHub |
 | Checks passed or failed | The team | Every pull request | CI summary on GitHub |
-| Status report | Magdy, to Mohammed and Rana (buddies) | Every week | The status report page |
+| Status report | Magdy, to Mohammed | Every week | The status report page |
 | Tasks taken, built, in review, done | The team | When a task moves | The task lists |
-| Decisions | Mohammed with Rana (buddies), asking the team | When made | The decision list (D-numbers) in the people plan |
+| Decisions | Mohammed, asking the team | When made | The decision list (D-numbers) in the people plan |
 | Questions to the lawyer | Rana and the lawyer | In batches | Email |
 | Outages | Everyone using it | When they happen | The public status page and the outage banner |
 | What's new | Customers | Each release | What's new in the dashboard |

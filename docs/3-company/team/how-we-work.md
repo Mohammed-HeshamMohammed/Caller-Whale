@@ -60,18 +60,12 @@ flowchart LR
 
 `main` takes no direct pushes and no force pushes, for anyone. The full rules are in [AGENTS.md](../../../AGENTS.md).
 
-## Buddies
-
-When a piece of work is teamed up, each person has a set partner. **Mohammed always teams up with Rana**: on the open
-decisions, the company and its accounts, the pilot, go / no-go, and anything else Mohammed does with someone. The buddies are
-listed on the [roles page](../../2-work/plans/project-management/roles.md#buddies).
-
 ## Who decides
 
 | Decision | Who |
 | --- | --- |
-| Open decisions, architecture, Go code | Mohammed, with Rana on the open decisions |
-| Production approval, go / no-go | Mohammed, with Rana on go / no-go |
+| Open decisions, architecture, Go code | Mohammed |
+| Production approval, go / no-go | Mohammed |
 | What is merged | Magdy |
 | CRM and website screens | Ahmed answers for them, Reem builds them |
 | Specs, the API contract, carriers and compliance | Rana |

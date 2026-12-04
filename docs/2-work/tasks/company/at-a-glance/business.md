@@ -65,7 +65,7 @@ mindmap
       BIZ-07 Paddle seller account live and Stripe account, in the company's name
     Magdy
       BIZ-13 Team onboarding pack: what Caller Whale is, the repo, the docs, who to ask
-      BIZ-15 Weekly meeting and status format between Mohammed with Rana buddies and Magdy
+      BIZ-15 Weekly meeting and status format between Mohammed and Magdy
       BIZ-16 Hiring: the profile of a Go developer to help with the backend
     Rana
       BIZ-01 Research how to register the company in the US
