@@ -1,6 +1,6 @@
 # Calls and texts at a glance
 
-**31 not built, 15 built and waiting for work and review.** **Nothing is finished yet, and no task is done.** A built task is in the code and tested, but still needs work and review before it is done.
+**29 not built, 15 built and waiting for work and review.** **Nothing is finished yet, and no task is done.** A built task is in the code and tested, but still needs work and review before it is done.
 
 ## Where the tasks stand
 
@@ -8,7 +8,7 @@
 %%{init: {'themeVariables': {'pie1': '#2563EB', 'pie2': '#0D9488'}}}%%
 pie showData
     title Calls and texts
-    "Not built" : 31
+    "Not built" : 29
     "Built, to review" : 15
 ```
 
@@ -19,8 +19,8 @@ pie showData
 xychart-beta
     title "Not built, by phase"
     x-axis ["0", "1", "2", "3", "4", "5", "6"]
-    y-axis "Tasks" 0 --> 17
-    bar [1, 6, 4, 15, 2, 0, 3]
+    y-axis "Tasks" 0 --> 16
+    bar [0, 6, 4, 14, 2, 0, 3]
 ```
 
 The phases of the [project plan](../../../plans/project-management/phases.md): **0** Start and decisions · **1** Finish the server · **2** Outside setup and legal · **3** Screens and web rebuild · **4** Testing and pilot · **5** Launch · **6** After launch. Every task by phase: [by phase](../../by-phase.md).
@@ -50,16 +50,15 @@ mindmap
 ## Who owns what is left
 
 ```mermaid
-%%{init: {'themeVariables': {'pie1': '#2563EB', 'pie2': '#DB2777', 'pie3': '#0D9488', 'pie4': '#9333EA'}}}%%
+%%{init: {'themeVariables': {'pie1': '#2563EB', 'pie2': '#0D9488', 'pie3': '#9333EA'}}}%%
 pie showData
     title Left, by owner
     "Mohammed" : 25
-    "Rana" : 2
     "Ahmed" : 2
     "Reem" : 2
 ```
 
-## Left (1 of 4)
+## Left (1 of 3)
 
 ```mermaid
 mindmap
@@ -77,7 +76,7 @@ mindmap
       TEL-25 Several lines
 ```
 
-## Left (2 of 4)
+## Left (2 of 3)
 
 ```mermaid
 mindmap
@@ -95,7 +94,7 @@ mindmap
       TEL-39 A SIP login ends when its person is disabled, removed or loses the calling role
 ```
 
-## Left (3 of 4)
+## Left (3 of 3)
 
 ```mermaid
 mindmap
@@ -109,19 +108,8 @@ mindmap
     Ahmed
       TEL-09 Captions on incoming calls; the agent's own words in captions; Spanish
       TEL-13 The AI reading replies and captions for opt-outs today: word rules
-    Rana
-      TEL-01 Research the Telnyx setup as it runs today
-      TEL-46 Research the official area code and time zone list and check our table against it
     Reem
       TEL-14 Test the microphone and browser calling inside the desktop app's window
-```
-
-## Left (4 of 4)
-
-```mermaid
-mindmap
-  root((Left))
-    Reem
       TEL-40 The browser phone answers by itself only the leg it expects
 ```
 

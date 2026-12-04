@@ -43,7 +43,7 @@ const flowBooks = (folder, names, title, all) => folderBooks(`docs/1-product/flo
 // The tasks are split by field (engineering, product, company); each field has its areas, at a glance and in depth.
 const TASK_FIELDS = [
   ["engineering", "engineering", ["crm-backend", "calls-and-texts", "web-frontend", "data", "ai-and-connections", "security",
-    "infrastructure", "mobile-and-desktop", "testing"]],
+    "infrastructure", "mobile-and-desktop", "testing", "tech-research"]],
   ["product", "product", ["product-specs", "docs"]],
   ["company", "company", ["business", "legal"]],
 ];

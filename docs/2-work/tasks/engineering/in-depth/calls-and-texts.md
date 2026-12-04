@@ -5,9 +5,8 @@ Nothing calls or texts a real lead until the dialer leaves simulate mode and 10D
 
 | ID | Task | Phase | Needs | Source | Owner | Taken by | Status |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| TEL-01 | Research the Telnyx setup as it runs today: simulate mode, the six containers, webhooks, budgets | [0](../../../plans/project-management/phases.md#what-each-phase-delivers) | — | [Coolify setup: dialer](../../../../4-history/old-docs/operations/coolify-setup-dialer.md) | Rana |  | open |
 | TEL-02 | Open the real Telnyx account in the company's name and start 10DLC brand registration | [2](../../../plans/project-management/phases.md#what-each-phase-delivers) | BIZ-02 | [Messaging plan](../../../plans/in-depth/messaging-sms-voice.md) step 0 | Mohammed |  | open |
-| TEL-03 | Decide who registers with the carriers: each customer's business under our account, and what we collect at sign-up | [2](../../../plans/project-management/phases.md#what-each-phase-delivers) | Rana's research on the carriers' technical setup | [Messaging plan](../../../plans/in-depth/messaging-sms-voice.md), decision 3 | Mohammed |  | open |
+| TEL-03 | Decide who registers with the carriers: each customer's business under our account, and what we collect at sign-up | [2](../../../plans/project-management/phases.md#what-each-phase-delivers) | The [tech research](../../../research/tech-research-topics.md) on carriers | [Messaging plan](../../../plans/in-depth/messaging-sms-voice.md), decision 3 | Mohammed |  | open |
 | TEL-04 | 10DLC campaign per agency, with the lawyer's wording | [2](../../../plans/project-management/phases.md#what-each-phase-delivers) | TEL-02, LAW-10 | [Step 39](../../../plans/in-depth/people-teams-chats-clients/README.md#build-order) | Mohammed |  | open |
 | TEL-05 | Move the dialer from simulate mode to real calls, one test agency first | [4](../../../plans/project-management/phases.md#what-each-phase-delivers) | TEL-02, SEC-03, TEL-36, TEL-37, TEL-38, TEL-39, TEL-40, TEL-42, TEL-43, TEL-44 | [Messaging plan](../../../plans/in-depth/messaging-sms-voice.md) step 4 | Mohammed |  | open |
 | TEL-06 | Split traffic from `dialer-sms` onto the six `telnyx-*` containers | [1](../../../plans/project-management/phases.md#what-each-phase-delivers) | TEL-05 | [Service registry](../../../../../contracts/services.md) | Mohammed |  | open |
@@ -35,7 +34,6 @@ Nothing calls or texts a real lead until the dialer leaves simulate mode and 10D
 | TEL-43 | Fix: when machine detection is not sure, treat the call as decided (today a person may answer and hear nobody) | [3](../../../plans/project-management/phases.md#what-each-phase-delivers) | — | `services/telnyx/calls.go` (react); [To review](../../../reviews/to-review.md#questions-found-while-writing-this) | Mohammed |  | open |
 | TEL-44 | Fix: a person answered but the caller's browser phone does not pick up: end the call properly and count it as abandoned | [3](../../../plans/project-management/phases.md#what-each-phase-delivers) | — | `services/telnyx/calls.go` (react) | Mohammed |  | open |
 | TEL-45 | Fix: a scheduled text checks the lead's hours again when it is sent (today only when it is scheduled, so one sent late after an outage can go at night) | [3](../../../plans/project-management/phases.md#what-each-phase-delivers) | — | `services/telnyx/schedule.go` (sendDue), `sms.go` (sendScheduled) | Mohammed |  | open |
-| TEL-46 | Research the official area code and time zone list and check our table against it | [3](../../../plans/project-management/phases.md#what-each-phase-delivers) | — | `services/telnyx/lead_zones.go`; [To review](../../../reviews/to-review.md#questions-found-while-writing-this) | Rana |  | open |
 
 ## Built, needs work and review
 

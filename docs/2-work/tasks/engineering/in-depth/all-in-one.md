@@ -15,6 +15,7 @@ Every page in one, made by `tools/docs-pdf.mjs` from the pages themselves: chang
 - [Infrastructure](#infrastructure)
 - [Mobile (started) and desktop (parked)](#mobile-started-and-desktop-parked)
 - [Testing](#testing)
+- [Tech research](#tech-research)
 
 ---
 
@@ -91,9 +92,8 @@ Nothing calls or texts a real lead until the dialer leaves simulate mode and 10D
 
 | ID | Task | Phase | Needs | Source | Owner | Taken by | Status |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| TEL-01 | Research the Telnyx setup as it runs today: simulate mode, the six containers, webhooks, budgets | [0](../../../plans/project-management/phases.md#what-each-phase-delivers) | — | [Coolify setup: dialer](../../../../4-history/old-docs/operations/coolify-setup-dialer.md) | Rana |  | open |
 | TEL-02 | Open the real Telnyx account in the company's name and start 10DLC brand registration | [2](../../../plans/project-management/phases.md#what-each-phase-delivers) | BIZ-02 | [Messaging plan](../../../plans/in-depth/messaging-sms-voice.md) step 0 | Mohammed |  | open |
-| TEL-03 | Decide who registers with the carriers: each customer's business under our account, and what we collect at sign-up | [2](../../../plans/project-management/phases.md#what-each-phase-delivers) | Rana's research on the carriers' technical setup | [Messaging plan](../../../plans/in-depth/messaging-sms-voice.md), decision 3 | Mohammed |  | open |
+| TEL-03 | Decide who registers with the carriers: each customer's business under our account, and what we collect at sign-up | [2](../../../plans/project-management/phases.md#what-each-phase-delivers) | The [tech research](../../../research/tech-research-topics.md) on carriers | [Messaging plan](../../../plans/in-depth/messaging-sms-voice.md), decision 3 | Mohammed |  | open |
 | TEL-04 | 10DLC campaign per agency, with the lawyer's wording | [2](../../../plans/project-management/phases.md#what-each-phase-delivers) | TEL-02, LAW-10 | [Step 39](../../../plans/in-depth/people-teams-chats-clients/README.md#build-order) | Mohammed |  | open |
 | TEL-05 | Move the dialer from simulate mode to real calls, one test agency first | [4](../../../plans/project-management/phases.md#what-each-phase-delivers) | TEL-02, SEC-03, TEL-36, TEL-37, TEL-38, TEL-39, TEL-40, TEL-42, TEL-43, TEL-44 | [Messaging plan](../../../plans/in-depth/messaging-sms-voice.md) step 4 | Mohammed |  | open |
 | TEL-06 | Split traffic from `dialer-sms` onto the six `telnyx-*` containers | [1](../../../plans/project-management/phases.md#what-each-phase-delivers) | TEL-05 | [Service registry](../../../../../contracts/services.md) | Mohammed |  | open |
@@ -121,7 +121,6 @@ Nothing calls or texts a real lead until the dialer leaves simulate mode and 10D
 | TEL-43 | Fix: when machine detection is not sure, treat the call as decided (today a person may answer and hear nobody) | [3](../../../plans/project-management/phases.md#what-each-phase-delivers) | — | `services/telnyx/calls.go` (react); [To review](../../../reviews/to-review.md#questions-found-while-writing-this) | Mohammed |  | open |
 | TEL-44 | Fix: a person answered but the caller's browser phone does not pick up: end the call properly and count it as abandoned | [3](../../../plans/project-management/phases.md#what-each-phase-delivers) | — | `services/telnyx/calls.go` (react) | Mohammed |  | open |
 | TEL-45 | Fix: a scheduled text checks the lead's hours again when it is sent (today only when it is scheduled, so one sent late after an outage can go at night) | [3](../../../plans/project-management/phases.md#what-each-phase-delivers) | — | `services/telnyx/schedule.go` (sendDue), `sms.go` (sendScheduled) | Mohammed |  | open |
-| TEL-46 | Research the official area code and time zone list and check our table against it | [3](../../../plans/project-management/phases.md#what-each-phase-delivers) | — | `services/telnyx/lead_zones.go`; [To review](../../../reviews/to-review.md#questions-found-while-writing-this) | Rana |  | open |
 
 ### Built, needs work and review
 
@@ -346,7 +345,7 @@ Geeha starts on the mobile app now, learning Flutter first. The desktop app wait
 | ID | Task | Phase | Needs | Source | Owner | Taken by | Status |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | MOB-01 | Learn Flutter on a small prototype screen of the CRM | [0](../../../plans/project-management/phases.md#what-each-phase-delivers) | — | [Team](../../../../4-history/old-docs/team/README.md#not-covered-yet) | Geeha |  | open |
-| MOB-02 | Decide the mobile app's first scope (for example: leads, callbacks, calls on the go) | [0](../../../plans/project-management/phases.md#what-each-phase-delivers) | MOB-01, Rana's research on the tech | [Team plan](../../../../3-company/team/README.md) | Geeha |  | open |
+| MOB-02 | Decide the mobile app's first scope (for example: leads, callbacks, calls on the go) | [0](../../../plans/project-management/phases.md#what-each-phase-delivers) | MOB-01, the [tech research](../../../research/tech-research-topics.md) | [Team plan](../../../../3-company/team/README.md) | Geeha |  | open |
 | MOB-03 | Decide whether the desktop app stays or the mobile app takes its place | [0](../../../plans/project-management/phases.md#what-each-phase-delivers) | MOB-02 | [Team plan](../../../../3-company/team/README.md) | Mohammed |  | open |
 | DSK-01 | Upgrade the desktop app's glib dependency (still 0.18.5; Tauri is on version 2) | [3](../../../plans/project-management/phases.md#what-each-phase-delivers) | Desktop un-parked | [Step 43](../../../plans/in-depth/people-teams-chats-clients/README.md#build-order) | Reem |  | open |
 | DSK-02 | The older desktop app (`apps/lists-desktop`): keep or archive | [1](../../../plans/project-management/phases.md#what-each-phase-delivers) | — | [Step 53](../../../plans/in-depth/people-teams-chats-clients/README.md#build-order) | Reem |  | open |
@@ -376,3 +375,16 @@ Every step is checked in the web app before the next one starts. The checks: [ch
 | QA-05 | The release sign-off: the list that must pass before Mohammed approves a release | [5](../../../plans/project-management/phases.md#what-each-phase-delivers) | QA-02 | [Team plan](../../../../3-company/team/README.md) | Reem |  | open |
 | QA-06 | First automated browser tests for sign-in and the main CRM pages | [4](../../../plans/project-management/phases.md#what-each-phase-delivers) | QA-02 | [Team plan](../../../../3-company/team/README.md) | Reem |  | open |
 | QA-07 | Go through everything in to review by hand, as each role, and write down what fails | [4](../../../plans/project-management/phases.md#what-each-phase-delivers) | — | [To review](../../../reviews/to-review.md) | Reem |  | open |
+
+---
+
+## Tech research
+
+Research on the tech only: carriers, Telnyx, numbers and SIP, and the tools the product is built on. Rana does this work on
+her own; nothing here is legal, business or other work. The topics and the questions each needs answered are on
+[tech research topics](../../../research/tech-research-topics.md). RES-01 and RES-02 were TEL-01 and TEL-46 in calls and texts.
+
+| ID | Task | Phase | Needs | Source | Owner | Taken by | Status |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| RES-01 | Research the Telnyx setup as it runs today: simulate mode, the six containers, webhooks, budgets | [0](../../../plans/project-management/phases.md#what-each-phase-delivers) | — | [Coolify setup: dialer](../../../../4-history/old-docs/operations/coolify-setup-dialer.md) | Rana |  | open |
+| RES-02 | Research the official area code and time zone list and check our table against it | [3](../../../plans/project-management/phases.md#what-each-phase-delivers) | — | `services/telnyx/lead_zones.go`; [To review](../../../reviews/to-review.md#questions-found-while-writing-this) | Rana |  | open |

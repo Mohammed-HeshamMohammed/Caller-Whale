@@ -43,7 +43,7 @@ R does the work, A answers for it, C is asked first, I is told. The whole chart 
 | --- | --- |
 | **Answers for** | Open decisions; Server features (Go) and architecture; Carriers, Telnyx, 10DLC, numbers, SIP; Terms, privacy, compliance; Company, EIN and bank; Pilot; Go / no-go; Release and publish |
 | **Does** | Open decisions; Server features (Go) and architecture; Carriers, Telnyx, 10DLC, numbers, SIP; Company, EIN and bank; Go / no-go |
-| **Is asked first** | AI, agentic work and prompts; Specs and the API contract; Tech research; Data quality; Servers |
+| **Is asked first** | AI, agentic work and prompts; Specs and the API contract; Data quality; Servers |
 | **Is told** | CRM screens and the website; Mobile app; Security review; Dialer security review; Customer demo; Sales and first-line support |
 
 ## The tasks

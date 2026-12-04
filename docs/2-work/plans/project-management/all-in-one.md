@@ -482,7 +482,8 @@ mindmap
 | Work package | Owner | Task list | Not built | Built, to review |
 | --- | --- | --- | --- | --- |
 | CRM server | Mohammed | [CRM backend](../../tasks/engineering/in-depth/crm-backend.md) | 21 | 28 |
-| Calls and texts | Mohammed (code and carriers), Rana (tech research) | [Calls and texts](../../tasks/engineering/in-depth/calls-and-texts.md) | 31 | 15 |
+| Calls and texts | Mohammed | [Calls and texts](../../tasks/engineering/in-depth/calls-and-texts.md) | 29 | 15 |
+| Tech research | Rana | [Tech research](../../tasks/engineering/in-depth/tech-research.md) | 2 | 0 |
 | Screens and website | Reem | [Web screens](../../tasks/engineering/in-depth/web-frontend.md) | 28 | 9 |
 | Lists and skip tracing | Reem | [Data and imports](../../tasks/engineering/in-depth/data.md) | 9 | 4 |
 | AI | Ahmed | [AI and connections](../../tasks/engineering/in-depth/ai-and-connections.md) | 10 | 6 |
@@ -632,14 +633,14 @@ Outside the team: the lawyer (terms, privacy, calling and texting law), the phon
 | Work | Mohammed | Ahmed | Magdy | Reem | Rana | JooJoo | Geeha | Joe | Lawyer |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | Open decisions | **A, R** | C | C | | | | | | |
-| Server features (Go) and architecture | **A, R** | C | I | C | C | | | | |
+| Server features (Go) and architecture | **A, R** | C | I | C | | | | | |
 | CRM screens and the website | I | **A** | C | **R** | | | | | |
 | Mobile app | I | C | **A** | | | | **R** | | |
 | AI, agentic work and prompts | C | **A, R** | | | | | | | |
 | Specs and the API contract | C | **A, R** | | C | | | | | |
-| Carriers, Telnyx, 10DLC, numbers, SIP | **A, R** | | | | C | | | | C |
+| Carriers, Telnyx, 10DLC, numbers, SIP | **A, R** | | | | | | | | C |
 | Terms, privacy, compliance | **A** | | | | | | | | **R** |
-| Tech research | C | C | | | **A, R** | | | | |
+| Tech research | | | | | **A, R** | | | | |
 | Security review | I | C | | | | | | **A, R** | |
 | Dialer security review | I | **A, R** | | | | | | R | |
 | Data quality | C | | | **A, R** | | | | | |
@@ -653,7 +654,7 @@ Outside the team: the lawyer (terms, privacy, calling and texting law), the phon
 | Go / no-go | **A, R** | C | C | C | | C | | C | C |
 | Release and publish | **A** (production approval) | | **R** | | | | | | |
 
-One person answers (A) for each row. **Rana does only research, and only on the tech**: carriers, Telnyx, numbers and SIP, and the tools the product is built on. She does no legal, business or other work that is not tech.
+One person answers (A) for each row. **Rana does only research, and only on the tech**: carriers, Telnyx, numbers and SIP, and the tools the product is built on. She does no legal, business or other work that is not tech, and she works on her own: she is not paired with anyone, and she is on no other row. The topics are on [tech research topics](../../research/tech-research-topics.md).
 
 ---
 
@@ -890,7 +891,7 @@ xychart-beta
     title "Share of tasks built, waiting for review, %"
     x-axis ["CRM", "Calls", "Screens", "Lists", "AI", "Security", "Hosting", "Desktop", "Checks", "Legal", "Business"]
     y-axis "Built, %" 0 --> 100
-    bar [57, 33, 24, 31, 38, 19, 33, 12, 0, 0, 0]
+    bar [57, 34, 24, 31, 38, 19, 33, 12, 0, 0, 0]
 ```
 
 ```mermaid
@@ -904,7 +905,7 @@ pie showData
 | Workstream | Built, to review | Of | Status | Why |
 | --- | --- | --- | --- | --- |
 | CRM server | 28 | 49 | Amber | Personal chats wait for the lawyer; what is built needs review |
-| Calls and texts | 15 | 46 | Amber | Built against the pretend phone company, calling screens included; registration not started |
+| Calls and texts | 15 | 44 | Amber | Built against the pretend phone company, calling screens included; registration not started |
 | Screens and website | 9 | 37 | Red | Calling, manager and staff screens built and not reviewed; many CRM screens still to come |
 | Lists and skip tracing | 4 | 13 | Amber | Skip tracing not in budgets |
 | AI | 6 | 16 | Amber | The connector is built but needs work and review; the rest is after launch |
