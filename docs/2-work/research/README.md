@@ -2,6 +2,14 @@
 
 Notes and sources behind a decision (legal, market, carriers, tools), before it is settled.
 
+## What to research next
+
+[Tech research topics](tech-research-topics.md) lists 20 topics on the technology and the market, in 6 groups, with the
+questions each needs answered. PDF: *Caller Whale: tech research topics*,
+[tech-research-topics.pdf](../../pdf-library/research/tech-research-topics.pdf).
+
+## Looked up before
+
 No fresh research page is written yet. What was looked up before:
 
 | Topic | Where | Trust it? |

@@ -23,6 +23,7 @@ folders, so a page in `docs/2-work/tasks/engineering/in-depth/` has its PDF in `
 | [by-phase.pdf](tasks/by-phase.pdf) | Every task under its phase of the project plan. | [tasks](tasks/README.md) |
 | engineering, product, company | Each field's tasks in one PDF, at a glance and in depth. | [tasks](tasks/README.md) |
 | [team.pdf](team/team.pdf) | Who is on the team, a page per person, and how we work. | [team](team/README.md) |
+| [tech-research-topics.pdf](research/tech-research-topics.pdf) | What to research about the technology and the market: 20 topics in 6 groups. | [research](../2-work/research/README.md) |
 
 ## How they are made
 
