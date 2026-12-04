@@ -1,6 +1,6 @@
 # Ahmed
 
-**Co-lead with Mohammed · strongest in AI, agentic, CNN.** 18 tasks: 13 not built, 5 built and waiting for work and review.
+**Co-lead with Mohammed · strongest in AI, agentic, CNN.** 23 tasks: 18 not built, 5 built and waiting for work and review.
 
 **Nothing is finished yet.** Caller Whale is still being built: no part of it, the apps and the website included, is finished or launched.
 
@@ -15,9 +15,11 @@ mindmap
       the dialer security review
       checks Reem's pull requests
       AI and agentic work, AI prompts
+      specs and the API contract
     Answers for
       CRM screens and the website
       AI, agentic work and prompts
+      Specs and the API contract
       Dialer security review
       Customer demo
 ```
@@ -28,7 +30,7 @@ mindmap
 %%{init: {'themeVariables': {'pie1': '#2563EB', 'pie2': '#0D9488'}}}%%
 pie showData
     title Ahmed's tasks
-    "Not built" : 13
+    "Not built" : 18
     "Built, to review" : 5
 ```
 
@@ -38,9 +40,9 @@ R does the work, A answers for it, C is asked first, I is told. The whole chart 
 
 | | Work |
 | --- | --- |
-| **Answers for** | CRM screens and the website; AI, agentic work and prompts; Dialer security review; Customer demo |
-| **Does** | AI, agentic work and prompts; Dialer security review; Customer demo; Pilot |
-| **Is asked first** | Open decisions; Server features (Go) and architecture; Mobile app; Specs and the API contract; Security review; Pre-merge checks and browser tests; Merging pull requests; Sales and first-line support; Go / no-go |
+| **Answers for** | CRM screens and the website; AI, agentic work and prompts; Specs and the API contract; Dialer security review; Customer demo |
+| **Does** | AI, agentic work and prompts; Specs and the API contract; Dialer security review; Customer demo; Pilot |
+| **Is asked first** | Open decisions; Server features (Go) and architecture; Mobile app; Tech research; Security review; Pre-merge checks and browser tests; Merging pull requests; Sales and first-line support; Go / no-go |
 
 ## The tasks
 
@@ -56,6 +58,11 @@ R does the work, A answers for it, C is asked first, I is told. The whole chart 
 | AI-10 | The cost of each assistant answer (tokens per question), measured on AI-07 and given to Mohammed for AI-06 | [AI and connections](../../2-work/tasks/engineering/in-depth/ai-and-connections.md) | [2 Outside setup and legal](../../2-work/tasks/by-phase.md#2-outside-setup-and-legal) | Not built |
 | AI-15 | AI campaigns: a message per lead, sent in steps, replies read (scaffolds/ai-campaigns) | [AI and connections](../../2-work/tasks/engineering/in-depth/ai-and-connections.md) | [6 After launch](../../2-work/tasks/by-phase.md#6-after-launch) | Not built |
 | SEC-03 | Review the dialer before it leaves simulate mode: webhook signatures, budgets, who can call | [Security](../../2-work/tasks/engineering/in-depth/security.md) | [4 Testing and pilot](../../2-work/tasks/by-phase.md#4-testing-and-pilot) | Not built |
+| SPEC-01 | Read contracts/api-v1.yaml and contracts/events.md against the running gateway; list what is missing or out of date | [Product specs](../../2-work/tasks/product/in-depth/product-specs.md) | [0 Start and decisions](../../2-work/tasks/by-phase.md#0-start-and-decisions) | Not built |
+| SPEC-02 | A spec template: the problem, who it is for, the screens, the API calls, the acceptance checks Reem tests | [Product specs](../../2-work/tasks/product/in-depth/product-specs.md) | [0 Start and decisions](../../2-work/tasks/by-phase.md#0-start-and-decisions) | Not built |
+| SPEC-03 | Specs for the next web screens Reem builds, one per screen, from the web rebuild | [Product specs](../../2-work/tasks/product/in-depth/product-specs.md) | [3 Screens and web rebuild](../../2-work/tasks/by-phase.md#3-screens-and-web-rebuild) | Not built |
+| SPEC-04 | Every new endpoint added to api-v1.yaml before its code, and reviewed in the pull request | [Product specs](../../2-work/tasks/product/in-depth/product-specs.md) | [1 Finish the server](../../2-work/tasks/by-phase.md#1-finish-the-server) | Not built |
+| SPEC-05 | The product numbers: sign-ups, active agencies, calls and texts per seat, as SQL queries with Reem, shown in Grafana with Magdy | [Product specs](../../2-work/tasks/product/in-depth/product-specs.md) | [5 Launch](../../2-work/tasks/by-phase.md#5-launch) | Not built |
 | SPEC-06 | Learn enough Go to read the assistant and mcp services and change their prompts and tool lists, with Mohammed | [Product specs](../../2-work/tasks/product/in-depth/product-specs.md) | [0 Start and decisions](../../2-work/tasks/by-phase.md#0-start-and-decisions) | Not built |
 | TEL-09 | Captions on incoming calls; the agent's own words in captions; Spanish | [Calls and texts](../../2-work/tasks/engineering/in-depth/calls-and-texts.md) | [1 Finish the server](../../2-work/tasks/by-phase.md#1-finish-the-server) | Not built |
 | TEL-13 | The AI reading replies and captions for opt-outs (today: word rules) | [Calls and texts](../../2-work/tasks/engineering/in-depth/calls-and-texts.md) | [1 Finish the server](../../2-work/tasks/by-phase.md#1-finish-the-server) | Not built |

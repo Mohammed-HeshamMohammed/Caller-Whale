@@ -29,4 +29,4 @@ flowchart TB
 | A milestone moves | Mohammed |
 | Something comes into or leaves the scope | Mohammed |
 | Anything on the critical path | Mohammed |
-| Anything about the law | Mohammed, after Rana and the lawyer |
+| Anything about the law | Mohammed, after the lawyer |

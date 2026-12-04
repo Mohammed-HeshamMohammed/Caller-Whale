@@ -411,11 +411,11 @@ gantt
 | # | Milestone | By the end of | Reached when | Owner | Status |
 | --- | --- | --- | --- | --- | --- |
 | M1 | Decisions made | W02 | Every open decision has an answer | Mohammed | Not reached |
-| M2 | Registration sent | W02 | Carrier registration submitted | Rana | Not reached |
+| M2 | Registration sent | W02 | Carrier registration submitted | Mohammed | Not reached |
 | M3 | Repository moved | W08 | Steps 48 to 54 merged | Magdy | Nearly: steps 49 to 54 merged, step 48 partly ([INF-21](../../tasks/engineering/in-depth/infrastructure.md)) |
 | M4 | Server features built | W16 | Every people-plan step built and tested | Mohammed | Not reached |
-| M5 | Legal text approved | W12 | The lawyer signs off terms, privacy and DPA | Rana | Not reached |
-| M6 | Real phones work | W09 | A real call and text from the CRM | Rana | Not reached |
+| M5 | Legal text approved | W12 | The lawyer signs off terms, privacy and DPA | Mohammed | Not reached |
+| M6 | Real phones work | W09 | A real call and text from the CRM | Mohammed | Not reached |
 | M7 | Screens complete | W18 | Every CRM and web screen on the real server | Reem | Not reached |
 | M8 | Checks passed | W19 | Every check by hand passes | Reem | Not reached |
 | M9 | Pilot done | W22 | A first agency used it for three weeks | Mohammed | Not reached |
@@ -482,7 +482,7 @@ mindmap
 | Work package | Owner | Task list | Not built | Built, to review |
 | --- | --- | --- | --- | --- |
 | CRM server | Mohammed | [CRM backend](../../tasks/engineering/in-depth/crm-backend.md) | 21 | 28 |
-| Calls and texts | Rana (carriers), Mohammed (code) | [Calls and texts](../../tasks/engineering/in-depth/calls-and-texts.md) | 31 | 15 |
+| Calls and texts | Mohammed (code and carriers), Rana (tech research) | [Calls and texts](../../tasks/engineering/in-depth/calls-and-texts.md) | 31 | 15 |
 | Screens and website | Reem | [Web screens](../../tasks/engineering/in-depth/web-frontend.md) | 28 | 9 |
 | Lists and skip tracing | Reem | [Data and imports](../../tasks/engineering/in-depth/data.md) | 9 | 4 |
 | AI | Ahmed | [AI and connections](../../tasks/engineering/in-depth/ai-and-connections.md) | 10 | 6 |
@@ -490,8 +490,8 @@ mindmap
 | Hosting and releases | Magdy | [Infrastructure](../../tasks/engineering/in-depth/infrastructure.md) | 18 | 9 |
 | Desktop app | Reem (screens), Geeha (mobile) | [Mobile and desktop](../../tasks/engineering/in-depth/mobile-and-desktop.md) | 7 | 1 |
 | Checks | Reem | [Testing](../../tasks/engineering/in-depth/testing.md) | 7 | 0 |
-| Specs | Rana | [Product specs](../../tasks/product/in-depth/product-specs.md) | 6 | 0 |
-| Legal | Rana, with the lawyer | [Legal and compliance](../../tasks/company/in-depth/legal.md) | 24 | 0 |
+| Specs | Ahmed | [Product specs](../../tasks/product/in-depth/product-specs.md) | 6 | 0 |
+| Legal | Mohammed, with the lawyer | [Legal and compliance](../../tasks/company/in-depth/legal.md) | 24 | 0 |
 | Business | Mohammed, JooJoo | [Company and business](../../tasks/company/in-depth/business.md) | 16 | 0 |
 | Docs | Mohammed | [Docs](../../tasks/product/in-depth/docs.md) | 3 | 7 |
 <!-- /work packages -->
@@ -560,11 +560,11 @@ Weeks are estimates for planning, not promises. Week 1 (W01) is the week this pl
 
 | Person | Role | Owns |
 | --- | --- | --- |
-| Mohammed | Founder · CEO | All Go code, architecture, production approval; the company, EIN and bank |
-| Ahmed | Co-lead with Mohammed · strongest in AI, agentic, CNN | Directs the engineers and builds with them; the customer demo; the dialer security review; checks Reem's pull requests; AI and agentic work, AI prompts |
+| Mohammed | Founder · CEO | All Go code, architecture, production approval; the company, EIN and bank; legal and compliance, with the lawyer; carriers, the Telnyx account, 10DLC, numbers and SIP setup |
+| Ahmed | Co-lead with Mohammed · strongest in AI, agentic, CNN | Directs the engineers and builds with them; the customer demo; the dialer security review; checks Reem's pull requests; AI and agentic work, AI prompts; specs and the API contract |
 | Magdy | Co-founder · COO | Leads engineering day to day; merges pull requests; the servers |
 | Reem | Lead developer · eager to learn | The CRM and website front ends; learning Go; data quality, pre-merge checks, second reviewer on Go pull requests, browser tests |
-| Rana | CPO · knows mobile networks | Specs, the API contract, compliance; US company research, carriers, the Telnyx account, 10DLC, numbers and SIP setup |
+| Rana | Tech researcher | Research on the tech only: carriers, Telnyx, numbers and SIP, and the tools the product is built on. Nothing else: no legal, business or other work |
 | JooJoo | CRO | Sales, demos, first-line support |
 | Geeha | Mobile | The mobile app |
 | Joe | Security | Security: reviews, hardening and the security task list |
@@ -579,11 +579,14 @@ mindmap
       Architecture
       Production approval
       Company, EIN, bank
+      Legal and compliance
+      Carriers, Telnyx, 10DLC, SIP
     Ahmed, co-lead
       Directs the engineers
       Customer demo
       Dialer security review
       AI, agentic, prompts
+      Specs and API contract
     Magdy, COO
       Engineering day to day
       Merges pull requests
@@ -592,10 +595,8 @@ mindmap
       CRM and website screens
       Data quality
       Pre-merge checks, browser tests
-    Rana, CPO
-      Specs and API contract
-      Compliance
-      Carriers, Telnyx, 10DLC, SIP
+    Rana, tech researcher
+      Research on the tech only
     JooJoo, CRO
       Sales and demos
       First-line support
@@ -630,14 +631,15 @@ Outside the team: the lawyer (terms, privacy, calling and texting law), the phon
 
 | Work | Mohammed | Ahmed | Magdy | Reem | Rana | JooJoo | Geeha | Joe | Lawyer |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| Open decisions | **A, R** | C | C | | C | | | | |
-| Server features (Go) and architecture | **A, R** | C | I | C | | | | | |
-| CRM screens and the website | I | **A** | C | **R** | C | | | | |
+| Open decisions | **A, R** | C | C | | | | | | |
+| Server features (Go) and architecture | **A, R** | C | I | C | C | | | | |
+| CRM screens and the website | I | **A** | C | **R** | | | | | |
 | Mobile app | I | C | **A** | | | | **R** | | |
 | AI, agentic work and prompts | C | **A, R** | | | | | | | |
-| Specs and the API contract | C | C | | C | **A, R** | | | | |
-| Carriers, Telnyx, 10DLC, numbers, SIP | C | | | | **A, R** | | | | C |
-| Terms, privacy, compliance | I | | | | **A** | | | | **R** |
+| Specs and the API contract | C | **A, R** | | C | | | | | |
+| Carriers, Telnyx, 10DLC, numbers, SIP | **A, R** | | | | C | | | | C |
+| Terms, privacy, compliance | **A** | | | | | | | | **R** |
+| Tech research | C | C | | | **A, R** | | | | |
 | Security review | I | C | | | | | | **A, R** | |
 | Dialer security review | I | **A, R** | | | | | | R | |
 | Data quality | C | | | **A, R** | | | | | |
@@ -646,12 +648,12 @@ Outside the team: the lawyer (terms, privacy, calling and texting law), the phon
 | Servers | C | | **A, R** | | | | | | |
 | Customer demo | I | **A, R** | | | | R | | | |
 | Sales and first-line support | I | C | | | | **A, R** | | | |
-| Company, EIN and bank | **A, R** | | | | C | | | | |
+| Company, EIN and bank | **A, R** | | | | | | | | |
 | Pilot | **A** | R | R | R | | R | | | |
-| Go / no-go | **A, R** | C | C | C | C | C | | C | C |
+| Go / no-go | **A, R** | C | C | C | | C | | C | C |
 | Release and publish | **A** (production approval) | | **R** | | | | | | |
 
-One person answers (A) for each row.
+One person answers (A) for each row. **Rana does only research, and only on the tech**: carriers, Telnyx, numbers and SIP, and the tools the product is built on. She does no legal, business or other work that is not tech.
 
 ---
 
@@ -688,13 +690,13 @@ Top right: likely and harmful, acted on now.
 
 | # | Risk | Likely | Harm | What is done | Owner | Status |
 | --- | --- | --- | --- | --- | --- | --- |
-| R1 | Carrier registration slow or refused | High | High | Start it in week 1; Twilio as the backup | Rana | Open |
-| R2 | The lawyer's text comes late | Medium | High | Send the questions early; build what does not depend on it first | Rana | Open |
+| R1 | Carrier registration slow or refused | High | High | Start it in week 1; Twilio as the backup | Mohammed | Open |
+| R2 | The lawyer's text comes late | Medium | High | Send the questions early; build what does not depend on it first | Mohammed | Open |
 | R3 | A small team: one person away stops work | High | High | Small steps behind switches; every task written down | Magdy | Open |
 | R4 | The desktop window blocks the microphone | Medium | High | Test a call from the desktop app in week 1 | Reem | Open |
-| R5 | Calls marked as spam | Medium | High | Registered numbers; number standing watched | Rana | Open |
-| R6 | Calling or texting law changes | Medium | Medium | Rules by state kept in code; the lawyer reviews | Rana, with the lawyer | Open |
-| R7 | Telnyx prices or limits differ from its web pages | Medium | Medium | Budgets cap spend; check on our own account | Rana | Open |
+| R5 | Calls marked as spam | Medium | High | Registered numbers; number standing watched | Mohammed | Open |
+| R6 | Calling or texting law changes | Medium | Medium | Rules by state kept in code; the lawyer reviews | Mohammed, with the lawyer | Open |
+| R7 | Telnyx prices or limits differ from its web pages | Medium | Medium | Budgets cap spend; check on our own account | Mohammed | Open |
 | R8 | A security problem found late | Low | High | Security review before the pilot | Joe | Open |
 | R9 | Screens take longer than planned | Medium | Medium | Screens ship one by one; the web rebuild can follow launch | Reem | Open |
 | R10 | Google verification takes weeks | Medium | Low | Only needed after launch, for AI phase 3 | Ahmed | Open |
@@ -746,7 +748,7 @@ Each agency's own calls, texts and AI are paid by that agency's plan; budgets st
 | Ahmed | Directing the engineers, AI and agentic work, the dialer security review, the customer demo |
 | Magdy | Engineering day to day, merging, the servers |
 | Reem | The CRM screens, the website, data quality, pre-merge checks, browser tests |
-| Rana | Specs, the API contract, compliance, carriers, Telnyx, 10DLC, numbers and SIP |
+| Rana | Research on the tech only: carriers, Telnyx, numbers and SIP, and the tools the product is built on |
 | JooJoo | Sales, demos, first-line support |
 | Geeha | The mobile app |
 | Joe | Security |
@@ -835,7 +837,7 @@ flowchart LR
 | Status report | Magdy, to Mohammed | Every week | The status report page |
 | Tasks taken, built, in review, done | The team | When a task moves | The task lists |
 | Decisions | Mohammed, asking the team | When made | The decision list (D-numbers) in the people plan |
-| Questions to the lawyer | Rana and the lawyer | In batches | Email |
+| Questions to the lawyer | Mohammed and the lawyer | In batches | Email |
 | Outages | Everyone using it | When they happen | The public status page and the outage banner |
 | What's new | Customers | Each release | What's new in the dashboard |
 
@@ -872,7 +874,7 @@ flowchart TB
 | A milestone moves | Mohammed |
 | Something comes into or leaves the scope | Mohammed |
 | Anything on the critical path | Mohammed |
-| Anything about the law | Mohammed, after Rana and the lawyer |
+| Anything about the law | Mohammed, after the lawyer |
 
 ---
 

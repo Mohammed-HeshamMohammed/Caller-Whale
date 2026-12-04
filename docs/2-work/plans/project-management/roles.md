@@ -8,11 +8,11 @@
 
 | Person | Role | Owns |
 | --- | --- | --- |
-| Mohammed | Founder · CEO | All Go code, architecture, production approval; the company, EIN and bank |
-| Ahmed | Co-lead with Mohammed · strongest in AI, agentic, CNN | Directs the engineers and builds with them; the customer demo; the dialer security review; checks Reem's pull requests; AI and agentic work, AI prompts |
+| Mohammed | Founder · CEO | All Go code, architecture, production approval; the company, EIN and bank; legal and compliance, with the lawyer; carriers, the Telnyx account, 10DLC, numbers and SIP setup |
+| Ahmed | Co-lead with Mohammed · strongest in AI, agentic, CNN | Directs the engineers and builds with them; the customer demo; the dialer security review; checks Reem's pull requests; AI and agentic work, AI prompts; specs and the API contract |
 | Magdy | Co-founder · COO | Leads engineering day to day; merges pull requests; the servers |
 | Reem | Lead developer · eager to learn | The CRM and website front ends; learning Go; data quality, pre-merge checks, second reviewer on Go pull requests, browser tests |
-| Rana | CPO · knows mobile networks | Specs, the API contract, compliance; US company research, carriers, the Telnyx account, 10DLC, numbers and SIP setup |
+| Rana | Tech researcher | Research on the tech only: carriers, Telnyx, numbers and SIP, and the tools the product is built on. Nothing else: no legal, business or other work |
 | JooJoo | CRO | Sales, demos, first-line support |
 | Geeha | Mobile | The mobile app |
 | Joe | Security | Security: reviews, hardening and the security task list |
@@ -27,11 +27,14 @@ mindmap
       Architecture
       Production approval
       Company, EIN, bank
+      Legal and compliance
+      Carriers, Telnyx, 10DLC, SIP
     Ahmed, co-lead
       Directs the engineers
       Customer demo
       Dialer security review
       AI, agentic, prompts
+      Specs and API contract
     Magdy, COO
       Engineering day to day
       Merges pull requests
@@ -40,10 +43,8 @@ mindmap
       CRM and website screens
       Data quality
       Pre-merge checks, browser tests
-    Rana, CPO
-      Specs and API contract
-      Compliance
-      Carriers, Telnyx, 10DLC, SIP
+    Rana, tech researcher
+      Research on the tech only
     JooJoo, CRO
       Sales and demos
       First-line support
@@ -78,14 +79,15 @@ Outside the team: the lawyer (terms, privacy, calling and texting law), the phon
 
 | Work | Mohammed | Ahmed | Magdy | Reem | Rana | JooJoo | Geeha | Joe | Lawyer |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| Open decisions | **A, R** | C | C | | C | | | | |
-| Server features (Go) and architecture | **A, R** | C | I | C | | | | | |
-| CRM screens and the website | I | **A** | C | **R** | C | | | | |
+| Open decisions | **A, R** | C | C | | | | | | |
+| Server features (Go) and architecture | **A, R** | C | I | C | C | | | | |
+| CRM screens and the website | I | **A** | C | **R** | | | | | |
 | Mobile app | I | C | **A** | | | | **R** | | |
 | AI, agentic work and prompts | C | **A, R** | | | | | | | |
-| Specs and the API contract | C | C | | C | **A, R** | | | | |
-| Carriers, Telnyx, 10DLC, numbers, SIP | C | | | | **A, R** | | | | C |
-| Terms, privacy, compliance | I | | | | **A** | | | | **R** |
+| Specs and the API contract | C | **A, R** | | C | | | | | |
+| Carriers, Telnyx, 10DLC, numbers, SIP | **A, R** | | | | C | | | | C |
+| Terms, privacy, compliance | **A** | | | | | | | | **R** |
+| Tech research | C | C | | | **A, R** | | | | |
 | Security review | I | C | | | | | | **A, R** | |
 | Dialer security review | I | **A, R** | | | | | | R | |
 | Data quality | C | | | **A, R** | | | | | |
@@ -94,9 +96,9 @@ Outside the team: the lawyer (terms, privacy, calling and texting law), the phon
 | Servers | C | | **A, R** | | | | | | |
 | Customer demo | I | **A, R** | | | | R | | | |
 | Sales and first-line support | I | C | | | | **A, R** | | | |
-| Company, EIN and bank | **A, R** | | | | C | | | | |
+| Company, EIN and bank | **A, R** | | | | | | | | |
 | Pilot | **A** | R | R | R | | R | | | |
-| Go / no-go | **A, R** | C | C | C | C | C | | C | C |
+| Go / no-go | **A, R** | C | C | C | | C | | C | C |
 | Release and publish | **A** (production approval) | | **R** | | | | | | |
 
-One person answers (A) for each row.
+One person answers (A) for each row. **Rana does only research, and only on the tech**: carriers, Telnyx, numbers and SIP, and the tools the product is built on. She does no legal, business or other work that is not tech.

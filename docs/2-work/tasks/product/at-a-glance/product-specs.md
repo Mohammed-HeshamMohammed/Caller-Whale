@@ -24,28 +24,17 @@ xychart-beta
 
 The phases of the [project plan](../../../plans/project-management/phases.md): **0** Start and decisions · **1** Finish the server · **2** Outside setup and legal · **3** Screens and web rebuild · **4** Testing and pilot · **5** Launch · **6** After launch. Every task by phase: [by phase](../../by-phase.md).
 
-## Who owns what is left
-
-```mermaid
-%%{init: {'themeVariables': {'pie1': '#DB2777', 'pie2': '#0D9488'}}}%%
-pie showData
-    title Left, by owner
-    "Rana" : 5
-    "Ahmed" : 1
-```
-
 ## Left
 
 ```mermaid
 mindmap
   root((Left))
-    Rana
+    Ahmed
       SPEC-01 Read contracts/api-v1.yaml and contracts/events.md against the running gateway
       SPEC-02 A spec template
       SPEC-03 Specs for the next web screens Reem builds, one per screen, from the web rebuild
       SPEC-04 Every new endpoint added to api-v1.yaml before its code, and reviewed in the pull request
       SPEC-05 The product numbers
-    Ahmed
       SPEC-06 Learn enough Go to read the assistant and mcp services and change their prompts and tool...
 ```
 

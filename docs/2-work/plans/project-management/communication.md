@@ -28,6 +28,6 @@ flowchart LR
 | Status report | Magdy, to Mohammed | Every week | The status report page |
 | Tasks taken, built, in review, done | The team | When a task moves | The task lists |
 | Decisions | Mohammed, asking the team | When made | The decision list (D-numbers) in the people plan |
-| Questions to the lawyer | Rana and the lawyer | In batches | Email |
+| Questions to the lawyer | Mohammed and the lawyer | In batches | Email |
 | Outages | Everyone using it | When they happen | The public status page and the outage banner |
 | What's new | Customers | Each release | What's new in the dashboard |

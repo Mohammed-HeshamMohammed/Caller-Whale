@@ -341,10 +341,10 @@ for rows in data.values():
 team = ["# Team", "", "Who is on the team, what each person owns and decides, and how work moves between people.", "",
   "**Nothing is finished yet.** Caller Whale is still being built: no part of it, the apps and the website included, is finished or launched.", "",
   "## Who leads what", "", M('''flowchart TB
-    MO["Mohammed<br/>Founder, CEO<br/>Go code, architecture, production approval"]
-    AH["Ahmed<br/>Co-lead<br/>directs the engineers, AI"]
+    MO["Mohammed<br/>Founder, CEO<br/>Go code, architecture, production approval,<br/>carriers, legal"]
+    AH["Ahmed<br/>Co-lead<br/>directs the engineers, AI, specs"]
     MA["Magdy<br/>Co-founder, COO<br/>engineering day to day, servers"]
-    RA["Rana<br/>CPO<br/>specs, compliance, carriers"]
+    RA["Rana<br/>Tech researcher<br/>research on the tech only"]
     JJ["JooJoo<br/>CRO<br/>sales, demos, support"]
     subgraph ENG["The engineers"]
         RE["Reem<br/>Lead developer<br/>CRM and website screens"]

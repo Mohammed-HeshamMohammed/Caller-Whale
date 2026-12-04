@@ -8,10 +8,10 @@ Who is on the team, what each person owns and decides, and how work moves betwee
 
 ```mermaid
 flowchart TB
-    MO["Mohammed<br/>Founder, CEO<br/>Go code, architecture, production approval"]
-    AH["Ahmed<br/>Co-lead<br/>directs the engineers, AI"]
+    MO["Mohammed<br/>Founder, CEO<br/>Go code, architecture, production approval,<br/>carriers, legal"]
+    AH["Ahmed<br/>Co-lead<br/>directs the engineers, AI, specs"]
     MA["Magdy<br/>Co-founder, COO<br/>engineering day to day, servers"]
-    RA["Rana<br/>CPO<br/>specs, compliance, carriers"]
+    RA["Rana<br/>Tech researcher<br/>research on the tech only"]
     JJ["JooJoo<br/>CRO<br/>sales, demos, support"]
     subgraph ENG["The engineers"]
         RE["Reem<br/>Lead developer<br/>CRM and website screens"]
@@ -36,19 +36,19 @@ flowchart TB
 xychart-beta
     title "Tasks not built, by owner"
     x-axis ["Mohammed", "Ahmed", "Magdy", "Reem", "Rana", "JooJoo", "Geeha", "Joe"]
-    y-axis "Tasks" 0 --> 64
-    bar [59, 13, 19, 44, 37, 6, 3, 12]
+    y-axis "Tasks" 0 --> 94
+    bar [89, 18, 19, 44, 2, 6, 3, 12]
 ```
 
 ## The people
 
 | Person | Role | Owns | Not built | Built, to review |
 | --- | --- | --- | --- | --- |
-| [Mohammed](mohammed.md) | Founder · CEO | All Go code, architecture, production approval; the company, EIN and bank | 59 | 53 |
-| [Ahmed](ahmed.md) | Co-lead with Mohammed · strongest in AI, agentic, CNN | Directs the engineers and builds with them; the customer demo; the dialer security review; checks Reem's pull requests; AI and agentic work, AI prompts | 13 | 5 |
+| [Mohammed](mohammed.md) | Founder · CEO | All Go code, architecture, production approval; the company, EIN and bank; legal and compliance, with the lawyer; carriers, the Telnyx account, 10DLC, numbers and SIP setup | 89 | 54 |
+| [Ahmed](ahmed.md) | Co-lead with Mohammed · strongest in AI, agentic, CNN | Directs the engineers and builds with them; the customer demo; the dialer security review; checks Reem's pull requests; AI and agentic work, AI prompts; specs and the API contract | 18 | 5 |
 | [Magdy](magdy.md) | Co-founder · COO | Leads engineering day to day; merges pull requests; the servers | 19 | 7 |
 | [Reem](reem.md) | Lead developer · eager to learn | The CRM and website front ends; learning Go; data quality, pre-merge checks, second reviewer on Go pull requests, browser tests | 44 | 13 |
-| [Rana](rana.md) | CPO · knows mobile networks | Specs, the API contract, compliance; US company research, carriers, the Telnyx account, 10DLC, numbers and SIP setup | 37 | 1 |
+| [Rana](rana.md) | Tech researcher | Research on the tech only: carriers, Telnyx, numbers and SIP, and the tools the product is built on. Nothing else: no legal, business or other work | 2 | 0 |
 | [JooJoo](joojoo.md) | CRO | Sales, demos, first-line support | 6 | 0 |
 | [Geeha](geeha.md) | Mobile | The mobile app | 3 | 0 |
 | [Joe](joe.md) | Security | Security: reviews, hardening and the security task list | 12 | 3 |

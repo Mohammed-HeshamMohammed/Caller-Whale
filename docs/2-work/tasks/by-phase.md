@@ -37,8 +37,8 @@ xychart-beta
 | DOC-09 | Tasks of an early phase that need a later one: move the phase or drop the need (TEL-06, AI-08, AI-10, CRM-17, WEB-34) | [Docs](product/in-depth/docs.md) | [Mohammed](../../3-company/team/mohammed.md) | Not built |
 | INF-01 | Learn the setup: production branches, the image swap, each Coolify app | [Infrastructure](engineering/in-depth/infrastructure.md) | [Magdy](../../3-company/team/magdy.md) | Not built |
 | INF-22 | Decide whether to retire the three production branches that are left (desktop app, Grafana, skip engine; the app branches were retired), and with them the publish step in AGENTS.md | [Infrastructure](engineering/in-depth/infrastructure.md) | [Mohammed](../../3-company/team/mohammed.md) | Not built |
-| LAW-01 | Shortlist US lawyers who know TCPA, texting and privacy, with prices; Mohammed and Rana choose | [Legal and compliance](company/in-depth/legal.md) | [Rana](../../3-company/team/rana.md) | Not built |
-| LAW-02 | Send the lawyer the question list, grouped and with the research behind each | [Legal and compliance](company/in-depth/legal.md) | [Rana](../../3-company/team/rana.md) | Not built |
+| LAW-01 | Shortlist US lawyers who know TCPA, texting and privacy, with prices; Mohammed chooses | [Legal and compliance](company/in-depth/legal.md) | [Mohammed](../../3-company/team/mohammed.md) | Not built |
+| LAW-02 | Send the lawyer the question list, grouped and with the research behind each | [Legal and compliance](company/in-depth/legal.md) | [Mohammed](../../3-company/team/mohammed.md) | Not built |
 | LAW-22 | Everyone on the team signs an agreement that the code and work belong to the company, with confidentiality | [Legal and compliance](company/in-depth/legal.md) | [Mohammed](../../3-company/team/mohammed.md) | Not built |
 | MOB-01 | Learn Flutter on a small prototype screen of the CRM | [Mobile and desktop](engineering/in-depth/mobile-and-desktop.md) | [Geeha](../../3-company/team/geeha.md) | Not built |
 | MOB-02 | Decide the mobile app's first scope (for example: leads, callbacks, calls on the go) | [Mobile and desktop](engineering/in-depth/mobile-and-desktop.md) | [Geeha](../../3-company/team/geeha.md) | Not built |
@@ -48,10 +48,10 @@ xychart-beta
 | SEC-01 | Read the security setup: the gateway's shield, sign-in and second step, authz grants, Cloudflare rules | [Security](engineering/in-depth/security.md) | [Joe](../../3-company/team/joe.md) | Not built |
 | SEC-12 | Who can read the repository: least access per person, two-factor sign-in on GitHub required, access removed the day someone leaves | [Security](engineering/in-depth/security.md) | [Joe](../../3-company/team/joe.md) | Not built |
 | SEC-16 | Decide on the server addresses and security test notes in the public old docs: take them out, or leave them | [Security](engineering/in-depth/security.md) | [Joe](../../3-company/team/joe.md) | Not built |
-| SPEC-01 | Read contracts/api-v1.yaml and contracts/events.md against the running gateway; list what is missing or out of date | [Product specs](product/in-depth/product-specs.md) | [Rana](../../3-company/team/rana.md) | Not built |
-| SPEC-02 | A spec template: the problem, who it is for, the screens, the API calls, the acceptance checks Reem tests | [Product specs](product/in-depth/product-specs.md) | [Rana](../../3-company/team/rana.md) | Not built |
+| SPEC-01 | Read contracts/api-v1.yaml and contracts/events.md against the running gateway; list what is missing or out of date | [Product specs](product/in-depth/product-specs.md) | [Ahmed](../../3-company/team/ahmed.md) | Not built |
+| SPEC-02 | A spec template: the problem, who it is for, the screens, the API calls, the acceptance checks Reem tests | [Product specs](product/in-depth/product-specs.md) | [Ahmed](../../3-company/team/ahmed.md) | Not built |
 | SPEC-06 | Learn enough Go to read the assistant and mcp services and change their prompts and tool lists, with Mohammed | [Product specs](product/in-depth/product-specs.md) | [Ahmed](../../3-company/team/ahmed.md) | Not built |
-| TEL-01 | Learn the Telnyx setup as it runs today: simulate mode, the six containers, webhooks, budgets | [Calls and texts](engineering/in-depth/calls-and-texts.md) | [Rana](../../3-company/team/rana.md) | Not built |
+| TEL-01 | Research the Telnyx setup as it runs today: simulate mode, the six containers, webhooks, budgets | [Calls and texts](engineering/in-depth/calls-and-texts.md) | [Rana](../../3-company/team/rana.md) | Not built |
 | DOC-01 | The at-a-glance product pages, pictures first, with a PDF each and all in one | [Docs](product/in-depth/docs.md) | [Mohammed](../../3-company/team/mohammed.md) | Built, to review |
 | DOC-02 | The in-depth product pages, every rule and its state, pictures first, with a PDF each and all in one | [Docs](product/in-depth/docs.md) | [Mohammed](../../3-company/team/mohammed.md) | Built, to review |
 | DOC-03 | Flow charts, at a glance and in depth, each with a PDF and all in one | [Docs](product/in-depth/docs.md) | [Mohammed](../../3-company/team/mohammed.md) | Built, to review |
@@ -95,12 +95,12 @@ xychart-beta
 | INF-26 | Set the tokens for heartbeats and monitoring, have backups and restore tests report in, and try the monitoring screens against the real Prometheus and Loki | [Infrastructure](engineering/in-depth/infrastructure.md) | [Magdy](../../3-company/team/magdy.md) | Not built |
 | INF-27 | Finish the owner settings for calling from the CRM and the invitation card | [Infrastructure](engineering/in-depth/infrastructure.md) | [Mohammed](../../3-company/team/mohammed.md) | Not built |
 | SEC-10 | Limits against scraping: rate limits per account and per address at the gateway, alerts on bulk reads, Cloudflare bot rules | [Security](engineering/in-depth/security.md) | [Joe](../../3-company/team/joe.md) | Not built |
-| SPEC-04 | Every new endpoint added to api-v1.yaml before its code, and reviewed in the pull request | [Product specs](product/in-depth/product-specs.md) | [Rana](../../3-company/team/rana.md) | Not built |
+| SPEC-04 | Every new endpoint added to api-v1.yaml before its code, and reviewed in the pull request | [Product specs](product/in-depth/product-specs.md) | [Ahmed](../../3-company/team/ahmed.md) | Not built |
 | TEL-06 | Split traffic from dialer-sms onto the six telnyx- containers | [Calls and texts](engineering/in-depth/calls-and-texts.md) | [Mohammed](../../3-company/team/mohammed.md) | Not built |
 | TEL-08 | Number checks and number health | [Calls and texts](engineering/in-depth/calls-and-texts.md) | [Mohammed](../../3-company/team/mohammed.md) | Not built |
 | TEL-09 | Captions on incoming calls; the agent's own words in captions; Spanish | [Calls and texts](engineering/in-depth/calls-and-texts.md) | [Ahmed](../../3-company/team/ahmed.md) | Not built |
 | TEL-11 | Budgets for bulk texts | [Calls and texts](engineering/in-depth/calls-and-texts.md) | [Mohammed](../../3-company/team/mohammed.md) | Not built |
-| TEL-12 | Opt-out and consent rules for texts | [Calls and texts](engineering/in-depth/calls-and-texts.md) | [Rana](../../3-company/team/rana.md) | Not built |
+| TEL-12 | Opt-out and consent rules for texts | [Calls and texts](engineering/in-depth/calls-and-texts.md) | [Mohammed](../../3-company/team/mohammed.md) | Not built |
 | TEL-13 | The AI reading replies and captions for opt-outs (today: word rules) | [Calls and texts](engineering/in-depth/calls-and-texts.md) | [Ahmed](../../3-company/team/ahmed.md) | Not built |
 | AI-02 | Connector skeleton: OAuth in auth, consent page, Connections tab with Connect and Revoke, first tools | [AI and connections](engineering/in-depth/ai-and-connections.md) | [Mohammed](../../3-company/team/mohammed.md) | Built, to review |
 | AI-11 | Live captions and suggestions on calls, with signals that pre-select the wrap-up | [AI and connections](engineering/in-depth/ai-and-connections.md) | [Ahmed](../../3-company/team/ahmed.md) | Built, to review |
@@ -156,7 +156,7 @@ xychart-beta
 | TEL-18 | Listen, whisper, take over and transfer | [Calls and texts](engineering/in-depth/calls-and-texts.md) | [Mohammed](../../3-company/team/mohammed.md) | Built, to review |
 | TEL-19 | Incoming calls ring one person (the lead's agent if free, else a free agent, else a team lead), else voicemail; the standard order is TEL-33 | [Calls and texts](engineering/in-depth/calls-and-texts.md) | [Mohammed](../../3-company/team/mohammed.md) | Built, to review |
 | TEL-20 | Texts: one thread per lead, takeovers, notes, templates, scheduled and bulk texts, the unanswered-text alert | [Calls and texts](engineering/in-depth/calls-and-texts.md) | [Mohammed](../../3-company/team/mohammed.md) | Built, to review |
-| TEL-21 | Consent to text, contact hours, carrier registration and texting standing | [Calls and texts](engineering/in-depth/calls-and-texts.md) | [Rana](../../3-company/team/rana.md) | Built, to review |
+| TEL-21 | Consent to text, contact hours, carrier registration and texting standing | [Calls and texts](engineering/in-depth/calls-and-texts.md) | [Mohammed](../../3-company/team/mohammed.md) | Built, to review |
 | TEL-22 | Budgets: every call and text checked with billing before it goes and charged after | [Calls and texts](engineering/in-depth/calls-and-texts.md) | [Mohammed](../../3-company/team/mohammed.md) | Built, to review |
 | TEL-23 | Opt-outs by word rules: stop texts, stop calls, both, or wait for a person; START lifts | [Calls and texts](engineering/in-depth/calls-and-texts.md) | [Mohammed](../../3-company/team/mohammed.md) | Built, to review |
 | TEL-24 | The built-in Telnyx simulator, with the scenario tests every call plays | [Calls and texts](engineering/in-depth/calls-and-texts.md) | [Mohammed](../../3-company/team/mohammed.md) | Built, to review |
@@ -171,7 +171,7 @@ xychart-beta
 | --- | --- | --- | --- | --- |
 | AI-06 | The AI's price, and the shared-learning discount's final size | [AI and connections](engineering/in-depth/ai-and-connections.md) | [Mohammed](../../3-company/team/mohammed.md) | Not built |
 | AI-10 | The cost of each assistant answer (tokens per question), measured on AI-07 and given to Mohammed for AI-06 | [AI and connections](engineering/in-depth/ai-and-connections.md) | [Ahmed](../../3-company/team/ahmed.md) | Not built |
-| BIZ-01 | Research how to register the company in the US (state, LLC or C-corp, registered agent, EIN, costs), with options and a recommendation for Mohammed | [Company and business](company/in-depth/business.md) | [Rana](../../3-company/team/rana.md) | Not built |
+| BIZ-01 | Research how to register the company in the US (state, LLC or C-corp, registered agent, EIN, costs), with options and a recommendation for Mohammed | [Company and business](company/in-depth/business.md) | [Mohammed](../../3-company/team/mohammed.md) | Not built |
 | BIZ-02 | Register the US company and get its EIN | [Company and business](company/in-depth/business.md) | [Mohammed](../../3-company/team/mohammed.md) | Not built |
 | BIZ-03 | Open the company's bank account | [Company and business](company/in-depth/business.md) | [Mohammed](../../3-company/team/mohammed.md) | Not built |
 | BIZ-04 | Find an accountant for US taxes and bookkeeping | [Company and business](company/in-depth/business.md) | [Mohammed](../../3-company/team/mohammed.md) | Not built |
@@ -180,30 +180,30 @@ xychart-beta
 | DAT-06 | Business numbers for Mohammed and JooJoo: what a sign-up, an import and a call cost us, from the real data | [Data and imports](engineering/in-depth/data.md) | [Reem](../../3-company/team/reem.md) | Not built |
 | INF-06 | Amazon SES: login, leaving the sandbox, the reply domain's MX record, the SNS topic | [Infrastructure](engineering/in-depth/infrastructure.md) | [Magdy](../../3-company/team/magdy.md) | Not built |
 | INF-07 | Google Cloud app for calendars, and Google's verification of it | [Infrastructure](engineering/in-depth/infrastructure.md) | [Magdy](../../3-company/team/magdy.md) | Not built |
-| LAW-03 | Terms of service and privacy policy, covering personal chats, reports and shared learning (drafts in apps/website/src/legal/ need the lawyer; the governing state is still a placeholder) | [Legal and compliance](company/in-depth/legal.md) | [Rana](../../3-company/team/rana.md) | Not built |
-| LAW-04 | The data processing agreement owners accept at setup (a draft is in apps/website/src/legal/dpa.md) | [Legal and compliance](company/in-depth/legal.md) | [Rana](../../3-company/team/rana.md) | Not built |
-| LAW-05 | The separate agreement and notice for shared AI learning | [Legal and compliance](company/in-depth/legal.md) | [Rana](../../3-company/team/rana.md) | Not built |
-| LAW-06 | Recording and joining-a-call notices, by state | [Legal and compliance](company/in-depth/legal.md) | [Rana](../../3-company/team/rana.md) | Not built |
-| LAW-07 | Consent line on website forms | [Legal and compliance](company/in-depth/legal.md) | [Rana](../../3-company/team/rana.md) | Not built |
-| LAW-08 | Consent before passing a lead to another agency | [Legal and compliance](company/in-depth/legal.md) | [Rana](../../3-company/team/rana.md) | Not built |
-| LAW-09 | The opt-out word list for texts, and what counts as an opt-out | [Legal and compliance](company/in-depth/legal.md) | [Rana](../../3-company/team/rana.md) | Not built |
-| LAW-10 | 10DLC campaign wording (what the texts are for, sample messages, opt-in) | [Legal and compliance](company/in-depth/legal.md) | [Rana](../../3-company/team/rana.md) | Not built |
-| LAW-11 | What is sent to a person who asks for their data | [Legal and compliance](company/in-depth/legal.md) | [Rana](../../3-company/team/rana.md) | Not built |
-| LAW-12 | Retention periods: messages, recordings, records, stale leads, closed agencies | [Legal and compliance](company/in-depth/legal.md) | [Rana](../../3-company/team/rana.md) | Not built |
-| LAW-13 | A client leaving an agency: what happens to their leads | [Legal and compliance](company/in-depth/legal.md) | [Rana](../../3-company/team/rana.md) | Not built |
-| LAW-14 | Registry checks (do not call) through each agency's own access, and their cost | [Legal and compliance](company/in-depth/legal.md) | [Rana](../../3-company/team/rana.md) | Not built |
-| LAW-15 | The breach procedure: the lawyer's part | [Legal and compliance](company/in-depth/legal.md) | [Rana](../../3-company/team/rana.md) | Not built |
-| LAW-16 | Name the server's country in the terms | [Legal and compliance](company/in-depth/legal.md) | [Rana](../../3-company/team/rana.md) | Not built |
-| LAW-18 | Campaigns (email and text): which states' rules apply and what they cost, kept current | [Legal and compliance](company/in-depth/legal.md) | [Rana](../../3-company/team/rana.md) | Not built |
-| LAW-19 | An end-user licence agreement (EULA) for the desktop app: licensed, not sold; no copying, decompiling, reverse engineering, removing protections or building a competing product; accepted at install | [Legal and compliance](company/in-depth/legal.md) | [Rana](../../3-company/team/rana.md) | Not built |
-| LAW-20 | Strengthen section 6 of the terms: no copying, scraping, reverse engineering or imitating the service, its screens or its data; a new terms version (every account accepts it again) | [Legal and compliance](company/in-depth/legal.md) | [Rana](../../3-company/team/rana.md) | Not built |
-| LAW-21 | Register the Caller Whale name and logo as a US trademark, and copyright in the code if the lawyer advises it | [Legal and compliance](company/in-depth/legal.md) | [Rana](../../3-company/team/rana.md) | Not built |
-| LAW-23 | The privacy notice says how long contact form messages are kept (the code keeps them 180 days) | [Legal and compliance](company/in-depth/legal.md) | [Rana](../../3-company/team/rana.md) | Not built |
-| LAW-24 | Timesheets: what may be used for pay, and what people must be told | [Legal and compliance](company/in-depth/legal.md) | [Rana](../../3-company/team/rana.md) | Not built |
-| TEL-02 | Open the real Telnyx account in the company's name and start 10DLC brand registration | [Calls and texts](engineering/in-depth/calls-and-texts.md) | [Rana](../../3-company/team/rana.md) | Not built |
-| TEL-03 | Decide who registers with the carriers: each customer's business under our account, and what we collect at sign-up | [Calls and texts](engineering/in-depth/calls-and-texts.md) | [Rana](../../3-company/team/rana.md) | Not built |
-| TEL-04 | 10DLC campaign per agency, with the lawyer's wording | [Calls and texts](engineering/in-depth/calls-and-texts.md) | [Rana](../../3-company/team/rana.md) | Not built |
-| TEL-36 | Make the credential SIP connection at Telnyx and set it, then a first real call with voice both ways from the browser phone | [Calls and texts](engineering/in-depth/calls-and-texts.md) | [Rana](../../3-company/team/rana.md) | Not built |
+| LAW-03 | Terms of service and privacy policy, covering personal chats, reports and shared learning (drafts in apps/website/src/legal/ need the lawyer; the governing state is still a placeholder) | [Legal and compliance](company/in-depth/legal.md) | [Mohammed](../../3-company/team/mohammed.md) | Not built |
+| LAW-04 | The data processing agreement owners accept at setup (a draft is in apps/website/src/legal/dpa.md) | [Legal and compliance](company/in-depth/legal.md) | [Mohammed](../../3-company/team/mohammed.md) | Not built |
+| LAW-05 | The separate agreement and notice for shared AI learning | [Legal and compliance](company/in-depth/legal.md) | [Mohammed](../../3-company/team/mohammed.md) | Not built |
+| LAW-06 | Recording and joining-a-call notices, by state | [Legal and compliance](company/in-depth/legal.md) | [Mohammed](../../3-company/team/mohammed.md) | Not built |
+| LAW-07 | Consent line on website forms | [Legal and compliance](company/in-depth/legal.md) | [Mohammed](../../3-company/team/mohammed.md) | Not built |
+| LAW-08 | Consent before passing a lead to another agency | [Legal and compliance](company/in-depth/legal.md) | [Mohammed](../../3-company/team/mohammed.md) | Not built |
+| LAW-09 | The opt-out word list for texts, and what counts as an opt-out | [Legal and compliance](company/in-depth/legal.md) | [Mohammed](../../3-company/team/mohammed.md) | Not built |
+| LAW-10 | 10DLC campaign wording (what the texts are for, sample messages, opt-in) | [Legal and compliance](company/in-depth/legal.md) | [Mohammed](../../3-company/team/mohammed.md) | Not built |
+| LAW-11 | What is sent to a person who asks for their data | [Legal and compliance](company/in-depth/legal.md) | [Mohammed](../../3-company/team/mohammed.md) | Not built |
+| LAW-12 | Retention periods: messages, recordings, records, stale leads, closed agencies | [Legal and compliance](company/in-depth/legal.md) | [Mohammed](../../3-company/team/mohammed.md) | Not built |
+| LAW-13 | A client leaving an agency: what happens to their leads | [Legal and compliance](company/in-depth/legal.md) | [Mohammed](../../3-company/team/mohammed.md) | Not built |
+| LAW-14 | Registry checks (do not call) through each agency's own access, and their cost | [Legal and compliance](company/in-depth/legal.md) | [Mohammed](../../3-company/team/mohammed.md) | Not built |
+| LAW-15 | The breach procedure: the lawyer's part | [Legal and compliance](company/in-depth/legal.md) | [Mohammed](../../3-company/team/mohammed.md) | Not built |
+| LAW-16 | Name the server's country in the terms | [Legal and compliance](company/in-depth/legal.md) | [Mohammed](../../3-company/team/mohammed.md) | Not built |
+| LAW-18 | Campaigns (email and text): which states' rules apply and what they cost, kept current | [Legal and compliance](company/in-depth/legal.md) | [Mohammed](../../3-company/team/mohammed.md) | Not built |
+| LAW-19 | An end-user licence agreement (EULA) for the desktop app: licensed, not sold; no copying, decompiling, reverse engineering, removing protections or building a competing product; accepted at install | [Legal and compliance](company/in-depth/legal.md) | [Mohammed](../../3-company/team/mohammed.md) | Not built |
+| LAW-20 | Strengthen section 6 of the terms: no copying, scraping, reverse engineering or imitating the service, its screens or its data; a new terms version (every account accepts it again) | [Legal and compliance](company/in-depth/legal.md) | [Mohammed](../../3-company/team/mohammed.md) | Not built |
+| LAW-21 | Register the Caller Whale name and logo as a US trademark, and copyright in the code if the lawyer advises it | [Legal and compliance](company/in-depth/legal.md) | [Mohammed](../../3-company/team/mohammed.md) | Not built |
+| LAW-23 | The privacy notice says how long contact form messages are kept (the code keeps them 180 days) | [Legal and compliance](company/in-depth/legal.md) | [Mohammed](../../3-company/team/mohammed.md) | Not built |
+| LAW-24 | Timesheets: what may be used for pay, and what people must be told | [Legal and compliance](company/in-depth/legal.md) | [Mohammed](../../3-company/team/mohammed.md) | Not built |
+| TEL-02 | Open the real Telnyx account in the company's name and start 10DLC brand registration | [Calls and texts](engineering/in-depth/calls-and-texts.md) | [Mohammed](../../3-company/team/mohammed.md) | Not built |
+| TEL-03 | Decide who registers with the carriers: each customer's business under our account, and what we collect at sign-up | [Calls and texts](engineering/in-depth/calls-and-texts.md) | [Mohammed](../../3-company/team/mohammed.md) | Not built |
+| TEL-04 | 10DLC campaign per agency, with the lawyer's wording | [Calls and texts](engineering/in-depth/calls-and-texts.md) | [Mohammed](../../3-company/team/mohammed.md) | Not built |
+| TEL-36 | Make the credential SIP connection at Telnyx and set it, then a first real call with voice both ways from the browser phone | [Calls and texts](engineering/in-depth/calls-and-texts.md) | [Mohammed](../../3-company/team/mohammed.md) | Not built |
 
 ## 3 Screens and web rebuild
 
@@ -216,7 +216,7 @@ xychart-beta
 | QA-04 | Write the checks for each new screen as it is built (WEB tasks) | [Testing](engineering/in-depth/testing.md) | [Reem](../../3-company/team/reem.md) | Not built |
 | SEC-08 | The glib fix with the desktop upgrade | [Security](engineering/in-depth/security.md) | [Joe](../../3-company/team/joe.md) | Not built |
 | SEC-11 | The desktop app: code-signed installers, a licence check against the account at start, and Rust built stripped of symbols (updates are already signed) | [Security](engineering/in-depth/security.md) | [Joe](../../3-company/team/joe.md) | Not built |
-| SPEC-03 | Specs for the next web screens Reem builds, one per screen, from the web rebuild | [Product specs](product/in-depth/product-specs.md) | [Rana](../../3-company/team/rana.md) | Not built |
+| SPEC-03 | Specs for the next web screens Reem builds, one per screen, from the web rebuild | [Product specs](product/in-depth/product-specs.md) | [Ahmed](../../3-company/team/ahmed.md) | Not built |
 | TEL-14 | Test the microphone and browser calling inside the desktop app's window | [Calls and texts](engineering/in-depth/calls-and-texts.md) | [Reem](../../3-company/team/reem.md) | Not built |
 | TEL-27 | Texts with leads in the Inbox, beside the team's chats | [Calls and texts](engineering/in-depth/calls-and-texts.md) | [Mohammed](../../3-company/team/mohammed.md) | Not built |
 | TEL-30 | The phone service keeps its own copy of recordings, so older calls can still be played | [Calls and texts](engineering/in-depth/calls-and-texts.md) | [Mohammed](../../3-company/team/mohammed.md) | Not built |
@@ -231,7 +231,7 @@ xychart-beta
 | TEL-43 | Fix: when machine detection is not sure, treat the call as decided (today a person may answer and hear nobody) | [Calls and texts](engineering/in-depth/calls-and-texts.md) | [Mohammed](../../3-company/team/mohammed.md) | Not built |
 | TEL-44 | Fix: a person answered but the caller's browser phone does not pick up: end the call properly and count it as abandoned | [Calls and texts](engineering/in-depth/calls-and-texts.md) | [Mohammed](../../3-company/team/mohammed.md) | Not built |
 | TEL-45 | Fix: a scheduled text checks the lead's hours again when it is sent (today only when it is scheduled, so one sent late after an outage can go at night) | [Calls and texts](engineering/in-depth/calls-and-texts.md) | [Mohammed](../../3-company/team/mohammed.md) | Not built |
-| TEL-46 | Check the area code and time zone table against the official list | [Calls and texts](engineering/in-depth/calls-and-texts.md) | [Rana](../../3-company/team/rana.md) | Not built |
+| TEL-46 | Research the official area code and time zone list and check our table against it | [Calls and texts](engineering/in-depth/calls-and-texts.md) | [Rana](../../3-company/team/rana.md) | Not built |
 | WEB-01 | Inbox switch, new-chat search, requests and block screens; per-agency badges in the switcher | [Web screens](engineering/in-depth/web-frontend.md) | [Reem](../../3-company/team/reem.md) | Not built |
 | WEB-02 | Notification categories, Read and Unread tabs, per-category settings | [Web screens](engineering/in-depth/web-frontend.md) | [Reem](../../3-company/team/reem.md) | Not built |
 | WEB-03 | The team switch in the CRM for agents in several teams (several team leads, deputies and seat requests are already on the website's access page) | [Web screens](engineering/in-depth/web-frontend.md) | [Reem](../../3-company/team/reem.md) | Not built |
@@ -295,7 +295,7 @@ xychart-beta
 | SEC-07 | The breach procedure walked through once as a drill | [Security](engineering/in-depth/security.md) | [Joe](../../3-company/team/joe.md) | Not built |
 | SEC-15 | Review what is new and powerful: invitation links, second approvals, disabling accounts, stops and legal holds, calling rules, the monitoring questions | [Security](engineering/in-depth/security.md) | [Joe](../../3-company/team/joe.md) | Not built |
 | TEL-05 | Move the dialer from simulate mode to real calls, one test agency first | [Calls and texts](engineering/in-depth/calls-and-texts.md) | [Mohammed](../../3-company/team/mohammed.md) | Not built |
-| TEL-10 | Tune complaint and opt-out rate limits with real traffic | [Calls and texts](engineering/in-depth/calls-and-texts.md) | [Rana](../../3-company/team/rana.md) | Not built |
+| TEL-10 | Tune complaint and opt-out rate limits with real traffic | [Calls and texts](engineering/in-depth/calls-and-texts.md) | [Mohammed](../../3-company/team/mohammed.md) | Not built |
 
 ## 5 Launch
 
@@ -306,7 +306,7 @@ xychart-beta
 | DOC-06 | Keep every page true to the code: when a part changes state, change its page, its chart and the PDFs in the same change | [Docs](product/in-depth/docs.md) | [Mohammed](../../3-company/team/mohammed.md) | Not built |
 | INF-11 | A runbook for the on-call person: what each alert means and the first thing to do | [Infrastructure](engineering/in-depth/infrastructure.md) | [Magdy](../../3-company/team/magdy.md) | Not built |
 | QA-05 | The release sign-off: the list that must pass before Mohammed approves a release | [Testing](engineering/in-depth/testing.md) | [Reem](../../3-company/team/reem.md) | Not built |
-| SPEC-05 | The product numbers: sign-ups, active agencies, calls and texts per seat, as SQL queries with Reem, shown in Grafana with Magdy | [Product specs](product/in-depth/product-specs.md) | [Rana](../../3-company/team/rana.md) | Not built |
+| SPEC-05 | The product numbers: sign-ups, active agencies, calls and texts per seat, as SQL queries with Reem, shown in Grafana with Magdy | [Product specs](product/in-depth/product-specs.md) | [Ahmed](../../3-company/team/ahmed.md) | Not built |
 
 ## 6 After launch
 
@@ -327,7 +327,7 @@ xychart-beta
 | DAT-13 | Finding new numbers for an owner. Must not be advertised until it is built | [Data and imports](engineering/in-depth/data.md) | [Mohammed](../../3-company/team/mohammed.md) | Not built |
 | DSK-04 | The desktop app on Mac | [Mobile and desktop](engineering/in-depth/mobile-and-desktop.md) | [Reem](../../3-company/team/reem.md) | Not built |
 | INF-24 | The provisioning service: its plan is reserved, nothing is built | [Infrastructure](engineering/in-depth/infrastructure.md) | [Magdy](../../3-company/team/magdy.md) | Not built |
-| LAW-17 | The learning store's switch-on checklist, checked item by item | [Legal and compliance](company/in-depth/legal.md) | [Rana](../../3-company/team/rana.md) | Not built |
+| LAW-17 | The learning store's switch-on checklist, checked item by item | [Legal and compliance](company/in-depth/legal.md) | [Mohammed](../../3-company/team/mohammed.md) | Not built |
 | MOB-04 | Build the mobile app: calls, texts and follow-ups away from the desk | [Mobile and desktop](engineering/in-depth/mobile-and-desktop.md) | [Geeha](../../3-company/team/geeha.md) | Not built |
 | TEL-25 | Several lines (2 or 3) and predictive dialing, as switches behind the platform switch, abandoned calls under 3% (D404, D405, D411) | [Calls and texts](engineering/in-depth/calls-and-texts.md) | [Mohammed](../../3-company/team/mohammed.md) | Not built |
 | TEL-26 | A second carrier (Twilio); the place for it is kept in the code | [Calls and texts](engineering/in-depth/calls-and-texts.md) | [Mohammed](../../3-company/team/mohammed.md) | Not built |

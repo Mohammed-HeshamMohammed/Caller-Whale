@@ -24,23 +24,13 @@ xychart-beta
 
 The phases of the [project plan](../../../plans/project-management/phases.md): **0** Start and decisions · **1** Finish the server · **2** Outside setup and legal · **3** Screens and web rebuild · **4** Testing and pilot · **5** Launch · **6** After launch. Every task by phase: [by phase](../../by-phase.md).
 
-## Who owns what is left
-
-```mermaid
-%%{init: {'themeVariables': {'pie1': '#DB2777', 'pie2': '#2563EB'}}}%%
-pie showData
-    title Left, by owner
-    "Rana" : 23
-    "Mohammed" : 1
-```
-
 ## Left (1 of 3)
 
 ```mermaid
 mindmap
   root((Left))
-    Rana
-      LAW-01 Shortlist US lawyers who know TCPA, texting and privacy, with prices
+    Mohammed
+      LAW-01 Shortlist US lawyers who know TCPA, texting and privacy, with prices; Mohammed chooses
       LAW-02 Send the lawyer the question list, grouped and with the research behind each
       LAW-03 Terms of service and privacy policy, covering personal chats, reports and shared learning
       LAW-04 The data processing agreement owners accept at setup
@@ -57,7 +47,7 @@ mindmap
 ```mermaid
 mindmap
   root((Left))
-    Rana
+    Mohammed
       LAW-11 What is sent to a person who asks for their data
       LAW-12 Retention periods: messages, recordings, records, stale leads, closed agencies
       LAW-13 A client leaving an agency: what happens to their leads
@@ -75,12 +65,11 @@ mindmap
 ```mermaid
 mindmap
   root((Left))
-    Rana
+    Mohammed
       LAW-21 Register the Caller Whale name and logo as a US trademark
+      LAW-22 Everyone on the team signs an agreement that the code and work belong to the company
       LAW-23 The privacy notice says how long contact form messages are kept
       LAW-24 Timesheets: what may be used for pay, and what people must be told
-    Mohammed
-      LAW-22 Everyone on the team signs an agreement that the code and work belong to the company
 ```
 
 ## What has to come first

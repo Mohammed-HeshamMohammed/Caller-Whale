@@ -28,11 +28,11 @@ gantt
 | # | Milestone | By the end of | Reached when | Owner | Status |
 | --- | --- | --- | --- | --- | --- |
 | M1 | Decisions made | W02 | Every open decision has an answer | Mohammed | Not reached |
-| M2 | Registration sent | W02 | Carrier registration submitted | Rana | Not reached |
+| M2 | Registration sent | W02 | Carrier registration submitted | Mohammed | Not reached |
 | M3 | Repository moved | W08 | Steps 48 to 54 merged | Magdy | Nearly: steps 49 to 54 merged, step 48 partly ([INF-21](../../tasks/engineering/in-depth/infrastructure.md)) |
 | M4 | Server features built | W16 | Every people-plan step built and tested | Mohammed | Not reached |
-| M5 | Legal text approved | W12 | The lawyer signs off terms, privacy and DPA | Rana | Not reached |
-| M6 | Real phones work | W09 | A real call and text from the CRM | Rana | Not reached |
+| M5 | Legal text approved | W12 | The lawyer signs off terms, privacy and DPA | Mohammed | Not reached |
+| M6 | Real phones work | W09 | A real call and text from the CRM | Mohammed | Not reached |
 | M7 | Screens complete | W18 | Every CRM and web screen on the real server | Reem | Not reached |
 | M8 | Checks passed | W19 | Every check by hand passes | Reem | Not reached |
 | M9 | Pilot done | W22 | A first agency used it for three weeks | Mohammed | Not reached |

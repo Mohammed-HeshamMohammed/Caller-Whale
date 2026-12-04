@@ -43,7 +43,7 @@ Each agency's own calls, texts and AI are paid by that agency's plan; budgets st
 | Ahmed | Directing the engineers, AI and agentic work, the dialer security review, the customer demo |
 | Magdy | Engineering day to day, merging, the servers |
 | Reem | The CRM screens, the website, data quality, pre-merge checks, browser tests |
-| Rana | Specs, the API contract, compliance, carriers, Telnyx, 10DLC, numbers and SIP |
+| Rana | Research on the tech only: carriers, Telnyx, numbers and SIP, and the tools the product is built on |
 | JooJoo | Sales, demos, first-line support |
 | Geeha | The mobile app |
 | Joe | Security |
