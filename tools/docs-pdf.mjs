@@ -172,6 +172,8 @@ const BOOKS = [
   ...folderBooks("docs/3-company/team", ["mohammed", "ahmed", "magdy", "reem", "rana", "joojoo", "geeha", "joe", "how-we-work"],
     "Caller Whale: the team", "team", ["README"]),
   ...folderBooks("docs/2-work/plans/project-management", PLANS_PM, "Caller Whale: the project plan", "project-plan"),
+  { dir: "docs/pdf-library/research", file: "tech-research-topics.pdf", short: true, title: "Caller Whale: tech research topics",
+    parts: ["docs/2-work/research/tech-research-topics.md"] },
   {
     dir: "docs/pdf-library/product",
     file: "product-guide.pdf",
