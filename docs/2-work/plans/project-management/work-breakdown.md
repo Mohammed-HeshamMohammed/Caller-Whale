@@ -55,7 +55,7 @@ mindmap
 | Work package | Owner | Task list | Not built | Built, to review |
 | --- | --- | --- | --- | --- |
 | CRM server | Mohammed | [CRM backend](../../tasks/engineering/in-depth/crm-backend.md) | 21 | 28 |
-| Calls and texts | Rana (carriers), Mohammed (code) | [Calls and texts](../../tasks/engineering/in-depth/calls-and-texts.md) | 31 | 15 |
+| Calls and texts | Mohammed (code and carriers), Rana (tech research) | [Calls and texts](../../tasks/engineering/in-depth/calls-and-texts.md) | 31 | 15 |
 | Screens and website | Reem | [Web screens](../../tasks/engineering/in-depth/web-frontend.md) | 28 | 9 |
 | Lists and skip tracing | Reem | [Data and imports](../../tasks/engineering/in-depth/data.md) | 9 | 4 |
 | AI | Ahmed | [AI and connections](../../tasks/engineering/in-depth/ai-and-connections.md) | 10 | 6 |
@@ -63,8 +63,8 @@ mindmap
 | Hosting and releases | Magdy | [Infrastructure](../../tasks/engineering/in-depth/infrastructure.md) | 18 | 9 |
 | Desktop app | Reem (screens), Geeha (mobile) | [Mobile and desktop](../../tasks/engineering/in-depth/mobile-and-desktop.md) | 7 | 1 |
 | Checks | Reem | [Testing](../../tasks/engineering/in-depth/testing.md) | 7 | 0 |
-| Specs | Rana | [Product specs](../../tasks/product/in-depth/product-specs.md) | 6 | 0 |
-| Legal | Rana, with the lawyer | [Legal and compliance](../../tasks/company/in-depth/legal.md) | 24 | 0 |
+| Specs | Ahmed | [Product specs](../../tasks/product/in-depth/product-specs.md) | 6 | 0 |
+| Legal | Mohammed, with the lawyer | [Legal and compliance](../../tasks/company/in-depth/legal.md) | 24 | 0 |
 | Business | Mohammed, JooJoo | [Company and business](../../tasks/company/in-depth/business.md) | 16 | 0 |
 | Docs | Mohammed | [Docs](../../tasks/product/in-depth/docs.md) | 3 | 7 |
 <!-- /work packages -->

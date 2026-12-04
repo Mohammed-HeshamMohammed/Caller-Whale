@@ -29,10 +29,10 @@ Who is on the team, what each person owns and decides, and how work moves betwee
 
 ```mermaid
 flowchart TB
-    MO["Mohammed<br/>Founder, CEO<br/>Go code, architecture, production approval"]
-    AH["Ahmed<br/>Co-lead<br/>directs the engineers, AI"]
+    MO["Mohammed<br/>Founder, CEO<br/>Go code, architecture, production approval,<br/>carriers, legal"]
+    AH["Ahmed<br/>Co-lead<br/>directs the engineers, AI, specs"]
     MA["Magdy<br/>Co-founder, COO<br/>engineering day to day, servers"]
-    RA["Rana<br/>CPO<br/>specs, compliance, carriers"]
+    RA["Rana<br/>Tech researcher<br/>research on the tech only"]
     JJ["JooJoo<br/>CRO<br/>sales, demos, support"]
     subgraph ENG["The engineers"]
         RE["Reem<br/>Lead developer<br/>CRM and website screens"]
@@ -57,19 +57,19 @@ flowchart TB
 xychart-beta
     title "Tasks not built, by owner"
     x-axis ["Mohammed", "Ahmed", "Magdy", "Reem", "Rana", "JooJoo", "Geeha", "Joe"]
-    y-axis "Tasks" 0 --> 64
-    bar [59, 13, 19, 44, 37, 6, 3, 12]
+    y-axis "Tasks" 0 --> 94
+    bar [89, 18, 19, 44, 2, 6, 3, 12]
 ```
 
 ### The people
 
 | Person | Role | Owns | Not built | Built, to review |
 | --- | --- | --- | --- | --- |
-| [Mohammed](mohammed.md) | Founder · CEO | All Go code, architecture, production approval; the company, EIN and bank | 59 | 53 |
-| [Ahmed](ahmed.md) | Co-lead with Mohammed · strongest in AI, agentic, CNN | Directs the engineers and builds with them; the customer demo; the dialer security review; checks Reem's pull requests; AI and agentic work, AI prompts | 13 | 5 |
+| [Mohammed](mohammed.md) | Founder · CEO | All Go code, architecture, production approval; the company, EIN and bank; legal and compliance, with the lawyer; carriers, the Telnyx account, 10DLC, numbers and SIP setup | 89 | 54 |
+| [Ahmed](ahmed.md) | Co-lead with Mohammed · strongest in AI, agentic, CNN | Directs the engineers and builds with them; the customer demo; the dialer security review; checks Reem's pull requests; AI and agentic work, AI prompts; specs and the API contract | 18 | 5 |
 | [Magdy](magdy.md) | Co-founder · COO | Leads engineering day to day; merges pull requests; the servers | 19 | 7 |
 | [Reem](reem.md) | Lead developer · eager to learn | The CRM and website front ends; learning Go; data quality, pre-merge checks, second reviewer on Go pull requests, browser tests | 44 | 13 |
-| [Rana](rana.md) | CPO · knows mobile networks | Specs, the API contract, compliance; US company research, carriers, the Telnyx account, 10DLC, numbers and SIP setup | 37 | 1 |
+| [Rana](rana.md) | Tech researcher | Research on the tech only: carriers, Telnyx, numbers and SIP, and the tools the product is built on. Nothing else: no legal, business or other work | 2 | 0 |
 | [JooJoo](joojoo.md) | CRO | Sales, demos, first-line support | 6 | 0 |
 | [Geeha](geeha.md) | Mobile | The mobile app | 3 | 0 |
 | [Joe](joe.md) | Security | Security: reviews, hardening and the security task list | 12 | 3 |
@@ -88,7 +88,7 @@ The people pages and the numbers here are made by `tools/docs-tasks.py` from the
 
 ## Mohammed
 
-**Founder · CEO.** 112 tasks: 59 not built, 53 built and waiting for work and review.
+**Founder · CEO.** 143 tasks: 89 not built, 54 built and waiting for work and review.
 
 **Nothing is finished yet.** Caller Whale is still being built: no part of it, the apps and the website included, is finished or launched.
 
@@ -100,9 +100,13 @@ mindmap
     Owns
       All Go code, architecture, production approval
       the company, EIN and bank
+      legal and compliance, with the lawyer
+      carriers, the Telnyx account, 10DLC, numbers and SIP setup
     Answers for
       Open decisions
       Server features Go and architecture
+      Carriers, Telnyx, 10DLC, numbers, SIP
+      Terms, privacy, compliance
       Company, EIN and bank
       Pilot
       Go / no-go
@@ -115,8 +119,8 @@ mindmap
 %%{init: {'themeVariables': {'pie1': '#2563EB', 'pie2': '#0D9488'}}}%%
 pie showData
     title Mohammed's tasks
-    "Not built" : 59
-    "Built, to review" : 53
+    "Not built" : 89
+    "Built, to review" : 54
 ```
 
 ### In the RACI chart
@@ -125,16 +129,17 @@ R does the work, A answers for it, C is asked first, I is told. The whole chart 
 
 | | Work |
 | --- | --- |
-| **Answers for** | Open decisions; Server features (Go) and architecture; Company, EIN and bank; Pilot; Go / no-go; Release and publish |
-| **Does** | Open decisions; Server features (Go) and architecture; Company, EIN and bank; Go / no-go |
-| **Is asked first** | AI, agentic work and prompts; Specs and the API contract; Carriers, Telnyx, 10DLC, numbers, SIP; Data quality; Servers |
-| **Is told** | CRM screens and the website; Mobile app; Terms, privacy, compliance; Security review; Dialer security review; Customer demo; Sales and first-line support |
+| **Answers for** | Open decisions; Server features (Go) and architecture; Carriers, Telnyx, 10DLC, numbers, SIP; Terms, privacy, compliance; Company, EIN and bank; Pilot; Go / no-go; Release and publish |
+| **Does** | Open decisions; Server features (Go) and architecture; Carriers, Telnyx, 10DLC, numbers, SIP; Company, EIN and bank; Go / no-go |
+| **Is asked first** | AI, agentic work and prompts; Specs and the API contract; Tech research; Data quality; Servers |
+| **Is told** | CRM screens and the website; Mobile app; Security review; Dialer security review; Customer demo; Sales and first-line support |
 
 ### The tasks
 
 | ID | Task | Area | Phase | Status |
 | --- | --- | --- | --- | --- |
 | AI-06 | The AI's price, and the shared-learning discount's final size | [AI and connections](../../2-work/tasks/engineering/in-depth/ai-and-connections.md) | [2 Outside setup and legal](../../2-work/tasks/by-phase.md#2-outside-setup-and-legal) | Not built |
+| BIZ-01 | Research how to register the company in the US (state, LLC or C-corp, registered agent, EIN, costs), with options and a recommendation for Mohammed | [Company and business](../../2-work/tasks/company/in-depth/business.md) | [2 Outside setup and legal](../../2-work/tasks/by-phase.md#2-outside-setup-and-legal) | Not built |
 | BIZ-02 | Register the US company and get its EIN | [Company and business](../../2-work/tasks/company/in-depth/business.md) | [2 Outside setup and legal](../../2-work/tasks/by-phase.md#2-outside-setup-and-legal) | Not built |
 | BIZ-03 | Open the company's bank account | [Company and business](../../2-work/tasks/company/in-depth/business.md) | [2 Outside setup and legal](../../2-work/tasks/by-phase.md#2-outside-setup-and-legal) | Not built |
 | BIZ-04 | Find an accountant for US taxes and bookkeeping | [Company and business](../../2-work/tasks/company/in-depth/business.md) | [2 Outside setup and legal](../../2-work/tasks/by-phase.md#2-outside-setup-and-legal) | Not built |
@@ -172,12 +177,40 @@ R does the work, A answers for it, C is asked first, I is told. The whole chart 
 | DOC-10 | Bring services/telnyx/README.md up to date: its 'Not built yet', its state and its folder name are older than the code | [Docs](../../2-work/tasks/product/in-depth/docs.md) | [3 Screens and web rebuild](../../2-work/tasks/by-phase.md#3-screens-and-web-rebuild) | Not built |
 | INF-22 | Decide whether to retire the three production branches that are left (desktop app, Grafana, skip engine; the app branches were retired), and with them the publish step in AGENTS.md | [Infrastructure](../../2-work/tasks/engineering/in-depth/infrastructure.md) | [0 Start and decisions](../../2-work/tasks/by-phase.md#0-start-and-decisions) | Not built |
 | INF-27 | Finish the owner settings for calling from the CRM and the invitation card | [Infrastructure](../../2-work/tasks/engineering/in-depth/infrastructure.md) | [1 Finish the server](../../2-work/tasks/by-phase.md#1-finish-the-server) | Not built |
+| LAW-01 | Shortlist US lawyers who know TCPA, texting and privacy, with prices; Mohammed chooses | [Legal and compliance](../../2-work/tasks/company/in-depth/legal.md) | [0 Start and decisions](../../2-work/tasks/by-phase.md#0-start-and-decisions) | Not built |
+| LAW-02 | Send the lawyer the question list, grouped and with the research behind each | [Legal and compliance](../../2-work/tasks/company/in-depth/legal.md) | [0 Start and decisions](../../2-work/tasks/by-phase.md#0-start-and-decisions) | Not built |
+| LAW-03 | Terms of service and privacy policy, covering personal chats, reports and shared learning (drafts in apps/website/src/legal/ need the lawyer; the governing state is still a placeholder) | [Legal and compliance](../../2-work/tasks/company/in-depth/legal.md) | [2 Outside setup and legal](../../2-work/tasks/by-phase.md#2-outside-setup-and-legal) | Not built |
+| LAW-04 | The data processing agreement owners accept at setup (a draft is in apps/website/src/legal/dpa.md) | [Legal and compliance](../../2-work/tasks/company/in-depth/legal.md) | [2 Outside setup and legal](../../2-work/tasks/by-phase.md#2-outside-setup-and-legal) | Not built |
+| LAW-05 | The separate agreement and notice for shared AI learning | [Legal and compliance](../../2-work/tasks/company/in-depth/legal.md) | [2 Outside setup and legal](../../2-work/tasks/by-phase.md#2-outside-setup-and-legal) | Not built |
+| LAW-06 | Recording and joining-a-call notices, by state | [Legal and compliance](../../2-work/tasks/company/in-depth/legal.md) | [2 Outside setup and legal](../../2-work/tasks/by-phase.md#2-outside-setup-and-legal) | Not built |
+| LAW-07 | Consent line on website forms | [Legal and compliance](../../2-work/tasks/company/in-depth/legal.md) | [2 Outside setup and legal](../../2-work/tasks/by-phase.md#2-outside-setup-and-legal) | Not built |
+| LAW-08 | Consent before passing a lead to another agency | [Legal and compliance](../../2-work/tasks/company/in-depth/legal.md) | [2 Outside setup and legal](../../2-work/tasks/by-phase.md#2-outside-setup-and-legal) | Not built |
+| LAW-09 | The opt-out word list for texts, and what counts as an opt-out | [Legal and compliance](../../2-work/tasks/company/in-depth/legal.md) | [2 Outside setup and legal](../../2-work/tasks/by-phase.md#2-outside-setup-and-legal) | Not built |
+| LAW-10 | 10DLC campaign wording (what the texts are for, sample messages, opt-in) | [Legal and compliance](../../2-work/tasks/company/in-depth/legal.md) | [2 Outside setup and legal](../../2-work/tasks/by-phase.md#2-outside-setup-and-legal) | Not built |
+| LAW-11 | What is sent to a person who asks for their data | [Legal and compliance](../../2-work/tasks/company/in-depth/legal.md) | [2 Outside setup and legal](../../2-work/tasks/by-phase.md#2-outside-setup-and-legal) | Not built |
+| LAW-12 | Retention periods: messages, recordings, records, stale leads, closed agencies | [Legal and compliance](../../2-work/tasks/company/in-depth/legal.md) | [2 Outside setup and legal](../../2-work/tasks/by-phase.md#2-outside-setup-and-legal) | Not built |
+| LAW-13 | A client leaving an agency: what happens to their leads | [Legal and compliance](../../2-work/tasks/company/in-depth/legal.md) | [2 Outside setup and legal](../../2-work/tasks/by-phase.md#2-outside-setup-and-legal) | Not built |
+| LAW-14 | Registry checks (do not call) through each agency's own access, and their cost | [Legal and compliance](../../2-work/tasks/company/in-depth/legal.md) | [2 Outside setup and legal](../../2-work/tasks/by-phase.md#2-outside-setup-and-legal) | Not built |
+| LAW-15 | The breach procedure: the lawyer's part | [Legal and compliance](../../2-work/tasks/company/in-depth/legal.md) | [2 Outside setup and legal](../../2-work/tasks/by-phase.md#2-outside-setup-and-legal) | Not built |
+| LAW-16 | Name the server's country in the terms | [Legal and compliance](../../2-work/tasks/company/in-depth/legal.md) | [2 Outside setup and legal](../../2-work/tasks/by-phase.md#2-outside-setup-and-legal) | Not built |
+| LAW-17 | The learning store's switch-on checklist, checked item by item | [Legal and compliance](../../2-work/tasks/company/in-depth/legal.md) | [6 After launch](../../2-work/tasks/by-phase.md#6-after-launch) | Not built |
+| LAW-18 | Campaigns (email and text): which states' rules apply and what they cost, kept current | [Legal and compliance](../../2-work/tasks/company/in-depth/legal.md) | [2 Outside setup and legal](../../2-work/tasks/by-phase.md#2-outside-setup-and-legal) | Not built |
+| LAW-19 | An end-user licence agreement (EULA) for the desktop app: licensed, not sold; no copying, decompiling, reverse engineering, removing protections or building a competing product; accepted at install | [Legal and compliance](../../2-work/tasks/company/in-depth/legal.md) | [2 Outside setup and legal](../../2-work/tasks/by-phase.md#2-outside-setup-and-legal) | Not built |
+| LAW-20 | Strengthen section 6 of the terms: no copying, scraping, reverse engineering or imitating the service, its screens or its data; a new terms version (every account accepts it again) | [Legal and compliance](../../2-work/tasks/company/in-depth/legal.md) | [2 Outside setup and legal](../../2-work/tasks/by-phase.md#2-outside-setup-and-legal) | Not built |
+| LAW-21 | Register the Caller Whale name and logo as a US trademark, and copyright in the code if the lawyer advises it | [Legal and compliance](../../2-work/tasks/company/in-depth/legal.md) | [2 Outside setup and legal](../../2-work/tasks/by-phase.md#2-outside-setup-and-legal) | Not built |
 | LAW-22 | Everyone on the team signs an agreement that the code and work belong to the company, with confidentiality | [Legal and compliance](../../2-work/tasks/company/in-depth/legal.md) | [0 Start and decisions](../../2-work/tasks/by-phase.md#0-start-and-decisions) | Not built |
+| LAW-23 | The privacy notice says how long contact form messages are kept (the code keeps them 180 days) | [Legal and compliance](../../2-work/tasks/company/in-depth/legal.md) | [2 Outside setup and legal](../../2-work/tasks/by-phase.md#2-outside-setup-and-legal) | Not built |
+| LAW-24 | Timesheets: what may be used for pay, and what people must be told | [Legal and compliance](../../2-work/tasks/company/in-depth/legal.md) | [2 Outside setup and legal](../../2-work/tasks/by-phase.md#2-outside-setup-and-legal) | Not built |
 | MOB-03 | Decide whether the desktop app stays or the mobile app takes its place | [Mobile and desktop](../../2-work/tasks/engineering/in-depth/mobile-and-desktop.md) | [0 Start and decisions](../../2-work/tasks/by-phase.md#0-start-and-decisions) | Not built |
+| TEL-02 | Open the real Telnyx account in the company's name and start 10DLC brand registration | [Calls and texts](../../2-work/tasks/engineering/in-depth/calls-and-texts.md) | [2 Outside setup and legal](../../2-work/tasks/by-phase.md#2-outside-setup-and-legal) | Not built |
+| TEL-03 | Decide who registers with the carriers: each customer's business under our account, and what we collect at sign-up | [Calls and texts](../../2-work/tasks/engineering/in-depth/calls-and-texts.md) | [2 Outside setup and legal](../../2-work/tasks/by-phase.md#2-outside-setup-and-legal) | Not built |
+| TEL-04 | 10DLC campaign per agency, with the lawyer's wording | [Calls and texts](../../2-work/tasks/engineering/in-depth/calls-and-texts.md) | [2 Outside setup and legal](../../2-work/tasks/by-phase.md#2-outside-setup-and-legal) | Not built |
 | TEL-05 | Move the dialer from simulate mode to real calls, one test agency first | [Calls and texts](../../2-work/tasks/engineering/in-depth/calls-and-texts.md) | [4 Testing and pilot](../../2-work/tasks/by-phase.md#4-testing-and-pilot) | Not built |
 | TEL-06 | Split traffic from dialer-sms onto the six telnyx- containers | [Calls and texts](../../2-work/tasks/engineering/in-depth/calls-and-texts.md) | [1 Finish the server](../../2-work/tasks/by-phase.md#1-finish-the-server) | Not built |
 | TEL-08 | Number checks and number health | [Calls and texts](../../2-work/tasks/engineering/in-depth/calls-and-texts.md) | [1 Finish the server](../../2-work/tasks/by-phase.md#1-finish-the-server) | Not built |
+| TEL-10 | Tune complaint and opt-out rate limits with real traffic | [Calls and texts](../../2-work/tasks/engineering/in-depth/calls-and-texts.md) | [4 Testing and pilot](../../2-work/tasks/by-phase.md#4-testing-and-pilot) | Not built |
 | TEL-11 | Budgets for bulk texts | [Calls and texts](../../2-work/tasks/engineering/in-depth/calls-and-texts.md) | [1 Finish the server](../../2-work/tasks/by-phase.md#1-finish-the-server) | Not built |
+| TEL-12 | Opt-out and consent rules for texts | [Calls and texts](../../2-work/tasks/engineering/in-depth/calls-and-texts.md) | [1 Finish the server](../../2-work/tasks/by-phase.md#1-finish-the-server) | Not built |
 | TEL-25 | Several lines (2 or 3) and predictive dialing, as switches behind the platform switch, abandoned calls under 3% (D404, D405, D411) | [Calls and texts](../../2-work/tasks/engineering/in-depth/calls-and-texts.md) | [6 After launch](../../2-work/tasks/by-phase.md#6-after-launch) | Not built |
 | TEL-26 | A second carrier (Twilio); the place for it is kept in the code | [Calls and texts](../../2-work/tasks/engineering/in-depth/calls-and-texts.md) | [6 After launch](../../2-work/tasks/by-phase.md#6-after-launch) | Not built |
 | TEL-27 | Texts with leads in the Inbox, beside the team's chats | [Calls and texts](../../2-work/tasks/engineering/in-depth/calls-and-texts.md) | [3 Screens and web rebuild](../../2-work/tasks/by-phase.md#3-screens-and-web-rebuild) | Not built |
@@ -185,6 +218,7 @@ R does the work, A answers for it, C is asked first, I is told. The whole chart 
 | TEL-31 | A guard against the same call placed twice (a lost answer, two tabs) | [Calls and texts](../../2-work/tasks/engineering/in-depth/calls-and-texts.md) | [3 Screens and web rebuild](../../2-work/tasks/by-phase.md#3-screens-and-web-rebuild) | Not built |
 | TEL-32 | One way to call from the CRM: the Calls screen and the phone panel use different settings and code | [Calls and texts](../../2-work/tasks/engineering/in-depth/calls-and-texts.md) | [3 Screens and web rebuild](../../2-work/tasks/by-phase.md#3-screens-and-web-rebuild) | Not built |
 | TEL-33 | An incoming call rings the lead's own caller for 12 seconds, then everyone on the number for 20, then voicemail and a callback task (D397, D400; today it rings one person, then ends) | [Calls and texts](../../2-work/tasks/engineering/in-depth/calls-and-texts.md) | [3 Screens and web rebuild](../../2-work/tasks/by-phase.md#3-screens-and-web-rebuild) | Not built |
+| TEL-36 | Make the credential SIP connection at Telnyx and set it, then a first real call with voice both ways from the browser phone | [Calls and texts](../../2-work/tasks/engineering/in-depth/calls-and-texts.md) | [2 Outside setup and legal](../../2-work/tasks/by-phase.md#2-outside-setup-and-legal) | Not built |
 | TEL-37 | Limit where a call may be transferred: allowed countries, blocked numbers, and only SIP addresses of the agency's own people | [Calls and texts](../../2-work/tasks/engineering/in-depth/calls-and-texts.md) | [3 Screens and web rebuild](../../2-work/tasks/by-phase.md#3-screens-and-web-rebuild) | Not built |
 | TEL-38 | Ring only people whose browser phone is connected, and have the browser phone connect again by itself | [Calls and texts](../../2-work/tasks/engineering/in-depth/calls-and-texts.md) | [3 Screens and web rebuild](../../2-work/tasks/by-phase.md#3-screens-and-web-rebuild) | Not built |
 | TEL-39 | A SIP login ends when its person is disabled, removed or loses the calling role (today it is kept) | [Calls and texts](../../2-work/tasks/engineering/in-depth/calls-and-texts.md) | [3 Screens and web rebuild](../../2-work/tasks/by-phase.md#3-screens-and-web-rebuild) | Not built |
@@ -239,6 +273,7 @@ R does the work, A answers for it, C is asked first, I is told. The whole chart 
 | TEL-18 | Listen, whisper, take over and transfer | [Calls and texts](../../2-work/tasks/engineering/in-depth/calls-and-texts.md) | [1 Finish the server](../../2-work/tasks/by-phase.md#1-finish-the-server) | Built, to review |
 | TEL-19 | Incoming calls ring one person (the lead's agent if free, else a free agent, else a team lead), else voicemail; the standard order is TEL-33 | [Calls and texts](../../2-work/tasks/engineering/in-depth/calls-and-texts.md) | [1 Finish the server](../../2-work/tasks/by-phase.md#1-finish-the-server) | Built, to review |
 | TEL-20 | Texts: one thread per lead, takeovers, notes, templates, scheduled and bulk texts, the unanswered-text alert | [Calls and texts](../../2-work/tasks/engineering/in-depth/calls-and-texts.md) | [1 Finish the server](../../2-work/tasks/by-phase.md#1-finish-the-server) | Built, to review |
+| TEL-21 | Consent to text, contact hours, carrier registration and texting standing | [Calls and texts](../../2-work/tasks/engineering/in-depth/calls-and-texts.md) | [1 Finish the server](../../2-work/tasks/by-phase.md#1-finish-the-server) | Built, to review |
 | TEL-22 | Budgets: every call and text checked with billing before it goes and charged after | [Calls and texts](../../2-work/tasks/engineering/in-depth/calls-and-texts.md) | [1 Finish the server](../../2-work/tasks/by-phase.md#1-finish-the-server) | Built, to review |
 | TEL-23 | Opt-outs by word rules: stop texts, stop calls, both, or wait for a person; START lifts | [Calls and texts](../../2-work/tasks/engineering/in-depth/calls-and-texts.md) | [1 Finish the server](../../2-work/tasks/by-phase.md#1-finish-the-server) | Built, to review |
 | TEL-24 | The built-in Telnyx simulator, with the scenario tests every call plays | [Calls and texts](../../2-work/tasks/engineering/in-depth/calls-and-texts.md) | [1 Finish the server](../../2-work/tasks/by-phase.md#1-finish-the-server) | Built, to review |
@@ -253,7 +288,7 @@ This page is made by `tools/docs-tasks.py` from the roles page and the task list
 
 ## Ahmed
 
-**Co-lead with Mohammed · strongest in AI, agentic, CNN.** 18 tasks: 13 not built, 5 built and waiting for work and review.
+**Co-lead with Mohammed · strongest in AI, agentic, CNN.** 23 tasks: 18 not built, 5 built and waiting for work and review.
 
 **Nothing is finished yet.** Caller Whale is still being built: no part of it, the apps and the website included, is finished or launched.
 
@@ -268,9 +303,11 @@ mindmap
       the dialer security review
       checks Reem's pull requests
       AI and agentic work, AI prompts
+      specs and the API contract
     Answers for
       CRM screens and the website
       AI, agentic work and prompts
+      Specs and the API contract
       Dialer security review
       Customer demo
 ```
@@ -281,7 +318,7 @@ mindmap
 %%{init: {'themeVariables': {'pie1': '#2563EB', 'pie2': '#0D9488'}}}%%
 pie showData
     title Ahmed's tasks
-    "Not built" : 13
+    "Not built" : 18
     "Built, to review" : 5
 ```
 
@@ -291,9 +328,9 @@ R does the work, A answers for it, C is asked first, I is told. The whole chart 
 
 | | Work |
 | --- | --- |
-| **Answers for** | CRM screens and the website; AI, agentic work and prompts; Dialer security review; Customer demo |
-| **Does** | AI, agentic work and prompts; Dialer security review; Customer demo; Pilot |
-| **Is asked first** | Open decisions; Server features (Go) and architecture; Mobile app; Specs and the API contract; Security review; Pre-merge checks and browser tests; Merging pull requests; Sales and first-line support; Go / no-go |
+| **Answers for** | CRM screens and the website; AI, agentic work and prompts; Specs and the API contract; Dialer security review; Customer demo |
+| **Does** | AI, agentic work and prompts; Specs and the API contract; Dialer security review; Customer demo; Pilot |
+| **Is asked first** | Open decisions; Server features (Go) and architecture; Mobile app; Tech research; Security review; Pre-merge checks and browser tests; Merging pull requests; Sales and first-line support; Go / no-go |
 
 ### The tasks
 
@@ -309,6 +346,11 @@ R does the work, A answers for it, C is asked first, I is told. The whole chart 
 | AI-10 | The cost of each assistant answer (tokens per question), measured on AI-07 and given to Mohammed for AI-06 | [AI and connections](../../2-work/tasks/engineering/in-depth/ai-and-connections.md) | [2 Outside setup and legal](../../2-work/tasks/by-phase.md#2-outside-setup-and-legal) | Not built |
 | AI-15 | AI campaigns: a message per lead, sent in steps, replies read (scaffolds/ai-campaigns) | [AI and connections](../../2-work/tasks/engineering/in-depth/ai-and-connections.md) | [6 After launch](../../2-work/tasks/by-phase.md#6-after-launch) | Not built |
 | SEC-03 | Review the dialer before it leaves simulate mode: webhook signatures, budgets, who can call | [Security](../../2-work/tasks/engineering/in-depth/security.md) | [4 Testing and pilot](../../2-work/tasks/by-phase.md#4-testing-and-pilot) | Not built |
+| SPEC-01 | Read contracts/api-v1.yaml and contracts/events.md against the running gateway; list what is missing or out of date | [Product specs](../../2-work/tasks/product/in-depth/product-specs.md) | [0 Start and decisions](../../2-work/tasks/by-phase.md#0-start-and-decisions) | Not built |
+| SPEC-02 | A spec template: the problem, who it is for, the screens, the API calls, the acceptance checks Reem tests | [Product specs](../../2-work/tasks/product/in-depth/product-specs.md) | [0 Start and decisions](../../2-work/tasks/by-phase.md#0-start-and-decisions) | Not built |
+| SPEC-03 | Specs for the next web screens Reem builds, one per screen, from the web rebuild | [Product specs](../../2-work/tasks/product/in-depth/product-specs.md) | [3 Screens and web rebuild](../../2-work/tasks/by-phase.md#3-screens-and-web-rebuild) | Not built |
+| SPEC-04 | Every new endpoint added to api-v1.yaml before its code, and reviewed in the pull request | [Product specs](../../2-work/tasks/product/in-depth/product-specs.md) | [1 Finish the server](../../2-work/tasks/by-phase.md#1-finish-the-server) | Not built |
+| SPEC-05 | The product numbers: sign-ups, active agencies, calls and texts per seat, as SQL queries with Reem, shown in Grafana with Magdy | [Product specs](../../2-work/tasks/product/in-depth/product-specs.md) | [5 Launch](../../2-work/tasks/by-phase.md#5-launch) | Not built |
 | SPEC-06 | Learn enough Go to read the assistant and mcp services and change their prompts and tool lists, with Mohammed | [Product specs](../../2-work/tasks/product/in-depth/product-specs.md) | [0 Start and decisions](../../2-work/tasks/by-phase.md#0-start-and-decisions) | Not built |
 | TEL-09 | Captions on incoming calls; the agent's own words in captions; Spanish | [Calls and texts](../../2-work/tasks/engineering/in-depth/calls-and-texts.md) | [1 Finish the server](../../2-work/tasks/by-phase.md#1-finish-the-server) | Not built |
 | TEL-13 | The AI reading replies and captions for opt-outs (today: word rules) | [Calls and texts](../../2-work/tasks/engineering/in-depth/calls-and-texts.md) | [1 Finish the server](../../2-work/tasks/by-phase.md#1-finish-the-server) | Not built |
@@ -507,7 +549,7 @@ This page is made by `tools/docs-tasks.py` from the roles page and the task list
 
 ## Rana
 
-**CPO · knows mobile networks.** 38 tasks: 37 not built, 1 built and waiting for work and review.
+**Tech researcher.** 2 tasks: 2 not built, 0 built and waiting for work and review.
 
 **Nothing is finished yet.** Caller Whale is still being built: no part of it, the apps and the website included, is finished or launched.
 
@@ -517,12 +559,9 @@ This page is made by `tools/docs-tasks.py` from the roles page and the task list
 mindmap
   root((Rana))
     Owns
-      Specs, the API contract, compliance
-      US company research, carriers, the Telnyx account, 10DLC, numbers and SIP setup
+      Research on the tech only
     Answers for
-      Specs and the API contract
-      Carriers, Telnyx, 10DLC, numbers, SIP
-      Terms, privacy, compliance
+      Tech research
 ```
 
 ### Where the tasks stand
@@ -531,8 +570,8 @@ mindmap
 %%{init: {'themeVariables': {'pie1': '#2563EB', 'pie2': '#0D9488'}}}%%
 pie showData
     title Rana's tasks
-    "Not built" : 37
-    "Built, to review" : 1
+    "Not built" : 2
+    "Built, to review" : 0
 ```
 
 ### In the RACI chart
@@ -541,52 +580,16 @@ R does the work, A answers for it, C is asked first, I is told. The whole chart 
 
 | | Work |
 | --- | --- |
-| **Answers for** | Specs and the API contract; Carriers, Telnyx, 10DLC, numbers, SIP; Terms, privacy, compliance |
-| **Does** | Specs and the API contract; Carriers, Telnyx, 10DLC, numbers, SIP |
-| **Is asked first** | Open decisions; CRM screens and the website; Company, EIN and bank; Go / no-go |
+| **Answers for** | Tech research |
+| **Does** | Tech research |
+| **Is asked first** | Server features (Go) and architecture; Carriers, Telnyx, 10DLC, numbers, SIP |
 
 ### The tasks
 
 | ID | Task | Area | Phase | Status |
 | --- | --- | --- | --- | --- |
-| BIZ-01 | Research how to register the company in the US (state, LLC or C-corp, registered agent, EIN, costs), with options and a recommendation for Mohammed | [Company and business](../../2-work/tasks/company/in-depth/business.md) | [2 Outside setup and legal](../../2-work/tasks/by-phase.md#2-outside-setup-and-legal) | Not built |
-| LAW-01 | Shortlist US lawyers who know TCPA, texting and privacy, with prices; Mohammed and Rana choose | [Legal and compliance](../../2-work/tasks/company/in-depth/legal.md) | [0 Start and decisions](../../2-work/tasks/by-phase.md#0-start-and-decisions) | Not built |
-| LAW-02 | Send the lawyer the question list, grouped and with the research behind each | [Legal and compliance](../../2-work/tasks/company/in-depth/legal.md) | [0 Start and decisions](../../2-work/tasks/by-phase.md#0-start-and-decisions) | Not built |
-| LAW-03 | Terms of service and privacy policy, covering personal chats, reports and shared learning (drafts in apps/website/src/legal/ need the lawyer; the governing state is still a placeholder) | [Legal and compliance](../../2-work/tasks/company/in-depth/legal.md) | [2 Outside setup and legal](../../2-work/tasks/by-phase.md#2-outside-setup-and-legal) | Not built |
-| LAW-04 | The data processing agreement owners accept at setup (a draft is in apps/website/src/legal/dpa.md) | [Legal and compliance](../../2-work/tasks/company/in-depth/legal.md) | [2 Outside setup and legal](../../2-work/tasks/by-phase.md#2-outside-setup-and-legal) | Not built |
-| LAW-05 | The separate agreement and notice for shared AI learning | [Legal and compliance](../../2-work/tasks/company/in-depth/legal.md) | [2 Outside setup and legal](../../2-work/tasks/by-phase.md#2-outside-setup-and-legal) | Not built |
-| LAW-06 | Recording and joining-a-call notices, by state | [Legal and compliance](../../2-work/tasks/company/in-depth/legal.md) | [2 Outside setup and legal](../../2-work/tasks/by-phase.md#2-outside-setup-and-legal) | Not built |
-| LAW-07 | Consent line on website forms | [Legal and compliance](../../2-work/tasks/company/in-depth/legal.md) | [2 Outside setup and legal](../../2-work/tasks/by-phase.md#2-outside-setup-and-legal) | Not built |
-| LAW-08 | Consent before passing a lead to another agency | [Legal and compliance](../../2-work/tasks/company/in-depth/legal.md) | [2 Outside setup and legal](../../2-work/tasks/by-phase.md#2-outside-setup-and-legal) | Not built |
-| LAW-09 | The opt-out word list for texts, and what counts as an opt-out | [Legal and compliance](../../2-work/tasks/company/in-depth/legal.md) | [2 Outside setup and legal](../../2-work/tasks/by-phase.md#2-outside-setup-and-legal) | Not built |
-| LAW-10 | 10DLC campaign wording (what the texts are for, sample messages, opt-in) | [Legal and compliance](../../2-work/tasks/company/in-depth/legal.md) | [2 Outside setup and legal](../../2-work/tasks/by-phase.md#2-outside-setup-and-legal) | Not built |
-| LAW-11 | What is sent to a person who asks for their data | [Legal and compliance](../../2-work/tasks/company/in-depth/legal.md) | [2 Outside setup and legal](../../2-work/tasks/by-phase.md#2-outside-setup-and-legal) | Not built |
-| LAW-12 | Retention periods: messages, recordings, records, stale leads, closed agencies | [Legal and compliance](../../2-work/tasks/company/in-depth/legal.md) | [2 Outside setup and legal](../../2-work/tasks/by-phase.md#2-outside-setup-and-legal) | Not built |
-| LAW-13 | A client leaving an agency: what happens to their leads | [Legal and compliance](../../2-work/tasks/company/in-depth/legal.md) | [2 Outside setup and legal](../../2-work/tasks/by-phase.md#2-outside-setup-and-legal) | Not built |
-| LAW-14 | Registry checks (do not call) through each agency's own access, and their cost | [Legal and compliance](../../2-work/tasks/company/in-depth/legal.md) | [2 Outside setup and legal](../../2-work/tasks/by-phase.md#2-outside-setup-and-legal) | Not built |
-| LAW-15 | The breach procedure: the lawyer's part | [Legal and compliance](../../2-work/tasks/company/in-depth/legal.md) | [2 Outside setup and legal](../../2-work/tasks/by-phase.md#2-outside-setup-and-legal) | Not built |
-| LAW-16 | Name the server's country in the terms | [Legal and compliance](../../2-work/tasks/company/in-depth/legal.md) | [2 Outside setup and legal](../../2-work/tasks/by-phase.md#2-outside-setup-and-legal) | Not built |
-| LAW-17 | The learning store's switch-on checklist, checked item by item | [Legal and compliance](../../2-work/tasks/company/in-depth/legal.md) | [6 After launch](../../2-work/tasks/by-phase.md#6-after-launch) | Not built |
-| LAW-18 | Campaigns (email and text): which states' rules apply and what they cost, kept current | [Legal and compliance](../../2-work/tasks/company/in-depth/legal.md) | [2 Outside setup and legal](../../2-work/tasks/by-phase.md#2-outside-setup-and-legal) | Not built |
-| LAW-19 | An end-user licence agreement (EULA) for the desktop app: licensed, not sold; no copying, decompiling, reverse engineering, removing protections or building a competing product; accepted at install | [Legal and compliance](../../2-work/tasks/company/in-depth/legal.md) | [2 Outside setup and legal](../../2-work/tasks/by-phase.md#2-outside-setup-and-legal) | Not built |
-| LAW-20 | Strengthen section 6 of the terms: no copying, scraping, reverse engineering or imitating the service, its screens or its data; a new terms version (every account accepts it again) | [Legal and compliance](../../2-work/tasks/company/in-depth/legal.md) | [2 Outside setup and legal](../../2-work/tasks/by-phase.md#2-outside-setup-and-legal) | Not built |
-| LAW-21 | Register the Caller Whale name and logo as a US trademark, and copyright in the code if the lawyer advises it | [Legal and compliance](../../2-work/tasks/company/in-depth/legal.md) | [2 Outside setup and legal](../../2-work/tasks/by-phase.md#2-outside-setup-and-legal) | Not built |
-| LAW-23 | The privacy notice says how long contact form messages are kept (the code keeps them 180 days) | [Legal and compliance](../../2-work/tasks/company/in-depth/legal.md) | [2 Outside setup and legal](../../2-work/tasks/by-phase.md#2-outside-setup-and-legal) | Not built |
-| LAW-24 | Timesheets: what may be used for pay, and what people must be told | [Legal and compliance](../../2-work/tasks/company/in-depth/legal.md) | [2 Outside setup and legal](../../2-work/tasks/by-phase.md#2-outside-setup-and-legal) | Not built |
-| SPEC-01 | Read contracts/api-v1.yaml and contracts/events.md against the running gateway; list what is missing or out of date | [Product specs](../../2-work/tasks/product/in-depth/product-specs.md) | [0 Start and decisions](../../2-work/tasks/by-phase.md#0-start-and-decisions) | Not built |
-| SPEC-02 | A spec template: the problem, who it is for, the screens, the API calls, the acceptance checks Reem tests | [Product specs](../../2-work/tasks/product/in-depth/product-specs.md) | [0 Start and decisions](../../2-work/tasks/by-phase.md#0-start-and-decisions) | Not built |
-| SPEC-03 | Specs for the next web screens Reem builds, one per screen, from the web rebuild | [Product specs](../../2-work/tasks/product/in-depth/product-specs.md) | [3 Screens and web rebuild](../../2-work/tasks/by-phase.md#3-screens-and-web-rebuild) | Not built |
-| SPEC-04 | Every new endpoint added to api-v1.yaml before its code, and reviewed in the pull request | [Product specs](../../2-work/tasks/product/in-depth/product-specs.md) | [1 Finish the server](../../2-work/tasks/by-phase.md#1-finish-the-server) | Not built |
-| SPEC-05 | The product numbers: sign-ups, active agencies, calls and texts per seat, as SQL queries with Reem, shown in Grafana with Magdy | [Product specs](../../2-work/tasks/product/in-depth/product-specs.md) | [5 Launch](../../2-work/tasks/by-phase.md#5-launch) | Not built |
-| TEL-01 | Learn the Telnyx setup as it runs today: simulate mode, the six containers, webhooks, budgets | [Calls and texts](../../2-work/tasks/engineering/in-depth/calls-and-texts.md) | [0 Start and decisions](../../2-work/tasks/by-phase.md#0-start-and-decisions) | Not built |
-| TEL-02 | Open the real Telnyx account in the company's name and start 10DLC brand registration | [Calls and texts](../../2-work/tasks/engineering/in-depth/calls-and-texts.md) | [2 Outside setup and legal](../../2-work/tasks/by-phase.md#2-outside-setup-and-legal) | Not built |
-| TEL-03 | Decide who registers with the carriers: each customer's business under our account, and what we collect at sign-up | [Calls and texts](../../2-work/tasks/engineering/in-depth/calls-and-texts.md) | [2 Outside setup and legal](../../2-work/tasks/by-phase.md#2-outside-setup-and-legal) | Not built |
-| TEL-04 | 10DLC campaign per agency, with the lawyer's wording | [Calls and texts](../../2-work/tasks/engineering/in-depth/calls-and-texts.md) | [2 Outside setup and legal](../../2-work/tasks/by-phase.md#2-outside-setup-and-legal) | Not built |
-| TEL-10 | Tune complaint and opt-out rate limits with real traffic | [Calls and texts](../../2-work/tasks/engineering/in-depth/calls-and-texts.md) | [4 Testing and pilot](../../2-work/tasks/by-phase.md#4-testing-and-pilot) | Not built |
-| TEL-12 | Opt-out and consent rules for texts | [Calls and texts](../../2-work/tasks/engineering/in-depth/calls-and-texts.md) | [1 Finish the server](../../2-work/tasks/by-phase.md#1-finish-the-server) | Not built |
-| TEL-36 | Make the credential SIP connection at Telnyx and set it, then a first real call with voice both ways from the browser phone | [Calls and texts](../../2-work/tasks/engineering/in-depth/calls-and-texts.md) | [2 Outside setup and legal](../../2-work/tasks/by-phase.md#2-outside-setup-and-legal) | Not built |
-| TEL-46 | Check the area code and time zone table against the official list | [Calls and texts](../../2-work/tasks/engineering/in-depth/calls-and-texts.md) | [3 Screens and web rebuild](../../2-work/tasks/by-phase.md#3-screens-and-web-rebuild) | Not built |
-| TEL-21 | Consent to text, contact hours, carrier registration and texting standing | [Calls and texts](../../2-work/tasks/engineering/in-depth/calls-and-texts.md) | [1 Finish the server](../../2-work/tasks/by-phase.md#1-finish-the-server) | Built, to review |
+| TEL-01 | Research the Telnyx setup as it runs today: simulate mode, the six containers, webhooks, budgets | [Calls and texts](../../2-work/tasks/engineering/in-depth/calls-and-texts.md) | [0 Start and decisions](../../2-work/tasks/by-phase.md#0-start-and-decisions) | Not built |
+| TEL-46 | Research the official area code and time zone list and check our table against it | [Calls and texts](../../2-work/tasks/engineering/in-depth/calls-and-texts.md) | [3 Screens and web rebuild](../../2-work/tasks/by-phase.md#3-screens-and-web-rebuild) | Not built |
 
 This page is made by `tools/docs-tasks.py` from the roles page and the task lists: change those, then run `python tools/docs-tasks.py`.
 
@@ -816,11 +819,12 @@ flowchart LR
 
 | Decision | Who |
 | --- | --- |
-| Open decisions, architecture, Go code | Mohammed |
+| Open decisions, architecture, Go code; carriers; legal and compliance | Mohammed |
 | Production approval, go / no-go | Mohammed |
 | What is merged | Magdy |
 | CRM and website screens | Ahmed answers for them, Reem builds them |
-| Specs, the API contract, carriers and compliance | Rana |
+| Specs and the API contract | Ahmed |
+| Research on the tech (only that) | Rana |
 | Security reviews | Joe; the dialer's security review is Ahmed's, with Joe |
 | Sales and first-line support | JooJoo |
 

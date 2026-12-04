@@ -4,7 +4,7 @@ Before the first paying customer. Prices and tiers: [pricing-and-market](../../.
 
 | ID | Task | Phase | Needs | Source | Owner | Taken by | Status |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| BIZ-01 | Research how to register the company in the US (state, LLC or C-corp, registered agent, EIN, costs), with options and a recommendation for Mohammed | [2](../../../plans/project-management/phases.md#what-each-phase-delivers) | — | [Team plan](../../../../3-company/team/README.md) | Rana |  | open |
+| BIZ-01 | Research how to register the company in the US (state, LLC or C-corp, registered agent, EIN, costs), with options and a recommendation for Mohammed | [2](../../../plans/project-management/phases.md#what-each-phase-delivers) | — | [Team plan](../../../../3-company/team/README.md) | Mohammed |  | open |
 | BIZ-02 | Register the US company and get its EIN | [2](../../../plans/project-management/phases.md#what-each-phase-delivers) | BIZ-01, Mohammed's choice | [Team plan](../../../../3-company/team/README.md) | Mohammed |  | open |
 | BIZ-03 | Open the company's bank account | [2](../../../plans/project-management/phases.md#what-each-phase-delivers) | BIZ-02 | [Team plan](../../../../3-company/team/README.md) | Mohammed |  | open |
 | BIZ-04 | Find an accountant for US taxes and bookkeeping | [2](../../../plans/project-management/phases.md#what-each-phase-delivers) | BIZ-02 | [Team plan](../../../../3-company/team/README.md) | Mohammed |  | open |

@@ -64,11 +64,12 @@ flowchart LR
 
 | Decision | Who |
 | --- | --- |
-| Open decisions, architecture, Go code | Mohammed |
+| Open decisions, architecture, Go code; carriers; legal and compliance | Mohammed |
 | Production approval, go / no-go | Mohammed |
 | What is merged | Magdy |
 | CRM and website screens | Ahmed answers for them, Reem builds them |
-| Specs, the API contract, carriers and compliance | Rana |
+| Specs and the API contract | Ahmed |
+| Research on the tech (only that) | Rana |
 | Security reviews | Joe; the dialer's security review is Ahmed's, with Joe |
 | Sales and first-line support | JooJoo |
 

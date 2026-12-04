@@ -54,8 +54,8 @@ xychart-beta
 xychart-beta
     title "Tasks not built, by owner"
     x-axis ["Mohammed", "Ahmed", "Magdy", "Reem", "Rana", "JooJoo", "Geeha", "Joe"]
-    y-axis "Tasks" 0 --> 64
-    bar [59, 13, 19, 44, 37, 6, 3, 12]
+    y-axis "Tasks" 0 --> 94
+    bar [89, 18, 19, 44, 2, 6, 3, 12]
 ```
 
 ## Each person
@@ -64,11 +64,11 @@ Who owns each kind of work is on the [roles page](../plans/project-management/ro
 
 | Person | Not built | Built, to review |
 | --- | --- | --- |
-| Mohammed | 59 | 53 |
-| Ahmed | 13 | 5 |
+| Mohammed | 89 | 54 |
+| Ahmed | 18 | 5 |
 | Magdy | 19 | 7 |
 | Reem | 44 | 13 |
-| Rana | 37 | 1 |
+| Rana | 2 | 0 |
 | JooJoo | 6 | 0 |
 | Geeha | 3 | 0 |
 | Joe | 12 | 3 |

@@ -53,8 +53,8 @@ mindmap
 %%{init: {'themeVariables': {'pie1': '#2563EB', 'pie2': '#DB2777', 'pie3': '#0D9488', 'pie4': '#9333EA'}}}%%
 pie showData
     title Left, by owner
-    "Mohammed" : 19
-    "Rana" : 8
+    "Mohammed" : 25
+    "Rana" : 2
     "Ahmed" : 2
     "Reem" : 2
 ```
@@ -65,16 +65,16 @@ pie showData
 mindmap
   root((Left))
     Mohammed
+      TEL-02 Open the real Telnyx account in the company's name and start 10DLC brand registration
+      TEL-03 Decide who registers with the carriers
+      TEL-04 10DLC campaign per agency, with the lawyer's wording
       TEL-05 Move the dialer from simulate mode to real calls, one test agency first
       TEL-06 Split traffic from dialer-sms onto the six telnyx- containers
       TEL-08 Number checks and number health
+      TEL-10 Tune complaint and opt-out rate limits with real traffic
       TEL-11 Budgets for bulk texts
+      TEL-12 Opt-out and consent rules for texts
       TEL-25 Several lines
-      TEL-26 A second carrier Twilio; the place for it is kept in the code
-      TEL-27 Texts with leads in the Inbox, beside the team's chats
-      TEL-30 The phone service keeps its own copy of recordings, so older calls can still be played
-      TEL-31 A guard against the same call placed twice a lost answer, two tabs
-      TEL-32 One way to call from the CRM
 ```
 
 ## Left (2 of 4)
@@ -83,17 +83,16 @@ mindmap
 mindmap
   root((Left))
     Mohammed
+      TEL-26 A second carrier Twilio; the place for it is kept in the code
+      TEL-27 Texts with leads in the Inbox, beside the team's chats
+      TEL-30 The phone service keeps its own copy of recordings, so older calls can still be played
+      TEL-31 A guard against the same call placed twice a lost answer, two tabs
+      TEL-32 One way to call from the CRM
       TEL-33 An incoming call rings the lead's own caller for 12 seconds
+      TEL-36 Make the credential SIP connection at Telnyx and set it
       TEL-37 Limit where a call may be transferred
       TEL-38 Ring only people whose browser phone is connected
       TEL-39 A SIP login ends when its person is disabled, removed or loses the calling role
-      TEL-41 Our own SIP server
-      TEL-42 Fix
-      TEL-43 Fix
-      TEL-44 Fix
-      TEL-45 Fix
-    Rana
-      TEL-01 Learn the Telnyx setup as it runs today
 ```
 
 ## Left (3 of 4)
@@ -101,17 +100,18 @@ mindmap
 ```mermaid
 mindmap
   root((Left))
-    Rana
-      TEL-02 Open the real Telnyx account in the company's name and start 10DLC brand registration
-      TEL-03 Decide who registers with the carriers
-      TEL-04 10DLC campaign per agency, with the lawyer's wording
-      TEL-10 Tune complaint and opt-out rate limits with real traffic
-      TEL-12 Opt-out and consent rules for texts
-      TEL-36 Make the credential SIP connection at Telnyx and set it
-      TEL-46 Check the area code and time zone table against the official list
+    Mohammed
+      TEL-41 Our own SIP server
+      TEL-42 Fix
+      TEL-43 Fix
+      TEL-44 Fix
+      TEL-45 Fix
     Ahmed
       TEL-09 Captions on incoming calls; the agent's own words in captions; Spanish
       TEL-13 The AI reading replies and captions for opt-outs today: word rules
+    Rana
+      TEL-01 Research the Telnyx setup as it runs today
+      TEL-46 Research the official area code and time zone list and check our table against it
     Reem
       TEL-14 Test the microphone and browser calling inside the desktop app's window
 ```
