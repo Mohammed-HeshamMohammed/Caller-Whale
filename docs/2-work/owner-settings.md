@@ -7,19 +7,15 @@ Settings only the owner can change. Nothing in the code does them. Remove a line
 There are two addresses, both for the phone service:
 
 - `CALLERWHALE_DIALER_URL`, for the **Calls screen**: the repository variable is set to `https://dialer.callerwhale.com`, which answers and runs the simulator. A CRM image built since then uses it.
-- `VITE_CALLERWHALE_PHONE_URL`, for the **phone panel, Call button and live board**: the repository variable `CALLERWHALE_PHONE_URL` is set to `https://dialer.callerwhale.com` and crm-web's image is built with it. Until the CORS step below is done, the browser cannot read the phone service's replies.
+- `VITE_CALLERWHALE_PHONE_URL`, for the **phone panel, Call button and live board**: the repository variable `CALLERWHALE_PHONE_URL` is set to `https://dialer.callerwhale.com` and crm-web's image is built with it.
 
 1. The phone service's public host: done (`dialer.callerwhale.com`).
-2. Allow the CRM's addresses in the phone service's CORS setting: on Caller Whale Dialer in Coolify, `CORS_ORIGINS=https://app.callerwhale.com,tauri://localhost,http://tauri.localhost`, then redeploy it.
+2. Allow the CRM's addresses in the phone service's CORS setting: done (`https://app.callerwhale.com`, `tauri://localhost` and `http://tauri.localhost` are in `CORS_ORIGINS` on Caller Whale Dialer).
 3. A repository Actions variable with the phone URL: done (`CALLERWHALE_PHONE_URL`).
 4. `VITE_CALLERWHALE_PHONE_URL` mapped to it under crm-web's `buildArgs` in `tools/production.json`: done.
 5. Set `VITE_CALLERWHALE_PHONE_URL=https://dialer.callerwhale.com` in the desktop app's environment.
 
 `CALLERWHALE_REAL_CALL_NUMBERS` and `CALLERWHALE_REAL_CALL_FROM` (Option B, the team's own phones) are not set, so no real call can be made that way.
-
-## The invitation card
-
-Put landing-web on the same internal network as the sign-in service (the alias `auth` the gateway uses). Until then the link preview shows the link's name, not the person's name and message.
 
 ## Drafted support replies
 
@@ -48,10 +44,6 @@ Until then, Connections and checks says it is off.
 2. In Coolify, set it as `MONITOR_TOKEN` on the monitoring resource and as `AUTH_MONITOR_TOKEN` on the sign-in service. Redeploy both.
 
 Until then, Monitoring says it is off and its Grafana tab works as before.
-
-## The website's assistant
-
-`assistant.callerwhale.com` has no DNS record, so the chat on the website cannot reach its assistant. Add the record, and `assistant.callerwhale.com=http://assistant:8109` to the gateway's `ROUTES` if it is missing.
 
 ## Before the repository goes private
 
