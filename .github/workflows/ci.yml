@@ -79,6 +79,9 @@ jobs:
         psql -h localhost -U postgres -c "CREATE ROLE messaging_ci LOGIN PASSWORD 'apppass' NOSUPERUSER NOBYPASSRLS"
         psql -h localhost -U postgres -c "CREATE DATABASE messaging_test"
         psql -h localhost -U postgres -d messaging_test -c "GRANT ALL ON DATABASE messaging_test TO messaging_ci; GRANT ALL ON SCHEMA public TO messaging_ci"
+        # Personal chats have a database of their own (D10), reached by the same ordinary login.
+        psql -h localhost -U postgres -c "CREATE DATABASE personal_test"
+        psql -h localhost -U postgres -d personal_test -c "GRANT ALL ON DATABASE personal_test TO messaging_ci; GRANT ALL ON SCHEMA public TO messaging_ci"
         # A real live server (the Centrifugo version services/live pins, with its config.json) reading the outbox of a database of its
         # own as the read-only login the service makes, so it never takes the other tests' queues.
         psql -h localhost -U postgres -c "CREATE DATABASE messaging_live_test"
@@ -97,6 +100,8 @@ jobs:
       env: |
         MESSAGING_TEST_ADMIN_URL=postgres://postgres:testpass@localhost:5432/messaging_test?sslmode=disable
         MESSAGING_TEST_DATABASE_URL=postgres://messaging_ci:apppass@localhost:5432/messaging_test?sslmode=disable
+        PERSONAL_TEST_ADMIN_URL=postgres://postgres:testpass@localhost:5432/personal_test?sslmode=disable
+        PERSONAL_TEST_DATABASE_URL=postgres://messaging_ci:apppass@localhost:5432/personal_test?sslmode=disable
         LIVE_E2E_URL=http://localhost:8000
         LIVE_E2E_ADMIN_URL=postgres://postgres:testpass@localhost:5432/messaging_live_test?sslmode=disable
         LIVE_E2E_SECRET=test-live-e2e-token-secret-0123456789
@@ -105,6 +110,13 @@ jobs:
         --- PASS: TestRowSecurityHidesOtherPeoplesMessages
         --- PASS: TestUpdatesAreQueuedForTheLiveServerInOrder
         --- PASS: TestARealLiveServerDeliversTheOutbox
+        --- PASS: TestPersonalChatsLiveInADatabaseOfTheirOwn
+        --- PASS: TestTwoPeopleChatInPersonal
+        --- PASS: TestPersonalAndAgencyChatsNeverCross
+        --- PASS: TestPersonalChatsNeedASharedAgencyAndAConfirmedEmail
+        --- PASS: TestPersonalChatsBelongToThePeopleNotTheAgency
+        --- PASS: TestRowSecurityKeepsPersonalChatsToTheirMembers
+        --- PASS: TestLeavingAnAgencyTakesPeopleOutOfItsChats
 
   telnyx:
     needs: changes

@@ -432,6 +432,8 @@
         "LIVE_TOKEN_SECRET": "Secret: the same value as Centrifugo's CENTRIFUGO_CLIENT_TOKEN_HMAC_SECRET_KEY, 32+ characters.",
         "LIVE_PUBLIC_URL": "Where the apps open their socket: the live server's public address through the gateway.",
         "LIVE_DB_PASSWORD": "Secret: 64 random hex characters. The password of messaging_live, the login (outbox rows only) the live server reads with; also in its CENTRIFUGO_CONSUMERS_MESSAGING_POSTGRESQL_DSN.",
+        "PERSONAL_DATABASE_URL": "Secret PostgreSQL URI of the personal chats database (Caller Whale Personal Chat PostgreSQL), never the messaging one. Empty: personal chats are off. The service makes its tables (schema personal).",
+        "PERSONAL_LIVE_DB_PASSWORD": "Secret: 64 random hex characters. The password of personal_live, the login the live server reads personal chats' outbox with; also in its CENTRIFUGO_CONSUMERS_PERSONAL_POSTGRESQL_DSN. Only with PERSONAL_DATABASE_URL.",
         "LIVE_API_URL": "Switch-over only: the live server's (Centrifugo's) private API address. Set, this service also sends live updates itself (the old way). Remove it, with LIVE_API_KEY, once the live server reads the outbox.",
         "LIVE_API_KEY": "Switch-over only, secret: the same value as Centrifugo's CENTRIFUGO_HTTP_API_KEY, 32+ characters. Remove it with LIVE_API_URL."
       }
@@ -448,7 +450,9 @@
         "CENTRIFUGO_ENGINE_TYPE": "redis: deliveries go through the live server's own Redis (Caller Whale Messaging Redis, private, no persistence). Set together with the address below.",
         "CENTRIFUGO_ENGINE_REDIS_ADDRESS": "Secret: the Messaging Redis internal URL from its own page, redis://default:password@host:6379. Messages are never kept there.",
         "CENTRIFUGO_CONSUMERS_MESSAGING_ENABLED": "true: the live server reads the messaging outbox itself and delivers it (services/live/config.json, consumer messaging). Set together with the address below.",
-        "CENTRIFUGO_CONSUMERS_MESSAGING_POSTGRESQL_DSN": "Secret: the messaging database as the read-only login messaging's service makes, postgres://messaging_live:<messaging's LIVE_DB_PASSWORD>@<messaging database internal host>:5432/postgres?sslmode=require."
+        "CENTRIFUGO_CONSUMERS_MESSAGING_POSTGRESQL_DSN": "Secret: the messaging database as the read-only login messaging's service makes, postgres://messaging_live:<messaging's LIVE_DB_PASSWORD>@<messaging database internal host>:5432/postgres?sslmode=require.",
+        "CENTRIFUGO_CONSUMERS_PERSONAL_ENABLED": "true: the live server reads the personal chats outbox too (services/live/config.json, consumer personal). Only once personal chats have their database; set with the address below.",
+        "CENTRIFUGO_CONSUMERS_PERSONAL_POSTGRESQL_DSN": "Secret: the personal chats database as the read-only login messaging makes, postgres://personal_live:<messaging's PERSONAL_LIVE_DB_PASSWORD>@<personal database internal host>:5432/postgres?sslmode=require."
       }
     },
     "telnyx-phone-api": {

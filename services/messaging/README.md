@@ -81,6 +81,36 @@ authz's roster (kept as long as a grant) and writes only when it changed since i
 
 Live updates carry `type` (`conversation`, `message`, `message_changed`, `read`), `org_id`, `conversation_id` and, for messages, the message.
 
+**Roster sync (build step 6).** Someone who leaves the agency, or becomes only a client, leaves every one of its conversations at
+the next request in that workspace: team chats, announcements, direct chats and groups (a group they owned passes to its
+longest-standing member). Their access already ends sooner, when authz stops granting it. If they come back and open the direct chat
+with the same person, it is the same chat with its history; groups do not take them back by themselves.
+
+## Personal chats (build step 6)
+
+Chats that belong to the people in them, not to an agency (D6, D10). They live in **a database of their own**
+(`PERSONAL_DATABASE_URL`, schema `personal`), which has no agency, lead, outside number or text transport at all, and share no table
+with agency chats. Row security there shows a conversation, its members and what is said in it only to the people in it now (who is
+in it is kept in `conversations.member_ids`, which the policies read).
+
+The requests are the agency chats' own, under `/api/v1/messaging/personal`: `GET`/`POST /conversations`, `GET`/`PATCH
+/conversations/{id}`, `POST /conversations/{id}/members`, `/read`, `GET`/`POST /conversations/{id}/messages`, `GET /messages/search`,
+`PATCH`/`DELETE /messages/{id}`, reactions and votes. They take no workspace: an `x-callerwhale-org` header is ignored, and the route
+alone decides the database. They need a confirmed email address. Differences from agency chats:
+
+- A personal chat or group can be started only with people one shares an agency with (`403 request_needed` otherwise). Message
+  requests to anyone else, blocking, reports, the daily limits and the "who can message me" setting are build step 7 (CRM-02).
+- A personal group holds up to 50 people (D60). Its owner adds and removes people; anyone leaves.
+- A message has words, a reply, mentions or a poll, and nothing else: a lead card, a lead's location or any other field is refused
+  (D36). No group mentions, announcements or important posts.
+- Leaving an agency does not touch one's personal chats (D42).
+- Conversations say `space: "personal"`, and so do their live updates, which carry no `org_id`. They wait in the personal database's
+  own outbox, read by the live server's `personal` consumer as `personal_live` (made like `messaging_live`, with
+  `PERSONAL_LIVE_DB_PASSWORD`).
+
+Without `PERSONAL_DATABASE_URL` every personal request answers `404 personal_off`. Personal chats go live only once the lawyer's text
+for them is ready (step 9) and the server's memory has been checked for a second database (D105).
+
 ## Settings
 
 | Variable | Meaning |
@@ -91,6 +121,8 @@ Live updates carry `type` (`conversation`, `message`, `message_changed`, `read`)
 | `AUTHZ_URL`, `AUTHZ_TOKEN` | The authorization service and this service's token there (`messaging=...` in its `AUTHZ_TOKENS`) |
 | `CORS_ORIGINS` | Pages that may call from a browser |
 | `LIVE_TOKEN_SECRET` | Centrifugo's client token secret; connection tokens are signed with it. Without it apps are told live updates are off |
+| `PERSONAL_DATABASE_URL` | The personal chats database: a database of its own, never `DATABASE_URL`. Empty: personal chats are off |
+| `PERSONAL_LIVE_DB_PASSWORD` | The password of `personal_live`, the login the live server reads the personal outbox with (like `LIVE_DB_PASSWORD`) |
 | `LIVE_DB_PASSWORD` | The password of `messaging_live`, the login the live server reads the outbox with (also in its `CENTRIFUGO_CONSUMERS_MESSAGING_POSTGRESQL_DSN`). 32+ characters, no quotes |
 | `LIVE_API_URL`, `LIVE_API_KEY` | The switch-over only: Centrifugo's server API and its key. Set, the service also sends the outbox itself. Remove once the live server reads it |
 | `LIVE_PUBLIC_URL` | Where apps open the socket |
@@ -103,7 +135,8 @@ go test ./...
 
 `TestARealLiveServerDeliversTheOutbox` runs against a real Centrifugo (CI starts the pinned version with `services/live/config.json`)
 and needs `LIVE_E2E_URL`, `LIVE_E2E_ADMIN_URL` and `LIVE_E2E_SECRET`. The database tests need `MESSAGING_TEST_ADMIN_URL` (a superuser, to reset the schema) and `MESSAGING_TEST_DATABASE_URL` (an
-ordinary login) and are skipped without them. GitHub runs them in `.github/workflows/ci.yml`.
+ordinary login) and are skipped without them. The personal chats tests also need `PERSONAL_TEST_ADMIN_URL` and
+`PERSONAL_TEST_DATABASE_URL`, the same two logins on a second database. GitHub runs them in `.github/workflows/ci.yml`.
 
 ## Not done yet
 

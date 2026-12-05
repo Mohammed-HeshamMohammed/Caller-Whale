@@ -12,6 +12,7 @@ import (
 	"net/http/httptest"
 	"os"
 	"slices"
+	"strings"
 	"sync"
 	"testing"
 	"time"
@@ -21,6 +22,7 @@ import (
 
 // The database tests need a disposable PostgreSQL: MESSAGING_TEST_ADMIN_URL (a superuser, to reset the schema) and
 // MESSAGING_TEST_DATABASE_URL (an ordinary login, as production runs, so row security applies). Without them they are skipped.
+// The personal chats tests also need a second database: PERSONAL_TEST_ADMIN_URL and PERSONAL_TEST_DATABASE_URL, the same two logins.
 
 type fakeRules struct {
 	mu     sync.Mutex
@@ -36,6 +38,27 @@ func (f *fakeRules) grant(_ context.Context, user, org string, _ bool) (grantRep
 		return g, nil
 	}
 	return grantReply{Code: "not_member", Reason: "You are not in this workspace."}, nil
+}
+
+// workspaces are the agencies the person may work in.
+func (f *fakeRules) workspaces(_ context.Context, user string) ([]string, error) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	out := []string{}
+	for key, g := range f.grants {
+		if u, org, _ := strings.Cut(key, "|"); u == user && g.Allowed {
+			out = append(out, org)
+		}
+	}
+	return out, nil
+}
+
+// leave takes a person out of a workspace, as removing them from the agency does.
+func (f *fakeRules) leave(org, user string) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	delete(f.grants, user+"|"+org)
+	f.people[org] = slices.DeleteFunc(f.people[org], func(m member) bool { return m.UserID == user })
 }
 
 func (f *fakeRules) roster(_ context.Context, org string) (roster, error) {
@@ -119,9 +142,38 @@ type env struct {
 	fx    authverifytest.Fixture
 	rules *fakeRules
 	admin *pgx.Conn
+	// personalAdmin is the superuser of the personal chats database; nil when the test did not ask for one (newPersonalEnv).
+	personalAdmin *pgx.Conn
+	unconfirmed   map[string]bool // people whose email address is not confirmed
 }
 
 func newEnv(t *testing.T) *env { return newEnvWith(t, false) }
+
+// newPersonalEnv is newEnv with the personal chats database too, both as ordinary logins.
+func newPersonalEnv(t *testing.T) *env {
+	t.Helper()
+	appURL, adminURL := os.Getenv("PERSONAL_TEST_DATABASE_URL"), os.Getenv("PERSONAL_TEST_ADMIN_URL")
+	if appURL == "" || adminURL == "" {
+		t.Skip("set PERSONAL_TEST_DATABASE_URL and PERSONAL_TEST_ADMIN_URL to run the personal chats tests")
+	}
+	e := newEnv(t)
+	ctx := context.Background()
+	admin, err := pgx.Connect(ctx, adminURL)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { admin.Close(ctx) })
+	if _, err = admin.Exec(ctx, `DROP SCHEMA IF EXISTS personal CASCADE`); err != nil {
+		t.Fatal(err)
+	}
+	st, err := openPersonal(ctx, appURL, "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(st.close)
+	e.s.personal, e.personalAdmin = st, admin
+	return e
+}
 
 // newEnvWith runs the service as an ordinary login, or (asSuperuser) as the superuser a platform's own database hands out.
 func newEnvWith(t *testing.T, asSuperuser bool) *env {
@@ -162,13 +214,14 @@ func newEnvAt(t *testing.T, appURL, adminURL string) *env {
 	s := &server{cfg: cfg, keys: authverifytest.ServeKeys(t, &jwks, nil), rules: rules, st: st, live: newLive(cfg), now: time.Now}
 	ts := httptest.NewServer(s.handler())
 	t.Cleanup(ts.Close)
-	return &env{t: t, s: s, ts: ts, fx: fx, rules: rules, admin: admin}
+	return &env{t: t, s: s, ts: ts, fx: fx, rules: rules, admin: admin, unconfirmed: map[string]bool{}}
 }
 
 func (e *env) token(user string) string {
 	return e.fx.Sign("k1", "EdDSA", func(m map[string]any) {
 		m["sub"] = user
 		m["name"] = "Person " + user[:4]
+		m["email_verified"] = !e.unconfirmed[user]
 	})
 }
 
