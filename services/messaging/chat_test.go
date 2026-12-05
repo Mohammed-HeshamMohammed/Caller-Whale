@@ -462,8 +462,8 @@ func TestTheOldSenderStillDeliversDuringTheSwitchOver(t *testing.T) {
 
 func TestASuperuserLoginStillGetsRowSecurity(t *testing.T) {
 	e := newEnvWith(t, true)
-	if e.s.st.runAs != appRole {
-		t.Fatalf("a superuser login runs requests as %q, want %q", e.s.st.runAs, appRole)
+	if e.s.st.runAs != agencySpace.appRole {
+		t.Fatalf("a superuser login runs requests as %q, want %q", e.s.st.runAs, agencySpace.appRole)
 	}
 	org := newID()
 	alice, bob, carol := newID(), newID(), newID()
@@ -500,7 +500,7 @@ func TestASuperuserLoginStillGetsRowSecurity(t *testing.T) {
 
 	// The live server's own login reads and deletes the queue and sees nothing else.
 	u, _ := url.Parse(os.Getenv("MESSAGING_TEST_ADMIN_URL"))
-	u.User = url.UserPassword(liveRole, testLivePassword)
+	u.User = url.UserPassword(agencySpace.liveRole, testLivePassword)
 	reader, err := pgx.Connect(ctx, u.String())
 	if err != nil {
 		t.Fatalf("the live server's login cannot connect: %v", err)

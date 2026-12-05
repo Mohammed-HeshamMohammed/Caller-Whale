@@ -18,6 +18,9 @@ import (
 type rules interface {
 	grant(ctx context.Context, user, org string, secondStep bool) (grantReply, error)
 	roster(ctx context.Context, org string) (roster, error)
+	// workspaces are the agencies a person belongs to (not those staff only look into as support): who shares one may start a
+	// personal chat with them directly.
+	workspaces(ctx context.Context, user string) ([]string, error)
 }
 
 // grantReply is the answer to "may this person work in this workspace": the rights to use, or a code and a reason.
@@ -62,6 +65,12 @@ type authzClient struct {
 	mu      sync.Mutex
 	cache   map[string]cached
 	rosters map[string]cachedRoster
+	spaces  map[string]cachedSpaces
+}
+
+type cachedSpaces struct {
+	orgs    []string
+	expires time.Time
 }
 
 type cachedRoster struct {
@@ -75,7 +84,7 @@ type cached struct {
 }
 
 func newAuthz(base, token string, ttl time.Duration) *authzClient {
-	return &authzClient{base: base, token: token, ttl: ttl, http: &http.Client{Timeout: 5 * time.Second}, cache: map[string]cached{}, rosters: map[string]cachedRoster{}}
+	return &authzClient{base: base, token: token, ttl: ttl, http: &http.Client{Timeout: 5 * time.Second}, cache: map[string]cached{}, rosters: map[string]cachedRoster{}, spaces: map[string]cachedSpaces{}}
 }
 
 func (a *authzClient) call(ctx context.Context, method, path string, body io.Reader, into any) error {
@@ -123,6 +132,39 @@ func (a *authzClient) roster(ctx context.Context, org string) (roster, error) {
 	return r, nil
 }
 
+// workspaces answers the agencies the person is a member of, kept for as long as a grant is.
+func (a *authzClient) workspaces(ctx context.Context, user string) ([]string, error) {
+	a.mu.Lock()
+	if hit, ok := a.spaces[user]; ok && time.Now().Before(hit.expires) {
+		a.mu.Unlock()
+		return hit.orgs, nil
+	}
+	a.mu.Unlock()
+	var p struct {
+		Workspaces []struct {
+			OrgID string   `json:"org_id"`
+			Roles []string `json:"roles"`
+		} `json:"workspaces"`
+	}
+	if err := a.call(ctx, http.MethodGet, "/v1/people/"+url.PathEscape(user), nil, &p); err != nil {
+		return nil, err
+	}
+	orgs := []string{}
+	for _, w := range p.Workspaces {
+		// Staff looking into an agency as support are not its members.
+		if validID(w.OrgID) && slices.ContainsFunc(w.Roles, func(r string) bool { return r != "support" }) {
+			orgs = append(orgs, strings.ToLower(w.OrgID))
+		}
+	}
+	a.mu.Lock()
+	if len(a.spaces) > 10000 {
+		a.spaces = map[string]cachedSpaces{}
+	}
+	a.spaces[user] = cachedSpaces{orgs, time.Now().Add(a.ttl)}
+	a.mu.Unlock()
+	return orgs, nil
+}
+
 // grant asks for the "read" grant, which carries everything the person holds in the workspace. Answers are kept for a few
 // seconds so a burst of requests asks once; a removed member loses access within that time.
 func (a *authzClient) grant(ctx context.Context, user, org string, secondStep bool) (grantReply, error) {
@@ -154,6 +196,9 @@ type scope struct {
 }
 
 func (s scope) can(capability string) bool { return slices.Contains(s.caps, capability) }
+
+// personal is true for a request in Personal: no workspace, and the personal chats database.
+func (s scope) personal() bool { return s.orgID == "" }
 
 // external is true for a client who sees only what was explicitly shared with them: they are not part of the team's chats.
 func (s scope) external() bool {

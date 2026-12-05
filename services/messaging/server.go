@@ -62,23 +62,26 @@ func readJSON(w http.ResponseWriter, r *http.Request, into any) error {
 }
 
 type server struct {
-	cfg    config
-	keys   *authverify.Keyset
-	rules  rules
-	st     *store
-	live   *live
-	legacy *legacySender // the switch-over only (LIVE_API_URL); nil: the live server reads the outbox itself
-	now    func() time.Time
+	cfg      config
+	keys     *authverify.Keyset
+	rules    rules
+	st       *store // agency chats
+	personal *store // personal chats, in their own database (D10); nil until PERSONAL_DATABASE_URL is set
+	live     *live
+	legacy   *legacySender // the switch-over only (LIVE_API_URL); nil: the live server reads the outbox itself
+	now      func() time.Time
 
 	synced sync.Map // workspace id → syncedAt: when its team chats were last brought in step, and with what roster
 }
 
-// req is one signed-in request. sc is filled for requests inside a workspace.
+// req is one signed-in request. sc and st are filled for chat requests: the workspace (none in Personal) and the database the route
+// chose. Which database is decided by the route alone, never by anything the app sends.
 type req struct {
 	w  http.ResponseWriter
 	r  *http.Request
 	c  authverify.Claims
 	sc scope
+	st *store
 }
 
 type handler func(*req) error
@@ -114,6 +117,23 @@ func (s *server) handler() http.Handler {
 	mux.Handle("PUT "+base+"/messages/{id}/reactions/{emoji}", s.member(s.react(true)))
 	mux.Handle("DELETE "+base+"/messages/{id}/reactions/{emoji}", s.member(s.react(false)))
 	mux.Handle("POST "+base+"/messages/{id}/vote", s.member(s.vote))
+
+	// Personal chats (D6, D10): the same requests without a workspace, against the personal database only.
+	const personal = base + "/personal"
+	mux.Handle("GET "+personal+"/conversations", s.alone(s.listConversations))
+	mux.Handle("POST "+personal+"/conversations", s.alone(s.createPersonal))
+	mux.Handle("GET "+personal+"/conversations/{id}", s.alone(s.getConversation))
+	mux.Handle("PATCH "+personal+"/conversations/{id}", s.alone(s.changeConversation))
+	mux.Handle("POST "+personal+"/conversations/{id}/members", s.alone(s.changePersonalMembers))
+	mux.Handle("POST "+personal+"/conversations/{id}/read", s.alone(s.markRead))
+	mux.Handle("GET "+personal+"/conversations/{id}/messages", s.alone(s.listMessages))
+	mux.Handle("POST "+personal+"/conversations/{id}/messages", s.alone(s.sendPersonal))
+	mux.Handle("GET "+personal+"/messages/search", s.alone(s.searchMessages))
+	mux.Handle("PATCH "+personal+"/messages/{id}", s.alone(s.editMessage))
+	mux.Handle("DELETE "+personal+"/messages/{id}", s.alone(s.deleteMessage))
+	mux.Handle("PUT "+personal+"/messages/{id}/reactions/{emoji}", s.alone(s.react(true)))
+	mux.Handle("DELETE "+personal+"/messages/{id}/reactions/{emoji}", s.alone(s.react(false)))
+	mux.Handle("POST "+personal+"/messages/{id}/vote", s.alone(s.vote))
 	return logHTTP(withCORS(s.cfg.origins, mux))
 }
 
@@ -179,6 +199,7 @@ func (s *server) enter(ctx context.Context, q *req, org string) error {
 		return &apiError{status, g.Code, g.Reason}
 	}
 	q.sc = scope{userID: strings.ToLower(q.c.Sub), orgID: strings.ToLower(org), scopes: g.Scopes, caps: g.Capabilities}
+	q.st = s.st
 	if q.sc.external() || !q.sc.can("message") {
 		return forbidden("Your role cannot use conversations in this workspace.")
 	}

@@ -16,45 +16,67 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
-//go:embed migrations/*.sql
+//go:embed migrations/*.sql personal_migrations/*.sql
 var migrationFiles embed.FS
 
-// store is the service's PostgreSQL link. Its tables live in the schema "messaging".
+// space is one of the service's two databases. They never share a table (D10): agency chats in one, personal chats in the other,
+// each with its own scripts, restricted role and live server login.
+type space struct {
+	schema   string // the schema its tables live in
+	scripts  string // the glob of its numbered scripts
+	lock     int64  // the advisory lock its scripts run under
+	appRole  string // what requests run as when the login is a superuser
+	liveRole string // the login the live server reads its outbox with
+}
+
+var (
+	agencySpace   = space{schema: "messaging", scripts: "migrations/*.sql", lock: 8108, appRole: "messaging_app", liveRole: "messaging_live"}
+	personalSpace = space{schema: "personal", scripts: "personal_migrations/*.sql", lock: 8109, appRole: "personal_app", liveRole: "personal_live"}
+)
+
+// store is one of the service's PostgreSQL links: the agency database (schema "messaging") or the personal one (schema "personal").
 //
 // Row security (who may see which conversation) does not apply to a superuser, or to a login that bypasses it. A database made by a
 // platform such as Coolify hands out exactly such a login. So when the login is a superuser, the service makes a restricted role of
 // its own (appRole: no login, no superuser, no bypass) and every request runs as it; when the login is ordinary, requests run as the
 // login itself. A login that bypasses row security without being a superuser cannot be made safe, and the service does not start.
 type store struct {
+	space
 	db       *pgxpool.Pool
 	runAs    string // the role requests run as; empty: the login itself
 	livePass string // the password for liveRole; empty: leave it as it is
 }
 
-const appRole = "messaging_app"
-
-// liveRole is the login the live server (Centrifugo) reads the outbox with: it may read and delete outbox rows and nothing else, so
-// the live server never sees a conversation. With a superuser login and LIVE_DB_PASSWORD set, the service makes it at every start
-// (and sets its password); otherwise whoever runs the database makes it (README, "Live updates").
-const liveRole = "messaging_live"
+// The live server's login (liveRole) may read and delete outbox rows and nothing else, so the live server never sees a conversation.
+// With a superuser login and its password set, the service makes it at every start (and sets its password); otherwise whoever runs
+// the database makes it (README, "Live updates").
 
 func openStore(ctx context.Context, url, livePass string) (*store, error) {
+	return openSpace(ctx, agencySpace, url, livePass)
+}
+
+// openPersonal opens the personal chats database (PERSONAL_DATABASE_URL).
+func openPersonal(ctx context.Context, url, livePass string) (*store, error) {
+	return openSpace(ctx, personalSpace, url, livePass)
+}
+
+func openSpace(ctx context.Context, sp space, url, livePass string) (*store, error) {
 	cfg, err := pgxpool.ParseConfig(url)
 	if err != nil {
-		return nil, fmt.Errorf("DATABASE_URL: %w", err)
+		return nil, fmt.Errorf("the %s database URL: %w", sp.schema, err)
 	}
-	cfg.ConnConfig.RuntimeParams["search_path"] = "messaging,public"
+	cfg.ConnConfig.RuntimeParams["search_path"] = sp.schema + ",public"
 	db, err := pgxpool.NewWithConfig(ctx, cfg)
 	if err != nil {
 		return nil, err
 	}
-	s := &store{db: db, livePass: livePass}
+	s := &store{space: sp, db: db, livePass: livePass}
 	if err = db.Ping(ctx); err == nil {
 		err = s.migrate(ctx)
 	}
 	if err != nil {
 		db.Close()
-		return nil, fmt.Errorf("messaging database: %w", err)
+		return nil, fmt.Errorf("%s database: %w", sp.schema, err)
 	}
 	return s, nil
 }
@@ -71,18 +93,18 @@ func (s *store) migrate(ctx context.Context) error {
 		return err
 	}
 	defer tx.Rollback(ctx)
-	if _, err = tx.Exec(ctx, `SELECT pg_advisory_xact_lock(8108)`); err != nil {
+	if _, err = tx.Exec(ctx, `SELECT pg_advisory_xact_lock($1)`, s.lock); err != nil {
 		return err
 	}
 	for _, ddl := range []string{
-		`CREATE SCHEMA IF NOT EXISTS messaging`,
-		`CREATE TABLE IF NOT EXISTS messaging.schema_migrations (name text PRIMARY KEY, checksum text NOT NULL, applied_at timestamptz NOT NULL DEFAULT now())`,
+		`CREATE SCHEMA IF NOT EXISTS ` + s.schema,
+		`CREATE TABLE IF NOT EXISTS ` + s.schema + `.schema_migrations (name text PRIMARY KEY, checksum text NOT NULL, applied_at timestamptz NOT NULL DEFAULT now())`,
 	} {
 		if _, err = tx.Exec(ctx, ddl); err != nil {
 			return err
 		}
 	}
-	names, err := fs.Glob(migrationFiles, "migrations/*.sql")
+	names, err := fs.Glob(migrationFiles, s.scripts)
 	if err != nil {
 		return err
 	}
@@ -96,7 +118,7 @@ func (s *store) migrate(ctx context.Context) error {
 		sum := sha256.Sum256(body)
 		checksum := hex.EncodeToString(sum[:])
 		var applied string
-		err = tx.QueryRow(ctx, `SELECT checksum FROM messaging.schema_migrations WHERE name = $1`, name).Scan(&applied)
+		err = tx.QueryRow(ctx, `SELECT checksum FROM `+s.schema+`.schema_migrations WHERE name = $1`, name).Scan(&applied)
 		switch {
 		case err == nil && applied == checksum:
 			continue
@@ -108,7 +130,7 @@ func (s *store) migrate(ctx context.Context) error {
 		if _, err = tx.Exec(ctx, string(body)); err != nil {
 			return fmt.Errorf("%s: %w", name, err)
 		}
-		if _, err = tx.Exec(ctx, `INSERT INTO messaging.schema_migrations (name, checksum) VALUES ($1, $2)`, name, checksum); err != nil {
+		if _, err = tx.Exec(ctx, `INSERT INTO `+s.schema+`.schema_migrations (name, checksum) VALUES ($1, $2)`, name, checksum); err != nil {
 			return err
 		}
 		log.Printf("INFO applied %s", name)
@@ -130,18 +152,18 @@ func (s *store) restrict(ctx context.Context, tx pgx.Tx) error {
 	case !super && !bypass:
 		s.runAs = ""
 		if s.livePass != "" {
-			log.Printf("WARN LIVE_DB_PASSWORD is set but the database login is not a superuser, so it cannot make the %s login: make it by hand (README)", liveRole)
+			log.Printf("WARN the live server's password is set but the %s database login is not a superuser, so it cannot make the %s login: make it by hand (README)", s.schema, s.liveRole)
 		}
 		return nil
 	case !super:
 		return fmt.Errorf("the database login bypasses row security and is not a superuser, so it cannot be made safe: use an ordinary login")
 	}
 	for _, stmt := range []string{
-		`DO $$ BEGIN IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = '` + appRole + `') THEN CREATE ROLE ` + appRole + ` NOLOGIN NOSUPERUSER NOBYPASSRLS; END IF; END $$`,
-		`GRANT USAGE ON SCHEMA messaging TO ` + appRole,
-		`GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA messaging TO ` + appRole,
-		`GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA messaging TO ` + appRole,
-		`GRANT EXECUTE ON ALL FUNCTIONS IN SCHEMA messaging TO ` + appRole,
+		`DO $$ BEGIN IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = '` + s.appRole + `') THEN CREATE ROLE ` + s.appRole + ` NOLOGIN NOSUPERUSER NOBYPASSRLS; END IF; END $$`,
+		`GRANT USAGE ON SCHEMA ` + s.schema + ` TO ` + s.appRole,
+		`GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA ` + s.schema + ` TO ` + s.appRole,
+		`GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA ` + s.schema + ` TO ` + s.appRole,
+		`GRANT EXECUTE ON ALL FUNCTIONS IN SCHEMA ` + s.schema + ` TO ` + s.appRole,
 	} {
 		if _, err := tx.Exec(ctx, stmt); err != nil {
 			return fmt.Errorf("making the restricted role: %w", err)
@@ -152,28 +174,29 @@ func (s *store) restrict(ctx context.Context, tx pgx.Tx) error {
 			return fmt.Errorf("making the live server's login: %w", err)
 		}
 	}
-	s.runAs = appRole
-	log.Printf("INFO the database login is a superuser: requests run as the restricted role %s so row security applies", appRole)
+	s.runAs = s.appRole
+	log.Printf("INFO the %s database login is a superuser: requests run as the restricted role %s so row security applies", s.schema, s.appRole)
 	return nil
 }
 
-// makeLiveRole makes (or keeps) liveRole with the password it was given, allowed to read and delete outbox rows only.
+// makeLiveRole makes (or keeps) the live server's login with the password it was given, allowed to read and delete outbox rows only.
 func (s *store) makeLiveRole(ctx context.Context, tx pgx.Tx) error {
 	var setPassword string
-	if err := tx.QueryRow(ctx, `SELECT format('ALTER ROLE %I WITH LOGIN NOSUPERUSER NOBYPASSRLS NOCREATEDB NOCREATEROLE PASSWORD %L', $1::text, $2::text)`, liveRole, s.livePass).Scan(&setPassword); err != nil {
+	if err := tx.QueryRow(ctx, `SELECT format('ALTER ROLE %I WITH LOGIN NOSUPERUSER NOBYPASSRLS NOCREATEDB NOCREATEROLE PASSWORD %L', $1::text, $2::text)`, s.liveRole, s.livePass).Scan(&setPassword); err != nil {
 		return err
 	}
+	liveRole := s.liveRole
 	for _, stmt := range []string{
 		`DO $$ BEGIN IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = '` + liveRole + `') THEN CREATE ROLE ` + liveRole + ` NOLOGIN; END IF; END $$`,
 		setPassword,
-		`GRANT USAGE ON SCHEMA messaging TO ` + liveRole,
-		`GRANT SELECT, DELETE ON messaging.outbox TO ` + liveRole,
+		`GRANT USAGE ON SCHEMA ` + s.schema + ` TO ` + liveRole,
+		`GRANT SELECT, DELETE ON ` + s.schema + `.outbox TO ` + liveRole,
 	} {
 		if _, err := tx.Exec(ctx, stmt); err != nil {
 			return err
 		}
 	}
-	log.Printf("INFO the live server reads the outbox as %s (read and delete outbox rows only)", liveRole)
+	log.Printf("INFO the live server reads the %s outbox as %s (read and delete outbox rows only)", s.schema, liveRole)
 	return nil
 }
 

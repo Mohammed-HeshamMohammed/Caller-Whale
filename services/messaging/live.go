@@ -96,8 +96,14 @@ func (s *server) sweep(ctx context.Context) {
 }
 
 func (s *server) sweepOnce(ctx context.Context) (int64, error) {
-	tag, err := s.st.db.Exec(ctx, `DELETE FROM outbox WHERE created_at < now() - make_interval(secs => $1)`, staleUpdate.Seconds())
-	return tag.RowsAffected(), err
+	const old = `DELETE FROM outbox WHERE created_at < now() - make_interval(secs => $1)`
+	tag, err := s.st.db.Exec(ctx, old, staleUpdate.Seconds())
+	n := tag.RowsAffected()
+	if err == nil && s.personal != nil {
+		tag, err = s.personal.db.Exec(ctx, old, staleUpdate.Seconds())
+		n += tag.RowsAffected()
+	}
+	return n, err
 }
 
 // The old way, kept only for the switch-over: while LIVE_API_URL is set this service also sends the outbox to Centrifugo's API itself,

@@ -137,7 +137,9 @@ func (s *server) follow(ctx context.Context, sc scope) error {
 }
 
 // syncChats makes the chats match the roster in one transaction: a chat for each team (named as the team is), the announcements
-// channel, everyone who should be in them (a newcomer starts with nothing unread), and nobody who should not.
+// channel, everyone who should be in them (a newcomer starts with nothing unread), and nobody who should not. Roster sync (build
+// step 6): someone no longer in the agency's chats (removed, or now only a client) leaves every one of its conversations, direct
+// chats and groups too, and a group they owned passes to its longest-standing member.
 func syncChats(ctx context.Context, tx pgx.Tx, sc scope, teamIDs, names, people, all []string) error {
 	if _, err := tx.Exec(ctx, `SELECT pg_advisory_xact_lock(hashtext('messaging-team-chats|' || cw_org()::text))`); err != nil {
 		return err
@@ -167,9 +169,11 @@ func syncChats(ctx context.Context, tx pgx.Tx, sc scope, teamIDs, names, people,
 			WHERE members.left_at IS NOT NULL
 			RETURNING conversation_id, user_id, false AS gone),
 		left_ AS (
-			UPDATE members m SET left_at = now() FROM conversations c
-			WHERE c.id = m.conversation_id AND c.org_id = cw_org() AND c.kind IN ('team', 'announcements') AND m.left_at IS NULL
-			  AND NOT EXISTS (SELECT 1 FROM wanted w WHERE w.conversation_id = m.conversation_id AND w.user_id = m.user_id)
+			UPDATE members m SET left_at = now()
+			WHERE m.org_id = cw_org() AND m.left_at IS NULL AND (
+			  NOT (m.user_id::text = ANY($3))
+			  OR EXISTS (SELECT 1 FROM conversations c WHERE c.id = m.conversation_id AND c.kind IN ('team', 'announcements')
+			    AND NOT EXISTS (SELECT 1 FROM wanted w WHERE w.conversation_id = m.conversation_id AND w.user_id = m.user_id)))
 			RETURNING m.conversation_id, m.user_id, true AS gone)
 		SELECT conversation_id::text, coalesce(array_agg(user_id::text) FILTER (WHERE gone), '{}') FROM (SELECT * FROM joined UNION ALL SELECT * FROM left_) x
 		GROUP BY conversation_id`, pairTeams, pairUsers, all)
@@ -191,6 +195,13 @@ func syncChats(ctx context.Context, tx pgx.Tx, sc scope, teamIDs, names, people,
 	}
 	rows.Close()
 	if err = rows.Err(); err != nil {
+		return err
+	}
+	// A group whose owner just left is taken over by its longest-standing member (only groups have an owner).
+	if _, err = tx.Exec(ctx, `UPDATE members m SET role = 'owner' WHERE m.org_id = cw_org() AND m.left_at IS NULL
+		AND m.conversation_id IN (SELECT o.conversation_id FROM members o WHERE o.org_id = cw_org() AND o.role = 'owner' AND o.left_at IS NOT NULL
+		  AND NOT EXISTS (SELECT 1 FROM members x WHERE x.conversation_id = o.conversation_id AND x.left_at IS NULL AND x.role = 'owner'))
+		AND m.user_id = (SELECT x.user_id FROM members x WHERE x.conversation_id = m.conversation_id AND x.left_at IS NULL ORDER BY x.joined_at, x.user_id LIMIT 1)`); err != nil {
 		return err
 	}
 	// Whoever joined or left hears about it, as do the people already there (the member list changed).

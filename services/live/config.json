@@ -40,6 +40,18 @@
         "partition_poll_interval": "2s",
         "partition_notification_channel": "messaging_outbox"
       }
+    },
+    {
+      "name": "personal",
+      "enabled": false,
+      "type": "postgresql",
+      "postgresql": {
+        "outbox_table_name": "personal.outbox",
+        "num_partitions": 4,
+        "partition_select_limit": 100,
+        "partition_poll_interval": "2s",
+        "partition_notification_channel": "personal_outbox"
+      }
     }
   ]
 }

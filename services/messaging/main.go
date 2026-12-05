@@ -18,34 +18,38 @@ import (
 )
 
 type config struct {
-	port        string
-	databaseURL string
-	jwksURL     string          // the auth service's public keys
-	authzURL    string          // the authorization service, private
-	authzToken  string          // this service's token there (AUTHZ_TOKENS "messaging=...")
-	origins     map[string]bool // pages that may call from a browser (CORS_ORIGINS)
-	grantTTL    time.Duration
-	liveSecret  string // Centrifugo's client.token.hmac_secret_key: connection tokens are signed with it; empty: no live updates
-	livePublic  string // where apps open the socket (wss://live.callerwhale.com/connection/websocket)
-	livePass    string // the password of messaging_live, the login Centrifugo reads the outbox with (made when the login is a superuser)
-	liveAPI     string // the switch-over only: Centrifugo's server API (http://centrifugo:8000/api); set, this service sends the outbox too
-	liveAPIKey  string // the switch-over only: Centrifugo's http_api.key
+	port         string
+	databaseURL  string
+	personalURL  string          // the personal chats database (D10); empty: personal chats are off
+	jwksURL      string          // the auth service's public keys
+	authzURL     string          // the authorization service, private
+	authzToken   string          // this service's token there (AUTHZ_TOKENS "messaging=...")
+	origins      map[string]bool // pages that may call from a browser (CORS_ORIGINS)
+	grantTTL     time.Duration
+	liveSecret   string // Centrifugo's client.token.hmac_secret_key: connection tokens are signed with it; empty: no live updates
+	livePublic   string // where apps open the socket (wss://live.callerwhale.com/connection/websocket)
+	livePass     string // the password of messaging_live, the login Centrifugo reads the outbox with (made when the login is a superuser)
+	personalLive string // the same for personal_live, which reads the personal database's outbox
+	liveAPI      string // the switch-over only: Centrifugo's server API (http://centrifugo:8000/api); set, this service sends the outbox too
+	liveAPIKey   string // the switch-over only: Centrifugo's http_api.key
 }
 
 func loadConfig(getenv func(string) string) (config, error) {
 	trim := func(v string) string { return strings.TrimRight(strings.TrimSpace(v), "/") }
 	c := config{
-		port:        strings.TrimSpace(getenv("PORT")),
-		databaseURL: strings.TrimSpace(getenv("DATABASE_URL")),
-		jwksURL:     trim(getenv("AUTH_JWKS_URL")),
-		authzURL:    trim(getenv("AUTHZ_URL")),
-		authzToken:  strings.TrimSpace(getenv("AUTHZ_TOKEN")),
-		grantTTL:    5 * time.Second,
-		liveSecret:  strings.TrimSpace(getenv("LIVE_TOKEN_SECRET")),
-		livePublic:  strings.TrimSpace(getenv("LIVE_PUBLIC_URL")),
-		livePass:    strings.TrimSpace(getenv("LIVE_DB_PASSWORD")),
-		liveAPI:     trim(getenv("LIVE_API_URL")),
-		liveAPIKey:  strings.TrimSpace(getenv("LIVE_API_KEY")),
+		port:         strings.TrimSpace(getenv("PORT")),
+		databaseURL:  strings.TrimSpace(getenv("DATABASE_URL")),
+		personalURL:  strings.TrimSpace(getenv("PERSONAL_DATABASE_URL")),
+		personalLive: strings.TrimSpace(getenv("PERSONAL_LIVE_DB_PASSWORD")),
+		jwksURL:      trim(getenv("AUTH_JWKS_URL")),
+		authzURL:     trim(getenv("AUTHZ_URL")),
+		authzToken:   strings.TrimSpace(getenv("AUTHZ_TOKEN")),
+		grantTTL:     5 * time.Second,
+		liveSecret:   strings.TrimSpace(getenv("LIVE_TOKEN_SECRET")),
+		livePublic:   strings.TrimSpace(getenv("LIVE_PUBLIC_URL")),
+		livePass:     strings.TrimSpace(getenv("LIVE_DB_PASSWORD")),
+		liveAPI:      trim(getenv("LIVE_API_URL")),
+		liveAPIKey:   strings.TrimSpace(getenv("LIVE_API_KEY")),
 	}
 	if c.port == "" {
 		c.port = "8108"
@@ -68,6 +72,12 @@ func loadConfig(getenv func(string) string) (config, error) {
 	}
 	if c.livePass != "" && (len(c.livePass) < 32 || strings.ContainsAny(c.livePass, "'\\")) {
 		return c, errors.New("LIVE_DB_PASSWORD needs at least 32 characters and no quote or backslash")
+	}
+	if c.personalLive != "" && (len(c.personalLive) < 32 || strings.ContainsAny(c.personalLive, "'\\")) {
+		return c, errors.New("PERSONAL_LIVE_DB_PASSWORD needs at least 32 characters and no quote or backslash")
+	}
+	if c.personalURL != "" && c.personalURL == c.databaseURL {
+		return c, errors.New("PERSONAL_DATABASE_URL must be a database of its own, not DATABASE_URL: personal chats never share one with agency chats")
 	}
 	return c, nil
 }
@@ -103,13 +113,23 @@ func main() {
 		log.Fatal(err)
 	}
 	defer st.close()
+	var personal *store
+	if cfg.personalURL == "" {
+		log.Print("INFO PERSONAL_DATABASE_URL is not set: personal chats are off")
+	} else {
+		log.Print("INFO opening the personal chats database and applying its migrations")
+		if personal, err = openPersonal(ctx, cfg.personalURL, cfg.personalLive); err != nil {
+			log.Fatal(err)
+		}
+		defer personal.close()
+	}
 	if cfg.liveSecret == "" {
 		log.Print("WARN LIVE_TOKEN_SECRET is not set: messages are saved, but apps cannot listen for live updates")
 	}
 	if cfg.liveAPI != "" {
 		log.Print("INFO LIVE_API_URL is set: this service also sends live updates itself (the old way). Once the live server reads the outbox, remove LIVE_API_URL and LIVE_API_KEY")
 	}
-	s := &server{cfg: cfg, keys: authverify.NewKeyset(cfg.jwksURL), rules: newAuthz(cfg.authzURL, cfg.authzToken, cfg.grantTTL), st: st, live: newLive(cfg), legacy: newLegacySender(cfg), now: time.Now}
+	s := &server{cfg: cfg, keys: authverify.NewKeyset(cfg.jwksURL), rules: newAuthz(cfg.authzURL, cfg.authzToken, cfg.grantTTL), st: st, personal: personal, live: newLive(cfg), legacy: newLegacySender(cfg), now: time.Now}
 	go s.sweep(ctx)
 	if s.legacy != nil {
 		go s.deliver(ctx)

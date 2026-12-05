@@ -19,4 +19,8 @@ CENTRIFUGO_ENGINE_REDIS_ADDRESS=<the Messaging Redis internal URL, redis://defau
 CENTRIFUGO_CONSUMERS_MESSAGING_ENABLED=true
 # Secret: the messaging database as the read-only login messaging's service makes, postgres://messaging_live:<messaging's LIVE_DB_PASSWORD>@<messaging database internal host>:5432/postgres?sslmode=require.
 CENTRIFUGO_CONSUMERS_MESSAGING_POSTGRESQL_DSN=<postgres://messaging_live:<messaging's LIVE_DB_PASSWORD>@<messaging database internal host>:5432/postgres?sslmode=require>
+# true: the live server reads the personal chats outbox too (services/live/config.json, consumer personal). Only once personal chats have their database; set with the address below.
+CENTRIFUGO_CONSUMERS_PERSONAL_ENABLED=false
+# Secret: the personal chats database as the read-only login messaging makes, postgres://personal_live:<messaging's PERSONAL_LIVE_DB_PASSWORD>@<personal database internal host>:5432/postgres?sslmode=require.
+CENTRIFUGO_CONSUMERS_PERSONAL_POSTGRESQL_DSN=
 # (/health is turned on in config.json; Coolify's Healthcheck tab: GET http://localhost:8000/health, expect 200.)

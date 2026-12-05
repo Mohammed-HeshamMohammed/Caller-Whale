@@ -35,7 +35,12 @@ func queue(ctx context.Context, tx pgx.Tx, sc scope, conversation, kind string, 
 	if data == nil {
 		data = map[string]any{}
 	}
-	data["type"], data["org_id"], data["conversation_id"] = kind, sc.orgID, conversation
+	data["type"], data["conversation_id"] = kind, conversation
+	if sc.orgID == "" { // a personal chat: no agency, so the apps file it under Personal
+		data["space"] = "personal"
+	} else {
+		data["org_id"] = sc.orgID
+	}
 	body, err := json.Marshal(data)
 	if err != nil {
 		return err
@@ -50,7 +55,7 @@ func queue(ctx context.Context, tx pgx.Tx, sc scope, conversation, kind string, 
 
 func (s *server) listConversations(q *req) error {
 	ctx := q.r.Context()
-	tx, err := s.st.begin(ctx, q.sc)
+	tx, err := q.st.begin(ctx, q.sc)
 	if err != nil {
 		return err
 	}
@@ -80,7 +85,7 @@ func (s *server) getConversation(q *req) error {
 		return notFound("That conversation does not exist.")
 	}
 	ctx := q.r.Context()
-	tx, err := s.st.begin(ctx, q.sc)
+	tx, err := q.st.begin(ctx, q.sc)
 	if err != nil {
 		return err
 	}
@@ -152,7 +157,7 @@ func (s *server) createConversation(q *req) error {
 	default:
 		return bad("Start a direct chat or a group.")
 	}
-	tx, err := s.st.begin(ctx, q.sc)
+	tx, err := q.st.begin(ctx, q.sc)
 	if err != nil {
 		return err
 	}
@@ -164,9 +169,19 @@ func (s *server) createConversation(q *req) error {
 	switch {
 	case errors.Is(err, pgx.ErrNoRows): // the two already have their chat: answer with it
 		status = http.StatusOK
-		if err = tx.QueryRow(ctx, `SELECT c.id::text FROM conversations c JOIN members m ON m.conversation_id = c.id AND m.user_id = cw_user()
-			WHERE c.org_id = cw_org() AND c.direct_key = $1`, directKey).Scan(&id); err != nil {
+		if err = tx.QueryRow(ctx, `SELECT c.id::text FROM conversations c WHERE c.org_id = cw_org() AND c.direct_key = $1`, directKey).Scan(&id); err != nil {
 			return err
+		}
+		// Either of them may have left the agency and come back since (roster sync took them out): the chat comes back with its history.
+		tag, err := tx.Exec(ctx, `UPDATE members SET left_at = NULL, joined_at = now() WHERE conversation_id = $1 AND left_at IS NOT NULL
+			AND user_id::text = ANY(string_to_array($2, '|'))`, id, *directKey)
+		if err != nil {
+			return err
+		}
+		if tag.RowsAffected() > 0 {
+			if err = announce(ctx, tx, q.sc, id, "conversation", nil); err != nil {
+				return err
+			}
 		}
 	case err != nil:
 		return err
@@ -208,7 +223,7 @@ func (s *server) changeConversation(q *req) error {
 		return err
 	}
 	ctx := q.r.Context()
-	tx, err := s.st.begin(ctx, q.sc)
+	tx, err := q.st.begin(ctx, q.sc)
 	if err != nil {
 		return err
 	}
@@ -289,7 +304,7 @@ func (s *server) changeMembers(q *req) error {
 			remove = append(remove, u)
 		}
 	}
-	tx, err := s.st.begin(ctx, q.sc)
+	tx, err := q.st.begin(ctx, q.sc)
 	if err != nil {
 		return err
 	}
@@ -415,9 +430,15 @@ func addMessage(ctx context.Context, tx pgx.Tx, sc scope, conversation string, m
 		return nil, false, err
 	}
 	var id string
-	err = tx.QueryRow(ctx, `INSERT INTO messages (id, org_id, conversation_id, seq, sender_id, kind, body, reply_to, mentions, mention_groups, important)
-		VALUES (coalesce(nullif($1, '')::uuid, gen_random_uuid()), cw_org(), $2, $3, cw_user(), $4, $5, $6, $7::uuid[], $8::text[], $9) RETURNING id::text`,
-		m.id, conversation, seq, m.kind, m.body, m.replyTo, m.mentions, m.groups, m.important).Scan(&id)
+	if sc.personal() { // the personal database has no agency, group mentions or announcements
+		err = tx.QueryRow(ctx, `INSERT INTO messages (id, conversation_id, seq, sender_id, kind, body, reply_to, mentions)
+			VALUES (coalesce(nullif($1, '')::uuid, gen_random_uuid()), $2, $3, cw_user(), $4, $5, $6, $7::uuid[]) RETURNING id::text`,
+			m.id, conversation, seq, m.kind, m.body, m.replyTo, m.mentions).Scan(&id)
+	} else {
+		err = tx.QueryRow(ctx, `INSERT INTO messages (id, org_id, conversation_id, seq, sender_id, kind, body, reply_to, mentions, mention_groups, important)
+			VALUES (coalesce(nullif($1, '')::uuid, gen_random_uuid()), cw_org(), $2, $3, cw_user(), $4, $5, $6, $7::uuid[], $8::text[], $9) RETURNING id::text`,
+			m.id, conversation, seq, m.kind, m.body, m.replyTo, m.mentions, m.groups, m.important).Scan(&id)
+	}
 	var pg *pgconn.PgError
 	if errors.As(err, &pg) && pg.Code == "23505" { // the id belongs to a message this person cannot see
 		return nil, false, conflict("That message id is already used.")
@@ -427,7 +448,11 @@ func addMessage(ctx context.Context, tx pgx.Tx, sc scope, conversation string, m
 	}
 	if m.poll != nil {
 		options, _ := json.Marshal(m.poll.Options)
-		if _, err = tx.Exec(ctx, `INSERT INTO polls (message_id, org_id, question, options) VALUES ($1, cw_org(), $2, $3::jsonb)`, id, m.poll.Question, string(options)); err != nil {
+		sql := `INSERT INTO polls (message_id, org_id, question, options) VALUES ($1, cw_org(), $2, $3::jsonb)`
+		if sc.personal() {
+			sql = `INSERT INTO polls (message_id, question, options) VALUES ($1, $2, $3::jsonb)`
+		}
+		if _, err = tx.Exec(ctx, sql, id, m.poll.Question, string(options)); err != nil {
 			return nil, false, err
 		}
 	}
@@ -456,30 +481,12 @@ func (s *server) sendMessage(q *req) error {
 	if err := readJSON(q.w, q.r, &body); err != nil {
 		return err
 	}
-	if !validID(body.ID) {
-		return bad("A message needs an id made by the app, so sending it twice saves it once.")
-	}
 	m := newMessage{id: strings.ToLower(body.ID), kind: "text", body: strings.TrimSpace(body.Body), replyTo: body.ReplyTo, poll: body.Poll, important: body.Important}
-	if p := body.Poll; p != nil {
-		p.Question = strings.TrimSpace(p.Question)
-		if p.Question == "" || utf8.RuneCountInString(p.Question) > 300 || len(p.Options) < 2 || len(p.Options) > 10 {
-			return bad("A poll needs a question and two to ten choices.")
-		}
-		for i := range p.Options {
-			if p.Options[i] = strings.TrimSpace(p.Options[i]); p.Options[i] == "" || utf8.RuneCountInString(p.Options[i]) > 100 {
-				return bad("Each choice needs up to 100 characters.")
-			}
-		}
-		m.kind, m.body = "poll", p.Question
-	}
-	if m.body == "" || utf8.RuneCountInString(m.body) > maxBody {
-		return bad("Write a message of up to 8,000 characters.")
-	}
-	if m.replyTo != nil && !validID(*m.replyTo) {
-		return bad("That message cannot be replied to.")
+	if err := checkMessage(&m); err != nil {
+		return err
 	}
 	ctx := q.r.Context()
-	tx, err := s.st.begin(ctx, q.sc)
+	tx, err := q.st.begin(ctx, q.sc)
 	if err != nil {
 		return err
 	}
@@ -504,18 +511,7 @@ func (s *server) sendMessage(q *req) error {
 	case m.important && kind != "announcements":
 		return bad("Only an announcement can be marked important.")
 	}
-	if m.replyTo != nil {
-		var found bool
-		if err = tx.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM messages WHERE id = $1 AND conversation_id = $2)`, *m.replyTo, conversation).Scan(&found); err != nil {
-			return err
-		}
-		if !found {
-			return bad("That message cannot be replied to.")
-		}
-	}
-	// Only people in the conversation can be mentioned; anyone else named is left out.
-	if err = tx.QueryRow(ctx, `SELECT coalesce(array_agg(user_id::text), '{}') FROM members WHERE conversation_id = $1 AND left_at IS NULL AND user_id::text = ANY($2)`,
-		conversation, lower(body.Mentions)).Scan(&m.mentions); err != nil {
+	if err = replyAndMentions(ctx, tx, conversation, &m, body.Mentions); err != nil {
 		return err
 	}
 	if len(body.Groups) > 0 {
@@ -534,6 +530,52 @@ func (s *server) sendMessage(q *req) error {
 		}
 		m.groups = used
 	}
+	return commitMessage(ctx, q, tx, conversation, m)
+}
+
+// checkMessage checks a message before anything is saved: an id made by the app, words or a poll, and a reply's id.
+func checkMessage(m *newMessage) error {
+	if !validID(m.id) {
+		return bad("A message needs an id made by the app, so sending it twice saves it once.")
+	}
+	if p := m.poll; p != nil {
+		p.Question = strings.TrimSpace(p.Question)
+		if p.Question == "" || utf8.RuneCountInString(p.Question) > 300 || len(p.Options) < 2 || len(p.Options) > 10 {
+			return bad("A poll needs a question and two to ten choices.")
+		}
+		for i := range p.Options {
+			if p.Options[i] = strings.TrimSpace(p.Options[i]); p.Options[i] == "" || utf8.RuneCountInString(p.Options[i]) > 100 {
+				return bad("Each choice needs up to 100 characters.")
+			}
+		}
+		m.kind, m.body = "poll", p.Question
+	}
+	if m.body == "" || utf8.RuneCountInString(m.body) > maxBody {
+		return bad("Write a message of up to 8,000 characters.")
+	}
+	if m.replyTo != nil && !validID(*m.replyTo) {
+		return bad("That message cannot be replied to.")
+	}
+	return nil
+}
+
+// replyAndMentions checks that a reply is to a message of this conversation, and keeps only the mentioned people who are in it.
+func replyAndMentions(ctx context.Context, tx pgx.Tx, conversation string, m *newMessage, mentions []string) error {
+	if m.replyTo != nil {
+		var found bool
+		if err := tx.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM messages WHERE id = $1 AND conversation_id = $2)`, *m.replyTo, conversation).Scan(&found); err != nil {
+			return err
+		}
+		if !found {
+			return bad("That message cannot be replied to.")
+		}
+	}
+	return tx.QueryRow(ctx, `SELECT coalesce(array_agg(user_id::text), '{}') FROM members WHERE conversation_id = $1 AND left_at IS NULL AND user_id::text = ANY($2)`,
+		conversation, lower(mentions)).Scan(&m.mentions)
+}
+
+// commitMessage saves the message, commits, and answers it: 201 when new, 200 when it was already saved under that id.
+func commitMessage(ctx context.Context, q *req, tx pgx.Tx, conversation string, m newMessage) error {
 	raw, created, err := addMessage(ctx, tx, q.sc, conversation, m)
 	if err != nil {
 		return err
@@ -570,7 +612,7 @@ func (s *server) listMessages(q *req) error {
 		limit = 50
 	}
 	ctx := q.r.Context()
-	tx, err := s.st.begin(ctx, q.sc)
+	tx, err := q.st.begin(ctx, q.sc)
 	if err != nil {
 		return err
 	}
@@ -611,7 +653,7 @@ func (s *server) markRead(q *req) error {
 		return err
 	}
 	ctx := q.r.Context()
-	tx, err := s.st.begin(ctx, q.sc)
+	tx, err := q.st.begin(ctx, q.sc)
 	if err != nil {
 		return err
 	}
@@ -642,7 +684,7 @@ func (s *server) changed(q *req, change func(ctx context.Context, tx pgx.Tx, id,
 		return gone
 	}
 	ctx := q.r.Context()
-	tx, err := s.st.begin(ctx, q.sc)
+	tx, err := q.st.begin(ctx, q.sc)
 	if err != nil {
 		return err
 	}
@@ -721,6 +763,9 @@ func (s *server) react(add bool) handler {
 			sql := `DELETE FROM reactions WHERE message_id = $1 AND user_id = cw_user() AND emoji = $2`
 			if add {
 				sql = `INSERT INTO reactions (message_id, user_id, emoji, org_id) VALUES ($1, cw_user(), $2, cw_org()) ON CONFLICT DO NOTHING`
+				if q.sc.personal() {
+					sql = `INSERT INTO reactions (message_id, user_id, emoji) VALUES ($1, cw_user(), $2) ON CONFLICT DO NOTHING`
+				}
 			}
 			_, err := tx.Exec(ctx, sql, id, emoji)
 			return err
@@ -752,14 +797,17 @@ func (s *server) vote(q *req) error {
 		if *body.Option < 0 || *body.Option >= choices {
 			return bad("Choose one of the poll's choices.")
 		}
-		_, err = tx.Exec(ctx, `INSERT INTO poll_votes (message_id, user_id, org_id, option) VALUES ($1, cw_user(), cw_org(), $2)
-			ON CONFLICT (message_id, user_id) DO UPDATE SET option = EXCLUDED.option`, id, *body.Option)
+		sql := `INSERT INTO poll_votes (message_id, user_id, org_id, option) VALUES ($1, cw_user(), cw_org(), $2)`
+		if q.sc.personal() {
+			sql = `INSERT INTO poll_votes (message_id, user_id, option) VALUES ($1, cw_user(), $2)`
+		}
+		_, err = tx.Exec(ctx, sql+` ON CONFLICT (message_id, user_id) DO UPDATE SET option = EXCLUDED.option`, id, *body.Option)
 		return err
 	})
 }
 
-// searchMessages answers GET .../messages/search?q=: words in messages of the conversations the person is in, in this workspace only
-// (D87). Row security already keeps every other conversation, and every other workspace, out.
+// searchMessages answers GET .../messages/search?q=: words in messages of the conversations the person is in, in this workspace only,
+// or in Personal only (D87). Row security already keeps every other conversation, and every other workspace, out.
 func (s *server) searchMessages(q *req) error {
 	term := strings.TrimSpace(q.r.URL.Query().Get("q"))
 	if utf8.RuneCountInString(term) < 2 || len(term) > 200 {
@@ -767,12 +815,16 @@ func (s *server) searchMessages(q *req) error {
 	}
 	escaped := strings.NewReplacer(`\`, `\\`, `%`, `\%`, `_`, `\_`).Replace(term)
 	ctx := q.r.Context()
-	tx, err := s.st.begin(ctx, q.sc)
+	tx, err := q.st.begin(ctx, q.sc)
 	if err != nil {
 		return err
 	}
 	defer tx.Rollback(ctx)
-	rows, err := manyJSON(ctx, tx, `SELECT message_json(m) FROM messages m WHERE m.org_id = cw_org() AND cw_member(m.conversation_id) AND m.deleted_at IS NULL
+	inOrg := "m.org_id = cw_org() AND "
+	if q.sc.personal() { // Personal searches personal chats only: the other database is not even asked
+		inOrg = ""
+	}
+	rows, err := manyJSON(ctx, tx, `SELECT message_json(m) FROM messages m WHERE `+inOrg+`cw_member(m.conversation_id) AND m.deleted_at IS NULL
 		AND m.body ILIKE '%' || $1 || '%' ORDER BY m.created_at DESC LIMIT 50`, escaped)
 	if err != nil {
 		return err
