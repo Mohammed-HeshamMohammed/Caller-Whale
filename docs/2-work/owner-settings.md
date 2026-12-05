@@ -7,13 +7,13 @@ Settings only the owner can change. Nothing in the code does them. Remove a line
 There are two addresses, both for the phone service:
 
 - `CALLERWHALE_DIALER_URL`, for the **Calls screen**: the repository variable is set to `https://dialer.callerwhale.com`, which answers and runs the simulator. A CRM image built since then uses it.
-- `VITE_CALLERWHALE_PHONE_URL`, for the **phone panel, Call button and live board**: not set. Until the steps below are done, the phone panel says calling is not connected yet.
+- `VITE_CALLERWHALE_PHONE_URL`, for the **phone panel, Call button and live board**: the repository variable `CALLERWHALE_PHONE_URL` is set to `https://dialer.callerwhale.com` and crm-web's image is built with it. Until the CORS step below is done, the browser cannot read the phone service's replies.
 
 1. The phone service's public host: done (`dialer.callerwhale.com`).
-2. Allow the CRM's addresses in the phone service's CORS setting.
-3. Add a repository Actions variable with the phone URL.
-4. Then map `VITE_CALLERWHALE_PHONE_URL` to it under crm-web's `buildArgs` in `tools/production.json`. A missing variable fails the image build, so the variable comes first.
-5. Set `VITE_CALLERWHALE_PHONE_URL` in the desktop app's environment.
+2. Allow the CRM's addresses in the phone service's CORS setting: on Caller Whale Dialer in Coolify, `CORS_ORIGINS=https://app.callerwhale.com,tauri://localhost,http://tauri.localhost`, then redeploy it.
+3. A repository Actions variable with the phone URL: done (`CALLERWHALE_PHONE_URL`).
+4. `VITE_CALLERWHALE_PHONE_URL` mapped to it under crm-web's `buildArgs` in `tools/production.json`: done.
+5. Set `VITE_CALLERWHALE_PHONE_URL=https://dialer.callerwhale.com` in the desktop app's environment.
 
 `CALLERWHALE_REAL_CALL_NUMBERS` and `CALLERWHALE_REAL_CALL_FROM` (Option B, the team's own phones) are not set, so no real call can be made that way.
 
