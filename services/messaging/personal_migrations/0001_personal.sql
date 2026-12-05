@@ -15,6 +15,7 @@ CREATE TABLE conversations (
   title text NOT NULL DEFAULT '',
   direct_key text UNIQUE,                       -- the two people of a direct chat, smaller id first: one chat per pair
   member_ids uuid[] NOT NULL,                   -- the people in it now (members without left_at)
+  former_ids uuid[] NOT NULL DEFAULT '{}',      -- the people who have left: the row stays theirs to save as they leave, nothing more
   created_by uuid NOT NULL,
   created_at timestamptz NOT NULL DEFAULT now(),
   last_seq bigint NOT NULL DEFAULT 0,
@@ -102,8 +103,10 @@ BEGIN
   END LOOP;
 END $$;
 
--- A conversation is seen by the people in it. Whoever starts one must be in it; whoever leaves may still save the row they left.
-CREATE POLICY seen_by_members ON conversations FOR SELECT USING (cw_user() = ANY (member_ids));
+-- A conversation is seen by the people in it. Whoever starts one must be in it. PostgreSQL checks a changed row against this policy
+-- too, so the row stays visible to those who left (former_ids) for the moment they leave; what was said stays with cw_member, which
+-- reads member_ids only, and every request below asks for cw_member.
+CREATE POLICY seen_by_members ON conversations FOR SELECT USING (cw_user() = ANY (member_ids) OR cw_user() = ANY (former_ids));
 CREATE POLICY started_by_a_member ON conversations FOR INSERT WITH CHECK (created_by = cw_user() AND cw_user() = ANY (member_ids));
 CREATE POLICY changed_by_members ON conversations FOR UPDATE USING (cw_user() = ANY (member_ids)) WITH CHECK (true);
 

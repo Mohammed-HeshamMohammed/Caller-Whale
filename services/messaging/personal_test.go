@@ -110,6 +110,13 @@ func TestTwoPeopleChatInPersonal(t *testing.T) {
 	e.sendPersonal(cc, gid, "hi all")
 	e.must(200, cc, "", "POST", "/personal/conversations/"+gid+"/members", map[string]any{"remove": []string{cc}})
 	e.must(404, cc, "", "GET", "/personal/conversations/"+gid+"/messages", nil)
+	e.must(404, cc, "", "GET", "/personal/conversations/"+gid, nil)
+	if got := conversationIDs(e.must(200, cc, "", "GET", "/personal/conversations", nil)["conversations"]); has(got, gid) {
+		t.Fatalf("someone who left a group still lists it: %v", got)
+	}
+	if got := e.must(200, cc, "", "GET", "/personal/messages/search?q=hi+all", nil)["messages"].([]any); len(got) != 0 {
+		t.Fatalf("someone who left a group still finds its messages: %v", got)
+	}
 	e.must(404, cc, "", "POST", "/personal/conversations/"+gid+"/messages", map[string]any{"id": newID(), "body": "still here?"})
 	e.must(403, b, "", "POST", "/personal/conversations/"+gid+"/members", map[string]any{"add": []string{cc}})
 	e.must(200, a, "", "POST", "/personal/conversations/"+gid+"/members", map[string]any{"add": []string{cc}})

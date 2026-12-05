@@ -71,10 +71,13 @@ func (s *server) acquaintances(ctx context.Context, me string, ids []string) ([]
 	return out, nil
 }
 
-// refreshMembers copies who is in the conversation now into conversations.member_ids, which row security reads.
+// refreshMembers copies who is in the conversation now, and who has left, into conversations.member_ids and former_ids, which row
+// security reads.
 func refreshMembers(ctx context.Context, tx pgx.Tx, conversation string) error {
-	_, err := tx.Exec(ctx, `UPDATE conversations SET member_ids = (SELECT coalesce(array_agg(user_id ORDER BY joined_at, user_id), '{}') FROM members
-		WHERE conversation_id = $1 AND left_at IS NULL) WHERE id = $1`, conversation)
+	_, err := tx.Exec(ctx, `UPDATE conversations SET
+		member_ids = (SELECT coalesce(array_agg(user_id ORDER BY joined_at, user_id), '{}') FROM members WHERE conversation_id = $1 AND left_at IS NULL),
+		former_ids = (SELECT coalesce(array_agg(user_id ORDER BY user_id), '{}') FROM members WHERE conversation_id = $1 AND left_at IS NOT NULL)
+		WHERE id = $1`, conversation)
 	return err
 }
 
