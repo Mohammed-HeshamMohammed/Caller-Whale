@@ -10,7 +10,8 @@ import (
 func TestPowerfulInvitationsWaitForAnotherFounder(t *testing.T) {
 	w, _, token := staffWorld(t, map[string]string{"owner@example.com": "owner", "co@example.com": "cofounder", "admin@example.com": "system_admin"})
 	someone := w.confirmed("new@example.com").access()
-	owner, co := token["owner@example.com"], token["co@example.com"]
+	// The cofounder invites and the owner decides: the owner's own invitations never wait.
+	owner, co := token["co@example.com"], token["owner@example.com"]
 	invite := func(body map[string]any, waits bool) answer {
 		t.Helper()
 		a := w.call("POST", "/v1/admin/invitations", body, owner)

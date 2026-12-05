@@ -10,7 +10,8 @@ func TestDangerousActionsWaitForAnotherFounder(t *testing.T) {
 	w, fake, token := staffWorld(t, map[string]string{"owner@example.com": "owner", "co@example.com": "cofounder", "admin@example.com": "system_admin", "admin2@example.com": "system_admin"})
 	w.confirmed("new@example.com")
 	w.confirmed("new2@example.com")
-	owner, co, admin, admin2 := token["owner@example.com"], token["co@example.com"], token["admin@example.com"], token["admin2@example.com"]
+	// The cofounder asks and the owner decides: the owner's own requests never wait (TestTheOwnerDoesNotWait).
+	owner, co, admin, admin2 := token["co@example.com"], token["owner@example.com"], token["admin@example.com"], token["admin2@example.com"]
 	roleOf := func(email string) string {
 		fake.mu.Lock()
 		defer fake.mu.Unlock()
@@ -61,9 +62,9 @@ func TestDangerousActionsWaitForAnotherFounder(t *testing.T) {
 		t.Errorf("approved twice: %d", a.status)
 	}
 	// Both steps are in the history, and the action itself is the asker's.
-	if w.count("SELECT count(*) FROM access_log WHERE action='staff.approval_asked' AND actor_id=$1", w.idOf("owner@example.com")) != 1 ||
-		w.count("SELECT count(*) FROM access_log WHERE action='staff.approval_approved' AND actor_id=$1", w.idOf("co@example.com")) != 1 ||
-		w.count("SELECT count(*) FROM access_log WHERE action='staff.role_set' AND actor_id=$1 AND detail->>'role'='system_admin'", w.idOf("owner@example.com")) != 1 {
+	if w.count("SELECT count(*) FROM access_log WHERE action='staff.approval_asked' AND actor_id=$1", w.idOf("co@example.com")) != 1 ||
+		w.count("SELECT count(*) FROM access_log WHERE action='staff.approval_approved' AND actor_id=$1", w.idOf("owner@example.com")) != 1 ||
+		w.count("SELECT count(*) FROM access_log WHERE action='staff.role_set' AND actor_id=$1 AND detail->>'role'='system_admin'", w.idOf("co@example.com")) != 1 {
 		t.Error("the history does not have both steps and the action")
 	}
 
@@ -106,6 +107,44 @@ func TestDangerousActionsWaitForAnotherFounder(t *testing.T) {
 }
 
 // With no other founder there is nobody to ask: the only founder's own request runs at once; a system admin's still waits for them.
+// The owner (the original founder) is the last word: their own requests run at once, and they decide any that wait, their own too.
+func TestTheOwnerDoesNotWait(t *testing.T) {
+	w, fake, token := staffWorld(t, map[string]string{"owner@example.com": "owner", "co@example.com": "cofounder"})
+	w.confirmed("new@example.com")
+	w.confirmed("new2@example.com")
+	roleOf := func(email string) string {
+		fake.mu.Lock()
+		defer fake.mu.Unlock()
+		return fake.platform[w.idOf(email)]
+	}
+	if a := w.call("POST", "/v1/admin/staff", map[string]any{"email": "new@example.com", "role": "system_admin"}, token["owner@example.com"]); a.status != 200 || roleOf("new@example.com") != "system_admin" {
+		t.Errorf("the owner waits: %d %v", a.status, a.body)
+	}
+	// One kept before this rule, waiting for someone else: the owner may approve it.
+	id := "kept-before"
+	w.exec("INSERT INTO staff_approvals (id, action, payload, summary, asked_by, asked_at) VALUES ($1, 'system_admin', $2::jsonb, 'Make new2 a system admin', $3, $4)",
+		id, `{"email":"new2@example.com","role":"system_admin"}`, w.idOf("owner@example.com"), now())
+	if a := w.call("GET", "/v1/admin/approvals", nil, token["owner@example.com"]); a.body["approvals"].([]any)[0].(map[string]any)["can_approve"] != true {
+		t.Errorf("the owner may not approve their own: %v", a.body)
+	}
+	if a := w.call("POST", "/v1/admin/approvals/"+id+"/approve", nil, token["owner@example.com"]); a.status != 200 || roleOf("new2@example.com") != "system_admin" {
+		t.Errorf("approving their own: %d %v", a.status, a.body)
+	}
+	// A cofounder still waits, and still cannot approve their own.
+	asked := w.call("POST", "/v1/admin/staff", map[string]any{"email": "new@example.com", "role": "support"}, token["co@example.com"])
+	if asked.status != 200 {
+		t.Fatalf("an ordinary role: %d", asked.status)
+	}
+	w.confirmed("new3@example.com")
+	asked = w.call("POST", "/v1/admin/staff", map[string]any{"email": "new3@example.com", "role": "system_admin"}, token["co@example.com"])
+	if asked.status != 202 {
+		t.Fatalf("a cofounder does not wait: %d", asked.status)
+	}
+	if a := w.call("POST", "/v1/admin/approvals/"+asked.str("approval_id")+"/approve", nil, token["co@example.com"]); a.status != 403 {
+		t.Errorf("a cofounder approved their own: %d", a.status)
+	}
+}
+
 func TestTheOnlyFounderDoesNotWait(t *testing.T) {
 	w, _, token := staffWorld(t, map[string]string{"owner@example.com": "owner", "admin@example.com": "system_admin"})
 	w.confirmed("new@example.com")

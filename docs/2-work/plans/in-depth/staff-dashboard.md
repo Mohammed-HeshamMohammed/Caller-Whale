@@ -23,7 +23,7 @@ Built is not done: none of this has been reviewed. What to look at is in [to rev
 | Keys, webhooks and connected apps across agencies, with an off switch; shared devices; terms accepted | Connections and checks |
 | Backups, restore tests and test calls report in; a failure or a silence is emailed | `POST /v1/heartbeats/{name}` |
 | Staff access review every three months | Manage access |
-| A second approval for management invitations that give system admin or an agency of their own: the link does nothing until another founder approves | Manage access, Reviews |
+| A second approval for management invitations that give system admin or an agency of their own: the link does nothing until another founder approves. The owner's own never wait, and the owner may decide any | Manage access, Reviews |
 | Planned maintenance on the status page | Reviews, Status page |
 | Many records changed at once; the same task, note or renewal for many agencies; saved views (kept in the browser); support lands on Work | Work, Agencies |
 | A weekly email to the founders, on Monday from 07:00 UTC | by itself |

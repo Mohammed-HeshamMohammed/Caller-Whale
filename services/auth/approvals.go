@@ -2,7 +2,9 @@ package main
 
 // A second approval for the dangerous staff actions: pausing an agency, giving a membership, sending breach notices, making someone a
 // system admin, and a management invitation that gives system admin or an agency. The request is stored and answered 202; another founder (never the person who asked) approves or refuses it, and
-// approving runs the stored action as the person who asked. With no other founder to ask, a founder's own request runs at once.
+// approving runs the stored action as the person who asked. With no other founder to ask, a founder's own request runs at once. The owner
+// (the original founder, not a cofounder) is the last word: their own requests run at once, and they may decide any waiting request,
+// their own included.
 
 import (
 	"encoding/json"
@@ -58,8 +60,20 @@ func (s *server) askApproval(w http.ResponseWriter, r *http.Request, c claims, a
 	return true, nil
 }
 
-// needsApproval is whether there is another founder to ask; the only founder's own requests are not.
+// isOwner is whether the person holds the owner role: the original founder, above the cofounders.
+func (s *server) isOwner(r *http.Request, user string) (bool, error) {
+	profile, err := readAccess(r.Context(), s.cfg.authzURL, s.cfg.authzToken, user)
+	if err != nil {
+		return false, errAccessUnavailable
+	}
+	return profile.PlatformRole == "owner", nil
+}
+
+// needsApproval is whether there is another founder to ask; the owner's own requests and the only founder's are not.
 func (s *server) needsApproval(r *http.Request, c claims) (bool, error) {
+	if owner, err := s.isOwner(r, c.Sub); err != nil || owner {
+		return false, err
+	}
 	others, founder, err := s.otherFounders(r, c.Sub)
 	if err != nil {
 		return false, err
@@ -100,6 +114,10 @@ func (s *server) staffApprovals(w http.ResponseWriter, r *http.Request) error {
 	if err != nil {
 		return err
 	}
+	owner, err := s.isOwner(r, c.Sub)
+	if err != nil {
+		return err
+	}
 	rows, err := s.db.Query(r.Context(), `SELECT a.id, a.action, a.payload, a.summary, a.asked_by, coalesce(u.display_name, ''), a.asked_at, coalesce(d.display_name, ''), coalesce(a.decided_at, 0), a.decision, a.failure
 		FROM staff_approvals a LEFT JOIN users u ON u.id::text = a.asked_by LEFT JOIN users d ON d.id::text = a.decided_by
 		WHERE a.asked_at > $1 OR a.decided_at IS NOT NULL ORDER BY (a.decided_at IS NULL) DESC, a.asked_at DESC LIMIT 100`, now()-approvalDays*86_400)
@@ -117,7 +135,7 @@ func (s *server) staffApprovals(w http.ResponseWriter, r *http.Request) error {
 		}
 		out = append(out, map[string]any{"id": id, "action": action, "payload": payload, "summary": summary, "asked_by": askedBy, "asked_name": askedName, "asked_at": asked,
 			"ends_at": asked + approvalDays*86_400, "decided_name": decidedName, "decided_at": decided, "decision": decision, "failure": failure,
-			"can_approve": decided == 0 && founder && askedBy != c.Sub, "can_refuse": decided == 0 && (founder || askedBy == c.Sub)})
+			"can_approve": decided == 0 && founder && (askedBy != c.Sub || owner), "can_refuse": decided == 0 && (founder || askedBy == c.Sub)})
 	}
 	if err := rows.Err(); err != nil {
 		return err
@@ -152,8 +170,12 @@ func (s *server) decideApproval(w http.ResponseWriter, r *http.Request) error {
 	if err != nil {
 		return err
 	}
+	owner, err := s.isOwner(r, c.Sub)
+	if err != nil {
+		return err
+	}
 	switch {
-	case decision == "approved" && askedBy == c.Sub:
+	case decision == "approved" && askedBy == c.Sub && !owner:
 		return forbidden("Someone else approves what you asked for.")
 	case !founder && askedBy != c.Sub:
 		return forbidden("Only the owner or cofounder decides this.")
