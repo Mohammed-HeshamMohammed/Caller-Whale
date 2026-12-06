@@ -152,6 +152,19 @@ func (m *memEngine) members(_ context.Context, org string) ([]membership, error)
 	return out, m.down()
 }
 
+func (m *memEngine) setClient(_ context.Context, org, user, client string, main bool) (bool, error) {
+	if err := m.down(); err != nil {
+		return false, err
+	}
+	p, ok := m.people[org][user]
+	if !ok || len(p.Roles) == 0 {
+		return false, nil
+	}
+	p.ClientID, p.ClientMain = client, main && client != ""
+	m.people[org][user] = p
+	return true, nil
+}
+
 func (m *memEngine) setMembership(_ context.Context, org string, p membership) error {
 	if err := m.down(); err != nil {
 		return err
@@ -161,6 +174,7 @@ func (m *memEngine) setMembership(_ context.Context, org string, p membership) e
 	}
 	if old, ok := m.people[org][p.UserID]; ok {
 		p.SuspendedAt, p.SuspendedBy, p.SuspendedReason = old.SuspendedAt, old.SuspendedBy, old.SuspendedReason
+		p.ClientID, p.ClientMain = old.ClientID, old.ClientMain
 	}
 	m.people[org][p.UserID] = p
 	return nil

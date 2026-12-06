@@ -63,6 +63,9 @@ func (p *postgres) setup(ctx context.Context) error {
 		`CREATE UNIQUE INDEX IF NOT EXISTS authz_teams_name_idx ON authz_teams (org_id, lower(name))`,
 		`CREATE INDEX IF NOT EXISTS authz_teams_manager_idx ON authz_teams (org_id, manager_id)`,
 		`ALTER TABLE authz_members ADD COLUMN IF NOT EXISTS suspended_at bigint`,
+		// A client's person: their client and whether they are its main contact (D134).
+		`ALTER TABLE authz_members ADD COLUMN IF NOT EXISTS client_id text NOT NULL DEFAULT ''`,
+		`ALTER TABLE authz_members ADD COLUMN IF NOT EXISTS client_main boolean NOT NULL DEFAULT false`,
 		`ALTER TABLE authz_members ADD COLUMN IF NOT EXISTS suspended_by text NOT NULL DEFAULT ''`,
 		`ALTER TABLE authz_members ADD COLUMN IF NOT EXISTS suspended_reason text NOT NULL DEFAULT ''`,
 		`ALTER TABLE authz_standing ADD COLUMN IF NOT EXISTS seats integer`,
@@ -108,7 +111,7 @@ func (p *postgres) setup(ctx context.Context) error {
 
 func (p *postgres) membership(ctx context.Context, org, user string) (membership, bool, error) {
 	var m membership
-	err := p.db.QueryRow(ctx, `SELECT user_id, roles, restrictions, team_ids, project_ids, suspended_at, suspended_by, suspended_reason FROM authz_members WHERE org_id=$1 AND user_id=$2`, org, user).Scan(&m.UserID, &m.Roles, &m.Restrictions, &m.TeamIDs, &m.ProjectIDs, &m.SuspendedAt, &m.SuspendedBy, &m.SuspendedReason)
+	err := p.db.QueryRow(ctx, `SELECT user_id, roles, restrictions, team_ids, project_ids, suspended_at, suspended_by, suspended_reason, client_id, client_main FROM authz_members WHERE org_id=$1 AND user_id=$2`, org, user).Scan(&m.UserID, &m.Roles, &m.Restrictions, &m.TeamIDs, &m.ProjectIDs, &m.SuspendedAt, &m.SuspendedBy, &m.SuspendedReason, &m.ClientID, &m.ClientMain)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return membership{}, false, nil
 	}
@@ -116,7 +119,7 @@ func (p *postgres) membership(ctx context.Context, org, user string) (membership
 }
 
 func (p *postgres) members(ctx context.Context, org string) ([]membership, error) {
-	rows, err := p.db.Query(ctx, `SELECT user_id, roles, restrictions, team_ids, project_ids, suspended_at, suspended_by, suspended_reason FROM authz_members WHERE org_id=$1 ORDER BY user_id`, org)
+	rows, err := p.db.Query(ctx, `SELECT user_id, roles, restrictions, team_ids, project_ids, suspended_at, suspended_by, suspended_reason, client_id, client_main FROM authz_members WHERE org_id=$1 ORDER BY user_id`, org)
 	if err != nil {
 		return nil, err
 	}
@@ -124,7 +127,7 @@ func (p *postgres) members(ctx context.Context, org string) ([]membership, error
 	out := []membership{}
 	for rows.Next() {
 		var m membership
-		if err := rows.Scan(&m.UserID, &m.Roles, &m.Restrictions, &m.TeamIDs, &m.ProjectIDs, &m.SuspendedAt, &m.SuspendedBy, &m.SuspendedReason); err != nil {
+		if err := rows.Scan(&m.UserID, &m.Roles, &m.Restrictions, &m.TeamIDs, &m.ProjectIDs, &m.SuspendedAt, &m.SuspendedBy, &m.SuspendedReason, &m.ClientID, &m.ClientMain); err != nil {
 			return nil, err
 		}
 		out = append(out, m)
@@ -142,6 +145,11 @@ func nonNil(v []string) []string {
 		return []string{}
 	}
 	return v
+}
+
+func (p *postgres) setClient(ctx context.Context, org, user, client string, main bool) (bool, error) {
+	tag, err := p.db.Exec(ctx, `UPDATE authz_members SET client_id=$3, client_main=$4 WHERE org_id=$1 AND user_id=$2 AND cardinality(roles)>0`, org, user, client, main && client != "")
+	return tag.RowsAffected() > 0, err
 }
 
 func (p *postgres) removeMember(ctx context.Context, org, user string) error {

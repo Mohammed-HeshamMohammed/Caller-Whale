@@ -24,6 +24,10 @@ type membership struct {
 	SuspendedAt     *int64 `json:"suspended_at,omitempty"`
 	SuspendedBy     string `json:"suspended_by,omitempty"`
 	SuspendedReason string `json:"suspended_reason,omitempty"`
+	// A client's person (role client): which of the agency's clients they belong to, and whether they are its main contact, who
+	// invites and removes their colleagues (D134). Set by crm-core, where the clients are kept.
+	ClientID   string `json:"client_id,omitempty"`
+	ClientMain bool   `json:"client_main,omitempty"`
 }
 
 type staffMember struct {
@@ -45,6 +49,8 @@ type engine interface {
 	members(ctx context.Context, org string) ([]membership, error)
 	setMembership(ctx context.Context, org string, m membership) error
 	removeMember(ctx context.Context, org, user string) error
+	// setClient links a member to one of the agency's clients ("" unlinks); found is false when they are not a member.
+	setClient(ctx context.Context, org, user, client string, main bool) (found bool, err error)
 	setRole(ctx context.Context, org string, r role) error
 	openWorkspace(ctx context.Context, org, owner, ownerRole string) error
 	// setOwner records a new owner of an open workspace (a handover); their roles are set with setMembership.

@@ -135,6 +135,35 @@ func (s *server) saveClient(q *req) error {
 
 // clientLink is PUT or DELETE /api/v1/clients/{id}/members/{user} {main} and /api/v1/clients/{id}/teams/{team}: the owner and admins
 // say who a client's people are and which teams work for it.
+// adoptClient links a client's person who joined through their main contact's invitation (D134): authz has them under the client
+// already, and crm-core records it the first time they come in. Someone already linked costs one small query.
+func (s *server) adoptClient(ctx context.Context, sc scope) error {
+	tx, err := s.st.begin(ctx, sc)
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback(ctx)
+	var linked bool
+	if err = tx.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM client_members WHERE org_id = cw_org() AND user_id = $1)`, sc.userID).Scan(&linked); err != nil || linked {
+		return err
+	}
+	members, err := s.rules.members(ctx, sc.orgID)
+	if err != nil {
+		return err
+	}
+	for _, m := range members {
+		if m.UserID != sc.userID || m.ClientID == "" || !validID(m.ClientID) {
+			continue
+		}
+		if _, err = tx.Exec(ctx, `INSERT INTO client_members (org_id, client_id, user_id, main) SELECT cw_org(), $1, $2, $3
+			WHERE EXISTS (SELECT 1 FROM clients WHERE id = $1 AND org_id = cw_org()) ON CONFLICT (client_id, user_id) DO NOTHING`, m.ClientID, sc.userID, m.ClientMain); err != nil {
+			return err
+		}
+		return tx.Commit(ctx)
+	}
+	return nil
+}
+
 func (s *server) clientLink(kind string) handler {
 	return func(q *req) error {
 		if !q.sc.can("admin") || q.sc.external() {
@@ -188,6 +217,16 @@ func (s *server) clientLink(kind string) handler {
 		}
 		if err != nil {
 			return err
+		}
+		if kind == "members" {
+			// authz learns it too, before this is saved: the main contact's right to invite colleagues comes from there (D134).
+			client, main := id, body.Main
+			if q.r.Method != http.MethodPut {
+				client, main = "", false
+			}
+			if err = s.rules.linkClient(ctx, q.sc.orgID, other, client, main); err != nil {
+				return err
+			}
 		}
 		if err = tx.Commit(ctx); err != nil {
 			return err

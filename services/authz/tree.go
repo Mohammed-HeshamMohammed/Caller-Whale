@@ -83,6 +83,9 @@ type place struct {
 	Roles   []string // workspace roles ("" when not a member)
 	Managed []string // teams this person leads
 	NewTeam bool     // the new team rules are on in this workspace
+	// A client's person: their client, and whether they are its main contact (D134).
+	ClientID   string
+	ClientMain bool
 }
 
 // newTeamRules is whether the switch for the new team rules is on for this workspace, or for every workspace.
@@ -124,6 +127,19 @@ func mayAct(a place, action string, target *membership, role, teamID string) (bo
 	switch {
 	case slices.Contains(a.Roles, "owner"):
 		return true, ""
+	case onlyClient(a.Roles):
+		// A client's main contact adds and removes their own colleagues, who join as that client's people (D134). Nobody else
+		// on the client's side changes anyone.
+		if !a.ClientMain || a.ClientID == "" {
+			return false, "Only your company's main contact adds or removes colleagues."
+		}
+		if action == actInvite && role == "client" {
+			return true, ""
+		}
+		if (action == actRemove || action == actSuspend) && target != nil && onlyClient(target.Roles) && target.ClientID == a.ClientID {
+			return true, ""
+		}
+		return false, "As the main contact you add and remove your own colleagues only."
 	case a.NewTeam && slices.Contains(a.Roles, "admin"):
 		// An admin does what the owner does with people and teams (D100), except that only the owner names, changes or
 		// removes admins.
@@ -205,6 +221,13 @@ func (s *server) placeOf(ctx context.Context, org string, a actor) (place, error
 		return place{}, forbidden(d.Reason)
 	}
 	p.Roles, p.Managed = f.roles, f.managed
+	if onlyClient(p.Roles) {
+		m, _, err := s.rules.membership(ctx, org, a.ActorID)
+		if err != nil {
+			return place{}, store(err)
+		}
+		p.ClientID, p.ClientMain = m.ClientID, m.ClientMain
+	}
 	return p, nil
 }
 

@@ -72,6 +72,8 @@ Branch `crm-core-backend-production`, Dockerfile `/Dockerfile`, port 8107, netwo
 
 Part B: the `call.share_client` and `deal.share_client` operations share one call or deal with the lead's client; `POST /api/v1/projects/{id}/approval/send` sends a list to its client, `POST /api/v1/projects/{id}/approval {approved, note}` is the client's answer, `GET /api/v1/clients/{id}/approvals` lists them, and a list waiting for a client that requires approval is not called or texted (the dialer is told `waiting_approval`). `GET /api/v1/leads/{id}/twins` (owner, admins) says whether the number is also a lead under another client.
 
+Client colleagues (CRM-06 part A, D134): linking or unlinking a client's person (`PUT`/`DELETE /api/v1/clients/{id}/members/{user}`) also tells authz, so their main contact may invite people with the client role through the usual invitation and remove their own colleagues. A colleague who joins that way is linked to the client in authz on accepting; crm-core records it the first time they come in, and they see the same client view. A client who hired two agencies has one sign-in and sees, in each, only that agency's work for them (D246).
+
 ## Do not call (build step 25)
 
 Blocks belong to a number (its last ten digits), never to a lead's other numbers. A number blocked for calls makes every lead of the agency with it do-not-call, and a trigger keeps imports and new leads in line.

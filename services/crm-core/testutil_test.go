@@ -32,6 +32,20 @@ type fakeRules struct {
 	names map[string]string
 }
 
+func (f *fakeRules) linkClient(_ context.Context, org, user, client string, main bool) error {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	if f.down {
+		return errUnavailable
+	}
+	for i, m := range f.roster[org] {
+		if m.UserID == user {
+			f.roster[org][i].ClientID, f.roster[org][i].ClientMain = client, main && client != ""
+		}
+	}
+	return nil
+}
+
 func (f *fakeRules) nameOrg(_ context.Context, org, name string) error {
 	f.mu.Lock()
 	defer f.mu.Unlock()
