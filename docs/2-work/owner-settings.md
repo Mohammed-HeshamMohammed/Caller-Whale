@@ -21,6 +21,10 @@ There are two addresses, both for the phone service:
 
 Make one secret of 32+ characters and set it twice: as `AUTH_MESSAGING_TOKEN` on the sign-in service, and as `AUTH_TOKEN` on the messaging service with `AUTH_URL=http://auth:8101`. Until then personal chats start only with people one shares an agency with.
 
+## The notification list
+
+On the notification service set `AUTH_JWKS_URL=http://auth:8101/.well-known/jwks.json` and `CORS_ORIGINS=https://app.callerwhale.com,tauri://localhost,http://tauri.localhost`. It also needs `DATABASE_URL` (the one the mail queue uses). Until then the list answers "not open yet".
+
 ## Drafted support replies
 
 Set `AUTH_ASSISTANT_URL` and `AUTH_ASSISTANT_TOKEN` on the sign-in service. Until then drafting is off.

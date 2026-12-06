@@ -56,3 +56,65 @@ paths:
         "429": { description: Too many requests }
         "502": { description: The mail server did not accept the message }
         "503": { description: No mail server is set up }
+  /v1/notices:
+    post:
+      summary: Tell people something in the app's notification list
+      description: "Needs a service token (NOTIFY_TOKENS); private network only. An unread notice of the same kind, group and agency added in the last 10 minutes is counted up instead (text_many, with {n}). 600 requests a minute per service."
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [user_ids, category, kind, text]
+              properties:
+                user_ids: { type: array, items: { type: string }, maxItems: 1000 }
+                category: { type: string, enum: [work, personal, account] }
+                org_id: { type: string, description: "The agency; required for work, refused otherwise" }
+                kind: { type: string, example: lead.assigned }
+                group: { type: string, description: "Keeps lines apart within a kind, like one per conversation" }
+                text: { type: string, maxLength: 300 }
+                text_many: { type: string, example: "{n} leads were assigned to you" }
+                link: { type: string, description: "A place inside the app, like work/handoffs" }
+                link_many: { type: string }
+      responses:
+        "202": { description: "Saved: added (new lines) and grouped (counted up)" }
+        "400": { description: Not valid }
+        "401": { description: No valid service token }
+        "429": { description: Too many requests }
+        "503": { description: No database }
+  /api/v1/notifications:
+    get:
+      summary: The signed-in person's notification list, newest first
+      description: "Signed in (auth's token). x-callerwhale-org names the workspace the person is in; another agency's work shows as other_agencies with no details or link. Categories switched off are left out."
+      parameters:
+        - { name: tab, in: query, schema: { type: string, enum: [unread, read, all], default: unread } }
+        - { name: category, in: query, schema: { type: string, enum: [work, other_agencies, personal, account] } }
+        - { name: before, in: query, schema: { type: string }, description: "The next value of the page before" }
+      responses:
+        "200": { description: "{notifications: [{id, category, org_id, kind, text, link, count, created_at, updated_at, read}], unread: {total, <category>: n}, next?}" }
+        "401": { description: Not signed in }
+        "404": { description: "notifications_off: no database or no AUTH_JWKS_URL" }
+  /api/v1/notifications/read:
+    post:
+      summary: Mark notices read
+      description: "{ids: [...]}, or {all: true} with an optional category as seen from this workspace"
+      responses:
+        "200": { description: "{changed}" }
+  /api/v1/notifications/unread:
+    post:
+      summary: Mark notices unread
+      description: "{ids: [...]}"
+      responses:
+        "200": { description: "{changed}" }
+  /api/v1/notifications/settings:
+    get:
+      summary: Which categories are on
+      responses:
+        "200": { description: "{categories: {work, other_agencies, personal, account}, always_on: [account]}" }
+    put:
+      summary: Switch categories on or off
+      description: "{categories: {personal: false}}; categories left out stay as they were. account cannot be switched off (400 always_on)."
+      responses:
+        "200": { description: The settings now }
+        "400": { description: Unknown category, or account switched off }
