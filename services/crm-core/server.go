@@ -333,6 +333,11 @@ func (s *server) enter(ctx context.Context, q *req, org string) error {
 			return err
 		}
 	}
+	if q.sc.external() && slices.Contains(q.sc.roles, "client") {
+		if err = s.adoptClient(ctx, q.sc); err != nil {
+			return err
+		}
+	}
 	s.remember(ctx, q.c, org)
 	return nil
 }

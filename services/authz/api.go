@@ -79,6 +79,7 @@ func (s *server) handler() http.Handler {
 	mux.Handle("GET /v1/orgs/{org}/members", s.only("read", s.listMembers))
 	mux.Handle("PUT /v1/orgs/{org}/members/{user}", s.only("manage_members", s.putMember))
 	mux.Handle("DELETE /v1/orgs/{org}/members/{user}", s.only("manage_members", s.deleteMember))
+	mux.Handle("PUT /v1/orgs/{org}/members/{user}/client", s.only("manage_members", s.putClient))
 	mux.Handle("POST /v1/orgs/{org}/members/{user}/suspend", s.only("manage_members", s.suspendMember(false)))
 	mux.Handle("POST /v1/orgs/{org}/members/{user}/restore", s.only("manage_members", s.suspendMember(true)))
 	mux.Handle("GET /v1/orgs/{org}/teams", s.only("read", s.listTeams))

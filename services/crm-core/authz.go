@@ -28,6 +28,9 @@ type rules interface {
 	nameOrg(ctx context.Context, org, name string) error
 	// upgrade makes a solo workspace an agency.
 	upgrade(ctx context.Context, org, user, teamID, teamName string) error
+	// linkClient tells authz which client a client's person belongs to ("" for none) and whether they are its main contact, so the
+	// main contact may invite and remove their colleagues there (D134).
+	linkClient(ctx context.Context, org, user, client string, main bool) error
 }
 
 type workspaceRoles struct {
@@ -73,6 +76,9 @@ type member struct {
 	Roles       []string `json:"roles"`
 	TeamIDs     []string `json:"team_ids"`
 	SuspendedAt *int64   `json:"suspended_at,omitempty"`
+	// A client's person: the client authz has them under, and whether they are its main contact (D134).
+	ClientID   string `json:"client_id,omitempty"`
+	ClientMain bool   `json:"client_main,omitempty"`
 }
 
 var (
@@ -196,6 +202,11 @@ func (a *authzClient) putTeam(ctx context.Context, org, id, name, actor string, 
 	var out map[string]any
 	return a.call(ctx, http.MethodPut, "/v1/orgs/"+url.PathEscape(org)+"/teams/"+url.PathEscape(id),
 		map[string]any{"actor_id": actor, "actor_second_step": secondStep, "name": name}, &out)
+}
+
+func (a *authzClient) linkClient(ctx context.Context, org, user, client string, main bool) error {
+	var out map[string]any
+	return a.call(ctx, http.MethodPut, "/v1/orgs/"+url.PathEscape(org)+"/members/"+url.PathEscape(user)+"/client", map[string]any{"client_id": client, "main": main}, &out)
 }
 
 func (a *authzClient) nameOrg(ctx context.Context, org, name string) error {

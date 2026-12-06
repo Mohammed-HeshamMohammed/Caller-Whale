@@ -943,6 +943,7 @@ func (s *server) acceptInvitation(w http.ResponseWriter, r *http.Request) error 
 	// A team lead's invitation names the teams they lead: those teams get them as a lead now. The
 	// membership is already in place; a team that cannot take them (deleted, or already led under the old rules) is reported.
 	notLed := s.leadTeamsOnAccept(r, item, c.Sub)
+	s.linkClientColleague(r, item, c.Sub)
 	s.logInvitation(r.Context(), item, c.Sub, c.Sub, "invitation.accepted", nil)
 	if item.Scope == "workspace" || item.Role != "" {
 		s.startInvitedAccessEnd(r.Context(), item, c.Sub)
@@ -956,6 +957,29 @@ func (s *server) acceptInvitation(w http.ResponseWriter, r *http.Request) error 
 	}
 	writeJSON(w, http.StatusOK, map[string]any{"ok": true, "scope": item.Scope, "org_id": opened, "teams_not_led": notLed})
 	return nil
+}
+
+// linkClientColleague puts someone a client's main contact invited under that same client (D134), so they see the same client view.
+// The membership is in place already; if authz cannot be reached the owner or an admin can still link them by hand.
+func (s *server) linkClientColleague(r *http.Request, item invitation, user string) {
+	if item.Scope != "workspace" || len(item.Roles) != 1 || item.Roles[0] != "client" {
+		return
+	}
+	var listed struct {
+		Members []member `json:"members"`
+	}
+	if _, err := s.authzCall(r, http.MethodGet, "/v1/orgs/"+item.OrgID+"/members", nil, &listed); err != nil {
+		log.Printf("WARN linking a client's colleague: %v", err)
+		return
+	}
+	for _, m := range listed.Members {
+		if m.UserID == item.InvitedBy && m.ClientMain && m.ClientID != "" {
+			if _, err := s.authzCall(r, http.MethodPut, "/v1/orgs/"+item.OrgID+"/members/"+user+"/client", map[string]any{"client_id": m.ClientID, "main": false}, nil); err != nil {
+				log.Printf("WARN linking a client's colleague: %v", err)
+			}
+			return
+		}
+	}
 }
 
 // leadTeamsOnAccept adds the new member as a lead of the teams their invitation named, as its inviter, and returns the teams that
@@ -1043,6 +1067,9 @@ type member struct {
 	Email           string   `json:"email,omitempty"`
 	Name            string   `json:"name,omitempty"`
 	Tag             string   `json:"tag,omitempty"`
+	// A client's person: their client and whether they are its main contact (D134).
+	ClientID   string `json:"client_id,omitempty"`
+	ClientMain bool   `json:"client_main,omitempty"`
 	Phone           string   `json:"phone,omitempty"` // only where the person's own setting lets this viewer see it (D3)
 	AccessEndsAt    int64    `json:"access_ends_at,omitempty"`
 	// When they last used Caller Whale (access_checkup.go), for the owner and leads; 0 when never.
