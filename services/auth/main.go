@@ -78,7 +78,8 @@ func run() error {
 	failed := make(chan error, 1)
 	go func() { failed <- srv.ListenAndServe() }()
 	go s.watchMembershipPeriods(ctx) // without billing, an ended plan locks its workspace
-	go s.watchAccessEnds(ctx)       // access set to end on a date ends by itself
+	go s.watchAccessEnds(ctx)        // access set to end on a date ends by itself
+	go s.watchPlanGrace(ctx)         // the daily email while an agency's plan is unpaid (D204)
 	go s.watchStaffAlerts(ctx)       // agencies past their minutes, and what stopped reporting in
 	go s.shrinkStoredAvatars(ctx)    // pictures saved before they were kept small
 	log.Printf("auth listening on http://localhost:%s", cfg.port)

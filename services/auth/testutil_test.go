@@ -297,6 +297,7 @@ type capture struct {
 	templates []string
 	data      []map[string]any
 	tplTo     []string // who each template went to, in the same order
+	notices   []map[string]any
 }
 
 func (c *capture) sendConfirmation(_ context.Context, to, _ string, link string) error {
@@ -325,6 +326,16 @@ func (c *capture) sendTemplate(_ context.Context, template, to string, data map[
 		return fmt.Errorf("down")
 	}
 	c.to, c.templates, c.data, c.tplTo = append(c.to, to), append(c.templates, template), append(c.data, data), append(c.tplTo, to)
+	return nil
+}
+
+func (c *capture) sendNotice(_ context.Context, notice map[string]any) error {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	if c.fail {
+		return fmt.Errorf("down")
+	}
+	c.notices = append(c.notices, notice)
 	return nil
 }
 

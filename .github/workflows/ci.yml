@@ -155,6 +155,7 @@ jobs:
         --- PASS: TestSignInOpensASession
         --- PASS: TestTheDatabaseIsBroughtUpToDateOnceAndSafelyTogether
         --- PASS: TestMessagingReadsWhoCanMessageMe
+        --- PASS: TestTheOwnerAndAdminsGetOneGraceEmailADay
 
   authz:
     needs: changes
@@ -195,6 +196,7 @@ jobs:
         --- PASS: TestManyOfTheSameKindAreOneLine
         --- PASS: TestEachCategoryButAccountCanBeSwitchedOff
         --- PASS: TestTheAppsPagesMayReadTheList
+        --- PASS: TestTheGraceEmailSaysWhenWorkStops
 
   mcp:
     needs: changes

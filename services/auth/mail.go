@@ -17,6 +17,8 @@ type mailer interface {
 	sendInvitation(ctx context.Context, to, inviter, agency, role, roleName, expires, link string) error
 	// sendTemplate sends any other template the notification service keeps (status, breach_notice).
 	sendTemplate(ctx context.Context, template, to string, data map[string]any) error
+	// sendNotice adds a line to people's notification list in the app (POST /v1/notices).
+	sendNotice(ctx context.Context, notice map[string]any) error
 }
 
 type notify struct {
@@ -29,8 +31,16 @@ func newNotify(url, token string) *notify {
 }
 
 func (n *notify) post(ctx context.Context, body map[string]any) error {
+	return n.postTo(ctx, "/v1/mail", body)
+}
+
+func (n *notify) sendNotice(ctx context.Context, notice map[string]any) error {
+	return n.postTo(ctx, "/v1/notices", notice)
+}
+
+func (n *notify) postTo(ctx context.Context, path string, body map[string]any) error {
 	raw, _ := json.Marshal(body)
-	req, err := http.NewRequestWithContext(ctx, http.MethodPost, n.url+"/v1/mail", bytes.NewReader(raw))
+	req, err := http.NewRequestWithContext(ctx, http.MethodPost, n.url+path, bytes.NewReader(raw))
 	if err != nil {
 		return err
 	}
