@@ -463,7 +463,33 @@ func addMessage(ctx context.Context, tx pgx.Tx, sc scope, conversation string, m
 	if raw, _, err = oneJSON(ctx, tx, `SELECT message_json(m) FROM messages m WHERE m.id = $1`, id); err != nil {
 		return nil, false, err
 	}
+	if sc.personal() && m.kind != "system" {
+		return raw, true, announceHiding(ctx, tx, sc, conversation, raw)
+	}
 	return raw, true, announce(ctx, tx, sc, conversation, "message", map[string]any{"message": raw})
+}
+
+// announceHiding announces a personal message, marked hidden for the members who blocked its sender or whom the sender blocked: in a
+// group they are both in, each one's messages are hidden from the other, to show on demand (D32).
+func announceHiding(ctx context.Context, tx pgx.Tx, sc scope, conversation string, raw json.RawMessage) error {
+	var hiddenFrom []string
+	if err := tx.QueryRow(ctx, `SELECT coalesce(array_agg(m.user_id::text), '{}') FROM members m WHERE m.conversation_id = $1 AND m.left_at IS NULL
+		AND m.user_id <> cw_user() AND blocked(m.user_id, cw_user())`, conversation).Scan(&hiddenFrom); err != nil {
+		return err
+	}
+	if len(hiddenFrom) == 0 {
+		return announce(ctx, tx, sc, conversation, "message", map[string]any{"message": raw})
+	}
+	if err := queue(ctx, tx, sc, conversation, "message", map[string]any{"message": raw},
+		`SELECT m.user_id::text FROM members m WHERE m.conversation_id = $1 AND m.left_at IS NULL AND NOT (m.user_id::text = ANY ($2::text[]))`, conversation, hiddenFrom); err != nil {
+		return err
+	}
+	var msg map[string]any
+	if err := json.Unmarshal(raw, &msg); err != nil {
+		return err
+	}
+	msg["hidden"] = true
+	return tell(ctx, tx, sc, conversation, "message", map[string]any{"message": msg}, hiddenFrom...)
 }
 
 func (s *server) sendMessage(q *req) error {

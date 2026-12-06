@@ -17,6 +17,10 @@ There are two addresses, both for the phone service:
 
 `CALLERWHALE_REAL_CALL_NUMBERS` and `CALLERWHALE_REAL_CALL_FROM` (Option B, the team's own phones) are not set, so no real call can be made that way.
 
+## Message requests in personal chats
+
+Make one secret of 32+ characters and set it twice: as `AUTH_MESSAGING_TOKEN` on the sign-in service, and as `AUTH_TOKEN` on the messaging service with `AUTH_URL=http://auth:8101`. Until then personal chats start only with people one shares an agency with.
+
 ## Drafted support replies
 
 Set `AUTH_ASSISTANT_URL` and `AUTH_ASSISTANT_TOKEN` on the sign-in service. Until then drafting is off.

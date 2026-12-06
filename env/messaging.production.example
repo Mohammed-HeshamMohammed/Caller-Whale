@@ -23,6 +23,10 @@ LIVE_DB_PASSWORD=<64 random hex characters>
 PERSONAL_DATABASE_URL=
 # Secret: 64 random hex characters. The password of personal_live, the login the live server reads personal chats' outbox with; also in its CENTRIFUGO_CONSUMERS_PERSONAL_POSTGRESQL_DSN. Only with PERSONAL_DATABASE_URL.
 PERSONAL_LIVE_DB_PASSWORD=
+# The auth service's private address, like http://auth:8101, for each person's "who can message me". Empty, with AUTH_TOKEN: personal chats keep to people who share an agency (no message requests).
+AUTH_URL=http://auth:8101
+# Secret shared with auth (its AUTH_MESSAGING_TOKEN), 32+ characters. Set with AUTH_URL.
+AUTH_TOKEN=<the same value as auth's AUTH_MESSAGING_TOKEN>
 # Switch-over only: the live server's (Centrifugo's) private API address. Set, this service also sends live updates itself (the old way). Remove it, with LIVE_API_KEY, once the live server reads the outbox.
 LIVE_API_URL=http://centrifugo:8000/api
 # Switch-over only, secret: the same value as Centrifugo's CENTRIFUGO_HTTP_API_KEY, 32+ characters. Remove it with LIVE_API_URL.

@@ -65,6 +65,7 @@ type server struct {
 	cfg      config
 	keys     *authverify.Keyset
 	rules    rules
+	people   people // the auth service's "who can message me" (D30); nil: personal chats keep to people who share an agency
 	st       *store // agency chats
 	personal *store // personal chats, in their own database (D10); nil until PERSONAL_DATABASE_URL is set
 	live     *live
@@ -134,6 +135,23 @@ func (s *server) handler() http.Handler {
 	mux.Handle("PUT "+personal+"/messages/{id}/reactions/{emoji}", s.alone(s.react(true)))
 	mux.Handle("DELETE "+personal+"/messages/{id}/reactions/{emoji}", s.alone(s.react(false)))
 	mux.Handle("POST "+personal+"/messages/{id}/vote", s.alone(s.vote))
+	// Requests, blocks, reports and standing (build step 7).
+	mux.Handle("GET "+personal+"/requests", s.alone(s.listRequests))
+	mux.Handle("POST "+personal+"/requests/{id}/accept", s.alone(s.acceptRequest))
+	mux.Handle("POST "+personal+"/requests/{id}/decline", s.alone(s.declineRequest))
+	mux.Handle("GET "+personal+"/blocks", s.alone(s.listBlocks))
+	mux.Handle("PUT "+personal+"/blocks/{user}", s.alone(s.block))
+	mux.Handle("DELETE "+personal+"/blocks/{user}", s.alone(s.unblock))
+	mux.Handle("POST "+personal+"/reports", s.alone(s.report))
+	mux.Handle("GET "+personal+"/reports", s.alone(s.myReports))
+	mux.Handle("GET "+personal+"/standing", s.alone(s.myStanding))
+	mux.Handle("POST "+personal+"/standing/{id}/appeal", s.alone(s.appeal))
+	// The platform owner and cofounder review reports (D61).
+	staff := base + "/staff/personal"
+	mux.Handle("GET "+staff+"/reports", s.staff(s.reportQueue))
+	mux.Handle("GET "+staff+"/reports/{id}", s.staff(s.staffReport))
+	mux.Handle("POST "+staff+"/people/{user}/decision", s.staff(s.decide))
+	mux.Handle("POST "+staff+"/appeals/{id}", s.staff(s.decideAppeal))
 	return logHTTP(withCORS(s.cfg.origins, mux))
 }
 

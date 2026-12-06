@@ -98,8 +98,8 @@ The requests are the agency chats' own, under `/api/v1/messaging/personal`: `GET
 `PATCH`/`DELETE /messages/{id}`, reactions and votes. They take no workspace: an `x-callerwhale-org` header is ignored, and the route
 alone decides the database. They need a confirmed email address. Differences from agency chats:
 
-- A personal chat or group can be started only with people one shares an agency with (`403 request_needed` otherwise). Message
-  requests to anyone else, blocking, reports, the daily limits and the "who can message me" setting are build step 7 (CRM-02).
+- A personal chat or group starts at once with people one shares an agency with. Anyone else gets a message request first (step 7
+  below). Without `AUTH_URL`/`AUTH_TOKEN` only the first kind works and strangers answer `403 request_needed`.
 - A personal group holds up to 50 people (D60). Its owner adds and removes people; anyone leaves.
 - A message has words, a reply, mentions or a poll, and nothing else: a lead card, a lead's location or any other field is refused
   (D36). No group mentions, announcements or important posts.
@@ -107,6 +107,31 @@ alone decides the database. They need a confirmed email address. Differences fro
 - Conversations say `space: "personal"`, and so do their live updates, which carry no `org_id`. They wait in the personal database's
   own outbox, read by the live server's `personal` consumer as `personal_live` (made like `messaging_live`, with
   `PERSONAL_LIVE_DB_PASSWORD`).
+
+### Requests, blocks, reports and limits (build step 7)
+
+- **Requests (D11, D73, D190-D192).** Starting a chat with someone one shares no agency with, or adding them to a group, sends them a
+  request. Their "who can message me" setting (`message_me` in auth: requests, agencies or nobody, D30) is read from auth's
+  `GET /v1/internal/people/{user}/reach`. While waiting, the asker can send one first text message, which the other person reads as
+  plain text in `GET /personal/requests` before accepting (`POST /personal/requests/{id}/accept` or `/decline`). A declined request
+  looks to the asker exactly like one still waiting, and every request goes after 30 days. A direct request turned down cannot be
+  sent again for 60 days.
+- **Blocks (D31-D35).** `GET /personal/blocks`, `PUT`/`DELETE /personal/blocks/{user}`. A block closes every route between two
+  people: a direct message, a request, being added to a group together. In a group both are in, each one's messages come to the other
+  as `hidden: true`. The person blocked is told only that they cannot message (`403 blocked`). The answer says whether the two share
+  an agency, whose work chats continue (D33).
+- **Reports (D12, D61, D193, D195, D196).** `POST /personal/reports` with a `message_id` (a copy of the message and three on each
+  side is kept) or a `request_id` (the first message; the request is turned down). `GET /personal/reports` shows one's own reports
+  once reviewed. Copies are emptied after 90 days.
+- **Staff review.** `GET /api/v1/messaging/staff/personal/reports` (threats first, with due times), `GET .../reports/{id}`,
+  `POST .../people/{user}/decision` (warn, limit 1-365 days, suspend, dismiss; D50) and `POST .../appeals/{id}`. Only the platform
+  owner and cofounder (authz `platform_role`), signed in with their second step; every look is recorded. A person appeals once
+  (`GET /personal/standing`, `POST /personal/standing/{id}/appeal`), and a different reviewer decides it (D89).
+- **Limits (D60, D88).** 20 new people a day (5 once many turn one down), 5 requests waiting, 30 messages a minute, groups of 50.
+  Many declines and reports bring an automatic limit, which goes to the staff queue as an `automatic` report.
+
+Not here yet: hiding blocked people from auth's people search (D34), suspending the whole account and telling agency owners (D50),
+email reminders for overdue reports (D196), and the screens (step 8).
 
 Without `PERSONAL_DATABASE_URL` every personal request answers `404 personal_off`. Personal chats go live only once the lawyer's text
 for them is ready (step 9) and the server's memory has been checked for a second database (D105).
@@ -122,6 +147,7 @@ for them is ready (step 9) and the server's memory has been checked for a second
 | `CORS_ORIGINS` | Pages that may call from a browser |
 | `LIVE_TOKEN_SECRET` | Centrifugo's client token secret; connection tokens are signed with it. Without it apps are told live updates are off |
 | `PERSONAL_DATABASE_URL` | The personal chats database: a database of its own, never `DATABASE_URL`. Empty: personal chats are off |
+| `AUTH_URL`, `AUTH_TOKEN` | The auth service (`http://auth:8101`) and the shared secret it knows as `AUTH_MESSAGING_TOKEN`, 32+ characters, set together. Unset: personal chats only with people one shares an agency with |
 | `PERSONAL_LIVE_DB_PASSWORD` | The password of `personal_live`, the login the live server reads the personal outbox with (like `LIVE_DB_PASSWORD`) |
 | `LIVE_DB_PASSWORD` | The password of `messaging_live`, the login the live server reads the outbox with (also in its `CENTRIFUGO_CONSUMERS_MESSAGING_POSTGRESQL_DSN`). 32+ characters, no quotes |
 | `LIVE_API_URL`, `LIVE_API_KEY` | The switch-over only: Centrifugo's server API and its key. Set, the service also sends the outbox itself. Remove once the live server reads it |

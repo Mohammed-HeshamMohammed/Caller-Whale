@@ -123,6 +123,12 @@ paths:
       security: [{ bearer: [] }]
       parameters: [{ name: q, in: query, required: true, schema: { type: string } }]
       responses: { "200": { description: People found }, "400": { description: Too short }, "429": { description: Too many exact look-ups } }
+  /v1/internal/people/{user}/reach:
+    get:
+      summary: For the messaging service only (AUTH_MESSAGING_TOKEN) - the person's "who can message me" setting and whether the account is closed
+      security: [{ bearer: [] }]
+      parameters: [{ name: user, in: path, required: true, schema: { type: string } }]
+      responses: { "200": { description: "user_id, message_me (requests, agencies, nobody), disabled" }, "401": { description: Not the messaging service }, "404": { description: No such person } }
   /v1/me/agencies:
     get:
       summary: The agencies the person is in, by name, with their roles and teams, and whether they own each (My access)

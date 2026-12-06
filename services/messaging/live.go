@@ -79,6 +79,7 @@ func (s *server) sweep(ctx context.Context) {
 	defer tick.Stop()
 	var lastWarn time.Time
 	for {
+		s.sweepPersonalLogged(ctx)
 		n, err := s.sweepOnce(ctx)
 		switch {
 		case err != nil && ctx.Err() == nil:

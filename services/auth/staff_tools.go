@@ -453,6 +453,7 @@ func (s *server) settingsCheck(w http.ResponseWriter, r *http.Request) error {
 	check(c.assistantURL != "" && c.assistantToken != "", "No drafted answers in support.", "AUTH_ASSISTANT_URL", "AUTH_ASSISTANT_TOKEN")
 	check(c.monitorToken != "", "The monitoring screens are empty; Grafana still works.", "AUTH_MONITOR_TOKEN")
 	check(c.mcpToken != "", "AI assistants cannot be connected.", "AUTH_MCP_TOKEN")
+	check(c.messagingToken != "", "Personal chats keep to people who share an agency: no message requests.", "AUTH_MESSAGING_TOKEN")
 	check(len(c.statusProbes) > 0, "The status page shows incidents only, not the monitoring's own checks.", "STATUS_PROBES")
 	check(c.telegramToken != "" && c.telegramBot != "" && c.telegramSecret != "", "Codes are not offered over Telegram.", "AUTH_TELEGRAM_BOT_TOKEN", "AUTH_TELEGRAM_BOT_NAME", "AUTH_TELEGRAM_WEBHOOK_SECRET")
 	check(!c.devTokens, "It is on: answers carry links meant only for a developer's machine. Switch it off.", "AUTH_DEV_TOKENS")

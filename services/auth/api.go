@@ -81,6 +81,7 @@ func (s *server) handler() http.Handler {
 	mux.Handle("POST /v1/me/tag-note", serve(s.seenTagNote))
 	mux.Handle("PUT /v1/me/privacy", serve(s.putPrivacy))
 	mux.Handle("GET /v1/people/search", serve(s.searchPeople))
+	mux.Handle("GET /v1/internal/people/{user}/reach", serve(s.messagingReach))
 	mux.Handle("POST /v1/me/birth-date", serve(s.setBirthDate))
 	mux.Handle("POST /v1/me/terms", serve(s.acceptTerms))
 	mux.Handle("POST /v1/me/work", serve(s.setWorkProfile))
