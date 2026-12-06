@@ -1,7 +1,7 @@
 """Budgets for teams, people and clients inside the agency's allowance (D120, D121, D122, D123, D135).
 
-A use (call minutes, texts) is checked against every budget it falls under (the lead's team, the person who made it, the lead's client)
-and, for minutes, against the plan's allowance; then charged once per request id. A budget that would be passed refuses it with
+A use (call minutes, texts, assistant uses, skip traces) is checked against every budget it falls under (the lead's team, the person who
+made it, the lead's client) and, for minutes and skip traces, against the plan's allowance; then charged once per request id. A budget that would be passed refuses it with
 402 budget_reached, naming which one, and the person can ask for it to be raised."""
 
 from datetime import datetime
@@ -11,7 +11,9 @@ from psycopg.rows import dict_row
 
 from .store import Refused, Store, month_of
 
-KINDS = ("minutes", "texts", "ai")  # ai: one use of the in-app assistant (D323)
+KINDS = ("minutes", "texts", "ai", "skiptrace")  # ai: one use of the in-app assistant (D323); skiptrace: one record traced (D221)
+# What each kind takes from the plan's allowance for the period, in billing.ledger (the workspace is the account).
+FROM_ALLOWANCE = {"minutes": "call", "skiptrace": "skip trace"}
 # The most assistant uses one person may make in a day, against runaway use (D323). Use about a lead is charged to its team and client;
 # use about nothing in particular (a "how do I" question) only to the person and the agency's allowance (D372).
 AI_DAILY_CAP = 200
@@ -22,7 +24,7 @@ WHOSE = {"team": "Your team's", "person": "Your own", "client": "This client's"}
 def use(store: Store, org: UUID, kind: str, amount: int, request_id: UUID, team: UUID | None, user: UUID | None, client: UUID | None,
         now: datetime, check_only: bool) -> dict:
     if kind not in KINDS:
-        raise Refused(400, "bad_request", "kind is minutes, texts or ai")
+        raise Refused(400, "bad_request", "kind is minutes, texts, ai or skiptrace")
     if not 1 <= amount <= 100_000:
         raise Refused(400, "bad_request", "Use 1 to 100,000 at a time.")
     start, end = month_of(now)
@@ -56,9 +58,9 @@ def use(store: Store, org: UUID, kind: str, amount: int, request_id: UUID, team:
                 left = max(0, budget["monthly"] - used)
                 raise Refused(402, "budget_reached",
                               f"{WHOSE[budget['scope']]} {kind} budget for this month is used up ({left:,} left). Ask your team lead or the owner to raise it.")
-    if kind == "minutes" and not check_only:
-        # The agency's own allowance (the plan's minutes), as before.
-        store.reserve("minutes", org, amount, request_id, "call", now)
+    if kind in FROM_ALLOWANCE and not check_only:
+        # The agency's own allowance: the plan's minutes or skip tracing credits. With no client budget, this is what pays (D218).
+        store.reserve(kind, org, amount, request_id, FROM_ALLOWANCE[kind], now)
     if check_only:
         return {"ok": True, "duplicate": False}
     with store.pool.connection() as conn, conn.transaction():
@@ -72,7 +74,7 @@ def use(store: Store, org: UUID, kind: str, amount: int, request_id: UUID, team:
 
 def set_budget(store: Store, org: UUID, scope: str, subject: UUID, kind: str, monthly: int | None, set_by: UUID | None) -> None:
     if scope not in SCOPES or kind not in KINDS:
-        raise Refused(400, "bad_request", "scope is team, person or client; kind is minutes, texts or ai")
+        raise Refused(400, "bad_request", "scope is team, person or client; kind is minutes, texts, ai or skiptrace")
     if monthly is not None and not 0 <= monthly <= 100_000_000:
         raise Refused(400, "bad_request", "A monthly budget is 0 or more, or null to remove it.")
     with store.pool.connection() as conn, conn.transaction():
@@ -105,7 +107,7 @@ def budgets(store: Store, org: UUID, now: datetime) -> list[dict]:
 
 def ask_raise(store: Store, org: UUID, scope: str, subject: UUID, kind: str, asked_by: UUID, note: str, now: datetime) -> str:
     if scope not in SCOPES or kind not in KINDS:
-        raise Refused(400, "bad_request", "scope is team, person or client; kind is minutes, texts or ai")
+        raise Refused(400, "bad_request", "scope is team, person or client; kind is minutes, texts, ai or skiptrace")
     rid = uuid4()
     with store.pool.connection() as conn, conn.transaction():
         conn.execute(

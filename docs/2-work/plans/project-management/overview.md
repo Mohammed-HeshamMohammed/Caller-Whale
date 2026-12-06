@@ -10,7 +10,7 @@
 %%{init: {'themeVariables': {'pie1': '#2563EB', 'pie2': '#0D9488'}}}%%
 pie showData
     title 275 tasks, none done
-    "Not built" : 187
+    "Not built" : 186
     "Built, to review" : 86
 ```
 
