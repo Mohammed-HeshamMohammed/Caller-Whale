@@ -25,3 +25,7 @@ NOTIFY_MAIL_FROM=Caller Whale <the mailbox address>
 NOTIFY_CONTACT_TO=<the team inbox address>
 # Pages allowed to post the contact form from a browser, comma-separated origins like https://callerwhale.com. Others get no permission, so only the site can use it.
 NOTIFY_CONTACT_ORIGINS=https://callerwhale.com
+# Auth's public keys (http://auth:8101/.well-known/jwks.json) for people reading their notification list. Empty, or no DATABASE_URL: the list answers 404 notifications_off.
+AUTH_JWKS_URL=http://auth:8101/.well-known/jwks.json
+# The app's pages that may read the notification list from a browser, comma-separated origins like https://app.callerwhale.com,tauri://localhost,http://tauri.localhost.
+CORS_ORIGINS=https://app.callerwhale.com,tauri://localhost,http://tauri.localhost

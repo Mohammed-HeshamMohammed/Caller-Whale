@@ -191,6 +191,10 @@ jobs:
       must_pass: |
         --- PASS: TestAnEmailTheMailServerCannotTakeYetIsKeptAndSentOnceLater
         --- PASS: TestTwoSendersNeverSendTheSameEmail
+        --- PASS: TestNotificationsHaveCategoriesAndReadAndUnreadTabs
+        --- PASS: TestManyOfTheSameKindAreOneLine
+        --- PASS: TestEachCategoryButAccountCanBeSwitchedOff
+        --- PASS: TestTheAppsPagesMayReadTheList
 
   mcp:
     needs: changes

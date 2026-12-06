@@ -4,6 +4,7 @@
 package main
 
 import (
+	"callerwhale/authverify"
 	"callerwhale/runtimelog"
 	"context"
 	"crypto/subtle"
@@ -37,6 +38,10 @@ type Config struct {
 	SMTP   SMTP
 	// DatabaseURL is the notifications database (DATABASE_URL). Set, emails are queued and retried; empty, sent during the request.
 	DatabaseURL string
+	// JWKSURL is auth's public keys (AUTH_JWKS_URL), for people reading their notification list; empty, the list is off.
+	JWKSURL string
+	// ListOrigins are the app's pages that may read the notification list from a browser (CORS_ORIGINS).
+	ListOrigins []string
 }
 
 func loadConfig() Config {
@@ -48,6 +53,8 @@ func loadConfig() Config {
 		}
 	}
 	cfg.DatabaseURL = strings.TrimSpace(os.Getenv("DATABASE_URL"))
+	cfg.JWKSURL = strings.TrimSpace(os.Getenv("AUTH_JWKS_URL"))
+	cfg.ListOrigins = strings.Split(os.Getenv("CORS_ORIGINS"), ",")
 	cfg.ContactTo = strings.TrimSpace(os.Getenv("NOTIFY_CONTACT_TO"))
 	cfg.ContactOrigins = strings.Split(os.Getenv("NOTIFY_CONTACT_ORIGINS"), ",")
 	port := strings.TrimSpace(os.Getenv("NOTIFY_SMTP_PORT"))
@@ -76,6 +83,9 @@ type Server struct {
 
 	contactTo      string
 	contactOrigins map[string]bool
+
+	keys        *authverify.Keyset // nil: the notification list is off
+	listOrigins map[string]bool
 }
 
 func newServer(tokens map[string][]string, sender Sender, configured bool) *Server {
@@ -94,6 +104,14 @@ func (s *Server) mux() *http.ServeMux {
 	})
 	mux.HandleFunc("POST /v1/mail", s.mail)
 	mux.HandleFunc("GET /v1/contact-messages", s.contactMessages)
+	mux.HandleFunc("POST /v1/notices", s.notice)
+	mux.HandleFunc("GET /api/v1/notifications", s.listNotices)
+	mux.HandleFunc("POST /api/v1/notifications/read", s.markNotices(true))
+	mux.HandleFunc("POST /api/v1/notifications/unread", s.markNotices(false))
+	mux.HandleFunc("GET /api/v1/notifications/settings", s.noticeSettings)
+	mux.HandleFunc("PUT /api/v1/notifications/settings", s.changeNoticeSettings)
+	mux.HandleFunc("OPTIONS /api/v1/notifications", s.listPreflight)
+	mux.HandleFunc("OPTIONS /api/v1/notifications/{rest...}", s.listPreflight)
 	mux.HandleFunc("POST "+contactPath, s.contact)
 	mux.HandleFunc("OPTIONS "+contactPath, s.contactPreflight)
 	mux.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) {
@@ -119,7 +137,10 @@ func (s *Server) caller(r *http.Request) (string, bool) {
 	return found, found != ""
 }
 
-func (s *Server) allow(name string) bool {
+func (s *Server) allow(name string) bool { return s.allowUpTo(name, perMinute) }
+
+// allowUpTo counts one request for name and says whether it is within limit a minute.
+func (s *Server) allowUpTo(name string, limit int) bool {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	now := s.now()
@@ -129,7 +150,7 @@ func (s *Server) allow(name string) bool {
 			kept = append(kept, t)
 		}
 	}
-	if len(kept) >= perMinute {
+	if len(kept) >= limit {
 		s.window[name] = kept
 		return false
 	}
@@ -223,7 +244,7 @@ func main() {
 	if cfg.ContactTo == "" {
 		log.Print("NOTIFY_CONTACT_TO is empty: the website's contact form answers 503 until it is set")
 	}
-	srv := newServer(cfg.Tokens, cfg.SMTP, cfg.SMTP.Configured()).withContact(cfg.ContactTo, cfg.ContactOrigins)
+	srv := newServer(cfg.Tokens, cfg.SMTP, cfg.SMTP.Configured()).withContact(cfg.ContactTo, cfg.ContactOrigins).withList(cfg.JWKSURL, cfg.ListOrigins)
 	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
 	defer stop()
 	if cfg.DatabaseURL == "" {
@@ -235,7 +256,11 @@ func main() {
 		defer q.close()
 		srv.queue = q
 		go q.run(ctx)
+		go q.sweepNoticesEveryHour(ctx)
 		log.Print("INFO emails are queued and retried (the notifications database)")
+	}
+	if srv.keys == nil || srv.queue == nil {
+		log.Print("AUTH_JWKS_URL or the database is missing: the notification list answers 404 notifications_off")
 	}
 	log.Printf("%s listening on :%s", service, port)
 	serveUntilStopped(&http.Server{Addr: ":" + port, Handler: runtimelog.LogHTTP(srv.mux()), ReadHeaderTimeout: 5 * time.Second, ReadTimeout: 30 * time.Second, WriteTimeout: 60 * time.Second, IdleTimeout: 2 * time.Minute})

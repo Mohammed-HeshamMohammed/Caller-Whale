@@ -101,7 +101,8 @@
       "sources": [
         "services/notifications/main.go",
         "services/notifications/mail.go",
-        "services/notifications/queue.go"
+        "services/notifications/queue.go",
+        "services/notifications/notices.go"
       ],
       "variables": {
         "PORT": "Notification API HTTP listening port; default 8102. Match Coolify's private/public upstream configuration.",
@@ -113,7 +114,9 @@
         "NOTIFY_SMTP_PASSWORD": "Secret SMTP mailbox password. Rotate together with the mail server credential; incorrect value breaks every notification email.",
         "NOTIFY_MAIL_FROM": "Email From header with Caller Whale display name and permitted sender mailbox. Must match mail-server sender authorization, not merely a forwarding destination.",
         "NOTIFY_CONTACT_TO": "Team inbox the website's contact form writes to. Empty: the form answers 503. Only the team reads it; visitors never see it.",
-        "NOTIFY_CONTACT_ORIGINS": "Pages allowed to post the contact form from a browser, comma-separated origins like https://callerwhale.com. Others get no permission, so only the site can use it."
+        "NOTIFY_CONTACT_ORIGINS": "Pages allowed to post the contact form from a browser, comma-separated origins like https://callerwhale.com. Others get no permission, so only the site can use it.",
+        "AUTH_JWKS_URL": "Auth's public keys (http://auth:8101/.well-known/jwks.json) for people reading their notification list. Empty, or no DATABASE_URL: the list answers 404 notifications_off.",
+        "CORS_ORIGINS": "The app's pages that may read the notification list from a browser, comma-separated origins like https://app.callerwhale.com,tauri://localhost,http://tauri.localhost."
       }
     },
     "callerwhale-monitoring": {

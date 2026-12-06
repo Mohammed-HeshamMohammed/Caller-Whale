@@ -42,6 +42,29 @@ at once; a sender in this same container delivers it (`queue.go`). Without it, e
   service makes its schema and table (`database_setup/`). Tests: `NOTIFY_TEST_DATABASE_URL` (a login that may drop and make the
   `notifications` schema).
 
+## The notification list (build step 14)
+
+What a person is told inside the app, kept in the notifications database (`notices.go`, `database_setup/0003_notices.sql`).
+
+- **Adding.** Another service posts `POST /v1/notices` with its `NOTIFY_TOKENS` token (private network only): the people, a
+  category (`work` with the agency's `org_id`, `personal` or `account`), a kind like `lead.assigned`, the text and a place in the app
+  to open. 600 requests a minute per service, up to 1000 people each.
+- **Categories (D39, D40).** People read `GET /api/v1/notifications` through the gateway, signed in, naming the workspace they are in
+  with `x-callerwhale-org`. An agency's work seen from anywhere else is **other agencies**: it says only "New activity in another
+  agency", with the agency's id for the switcher's badge and no details or link. Filter by `category`; `tab` is `unread` (default),
+  `read` or `all`; 50 a page, `before` for the next. Each answer carries the unread count of every category that is on.
+- **Read and Unread.** `POST /api/v1/notifications/read` with `ids`, or `all: true` (optionally one category);
+  `POST /api/v1/notifications/unread` with `ids`.
+- **Settings.** `GET`/`PUT /api/v1/notifications/settings`: any category can be switched off except account and security. A
+  category switched off is left out of the list and the counts; switched back on, what came meanwhile is there.
+- **One line for many (D198).** A notice of the same kind, group and agency that is still unread and was added in the last 10
+  minutes is counted up instead: "40 leads were assigned to you" (`text_many` with `{n}`, `link_many`).
+- **90 days (D197).** Notices older than 90 days go, read or not, swept every hour. What they pointed to is never touched.
+
+It needs `DATABASE_URL` and `AUTH_JWKS_URL`; without either it answers `404 notifications_off`. `CORS_ORIGINS` names the app's pages.
+Not here yet: the services that should add notices (CRM, messaging, auth), live updates of new ones, and browser notifications and
+the daily email digest (D84).
+
 ## What it must do
 
 - Answer `GET /healthz` with `{"ok":true,"service":"notifications"}` and `GET /version`.
