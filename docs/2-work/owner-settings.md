@@ -25,6 +25,10 @@ Make one secret of 32+ characters and set it twice: as `AUTH_MESSAGING_TOKEN` on
 
 On the notification service set `AUTH_JWKS_URL=http://auth:8101/.well-known/jwks.json` and `CORS_ORIGINS=https://app.callerwhale.com,tauri://localhost,http://tauri.localhost`. It also needs `DATABASE_URL` (the one the mail queue uses). Until then the list answers "not open yet".
 
+## Counting closed agencies before deletion
+
+Make one secret of 32+ characters and set it as `AGENCY_DATA_TOKEN` on crm-core and `AUTH_CRM_AGENCY_DATA_TOKEN` on the sign-in service, with `AUTH_CRM_URL=http://crm-core:8107` and `AUTH_MESSAGING_URL=http://messaging:8108` there. This only counts; nothing is deleted until the lawyer's keep-list (LAW-12) exists.
+
 ## Drafted support replies
 
 Set `AUTH_ASSISTANT_URL` and `AUTH_ASSISTANT_TOKEN` on the sign-in service. Until then drafting is off.

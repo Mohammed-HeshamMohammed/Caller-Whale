@@ -243,6 +243,7 @@ func (s *server) handler() http.Handler {
 	mux.Handle("POST /api/v1/imports/{id}/other-team", s.member(s.decideOtherTeam))
 
 	s.dialerRoutes(mux)
+	s.agencyDataRoutes(mux)
 
 	// The website's contact form posts here (through the gateway) and goes on to the notification service, which sends it.
 	if s.cfg.notifyURL != "" {
