@@ -30,6 +30,8 @@ type config struct {
 	learningURL   string // the learning service (private); empty turns the learning copy off
 	learningToken string
 	dialerToken   string // the dialer service's token for /internal/v1/dialer (DIALER_TOKEN); empty turns those routes off
+	// The sign-in service's token for counting a closed agency's rows before deletion (AGENCY_DATA_TOKEN); empty turns it off.
+	agencyDataToken string
 	// The in-app assistant: the assistant service and its AGENT_TOKEN; billing and crm-core's token there, to charge its use.
 	assistantURL, assistantToken string
 	billingURL, billingToken     string
@@ -56,18 +58,19 @@ func loadConfig(getenv func(string) string) (config, error) { return loadConfigF
 func loadConfigFor(role string, getenv func(string) string) (config, error) {
 	trim := func(v string) string { return strings.TrimRight(strings.TrimSpace(v), "/") }
 	c := config{
-		port:          strings.TrimSpace(getenv("PORT")),
-		databaseURL:   strings.TrimSpace(getenv("DATABASE_URL")),
-		jwksURL:       trim(getenv("AUTH_JWKS_URL")),
-		authzURL:      trim(getenv("AUTHZ_URL")),
-		authzToken:    strings.TrimSpace(getenv("AUTHZ_TOKEN")),
-		notifyURL:     trim(getenv("NOTIFY_URL")),
-		importRole:    strings.TrimSpace(getenv("IMPORT_DB_ROLE")),
-		grantTTL:      5 * time.Second,
-		learningURL:   trim(getenv("LEARNING_URL")),
-		learningToken: strings.TrimSpace(getenv("LEARNING_TOKEN")),
-		dialerToken:   strings.TrimSpace(getenv("DIALER_TOKEN")),
-		assistantURL:  trim(getenv("ASSISTANT_URL")), assistantToken: strings.TrimSpace(getenv("ASSISTANT_TOKEN")),
+		port:            strings.TrimSpace(getenv("PORT")),
+		databaseURL:     strings.TrimSpace(getenv("DATABASE_URL")),
+		jwksURL:         trim(getenv("AUTH_JWKS_URL")),
+		authzURL:        trim(getenv("AUTHZ_URL")),
+		authzToken:      strings.TrimSpace(getenv("AUTHZ_TOKEN")),
+		notifyURL:       trim(getenv("NOTIFY_URL")),
+		importRole:      strings.TrimSpace(getenv("IMPORT_DB_ROLE")),
+		grantTTL:        5 * time.Second,
+		learningURL:     trim(getenv("LEARNING_URL")),
+		learningToken:   strings.TrimSpace(getenv("LEARNING_TOKEN")),
+		dialerToken:     strings.TrimSpace(getenv("DIALER_TOKEN")),
+		agencyDataToken: strings.TrimSpace(getenv("AGENCY_DATA_TOKEN")),
+		assistantURL:    trim(getenv("ASSISTANT_URL")), assistantToken: strings.TrimSpace(getenv("ASSISTANT_TOKEN")),
 		billingURL: trim(getenv("BILLING_URL")), billingToken: strings.TrimSpace(getenv("BILLING_TOKEN")),
 		googleClientID: strings.TrimSpace(getenv("GOOGLE_CLIENT_ID")), googleSecret: strings.TrimSpace(getenv("GOOGLE_CLIENT_SECRET")),
 		googleRedirect: strings.TrimSpace(getenv("GOOGLE_REDIRECT_URL")), appURL: trim(getenv("APP_URL")),
@@ -99,6 +102,9 @@ func loadConfigFor(role string, getenv func(string) string) (config, error) {
 	}
 	if c.learningURL != "" && len(c.learningToken) < 32 {
 		return c, errors.New("LEARNING_TOKEN must be at least 32 characters when LEARNING_URL is set")
+	}
+	if c.agencyDataToken != "" && len(c.agencyDataToken) < 32 {
+		return c, errors.New("AGENCY_DATA_TOKEN must be at least 32 characters when set: the sign-in service's AUTH_CRM_AGENCY_DATA_TOKEN")
 	}
 	if c.dialerToken != "" && len(c.dialerToken) < 32 {
 		return c, errors.New("DIALER_TOKEN must be at least 32 characters when set: the dialer service's CRM_TOKEN")

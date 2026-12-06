@@ -25,6 +25,8 @@ IMPORT_DB_ROLE=importer
 LEARNING_URL=
 # The learning store's LEARNING_TOKEN (at least 32 characters). Needed when LEARNING_URL is set.
 LEARNING_TOKEN=
+# Secret, 32+ characters, the same as auth's AUTH_CRM_AGENCY_DATA_TOKEN. Turns on /internal/v1/agency-data (private), which only counts a closed agency's rows. Empty turns it off.
+AGENCY_DATA_TOKEN=
 # Secret: the dialer service's CRM_TOKEN, 32+ characters. Turns on /internal/v1/dialer (private) so carrier calls are logged. Empty turns it off.
 DIALER_TOKEN=
 

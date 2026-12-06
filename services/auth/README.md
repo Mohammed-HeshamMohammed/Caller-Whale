@@ -42,6 +42,15 @@ If the profile says authorization is unavailable (503), check auth's logs for `W
   Each agency, unpaid spell and day is recorded in `plan_grace_emails` before sending, so two copies or a restart never send a day
   twice; a day nothing could be sent is tried again the next hour. Members are told nothing during grace (D204).
 
+- **Closed agencies due for deletion (CRM-05, a dry run).** Every hour `agency_deletion.go` finds agencies authorization reports
+  closed and past their 30 days to reopen (`plan-stage`'s `delete_at`, D82, D206). Once a day each is counted: crm-core and messaging
+  answer `GET /internal/v1/agency-data/{org}` with the agency's rows in every table that carries `org_id` (`AUTH_CRM_URL` +
+  `AUTH_CRM_AGENCY_DATA_TOKEN`, `AUTH_MESSAGING_URL` + `AUTH_MESSAGING_TOKEN`). The latest count is kept in
+  `agency_deletion_checks`, staff read it at `GET /v1/admin/agency-deletions`, and the founders get one email when an agency first
+  comes due. A reopened or paid agency drops off. **Nothing is deleted:** deleting waits for the lawyer's list of what must be kept
+  (LAW-12, `keptByLaw`) and the owner turning it on; `AUTH_AGENCY_DELETION` accepts only `dry-run`. Not asked yet: telnyx, billing,
+  imported files, auth's and authz's own records of the agency.
+
 ## Coolify
 
 | Setting | Value |

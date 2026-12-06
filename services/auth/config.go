@@ -41,7 +41,10 @@ type config struct {
 	billingURL                   string
 	billingToken                 string
 	mcpToken                     string // the shared secret the mcp service sends to ask who an assistant's token belongs to; empty: connectors are off
-	messagingToken               string // the shared secret the messaging service sends to read "who can message me" (personal chats); empty: refused
+	// Counting a closed agency's data before deletion (CRM-05, dry run): crm-core with its AGENCY_DATA_TOKEN, and messaging with
+	// the secret above. AUTH_AGENCY_DELETION accepts only "dry-run" until the lawyer's keep-list (LAW-12) exists.
+	crmURL, crmAgencyDataToken, messagingURL string
+	messagingToken                           string // the shared secret the messaging service sends to read "who can message me" (personal chats); empty: refused
 
 	google, apple provider // Google and Apple sign-in; a provider with no client of its own is left to Firebase
 
@@ -72,31 +75,34 @@ func loadConfig(getenv func(string) string) (config, error) {
 	trimSlash := func(s string) string { return strings.TrimRight(strings.TrimSpace(s), "/") }
 
 	c := config{
-		databaseURL:      strings.TrimSpace(getenv("DATABASE_URL")),
-		port:             get("PORT", "8101"),
-		signingKey:       strings.TrimSpace(getenv("AUTH_SIGNING_KEY")),
-		publicSignup:     get("AUTH_PUBLIC_SIGNUP", "true") != "false",
-		publicURL:        trimSlash(get("AUTH_PUBLIC_URL", "http://localhost:8101")),
-		websiteURL:       trimSlash(get("AUTH_WEBSITE_URL", "http://localhost:8088")),
-		appURL:           trimSlash(get("AUTH_APP_URL", "http://localhost:5190")),
-		landingURL:       trimSlash(get("AUTH_LANDING_URL", "http://localhost:5200")),
-		statusProbes:     map[string]string{},
-		devTokens:        get("AUTH_DEV_TOKENS", "false") == "true",
-		firebaseKey:      strings.TrimSpace(getenv("AUTH_FIREBASE_API_KEY")),
-		firebaseIdentity: trimSlash(get("AUTH_FIREBASE_IDENTITY_URL", "https://identitytoolkit.googleapis.com")),
-		firebaseToken:    trimSlash(get("AUTH_FIREBASE_TOKEN_URL", "https://securetoken.googleapis.com")),
-		notifyURL:        trimSlash(getenv("AUTH_NOTIFY_URL")),
-		notifyToken:      strings.TrimSpace(getenv("AUTH_NOTIFY_TOKEN")),
-		heartbeatToken:   strings.TrimSpace(getenv("AUTH_HEARTBEAT_TOKEN")),
-		assistantURL:     trimSlash(getenv("AUTH_ASSISTANT_URL")),
-		assistantToken:   strings.TrimSpace(getenv("AUTH_ASSISTANT_TOKEN")),
-		monitorToken:     strings.TrimSpace(getenv("AUTH_MONITOR_TOKEN")),
-		authzURL:         trimSlash(getenv("AUTHZ_URL")),
-		authzToken:       strings.TrimSpace(getenv("AUTHZ_TOKEN")),
-		billingURL:       trimSlash(getenv("AUTH_BILLING_URL")),
-		billingToken:     strings.TrimSpace(getenv("AUTH_BILLING_TOKEN")),
-		mcpToken:         strings.TrimSpace(getenv("AUTH_MCP_TOKEN")),
-		messagingToken:   strings.TrimSpace(getenv("AUTH_MESSAGING_TOKEN")),
+		databaseURL:        strings.TrimSpace(getenv("DATABASE_URL")),
+		port:               get("PORT", "8101"),
+		signingKey:         strings.TrimSpace(getenv("AUTH_SIGNING_KEY")),
+		publicSignup:       get("AUTH_PUBLIC_SIGNUP", "true") != "false",
+		publicURL:          trimSlash(get("AUTH_PUBLIC_URL", "http://localhost:8101")),
+		websiteURL:         trimSlash(get("AUTH_WEBSITE_URL", "http://localhost:8088")),
+		appURL:             trimSlash(get("AUTH_APP_URL", "http://localhost:5190")),
+		landingURL:         trimSlash(get("AUTH_LANDING_URL", "http://localhost:5200")),
+		statusProbes:       map[string]string{},
+		devTokens:          get("AUTH_DEV_TOKENS", "false") == "true",
+		firebaseKey:        strings.TrimSpace(getenv("AUTH_FIREBASE_API_KEY")),
+		firebaseIdentity:   trimSlash(get("AUTH_FIREBASE_IDENTITY_URL", "https://identitytoolkit.googleapis.com")),
+		firebaseToken:      trimSlash(get("AUTH_FIREBASE_TOKEN_URL", "https://securetoken.googleapis.com")),
+		notifyURL:          trimSlash(getenv("AUTH_NOTIFY_URL")),
+		notifyToken:        strings.TrimSpace(getenv("AUTH_NOTIFY_TOKEN")),
+		heartbeatToken:     strings.TrimSpace(getenv("AUTH_HEARTBEAT_TOKEN")),
+		assistantURL:       trimSlash(getenv("AUTH_ASSISTANT_URL")),
+		assistantToken:     strings.TrimSpace(getenv("AUTH_ASSISTANT_TOKEN")),
+		monitorToken:       strings.TrimSpace(getenv("AUTH_MONITOR_TOKEN")),
+		authzURL:           trimSlash(getenv("AUTHZ_URL")),
+		authzToken:         strings.TrimSpace(getenv("AUTHZ_TOKEN")),
+		billingURL:         trimSlash(getenv("AUTH_BILLING_URL")),
+		billingToken:       strings.TrimSpace(getenv("AUTH_BILLING_TOKEN")),
+		mcpToken:           strings.TrimSpace(getenv("AUTH_MCP_TOKEN")),
+		messagingToken:     strings.TrimSpace(getenv("AUTH_MESSAGING_TOKEN")),
+		crmURL:             trimSlash(getenv("AUTH_CRM_URL")),
+		crmAgencyDataToken: strings.TrimSpace(getenv("AUTH_CRM_AGENCY_DATA_TOKEN")),
+		messagingURL:       trimSlash(getenv("AUTH_MESSAGING_URL")),
 		google: provider{clientID: strings.TrimSpace(getenv("AUTH_GOOGLE_CLIENT_ID")), clientSecret: strings.TrimSpace(getenv("AUTH_GOOGLE_CLIENT_SECRET")),
 			authURL: "https://accounts.google.com/o/oauth2/v2/auth", tokenURL: "https://oauth2.googleapis.com/token", jwksURL: "https://www.googleapis.com/oauth2/v3/certs", issuer: "https://accounts.google.com"},
 		apple: provider{clientID: strings.TrimSpace(getenv("AUTH_APPLE_CLIENT_ID")), teamID: strings.TrimSpace(getenv("AUTH_APPLE_TEAM_ID")), keyID: strings.TrimSpace(getenv("AUTH_APPLE_KEY_ID")),

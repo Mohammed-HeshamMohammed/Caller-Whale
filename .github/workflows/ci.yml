@@ -60,6 +60,7 @@ jobs:
         CRM_TEST_DATABASE_URL=postgres://crm_app:apppass@localhost:5432/crm_test?sslmode=disable
       must_pass: |
         --- PASS: TestALeadsDetailsComeWhenItIsOpened
+        --- PASS: TestAClosedAgencysRowsAreCountedForDeletion
         --- PASS: TestABigWorkspaceSendsAWindowAndSearchFindsTheRest
         --- PASS: TestTheDialerLogsCarrierCallsAsThePersonWhoMadeThem
         --- PASS: TestFilesOnALeadAreKeptAndOnlyForThoseWhoSeeIt
@@ -118,6 +119,7 @@ jobs:
         --- PASS: TestRowSecurityKeepsPersonalChatsToTheirMembers
         --- PASS: TestLeavingAnAgencyTakesPeopleOutOfItsChats
         --- PASS: TestStrangersSendARequestFirst
+        --- PASS: TestAClosedAgencysChatsAreCountedForDeletion
         --- PASS: TestADeclinedRequestLooksStillWaiting
         --- PASS: TestWhoCanMessageMe
         --- PASS: TestABlockClosesEveryRoute
@@ -156,6 +158,7 @@ jobs:
         --- PASS: TestTheDatabaseIsBroughtUpToDateOnceAndSafelyTogether
         --- PASS: TestMessagingReadsWhoCanMessageMe
         --- PASS: TestTheOwnerAndAdminsGetOneGraceEmailADay
+        --- PASS: TestAClosedAgencyPastItsDaysIsCountedNotDeleted
 
   authz:
     needs: changes

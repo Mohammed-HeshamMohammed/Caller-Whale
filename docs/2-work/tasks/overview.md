@@ -1,6 +1,6 @@
 # All the tasks at a glance
 
-**189 not built, 86 built and waiting for work and review.** **Nothing is finished yet, and no task is done.** A built task is in the code and tested, but still needs work and review before it is done.
+**188 not built, 86 built and waiting for work and review.** **Nothing is finished yet, and no task is done.** A built task is in the code and tested, but still needs work and review before it is done.
 
 ## Where the tasks stand
 
@@ -8,7 +8,7 @@
 %%{init: {'themeVariables': {'pie1': '#2563EB', 'pie2': '#0D9488'}}}%%
 pie showData
     title Every task
-    "Not built" : 189
+    "Not built" : 188
     "Built, to review" : 86
 ```
 
@@ -20,7 +20,7 @@ xychart-beta
     title "Tasks not built"
     x-axis ["CRM", "Calls", "Web", "Data", "AI", "Security", "Infra", "Apps", "Testing", "Research", "Specs", "Docs", "Business", "Legal"]
     y-axis "Tasks" 0 --> 34
-    bar [17, 29, 28, 9, 10, 13, 18, 7, 7, 2, 6, 3, 16, 24]
+    bar [16, 29, 28, 9, 10, 13, 18, 7, 7, 2, 6, 3, 16, 24]
 ```
 
 ## Tasks built, waiting for work and review, by area
@@ -77,7 +77,7 @@ Who owns each kind of work is on the [roles page](../plans/project-management/ro
 
 | Field | Area | Not built | Built, to review | At a glance | In depth |
 | --- | --- | --- | --- | --- | --- |
-| [Engineering](engineering/README.md) | CRM backend | 17 | 32 | [at a glance](engineering/at-a-glance/crm-backend.md) | [in depth](engineering/in-depth/crm-backend.md) |
+| [Engineering](engineering/README.md) | CRM backend | 16 | 32 | [at a glance](engineering/at-a-glance/crm-backend.md) | [in depth](engineering/in-depth/crm-backend.md) |
 | [Engineering](engineering/README.md) | Calls and texts | 29 | 15 | [at a glance](engineering/at-a-glance/calls-and-texts.md) | [in depth](engineering/in-depth/calls-and-texts.md) |
 | [Engineering](engineering/README.md) | Web screens | 28 | 9 | [at a glance](engineering/at-a-glance/web-frontend.md) | [in depth](engineering/in-depth/web-frontend.md) |
 | [Engineering](engineering/README.md) | Data and imports | 9 | 4 | [at a glance](engineering/at-a-glance/data.md) | [in depth](engineering/in-depth/data.md) |

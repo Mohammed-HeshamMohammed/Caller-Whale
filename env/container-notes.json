@@ -41,6 +41,10 @@
         "AUTH_ACCESS_MINUTES": "Access-token lifetime in minutes; default 15. Changing it affects newly issued tokens and the frequency of refresh.",
         "AUTH_REFRESH_DAYS": "Refresh-session lifetime in days; default 30. Changing it affects newly created session expiry, not the signing key.",
         "AUTH_MCP_TOKEN": "Secret shared with the MCP service (its MCP_AUTH_TOKEN), 32+ characters, to ask who an assistant's token belongs to. Empty turns connectors off. To rotate, list new,old; update MCP; drop the old.",
+        "AUTH_CRM_URL": "crm-core's private address (http://crm-core:8107), to count a closed agency's data before deletion (CRM-05, dry run). Set with AUTH_CRM_AGENCY_DATA_TOKEN.",
+        "AUTH_CRM_AGENCY_DATA_TOKEN": "Secret, 32+ characters, the same as crm-core's AGENCY_DATA_TOKEN. Lets auth count (never read or delete) a closed agency's rows there.",
+        "AUTH_MESSAGING_URL": "The messaging service's private address (http://messaging:8108), to count a closed agency's chats before deletion with the AUTH_MESSAGING_TOKEN secret.",
+        "AUTH_AGENCY_DELETION": "Only dry-run (the default) is accepted: closed agencies past their 30 days are counted, never deleted, until the lawyer's keep-list (LAW-12) is in the code.",
         "AUTH_MESSAGING_TOKEN": "Secret shared with the messaging service (its AUTH_TOKEN), 32+ characters, to read \"who can message me\". Empty: no message requests in personal chats. To rotate, list new,old; update messaging; drop the old.",
         "STATUS_PROBES": "Parts the status page shows down from the monitoring stack's own checks (step 34): part=health address as prometheus.yml lists it, comma-separated; parts sign_in, crm, calls, texts, chats, email. Empty: incidents only.",
         "STATUS_SOURCE_URL": "Where the status page reads those checks: alert-relay's private address; default http://alert-relay:8121. Unreachable: incidents only."
@@ -311,6 +315,7 @@
         "MAX_IMPORT_MB": "Largest list accepted, in megabytes; default 20480.",
         "LEARNING_URL": "The learning store's private address, like http://learning:8112. Empty turns the learning copy off: no list leaves crm-core.",
         "LEARNING_TOKEN": "The learning store's LEARNING_TOKEN (at least 32 characters). Needed when LEARNING_URL is set.",
+        "AGENCY_DATA_TOKEN": "Secret, 32+ characters, the same as auth's AUTH_CRM_AGENCY_DATA_TOKEN. Turns on /internal/v1/agency-data (private), which only counts a closed agency's rows. Empty turns it off.",
         "DIALER_TOKEN": "Secret: the dialer service's CRM_TOKEN, 32+ characters. Turns on /internal/v1/dialer (private) so carrier calls are logged. Empty turns it off.",
         "ASSISTANT_URL": "The assistant service's private address, like http://assistant:8109, for the in-app assistant (step 26). Empty turns the in-app assistant off.",
         "ASSISTANT_TOKEN": "Secret: the same value as the assistant's AGENT_TOKEN, 32+ characters.",

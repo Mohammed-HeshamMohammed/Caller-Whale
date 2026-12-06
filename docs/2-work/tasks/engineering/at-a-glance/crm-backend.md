@@ -1,6 +1,6 @@
 # CRM backend at a glance
 
-**17 not built, 32 built and waiting for work and review.** **Nothing is finished yet, and no task is done.** A built task is in the code and tested, but still needs work and review before it is done.
+**16 not built, 32 built and waiting for work and review.** **Nothing is finished yet, and no task is done.** A built task is in the code and tested, but still needs work and review before it is done.
 
 ## Where the tasks stand
 
@@ -9,7 +9,7 @@
 pie showData
     title CRM backend
     "Built, to review" : 32
-    "Not built" : 17
+    "Not built" : 16
 ```
 
 ## Not built, by phase
@@ -70,7 +70,7 @@ mindmap
 mindmap
   root((Left))
     Mohammed
-      CRM-05 Deleting a closed agency's data after 30 days
+      CRM-05 Deleting a closed agency's data after 30 days - , dry run
       CRM-06 Clients
       CRM-07 Skip tracing use counted in budgets
       CRM-10 Email: the agency's own wait time, HTML email, bounces and complaints feeding the rates
