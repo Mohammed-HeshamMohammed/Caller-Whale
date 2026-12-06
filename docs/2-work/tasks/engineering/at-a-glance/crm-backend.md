@@ -1,15 +1,16 @@
 # CRM backend at a glance
 
-**16 not built, 32 built and waiting for work and review.** **Nothing is finished yet, and no task is done.** A built task is in the code and tested, but still needs work and review before it is done.
+**15 not built, 32 built and waiting for work and review.** **Nothing is finished yet, and no task is done.** A built task is in the code and tested, but still needs work and review before it is done.
 
 ## Where the tasks stand
 
 ```mermaid
-%%{init: {'themeVariables': {'pie1': '#0D9488', 'pie2': '#2563EB'}}}%%
+%%{init: {'themeVariables': {'pie1': '#0D9488', 'pie2': '#2563EB', 'pie3': '#16A34A'}}}%%
 pie showData
     title CRM backend
     "Built, to review" : 32
-    "Not built" : 16
+    "Not built" : 15
+    "Done" : 1
 ```
 
 ## Not built, by phase
@@ -19,8 +20,8 @@ pie showData
 xychart-beta
     title "Not built, by phase"
     x-axis ["0", "1", "2", "3", "4", "5", "6"]
-    y-axis "Tasks" 0 --> 12
-    bar [0, 10, 0, 1, 1, 0, 5]
+    y-axis "Tasks" 0 --> 11
+    bar [0, 9, 0, 1, 1, 0, 5]
 ```
 
 The phases of the [project plan](../../../plans/project-management/phases.md): **0** Start and decisions · **1** Finish the server · **2** Outside setup and legal · **3** Screens and web rebuild · **4** Testing and pilot · **5** Launch · **6** After launch. Every task by phase: [by phase](../../by-phase.md).
@@ -71,7 +72,6 @@ mindmap
   root((Left))
     Mohammed
       CRM-05 Deleting a closed agency's data after 30 days - , dry run
-      CRM-06 Clients
       CRM-07 Skip tracing use counted in budgets
       CRM-10 Email: the agency's own wait time, HTML email, bounces and complaints feeding the rates
       CRM-11 Unusual-access alerts sent to the owner and admins as a notification
@@ -80,6 +80,7 @@ mindmap
       CRM-14 Notice to the receiving owner when a lead is sent from another agency
       CRM-15 The apps send idle_seconds and on_call with each refresh
       CRM-16 Turn on the teams_v2 switch for a first agency and watch it
+      CRM-17 Using the shared learning figures in the AI's suggestions
 ```
 
 ## Left (2 of 2)
@@ -88,7 +89,6 @@ mindmap
 mindmap
   root((Left))
     Mohammed
-      CRM-17 Using the shared learning figures in the AI's suggestions
       CRM-36 Call lists, mail lists and report files as PDF scaffolds/exports
       CRM-37 A whole workspace download
       CRM-38 A recycle bin for deleted lists
@@ -163,6 +163,7 @@ flowchart LR
     classDef good fill:#DCFCE7,stroke:#16A34A,color:#14532D
     classDef wait fill:#FEF3C7,stroke:#D97706,color:#78350F
     classDef built fill:#CCFBF1,stroke:#0D9488,color:#134E4A
+    class CRM_06 good
 ```
 
 ```mermaid
