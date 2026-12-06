@@ -24,6 +24,8 @@ type config struct {
 	jwksURL      string          // the auth service's public keys
 	authzURL     string          // the authorization service, private
 	authzToken   string          // this service's token there (AUTHZ_TOKENS "messaging=...")
+	authURL      string          // the auth service, private, for "who can message me"; empty: message requests are off
+	authToken    string          // what auth knows this service by (AUTH_MESSAGING_TOKEN there)
 	origins      map[string]bool // pages that may call from a browser (CORS_ORIGINS)
 	grantTTL     time.Duration
 	liveSecret   string // Centrifugo's client.token.hmac_secret_key: connection tokens are signed with it; empty: no live updates
@@ -44,6 +46,8 @@ func loadConfig(getenv func(string) string) (config, error) {
 		jwksURL:      trim(getenv("AUTH_JWKS_URL")),
 		authzURL:     trim(getenv("AUTHZ_URL")),
 		authzToken:   strings.TrimSpace(getenv("AUTHZ_TOKEN")),
+		authURL:      trim(getenv("AUTH_URL")),
+		authToken:    strings.TrimSpace(getenv("AUTH_TOKEN")),
 		grantTTL:     5 * time.Second,
 		liveSecret:   strings.TrimSpace(getenv("LIVE_TOKEN_SECRET")),
 		livePublic:   strings.TrimSpace(getenv("LIVE_PUBLIC_URL")),
@@ -75,6 +79,9 @@ func loadConfig(getenv func(string) string) (config, error) {
 	}
 	if c.personalLive != "" && (len(c.personalLive) < 32 || strings.ContainsAny(c.personalLive, "'\\")) {
 		return c, errors.New("PERSONAL_LIVE_DB_PASSWORD needs at least 32 characters and no quote or backslash")
+	}
+	if (c.authURL == "") != (c.authToken == "") || (c.authToken != "" && len(c.authToken) < 32) {
+		return c, errors.New("set AUTH_URL and AUTH_TOKEN together, AUTH_TOKEN at least 32 characters (the same as auth's AUTH_MESSAGING_TOKEN), or neither")
 	}
 	if c.personalURL != "" && c.personalURL == c.databaseURL {
 		return c, errors.New("PERSONAL_DATABASE_URL must be a database of its own, not DATABASE_URL: personal chats never share one with agency chats")
@@ -129,7 +136,11 @@ func main() {
 	if cfg.liveAPI != "" {
 		log.Print("INFO LIVE_API_URL is set: this service also sends live updates itself (the old way). Once the live server reads the outbox, remove LIVE_API_URL and LIVE_API_KEY")
 	}
-	s := &server{cfg: cfg, keys: authverify.NewKeyset(cfg.jwksURL), rules: newAuthz(cfg.authzURL, cfg.authzToken, cfg.grantTTL), st: st, personal: personal, live: newLive(cfg), legacy: newLegacySender(cfg), now: time.Now}
+	s := &server{cfg: cfg, keys: authverify.NewKeyset(cfg.jwksURL), rules: newAuthz(cfg.authzURL, cfg.authzToken, cfg.grantTTL), people: newPeople(cfg.authURL, cfg.authToken),
+		st: st, personal: personal, live: newLive(cfg), legacy: newLegacySender(cfg), now: time.Now}
+	if personal != nil && s.people == nil {
+		log.Print("INFO AUTH_URL and AUTH_TOKEN are not set: personal chats keep to people who share an agency (no message requests)")
+	}
 	go s.sweep(ctx)
 	if s.legacy != nil {
 		go s.deliver(ctx)

@@ -41,6 +41,7 @@
         "AUTH_ACCESS_MINUTES": "Access-token lifetime in minutes; default 15. Changing it affects newly issued tokens and the frequency of refresh.",
         "AUTH_REFRESH_DAYS": "Refresh-session lifetime in days; default 30. Changing it affects newly created session expiry, not the signing key.",
         "AUTH_MCP_TOKEN": "Secret shared with the MCP service (its MCP_AUTH_TOKEN), 32+ characters, to ask who an assistant's token belongs to. Empty turns connectors off. To rotate, list new,old; update MCP; drop the old.",
+        "AUTH_MESSAGING_TOKEN": "Secret shared with the messaging service (its AUTH_TOKEN), 32+ characters, to read \"who can message me\". Empty: no message requests in personal chats. To rotate, list new,old; update messaging; drop the old.",
         "STATUS_PROBES": "Parts the status page shows down from the monitoring stack's own checks (step 34): part=health address as prometheus.yml lists it, comma-separated; parts sign_in, crm, calls, texts, chats, email. Empty: incidents only.",
         "STATUS_SOURCE_URL": "Where the status page reads those checks: alert-relay's private address; default http://alert-relay:8121. Unreachable: incidents only."
       }
@@ -434,6 +435,8 @@
         "LIVE_DB_PASSWORD": "Secret: 64 random hex characters. The password of messaging_live, the login (outbox rows only) the live server reads with; also in its CENTRIFUGO_CONSUMERS_MESSAGING_POSTGRESQL_DSN.",
         "PERSONAL_DATABASE_URL": "Secret PostgreSQL URI of the personal chats database (Caller Whale Personal Chat PostgreSQL), never the messaging one. Empty: personal chats are off. The service makes its tables (schema personal).",
         "PERSONAL_LIVE_DB_PASSWORD": "Secret: 64 random hex characters. The password of personal_live, the login the live server reads personal chats' outbox with; also in its CENTRIFUGO_CONSUMERS_PERSONAL_POSTGRESQL_DSN. Only with PERSONAL_DATABASE_URL.",
+        "AUTH_URL": "The auth service's private address, like http://auth:8101, for each person's \"who can message me\". Empty, with AUTH_TOKEN: personal chats keep to people who share an agency (no message requests).",
+        "AUTH_TOKEN": "Secret shared with auth (its AUTH_MESSAGING_TOKEN), 32+ characters. Set with AUTH_URL.",
         "LIVE_API_URL": "Switch-over only: the live server's (Centrifugo's) private API address. Set, this service also sends live updates itself (the old way). Remove it, with LIVE_API_KEY, once the live server reads the outbox.",
         "LIVE_API_KEY": "Switch-over only, secret: the same value as Centrifugo's CENTRIFUGO_HTTP_API_KEY, 32+ characters. Remove it with LIVE_API_URL."
       }

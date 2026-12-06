@@ -261,6 +261,27 @@ func (s *server) searchPeople(w http.ResponseWriter, r *http.Request) error {
 	return nil
 }
 
+// messagingReach answers GET /v1/internal/people/{user}/reach for the messaging service (AUTH_MESSAGING_TOKEN) before a personal chat
+// or a message request (build step 7): the person's "who can message me" setting and whether the account is closed (D30). 404: no
+// such person.
+func (s *server) messagingReach(w http.ResponseWriter, r *http.Request) error {
+	if err := sharedSecret(r, s.cfg.messagingToken); err != nil {
+		return err
+	}
+	user := strings.ToLower(r.PathValue("user"))
+	var message string
+	var disabled bool
+	err := s.db.QueryRow(r.Context(), `SELECT message_me, disabled_at IS NOT NULL FROM users WHERE id::text = $1`, user).Scan(&message, &disabled)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return newError(http.StatusNotFound, "not_found", "No such person.")
+	}
+	if err != nil {
+		return err
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"user_id": user, "message_me": message, "disabled": disabled})
+	return nil
+}
+
 // phoneShown is whether a member's phone number may be shown to this viewer in this workspace (D3, D22): the server leaves it out
 // otherwise. leadOrAbove: the viewer is the agency's owner, an admin or a team lead there.
 func phoneShown(setting string, leadOrAbove bool) bool {

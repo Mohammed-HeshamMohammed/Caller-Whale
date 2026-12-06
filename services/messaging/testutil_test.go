@@ -29,6 +29,36 @@ type fakeRules struct {
 	grants map[string]grantReply // user|org
 	people map[string][]member
 	teams  map[string][]team
+	staff  map[string]string // user → platform role
+}
+
+func (f *fakeRules) platformRole(_ context.Context, user string) (string, error) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	return f.staff[user], nil
+}
+
+// fakePeople stands in for the auth service's "who can message me": everyone takes requests unless set otherwise.
+type fakePeople struct {
+	mu       sync.Mutex
+	settings map[string]string // user → message_me
+	disabled map[string]bool
+}
+
+func (f *fakePeople) reach(_ context.Context, user string) (reach, error) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	setting := f.settings[user]
+	if setting == "" {
+		setting = "requests"
+	}
+	return reach{UserID: user, MessageMe: setting, Disabled: f.disabled[user], Found: true}, nil
+}
+
+func (f *fakePeople) set(user, setting string) {
+	f.mu.Lock()
+	f.settings[user] = setting
+	f.mu.Unlock()
 }
 
 func (f *fakeRules) grant(_ context.Context, user, org string, _ bool) (grantReply, error) {
@@ -145,6 +175,15 @@ type env struct {
 	// personalAdmin is the superuser of the personal chats database; nil when the test did not ask for one (newPersonalEnv).
 	personalAdmin *pgx.Conn
 	unconfirmed   map[string]bool // people whose email address is not confirmed
+	secondStep    map[string]bool // people signed in with their second step
+	people        *fakePeople     // set by withRequests
+}
+
+// withRequests turns message requests on: the service asks a stand-in for the auth service about each person (D30).
+func (e *env) withRequests() *env {
+	e.people = &fakePeople{settings: map[string]string{}, disabled: map[string]bool{}}
+	e.s.people = e.people
+	return e
 }
 
 func newEnv(t *testing.T) *env { return newEnvWith(t, false) }
@@ -209,12 +248,12 @@ func newEnvAt(t *testing.T, appURL, adminURL string) *env {
 
 	fx := authverifytest.NewFixture(t)
 	jwks := fx.JWKS("k1")
-	rules := &fakeRules{grants: map[string]grantReply{}, people: map[string][]member{}, teams: map[string][]team{}}
+	rules := &fakeRules{grants: map[string]grantReply{}, people: map[string][]member{}, teams: map[string][]team{}, staff: map[string]string{}}
 	cfg := config{databaseURL: appURL, liveSecret: testLiveSecret, livePublic: "wss://live.example/connection/websocket"}
 	s := &server{cfg: cfg, keys: authverifytest.ServeKeys(t, &jwks, nil), rules: rules, st: st, live: newLive(cfg), now: time.Now}
 	ts := httptest.NewServer(s.handler())
 	t.Cleanup(ts.Close)
-	return &env{t: t, s: s, ts: ts, fx: fx, rules: rules, admin: admin, unconfirmed: map[string]bool{}}
+	return &env{t: t, s: s, ts: ts, fx: fx, rules: rules, admin: admin, unconfirmed: map[string]bool{}, secondStep: map[string]bool{}}
 }
 
 func (e *env) token(user string) string {
@@ -222,6 +261,9 @@ func (e *env) token(user string) string {
 		m["sub"] = user
 		m["name"] = "Person " + user[:4]
 		m["email_verified"] = !e.unconfirmed[user]
+		if e.secondStep[user] {
+			m["mfa"] = true
+		}
 	})
 }
 

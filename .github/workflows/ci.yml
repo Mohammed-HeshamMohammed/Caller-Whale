@@ -117,6 +117,16 @@ jobs:
         --- PASS: TestPersonalChatsBelongToThePeopleNotTheAgency
         --- PASS: TestRowSecurityKeepsPersonalChatsToTheirMembers
         --- PASS: TestLeavingAnAgencyTakesPeopleOutOfItsChats
+        --- PASS: TestStrangersSendARequestFirst
+        --- PASS: TestADeclinedRequestLooksStillWaiting
+        --- PASS: TestWhoCanMessageMe
+        --- PASS: TestABlockClosesEveryRoute
+        --- PASS: TestBlockedPeopleInAGroupHideEachOther
+        --- PASS: TestPersonalChatLimits
+        --- PASS: TestReportsKeepACopyForStaffOnly
+        --- PASS: TestReportingARequestTurnsItDown
+        --- PASS: TestOldRequestsAndReportCopiesGo
+        --- PASS: TestSpamProtectionWorksFromCounts
 
   telnyx:
     needs: changes
@@ -144,6 +154,7 @@ jobs:
       must_pass: |
         --- PASS: TestSignInOpensASession
         --- PASS: TestTheDatabaseIsBroughtUpToDateOnceAndSafelyTogether
+        --- PASS: TestMessagingReadsWhoCanMessageMe
 
   authz:
     needs: changes

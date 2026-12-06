@@ -419,14 +419,18 @@ func (s *server) connectorToken(w http.ResponseWriter, r *http.Request) error {
 
 // serviceCaller checks the shared secret the mcp service sends. AUTH_MCP_TOKEN may list two (new,old) while the secret is being
 // changed. Without one configured, nothing is accepted.
-func (s *server) serviceCaller(r *http.Request) error {
+func (s *server) serviceCaller(r *http.Request) error { return sharedSecret(r, s.cfg.mcpToken) }
+
+// sharedSecret checks a service's bearer secret against a setting that lists one, or two (new,old) while it is being changed. Each
+// must be at least 32 characters; with none set, nothing is accepted.
+func sharedSecret(r *http.Request, secrets string) error {
 	header := r.Header.Get("Authorization")
-	if s.cfg.mcpToken == "" || len(header) < 8 || !strings.EqualFold(header[:7], "bearer ") {
+	if secrets == "" || len(header) < 8 || !strings.EqualFold(header[:7], "bearer ") {
 		return errUnauthenticated
 	}
 	given := []byte(strings.TrimSpace(header[7:]))
 	accepted := false
-	for _, secret := range strings.Split(s.cfg.mcpToken, ",") {
+	for _, secret := range strings.Split(secrets, ",") {
 		if secret = strings.TrimSpace(secret); len(secret) >= 32 && subtle.ConstantTimeCompare(given, []byte(secret)) == 1 {
 			accepted = true // keep going: every listed secret is compared, so the time does not say which one matched
 		}

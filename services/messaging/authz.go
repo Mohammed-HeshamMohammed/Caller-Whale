@@ -21,6 +21,9 @@ type rules interface {
 	// workspaces are the agencies a person belongs to (not those staff only look into as support): who shares one may start a
 	// personal chat with them directly.
 	workspaces(ctx context.Context, user string) ([]string, error)
+	// platformRole is the person's Caller Whale staff role ("owner", "cofounder", ...; empty for everyone else). Only the platform
+	// owner and cofounder review personal chat reports (D61).
+	platformRole(ctx context.Context, user string) (string, error)
 }
 
 // grantReply is the answer to "may this person work in this workspace": the rights to use, or a code and a reason.
@@ -70,6 +73,7 @@ type authzClient struct {
 
 type cachedSpaces struct {
 	orgs    []string
+	staff   string
 	expires time.Time
 }
 
@@ -134,20 +138,32 @@ func (a *authzClient) roster(ctx context.Context, org string) (roster, error) {
 
 // workspaces answers the agencies the person is a member of, kept for as long as a grant is.
 func (a *authzClient) workspaces(ctx context.Context, user string) ([]string, error) {
+	p, err := a.person(ctx, user)
+	return p.orgs, err
+}
+
+func (a *authzClient) platformRole(ctx context.Context, user string) (string, error) {
+	p, err := a.person(ctx, user)
+	return p.staff, err
+}
+
+// person reads GET /v1/people/{user} once for both: the agencies and the staff role. Kept for a few seconds like the grants.
+func (a *authzClient) person(ctx context.Context, user string) (cachedSpaces, error) {
 	a.mu.Lock()
 	if hit, ok := a.spaces[user]; ok && time.Now().Before(hit.expires) {
 		a.mu.Unlock()
-		return hit.orgs, nil
+		return hit, nil
 	}
 	a.mu.Unlock()
 	var p struct {
-		Workspaces []struct {
+		PlatformRole string `json:"platform_role"`
+		Workspaces   []struct {
 			OrgID string   `json:"org_id"`
 			Roles []string `json:"roles"`
 		} `json:"workspaces"`
 	}
 	if err := a.call(ctx, http.MethodGet, "/v1/people/"+url.PathEscape(user), nil, &p); err != nil {
-		return nil, err
+		return cachedSpaces{}, err
 	}
 	orgs := []string{}
 	for _, w := range p.Workspaces {
@@ -160,9 +176,10 @@ func (a *authzClient) workspaces(ctx context.Context, user string) ([]string, er
 	if len(a.spaces) > 10000 {
 		a.spaces = map[string]cachedSpaces{}
 	}
-	a.spaces[user] = cachedSpaces{orgs, time.Now().Add(a.ttl)}
+	hit := cachedSpaces{orgs: orgs, staff: p.PlatformRole, expires: time.Now().Add(a.ttl)}
+	a.spaces[user] = hit
 	a.mu.Unlock()
-	return orgs, nil
+	return hit, nil
 }
 
 // grant asks for the "read" grant, which carries everything the person holds in the workspace. Answers are kept for a few
@@ -193,6 +210,8 @@ func (a *authzClient) grant(ctx context.Context, user, org string, secondStep bo
 type scope struct {
 	userID, orgID string
 	scopes, caps  []string
+	staff         bool // the platform owner or cofounder reviewing personal chat reports, second step passed (cw.staff)
+	sweep         bool // the service's own clean-up of personal chats (cw.sweep)
 }
 
 func (s scope) can(capability string) bool { return slices.Contains(s.caps, capability) }
