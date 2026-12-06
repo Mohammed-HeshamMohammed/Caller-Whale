@@ -10,13 +10,13 @@ xychart-beta
     title "Tasks not built, by phase"
     x-axis ["0", "1", "2", "3", "4", "5", "6"]
     y-axis "Tasks" 0 --> 56
-    bar [25, 37, 35, 51, 18, 6, 20]
+    bar [25, 36, 35, 51, 18, 6, 20]
 ```
 
 | Phase | Not built | Built, to review |
 | --- | --- | --- |
 | [0 Start and decisions](#0-start-and-decisions) | 25 | 7 |
-| [1 Finish the server](#1-finish-the-server) | 37 | 63 |
+| [1 Finish the server](#1-finish-the-server) | 36 | 64 |
 | [2 Outside setup and legal](#2-outside-setup-and-legal) | 35 | 0 |
 | [3 Screens and web rebuild](#3-screens-and-web-rebuild) | 51 | 13 |
 | [4 Testing and pilot](#4-testing-and-pilot) | 18 | 0 |
@@ -66,7 +66,6 @@ xychart-beta
 | --- | --- | --- | --- | --- |
 | AI-08 | The assistant's prompts kept in the repository, each change checked against AI-07 | [AI and connections](engineering/in-depth/ai-and-connections.md) | [Ahmed](../../3-company/team/ahmed.md) | Not built |
 | AI-09 | The MCP tools' names, descriptions and inputs, written so an AI picks the right one; checked with AI-07 | [AI and connections](engineering/in-depth/ai-and-connections.md) | [Ahmed](../../3-company/team/ahmed.md) | Not built |
-| CRM-02 | Message requests, block, report (90-day copies) and limits | [CRM backend](engineering/in-depth/crm-backend.md) | [Mohammed](../../3-company/team/mohammed.md) | Not built |
 | CRM-03 | Notification categories, Read and Unread, per-category settings (server side) | [CRM backend](engineering/in-depth/crm-backend.md) | [Mohammed](../../3-company/team/mohammed.md) | Not built |
 | CRM-04 | The daily email during a plan's grace period | [CRM backend](engineering/in-depth/crm-backend.md) | [Mohammed](../../3-company/team/mohammed.md) | Not built |
 | CRM-05 | Deleting a closed agency's data after 30 days | [CRM backend](engineering/in-depth/crm-backend.md) | [Mohammed](../../3-company/team/mohammed.md) | Not built |
@@ -108,6 +107,7 @@ xychart-beta
 | AI-14 | AI assistants connect at mcp.callerwhale.com; nothing they do can call, text or spend (mcp) | [AI and connections](engineering/in-depth/ai-and-connections.md) | [Ahmed](../../3-company/team/ahmed.md) | Built, to review |
 | AI-16 | Drafted replies in support conversations, never sent by themselves | [AI and connections](engineering/in-depth/ai-and-connections.md) | [Ahmed](../../3-company/team/ahmed.md) | Built, to review |
 | CRM-01 | Personal chats: the second database, personal routes in messaging, tests that try to cross between the two databases in every direction; roster sync for agency conversations | [CRM backend](engineering/in-depth/crm-backend.md) | [Mohammed](../../3-company/team/mohammed.md) | Built, to review |
+| CRM-02 | Message requests, block, report (90-day copies) and limits | [CRM backend](engineering/in-depth/crm-backend.md) | [Mohammed](../../3-company/team/mohammed.md) | Built, to review |
 | CRM-08 | Booking through the calendar counts once for commission | [CRM backend](engineering/in-depth/crm-backend.md) | [Mohammed](../../3-company/team/mohammed.md) | Built, to review |
 | CRM-09 | A removed person's calendar events move when their work is handed on | [CRM backend](engineering/in-depth/crm-backend.md) | [Mohammed](../../3-company/team/mohammed.md) | Built, to review |
 | CRM-18 | Leads, stages, tasks, notes, tags and files on the server, with virus checks on files | [CRM backend](engineering/in-depth/crm-backend.md) | [Mohammed](../../3-company/team/mohammed.md) | Built, to review |

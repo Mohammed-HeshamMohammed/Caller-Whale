@@ -194,6 +194,9 @@ func TestTheAllowListMatchesTheAuthSource(t *testing.T) {
 		if route == "POST /v1/connectors/introspect" || route == "POST /v1/connectors/standing" || route == "POST /v1/connectors/people" || route == "POST /v1/connectors/requests" {
 			continue // for the mcp service on the private network only
 		}
+		if strings.HasPrefix(route, "GET /v1/internal/") {
+			continue // for other services on the private network only (messaging reads who can message whom)
+		}
 		if route == "GET /healthz" || route == "GET /version" {
 			continue // for the private network, never through the gateway
 		}

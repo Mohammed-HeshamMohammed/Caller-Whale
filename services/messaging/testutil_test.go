@@ -175,7 +175,7 @@ type env struct {
 	// personalAdmin is the superuser of the personal chats database; nil when the test did not ask for one (newPersonalEnv).
 	personalAdmin *pgx.Conn
 	unconfirmed   map[string]bool // people whose email address is not confirmed
-	secondStep    map[string]bool // people signed in with their second step
+	firstStepOnly map[string]bool // people signed in without their second step (everyone else has passed it)
 	people        *fakePeople     // set by withRequests
 }
 
@@ -253,7 +253,7 @@ func newEnvAt(t *testing.T, appURL, adminURL string) *env {
 	s := &server{cfg: cfg, keys: authverifytest.ServeKeys(t, &jwks, nil), rules: rules, st: st, live: newLive(cfg), now: time.Now}
 	ts := httptest.NewServer(s.handler())
 	t.Cleanup(ts.Close)
-	return &env{t: t, s: s, ts: ts, fx: fx, rules: rules, admin: admin, unconfirmed: map[string]bool{}, secondStep: map[string]bool{}}
+	return &env{t: t, s: s, ts: ts, fx: fx, rules: rules, admin: admin, unconfirmed: map[string]bool{}, firstStepOnly: map[string]bool{}}
 }
 
 func (e *env) token(user string) string {
@@ -261,9 +261,7 @@ func (e *env) token(user string) string {
 		m["sub"] = user
 		m["name"] = "Person " + user[:4]
 		m["email_verified"] = !e.unconfirmed[user]
-		if e.secondStep[user] {
-			m["mfa"] = true
-		}
+		m["mfa"] = !e.firstStepOnly[user]
 	})
 }
 

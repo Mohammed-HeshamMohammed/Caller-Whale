@@ -73,7 +73,7 @@ func TestStrangersSendARequestFirst(t *testing.T) {
 	if len(e.requests(b)) != 0 {
 		t.Fatal("an accepted request is still waiting")
 	}
-	if w := ids(e.conversation(a, "", id)["waiting_for"]); len(w) != 0 {
+	if w := ids(e.personalConversation(a, id)["waiting_for"]); len(w) != 0 {
 		t.Fatalf("after accepting the chat still waits for %v", w)
 	}
 	// Having a chat, they now know each other: a group brings them in at once.
@@ -92,7 +92,7 @@ func TestADeclinedRequestLooksStillWaiting(t *testing.T) {
 	e.must(200, b, "", "POST", "/personal/requests/"+r["id"].(string)+"/decline", nil)
 
 	// The asker sees exactly what they saw before (D192); the person who declined sees nothing.
-	if w := ids(e.conversation(a, "", id)["waiting_for"]); len(w) != 1 || w[0] != b {
+	if w := ids(e.personalConversation(a, id)["waiting_for"]); len(w) != 1 || w[0] != b {
 		t.Fatalf("after a decline the asker's chat waits for %v", w)
 	}
 	e.mustCode(403, "request_waiting", a, "POST", "/personal/conversations/"+id+"/messages", map[string]any{"id": newID(), "body": "Hello?"})
@@ -151,10 +151,10 @@ func TestABlockClosesEveryRoute(t *testing.T) {
 	// The person blocked is told they cannot message (D31); the one who blocked, that they did.
 	e.mustCode(403, "blocked", a, "POST", "/personal/conversations/"+id+"/messages", map[string]any{"id": newID(), "body": "during"})
 	e.mustCode(403, "you_blocked", b, "POST", "/personal/conversations/"+id+"/messages", map[string]any{"id": newID(), "body": "during"})
-	if cv := e.conversation(a, "", id); cv["blocked"] != true || cv["you_blocked"] != false {
+	if cv := e.personalConversation(a, id); cv["blocked"] != true || cv["you_blocked"] != false {
 		t.Fatalf("the blocked person's chat says %v / %v", cv["blocked"], cv["you_blocked"])
 	}
-	if cv := e.conversation(b, "", id); cv["you_blocked"] != true {
+	if cv := e.personalConversation(b, id); cv["you_blocked"] != true {
 		t.Fatalf("the blocker's chat says you_blocked %v", cv["you_blocked"])
 	}
 	// No new route either: a group with each other, or a third person's new group with both (D34).
@@ -248,6 +248,7 @@ func TestReportsKeepACopyForStaffOnly(t *testing.T) {
 	a, b, owner, cofounder := newID(), newID(), newID(), newID()
 	e.agencyOf(a, b)
 	e.rules.staff[owner], e.rules.staff[cofounder] = "owner", "cofounder"
+	e.firstStepOnly[owner] = true
 	id := e.personalChat(a, map[string]any{"kind": "direct", "member_ids": []string{b}})["id"].(string)
 	var reported string
 	for i := range 10 {
@@ -267,7 +268,7 @@ func TestReportsKeepACopyForStaffOnly(t *testing.T) {
 	// Only the platform owner and cofounder, with their second step (D61).
 	e.mustCode(403, "not_staff", a, "GET", "/staff/personal/reports", nil)
 	e.mustCode(403, "mfa_required", owner, "GET", "/staff/personal/reports", nil)
-	e.secondStep[owner], e.secondStep[cofounder] = true, true
+	delete(e.firstStepOnly, owner)
 	people := e.must(200, owner, "", "GET", "/staff/personal/reports", nil)["people"].([]any)
 	if len(people) != 1 || people[0].(map[string]any)["user_id"] != a || people[0].(map[string]any)["threat"] != true {
 		t.Fatalf("the queue holds %v", people)
@@ -327,7 +328,7 @@ func TestReportingARequestTurnsItDown(t *testing.T) {
 	if len(e.requests(b)) != 0 {
 		t.Fatal("a reported request is still listed")
 	}
-	if w := ids(e.conversation(a, "", id)["waiting_for"]); len(w) != 1 {
+	if w := ids(e.personalConversation(a, id)["waiting_for"]); len(w) != 1 {
 		t.Fatalf("the asker's chat waits for %v: a report must look like waiting too", w)
 	}
 }
@@ -346,7 +347,7 @@ func TestOldRequestsAndReportCopiesGo(t *testing.T) {
 	if err := e.s.sweepPersonal(ctx); err != nil {
 		t.Fatal(err)
 	}
-	if e.conversation(a, "", id) != nil {
+	if e.personalConversation(a, id) != nil {
 		t.Fatal("a direct chat stuck at its request is still listed after 30 days")
 	}
 	if len(e.requests(b)) != 0 {
@@ -384,7 +385,6 @@ func TestSpamProtectionWorksFromCounts(t *testing.T) {
 	ctx := context.Background()
 	a, owner := newID(), newID()
 	e.rules.staff[owner] = "owner"
-	e.secondStep[owner] = true
 	// 20 requests in the last 30 days, 18 of them declined or reported, all answered and gone.
 	if _, err := e.personalAdmin.Exec(ctx, `INSERT INTO personal.requests (kind, user_id, asked_by, answer, created_at, removed_at)
 		SELECT 'direct', gen_random_uuid(), $1, CASE WHEN n <= 18 THEN 'declined' ELSE 'accepted' END, now() - interval '2 days', now() FROM generate_series(1, 20) AS n`, a); err != nil {
@@ -402,4 +402,15 @@ func TestSpamProtectionWorksFromCounts(t *testing.T) {
 		t.Fatal(err)
 	}
 	e.personalChat(a, map[string]any{"kind": "direct", "member_ids": []string{newID()}})
+}
+
+// personalConversation is the personal conversation id as user sees it in their list, or nil.
+func (e *env) personalConversation(user, id string) map[string]any {
+	e.t.Helper()
+	for _, c := range e.must(200, user, "", "GET", "/personal/conversations", nil)["conversations"].([]any) {
+		if c.(map[string]any)["id"] == id {
+			return c.(map[string]any)
+		}
+	}
+	return nil
 }
