@@ -983,17 +983,22 @@ func (r *run) noteAdd(p map[string]any) (any, error) {
 	if !r.sc.can("edit") && !r.sc.can("publicComment") {
 		return nil, reject("Your role cannot add notes")
 	}
-	// External comments are always shared; internal people choose.
+	// An outsider's note goes to their own thread on the lead: the client's ('shared') or the partners' ('partner', D255). The
+	// agency's people choose: internal, the client's thread or the partners' thread.
 	visibility := "internal"
-	if r.sc.external() || p["visibility"] == "shared" {
-		visibility = "shared"
+	switch v, _ := p["visibility"].(string); {
+	case r.sc.external():
+		visibility = "" // cw_outside_thread() below
+	case v == "shared" || v == "partner":
+		visibility = v
 	}
 	id, err := optUUID(p, "id")
 	if err != nil {
 		return nil, err
 	}
 	note, err := r.one(`INSERT INTO notes (id, org_id, lead_id, author_id, author_label, body, visibility, mentions, occurred_at, operation_id)
-		VALUES (coalesce($1::uuid, gen_random_uuid()), cw_org(), $2, $3, $4, $5, $6, $7::uuid[], coalesce($8, now()), $9) RETURNING to_jsonb(notes.*)`,
+		VALUES (coalesce($1::uuid, gen_random_uuid()), cw_org(), $2, $3, $4, $5, coalesce(nullif($6, ''), cw_outside_thread()), $7::uuid[], coalesce($8, now()), $9)
+		RETURNING to_jsonb(notes.*)`,
 		id, leadID, r.sc.userID, r.sc.label, body, visibility, uuidList(p, "mentions"), r.op.ClaimedAt, r.op.ID)
 	if err != nil {
 		return nil, err

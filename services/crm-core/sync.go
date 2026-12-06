@@ -72,7 +72,7 @@ func current(ctx context.Context, tx pgx.Tx, sc scope, entity, id string) (json.
 	case "task":
 		sql = taskVisible + ` AND t.id = $1`
 	case "note":
-		sql = `SELECT to_jsonb(n) FROM notes n WHERE n.id = $1 AND cw_seen_lead(n.lead_id) AND (NOT cw_external() OR n.visibility = 'shared')`
+		sql = `SELECT to_jsonb(n) FROM notes n WHERE n.id = $1 AND cw_seen_lead(n.lead_id) AND cw_note_seen(n.visibility)`
 	case "call":
 		sql = `SELECT to_jsonb(c) || jsonb_build_object('phone', cw_call_phone(c.phone, c.lead_id)) FROM call_events c WHERE c.id = $1 AND cw_seen_lead(c.lead_id) AND (NOT cw_external() OR c.shared_with_client)`
 	case "deal":
@@ -406,7 +406,7 @@ func (s *server) snapshot(q *req) error {
 	body := map[string]any{"cursor": cursor, "access_revision": q.rev, "leads": leads, "leads_total": total, "project_counts": counts, "project_contactable": contactable, "project_callable": callable, "stage_counts": stages, "unassigned_count": unassigned, "assignee_counts": owned, "deals": []json.RawMessage{}, "next": next}
 	for name, sql := range map[string]string{
 		"tasks":    taskVisible + ` AND (t.lead_id IS NULL OR t.lead_id IN (SELECT id FROM win))`,
-		"notes":    `SELECT to_jsonb(n) FROM notes n WHERE n.lead_id IN (SELECT id FROM win) AND (NOT cw_external() OR n.visibility = 'shared')`,
+		"notes":    `SELECT to_jsonb(n) FROM notes n WHERE n.lead_id IN (SELECT id FROM win) AND cw_note_seen(n.visibility)`,
 		"calls":    `SELECT to_jsonb(c) || jsonb_build_object('phone', cw_call_phone(c.phone, c.lead_id)) FROM call_events c WHERE c.lead_id IN (SELECT id FROM win) AND (NOT cw_external() OR c.shared_with_client)`,
 		"handoffs": `SELECT to_jsonb(h) FROM handoffs h WHERE h.lead_id IN (SELECT id FROM win) AND NOT cw_external()`,
 	} {
@@ -440,7 +440,7 @@ func (s *server) snapshotPage(q *req, ctx context.Context, tx pgx.Tx, next strin
 	body := map[string]any{"leads": leads, "deals": []json.RawMessage{}, "next": next}
 	for name, sql := range map[string]string{
 		"tasks":    taskVisible + ` AND t.lead_id IN (SELECT id FROM win)`,
-		"notes":    `SELECT to_jsonb(n) FROM notes n WHERE n.lead_id IN (SELECT id FROM win) AND (NOT cw_external() OR n.visibility = 'shared')`,
+		"notes":    `SELECT to_jsonb(n) FROM notes n WHERE n.lead_id IN (SELECT id FROM win) AND cw_note_seen(n.visibility)`,
 		"calls":    `SELECT to_jsonb(c) || jsonb_build_object('phone', cw_call_phone(c.phone, c.lead_id)) FROM call_events c WHERE c.lead_id IN (SELECT id FROM win) AND (NOT cw_external() OR c.shared_with_client)`,
 		"handoffs": `SELECT to_jsonb(h) FROM handoffs h WHERE h.lead_id IN (SELECT id FROM win) AND NOT cw_external()`,
 	} {

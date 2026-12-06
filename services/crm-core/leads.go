@@ -159,7 +159,7 @@ func (s *server) leadDetails(q *req) error {
 	body["leads"] = lead
 	for name, sql := range map[string]string{
 		"tasks":    taskVisible + ` AND t.lead_id = $1`,
-		"notes":    `SELECT to_jsonb(n) FROM notes n WHERE n.lead_id = $1 AND (NOT cw_external() OR n.visibility = 'shared')`,
+		"notes":    `SELECT to_jsonb(n) FROM notes n WHERE n.lead_id = $1 AND cw_note_seen(n.visibility)`,
 		"calls":    `SELECT to_jsonb(c) || jsonb_build_object('phone', cw_call_phone(c.phone, c.lead_id)) FROM call_events c WHERE c.lead_id = $1 AND (NOT cw_external() OR c.shared_with_client)`,
 		"handoffs": `SELECT to_jsonb(h) FROM handoffs h WHERE h.lead_id = $1 AND NOT cw_external()`,
 		// Co-owners: other leads at the same property under another name, each kept as its own lead (linkCoOwners).

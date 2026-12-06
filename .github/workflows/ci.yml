@@ -61,6 +61,7 @@ jobs:
       must_pass: |
         --- PASS: TestALeadsDetailsComeWhenItIsOpened
         --- PASS: TestAClientsColleaguesAndTwoAgencies
+        --- PASS: TestAPartnerTalksWithTheAgencyInTheLeadsPartnerThread
         --- PASS: TestAClosedAgencysRowsAreCountedForDeletion
         --- PASS: TestABigWorkspaceSendsAWindowAndSearchFindsTheRest
         --- PASS: TestTheDialerLogsCarrierCallsAsThePersonWhoMadeThem

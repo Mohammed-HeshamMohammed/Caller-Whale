@@ -74,6 +74,12 @@ Part B: the `call.share_client` and `deal.share_client` operations share one cal
 
 Client colleagues (CRM-06 part A, D134): linking or unlinking a client's person (`PUT`/`DELETE /api/v1/clients/{id}/members/{user}`) also tells authz, so their main contact may invite people with the client role through the usual invitation and remove their own colleagues. A colleague who joins that way is linked to the client in authz on accepting; crm-core records it the first time they come in, and they see the same client view. A client who hired two agencies has one sign-in and sees, in each, only that agency's work for them (D246).
 
+Partners (CRM-06 part C, D245, D255): a partner is someone with the client / partner role who is not linked to a client, such as a
+lender or a title company. They are free seats, see only the leads shared with them one by one (`lead.share`) and the files shared on
+them, and never call or text. Each lead has two threads with outsiders: notes with `visibility: "shared"` go to the client's people
+and notes with `visibility: "partner"` to the partners it is shared with. What an outsider writes goes to their own thread, each
+reads only their own, and the agency reads both.
+
 ## Do not call (build step 25)
 
 Blocks belong to a number (its last ten digits), never to a lead's other numbers. A number blocked for calls makes every lead of the agency with it do-not-call, and a trigger keeps imports and new leads in line.
