@@ -49,7 +49,13 @@ func TestAClosedAgencysChatsAreCountedForDeletion(t *testing.T) {
 		}
 		rows[table["table"].(string)] = table["rows"].(float64)
 	}
-	if rows["messaging.conversations"] != 1 || rows["messaging.messages"] < 2 || rows["messaging.members"] != 2 {
+	// The direct chat and its two messages, plus whatever the agency starts by itself (its everyone chat).
+	if rows["messaging.conversations"] < 1 || rows["messaging.messages"] < 2 || rows["messaging.members"] < 2 {
 		t.Fatalf("the agency's chats counted as %v", rows)
+	}
+	// Exactly the rows of this agency: the database agrees, and the other agency's chat is not among them.
+	var conversations int64
+	if err := e.admin.QueryRow(t.Context(), `SELECT count(*) FROM messaging.conversations WHERE org_id = $1`, org).Scan(&conversations); err != nil || float64(conversations) != rows["messaging.conversations"] {
+		t.Fatalf("counted %v conversations, the database holds %v (%v)", rows["messaging.conversations"], conversations, err)
 	}
 }
