@@ -130,6 +130,7 @@ jobs:
         --- PASS: TestReportingARequestTurnsItDown
         --- PASS: TestOldRequestsAndReportCopiesGo
         --- PASS: TestSpamProtectionWorksFromCounts
+        --- PASS: TestEachClientHasOneConversationWithTheAgency
 
   telnyx:
     needs: changes

@@ -58,11 +58,11 @@ All under `/api/v1/messaging`, with `Authorization: Bearer <sign-in token>` and,
 | Request | Does |
 | --- | --- |
 | `GET /live` | Where to open the socket, the person's channel and a ten-minute token for it |
-| `GET /conversations` | The person's conversations, newest first, each with its members, unread count and last message. Includes their team chats (`kind: "team"`, `team_id`) and the agency's announcements channel (`kind: "announcements"`) |
+| `GET /conversations` | The person's conversations, newest first, each with its members, unread count and last message. Includes their team chats (`kind: "team"`, `team_id`), the agency's announcements channel (`kind: "announcements"`) and client conversations (`kind: "client"`, `client_id`) |
 | `POST /conversations` `{kind: "direct" \| "group", title, member_ids}` | Starts one. A direct chat that exists is answered, not duplicated |
 | `GET /conversations/{id}` | One conversation |
 | `PATCH /conversations/{id}` `{title, archived, muted}` | Renames a group (its owner), or changes the person's own settings. A team chat takes its team's name |
-| `POST /conversations/{id}/members` `{add, remove}` | The owner adds or removes people; anyone may remove themselves. Not for team chats or announcements, which follow the teams and the agency |
+| `POST /conversations/{id}/members` `{add, remove}` | The owner adds or removes people; anyone may remove themselves. Not for team chats or announcements, which follow the teams and the agency. In a client conversation the owner and admins add or remove managers and agents |
 | `POST /conversations/{id}/read` `{seq}` | Marks read up to a message number |
 | `GET /conversations/{id}/messages?after=&before=&limit=` | Messages, oldest first: after a number, before one, or the newest |
 | `POST /conversations/{id}/messages` `{id, body, reply_to, mentions, mention_groups, important, poll}` | Sends a message or a poll. `mention_groups`: `everyone`, `managers`, `team` (in a team chat) or `team:<id>`, turned into the people in the conversation they reach (`mentions`). `important` only in announcements |
@@ -79,10 +79,18 @@ which is meant to reach people through mute and quiet hours once notifications c
 and in conversations of more than 30 people is for the owner, admins and team leads only. On each request the service reads
 authz's roster (kept as long as a grant) and writes only when it changed since it last did, or a minute passed.
 
+**Client conversations (CRM-06, D137).** Each client someone is signed in for has one conversation with the agency (`kind: "client"`,
+`client_id`, titled "Client" until the apps show the client's name). It always holds the owner, admins and the client's own people
+(client-role members linked to that client in authz); the owner and admins add the managers and agents they choose, who may leave or
+be taken out. A client's people use only this conversation: they see no other, start none, and lose it when they are unlinked from
+the client. It is opened and kept in step by the agency's own requests, so it appears once someone in the agency has used
+conversations after the client's first person joined.
+
 Live updates carry `type` (`conversation`, `message`, `message_changed`, `read`), `org_id`, `conversation_id` and, for messages, the message.
 
 **Roster sync (build step 6).** Someone who leaves the agency, or becomes only a client, leaves every one of its conversations at
-the next request in that workspace: team chats, announcements, direct chats and groups (a group they owned passes to its
+the next request in that workspace: team chats, announcements, direct chats and groups, all but a client's person's own client
+conversation (a group they owned passes to its
 longest-standing member). Their access already ends sooner, when authz stops granting it. If they come back and open the direct chat
 with the same person, it is the same chat with its history; groups do not take them back by themselves.
 
