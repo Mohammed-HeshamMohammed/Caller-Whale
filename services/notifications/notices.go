@@ -112,7 +112,7 @@ func (s *Server) notice(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, http.StatusServiceUnavailable, map[string]any{"error": "The notification list needs its database (DATABASE_URL).", "code": "notifications_off"})
 		return
 	}
-	if !s.allow("notice:" + caller) {
+	if !s.allowUpTo("notice:"+caller, noticePerMinute) {
 		writeJSON(w, http.StatusTooManyRequests, map[string]any{"error": "Too many notices this minute."})
 		return
 	}

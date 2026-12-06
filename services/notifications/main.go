@@ -137,7 +137,10 @@ func (s *Server) caller(r *http.Request) (string, bool) {
 	return found, found != ""
 }
 
-func (s *Server) allow(name string) bool {
+func (s *Server) allow(name string) bool { return s.allowUpTo(name, perMinute) }
+
+// allowUpTo counts one request for name and says whether it is within limit a minute.
+func (s *Server) allowUpTo(name string, limit int) bool {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	now := s.now()
@@ -147,7 +150,7 @@ func (s *Server) allow(name string) bool {
 			kept = append(kept, t)
 		}
 	}
-	if len(kept) >= perMinute {
+	if len(kept) >= limit {
 		s.window[name] = kept
 		return false
 	}
