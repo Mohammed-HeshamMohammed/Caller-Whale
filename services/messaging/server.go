@@ -170,15 +170,15 @@ func (s *server) user(h handler) http.Handler {
 }
 
 // member lets a request through when the person is in the workspace named by x-callerwhale-org, may work there, and is one of
-// its own people: a client who only sees shared records is not part of the team's conversations.
+// its own people, or a client's person, who is only ever in their client's conversation (D137).
 func (s *server) member(h handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		q, err := s.identify(w, r)
 		if err == nil {
 			err = s.enter(r.Context(), q, r.Header.Get("x-callerwhale-org"))
 		}
-		if err == nil {
-			err = s.follow(r.Context(), q.sc) // team chats and announcements follow the teams before anything is read or sent
+		if err == nil && !q.sc.external() {
+			err = s.follow(r.Context(), q.sc) // team, announcement and client chats follow the roster before anything is read or sent
 		}
 		if err == nil {
 			err = h(q)
@@ -219,7 +219,18 @@ func (s *server) enter(ctx context.Context, q *req, org string) error {
 	}
 	q.sc = scope{userID: strings.ToLower(q.c.Sub), orgID: strings.ToLower(org), scopes: g.Scopes, caps: g.Capabilities}
 	q.st = s.st
-	if q.sc.external() || !q.sc.can("message") {
+	if q.sc.external() {
+		// A client's person (linked to a client in authz) uses their client's conversation, kept by the agency's own requests.
+		r, err := s.rules.roster(ctx, q.sc.orgID)
+		if err != nil {
+			return err
+		}
+		if r.clientOf(q.sc.userID) == "" {
+			return forbidden("Your role cannot use conversations in this workspace.")
+		}
+		return nil
+	}
+	if !q.sc.can("message") {
 		return forbidden("Your role cannot use conversations in this workspace.")
 	}
 	return nil

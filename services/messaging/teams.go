@@ -31,6 +31,43 @@ func inside(m member) bool {
 	return slices.ContainsFunc(m.Roles, func(r string) bool { return r != "client" })
 }
 
+// clientChats are the client conversations the roster calls for (D137): one for each client someone is signed in for, holding the
+// owner and admins and that client's own people, as pairs of client and person. Managers and agents the owner or an admin adds are
+// not here: they stay until removed or until they leave the agency.
+func (r roster) clientChats() (clients, pairClients, pairUsers []string) {
+	admins := []string{}
+	for _, m := range r.Members {
+		if validID(m.UserID) && slices.ContainsFunc(m.Roles, func(x string) bool { return x == "owner" || x == "solo" || x == "admin" }) {
+			admins = append(admins, strings.ToLower(m.UserID))
+		}
+	}
+	slices.Sort(admins)
+	for _, m := range r.Members {
+		c := strings.ToLower(m.ClientID)
+		if inside(m) || !validID(c) || !validID(m.UserID) {
+			continue
+		}
+		if !slices.Contains(clients, c) {
+			clients = append(clients, c)
+			for _, a := range admins {
+				pairClients, pairUsers = append(pairClients, c), append(pairUsers, a)
+			}
+		}
+		pairClients, pairUsers = append(pairClients, c), append(pairUsers, strings.ToLower(m.UserID))
+	}
+	return clients, pairClients, pairUsers
+}
+
+// clientOf is the client a person outside the agency's own people is linked to, or "" (not a client's person).
+func (r roster) clientOf(user string) string {
+	for _, m := range r.Members {
+		if strings.EqualFold(m.UserID, user) && !inside(m) && validID(m.ClientID) {
+			return strings.ToLower(m.ClientID)
+		}
+	}
+	return ""
+}
+
 // leads are the people who may post announcements, mark them important and use @everyone anywhere: the owner, admins and team
 // leads (a team lead role, or leading a team).
 func (r roster) leads() map[string]bool {
@@ -112,8 +149,14 @@ func (s *server) follow(ctx context.Context, sc scope) error {
 		fmt.Fprintf(&plan, "%s=%s;", id, t.Name)
 	}
 	all := r.everyone()
+	clients, pairClients, pairUsers := r.clientChats()
+	inClient := make([]string, len(pairUsers))
+	for i := range pairUsers {
+		inClient[i] = pairClients[i] + "|" + pairUsers[i]
+	}
 	slices.Sort(people)
-	fmt.Fprintf(&plan, "%s/%s", strings.Join(people, ","), strings.Join(all, ","))
+	slices.Sort(inClient)
+	fmt.Fprintf(&plan, "%s/%s/%s", strings.Join(people, ","), strings.Join(all, ","), strings.Join(inClient, ","))
 	sum := sha256.Sum256([]byte(plan.String()))
 	fingerprint := hex.EncodeToString(sum[:])
 	if last, ok := s.synced.Load(sc.orgID); ok {
@@ -126,7 +169,7 @@ func (s *server) follow(ctx context.Context, sc scope) error {
 		return err
 	}
 	defer tx.Rollback(ctx)
-	if err = syncChats(ctx, tx, sc, teamIDs, names, people, all); err != nil {
+	if err = syncChats(ctx, tx, sc, teamIDs, names, people, all, clientChats{clients, pairClients, pairUsers}); err != nil {
 		return err
 	}
 	if err = tx.Commit(ctx); err != nil {
@@ -136,11 +179,18 @@ func (s *server) follow(ctx context.Context, sc scope) error {
 	return nil
 }
 
+// clientChats are the client conversations to keep (roster.clientChats).
+type clientChats struct{ clients, pairClients, pairUsers []string }
+
+// clientTitle is a client conversation's name until the apps show the client's own name from the CRM.
+const clientTitle = "Client"
+
 // syncChats makes the chats match the roster in one transaction: a chat for each team (named as the team is), the announcements
-// channel, everyone who should be in them (a newcomer starts with nothing unread), and nobody who should not. Roster sync (build
-// step 6): someone no longer in the agency's chats (removed, or now only a client) leaves every one of its conversations, direct
-// chats and groups too, and a group they owned passes to its longest-standing member.
-func syncChats(ctx context.Context, tx pgx.Tx, sc scope, teamIDs, names, people, all []string) error {
+// channel, a conversation for each client with someone signed in for it, everyone who should be in them (a newcomer starts with
+// nothing unread), and nobody who should not. Roster sync (build step 6): someone no longer in the agency's chats (removed, or now
+// only a client) leaves every one of its conversations, direct chats and groups too, but a client's person stays in their own
+// client's conversation; a group someone owned passes to its longest-standing member.
+func syncChats(ctx context.Context, tx pgx.Tx, sc scope, teamIDs, names, people, all []string, cc clientChats) error {
 	if _, err := tx.Exec(ctx, `SELECT pg_advisory_xact_lock(hashtext('messaging-team-chats|' || cw_org()::text))`); err != nil {
 		return err
 	}
@@ -153,6 +203,11 @@ func syncChats(ctx context.Context, tx pgx.Tx, sc scope, teamIDs, names, people,
 		ON CONFLICT (org_id) WHERE kind = 'announcements' DO NOTHING`, announcementsTitle); err != nil {
 		return err
 	}
+	if _, err := tx.Exec(ctx, `INSERT INTO conversations (org_id, kind, title, client_id, created_by)
+		SELECT cw_org(), 'client', $1, c::uuid, cw_user() FROM unnest($2::text[]) AS c
+		ON CONFLICT (org_id, client_id) DO NOTHING`, clientTitle, cc.clients); err != nil {
+		return err
+	}
 	pairTeams, pairUsers := make([]string, 0, len(people)), make([]string, 0, len(people))
 	for _, p := range people {
 		t, u, _ := strings.Cut(p, "|")
@@ -160,7 +215,9 @@ func syncChats(ctx context.Context, tx pgx.Tx, sc scope, teamIDs, names, people,
 	}
 	const wanted = `SELECT c.id AS conversation_id, x.u::uuid AS user_id FROM unnest($1::text[], $2::text[]) AS x(t, u)
 			JOIN conversations c ON c.org_id = cw_org() AND c.kind = 'team' AND c.team_id = x.t::uuid
-		UNION SELECT c.id, u::uuid FROM conversations c, unnest($3::text[]) AS u WHERE c.org_id = cw_org() AND c.kind = 'announcements'`
+		UNION SELECT c.id, u::uuid FROM conversations c, unnest($3::text[]) AS u WHERE c.org_id = cw_org() AND c.kind = 'announcements'
+		UNION SELECT c.id, x.u::uuid FROM unnest($4::text[], $5::text[]) AS x(k, u)
+			JOIN conversations c ON c.org_id = cw_org() AND c.kind = 'client' AND c.client_id = x.k::uuid`
 	rows, err := tx.Query(ctx, `WITH wanted AS (`+wanted+`),
 		joined AS (
 			INSERT INTO members (conversation_id, user_id, org_id, last_read_seq)
@@ -171,12 +228,12 @@ func syncChats(ctx context.Context, tx pgx.Tx, sc scope, teamIDs, names, people,
 		left_ AS (
 			UPDATE members m SET left_at = now()
 			WHERE m.org_id = cw_org() AND m.left_at IS NULL AND (
-			  NOT (m.user_id::text = ANY($3))
+			  (NOT (m.user_id::text = ANY($3)) AND NOT EXISTS (SELECT 1 FROM wanted w WHERE w.conversation_id = m.conversation_id AND w.user_id = m.user_id))
 			  OR EXISTS (SELECT 1 FROM conversations c WHERE c.id = m.conversation_id AND c.kind IN ('team', 'announcements')
 			    AND NOT EXISTS (SELECT 1 FROM wanted w WHERE w.conversation_id = m.conversation_id AND w.user_id = m.user_id)))
 			RETURNING m.conversation_id, m.user_id, true AS gone)
 		SELECT conversation_id::text, coalesce(array_agg(user_id::text) FILTER (WHERE gone), '{}') FROM (SELECT * FROM joined UNION ALL SELECT * FROM left_) x
-		GROUP BY conversation_id`, pairTeams, pairUsers, all)
+		GROUP BY conversation_id`, pairTeams, pairUsers, all, cc.pairClients, cc.pairUsers)
 	if err != nil {
 		return err
 	}

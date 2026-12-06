@@ -218,8 +218,8 @@ func (s *store) begin(ctx context.Context, sc scope) (pgx.Tx, error) {
 		}
 		return ""
 	}
-	if _, err = tx.Exec(ctx, `SELECT set_config('cw.org_id', $1, true), set_config('cw.user_id', $2, true), set_config('cw.staff', $3, true), set_config('cw.sweep', $4, true)`,
-		sc.orgID, sc.userID, on(sc.staff), on(sc.sweep)); err != nil {
+	if _, err = tx.Exec(ctx, `SELECT set_config('cw.org_id', $1, true), set_config('cw.user_id', $2, true), set_config('cw.staff', $3, true), set_config('cw.sweep', $4, true),
+		set_config('cw.external', $5, true)`, sc.orgID, sc.userID, on(sc.staff), on(sc.sweep), on(sc.external())); err != nil {
 		tx.Rollback(ctx)
 		return nil, err
 	}

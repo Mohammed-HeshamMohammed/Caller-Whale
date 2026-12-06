@@ -131,6 +131,9 @@ func (s *server) createConversation(q *req) error {
 	if err := readJSON(q.w, q.r, &body); err != nil {
 		return err
 	}
+	if q.sc.external() {
+		return forbidden("A client's people talk with the agency in their client's conversation.")
+	}
 	ctx := q.r.Context()
 	others, err := s.teammates(ctx, q.sc, body.MemberIDs)
 	if err != nil {
@@ -313,18 +316,22 @@ func (s *server) changeMembers(q *req) error {
 	if err != nil {
 		return err
 	}
+	leavingOnly := len(add) == 0 && len(remove) == 1 && remove[0] == q.sc.userID
 	switch kind {
 	case "team":
 		return forbidden("Everyone in a team is in its chat while they are in the team. You can mute it instead.")
 	case "announcements":
 		return forbidden("Everyone in the agency is in announcements. You can mute it instead.")
 	case "group":
+		if role != "owner" && !leavingOnly {
+			return forbidden("Only the group's owner adds or removes people. You can leave the group yourself.")
+		}
+	case "client":
+		if err = s.clientMembers(ctx, tx, q.sc, id, add, remove, leavingOnly); err != nil {
+			return err
+		}
 	default:
 		return bad("Only a group's members can change.")
-	}
-	leavingOnly := len(add) == 0 && len(remove) == 1 && remove[0] == q.sc.userID
-	if role != "owner" && !leavingOnly {
-		return forbidden("Only the group's owner adds or removes people. You can leave the group yourself.")
 	}
 	if len(add) > 0 {
 		var count int
@@ -370,11 +377,13 @@ func (s *server) changeMembers(q *req) error {
 			if _, err = tx.Exec(ctx, `UPDATE members SET left_at = now() WHERE conversation_id = $1 AND user_id::text = ANY($2)`, id, gone); err != nil {
 				return err
 			}
-			// A group always has an owner while it has members: the longest-standing member takes over.
-			if _, err = tx.Exec(ctx, `UPDATE members SET role = 'owner' WHERE conversation_id = $1 AND user_id = (
-				SELECT user_id FROM members WHERE conversation_id = $1 AND left_at IS NULL ORDER BY joined_at, user_id LIMIT 1)
-				AND NOT EXISTS (SELECT 1 FROM members WHERE conversation_id = $1 AND left_at IS NULL AND role = 'owner')`, id); err != nil {
-				return err
+			// A group always has an owner while it has members: the longest-standing member takes over. A client's conversation has none.
+			if kind == "group" {
+				if _, err = tx.Exec(ctx, `UPDATE members SET role = 'owner' WHERE conversation_id = $1 AND user_id = (
+					SELECT user_id FROM members WHERE conversation_id = $1 AND left_at IS NULL ORDER BY joined_at, user_id LIMIT 1)
+					AND NOT EXISTS (SELECT 1 FROM members WHERE conversation_id = $1 AND left_at IS NULL AND role = 'owner')`, id); err != nil {
+					return err
+				}
 			}
 		}
 		remove = gone
@@ -386,6 +395,40 @@ func (s *server) changeMembers(q *req) error {
 		return err
 	}
 	writeJSON(q.w, 200, map[string]any{"added": add, "removed": remove})
+	return nil
+}
+
+// clientMembers checks a change to a client's conversation (D137): the owner and admins choose which managers and agents are in it,
+// and anyone they chose may leave. The owner, admins and the client's own people are always in it.
+func (s *server) clientMembers(ctx context.Context, tx pgx.Tx, sc scope, conversation string, add, remove []string, leavingOnly bool) error {
+	r, err := s.rules.roster(ctx, sc.orgID)
+	if err != nil {
+		return err
+	}
+	var client string
+	if err = tx.QueryRow(ctx, `SELECT coalesce(client_id::text, '') FROM conversations WHERE id = $1`, conversation).Scan(&client); err != nil {
+		return err
+	}
+	always := map[string]bool{}
+	_, pairClients, pairUsers := r.clientChats()
+	for i, c := range pairClients {
+		if c == client {
+			always[pairUsers[i]] = true
+		}
+	}
+	if !leavingOnly && !sc.can("admin") {
+		return forbidden("Only the owner and admins choose who is in a client's conversation.")
+	}
+	for _, u := range remove {
+		if always[u] {
+			return forbidden("The owner, admins and the client's own people are always in the client's conversation. You can mute it instead.")
+		}
+	}
+	for _, u := range add {
+		if !slices.ContainsFunc(r.Members, func(m member) bool { return strings.EqualFold(m.UserID, u) && inside(m) }) {
+			return bad("Only the agency's own people are added to a client's conversation; the client adds their colleagues to the client.")
+		}
+	}
 	return nil
 }
 

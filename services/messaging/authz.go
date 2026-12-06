@@ -36,9 +36,10 @@ type grantReply struct {
 }
 
 type member struct {
-	UserID  string   `json:"user_id"`
-	Roles   []string `json:"roles"`
-	TeamIDs []string `json:"team_ids"`
+	UserID   string   `json:"user_id"`
+	Roles    []string `json:"roles"`
+	TeamIDs  []string `json:"team_ids"`
+	ClientID string   `json:"client_id"` // a client's person: the CRM client they are linked to (CRM-06)
 }
 
 // team is one of the workspace's teams: its leads and deputy leads.
