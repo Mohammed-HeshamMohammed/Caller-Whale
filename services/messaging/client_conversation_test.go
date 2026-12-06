@@ -75,8 +75,9 @@ func TestEachClientHasOneConversationWithTheAgency(t *testing.T) {
 		t.Fatalf("the agency does not see the client's message: %v", last)
 	}
 
-	// The owner and admins choose the managers and agents in it; nobody else does, and nobody from another client joins.
-	e.must(403, lead, org, "POST", "/conversations/"+id+"/members", map[string]any{"add": []string{ann}})
+	// The owner and admins choose the managers and agents in it; nobody else does (to a manager outside it, it does not exist), and
+	// nobody from another client joins.
+	e.must(404, lead, org, "POST", "/conversations/"+id+"/members", map[string]any{"add": []string{ann}})
 	e.must(403, alice, org, "POST", "/conversations/"+id+"/members", map[string]any{"add": []string{ann}})
 	e.must(400, admin, org, "POST", "/conversations/"+id+"/members", map[string]any{"add": []string{bea}})
 	e.must(200, admin, org, "POST", "/conversations/"+id+"/members", map[string]any{"add": []string{lead, ann}})
