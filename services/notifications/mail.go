@@ -323,6 +323,18 @@ func Render(template, to string, data map[string]any) (Message, error) {
 			e(title) + `</strong></p><p style="white-space:pre-wrap">` + e(message) + `</p><p><a href="` + e(link) + `">Open the dashboard</a></p>` +
 			`<p style="color:#666;font-size:13px">You get this because someone's Caller Whale access is set to end.</p></div>`
 		return Message{To: to, Subject: title, Text: text, HTML: page}, nil
+	case "plan_grace":
+		// An agency's plan payment failed and it is in its grace period: once a day to its owner and admins (D204, plan_grace.go in auth).
+		title, message, link := str("title"), str("message"), str("link")
+		if title == "" || len(title) > 160 || strings.ContainsAny(title, "\r\n") || message == "" || len(message) > 2000 || !strings.HasPrefix(link, "https://") {
+			return Message{}, errors.New("plan_grace needs a title, the message and an https link")
+		}
+		e := html.EscapeString
+		text := title + "\n\n" + message + "\n\nPay or change the plan: " + link + "\n\nYou get this because you own or run this agency in Caller Whale."
+		page := `<div style="font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;font-size:15px;line-height:1.5;color:#1b1b1b;max-width:520px"><p><strong>` +
+			e(title) + `</strong></p><p style="white-space:pre-wrap">` + e(message) + `</p><p><a href="` + e(link) + `">Pay or change the plan</a></p>` +
+			`<p style="color:#666;font-size:13px">You get this because you own or run this agency in Caller Whale.</p></div>`
+		return Message{To: to, Subject: title, Text: text, HTML: page}, nil
 	case "staff_alert":
 		// Something sensitive was done in the staff dashboard, or waits there: to the founders.
 		title, message, link := str("title"), str("message"), str("link")

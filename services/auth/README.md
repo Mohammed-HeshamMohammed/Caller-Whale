@@ -36,6 +36,12 @@ If the profile says authorization is unavailable (503), check auth's logs for `W
 - Every `/v1/mfa/*` route: authenticator devices, recovery codes, email and Telegram codes, approval on another device, step-up (phase 3).
 - `/v1/providers`, `/v1/oauth/*` (Google and Apple, direct or through Firebase) and `POST /v1/handoffs` for the desktop app (phase 4).
 
+- **The daily email in the grace period (CRM-04).** Every hour `plan_grace.go` looks for agencies whose plan is unpaid and, by
+  authorization's `plan-stage`, still in grace. Their owner and admins (not suspended) get one `plan_grace` email a day through the
+  notification service, saying until when everything works and what stops after, plus the same as a line in their notification list.
+  Each agency, unpaid spell and day is recorded in `plan_grace_emails` before sending, so two copies or a restart never send a day
+  twice; a day nothing could be sent is tried again the next hour. Members are told nothing during grace (D204).
+
 ## Coolify
 
 | Setting | Value |
