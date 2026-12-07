@@ -2,7 +2,8 @@ package crm
 
 // QA scorecards: checklists to score calls against, and the reviews of calls with them. The owner or an admin makes the agency's
 // scorecards and a team's leads their team's; whoever manages a caller reviews their calls (the people whoMayIWatch lists, never
-// themself); each caller sees their own reviews and marks them seen.
+// themself); each caller sees their own reviews and marks them seen. A call is scored with the agency's scorecards or those of a team
+// its caller works in, and a review keeps the items it was scored against, so changing a scorecard later never rewrites old reviews.
 
 import (
 	"encoding/json"
@@ -86,8 +87,17 @@ func (s *server) saveScorecard(q *req) error {
 	if !mayManageScorecard(q, body.TeamID) {
 		return forbidden("The owner or an admin makes the agency's scorecards; a team's leads make their team's.")
 	}
-	items, _ := json.Marshal(body.Items)
 	ctx := q.r.Context()
+	if body.TeamID != "" {
+		teams, err := s.rules.teams(ctx, q.sc.orgID)
+		if err != nil {
+			return err
+		}
+		if !slices.ContainsFunc(teams, func(t authzTeam) bool { return t.TeamID == body.TeamID }) {
+			return notFound("That team is not in this workspace.")
+		}
+	}
+	items, _ := json.Marshal(body.Items)
 	tx, err := s.st.begin(ctx, q.sc)
 	if err != nil {
 		return err
@@ -247,12 +257,23 @@ func (s *server) addReview(q *req) error {
 		return forbidden("You review the calls of the people you manage.")
 	}
 	var raw []byte
-	err = tx.QueryRow(ctx, `SELECT items FROM qa_scorecards WHERE id = $1 AND archived_at IS NULL`, body.ScorecardID).Scan(&raw)
+	var cardTeam string
+	err = tx.QueryRow(ctx, `SELECT items, coalesce(team_id::text, '') FROM qa_scorecards WHERE id = $1 AND archived_at IS NULL`, body.ScorecardID).Scan(&raw, &cardTeam)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return notFound("That scorecard is not here.")
 	}
 	if err != nil {
 		return err
+	}
+	if cardTeam != "" {
+		members, err := s.rules.members(ctx, q.sc.orgID)
+		if err != nil {
+			return err
+		}
+		i := slices.IndexFunc(members, func(m member) bool { return m.UserID == agent })
+		if i < 0 || !slices.Contains(members[i].TeamIDs, cardTeam) {
+			return bad("Score this call with the agency's scorecard or one of its caller's team.")
+		}
 	}
 	var items []qaItem
 	if err := json.Unmarshal(raw, &items); err != nil {
@@ -269,11 +290,11 @@ func (s *server) addReview(q *req) error {
 	}
 	stored, _ := json.Marshal(answers)
 	var id string
-	if err := tx.QueryRow(ctx, `INSERT INTO qa_reviews (org_id, call_id, agent_id, reviewer_id, scorecard_id, answers, score, max_score, comment)
-		VALUES (cw_org(), $1, $2, $3, $4, $5, $6, $7, $8)
+	if err := tx.QueryRow(ctx, `INSERT INTO qa_reviews (org_id, call_id, agent_id, reviewer_id, scorecard_id, answers, score, max_score, comment, items)
+		VALUES (cw_org(), $1, $2, $3, $4, $5, $6, $7, $8, $9)
 		ON CONFLICT (call_id, reviewer_id) DO UPDATE SET scorecard_id = EXCLUDED.scorecard_id, answers = EXCLUDED.answers, score = EXCLUDED.score,
-			max_score = EXCLUDED.max_score, comment = EXCLUDED.comment, created_at = now(), seen_at = NULL
-		RETURNING id::text`, body.CallID, agent, q.sc.userID, body.ScorecardID, stored, score, max, body.Comment).Scan(&id); err != nil {
+			max_score = EXCLUDED.max_score, comment = EXCLUDED.comment, items = EXCLUDED.items, created_at = now(), seen_at = NULL
+		RETURNING id::text`, body.CallID, agent, q.sc.userID, body.ScorecardID, stored, score, max, body.Comment, raw).Scan(&id); err != nil {
 		return err
 	}
 	if err := tx.Commit(ctx); err != nil {
@@ -305,7 +326,7 @@ func (s *server) listReviews(q *req) error {
 	defer tx.Rollback(ctx)
 	reviews, err := queryJSON(ctx, tx, `
 		SELECT jsonb_build_object('id', r.id, 'call_id', r.call_id, 'agent_id', r.agent_id, 'reviewer_id', r.reviewer_id, 'reviewer_name', coalesce(p.name, ''), 'agent_name', coalesce(a.name, ''),
-			'scorecard_id', r.scorecard_id, 'scorecard_name', s.name, 'items', s.items, 'answers', r.answers, 'score', r.score, 'max_score', r.max_score,
+			'scorecard_id', r.scorecard_id, 'scorecard_name', s.name, 'items', coalesce(r.items, s.items), 'answers', r.answers, 'score', r.score, 'max_score', r.max_score,
 			'comment', r.comment, 'created_at', r.created_at, 'seen_at', r.seen_at, 'lead_id', c.lead_id, 'lead_name', l.name, 'outcome', c.outcome,
 			'occurred_at', c.occurred_at, 'recording_url', coalesce(c.details->>'recording_url', ''))
 		FROM qa_reviews r JOIN qa_scorecards s ON s.id = r.scorecard_id JOIN call_events c ON c.id = r.call_id JOIN leads l ON l.id = c.lead_id
