@@ -13,9 +13,11 @@ func TestGoalsPerAgencyTeamAndPerson(t *testing.T) {
 	e.seed()
 	const teamT, teamU = "aaaaaaaa-0000-4000-8000-0000000000c1", "aaaaaaaa-0000-4000-8000-0000000000c2"
 	const dave, erin = "44444444-4444-4444-8444-444444444444", "55555555-5555-4555-8555-555555555555"
+	const frank, cleo = "66666666-6666-4666-8666-666666666666", "77777777-7777-4777-8777-777777777777"
 	e.rules.mu.Lock()
 	e.rules.roster[orgA] = []member{{UserID: alice, Roles: []string{"owner"}}, {UserID: bob, Roles: []string{"caller"}, TeamIDs: []string{teamT}},
-		{UserID: dave, Roles: []string{"manager"}}, {UserID: erin, Roles: []string{"caller"}, TeamIDs: []string{teamU}}}
+		{UserID: dave, Roles: []string{"manager"}}, {UserID: erin, Roles: []string{"caller"}, TeamIDs: []string{teamU}},
+		{UserID: frank, Roles: []string{"caller"}, TeamIDs: []string{teamU, teamT}}, {UserID: cleo, Roles: []string{"client"}}}
 	e.rules.teamList = map[string][]authzTeam{orgA: {{TeamID: teamT, Name: "T", ManagerID: dave}, {TeamID: teamU, Name: "U"}}}
 	e.rules.grants[dave+"|"+orgA] = grantReply{Allowed: true, Scopes: []string{"team", "own"}, TeamIDs: []string{teamT}, TeamScopeIDs: []string{teamT}, ManagedTeamIDs: []string{teamT}, Capabilities: []string{"edit", "assign", "call"}, Roles: []string{"manager"}}
 	e.rules.grants[bob+"|"+orgA] = grantReply{Allowed: true, Scopes: []string{"own"}, TeamIDs: []string{teamT}, TeamScopeIDs: []string{}, Capabilities: []string{"edit", "call"}, Roles: []string{"caller"}}
@@ -52,6 +54,21 @@ func TestGoalsPerAgencyTeamAndPerson(t *testing.T) {
 	}
 	if s := set(alice, map[string]any{"metric": "nothing", "period": "day", "target": 1}); s != 400 {
 		t.Fatalf("an unknown metric: %d", s)
+	}
+	if s := set(alice, map[string]any{"user_id": cleo, "metric": "dials", "period": "day", "target": 5}); s != 400 {
+		t.Fatalf("a goal for a client: %d", s)
+	}
+	if s := set(alice, map[string]any{"team_id": "aaaaaaaa-0000-4000-8000-0000000000c9", "metric": "dials", "period": "day", "target": 5}); s != 404 {
+		t.Fatalf("a goal for a team that does not exist: %d", s)
+	}
+	// Erin's own goal and team U's are set (twice: the second changes the first); Bob, in team T, sees neither.
+	for _, target := range []int{4, 6} {
+		if s := set(alice, map[string]any{"user_id": erin, "metric": "tasks_done", "period": "month", "target": target}); s != 200 {
+			t.Fatalf("erin's goal: %d", s)
+		}
+	}
+	if s := set(alice, map[string]any{"team_id": teamU, "metric": "dials", "period": "day", "target": 30}); s != 200 {
+		t.Fatalf("team U's goal: %d", s)
 	}
 
 	lead := newID(t)
@@ -92,8 +109,24 @@ func TestGoalsPerAgencyTeamAndPerson(t *testing.T) {
 	if g := find(bob, "connects", "week"); g == nil || g.Target != 3 || g.From != "person" {
 		t.Fatalf("bob's own weekly goal: %+v", g)
 	}
-	if g := find(erin, "dials", "day"); g == nil || g.Target != 10 || g.From != "agency" || g.Value != 0 {
-		t.Fatalf("erin has the agency's goal: %+v", g)
+	if g := find(erin, "dials", "day"); g == nil || g.Target != 30 || g.From != "team" || g.Value != 0 {
+		t.Fatalf("erin has team U's goal: %+v", g)
+	}
+	if g := find(erin, "tasks_done", "month"); g == nil || g.Target != 6 || g.From != "person" {
+		t.Fatalf("erin's own goal, changed: %+v", g)
+	}
+	// Frank is in team U, then team T: team U's goal counts for him, whoever looks (Dave leads team T).
+	if g := find(frank, "dials", "day"); g == nil || g.Target != 30 || g.From != "team" {
+		t.Fatalf("frank's goal for the owner: %+v", g)
+	}
+	_, out = e.call(dave, orgA, "GET", "/api/v1/goals", nil)
+	raw, _ = json.Marshal(out["people"])
+	_ = json.Unmarshal(raw, &people)
+	if g := find(frank, "dials", "day"); g == nil || g.Target != 30 || g.From != "team" {
+		t.Fatalf("frank's goal for team T's lead: %+v", g)
+	}
+	if s := set(alice, map[string]any{"team_id": teamU, "metric": "dials", "period": "day", "target": 0}); s != 200 {
+		t.Fatalf("remove team U's goal: %d", s)
 	}
 	if s := set(alice, map[string]any{"team_id": teamT, "metric": "dials", "period": "day", "target": 0}); s != 200 {
 		t.Fatalf("remove the team's goal: %d", s)
@@ -103,6 +136,17 @@ func TestGoalsPerAgencyTeamAndPerson(t *testing.T) {
 	_ = json.Unmarshal(raw, &people)
 	if len(people) != 1 || people[0].UserID != bob {
 		t.Fatalf("an agent sees only themself: %v", out["people"])
+	}
+	raw, _ = json.Marshal(out["goals"])
+	var seen []goal
+	_ = json.Unmarshal(raw, &seen)
+	for _, g := range seen {
+		if g.UserID != "" && g.UserID != bob || g.TeamID != "" && g.TeamID != teamT {
+			t.Fatalf("bob sees a goal that is not his, his team's or the agency's: %+v", g)
+		}
+	}
+	if len(seen) == 0 {
+		t.Fatal("bob sees no goals at all")
 	}
 	if g := find(bob, "dials", "day"); g == nil || g.From != "agency" {
 		t.Fatalf("with the team's goal gone, the agency's counts: %+v", g)

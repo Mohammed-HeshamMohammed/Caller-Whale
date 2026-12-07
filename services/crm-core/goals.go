@@ -3,6 +3,9 @@ package crm
 // Goals: a number to reach per day, week or month (calls made, people reached, leads qualified, callbacks, tasks done, leads worked)
 // for the agency, a team or one person, and how far each person has come in the current period. A person's own goal comes before
 // their team's, which comes before the agency's. Days, weeks (from Monday) and months are the workspace's own (orgs.timezone).
+//
+// Someone in more than one team gets the goal of the first of their teams that has one, the same whoever is looking. Each person
+// sees only the goals that concern them or the people they may follow: the agency's, their own teams' and those people's.
 
 import (
 	"encoding/json"
@@ -42,6 +45,22 @@ func (s *server) listGoals(q *req) error {
 	if err != nil {
 		return err
 	}
+	members, err := s.rules.members(ctx, q.sc.orgID)
+	if err != nil {
+		return err
+	}
+	teams, err := s.rules.teams(ctx, q.sc.orgID)
+	if err != nil {
+		return err
+	}
+	teamsOf := map[string][]string{}
+	for _, m := range members {
+		teamsOf[m.UserID] = m.TeamIDs
+	}
+	teamExists := map[string]bool{}
+	for _, t := range teams {
+		teamExists[t.TeamID] = true
+	}
 	tx, err := s.st.begin(ctx, q.sc)
 	if err != nil {
 		return err
@@ -61,6 +80,36 @@ func (s *server) listGoals(q *req) error {
 		goals = append(goals, g)
 	}
 	rows.Close()
+	if err := rows.Err(); err != nil {
+		return err
+	}
+	// Only the goals this person may see, and none left behind by someone who left or a team that was removed.
+	everyone := slices.Contains(q.sc.scopes, "organization")
+	followed, myTeams := map[string]bool{}, map[string]bool{}
+	for _, p := range people {
+		followed[p.UserID] = true
+		for _, t := range teamsOf[p.UserID] {
+			myTeams[t] = true
+		}
+	}
+	for _, t := range q.grant.ManagedTeamIDs {
+		myTeams[t] = true
+	}
+	shown := goals[:0]
+	for _, g := range goals {
+		switch {
+		case g.UserID != "":
+			if _, member := teamsOf[g.UserID]; !member || !followed[g.UserID] {
+				continue
+			}
+		case g.TeamID != "":
+			if !teamExists[g.TeamID] || (!everyone && !myTeams[g.TeamID]) {
+				continue
+			}
+		}
+		shown = append(shown, g)
+	}
+	goals = shown
 
 	ids := make([]string, 0, len(people))
 	for _, p := range people {
@@ -123,22 +172,7 @@ func (s *server) listGoals(q *req) error {
 		pg := personGoals{watched: p, Goals: []goalProgress{}}
 		for _, period := range goalPeriods {
 			for _, metric := range goalMetrics {
-				var chosen *goal
-				from := ""
-				for i := range goals {
-					g := &goals[i]
-					if g.Metric != metric || g.Period != period {
-						continue
-					}
-					switch {
-					case g.UserID == p.UserID:
-						chosen, from = g, "person"
-					case g.UserID == "" && g.TeamID != "" && g.TeamID == p.TeamID && from != "person":
-						chosen, from = g, "team"
-					case g.UserID == "" && g.TeamID == "" && from == "":
-						chosen, from = g, "agency"
-					}
-				}
+				chosen, from := pickGoal(goals, p.UserID, teamsOf[p.UserID], metric, period)
 				if chosen != nil {
 					pg.Goals = append(pg.Goals, goalProgress{Metric: metric, Period: period, Target: chosen.Target, Value: values[period][p.UserID][metric], From: from})
 				}
@@ -149,6 +183,36 @@ func (s *server) listGoals(q *req) error {
 	writeJSON(q.w, http.StatusOK, map[string]any{"goals": goals, "people": out, "metrics": goalMetrics, "periods": goalPeriods,
 		"can_set_agency": slices.Contains(q.sc.scopes, "organization"), "managed_team_ids": nonNil(q.grant.ManagedTeamIDs)})
 	return nil
+}
+
+// pickGoal is the goal that counts for one person: their own, else the first of their teams' (in their teams' order), else the
+// agency's. from says whose it is.
+func pickGoal(goals []goal, user string, teams []string, metric, period string) (*goal, string) {
+	var agency *goal
+	teamGoal := map[string]*goal{}
+	for i := range goals {
+		g := &goals[i]
+		if g.Metric != metric || g.Period != period {
+			continue
+		}
+		switch {
+		case g.UserID == user:
+			return g, "person"
+		case g.UserID == "" && g.TeamID != "":
+			teamGoal[g.TeamID] = g
+		case g.UserID == "" && g.TeamID == "":
+			agency = g
+		}
+	}
+	for _, t := range teams {
+		if g := teamGoal[t]; g != nil {
+			return g, "team"
+		}
+	}
+	if agency != nil {
+		return agency, "agency"
+	}
+	return nil, ""
 }
 
 // putGoal answers PUT /api/v1/goals {team_id | user_id | neither, metric, period, target}: sets a goal, or with target 0 removes it.
@@ -187,6 +251,9 @@ func (s *server) putGoal(q *req) error {
 		if i < 0 {
 			return notFound("That person is not in this workspace.")
 		}
+		if roles := members[i].Roles; len(roles) == 0 || (len(roles) == 1 && roles[0] == "client") {
+			return bad("A client has no goals: they make no calls here.")
+		}
 		if !everyone && !inTeams(members[i], q.grant.ManagedTeamIDs) {
 			return forbidden("A team's leads set goals for their own people; the owner or an admin for anyone.")
 		}
@@ -196,6 +263,13 @@ func (s *server) putGoal(q *req) error {
 		}
 		if !runsTeam(q.sc, q.grant, body.TeamID) {
 			return forbidden("A team's leads, an admin or the owner set its goals.")
+		}
+		teams, err := s.rules.teams(ctx, q.sc.orgID)
+		if err != nil {
+			return err
+		}
+		if !slices.ContainsFunc(teams, func(t authzTeam) bool { return t.TeamID == body.TeamID }) {
+			return notFound("That team is not in this workspace.")
 		}
 	default:
 		if !everyone {
@@ -207,15 +281,16 @@ func (s *server) putGoal(q *req) error {
 		return err
 	}
 	defer tx.Rollback(ctx)
-	if _, err := tx.Exec(ctx, `DELETE FROM goals WHERE coalesce(team_id::text, '') = $1 AND coalesce(user_id::text, '') = $2 AND metric = $3 AND period = $4`,
-		body.TeamID, body.UserID, body.Metric, body.Period); err != nil {
-		return err
-	}
-	if body.Target > 0 {
-		if _, err := tx.Exec(ctx, `INSERT INTO goals (org_id, team_id, user_id, metric, period, target, set_by) VALUES (cw_org(), nullif($1, '')::uuid, nullif($2, '')::uuid, $3, $4, $5, $6)`,
-			body.TeamID, body.UserID, body.Metric, body.Period, body.Target, q.sc.userID); err != nil {
+	if body.Target == 0 {
+		if _, err := tx.Exec(ctx, `DELETE FROM goals WHERE coalesce(team_id::text, '') = $1 AND coalesce(user_id::text, '') = $2 AND metric = $3 AND period = $4`,
+			body.TeamID, body.UserID, body.Metric, body.Period); err != nil {
 			return err
 		}
+	} else if _, err := tx.Exec(ctx, `-- Two people setting the same goal at once: one waits for the other, and the last one stays.
+		INSERT INTO goals (org_id, team_id, user_id, metric, period, target, set_by) VALUES (cw_org(), nullif($1, '')::uuid, nullif($2, '')::uuid, $3, $4, $5, $6)
+		ON CONFLICT (org_id, coalesce(team_id::text, ''), coalesce(user_id::text, ''), metric, period) DO UPDATE SET target = EXCLUDED.target, set_by = EXCLUDED.set_by, set_at = now()`,
+		body.TeamID, body.UserID, body.Metric, body.Period, body.Target, q.sc.userID); err != nil {
+		return err
 	}
 	if err := tx.Commit(ctx); err != nil {
 		return err
