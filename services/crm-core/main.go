@@ -30,6 +30,7 @@ type config struct {
 	learningURL   string // the learning service (private); empty turns the learning copy off
 	learningToken string
 	dialerToken   string // the dialer service's token for /internal/v1/dialer (DIALER_TOKEN); empty turns those routes off
+	dialerURL     string // the dialer's private address (DIALER_URL), only to ask for its settings check; empty: not asked
 	// The sign-in service's token for counting a closed agency's rows before deletion (AGENCY_DATA_TOKEN); empty turns it off.
 	agencyDataToken string
 	// The in-app assistant: the assistant service and its AGENT_TOKEN; billing and crm-core's token there, to charge its use.
@@ -70,6 +71,7 @@ func loadConfigFor(role string, getenv func(string) string) (config, error) {
 		learningURL:     trim(getenv("LEARNING_URL")),
 		learningToken:   strings.TrimSpace(getenv("LEARNING_TOKEN")),
 		dialerToken:     strings.TrimSpace(getenv("DIALER_TOKEN")),
+		dialerURL:       trim(getenv("DIALER_URL")),
 		agencyDataToken: strings.TrimSpace(getenv("AGENCY_DATA_TOKEN")),
 		assistantURL:    trim(getenv("ASSISTANT_URL")), assistantToken: strings.TrimSpace(getenv("ASSISTANT_TOKEN")),
 		billingURL: trim(getenv("BILLING_URL")), billingToken: strings.TrimSpace(getenv("BILLING_TOKEN")),

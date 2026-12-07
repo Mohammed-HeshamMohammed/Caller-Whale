@@ -91,6 +91,7 @@ func loadConfig() Config {
 // Server is the HTTP side: who may ask, how often, and which sender delivers.
 type Server struct {
 	tokens     map[string][]string
+	settings   []settingCheck // the settings check (settings_check.go)
 	sender     Sender
 	queue      *queue // nil: every email is sent during its request
 	configured bool
@@ -123,6 +124,7 @@ func (s *Server) mux() *http.ServeMux {
 	})
 	mux.HandleFunc("POST /v1/mail", s.mail)
 	mux.HandleFunc("GET /v1/contact-messages", s.contactMessages)
+	mux.HandleFunc("GET /v1/settings-check", s.settingsCheck)
 	mux.HandleFunc("POST /v1/notices", s.notice)
 	mux.HandleFunc("GET /api/v1/notifications", s.listNotices)
 	mux.HandleFunc("POST /api/v1/notifications/read", s.markNotices(true))
@@ -272,6 +274,7 @@ func main() {
 	}
 	srv := newServer(cfg.Tokens, cfg.SMTP, cfg.SMTP.Configured()).withContact(cfg.ContactTo, cfg.ContactOrigins).withList(cfg.JWKSURL, cfg.ListOrigins)
 	srv.withOutside(cfg)
+	srv.settings = settingsOf(cfg)
 	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
 	defer stop()
 	if cfg.DatabaseURL == "" {

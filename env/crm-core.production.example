@@ -29,6 +29,8 @@ LEARNING_TOKEN=
 AGENCY_DATA_TOKEN=
 # Secret: the dialer service's CRM_TOKEN, 32+ characters. Turns on /internal/v1/dialer (private) so carrier calls are logged. Empty turns it off.
 DIALER_TOKEN=
+# Optional. A calls and texts container's private address, like http://telnyx-phone-api:8113, so the staff dashboard's settings check covers the dialer too (CRM-48). Asked with DIALER_TOKEN. Empty: the dialer's settings are not checked.
+DIALER_URL=
 
 # The in-app assistant (build step 26): the assistant service and its AGENT_TOKEN (secret, Coolify only). Empty: the assistant is off.
 # The assistant service's private address, like http://assistant:8109, for the in-app assistant (step 26). Empty turns the in-app assistant off.

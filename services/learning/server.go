@@ -39,6 +39,7 @@ func (s *server) handler() http.Handler {
 	mux.Handle("GET /v1/workspaces/{org}", s.guard(s.workspaceStatus))
 	mux.Handle("POST /v1/erase-everywhere", s.guard(s.eraseEverywhere))
 	mux.Handle("GET /v1/stats", s.guard(s.stats))
+	mux.Handle("GET /v1/settings-check", s.guard(s.settingsCheck))
 	return logged(mux)
 }
 

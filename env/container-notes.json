@@ -326,6 +326,7 @@
         "LEARNING_TOKEN": "The learning store's LEARNING_TOKEN (at least 32 characters). Needed when LEARNING_URL is set.",
         "AGENCY_DATA_TOKEN": "Secret, 32+ characters, the same as auth's AUTH_CRM_AGENCY_DATA_TOKEN. Turns on /internal/v1/agency-data (private), which only counts a closed agency's rows. Empty turns it off.",
         "DIALER_TOKEN": "Secret: the dialer service's CRM_TOKEN, 32+ characters. Turns on /internal/v1/dialer (private) so carrier calls are logged. Empty turns it off.",
+        "DIALER_URL": "Optional. A calls and texts container's private address, like http://telnyx-phone-api:8113, so the staff dashboard's settings check covers the dialer too (CRM-48). Asked with DIALER_TOKEN. Empty: the dialer's settings are not checked.",
         "ASSISTANT_URL": "The assistant service's private address, like http://assistant:8109, for the in-app assistant (step 26). Empty turns the in-app assistant off.",
         "ASSISTANT_TOKEN": "Secret: the same value as the assistant's AGENT_TOKEN, 32+ characters.",
         "BILLING_URL": "Billing's private address, like http://billing:8103, to charge the in-app assistant's use (step 26). Empty: not charged or capped.",

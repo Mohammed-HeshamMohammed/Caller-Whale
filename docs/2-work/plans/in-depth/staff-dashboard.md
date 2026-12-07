@@ -32,7 +32,8 @@ Built is not done: none of this has been reviewed. What to look at is in [to rev
 | A drafted reply to a support conversation, never sent by itself, at most 200 a day. The conversation goes to the AI. Off until set | `AUTH_ASSISTANT_URL`, `AUTH_ASSISTANT_TOKEN` |
 | Calling rules by area code: hours, days, calls in a day, texts too if wanted. Empty until someone enters the lawyer's list | Calling and data, Calling rules |
 | Practice agencies: 24 made-up leads, calls and texts stopped | Calling and data |
-| The sign-in service's missing settings, by name | Connections and checks |
+| Every service's missing settings, by name and by service: sign-in, notifications, messaging, the CRM, the assistant, learning and the dialer (CRM-48). One that cannot be asked is named with why. authz, mcp, the gateway, live, billing and the Python services are not covered: they have no optional settings, or none that turn a feature off | Connections and checks |
+| Email bounces and complaints: a permanent bounce or a complaint stops email to that address, and an agency's rates move it through warned, limited and suspended; the owner is told and can appeal (CRM-10) | by itself; `EMAIL_SES_CONFIGURATION_SET` |
 | A short explanation on each page | each page |
 
 The kinds under **Work** are records and reminders. They do not do the thing: a business check does not block calling, an agency leaving is deleted by hand, a referral partner is not paid, and a number transfer is ordered with Telnyx.
@@ -47,7 +48,7 @@ The kinds under **Work** are records and reminders. They do not do the thing: a 
 | View as an agency without asking its owner | the owner's decision. With the owner's leave it exists: they let support in for a time (Support access), and staff then see everything and change only settings |
 | Allowed addresses or zero-trust for the staff dashboard | Cloudflare Access (an owner setting), or a separate staff site |
 | Real AI cost by agency | the assistant must report tokens, not only uses |
-| Email bounces and complaints | the mail provider's webhooks |
+| Every agency's email rates on the dashboard, and clearing a step | a screen: the CRM already answers both (`/api/v1/platform/email`), the dashboard does not show them |
 | Phone number list, Telnyx balance and bill check | the phone service's public host |
 | Desktop releases: versions in use, gradual release, stop, minimum version | an update address of our own. Also needed before the repository goes private: the app downloads updates from this repository's releases |
 | What is deployed and what waits for approval | a GitHub token (owner) |
@@ -56,4 +57,3 @@ The kinds under **Work** are records and reminders. They do not do the thing: a 
 | Feature use by agency; comparisons between agencies | agreement on what may be counted |
 | Setup templates (ready scripts and material for a new agency) | a screen for scripts in the CRM: the service has them, the app shows none yet |
 | A phone app for the staff | being picked; the dashboard already works at phone width in a browser |
-| The settings check for the other services | a route in each of them |

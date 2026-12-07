@@ -436,12 +436,49 @@ func cutBytes(text string, n int) string {
 
 // ---- settings ----
 
-// settingsCheck is GET /v1/admin/settings-check: which optional settings this service is missing and what is off without them. Names only,
-// never a value.
+// settingsCheck is GET /v1/admin/settings-check: which optional settings each service is missing and what is off without them. Names only,
+// never a value. "settings" is this service's own; "services" is every service's (CRM-48): this one, the notification service and
+// messaging, which it asks with the tokens it already holds, and crm-core, which answers for itself and for the private services only
+// it reaches (the assistant, learning and the dialer). One that cannot be asked is named with why.
 func (s *server) settingsCheck(w http.ResponseWriter, r *http.Request) error {
 	if _, err := s.staffActor(r, true); err != nil {
 		return err
 	}
+	own := s.ownSettings()
+	services := []map[string]any{{"service": "auth", "settings": own}}
+	current, _, _ := strings.Cut(s.cfg.messagingToken, ",")
+	for _, src := range []struct{ name, url, path, token string }{
+		{"notifications", s.cfg.notifyURL, "/v1/settings-check", s.cfg.notifyToken},
+		{"messaging", s.cfg.messagingURL, "/internal/v1/settings-check", strings.TrimSpace(current)},
+		{"crm-core", s.cfg.crmURL, "/internal/v1/settings-check", s.cfg.crmAgencyDataToken},
+	} {
+		if src.url == "" || src.token == "" {
+			continue // this service's own list names the missing address or token
+		}
+		var got struct {
+			Settings []map[string]any `json:"settings"`
+			Services []map[string]any `json:"services"`
+		}
+		ctx, cancel := context.WithTimeout(r.Context(), 8*time.Second)
+		err := getJSON(ctx, src.url+src.path, src.token, &got)
+		cancel()
+		switch {
+		case err != nil && (strings.HasPrefix(err.Error(), "answered") || strings.HasPrefix(err.Error(), "could not")):
+			services = append(services, map[string]any{"service": src.name, "error": "It " + err.Error() + "."})
+		case err != nil:
+			services = append(services, map[string]any{"service": src.name, "error": "Its answer could not be read."})
+		case got.Services != nil:
+			services = append(services, got.Services...)
+		default:
+			services = append(services, map[string]any{"service": src.name, "settings": nonNilSlice(got.Settings)})
+		}
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"service": "auth", "settings": own, "services": services})
+	return nil
+}
+
+// ownSettings is this service's own settings check.
+func (s *server) ownSettings() []map[string]any {
 	out := []map[string]any{}
 	check := func(set bool, without string, names ...string) {
 		out = append(out, map[string]any{"names": names, "set": set, "without": without})
@@ -457,6 +494,7 @@ func (s *server) settingsCheck(w http.ResponseWriter, r *http.Request) error {
 	check(len(c.statusProbes) > 0, "The status page shows incidents only, not the monitoring's own checks.", "STATUS_PROBES")
 	check(c.telegramToken != "" && c.telegramBot != "" && c.telegramSecret != "", "Codes are not offered over Telegram.", "AUTH_TELEGRAM_BOT_TOKEN", "AUTH_TELEGRAM_BOT_NAME", "AUTH_TELEGRAM_WEBHOOK_SECRET")
 	check(!c.devTokens, "It is on: answers carry links meant only for a developer's machine. Switch it off.", "AUTH_DEV_TOKENS")
-	writeJSON(w, http.StatusOK, map[string]any{"service": "auth", "settings": out})
-	return nil
+	check(c.crmURL != "" && c.crmAgencyDataToken != "", "A closed agency's CRM data is not counted, and the settings of the CRM, the assistant, learning and the dialer are not checked.", "AUTH_CRM_URL", "AUTH_CRM_AGENCY_DATA_TOKEN")
+	check(c.messagingURL != "", "A closed agency's chats are not counted, and messaging's settings are not checked.", "AUTH_MESSAGING_URL")
+	return out
 }

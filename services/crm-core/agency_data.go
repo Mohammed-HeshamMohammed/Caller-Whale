@@ -17,6 +17,7 @@ func (s *server) agencyDataRoutes(mux *http.ServeMux) {
 		return
 	}
 	mux.HandleFunc("GET /internal/v1/agency-data/{org}", s.agencyData)
+	mux.HandleFunc("GET /internal/v1/settings-check", s.settingsCheck) // settings_check.go
 }
 
 // agencyData answers GET /internal/v1/agency-data/{org}: every table here that carries org_id, with how many rows that agency has.
