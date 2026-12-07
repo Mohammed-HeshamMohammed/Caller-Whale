@@ -3,6 +3,7 @@ package telnyx
 import (
 	"context"
 	"net/http"
+	"strings"
 	"sync"
 	"testing"
 )
@@ -52,7 +53,12 @@ func (f *fakeBudgets) setBudget(_ context.Context, _ string, b budgetSet) error 
 func (f *fakeBudgets) list(_ context.Context, _ string) (map[string]any, error) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
-	return map[string]any{"budgets": len(f.monthly), "raise_requests": len(f.requests)}, nil
+	budgets := []map[string]any{}
+	for k, monthly := range f.monthly {
+		p := strings.SplitN(k, "|", 3)
+		budgets = append(budgets, map[string]any{"scope": p[0], "subject_id": p[1], "kind": p[2], "monthly": monthly, "used": f.used[k]})
+	}
+	return map[string]any{"budgets": budgets, "raise_requests": len(f.requests)}, nil
 }
 func (f *fakeBudgets) askRaise(_ context.Context, _ string, r raiseAsk) (string, error) {
 	f.mu.Lock()

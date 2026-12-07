@@ -10,13 +10,13 @@ xychart-beta
     title "Tasks not built, by phase"
     x-axis ["0", "1", "2", "3", "4", "5", "6"]
     y-axis "Tasks" 0 --> 56
-    bar [25, 30, 35, 51, 18, 6, 20]
+    bar [25, 29, 35, 51, 18, 6, 20]
 ```
 
 | Phase | Not built | Built, to review |
 | --- | --- | --- |
 | [0 Start and decisions](#0-start-and-decisions) | 25 | 7 |
-| [1 Finish the server](#1-finish-the-server) | 30 | 70 |
+| [1 Finish the server](#1-finish-the-server) | 29 | 71 |
 | [2 Outside setup and legal](#2-outside-setup-and-legal) | 35 | 0 |
 | [3 Screens and web rebuild](#3-screens-and-web-rebuild) | 51 | 13 |
 | [4 Testing and pilot](#4-testing-and-pilot) | 18 | 0 |
@@ -66,7 +66,6 @@ xychart-beta
 | --- | --- | --- | --- | --- |
 | AI-08 | The assistant's prompts kept in the repository, each change checked against AI-07 | [AI and connections](engineering/in-depth/ai-and-connections.md) | [Ahmed](../../3-company/team/ahmed.md) | Not built |
 | AI-09 | The MCP tools' names, descriptions and inputs, written so an AI picks the right one; checked with AI-07 | [AI and connections](engineering/in-depth/ai-and-connections.md) | [Ahmed](../../3-company/team/ahmed.md) | Not built |
-| CRM-12 | Overview cards from billing, auth and the dialer put together on the dashboard | [CRM backend](engineering/in-depth/crm-backend.md) | [Mohammed](../../3-company/team/mohammed.md) | Not built |
 | CRM-13 | Notice to the team's leads when a website-form lead arrives | [CRM backend](engineering/in-depth/crm-backend.md) | [Mohammed](../../3-company/team/mohammed.md) | Not built |
 | CRM-14 | Notice to the receiving owner when a lead is sent from another agency | [CRM backend](engineering/in-depth/crm-backend.md) | [Mohammed](../../3-company/team/mohammed.md) | Not built |
 | CRM-15 | The apps send idle_seconds and on_call with each refresh; in-app notice beside the new-device email | [CRM backend](engineering/in-depth/crm-backend.md) | [Mohammed](../../3-company/team/mohammed.md) | Not built |
@@ -109,6 +108,7 @@ xychart-beta
 | CRM-09 | A removed person's calendar events move when their work is handed on | [CRM backend](engineering/in-depth/crm-backend.md) | [Mohammed](../../3-company/team/mohammed.md) | Built, to review |
 | CRM-10 | Email: the agency's own wait time, HTML email, bounces and complaints feeding the rates | [CRM backend](engineering/in-depth/crm-backend.md) | [Mohammed](../../3-company/team/mohammed.md) | Built, to review |
 | CRM-11 | Unusual-access alerts sent to the owner and admins as a notification | [CRM backend](engineering/in-depth/crm-backend.md) | [Mohammed](../../3-company/team/mohammed.md) | Built, to review |
+| CRM-12 | Overview cards from billing, auth and the dialer put together on the dashboard | [CRM backend](engineering/in-depth/crm-backend.md) | [Mohammed](../../3-company/team/mohammed.md) | Built, to review |
 | CRM-18 | Leads, stages, tasks, notes, tags and files on the server, with virus checks on files | [CRM backend](engineering/in-depth/crm-backend.md) | [Mohammed](../../3-company/team/mohammed.md) | Built, to review |
 | CRM-19 | Handoffs that move only on accept, booking in a closer's free time, deals and commissions | [CRM backend](engineering/in-depth/crm-backend.md) | [Mohammed](../../3-company/team/mohammed.md) | Built, to review |
 | CRM-20 | Clients, what each one sees, and client approval of a list before calling | [CRM backend](engineering/in-depth/crm-backend.md) | [Mohammed](../../3-company/team/mohammed.md) | Built, to review |

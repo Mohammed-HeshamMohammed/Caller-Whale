@@ -10,8 +10,8 @@
 %%{init: {'themeVariables': {'pie1': '#2563EB', 'pie2': '#0D9488'}}}%%
 pie showData
     title 275 tasks, none done
-    "Not built" : 184
-    "Built, to review" : 90
+    "Not built" : 183
+    "Built, to review" : 91
 ```
 
 No task is done. A built task is in the code and tested, but still needs work and review before it is done. The counts come from the task lists, checked against the code.

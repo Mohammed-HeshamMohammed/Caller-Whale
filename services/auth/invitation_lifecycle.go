@@ -523,6 +523,35 @@ func (s *server) seatRequests(w http.ResponseWriter, r *http.Request) error {
 	return nil
 }
 
+// overviewCard is GET /v1/orgs/{org}/overview-card (CRM-12): the sign-in service's card on the owner's overview, for the owner and
+// admins: open seat requests, invitations that could not be accepted now (blocked) and team leads' invitations waiting for approval.
+// The dashboard puts it beside crm-core's overview and the dialer's card.
+func (s *server) overviewCard(w http.ResponseWriter, r *http.Request) error {
+	org := r.PathValue("org")
+	if _, err := s.workspaceActor(r, org); err != nil {
+		return err
+	}
+	var seats int
+	if err := s.db.QueryRow(r.Context(), `SELECT count(*) FROM seat_requests WHERE org_id=$1 AND handled_at IS NULL`, org).Scan(&seats); err != nil {
+		return err
+	}
+	items, err := s.loadInvitations(r, "workspace", org, "")
+	if err != nil {
+		return err
+	}
+	blocked, approval := 0, 0
+	for _, item := range items {
+		switch item.Status {
+		case "blocked":
+			blocked++
+		case "requested":
+			approval++
+		}
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"seat_requests": seats, "blocked_invitations": blocked, "invitations_waiting_approval": approval})
+	return nil
+}
+
 // closeSeatRequest marks a request handled (a seat added, or the owner said no).
 func (s *server) closeSeatRequest(w http.ResponseWriter, r *http.Request) error {
 	org := r.PathValue("org")

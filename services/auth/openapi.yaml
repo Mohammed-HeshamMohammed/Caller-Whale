@@ -417,6 +417,11 @@ paths:
       summary: Seats team leads asked for when every seat was taken; owner and admins
       security: [{ bearer: [] }]
       responses: { "200": { description: Open requests } }
+  /v1/orgs/{org}/overview-card:
+    get:
+      summary: "The sign-in service's card on the owner's overview (CRM-12): open seat requests, blocked invitations, team leads' invitations waiting for approval; owner and admins"
+      security: [{ bearer: [] }]
+      responses: { "200": { description: "{seat_requests, blocked_invitations, invitations_waiting_approval}" }, "403": { description: Not the owner or an admin } }
   /v1/orgs/{org}/seat-requests/{id}:
     delete:
       summary: Mark a seat request handled
