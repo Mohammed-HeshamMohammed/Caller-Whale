@@ -581,6 +581,9 @@ func (s *server) leaveWorkspace(w http.ResponseWriter, r *http.Request) error {
 		return err
 	}
 	s.cancelInvitationsBy(r.Context(), org, c.Sub)
+	if err := s.setAccessEnd(r.Context(), "workspace", org, c.Sub, 0, c.Sub); err != nil {
+		log.Printf("WARN workspace %s: the end of a leaving member's access was not cleared: %v", org, err)
+	}
 	log.Printf("INFO workspace %s: a member left", org)
 	writeJSON(w, http.StatusOK, map[string]any{"ok": true})
 	return nil

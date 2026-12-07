@@ -73,4 +73,39 @@ func TestStaffAccessEndsOnItsDate(t *testing.T) {
 	if w.count("SELECT count(*) FROM access_ends WHERE user_id=$1", tester) != 0 {
 		t.Fatal("the end was not cleared")
 	}
+
+	// Set by a cofounder who can no longer remove it: it still happens, as Caller Whale's owner, and the history says who set it.
+	w.stepped("cofounder@example.com")
+	cofounder := w.idOf("cofounder@example.com")
+	fake.mu.Lock()
+	fake.platform[cofounder] = "cofounder"
+	fake.refuse = map[string]bool{cofounder: true}
+	fake.mu.Unlock()
+	if _, err := w.s.db.Exec(ctx, "INSERT INTO access_ends (scope, org_id, user_id, ends_at, set_by, set_at) VALUES ('platform', '', $1, $2, $3, $4)", tester, now()-1, cofounder, now()-3600); err != nil {
+		t.Fatal(err)
+	}
+	w.s.endDueAccess(ctx)
+	fake.mu.Lock()
+	role = fake.platform[tester]
+	fake.mu.Unlock()
+	if role != "" {
+		t.Fatalf("an end whose setter lost the role did not happen: %q", role)
+	}
+	if w.count("SELECT count(*) FROM access_log WHERE action='access.ended' AND target_id=$1 AND actor_id=$2 AND detail->>'set_by'=$3", tester, w.idOf("owner@example.com"), cofounder) != 1 {
+		t.Fatal("the history does not say the owner ended it for its setter")
+	}
+
+	// An end left from an earlier place is cleared when an invitation without one gives the access again.
+	backToken := w.confirmed("back@example.com").access()
+	back := w.idOf("back@example.com")
+	if _, err := w.s.db.Exec(ctx, "INSERT INTO access_ends (scope, org_id, user_id, ends_at, set_by, set_at) VALUES ('platform', '', $1, $2, $3, $4)", back, now()+3600, cofounder, now()-86400); err != nil {
+		t.Fatal(err)
+	}
+	sent := w.call("POST", "/v1/admin/invitations", map[string]any{"email": "back@example.com", "role": "tester"}, owner)
+	if a := w.call("POST", "/v1/me/invitations/"+sent.str("id")+"/accept", nil, backToken); a.status != 200 {
+		t.Fatalf("accept: %d %v", a.status, a.body)
+	}
+	if w.count("SELECT count(*) FROM access_ends WHERE user_id=$1", back) != 0 {
+		t.Fatal("an earlier end would take the new access away")
+	}
 }

@@ -168,10 +168,17 @@ func (s *server) logAccessEnd(ctx context.Context, scope, org, actor, user strin
 	s.logAccess(ctx, scope, org, actor, user, "", "access.end_set", map[string]any{"ends_at": at})
 }
 
-// startInvitedAccessEnd starts the end an accepted invitation carries, as the person who sent it.
+// startInvitedAccessEnd starts the end an accepted invitation carries, as the person who sent it. The access it gives is new, so an
+// end left from an earlier place there (removed outside this service, then invited back) is replaced, or cleared when it has none.
 func (s *server) startInvitedAccessEnd(ctx context.Context, item invitation, user string) {
 	var days int
-	if err := s.db.QueryRow(ctx, `SELECT access_days FROM access_invitations WHERE id=$1`, item.ID).Scan(&days); err != nil || days <= 0 {
+	if err := s.db.QueryRow(ctx, `SELECT access_days FROM access_invitations WHERE id=$1`, item.ID).Scan(&days); err != nil {
+		return
+	}
+	if days <= 0 {
+		if err := s.setAccessEnd(ctx, item.Scope, item.OrgID, user, 0, item.InvitedBy); err != nil {
+			log.Printf("WARN could not clear an earlier access end (%s): %v", item.ID, err)
+		}
 		return
 	}
 	at := now() + int64(days)*24*60*60
@@ -199,11 +206,11 @@ func (s *server) watchAccessEnds(ctx context.Context) {
 
 type dueAccess struct {
 	scope, org, user, by string
-	endsAt                int64
+	endsAt               int64
 }
 
 func (s *server) dueAccess(ctx context.Context, where string, args ...any) []dueAccess {
-	rows, err := s.db.Query(ctx, `SELECT scope, org_id, user_id, set_by, ends_at FROM access_ends WHERE ended_at IS NULL AND `+where+` ORDER BY ends_at LIMIT 100`, args...)
+	rows, err := s.db.Query(ctx, `SELECT scope, org_id, user_id, set_by, ends_at FROM access_ends WHERE ended_at IS NULL AND `+where+` ORDER BY last_error <> '', ends_at LIMIT 100`, args...)
 	if err != nil {
 		log.Printf("WARN looking for access that ends: %v", err)
 		return nil
@@ -256,7 +263,7 @@ func (s *server) sendAccessEmail(ctx context.Context, to, title, message, link s
 
 func (s *server) endDueAccess(ctx context.Context) {
 	for _, d := range s.dueAccess(ctx, `ends_at <= $1`, now()) {
-		err := s.takeAccessAway(ctx, d)
+		actor, err := s.takeAccessAway(ctx, d)
 		if err != nil {
 			log.Printf("WARN could not end %s access of %s: %v", d.scope, d.user, err)
 			_, _ = s.db.Exec(ctx, `UPDATE access_ends SET last_error=$1 WHERE scope=$2 AND org_id=$3 AND user_id=$4`, err.Error(), d.scope, d.org, d.user)
@@ -265,15 +272,33 @@ func (s *server) endDueAccess(ctx context.Context) {
 		if _, err := s.db.Exec(ctx, `UPDATE access_ends SET ended_at=$1, last_error='' WHERE scope=$2 AND org_id=$3 AND user_id=$4`, now(), d.scope, d.org, d.user); err != nil {
 			log.Printf("WARN marking ended access: %v", err)
 		}
-		s.logAccess(ctx, d.scope, d.org, d.by, d.user, "", "access.ended", map[string]any{"ends_at": d.endsAt})
+		ended := map[string]any{"ends_at": d.endsAt}
+		if actor != d.by {
+			ended["set_by"] = d.by // its setter could no longer remove it: the owner's standing did
+		}
+		s.logAccess(ctx, d.scope, d.org, actor, d.user, "", "access.ended", ended)
 		if d.scope == "workspace" {
 			s.cancelInvitationsBy(ctx, d.org, d.user)
 		}
 	}
 }
 
-// takeAccessAway removes the staff role, or the place in the agency, as the person who set the end.
-func (s *server) takeAccessAway(ctx context.Context, d dueAccess) error {
+// takeAccessAway removes the staff role, or the place in the agency, as the person who set the end. When they can no longer
+// remove it (they left the agency, or lost the role that let them set it), it is removed as the agency's owner, or as Caller
+// Whale's owner for a staff role, so an end once set always happens. It answers who it acted as.
+func (s *server) takeAccessAway(ctx context.Context, d dueAccess) (string, error) {
+	err := s.removeAccess(ctx, d, d.by)
+	if err == nil || !strings.Contains(err.Error(), "answered 403") {
+		return d.by, err
+	}
+	stand, findErr := s.endingActor(ctx, d)
+	if findErr != nil || stand == "" || stand == d.by {
+		return d.by, err
+	}
+	return stand, s.removeAccess(ctx, d, stand)
+}
+
+func (s *server) removeAccess(ctx context.Context, d dueAccess, actor string) error {
 	if d.scope == "platform" {
 		profile, err := readAccess(ctx, s.cfg.authzURL, s.cfg.authzToken, d.user)
 		if err != nil {
@@ -285,14 +310,40 @@ func (s *server) takeAccessAway(ctx context.Context, d dueAccess) error {
 		if !endableStaffRole(profile.PlatformRole) {
 			return fmt.Errorf("the role %s does not end", profile.PlatformRole)
 		}
-		return s.authzDo(ctx, http.MethodPut, "/v1/staff/"+d.user, map[string]any{"actor_id": d.by, "actor_second_step": true, "role": ""})
+		return s.authzDo(ctx, http.MethodPut, "/v1/staff/"+d.user, map[string]any{"actor_id": actor, "actor_second_step": true, "role": ""})
 	}
-	err := s.authzDo(ctx, http.MethodDelete, "/v1/orgs/"+d.org+"/members/"+d.user, map[string]any{"actor_id": d.by, "actor_second_step": true,
+	err := s.authzDo(ctx, http.MethodDelete, "/v1/orgs/"+d.org+"/members/"+d.user, map[string]any{"actor_id": actor, "actor_second_step": true,
 		"reason": "Their access was set to end on " + time.Unix(d.endsAt, 0).UTC().Format("2 January 2006") + "."})
 	if err != nil && strings.Contains(err.Error(), "404") {
 		return nil // no longer a member
 	}
 	return err
+}
+
+// endingActor is who an end acts as when its setter cannot: the agency's owner, or Caller Whale's owner.
+func (s *server) endingActor(ctx context.Context, d dueAccess) (string, error) {
+	if d.scope == "workspace" {
+		var about struct {
+			OwnerID string `json:"owner_id"`
+		}
+		err := s.authzGet(ctx, "/v1/orgs/"+d.org, &about)
+		return about.OwnerID, err
+	}
+	var listed struct {
+		Staff []struct {
+			UserID string `json:"user_id"`
+			Role   string `json:"role"`
+		} `json:"staff"`
+	}
+	if err := s.authzGet(ctx, "/v1/staff", &listed); err != nil {
+		return "", err
+	}
+	for _, member := range listed.Staff {
+		if member.Role == "owner" {
+			return member.UserID, nil
+		}
+	}
+	return "", nil
 }
 
 // authzGet reads one of authorization's answers outside a request.

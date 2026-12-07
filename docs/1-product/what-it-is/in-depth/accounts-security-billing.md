@@ -109,7 +109,7 @@ flowchart TB
 | **Link name, card, message** | The link can carry a name; the preview in a chat shows the person's name and a message. A named link shows the invited address masked, since a name can be guessed. |
 | **Withdrawing** | The invitation leaves the list and its link is wiped. |
 | **Team leads' invitations** | The owner can make them wait for an approval before they are sent. |
-| **Access that ends** | An invitation, a staff role or a place in an agency can end after 1 to 365 days. Both people are emailed two days before. Never the owner or a founder. |
+| **Access that ends** | An invitation, a staff role or a place in an agency can end after 1 to 365 days. Both people are emailed two days before. It ends even if whoever set it has since left. Never the owner or a founder. |
 | **Second approval** | A management invitation that gives system admin or an agency does nothing until another founder approves it. |
 | **Access history** | Who was invited, accepted, changed or removed, and when; kept two years. |
 | **Access check-up** | Who has not been active for 30 days or more, and testers with no end date. |

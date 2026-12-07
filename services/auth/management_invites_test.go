@@ -22,6 +22,7 @@ type mgmtAuthz struct {
 	owns     map[string]string              // user: the agency they own
 	members  map[string]map[string][]string // org: user: roles
 	teams    map[string][]string            // user: the teams they were placed in
+	refuse   map[string]bool                // actors whose staff changes are refused (they lost the role that allowed them)
 }
 
 func (f *mgmtAuthz) serve(w http.ResponseWriter, r *http.Request) {
@@ -53,6 +54,11 @@ func (f *mgmtAuthz) serve(w http.ResponseWriter, r *http.Request) {
 		}
 		_ = json.NewEncoder(w).Encode(map[string]any{"staff": staff})
 	case r.Method == "PUT" && strings.HasPrefix(path, "/v1/staff/"):
+		if actor, _ := body["actor_id"].(string); f.refuse[actor] {
+			w.WriteHeader(http.StatusForbidden)
+			_ = json.NewEncoder(w).Encode(map[string]any{"error": "not allowed"})
+			return
+		}
 		f.platform[strings.TrimPrefix(path, "/v1/staff/")], _ = body["role"].(string)
 		_ = json.NewEncoder(w).Encode(map[string]any{"ok": true})
 	case r.Method == "GET" && path == "/v1/orgs/"+mgmtOrg+"/roles":
