@@ -5,6 +5,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"net/url"
+	"slices"
 	"strings"
 	"testing"
 )
@@ -15,10 +16,15 @@ func TestWebForms(t *testing.T) {
 	e := newEnv(t)
 	e.seed()
 	ctx := context.Background()
-	const teamT = "aaaaaaaa-0000-4000-8000-000000000601"
+	const teamT, carl = "aaaaaaaa-0000-4000-8000-000000000601", "55555555-5555-4555-8555-555555555555"
 	e.rules.mu.Lock()
-	e.rules.teamList = map[string][]authzTeam{orgA: {{TeamID: teamT, Name: "T"}}}
+	e.rules.teamList = map[string][]authzTeam{orgA: {{TeamID: teamT, Name: "T", ManagerIDs: []string{carl}}}}
 	e.rules.mu.Unlock()
+	var notices []map[string]any
+	e.s.noticer = func(_ context.Context, n map[string]any) error {
+		notices = append(notices, n)
+		return nil
+	}
 	e.call(alice, orgA, "GET", "/api/v1/admin/teams", nil)
 	e.s.cfg.emailPublicURL = "https://gate.test"
 	_, acme := e.call(alice, orgA, "POST", "/api/v1/clients", map[string]any{"name": "Acme"})
@@ -55,6 +61,10 @@ func TestWebForms(t *testing.T) {
 	}
 	if team != teamT || client != acme["id"] || assignee != nil || source != "Form: Acme sellers" {
 		t.Fatalf("the lead: %s %s %v %s", team, client, assignee, source)
+	}
+	// CRM-13: the team's lead is told, with a link to the lead waiting unassigned.
+	if len(notices) != 1 || !slices.Equal(notices[0]["user_ids"].([]string), []string{carl}) || notices[0]["kind"] != "lead.form" || notices[0]["link"] != "leads/"+lead || notices[0]["org_id"] != orgA {
+		t.Fatalf("form lead notice: %v", notices)
 	}
 	// The consent lets the dialer text this number for this client's work.
 	tx, _ := e.s.st.begin(ctx, scope{orgID: orgA})

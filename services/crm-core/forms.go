@@ -305,12 +305,12 @@ func (s *server) formSend(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 	}
+	var lead string
 	err = s.inOrg(ctx, token, func(tx pgx.Tx) error {
 		blocked, err := numberBlocked(ctx, tx, phone)
 		if err != nil {
 			return err
 		}
-		var lead string
 		if err := tx.QueryRow(ctx, `INSERT INTO leads (org_id, team_id, client_id, name, phone, email, source, stage) VALUES (cw_org(), $1, $2, $3, $4, $5, $6, 'New') RETURNING id::text`,
 			nullID(f.team), nullID(f.client), name, phone, email, "Form: "+f.name).Scan(&lead); err != nil {
 			return err
@@ -333,7 +333,47 @@ func (s *server) formSend(w http.ResponseWriter, r *http.Request) {
 		page(http.StatusInternalServerError, "That did not work.", "Please try again in a moment.")
 		return
 	}
+	s.tellAboutFormLead(context.WithoutCancel(ctx), f, lead)
 	page(http.StatusOK, "Thank you.", thanks)
+}
+
+// tellAboutFormLead puts a new form lead on the notification list of its team's leads, where it waits unassigned (CRM-13); a form with
+// no team, or a team with no lead, tells the owner and admins instead. Many at once read as one line.
+func (s *server) tellAboutFormLead(ctx context.Context, f *webForm, lead string) {
+	var to []string
+	if f.team != "" {
+		if teams, err := s.rules.teams(ctx, f.org); err == nil {
+			for _, t := range teams {
+				if t.TeamID == f.team {
+					to = append(to, t.leads()...)
+				}
+			}
+		}
+	}
+	if len(to) == 0 {
+		members, err := s.rules.members(ctx, f.org)
+		if err != nil {
+			log.Printf("WARN form lead notice: %v", err)
+			return
+		}
+		for _, m := range members {
+			if m.SuspendedAt == nil && (slices.Contains(m.Roles, "owner") || slices.Contains(m.Roles, "solo") || slices.Contains(m.Roles, "admin")) {
+				to = append(to, m.UserID)
+			}
+		}
+	}
+	if len(to) == 0 {
+		return
+	}
+	send := s.noticer
+	if send == nil {
+		send = s.sendNotice
+	}
+	if err := send(ctx, map[string]any{"user_ids": to, "category": "work", "org_id": f.org, "kind": "lead.form", "group": f.id,
+		"text": truncateText("A new lead came in from the form "+f.name+".", 300), "text_many": truncateText("{n} new leads came in from the form "+f.name+".", 300),
+		"link": "leads/" + lead, "link_many": "leads?view=unassigned"}); err != nil {
+		log.Printf("WARN form lead notice: %v", err)
+	}
 }
 
 func prefixed(prefix, v string) string {
