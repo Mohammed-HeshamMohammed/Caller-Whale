@@ -271,7 +271,9 @@ jobs:
       dir: services/billing
       language: python
       env: TEST_DATABASE_URL=postgres://postgres:testpass@localhost:5432/postgres?sslmode=disable
-      must_pass: "^test_the_ready_made_plans_are_there_and_a_membership_keeps_only_the_limits_that_differ .* \\.\\.\\. ok$"
+      must_pass: |
+        ^test_the_ready_made_plans_are_there_and_a_membership_keeps_only_the_limits_that_differ .* \.\.\. ok$
+        ^test_skip_tracing_is_charged_to_the_client_and_team_within_the_plans_credits .* \.\.\. ok$
 
   importing-lists:
     needs: changes

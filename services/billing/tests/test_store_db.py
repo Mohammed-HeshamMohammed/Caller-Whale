@@ -197,5 +197,32 @@ class StoreTest(unittest.TestCase):
         self.assertEqual(budgets.raise_requests(self.store, org), [], "raising the budget answers the request")
         use(other)
 
+    def test_skip_tracing_is_charged_to_the_client_and_team_within_the_plans_credits(self):
+        from callerwhale_billing import budgets
+        org, team, lead_of_team, acme, best = uuid4(), uuid4(), uuid4(), uuid4(), uuid4()
+        self.store.start_trial(org, "trial", 14, NOW)
+        with self.pool.connection() as conn:
+            conn.execute("INSERT INTO billing.org_limit_overrides (org_id, key, value) VALUES (%s, 'skiptrace_credits', 6)", (org,))
+        budgets.set_budget(self.store, org, "client", acme, "skiptrace", 3, None)
+        trace = lambda amount, client, rid=None: budgets.use(self.store, org, "skiptrace", amount, rid or uuid4(), team, lead_of_team, client, NOW, False)
+        rid = uuid4()
+        trace(2, acme, rid)
+        self.assertTrue(trace(2, acme, rid)["duplicate"], "the same trace is charged once")
+        # Acme's budget stops Acme's traces (D221); a client with no budget is paid from the agency's credits (D218).
+        with self.assertRaises(Refused) as refused:
+            trace(2, acme)
+        self.assertEqual((refused.exception.status, refused.exception.code), (402, "budget_reached"))
+        trace(3, best)
+        trace(1, None)  # the agency's own business
+        # The plan's credits for the period (6, all used now) stop every trace, whatever the budgets.
+        with self.assertRaises(Refused) as spent:
+            trace(1, best)
+        self.assertEqual((spent.exception.status, spent.exception.code), (402, "limit_reached"))
+        listed = {(b["scope"], b["subject_id"], b["kind"]): b["used"] for b in budgets.budgets(self.store, org, NOW)}
+        self.assertEqual(listed[("client", str(acme), "skiptrace")], 2)
+        with self.pool.connection() as conn:
+            used = conn.execute("SELECT sum(amount) FROM billing.ledger WHERE account_id = %s AND kind = 'skiptrace'", (org,)).fetchone()[0]
+        self.assertEqual(used, 6)
+
 if __name__ == "__main__":
     unittest.main()

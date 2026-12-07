@@ -1,6 +1,6 @@
 # Mohammed
 
-**Founder · CEO.** 143 tasks: 84 not built, 58 built and waiting for work and review.
+**Founder · CEO.** 143 tasks: 83 not built, 58 built and waiting for work and review.
 
 **Nothing is finished yet.** Caller Whale is still being built: no part of it, the apps and the website included, is finished or launched.
 
@@ -31,7 +31,7 @@ mindmap
 %%{init: {'themeVariables': {'pie1': '#2563EB', 'pie2': '#0D9488'}}}%%
 pie showData
     title Mohammed's tasks
-    "Not built" : 84
+    "Not built" : 83
     "Built, to review" : 58
 ```
 
@@ -58,7 +58,6 @@ R does the work, A answers for it, C is asked first, I is told. The whole chart 
 | BIZ-05 | Monthly budget: what each supplier costs today (VPS, Telnyx, Firebase, AI providers, GitHub, domains, tools) and the runway | [Company and business](../../2-work/tasks/company/in-depth/business.md) | [0 Start and decisions](../../2-work/tasks/by-phase.md#0-start-and-decisions) | Not built |
 | BIZ-06 | Set the spending limit Magdy may approve without Mohammed | [Company and business](../../2-work/tasks/company/in-depth/business.md) | [0 Start and decisions](../../2-work/tasks/by-phase.md#0-start-and-decisions) | Not built |
 | BIZ-07 | Paddle seller account (live) and Stripe account, in the company's name | [Company and business](../../2-work/tasks/company/in-depth/business.md) | [2 Outside setup and legal](../../2-work/tasks/by-phase.md#2-outside-setup-and-legal) | Not built |
-| CRM-07 | Skip tracing use counted in budgets (the lead's client and AI use already are, in services/billing) | [CRM backend](../../2-work/tasks/engineering/in-depth/crm-backend.md) | [1 Finish the server](../../2-work/tasks/by-phase.md#1-finish-the-server) | Not built |
 | CRM-10 | Email: the agency's own wait time, HTML email, bounces and complaints feeding the rates | [CRM backend](../../2-work/tasks/engineering/in-depth/crm-backend.md) | [1 Finish the server](../../2-work/tasks/by-phase.md#1-finish-the-server) | Not built |
 | CRM-11 | Unusual-access alerts sent to the owner and admins as a notification | [CRM backend](../../2-work/tasks/engineering/in-depth/crm-backend.md) | [1 Finish the server](../../2-work/tasks/by-phase.md#1-finish-the-server) | Not built |
 | CRM-12 | Overview cards from billing, auth and the dialer put together on the dashboard | [CRM backend](../../2-work/tasks/engineering/in-depth/crm-backend.md) | [1 Finish the server](../../2-work/tasks/by-phase.md#1-finish-the-server) | Not built |
@@ -192,6 +191,7 @@ R does the work, A answers for it, C is asked first, I is told. The whole chart 
 | TEL-34 | SIP logins and short-lived tokens for the browser phone; the agent's, closer's and team lead's SIP legs | [Calls and texts](../../2-work/tasks/engineering/in-depth/calls-and-texts.md) | [1 Finish the server](../../2-work/tasks/by-phase.md#1-finish-the-server) | Built, to review |
 | TEL-35 | The carrier's webhook handler: signature and age checked, each event kept once, facts in any order; SIP codes read into results | [Calls and texts](../../2-work/tasks/engineering/in-depth/calls-and-texts.md) | [1 Finish the server](../../2-work/tasks/by-phase.md#1-finish-the-server) | Built, to review |
 | CRM-06 | Clients: the main contact inviting colleagues, the client conversation, partners, two agencies of one client | [CRM backend](../../2-work/tasks/engineering/in-depth/crm-backend.md) | [1 Finish the server](../../2-work/tasks/by-phase.md#1-finish-the-server) | Done |
+| CRM-07 | Skip tracing use counted in budgets (the lead's client and AI use already are, in services/billing). Built: usage kind skiptrace, charged to the lead's team, person and client within their budgets and the plan's skiptrace_credits | [CRM backend](../../2-work/tasks/engineering/in-depth/crm-backend.md) | [1 Finish the server](../../2-work/tasks/by-phase.md#1-finish-the-server) | Done |
 | CRM-05 | Deleting a closed agency's data after 30 days | [CRM backend](../../2-work/tasks/engineering/in-depth/crm-backend.md) | [1 Finish the server](../../2-work/tasks/by-phase.md#1-finish-the-server) | dry run |
 
 This page is made by `tools/docs-tasks.py` from the roles page and the task lists: change those, then run `python tools/docs-tasks.py`.

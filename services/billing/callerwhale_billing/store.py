@@ -227,27 +227,29 @@ class Store:
         }
 
     def reserve(self, kind: str, account_id: UUID, amount: int, request_id: UUID, detail: str, now: datetime) -> Reservation:
-        """Takes call minutes (account = workspace) or desktop credits (account = person) from this period's allowance, once
-        per request id. The allowance row stays locked until the use is written, so two requests cannot both take the last unit."""
-        if kind not in ("minutes", "credits"):
-            raise Refused(400, "bad_request", "kind is minutes or credits")
+        """Takes call minutes or skip tracing credits (account = workspace) or desktop credits (account = person) from this period's
+        allowance, once per request id. The allowance row stays locked until the use is written, so two requests cannot both take the
+        last unit."""
+        if kind not in ("minutes", "skiptrace", "credits"):
+            raise Refused(400, "bad_request", "kind is minutes, skiptrace or credits")
         if not 1 <= amount <= 10_000_000:
             raise Refused(400, "bad_request", "Use 1 to 10,000,000 at a time.")
         detail = detail.strip()[:200]
         with self.pool.connection() as conn, conn.transaction(), conn.cursor(row_factory=dict_row) as cur:
-            if kind == "minutes":
+            if kind in ("minutes", "skiptrace"):
                 cur.execute(
                     "SELECT s.status, s.period_start, s.period_end, s.plan_key FROM billing.subscriptions s WHERE s.org_id = %s FOR UPDATE OF s",
                     (account_id,),
                 )
                 row = cur.fetchone()
                 if row is None:
-                    return Reservation(limited=False)  # a workspace without a plan here has no minute limit (self-hosted)
+                    return Reservation(limited=False)  # a workspace without a plan here has no limit (self-hosted)
                 if row["status"] not in GOOD_STANDING or row["period_end"] <= now:
-                    raise Refused(402, "payment_required", "This workspace's plan needs paying before calls can start.")
-                allowed = effective_limits(conn, account_id, row["plan_key"])[0]["monthly_minutes"]
+                    work = "calls" if kind == "minutes" else "skip tracing"
+                    raise Refused(402, "payment_required", f"This workspace's plan needs paying before {work} can start.")
+                allowed = effective_limits(conn, account_id, row["plan_key"])[0].get("monthly_minutes" if kind == "minutes" else "skiptrace_credits")
                 if allowed is None:
-                    return Reservation(limited=False)  # staff made this workspace's minutes unlimited
+                    return Reservation(limited=False)  # unlimited on this plan, or staff made it so
                 start, end = row["period_start"], row["period_end"]
             else:
                 cur.execute("SELECT monthly_credits AS allowed FROM billing.credit_limits WHERE user_id = %s FOR UPDATE", (account_id,))
