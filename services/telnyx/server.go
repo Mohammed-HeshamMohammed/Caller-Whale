@@ -109,7 +109,9 @@ func (s *server) handler() http.Handler {
 			"simulator_here": s.sim != nil, "timed_work": s.cfg.role.loops()})
 	})
 	mux.HandleFunc("POST /webhooks/telnyx", s.webhook)
-	mux.HandleFunc("GET /internal/v1/settings-check", s.settingsCheck) // crm-core, for the staff dashboard (CRM-48)
+	mux.HandleFunc("GET /internal/v1/settings-check", s.settingsCheck)               // crm-core, for the staff dashboard (CRM-48)
+	mux.HandleFunc("GET /internal/v1/agency-data/{org}", s.agencyData)               // crm-core, for a closed agency (CRM-05)
+	mux.HandleFunc("POST /internal/v1/agency-data/{org}/delete", s.deleteAgencyData) // agency_data.go
 
 	mux.Handle("POST /api/v1/calls", s.member(func(q *req) error {
 		var ask dialAsk

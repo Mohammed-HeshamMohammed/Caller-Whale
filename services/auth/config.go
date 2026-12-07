@@ -41,8 +41,8 @@ type config struct {
 	billingURL                   string
 	billingToken                 string
 	mcpToken                     string // the shared secret the mcp service sends to ask who an assistant's token belongs to; empty: connectors are off
-	// Counting a closed agency's data before deletion (CRM-05, dry run): crm-core with its AGENCY_DATA_TOKEN, and messaging with
-	// the secret above. AUTH_AGENCY_DELETION accepts only "dry-run" until the lawyer's keep-list (LAW-12) exists.
+	// Counting and deleting a closed agency's data (CRM-05): crm-core with its AGENCY_DATA_TOKEN, and messaging with the secret
+	// above. Whether it deletes is staff's switch in the staff dashboard, off until they turn it on.
 	crmURL, crmAgencyDataToken, messagingURL string
 	messagingToken                           string // the shared secret the messaging service sends to read "who can message me" (personal chats); empty: refused
 

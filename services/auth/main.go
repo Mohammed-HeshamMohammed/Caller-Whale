@@ -11,7 +11,6 @@ import (
 	"net/http"
 	"os"
 	"os/signal"
-	"strings"
 	"syscall"
 	"time"
 )
@@ -80,13 +79,10 @@ func run() error {
 	go func() { failed <- srv.ListenAndServe() }()
 	go s.watchMembershipPeriods(ctx) // without billing, an ended plan locks its workspace
 	go s.watchAccessEnds(ctx)        // access set to end on a date ends by itself
-	if mode := strings.TrimSpace(os.Getenv("AUTH_AGENCY_DELETION")); mode != "" && mode != "dry-run" {
-		log.Printf("WARN AUTH_AGENCY_DELETION=%q is refused: deleting closed agencies stays a dry run until the lawyer's list of what must be kept (LAW-12) is in the code", mode)
-	}
-	go s.watchClosedAgencies(ctx) // closed agencies past their 30 days: what would be deleted (CRM-05, dry run)
-	go s.watchPlanGrace(ctx)      // the daily email while an agency's plan is unpaid (D204)
-	go s.watchStaffAlerts(ctx)    // agencies past their minutes, and what stopped reporting in
-	go s.shrinkStoredAvatars(ctx) // pictures saved before they were kept small
+	go s.watchClosedAgencies(ctx)    // closed agencies past their 30 days: counted, and deleted when staff's switch is on (CRM-05)
+	go s.watchPlanGrace(ctx)         // the daily email while an agency's plan is unpaid (D204)
+	go s.watchStaffAlerts(ctx)       // agencies past their minutes, and what stopped reporting in
+	go s.shrinkStoredAvatars(ctx)    // pictures saved before they were kept small
 	log.Printf("auth listening on http://localhost:%s", cfg.port)
 	select {
 	case err := <-failed:

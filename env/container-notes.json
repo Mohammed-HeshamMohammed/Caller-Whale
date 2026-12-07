@@ -44,7 +44,6 @@
         "AUTH_CRM_URL": "crm-core's private address (http://crm-core:8107), to count a closed agency's data before deletion (CRM-05, dry run). Set with AUTH_CRM_AGENCY_DATA_TOKEN.",
         "AUTH_CRM_AGENCY_DATA_TOKEN": "Secret, 32+ characters, the same as crm-core's AGENCY_DATA_TOKEN. Lets auth count (never read or delete) a closed agency's rows there.",
         "AUTH_MESSAGING_URL": "The messaging service's private address (http://messaging:8108), to count a closed agency's chats before deletion with the AUTH_MESSAGING_TOKEN secret.",
-        "AUTH_AGENCY_DELETION": "Only dry-run (the default) is accepted: closed agencies past their 30 days are counted, never deleted, until the lawyer's keep-list (LAW-12) is in the code.",
         "AUTH_MESSAGING_TOKEN": "Secret shared with the messaging service (its AUTH_TOKEN), 32+ characters, to read \"who can message me\". Empty: no message requests in personal chats. To rotate, list new,old; update messaging; drop the old.",
         "STATUS_PROBES": "Parts the status page shows down from the monitoring stack's own checks (step 34): part=health address as prometheus.yml lists it, comma-separated; parts sign_in, crm, calls, texts, chats, email. Empty: incidents only.",
         "STATUS_SOURCE_URL": "Where the status page reads those checks: alert-relay's private address; default http://alert-relay:8121. Unreachable: incidents only."

@@ -47,9 +47,13 @@ If the profile says authorization is unavailable (503), check auth's logs for `W
   answer `GET /internal/v1/agency-data/{org}` with the agency's rows in every table that carries `org_id` (`AUTH_CRM_URL` +
   `AUTH_CRM_AGENCY_DATA_TOKEN`, `AUTH_MESSAGING_URL` + `AUTH_MESSAGING_TOKEN`). The latest count is kept in
   `agency_deletion_checks`, staff read it at `GET /v1/admin/agency-deletions`, and the founders get one email when an agency first
-  comes due. A reopened or paid agency drops off. **Nothing is deleted:** deleting waits for the lawyer's list of what must be kept
-  (LAW-12, `keptByLaw`) and the owner turning it on; `AUTH_AGENCY_DELETION` accepts only `dry-run`. Not asked yet: telnyx, billing,
-  imported files, auth's and authz's own records of the agency.
+  comes due. A reopened or paid agency drops off. crm-core's answer includes the dialer's calls and texts (it asks the dialer).
+  **Deleting** is staff's switch under Agencies to delete in the staff dashboard (`PUT /v1/admin/agency-deletion-switch`, founders
+  and system admins), off until turned on. On: once every service answered and counted every table, crm-core deletes first
+  (`POST /internal/v1/agency-data/{org}/delete`; it refuses an agency under a legal hold, and deletes the dialer's rows before its
+  own), then messaging; the agency is marked `deleted` and not asked again, `refused` under a hold, or `failed` and tried again the
+  next day. Kept: billing's invoices, the workspace record in authz, the sign-in accounts, and the agency's phone numbers until staff
+  release them with the carrier. If a state's law needs something kept, turn the switch off and list the table in `keptByLaw`.
 
 ## Coolify
 
