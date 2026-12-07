@@ -11,6 +11,8 @@ COPY services/messaging/go.mod services/messaging/go.sum ./
 RUN go mod download
 COPY services/messaging/*.go ./
 COPY services/messaging/migrations ./migrations
+# The personal chats' own database (CRM-02), embedded like the agency one.
+COPY services/messaging/personal_migrations ./personal_migrations
 # The database tests need a PostgreSQL and are skipped here; they run in .github/workflows/check-backend.yml.
 RUN go vet ./... && go test ./... && CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /out/service .
 
