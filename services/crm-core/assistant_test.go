@@ -62,6 +62,33 @@ func TestTheInAppAssistant(t *testing.T) {
 	if team != nil || charged[0]["kind"] != "ai" || charged[0]["user_id"] != alice {
 		t.Fatalf("the charge: %v", charged[0])
 	}
+	if strings.Contains(facts, "Across agencies") {
+		t.Fatalf("shared figures while shared learning is off: %q", facts)
+	}
+
+	// CRM-17: with shared learning on, the summary's facts carry the figures three agencies make up, and nothing one agency's alone.
+	e.s.cfg.sharedLearning = true
+	defer func() { e.s.cfg.sharedLearning = false }()
+	for i, src := range []string{strings.Repeat("a", 64), strings.Repeat("b", 64), strings.Repeat("c", 64)} {
+		rows := [][]any{{"reach_by_hour", "2:17", 20, 8}, {"reach_by_hour", "3:10", 20, 2}, {"reach_by_attempt", "1", 50, 10}}
+		if i == 0 {
+			rows = append(rows, []any{"reach_by_hour", "6:09", 100, 90}) // one agency's only: never shown
+		}
+		for _, r := range rows {
+			if _, err := e.admin.Exec(ctx, `INSERT INTO crm.shared_patterns (month, kind, bucket, source, calls, reached) VALUES (date_trunc('month', now()), $1, $2, $3, $4, $5)`, r[0], r[1], src, r[2], r[3]); err != nil {
+				t.Fatal(err)
+			}
+		}
+	}
+	if status, _ := e.call(alice, orgA, "POST", "/api/v1/assistant/leads/"+lead+"/summary", nil); status != 200 {
+		t.Fatalf("summary with shared figures: %d", status)
+	}
+	mu.Lock()
+	facts, _ = asked[len(asked)-1]["facts"].(string)
+	mu.Unlock()
+	if !strings.Contains(facts, "Tue 17:00 (40%), Wed 10:00 (10%)") || !strings.Contains(facts, "attempt 1 reaches people 20%") || strings.Contains(facts, "Sat") {
+		t.Fatalf("the shared figures sent: %q", facts)
+	}
 
 	// Drafts; never a text to a blocked number.
 	if status, out := e.call(alice, orgA, "POST", "/api/v1/assistant/leads/"+lead+"/draft", map[string]any{"kind": "email", "request": "Ask for a time"}); status != 200 || out["task"] != "draft_email" {

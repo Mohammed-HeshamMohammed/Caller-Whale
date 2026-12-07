@@ -1,6 +1,6 @@
 # CRM backend at a glance
 
-**8 not built, 40 built and waiting for work and review.** **Nothing is finished yet, and no task is done.** A built task is in the code and tested, but still needs work and review before it is done.
+**7 not built, 41 built and waiting for work and review.** **Nothing is finished yet, and no task is done.** A built task is in the code and tested, but still needs work and review before it is done.
 
 ## Where the tasks stand
 
@@ -8,8 +8,8 @@
 %%{init: {'themeVariables': {'pie1': '#0D9488', 'pie2': '#2563EB'}}}%%
 pie showData
     title CRM backend
-    "Built, to review" : 40
-    "Not built" : 8
+    "Built, to review" : 41
+    "Not built" : 7
 ```
 
 ## Not built, by phase
@@ -20,7 +20,7 @@ xychart-beta
     title "Not built, by phase"
     x-axis ["0", "1", "2", "3", "4", "5", "6"]
     y-axis "Tasks" 0 --> 7
-    bar [0, 2, 0, 1, 1, 0, 5]
+    bar [0, 1, 0, 1, 1, 0, 5]
 ```
 
 The phases of the [project plan](../../../plans/project-management/phases.md): **0** Start and decisions · **1** Finish the server · **2** Outside setup and legal · **3** Screens and web rebuild · **4** Testing and pilot · **5** Launch · **6** After launch. Every task by phase: [by phase](../../by-phase.md).
@@ -62,6 +62,7 @@ mindmap
     CRM-13 Notice to the team's leads when a website-form lead arrives
     CRM-14 Notice to the receiving owner when a lead is sent from another agency
     CRM-15 The apps send idle_seconds and on_call with each refresh
+    CRM-17 Using the shared learning figures in the AI's suggestions
     CRM-40 Goals per agency, team and person, with each person's progress
     CRM-41 QA scorecards: calls scored against a checklist with points
     CRM-42 Shifts, attendance and timesheets, counted from each person's status
@@ -80,7 +81,6 @@ mindmap
     Mohammed
       CRM-05 Deleting a closed agency's data after 30 days - , dry run
       CRM-16 Turn on the teams_v2 switch for a first agency and watch it
-      CRM-17 Using the shared learning figures in the AI's suggestions
       CRM-36 Call lists, mail lists and report files as PDF scaffolds/exports
       CRM-37 A whole workspace download
       CRM-38 A recycle bin for deleted lists
@@ -159,17 +159,6 @@ flowchart LR
 
 ```mermaid
 flowchart LR
-    LAW_17["LAW-17<br/>The learning store's..."]
-    CRM_17["CRM-17<br/>Using the shared learning..."]
-    LAW_17 --> CRM_17
-    classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
-    classDef good fill:#DCFCE7,stroke:#16A34A,color:#14532D
-    classDef wait fill:#FEF3C7,stroke:#D97706,color:#78350F
-    classDef built fill:#CCFBF1,stroke:#0D9488,color:#134E4A
-```
-
-```mermaid
-flowchart LR
     INF_07["INF-07<br/>Google Cloud app for..."]
     CRM_34["CRM-34<br/>Google Calendar for..."]
     INF_07 --> CRM_34
@@ -202,6 +191,18 @@ flowchart LR
     classDef wait fill:#FEF3C7,stroke:#D97706,color:#78350F
     classDef built fill:#CCFBF1,stroke:#0D9488,color:#134E4A
     class CRM_10 built
+```
+
+```mermaid
+flowchart LR
+    LAW_17["LAW-17<br/>The learning store's..."]
+    CRM_17["CRM-17<br/>Using the shared learning..."]
+    LAW_17 --> CRM_17
+    classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
+    classDef good fill:#DCFCE7,stroke:#16A34A,color:#14532D
+    classDef wait fill:#FEF3C7,stroke:#D97706,color:#78350F
+    classDef built fill:#CCFBF1,stroke:#0D9488,color:#134E4A
+    class CRM_17 built
 ```
 
 Every task with its details and who has it: [CRM backend](../in-depth/crm-backend.md).

@@ -190,4 +190,5 @@ What is learned is counts only: how often calls reach people at each hour of the
 - `GET /api/v1/learning/agreement` (the text, the state, why not, each client), `POST /api/v1/learning/agreement {version, notice_url}` and `…/withdraw` (the owner). Signing gives the AI discount in billing (`PUT /v1/orgs/{org}/discounts/shared_learning`, 20% for now); withdrawing ends it and new counts; what was learned stays.
 - `POST /api/v1/learning/clients/{id}/agree` and `/withdraw`: a person of that client.
 - `GET /api/v1/learning/shared-patterns`: reach rates, only where at least three agencies make up a figure.
+- The assistant's lead summary uses the same figures while `SHARED_LEARNING=on` (CRM-17): the three hours of the week that reach people most (each with at least 30 calls behind it) and how often the lead's next attempt reaches people, marked as general patterns, never about the lead.
 - Staff (owner or cofounder, second step): `GET /api/v1/platform/learning`, `POST /api/v1/platform/learning/{org}/notice-checked {ok, note}` (a "not ok" tells the owner).
