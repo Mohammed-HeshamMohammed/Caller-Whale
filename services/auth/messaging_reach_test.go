@@ -61,7 +61,7 @@ func TestNotificationsReadWhereToEmailSomeone(t *testing.T) {
 	if a := w.call("GET", path, nil, secret); a.status != 200 || a.str("email") != "" || a.body["disabled"] != false {
 		t.Fatalf("an address not confirmed: %d %v", a.status, a.body)
 	}
-	if _, err := w.s.db.Exec(t.Context(), `UPDATE users SET email_verified_at = now() WHERE id::text = $1`, id); err != nil {
+	if _, err := w.s.db.Exec(t.Context(), `UPDATE users SET email_verified_at = 1 WHERE id::text = $1`, id); err != nil {
 		t.Fatal(err)
 	}
 	if a := w.call("GET", path, nil, secret); a.status != 200 || a.str("email") != "notify@example.com" {
