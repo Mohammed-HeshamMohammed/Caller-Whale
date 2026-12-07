@@ -85,7 +85,7 @@ mindmap
   root((Left))
     Mohammed
       CRM-05 Deleting a closed agency's data after 30 days - , dry run
-      CRM-16 Turn on the teams_v2 switch for a first agency and watch it
+      CRM-16 Turn on the teams_v2 switch for a first agency and watch it. On for Mohammed Hesham's...
       CRM-48 What the staff dashboard still leaves to build
 ```
 
