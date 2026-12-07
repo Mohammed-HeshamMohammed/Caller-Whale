@@ -32,7 +32,7 @@ func (c *crmClient) workspaceExports(ctx context.Context) ([]workspaceExport, er
 	return out.Exports, c.get(ctx, "/internal/v1/dialer/workspace-exports", &out)
 }
 
-// sendWorkspaceTable streams one table to the CRM; it may take longer than the client's usual ten seconds.
+// sendWorkspaceTable streams one table to the CRM; it may take far longer than the client's usual ten seconds.
 func (c *crmClient) sendWorkspaceTable(ctx context.Context, id, table string, body io.Reader) error {
 	req, err := http.NewRequestWithContext(ctx, http.MethodPut, c.base+"/internal/v1/dialer/workspace-exports/"+id+"/tables/"+table, body)
 	if err != nil {
@@ -40,7 +40,7 @@ func (c *crmClient) sendWorkspaceTable(ctx context.Context, id, table string, bo
 	}
 	req.Header.Set("Authorization", "Bearer "+c.token)
 	req.Header.Set("Content-Type", "application/gzip")
-	res, err := (&http.Client{}).Do(req)
+	res, err := (&http.Client{Timeout: 30 * time.Minute}).Do(req) // a large table, streamed as it is read
 	if err != nil {
 		return fmt.Errorf("crm-core: %w", err)
 	}

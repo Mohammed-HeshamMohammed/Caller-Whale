@@ -34,6 +34,9 @@ func TestWholeWorkspaceDownload(t *testing.T) {
 		return nil
 	}
 
+	if _, err := e.admin.Exec(ctx, `INSERT INTO crm.orgs (id, name) VALUES ($1, 'B') ON CONFLICT DO NOTHING`, orgB); err != nil {
+		t.Fatal(err)
+	}
 	const lead, other, file = "aaaaaaaa-0000-4000-8000-000000003701", "bbbbbbbb-0000-4000-8000-000000003702", "aaaaaaaa-0000-4000-8000-000000003703"
 	if _, err := e.admin.Exec(ctx, `INSERT INTO crm.leads (id, org_id, name, phone) VALUES ($1, $3, '=HYPERLINK("x")', '512-555-3701'),
 		($2, $4, 'Other Agency Lead', '512-555-3702')`, lead, other, orgA, orgB); err != nil {

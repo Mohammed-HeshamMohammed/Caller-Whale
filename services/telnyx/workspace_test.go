@@ -23,7 +23,7 @@ func TestWorkspaceDownloadSendsTheAgencysCallsAndTexts(t *testing.T) {
 	}
 	// Another agency's text, which must stay out.
 	if _, err := e.s.st.db.Exec(ctx, `INSERT INTO sms_messages SELECT (jsonb_populate_record(NULL::sms_messages,
-		to_jsonb(m) || jsonb_build_object('id', gen_random_uuid(), 'org_id', gen_random_uuid(), 'body', 'Another agency'))).* FROM sms_messages m LIMIT 1`); err != nil {
+		to_jsonb(m) || jsonb_build_object('id', gen_random_uuid(), 'org_id', gen_random_uuid(), 'carrier_id', 'other-' || gen_random_uuid(), 'body', 'Another agency'))).* FROM sms_messages m LIMIT 1`); err != nil {
 		t.Fatal(err)
 	}
 	const id = "eeeeeeee-0000-4000-8000-000000003711"

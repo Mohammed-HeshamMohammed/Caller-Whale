@@ -43,3 +43,6 @@ ALTER TABLE workspace_export_chunks ENABLE ROW LEVEL SECURITY;
 ALTER TABLE workspace_export_chunks FORCE ROW LEVEL SECURITY;
 DROP POLICY IF EXISTS org_isolation ON workspace_export_chunks;
 CREATE POLICY org_isolation ON workspace_export_chunks USING (org_id = cw_org()) WITH CHECK (org_id = cw_org());
+-- Counted with the rest when a closed agency's rows are counted (CRM-05).
+CREATE POLICY counted_for_deletion ON workspace_export_chunks FOR SELECT
+  USING (current_setting('cw.inventory', true) = 'on' AND org_id::text = current_setting('cw.org_id', true));
