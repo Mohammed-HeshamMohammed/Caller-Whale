@@ -84,6 +84,7 @@ jobs:
         --- PASS: TestWholeWorkspaceDownload
         --- PASS: TestListBinAndARestoreTheOwnerAsksFor
         --- PASS: TestGoalsPerAgencyTeamAndPerson
+        --- PASS: TestQAScorecardsAndReviews
 
   messaging:
     needs: changes

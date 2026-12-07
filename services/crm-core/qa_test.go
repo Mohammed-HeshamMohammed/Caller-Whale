@@ -3,6 +3,7 @@ package crm
 import (
 	"context"
 	"encoding/json"
+	"strings"
 	"testing"
 )
 
@@ -38,6 +39,14 @@ func TestQAScorecardsAndReviews(t *testing.T) {
 		t.Fatalf("the owner makes a scorecard: %d %v", status, made)
 	}
 	cardID, _ := made["id"].(string)
+	teamUCard := map[string]any{"name": "Team U", "team_id": teamU, "items": []map[string]any{{"label": "Booked a meeting", "points": 5}}}
+	status, madeU := e.call(alice, orgA, "POST", "/api/v1/qa/scorecards", teamUCard)
+	if status != 200 {
+		t.Fatalf("team U's scorecard: %d %v", status, madeU)
+	}
+	if status, _ := e.call(alice, orgA, "POST", "/api/v1/qa/scorecards", map[string]any{"name": "Nobody", "team_id": "aaaaaaaa-0000-4000-8000-0000000000d9", "items": card["items"]}); status != 404 {
+		t.Fatalf("a scorecard for a team that does not exist: %d", status)
+	}
 
 	lead := newID(t)
 	e.want(e.opWith(alice, orgA, "lead.create", map[string]any{"id": lead, "name": "QA lead", "phone": "555-0401"}, newID(t)), "applied")
@@ -59,6 +68,9 @@ func TestQAScorecardsAndReviews(t *testing.T) {
 	if status, _ := e.call(bob, orgA, "POST", "/api/v1/qa/reviews", review); status != 403 {
 		t.Fatalf("a caller reviews their own call: %d", status)
 	}
+	if status, _ := e.call(dave, orgA, "POST", "/api/v1/qa/reviews", map[string]any{"call_id": callID, "scorecard_id": madeU["id"], "answers": map[string]bool{"i1": true}}); status != 400 {
+		t.Fatalf("bob's call scored with team U's scorecard: %d", status)
+	}
 	status, scored := e.call(dave, orgA, "POST", "/api/v1/qa/reviews", review)
 	if status != 200 || scored["score"] != float64(2) || scored["max_score"] != float64(5) {
 		t.Fatalf("the lead reviews: %d %v", status, scored)
@@ -72,6 +84,15 @@ func TestQAScorecardsAndReviews(t *testing.T) {
 	first := reviews[0].(map[string]any)
 	if first["comment"] != "Ask for the owner sooner." || first["seen_at"] != nil {
 		t.Fatalf("the review: %v", first)
+	}
+	// The owner rewrites the scorecard afterwards: the review still shows the items it was scored against.
+	if status, _ := e.call(alice, orgA, "PUT", "/api/v1/qa/scorecards/"+cardID, map[string]any{"name": "Opening", "items": []map[string]any{{"label": "Something else", "points": 10}}}); status != 200 {
+		t.Fatalf("changing the scorecard: %d", status)
+	}
+	_, mine = e.call(bob, orgA, "GET", "/api/v1/qa/reviews", nil)
+	kept, _ := json.Marshal(mine["reviews"].([]any)[0].(map[string]any)["items"])
+	if !strings.Contains(string(kept), "Said who they are") || strings.Contains(string(kept), "Something else") {
+		t.Fatalf("the review's items after the scorecard changed: %s", kept)
 	}
 	if status, _ := e.call(dave, orgA, "POST", "/api/v1/qa/reviews/"+first["id"].(string)+"/seen", nil); status != 404 {
 		t.Fatalf("someone else marks it seen: %d", status)

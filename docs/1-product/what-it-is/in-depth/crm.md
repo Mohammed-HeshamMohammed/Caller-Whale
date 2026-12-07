@@ -201,7 +201,8 @@ people: a lead, a call, a deal, a file. A client who wants to approve lists firs
   goals for them, their teams, the agency and the people they follow. Built, to review.
 - **Call reviews:** team leads score a call against the agency's checklist (1 to 5 per item) and leave a comment.
 - **QA scorecards:** a second, newer way to score: a scorecard with points, the recent calls of the people someone manages (30 days,
-  with the recording), 30-day averages, and the caller marks each review as seen. Nobody reviews themselves. Built, to review.
+  with the recording), 30-day averages, and the caller marks each review as seen. Nobody reviews themselves. A call is scored with
+  the agency's scorecards or its caller's team's, and a review keeps the items it was scored against. Built, to review.
   Older recordings may not play: the carrier's links can expire.
 - **Shifts, attendance and timesheets:** worked and break minutes per day from each person's status, start time against their shift,
   late minutes, absences; a manager corrects a day with a reason and approves it; CSV download. Built, to review; time only counts once
