@@ -396,8 +396,8 @@ func (s *server) takeContactMessages(ctx context.Context) {
 				title = m.Email
 			}
 			if _, err := s.db.Exec(ctx, `INSERT INTO staff_records (id, kind, title, body, status, fields, due_at, created_at, updated_at)
-				VALUES ($1, 'lead', $2, $3, 'new', $4, $5, $6, $6) ON CONFLICT (id) DO NOTHING`, "contact-"+m.ID, title, m.Message,
-				map[string]string{"email": m.Email, "source": "Website contact form"}, m.At+int64(recordKinds["lead"].Days)*86_400, m.At); err != nil {
+				VALUES ($1, 'lead', $2, $3, 'new', $4, $5, $6, $6) ON CONFLICT (id) DO NOTHING`, "contact-"+m.ID, cutBytes(strings.TrimSpace(title), 200), cutBytes(m.Message, 8000),
+				map[string]string{"email": cutBytes(m.Email, 320), "source": "Website contact form"}, m.At+int64(recordKinds["lead"].Days)*86_400, m.At); err != nil {
 				return err
 			}
 		}

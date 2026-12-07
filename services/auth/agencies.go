@@ -40,12 +40,63 @@ func (s *server) readAgencies(r *http.Request) ([]staffAgency, []string, error) 
 	if _, err := s.authzCall(r, http.MethodGet, "/v1/orgs", nil, &listed); err != nil {
 		return nil, nil, err
 	}
+	// Owners and plans in two queries for the whole list, not two for each agency: the list is every agency there is.
 	ctx := r.Context()
+	owners, orgs := []string{}, []string{}
+	for _, a := range listed.Agencies {
+		owners, orgs = append(owners, a.OwnerID), append(orgs, a.OrgID)
+	}
+	type ownerRow struct {
+		name, email      string
+		created, lastSaw int64
+	}
+	ownerOf := map[string]ownerRow{}
+	rows, err := s.db.Query(ctx, `SELECT u.id::text, u.display_name, u.email, u.created_at, COALESCE((SELECT MAX(s.last_seen_at) FROM sessions s WHERE s.user_id = u.id), 0)
+		FROM users u WHERE u.id::text = ANY($1::text[])`, owners)
+	if err != nil {
+		return nil, nil, err
+	}
+	for rows.Next() {
+		var id string
+		var o ownerRow
+		if err := rows.Scan(&id, &o.name, &o.email, &o.created, &o.lastSaw); err != nil {
+			rows.Close()
+			return nil, nil, err
+		}
+		ownerOf[id] = o
+	}
+	rows.Close()
+	if err := rows.Err(); err != nil {
+		return nil, nil, err
+	}
+	type planRow struct {
+		plan, status string
+		end          int64
+	}
+	planOf := map[string]planRow{}
+	rows, err = s.db.Query(ctx, `SELECT org_id::text, plan, status, period_end FROM workspace_memberships WHERE org_id::text = ANY($1::text[])`, orgs)
+	if err != nil {
+		return nil, nil, err
+	}
+	for rows.Next() {
+		var org string
+		var p planRow
+		if err := rows.Scan(&org, &p.plan, &p.status, &p.end); err != nil {
+			rows.Close()
+			return nil, nil, err
+		}
+		planOf[org] = p
+	}
+	rows.Close()
+	if err := rows.Err(); err != nil {
+		return nil, nil, err
+	}
 	for i := range listed.Agencies {
 		a := &listed.Agencies[i]
-		_ = s.db.QueryRow(ctx, `SELECT display_name, email, created_at, COALESCE((SELECT MAX(last_seen_at) FROM sessions WHERE user_id = users.id), 0) FROM users WHERE id = $1`, a.OwnerID).
-			Scan(&a.OwnerName, &a.OwnerEmail, &a.CreatedAt, &a.OwnerActive)
-		_ = s.db.QueryRow(ctx, `SELECT plan, status, period_end FROM workspace_memberships WHERE org_id = $1`, a.OrgID).Scan(&a.Plan, &a.PlanStatus, &a.PeriodEnd)
+		o := ownerOf[a.OwnerID]
+		a.OwnerName, a.OwnerEmail, a.CreatedAt, a.OwnerActive = o.name, o.email, o.created, o.lastSaw
+		p := planOf[a.OrgID]
+		a.Plan, a.PlanStatus, a.PeriodEnd = p.plan, p.status, p.end
 		if a.Features == nil {
 			a.Features = []string{}
 		}
