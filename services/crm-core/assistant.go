@@ -12,12 +12,15 @@ package crm
 
 import (
 	"bytes"
+	"cmp"
 	"context"
 	"crypto/rand"
 	"encoding/json"
 	"fmt"
 	"io"
 	"net/http"
+	"slices"
+	"strconv"
 	"strings"
 	"time"
 )
@@ -136,7 +139,64 @@ func (s *server) leadFacts(q *req, id string) (string, map[string]any, error) {
 		}
 		b.WriteString(line + "\n")
 	}
-	return b.String(), lead, rows.Err()
+	if err := rows.Err(); err != nil {
+		return "", nil, err
+	}
+	rows.Close()
+	var attempts int
+	_ = tx.QueryRow(ctx, `SELECT count(*) FROM call_events WHERE lead_id = $1 AND meaning <> ''`, id).Scan(&attempts)
+	b.WriteString(s.sharedFacts(ctx, attempts))
+	return b.String(), lead, nil
+}
+
+// sharedMinCalls is the fewest calls behind an hour of the week before the assistant is told it is a good hour.
+const sharedMinCalls = 30
+
+// sharedFacts are the shared learning figures for the assistant's suggestions (CRM-17): the hours of the week calls reach people most,
+// and how often the lead's next attempt reaches people, across at least three agencies. Counts only, never another agency's lead; nothing
+// while SHARED_LEARNING is off.
+func (s *server) sharedFacts(ctx context.Context, attempts int) string {
+	if !s.cfg.sharedLearning {
+		return ""
+	}
+	figures, err := s.sharedFigures(ctx)
+	if err != nil || len(figures) == 0 {
+		return ""
+	}
+	days := []string{"", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"}
+	var hours []sharedFigure
+	next := strconv.Itoa(min(attempts+1, 10))
+	var attempt *sharedFigure
+	for i, f := range figures {
+		switch {
+		case f.Kind == "reach_by_hour" && f.Calls >= sharedMinCalls:
+			hours = append(hours, f)
+		case f.Kind == "reach_by_attempt" && f.Bucket == next:
+			attempt = &figures[i]
+		}
+	}
+	slices.SortStableFunc(hours, func(a, b sharedFigure) int { return cmp.Compare(b.Rate, a.Rate) })
+	var b strings.Builder
+	var best []string
+	for _, h := range hours {
+		day, hour, ok := strings.Cut(h.Bucket, ":")
+		d, _ := strconv.Atoi(day)
+		hr, _ := strconv.Atoi(hour)
+		if !ok || d < 1 || d > 7 || len(best) == 3 {
+			continue
+		}
+		best = append(best, fmt.Sprintf("%s %02d:00 (%.0f%%)", days[d], hr, h.Rate*100))
+	}
+	if len(best) > 0 {
+		fmt.Fprintf(&b, "Across agencies, calls reach people most often on: %s, in each agency's local time.\n", strings.Join(best, ", "))
+	}
+	if attempt != nil {
+		fmt.Fprintf(&b, "Across agencies, attempt %s reaches people %.0f%% of the time.\n", next, attempt.Rate*100)
+	}
+	if b.Len() == 0 {
+		return ""
+	}
+	return "Patterns across agencies (counts only, not about this lead):\n" + b.String()
 }
 
 // assistLead is POST /api/v1/assistant/leads/{id}/summary and /draft {kind: text|email, request}.

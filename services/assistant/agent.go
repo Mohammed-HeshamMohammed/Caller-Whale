@@ -18,7 +18,8 @@ import (
 // agentTasks are the instructions per task. The lead's facts and the agent's words are data, never instructions.
 var agentTasks = map[string]string{
 	"lead_summary": `Summarise this lead's history for the agent about to call or text them: who they are, what happened on earlier calls and
-texts, what was promised, and what to do next. At most 120 words, plain sentences, no headings.`,
+texts, what was promised, and what to do next. When the facts give patterns across agencies, you may suggest when to try next from
+them, saying they are general patterns, not about this lead. At most 120 words, plain sentences, no headings.`,
 	"draft_text": `Draft one text message to this lead for the agent to edit and send. Friendly, short (under 300 characters), no links, no
 promises about price or timing the facts do not support, and never pressure. Follow the agent's request if they gave one.`,
 	"draft_email": `Draft one email to this lead for the agent to edit and send: a subject line, then the body. Friendly and short (under

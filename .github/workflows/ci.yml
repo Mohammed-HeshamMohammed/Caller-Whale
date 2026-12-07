@@ -78,6 +78,8 @@ jobs:
         --- PASS: TestProtectingLeads
         --- PASS: TestWebForms
         --- PASS: TestLeadReferrals
+        --- PASS: TestTheInAppAssistant
+        --- PASS: TestSharedLearningByAgreement
 
   messaging:
     needs: changes

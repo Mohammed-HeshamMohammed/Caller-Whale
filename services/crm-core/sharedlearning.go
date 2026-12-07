@@ -306,18 +306,39 @@ func (s *server) contributeAll(ctx context.Context) {
 // sharedPatterns is GET /api/v1/learning/shared-patterns: what agencies' calls show together, only where at least three agencies
 // make up a figure.
 func (s *server) sharedPatterns(q *req) error {
-	rows, err := s.st.db.Query(q.r.Context(), `SELECT jsonb_build_object('kind', kind, 'bucket', bucket, 'calls', sum(calls), 'reach_rate', round(sum(reached)::numeric / nullif(sum(calls), 0), 3))
-		FROM shared_patterns WHERE month >= date_trunc('month', now() - interval '3 months')
-		GROUP BY kind, bucket HAVING count(DISTINCT source) >= $1 ORDER BY kind, bucket`, minAgencies)
-	if err != nil {
-		return err
-	}
-	list, err := pgx.CollectRows(rows, pgx.RowTo[json.RawMessage])
+	list, err := s.sharedFigures(q.r.Context())
 	if err != nil {
 		return err
 	}
 	writeJSON(q.w, http.StatusOK, map[string]any{"patterns": list, "min_agencies": minAgencies})
 	return nil
+}
+
+// sharedFigure is one shared pattern over the last three months, made up by at least minAgencies agencies.
+type sharedFigure struct {
+	Kind   string  `json:"kind"`
+	Bucket string  `json:"bucket"`
+	Calls  int64   `json:"calls"`
+	Rate   float64 `json:"reach_rate"`
+}
+
+func (s *server) sharedFigures(ctx context.Context) ([]sharedFigure, error) {
+	rows, err := s.st.db.Query(ctx, `SELECT kind, bucket, sum(calls)::bigint, coalesce(round(sum(reached)::numeric / nullif(sum(calls), 0), 3), 0)::float8
+		FROM shared_patterns WHERE month >= date_trunc('month', now() - interval '3 months')
+		GROUP BY kind, bucket HAVING count(DISTINCT source) >= $1 ORDER BY kind, bucket`, minAgencies)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	list := []sharedFigure{}
+	for rows.Next() {
+		var f sharedFigure
+		if err := rows.Scan(&f.Kind, &f.Bucket, &f.Calls, &f.Rate); err != nil {
+			return nil, err
+		}
+		list = append(list, f)
+	}
+	return list, rows.Err()
 }
 
 // ---- staff ----
