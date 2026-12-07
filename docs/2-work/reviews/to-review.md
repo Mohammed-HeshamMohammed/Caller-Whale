@@ -43,7 +43,7 @@ When a part is reviewed, write the review in this folder and take its line out o
 ## Questions found while writing this
 
 1. **Two ways to call.** The Calls screen and the phone panel use different settings and different code. [Decided](../plans/in-depth/calls-and-texts/01-how-a-caller-calls.md): both screens, one phone underneath. ([TEL-32](../tasks/engineering/in-depth/calls-and-texts.md))
-2. **Two ways to score a call.** Call reviews (1 to 5) and QA scorecards (points) both exist. Keep both, or make them one? ([CRM-49](../tasks/engineering/in-depth/crm-backend.md))
+2. **Two ways to score a call.** Call reviews (1 to 5) and QA scorecards (points) both exist. Decided: keep both (D426). A call review checks the script was followed; a scorecard checks what the team expects. ([CRM-49](../tasks/engineering/in-depth/crm-backend.md))
 3. **An incoming call nobody takes is logged as Reached.** The dialer answers every incoming call itself, and an answered incoming call is logged as Reached, voicemail included (`calls.go`, `outcome.go`). Decided: nobody taking it means voicemail and a callback task within the hour (D400, [how a caller calls](../plans/in-depth/calls-and-texts/01-how-a-caller-calls.md#8-after-somebody-else-takes-it-or-nobody-does-d400)). ([TEL-42](../tasks/engineering/in-depth/calls-and-texts.md))
 4. **An incoming call rings one person only.** When they do not pick up, nobody else is rung. [Decided](../plans/in-depth/calls-and-texts/01-how-a-caller-calls.md): then everyone on the number at once. ([TEL-33](../tasks/engineering/in-depth/calls-and-texts.md))
 5. **The privacy notice** still says to confirm how long contact form messages are kept; the code keeps them 180 days. ([LAW-23](../tasks/company/in-depth/legal.md))

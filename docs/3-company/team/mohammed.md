@@ -1,6 +1,6 @@
 # Mohammed
 
-**Founder · CEO.** 143 tasks: 72 not built, 71 built and waiting for work and review.
+**Founder · CEO.** 143 tasks: 71 not built, 71 built and waiting for work and review.
 
 **Nothing is finished yet.** Caller Whale is still being built: no part of it, the apps and the website included, is finished or launched.
 
@@ -31,7 +31,7 @@ mindmap
 %%{init: {'themeVariables': {'pie1': '#2563EB', 'pie2': '#0D9488'}}}%%
 pie showData
     title Mohammed's tasks
-    "Not built" : 72
+    "Not built" : 71
     "Built, to review" : 71
 ```
 
@@ -60,7 +60,6 @@ R does the work, A answers for it, C is asked first, I is told. The whole chart 
 | BIZ-07 | Paddle seller account (live) and Stripe account, in the company's name | [Company and business](../../2-work/tasks/company/in-depth/business.md) | [2 Outside setup and legal](../../2-work/tasks/by-phase.md#2-outside-setup-and-legal) | Not built |
 | CRM-16 | Turn on the teams_v2 switch for a first agency and watch it | [CRM backend](../../2-work/tasks/engineering/in-depth/crm-backend.md) | [4 Testing and pilot](../../2-work/tasks/by-phase.md#4-testing-and-pilot) | Not built |
 | CRM-48 | What the staff dashboard still leaves to build, each part once what it waits for is there | [CRM backend](../../2-work/tasks/engineering/in-depth/crm-backend.md) | [6 After launch](../../2-work/tasks/by-phase.md#6-after-launch) | Not built |
-| CRM-49 | Decide whether call reviews (1 to 5 per item) and QA scorecards (points) stay two ways or become one | [CRM backend](../../2-work/tasks/engineering/in-depth/crm-backend.md) | [3 Screens and web rebuild](../../2-work/tasks/by-phase.md#3-screens-and-web-rebuild) | Not built |
 | DAT-04 | Skip tracing and its use counted in budgets | [Data and imports](../../2-work/tasks/engineering/in-depth/data.md) | [1 Finish the server](../../2-work/tasks/by-phase.md#1-finish-the-server) | Not built |
 | DAT-05 | The learning store's switch-on, once the legal checklist is done | [Data and imports](../../2-work/tasks/engineering/in-depth/data.md) | [6 After launch](../../2-work/tasks/by-phase.md#6-after-launch) | Not built |
 | DAT-11 | Skip tracing on the server (scaffolds/skip-tracing) | [Data and imports](../../2-work/tasks/engineering/in-depth/data.md) | [6 After launch](../../2-work/tasks/by-phase.md#6-after-launch) | Not built |
@@ -192,6 +191,7 @@ R does the work, A answers for it, C is asked first, I is told. The whole chart 
 | TEL-29 | Texts stopped before they go (link shorteners, refused topics, requests for secrets); numbers outside the US and Canada closed unless opened | [Calls and texts](../../2-work/tasks/engineering/in-depth/calls-and-texts.md) | [1 Finish the server](../../2-work/tasks/by-phase.md#1-finish-the-server) | Built, to review |
 | TEL-34 | SIP logins and short-lived tokens for the browser phone; the agent's, closer's and team lead's SIP legs | [Calls and texts](../../2-work/tasks/engineering/in-depth/calls-and-texts.md) | [1 Finish the server](../../2-work/tasks/by-phase.md#1-finish-the-server) | Built, to review |
 | TEL-35 | The carrier's webhook handler: signature and age checked, each event kept once, facts in any order; SIP codes read into results | [Calls and texts](../../2-work/tasks/engineering/in-depth/calls-and-texts.md) | [1 Finish the server](../../2-work/tasks/by-phase.md#1-finish-the-server) | Built, to review |
+| CRM-49 | Decide whether call reviews (1 to 5 per item) and QA scorecards (points) stay two ways or become one. Decided: they stay two ways (D426) | [CRM backend](../../2-work/tasks/engineering/in-depth/crm-backend.md) | [3 Screens and web rebuild](../../2-work/tasks/by-phase.md#3-screens-and-web-rebuild) | Done |
 | CRM-05 | Deleting a closed agency's data after 30 days | [CRM backend](../../2-work/tasks/engineering/in-depth/crm-backend.md) | [1 Finish the server](../../2-work/tasks/by-phase.md#1-finish-the-server) | dry run |
 
 This page is made by `tools/docs-tasks.py` from the roles page and the task lists: change those, then run `python tools/docs-tasks.py`.

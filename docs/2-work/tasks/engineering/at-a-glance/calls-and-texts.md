@@ -1,6 +1,6 @@
 # Calls and texts at a glance
 
-**29 not built, 15 built and waiting for work and review.** **Nothing is finished yet, and no task is done.** A built task is in the code and tested, but still needs work and review before it is done.
+**29 not built, 15 built and waiting for work and review.** **Nothing built is finished yet.** A built task is in the code and tested, but still needs work and review before it is done.
 
 ## Where the tasks stand
 

@@ -37,7 +37,7 @@ AREAS = [  # file, short name, title
     ("legal", "Legal", "Legal and compliance"),
 ]
 FIELD_OF = {a: ("product" if a in ("product-specs", "docs") else "company" if a in ("business", "legal") else "engineering") for a, _, _ in AREAS}
-NOT = "**Nothing is finished yet, and no task is done.** A built task is in the code and tested, but still needs work and review before it is done."
+NOT = "**Nothing built is finished yet.** A built task is in the code and tested, but still needs work and review before it is done."
 
 def parse(name):
     rows = []

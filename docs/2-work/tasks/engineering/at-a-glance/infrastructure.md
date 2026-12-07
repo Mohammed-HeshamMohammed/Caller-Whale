@@ -1,6 +1,6 @@
 # Infrastructure at a glance
 
-**18 not built, 9 built and waiting for work and review.** **Nothing is finished yet, and no task is done.** A built task is in the code and tested, but still needs work and review before it is done.
+**18 not built, 9 built and waiting for work and review.** **Nothing built is finished yet.** A built task is in the code and tested, but still needs work and review before it is done.
 
 ## Where the tasks stand
 
