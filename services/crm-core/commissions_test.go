@@ -72,4 +72,34 @@ func TestCommissions(t *testing.T) {
 	if _, all = e.call(alice, orgA, "GET", "/api/v1/commissions", nil); all["totals"].(map[string]any)[dave] != nil {
 		t.Fatalf("a reopened deal still earns: %v", all)
 	}
+
+	// CRM-08: a caller who books the lead through the calendar and also logs the call as "Transfer" earns for one appointment,
+	// not two. If the booking is cancelled, the transfer counts instead.
+	callerEarns := func() any {
+		_, mine := e.call(bob, orgA, "GET", "/api/v1/commissions", nil)
+		return mine["totals"].(map[string]any)[bob].(map[string]any)["USD"]
+	}
+	if got := callerEarns(); got != float64(25) {
+		t.Fatalf("before the second lead, the caller earns for the first transfer only: %v", got)
+	}
+	booked := newID(t)
+	e.want(e.op(alice, orgA, "lead.create", map[string]any{"id": booked, "name": "Sam", "phone": "512-555-0502"}), "applied")
+	if _, err := e.admin.Exec(ctx, `UPDATE crm.leads SET assignee_id = $2 WHERE id = $1`, booked, bob); err != nil {
+		t.Fatal(err)
+	}
+	var appointment string
+	if err := e.admin.QueryRow(ctx, `INSERT INTO crm.appointments (org_id, lead_id, closer_id, booked_by, starts_at, ends_at)
+		VALUES ($1, $2, $3, $4, now() + interval '1 day', now() + interval '1 day 30 minutes') RETURNING id::text`, orgA, booked, dave, bob).Scan(&appointment); err != nil {
+		t.Fatal(err)
+	}
+	e.want(e.op(bob, orgA, "call.record", map[string]any{"lead_id": booked, "outcome": "Transfer"}), "applied")
+	if got := callerEarns(); got != float64(50) {
+		t.Fatalf("a booking and its transfer earn once (25 + 25): %v", got)
+	}
+	if _, err := e.admin.Exec(ctx, `UPDATE crm.appointments SET status = 'cancelled' WHERE id = $1`, appointment); err != nil {
+		t.Fatal(err)
+	}
+	if got := callerEarns(); got != float64(50) {
+		t.Fatalf("with the booking cancelled, the transfer earns instead: %v", got)
+	}
 }

@@ -1,16 +1,15 @@
 # CRM backend at a glance
 
-**14 not built, 32 built and waiting for work and review.** **Nothing is finished yet, and no task is done.** A built task is in the code and tested, but still needs work and review before it is done.
+**14 not built, 34 built and waiting for work and review.** **Nothing is finished yet, and no task is done.** A built task is in the code and tested, but still needs work and review before it is done.
 
 ## Where the tasks stand
 
 ```mermaid
-%%{init: {'themeVariables': {'pie1': '#0D9488', 'pie2': '#2563EB', 'pie3': '#16A34A'}}}%%
+%%{init: {'themeVariables': {'pie1': '#0D9488', 'pie2': '#2563EB'}}}%%
 pie showData
     title CRM backend
-    "Built, to review" : 32
+    "Built, to review" : 34
     "Not built" : 14
-    "Done" : 2
 ```
 
 ## Not built, by phase
@@ -53,6 +52,8 @@ mindmap
     CRM-33 Caller Whale's own emails: codes, invitations, reports notifications
     CRM-34 Google Calendar for closers: busy times and the Caller Whale calendar server side
     CRM-35 Leads as CSV for the people allowed, every export recorded, formulas written as text
+    CRM-06 Clients
+    CRM-07 Skip tracing use counted in budgets
     CRM-08 Booking through the calendar counts once for commission
     CRM-09 A removed person's calendar events move when their work is handed on
     CRM-40 Goals per agency, team and person, with each person's progress
@@ -155,18 +156,6 @@ flowchart LR
 
 ```mermaid
 flowchart LR
-    CRM_06["CRM-06<br/>Clients"]
-    CRM_07["CRM-07<br/>Skip tracing use counted..."]
-    CRM_06 --> CRM_07
-    classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
-    classDef good fill:#DCFCE7,stroke:#16A34A,color:#14532D
-    classDef wait fill:#FEF3C7,stroke:#D97706,color:#78350F
-    classDef built fill:#CCFBF1,stroke:#0D9488,color:#134E4A
-    class CRM_06,CRM_07 good
-```
-
-```mermaid
-flowchart LR
     INF_06["INF-06<br/>Amazon SES"]
     CRM_10["CRM-10<br/>Email"]
     INF_06 --> CRM_10
@@ -208,6 +197,18 @@ flowchart LR
     classDef wait fill:#FEF3C7,stroke:#D97706,color:#78350F
     classDef built fill:#CCFBF1,stroke:#0D9488,color:#134E4A
     class CRM_34 built
+```
+
+```mermaid
+flowchart LR
+    CRM_06["CRM-06<br/>Clients"]
+    CRM_07["CRM-07<br/>Skip tracing use counted..."]
+    CRM_06 --> CRM_07
+    classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
+    classDef good fill:#DCFCE7,stroke:#16A34A,color:#14532D
+    classDef wait fill:#FEF3C7,stroke:#D97706,color:#78350F
+    classDef built fill:#CCFBF1,stroke:#0D9488,color:#134E4A
+    class CRM_06,CRM_07 built
 ```
 
 Every task with its details and who has it: [CRM backend](../in-depth/crm-backend.md).
