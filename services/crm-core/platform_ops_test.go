@@ -124,6 +124,11 @@ func TestStaffLimitAnAgency(t *testing.T) {
 		t.Errorf("a held file was deleted: %v", err)
 	}
 	// The owner cannot ask for a restore, which would remove what came since the backup.
+	g := owner()
+	g.Roles = []string{"owner"}
+	e.rules.mu.Lock()
+	e.rules.grants[alice+"|"+orgA] = g
+	e.rules.mu.Unlock()
 	day := time.Now().UTC().AddDate(0, 0, -2).Format(time.DateOnly)
 	if code, out := e.call(alice, orgA, "POST", "/api/v1/restores", map[string]any{"backup_date": day, "reason": "A bad import overwrote names"}); code != 409 {
 		t.Errorf("a restore asked under a legal hold: %d %v", code, out)
