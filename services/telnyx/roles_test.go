@@ -72,7 +72,7 @@ func TestEachContainerHasItsOwnPortAndTimedWork(t *testing.T) {
 	if len(seen) != len(roleAll.loops()) {
 		t.Fatalf("split containers run %v, the one program %v", seen, roleAll.loops())
 	}
-	for _, l := range []string{"settle", "callbacks", "erasures"} {
+	for _, l := range []string{"settle", "callbacks", "erasures", "workspace_exports"} {
 		if seen[l] != rolePhoneJobs {
 			t.Fatalf("%s runs in %s", l, seen[l])
 		}

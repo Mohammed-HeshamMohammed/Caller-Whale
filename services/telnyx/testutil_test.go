@@ -43,6 +43,9 @@ type fakeCRM struct {
 	carriers   map[string]map[string]any // org -> the last carrier standing told (step 39)
 	toErase    []erasure                 // numbers to erase after a data request (step 44), and the ids done
 	erased     []string
+	waitingWS  []workspaceExport // workspace downloads waiting for the calls and texts (CRM-37), and what was sent
+	wsTables   map[string][]byte // id/table -> the gzipped JSON lines
+	wsDone     []string
 	clearedAt  *time.Time
 }
 
@@ -50,6 +53,34 @@ func (f *fakeCRM) erasures(context.Context) ([]erasure, error) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	return append([]erasure{}, f.toErase...), nil
+}
+
+func (f *fakeCRM) workspaceExports(context.Context) ([]workspaceExport, error) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	return append([]workspaceExport{}, f.waitingWS...), nil
+}
+
+func (f *fakeCRM) sendWorkspaceTable(_ context.Context, id, table string, body io.Reader) error {
+	b, err := io.ReadAll(body)
+	if err != nil {
+		return err
+	}
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	if f.wsTables == nil {
+		f.wsTables = map[string][]byte{}
+	}
+	f.wsTables[id+"/"+table] = b
+	return nil
+}
+
+func (f *fakeCRM) workspaceDone(_ context.Context, id string) error {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	f.wsDone = append(f.wsDone, id)
+	f.waitingWS = nil
+	return nil
 }
 
 func (f *fakeCRM) erasureDone(_ context.Context, id string) error {

@@ -368,7 +368,12 @@ func (s *store) grantImporter(ctx context.Context, role string) error {
 
 // begin opens a transaction that runs as one person in one workspace: row security reads these settings.
 func (s *store) begin(ctx context.Context, sc scope) (pgx.Tx, error) {
-	tx, err := s.db.Begin(ctx)
+	return s.beginTx(ctx, sc, pgx.TxOptions{})
+}
+
+// beginTx is begin with the transaction's options: a workspace download reads one snapshot (repeatable read) twice.
+func (s *store) beginTx(ctx context.Context, sc scope, opts pgx.TxOptions) (pgx.Tx, error) {
+	tx, err := s.db.BeginTx(ctx, opts)
 	if err != nil {
 		return nil, err
 	}

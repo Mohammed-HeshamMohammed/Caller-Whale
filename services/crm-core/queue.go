@@ -312,6 +312,7 @@ var upkeepTasks = []upkeepTask{
 		}
 		return nil
 	}},
+	{"workspace_exports", queueOutbox, time.Minute, false, (*server).buildWorkspaceExports},
 	{"scan_files", queueOutbox, 30 * time.Second, false, func(s *server, ctx context.Context) error {
 		if s.scanner == nil {
 			return nil
