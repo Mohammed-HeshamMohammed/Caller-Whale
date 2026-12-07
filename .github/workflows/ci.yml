@@ -75,6 +75,7 @@ jobs:
         --- PASS: TestAJobContainerAnswersItsHealthAndQueues
         --- PASS: TestLeadEmail
         --- PASS: TestEmailWaitHTMLBouncesComplaintsAndStanding
+        --- PASS: TestProtectingLeads
 
   messaging:
     needs: changes

@@ -2,6 +2,7 @@ package crm
 
 import (
 	"context"
+	"slices"
 	"strings"
 	"testing"
 )
@@ -101,8 +102,24 @@ func TestProtectingLeads(t *testing.T) {
 	floor, delay := accessFloor, slowDelay
 	accessFloor, slowDelay = 5, 0
 	defer func() { accessFloor, slowDelay = floor, delay }()
+	const carl = "55555555-5555-4555-8555-555555555555"
+	e.rules.mu.Lock()
+	e.rules.roster[orgA] = []member{{UserID: alice, Roles: []string{"owner"}}, {UserID: carl, Roles: []string{"admin"}}, {UserID: dave, Roles: []string{"manager"}}, {UserID: bob, Roles: []string{"caller"}}}
+	e.rules.mu.Unlock()
+	var notices []map[string]any
+	e.s.noticer = func(_ context.Context, n map[string]any) error {
+		notices = append(notices, n)
+		return nil
+	}
 	for i := 0; i < 6; i++ {
 		details(bob)
+	}
+	// CRM-11: the owner and admins get one notice for the alert, linking to the alerts; the person flagged and the team lead do not.
+	if len(notices) != 1 {
+		t.Fatalf("notices: %v", notices)
+	}
+	if n := notices[0]; !slices.Equal(n["user_ids"].([]string), []string{alice, carl}) || n["category"] != "work" || n["org_id"] != orgA || n["kind"] != "access.unusual" || n["link"] != "settings/protection" {
+		t.Fatalf("notice: %v", n)
 	}
 	_, alerts := e.call(alice, orgA, "GET", "/api/v1/protection/alerts", nil)
 	if list := alerts["alerts"].([]any); len(list) != 1 || list[0].(map[string]any)["user_id"] != bob {
