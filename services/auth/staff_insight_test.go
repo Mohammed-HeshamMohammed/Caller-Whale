@@ -123,6 +123,22 @@ func TestAccessReview(t *testing.T) {
 	if a := w.call("GET", "/v1/admin/access-reviews", nil, owner); len(a.body["reviews"].([]any)) != 1 {
 		t.Errorf("the record: %v", a.body)
 	}
+
+	// A removal authorization refuses: the review is still kept, and says who was not removed and why.
+	fake.mu.Lock()
+	fake.platform[support] = "support"
+	fake.refuse = map[string]bool{w.idOf("owner@example.com"): true}
+	fake.mu.Unlock()
+	a := w.call("POST", "/v1/admin/access-reviews", both, owner)
+	if failed, _ := a.body["failed"].([]any); a.status != 201 || a.body["removed"] != float64(0) || len(failed) != 1 || failed[0] != "support@example.com" {
+		t.Fatalf("a refused removal: %d %v", a.status, a.body)
+	}
+	if n := w.count("SELECT count(*) FROM access_reviews WHERE decisions @> '[{\"email\": \"support@example.com\", \"keep\": false}]' AND decisions::text LIKE '%failure%'"); n != 1 {
+		t.Error("the review does not keep the refused removal")
+	}
+	fake.mu.Lock()
+	fake.refuse = nil
+	fake.mu.Unlock()
 }
 
 // Planned maintenance is on the status page until it ends or is cancelled, and is not an outage.
@@ -148,5 +164,47 @@ func TestPlannedMaintenance(t *testing.T) {
 	}
 	if list, _ := w.call("GET", "/v1/status", nil, "").body["maintenance"].([]any); len(list) != 0 {
 		t.Errorf("cancelled, still there: %v", list)
+	}
+	// Maintenance that is over is not cancelled (subscribers would be told it "will not happen").
+	over := w.call("POST", "/v1/admin/status/maintenance", plan, token["support@example.com"])
+	if _, err := w.s.db.Exec(context.Background(), "UPDATE status_maintenance SET starts_at = $2, ends_at = $3 WHERE id = $1", over.str("id"), now()-7200, now()-60); err != nil {
+		t.Fatal(err)
+	}
+	if a := w.call("DELETE", "/v1/admin/status/maintenance/"+over.str("id"), nil, token["support@example.com"]); a.status != 404 {
+		t.Errorf("cancelled after it was over: %d", a.status)
+	}
+}
+
+// The agency list gives each agency its owner and plan, read for the whole list at once.
+func TestTheAgencyListHasEachOwnerAndPlan(t *testing.T) {
+	w, fake, token := staffWorld(t, map[string]string{"support@example.com": "support"})
+	w.confirmed("a@example.com")
+	w.confirmed("b@example.com")
+	a, b := w.idOf("a@example.com"), w.idOf("b@example.com")
+	second := "7d1c3a52-5f0e-4f7e-9a39-0c6f3b1d2e44"
+	fake.mu.Lock()
+	fake.owns[a], fake.owns[b] = mgmtOrg, second
+	fake.mu.Unlock()
+	w.exec(`INSERT INTO workspace_memberships (org_id, user_id, plan, payment, status, period_start, period_end, given_by, given_at)
+		VALUES ($1, $2, 'team', 'trial', 'trialing', $3, $4, $2, $3)`, mgmtOrg, a, now(), now()+14*86_400)
+	got := w.call("GET", "/v1/admin/agencies", nil, token["support@example.com"])
+	list, _ := got.body["agencies"].([]any)
+	if got.status != 200 || len(list) != 2 {
+		t.Fatalf("the list: %d %v", got.status, got.body)
+	}
+	for _, item := range list {
+		agency := item.(map[string]any)
+		switch agency["org_id"] {
+		case mgmtOrg:
+			if agency["owner_email"] != "a@example.com" || agency["plan"] != "team" || agency["plan_status"] != "trialing" {
+				t.Errorf("the agency with a plan: %v", agency)
+			}
+		case second:
+			if agency["owner_email"] != "b@example.com" || agency["plan"] != "" {
+				t.Errorf("the agency without a plan: %v", agency)
+			}
+		default:
+			t.Errorf("an agency nobody owns: %v", agency)
+		}
 	}
 }

@@ -199,6 +199,19 @@ jobs:
         --- PASS: TestTheOnlyFounderDoesNotWait
         --- PASS: TestPowerfulInvitationsWaitForAnotherFounder
         --- PASS: TestSupportAndViewersInTheStaffDashboard
+        --- PASS: TestStaffActOnAPersonsAccount
+        --- PASS: TestStaffRecords
+        --- PASS: TestContactMessagesBecomeLeads
+        --- PASS: TestUsageAndItsAlerts
+        --- PASS: TestHeartbeats
+        --- PASS: TestAccessReview
+        --- PASS: TestPlannedMaintenance
+        --- PASS: TestTheAgencyListHasEachOwnerAndPlan
+        --- PASS: TestManyRecordsAtOnce
+        --- PASS: TestTheFoundersWeek
+        --- PASS: TestTheSurvey
+        --- PASS: TestHelpArticles
+        --- PASS: TestDraftingAReply
         --- PASS: TestSignInSecurity
 
   authz:

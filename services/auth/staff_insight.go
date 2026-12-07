@@ -76,7 +76,9 @@ func (s *server) billingUsageFor(ctx context.Context) (*billingUsage, error) {
 }
 
 // goodPayment is a payment that was taken.
-func goodPayment(status string) bool { return slices.Contains([]string{"completed", "paid", "billed"}, status) }
+func goodPayment(status string) bool {
+	return slices.Contains([]string{"completed", "paid", "billed"}, status)
+}
 
 // revenueMoves says, for each month, what came from new agencies, what more or less the others paid than the month before, and what was
 // lost with those who paid nothing. One currency; the others are left out and counted.
@@ -533,10 +535,19 @@ func (s *server) accessReviews(w http.ResponseWriter, r *http.Request) error {
 		_ = s.db.QueryRow(ctx, "SELECT display_name, email FROM users WHERE id = $1", m.UserID).Scan(&name, &email)
 		kept = append(kept, map[string]any{"user_id": m.UserID, "name": name, "email": email, "role": m.Role, "keep": d.Keep, "note": strings.TrimSpace(d.Note)})
 	}
+	// Each removal is tried, and the review is kept with what happened: one that authorization refuses does not undo or hide the
+	// ones already done.
+	failed := []string{}
 	for _, d := range kept {
 		if d["keep"] == false {
 			if _, err := s.setStaffRole(r, c, staffRoleBody{Email: d["email"].(string), Role: ""}); err != nil {
-				return err
+				why := "It could not be done."
+				var api *apiError
+				if errors.As(err, &api) {
+					why = api.message
+				}
+				d["failure"] = why
+				failed = append(failed, fmt.Sprint(d["email"]))
 			}
 		}
 	}
@@ -547,12 +558,12 @@ func (s *server) accessReviews(w http.ResponseWriter, r *http.Request) error {
 	}
 	removed := 0
 	for _, d := range kept {
-		if d["keep"] == false {
+		if d["keep"] == false && d["failure"] == nil {
 			removed++
 		}
 	}
-	s.logAccess(ctx, "platform", "", c.Sub, "", "", "staff.access_review", map[string]any{"people": len(kept), "removed": removed})
-	writeJSON(w, http.StatusCreated, map[string]any{"id": id, "people": len(kept), "removed": removed})
+	s.logAccess(ctx, "platform", "", c.Sub, "", "", "staff.access_review", map[string]any{"people": len(kept), "removed": removed, "failed": len(failed)})
+	writeJSON(w, http.StatusCreated, map[string]any{"id": id, "people": len(kept), "removed": removed, "failed": failed})
 	return nil
 }
 
@@ -623,16 +634,23 @@ func (s *server) cancelMaintenance(w http.ResponseWriter, r *http.Request) error
 	if err != nil {
 		return err
 	}
+	// Only maintenance that is not over yet: one under way ends early, and subscribers are told which.
 	var title string
-	err = s.db.QueryRow(r.Context(), `UPDATE status_maintenance SET cancelled_at = $2 WHERE id = $1 AND cancelled_at IS NULL RETURNING title`, r.PathValue("id"), now()).Scan(&title)
+	var startsAt int64
+	at := now()
+	err = s.db.QueryRow(r.Context(), `UPDATE status_maintenance SET cancelled_at = $2 WHERE id = $1 AND cancelled_at IS NULL AND ends_at > $2 RETURNING title, starts_at`, r.PathValue("id"), at).Scan(&title, &startsAt)
 	if errors.Is(err, pgx.ErrNoRows) {
-		return newError(http.StatusNotFound, "not_found", "No such maintenance.")
+		return newError(http.StatusNotFound, "not_found", "No such maintenance waiting or under way: it may be over or cancelled already.")
 	}
 	if err != nil {
 		return err
 	}
 	s.logAccess(r.Context(), "platform", "", c.Sub, "", "", "staff.maintenance_cancelled", map[string]any{"title": title})
-	s.tellSubscribers(r.Context(), "Cancelled: "+title, "This planned maintenance will not happen.", "maintenance")
+	if startsAt > at {
+		s.tellSubscribers(r.Context(), "Cancelled: "+title, "This planned maintenance will not happen.", "maintenance")
+	} else {
+		s.tellSubscribers(r.Context(), "Finished: "+title, "This maintenance is over, earlier than planned.", "maintenance")
+	}
 	writeJSON(w, http.StatusOK, map[string]any{"ok": true})
 	return nil
 }

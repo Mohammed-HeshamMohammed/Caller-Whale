@@ -45,6 +45,12 @@ func (f *mgmtAuthz) serve(w http.ResponseWriter, r *http.Request) {
 			}
 		}
 		_ = json.NewEncoder(w).Encode(map[string]any{"user_id": user, "platform_role": f.platform[user], "workspaces": spaces})
+	case r.Method == "GET" && path == "/v1/orgs":
+		agencies := []map[string]any{}
+		for user, org := range f.owns {
+			agencies = append(agencies, map[string]any{"org_id": org, "owner_id": user, "name": "", "members": 1})
+		}
+		_ = json.NewEncoder(w).Encode(map[string]any{"agencies": agencies, "everywhere": []string{}})
 	case r.Method == "GET" && path == "/v1/staff":
 		staff := []map[string]any{}
 		for user, role := range f.platform {
