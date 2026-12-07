@@ -163,6 +163,8 @@ var lateIndexes = []struct{ name, create string }{
 	{"leads_by_project_assignee", `CREATE INDEX CONCURRENTLY IF NOT EXISTS leads_by_project_assignee ON crm.leads (project_id, assignee_id) WHERE deleted_at IS NULL`},
 	// The leads that went to the bin with a list (CRM-38): putting it back and showing the bin find them through this.
 	{"leads_binned_with", `CREATE INDEX CONCURRENTLY IF NOT EXISTS leads_binned_with ON crm.leads (binned_with) WHERE binned_with IS NOT NULL`},
+	// The staff's caps (calls in 24 hours, per agency and per lead) and the traceback search read an agency's recent calls (CRM-43).
+	{"call_events_org_time", `CREATE INDEX CONCURRENTLY IF NOT EXISTS call_events_org_time ON crm.call_events (org_id, occurred_at)`},
 	{"properties_addr_key_missing", `CREATE INDEX CONCURRENTLY IF NOT EXISTS properties_addr_key_missing ON crm.properties (org_id) WHERE addr_key IS NULL`},
 }
 

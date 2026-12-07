@@ -120,6 +120,12 @@ func (s *server) ownerAskRestore(q *req) error {
 	if err := readJSON(q.w, q.r, &body); err != nil {
 		return err
 	}
+	// A restore replaces what was added since the backup: under a legal hold nothing may go, so it is refused before it is asked.
+	if onHold, err := held(q.r.Context(), s.st.db, q.sc.orgID); err != nil {
+		return err
+	} else if onHold {
+		return conflictErr("This agency's records are under a legal hold: it cannot be restored until Caller Whale lifts it.")
+	}
 	now := s.now().UTC()
 	today := time.Date(now.Year(), now.Month(), now.Day(), 0, 0, 0, 0, time.UTC)
 	day, err := time.Parse("2006-01-02", body.BackupDate)
@@ -191,6 +197,14 @@ func (s *server) staffRunRestore(q *req) error {
 	}
 	ctx := q.r.Context()
 	id := q.r.PathValue("id")
+	var heldOrg bool
+	if err := s.st.db.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM agency_restores r JOIN agency_limits l ON l.org_id = r.org_id WHERE r.id = $1 AND l.legal_hold)`,
+		nullID(id)).Scan(&heldOrg); err != nil {
+		return err
+	}
+	if heldOrg {
+		return conflictErr("This agency's records are under a legal hold: lift it before running the restore.")
+	}
 	var org string
 	err := s.st.db.QueryRow(ctx, `UPDATE agency_restores SET status = 'failed', ran_by = $2, ran_at = now(), report = '{"error": "running"}'
 		WHERE id = $1 AND status = 'confirmed' RETURNING org_id::text`, nullID(id), q.c.Sub).Scan(&org)
