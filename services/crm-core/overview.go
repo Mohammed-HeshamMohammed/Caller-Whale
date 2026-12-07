@@ -91,7 +91,7 @@ func (s *server) ownerOverview(q *req) error {
 			(SELECT count(*) FROM leads WHERE deleted_at IS NULL AND assignee_id IS NOT NULL AND NOT (assignee_id = ANY($1::uuid[]))),
 			(SELECT count(*) FROM lead_emails WHERE waiting),
 			(SELECT count(*) FROM access_alerts WHERE at > now() - interval '1 day'),
-			(SELECT count(*) FROM projects WHERE approval_status = 'changes')`,
+			(SELECT count(*) FROM projects WHERE approval_status = 'changes' AND deleted_at IS NULL)`,
 		uuidArray(working)).Scan(&waiting, &emails, &alerts, &approvals); err != nil {
 		return err
 	}

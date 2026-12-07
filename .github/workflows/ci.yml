@@ -82,6 +82,7 @@ jobs:
         --- PASS: TestSharedLearningByAgreement
         --- PASS: TestOverviewsAndReports
         --- PASS: TestWholeWorkspaceDownload
+        --- PASS: TestListBinAndARestoreTheOwnerAsksFor
 
   messaging:
     needs: changes

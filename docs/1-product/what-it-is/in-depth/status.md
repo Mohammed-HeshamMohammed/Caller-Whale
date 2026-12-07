@@ -105,7 +105,7 @@ pie showData
 | Leads as CSV | In progress | |
 | Call lists, mail lists, PDF reports | Scaffold | |
 | Restoring one agency (by staff) | Built, to review | |
-| Recycle bin, point-in-time restore | Scaffold | |
+| Recycle bin, restoring to a day the owner picks | Built, to review | |
 | Data requests (access and delete) | In progress | |
 | Legal hold | Built, to review | |
 | Billing, plans, budgets | Built, parked, to review | Checkout is not open. |

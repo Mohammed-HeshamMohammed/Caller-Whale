@@ -196,6 +196,7 @@ func (s *server) handler() http.Handler {
 	s.restoreRoutes(mux)
 	s.dataRequestRoutes(mux)
 	s.workspaceRoutes(mux)
+	s.listBinRoutes(mux)
 	s.learningRoutes(mux)
 	mux.Handle("PUT /api/v1/clients/{id}/members/{other}", s.member(s.clientLink("members")))
 	mux.Handle("DELETE /api/v1/clients/{id}/members/{other}", s.member(s.clientLink("members")))
