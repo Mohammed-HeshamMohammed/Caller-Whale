@@ -62,6 +62,8 @@ jobs:
         --- PASS: TestALeadsDetailsComeWhenItIsOpened
         --- PASS: TestAClientsColleaguesAndTwoAgencies
         --- PASS: TestCommissions
+        --- PASS: TestGoogleCalendar
+        --- PASS: TestHandingOnTheWorkOfSomeoneWhoLeft
         --- PASS: TestAPartnerTalksWithTheAgencyInTheLeadsPartnerThread
         --- PASS: TestAClosedAgencysRowsAreCountedForDeletion
         --- PASS: TestABigWorkspaceSendsAWindowAndSearchFindsTheRest
