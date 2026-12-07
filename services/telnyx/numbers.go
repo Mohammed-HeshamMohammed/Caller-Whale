@@ -99,8 +99,8 @@ func (s *server) statusOf(ctx context.Context, org, user string) (string, error)
 }
 
 func (s *server) setStatus(ctx context.Context, sc scope, status string) error {
-	if !slices.Contains([]string{"available", "break", "off"}, status) {
-		return bad("A status is available, break or off; on a call is set by itself.")
+	if !slices.Contains([]string{"available", "break", "meeting", "off"}, status) {
+		return bad("A status is available, break, meeting or off; on a call is set by itself.")
 	}
 	if _, err := s.st.db.Exec(ctx, `INSERT INTO agent_status (org_id, user_id, status, updated_at) VALUES ($1, $2, $3, now())
 		ON CONFLICT (org_id, user_id) DO UPDATE SET status = EXCLUDED.status, updated_at = now()`, sc.orgID, sc.userID, status); err != nil {
