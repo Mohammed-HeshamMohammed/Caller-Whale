@@ -197,7 +197,8 @@ people: a lead, a call, a deal, a file. A client who wants to approve lists firs
   ([dialing style](../../../2-work/plans/in-depth/calls-and-texts/02-dialing-style.md#3-shift-break-and-meeting-d406)).
 - **Goals:** a number to reach per day, week or month, for the agency, a team or one person: calls, people reached, qualified,
   callbacks, tasks done, leads worked. A person's goal beats the team's, which beats the agency's. The owner and admins set any;
-  team leads set their teams' and their people's. Built, to review.
+  team leads set their teams' and their people's. Someone in two teams gets the goal of the first one. Each person sees only the
+  goals for them, their teams, the agency and the people they follow. Built, to review.
 - **Call reviews:** team leads score a call against the agency's checklist (1 to 5 per item) and leave a comment.
 - **QA scorecards:** a second, newer way to score: a scorecard with points, the recent calls of the people someone manages (30 days,
   with the recording), 30-day averages, and the caller marks each review as seen. Nobody reviews themselves. Built, to review.

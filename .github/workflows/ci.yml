@@ -83,6 +83,7 @@ jobs:
         --- PASS: TestOverviewsAndReports
         --- PASS: TestWholeWorkspaceDownload
         --- PASS: TestListBinAndARestoreTheOwnerAsksFor
+        --- PASS: TestGoalsPerAgencyTeamAndPerson
 
   messaging:
     needs: changes
