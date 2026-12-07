@@ -55,6 +55,11 @@ def text_of(body: bytes) -> str:
     return body.decode("latin-1")
 
 
+class QuietHandler(server.Handler):
+    def log_message(self, format: str, *args) -> None:  # noqa: A002
+        pass  # request lines would split the "... ok" results that CI reads
+
+
 class ServerTest(unittest.TestCase):
     @classmethod
     def setUpClass(cls) -> None:
@@ -62,7 +67,7 @@ class ServerTest(unittest.TestCase):
         threading.Thread(target=cls.crm.serve_forever, daemon=True).start()
         os.environ["CRM_URL"] = f"http://127.0.0.1:{cls.crm.server_address[1]}"
         os.environ["CORS_ORIGINS"] = "https://app.callerwhale.com"
-        cls.httpd = ThreadingHTTPServer(("127.0.0.1", 0), server.Handler)
+        cls.httpd = ThreadingHTTPServer(("127.0.0.1", 0), QuietHandler)
         cls.base = f"http://127.0.0.1:{cls.httpd.server_address[1]}"
         threading.Thread(target=cls.httpd.serve_forever, daemon=True).start()
 
