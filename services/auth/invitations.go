@@ -1060,6 +1060,9 @@ func (s *server) revokeInvitation(w http.ResponseWriter, r *http.Request) error 
 		return err
 	}
 	if who, err := s.person(r); err == nil {
+		if scope == "platform" {
+			s.closeInviteApproval(r.Context(), id, who.Sub)
+		}
 		s.logAccess(r.Context(), scope, org, who.Sub, "", email, "invitation.withdrawn", map[string]any{"invitation_id": id, "role": role, "open_link": open})
 	}
 	writeJSON(w, http.StatusOK, map[string]any{"ok": true})

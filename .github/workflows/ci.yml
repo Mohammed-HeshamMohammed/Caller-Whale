@@ -194,6 +194,11 @@ jobs:
         --- PASS: TestAnInvitationLinkHasItsOwnCard
         --- PASS: TestStaffAccessEndsOnItsDate
         --- PASS: TestTeamLeadsInvitationsWaitForTheOwner
+        --- PASS: TestDangerousActionsWaitForAnotherFounder
+        --- PASS: TestTheOwnerDoesNotWait
+        --- PASS: TestTheOnlyFounderDoesNotWait
+        --- PASS: TestPowerfulInvitationsWaitForAnotherFounder
+        --- PASS: TestSupportAndViewersInTheStaffDashboard
         --- PASS: TestSignInSecurity
 
   authz:
