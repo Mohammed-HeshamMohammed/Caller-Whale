@@ -87,6 +87,8 @@ type server struct {
 	fetchCert func(context.Context, string) ([]byte, error)
 	// reportMailer sends a report email (the notification service; a stand-in in tests).
 	reportMailer reportMail
+	// noticer adds a line to people's notification list (the notification service; a stand-in in tests).
+	noticer func(ctx context.Context, notice map[string]any) error
 	// hookHTTP delivers outgoing events (public addresses only); a stand-in in tests.
 	hookHTTP *http.Client
 

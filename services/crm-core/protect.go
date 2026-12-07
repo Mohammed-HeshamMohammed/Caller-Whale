@@ -3,10 +3,12 @@ package crm
 // Protecting an agency's leads (migrations/0038_protect_leads.sql, D162-D165, D264).
 
 import (
+	"bytes"
 	"context"
 	"encoding/csv"
 	"encoding/json"
 	"fmt"
+	"io"
 	"log"
 	"net/http"
 	"slices"
@@ -326,7 +328,7 @@ func (s *server) noteAccess(q *req, lead string, units int) {
 		return
 	}
 	var usual float64
-	var slowed bool
+	var slowed, alerted bool
 	_ = tx.QueryRow(ctx, `SELECT coalesce(avg(units), 0)::float8 FROM access_counts WHERE user_id = $1 AND bucket < $2 AND bucket >= $2 - interval '7 days'`, q.sc.userID, bucket).Scan(&usual)
 	_ = tx.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM access_alerts WHERE user_id = $1 AND slowed_until > $2)`, q.sc.userID, now).Scan(&slowed)
 	limit := max(accessFloor, int(usual)*accessTimes)
@@ -336,10 +338,13 @@ func (s *server) noteAccess(q *req, lead string, units int) {
 			log.Printf("WARN access alert: %v", err)
 			return
 		}
-		slowed = true
+		slowed, alerted = true, true
 	}
 	if err := tx.Commit(ctx); err != nil {
 		return
+	}
+	if alerted {
+		s.tellAboutAccess(context.WithoutCancel(ctx), q.sc.orgID, q.sc.userID)
 	}
 	if slowed && slowDelay > 0 {
 		select {
@@ -347,6 +352,63 @@ func (s *server) noteAccess(q *req, lead string, units int) {
 		case <-ctx.Done():
 		}
 	}
+}
+
+// tellAboutAccess puts an unusual-access alert on the notification list of the agency's owners and admins (CRM-11): the alert itself
+// stays in access_alerts, and the notice links to it. The person flagged is not told.
+func (s *server) tellAboutAccess(ctx context.Context, org, user string) {
+	members, err := s.rules.members(ctx, org)
+	if err != nil {
+		log.Printf("WARN access alert notice: %v", err)
+		return
+	}
+	var to []string
+	for _, m := range members {
+		if m.UserID != user && m.SuspendedAt == nil && (slices.Contains(m.Roles, "owner") || slices.Contains(m.Roles, "solo") || slices.Contains(m.Roles, "admin")) {
+			to = append(to, m.UserID)
+		}
+	}
+	if len(to) == 0 {
+		return
+	}
+	var name string
+	_ = s.st.db.QueryRow(ctx, `SELECT coalesce(nullif(name, ''), email) FROM people WHERE user_id = $1`, user).Scan(&name)
+	if name == "" {
+		name = "Someone"
+	}
+	send := s.noticer
+	if send == nil {
+		send = s.sendNotice
+	}
+	if err := send(ctx, map[string]any{"user_ids": to, "category": "work", "org_id": org, "kind": "access.unusual", "group": "access",
+		"text":      truncateText(name+" opened far more leads than usual and is slowed for a while.", 300),
+		"text_many": "{n} people opened far more leads than usual.", "link": "settings/protection", "link_many": "settings/protection"}); err != nil {
+		log.Printf("WARN access alert notice: %v", err)
+	}
+}
+
+// sendNotice adds a line to people's notification list through the notification service (POST /v1/notices, CRM-03).
+func (s *server) sendNotice(ctx context.Context, notice map[string]any) error {
+	if s.cfg.notifyMailURL == "" {
+		return fmt.Errorf("NOTIFY_MAIL_URL is not set")
+	}
+	raw, _ := json.Marshal(notice)
+	req, err := http.NewRequestWithContext(ctx, http.MethodPost, s.cfg.notifyMailURL+"/v1/notices", bytes.NewReader(raw))
+	if err != nil {
+		return err
+	}
+	req.Header.Set("Authorization", "Bearer "+s.cfg.notifyMailToken)
+	req.Header.Set("Content-Type", "application/json")
+	res, err := (&http.Client{Timeout: 10 * time.Second}).Do(req)
+	if err != nil {
+		return err
+	}
+	defer res.Body.Close()
+	_, _ = io.Copy(io.Discard, res.Body)
+	if res.StatusCode >= 300 {
+		return fmt.Errorf("the notification service answered %d", res.StatusCode)
+	}
+	return nil
 }
 
 // leadViews is GET /api/v1/leads/{id}/views: who opened the lead and when, for the owner and admins.
