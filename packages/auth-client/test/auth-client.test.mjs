@@ -57,6 +57,36 @@ test("a token about to expire is refreshed, once for many callers", async () => 
   assert.equal(storage.map.get("callerwhale.auth.refresh"), "R2");
 });
 
+test("each refresh says how long nobody touched the app, in any tab, and whether a call is in progress (D244)", async () => {
+  let clock = 1_000_000;
+  const storage = memoryStorage();
+  const sent = [];
+  const { fetchImpl } = fakeService({
+    "/v1/sessions": tokens("A1", "R1", 900),
+    "/v1/sessions/refresh": call => {
+      sent.push(call.body);
+      return tokens("A" + (sent.length + 1), "R" + (sent.length + 1), 900);
+    },
+  });
+  const heard = {};
+  const activity = { addEventListener: (name, listener) => (heard[name] = listener) };
+  let calling = false;
+  const auth = createAuth({ base: "http://auth.example", storage, fetchImpl, now: () => clock, activity, onCall: () => calling });
+  await auth.signIn("s@example.com", "pw");
+  clock += 600_000;
+  await auth.refresh();
+  assert.deepEqual([sent[0].idle_seconds, sent[0].on_call], [600, false]);
+  heard.keydown();
+  clock += 30_000;
+  calling = true;
+  await auth.refresh();
+  assert.deepEqual([sent[1].idle_seconds, sent[1].on_call], [30, true]);
+  // Another tab of the same browser was touched a moment ago.
+  storage.setItem("callerwhale.auth.active", String(clock - 5_000));
+  await auth.refresh();
+  assert.equal(sent[2].idle_seconds, 5);
+});
+
 test("after a reload the stored refresh token signs back in", async () => {
   const storage = memoryStorage();
   storage.setItem("callerwhale.auth.refresh", "R9");

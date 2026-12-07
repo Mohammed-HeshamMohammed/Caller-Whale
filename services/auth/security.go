@@ -136,6 +136,13 @@ func (s *server) noteDevice(ctx context.Context, u *user, sid string) {
 		"link": strings.TrimRight(s.cfg.landingURL, "/") + "/account/not-me?token=" + token}); err != nil {
 		log.Printf("WARN new sign-in email: %v", err)
 	}
+	// The same on their notification list in the app (CRM-15). The "This wasn't me" link stays in the email only; in the app the device
+	// list signs that device out.
+	if err := s.mail.sendNotice(ctx, map[string]any{"user_ids": []string{u.id}, "category": "account", "kind": "account.new_device", "group": sid,
+		"text": "New sign-in on " + d.label + " from " + place + ". If this wasn't you, sign that device out and change your password.",
+		"link": "settings/devices"}); err != nil {
+		log.Printf("WARN new sign-in notice: %v", err)
+	}
 }
 
 // notMe is POST /v1/sessions/not-me {token}: the link in the new-device email signs that session out and sends a password reset.

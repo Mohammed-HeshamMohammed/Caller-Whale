@@ -56,9 +56,20 @@ func TestSignInSecurity(t *testing.T) {
 			}
 		}
 	}
+	var notice map[string]any
+	for _, n := range w.mail.notices {
+		if n["kind"] == "account.new_device" {
+			notice = n
+		}
+	}
 	w.mail.mu.Unlock()
 	if link == "" {
 		t.Fatal("no new-device email")
+	}
+	// CRM-15: the same on their notification list, without the email's link.
+	if notice == nil || notice["category"] != "account" || len(notice["user_ids"].([]string)) != 1 || notice["user_ids"].([]string)[0] != w.idOf("member@example.com") ||
+		!strings.Contains(notice["text"].(string), "Chrome on Windows") || notice["link"] != "settings/devices" {
+		t.Fatalf("the new-device notice: %v", notice)
 	}
 	if again := w.signInFrom("member@example.com", "Mozilla/5.0 (Windows NT 10.0; Win64) AppleWebKit/537.36 Chrome/121.0 Safari/537.36"); again.status != 200 {
 		t.Fatal(again.status)

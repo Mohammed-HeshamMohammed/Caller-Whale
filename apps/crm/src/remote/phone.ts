@@ -1,5 +1,5 @@
 import { useSyncExternalStore } from "react";
-import { request } from "./api.ts";
+import { request, setCallCheck } from "./api.ts";
 
 /** The phone service (calls, texts, statuses), fixed when the app is built (VITE_CALLERWHALE_PHONE_URL). Unset: calling is not
  * connected yet, and the phone panel says so. */
@@ -38,6 +38,8 @@ type PhoneState = {
 };
 
 let state: PhoneState = { device: "off", deviceError: "", status: "off", call: null, wrapUp: null, incoming: false, muted: false, expectRing: 0 };
+// A call of our own, or one answered in the browser phone (incoming, or a team lead listening in), keeps the session from idling out.
+setCallCheck(() => Boolean(state.call || rtcCall));
 const listeners = new Set<() => void>();
 const set = (change: Partial<PhoneState>) => {
   state = { ...state, ...change };
