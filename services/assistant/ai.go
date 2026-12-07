@@ -11,6 +11,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"math"
 	"net/http"
 	"regexp"
 	"strings"
@@ -71,22 +72,30 @@ func clean(reply, site string) string {
 var errAI = errors.New("the AI did not answer")
 
 func (a *ai) ask(ctx context.Context, history []message, page string) (string, error) {
-	reply, err := a.complete(ctx, a.system(page), history, 350)
+	reply, _, err := a.complete(ctx, a.system(page), history, 350)
 	if err != nil {
 		return "", err
 	}
 	return clean(reply, a.site), nil
 }
 
-// complete is one answer from the model to a system prompt and messages, at most maxTokens long.
-func (a *ai) complete(ctx context.Context, system string, history []message, maxTokens int) (string, error) {
+// usage is what one answer cost (CRM-48): the tokens sent and written, and what OpenRouter charged, in millionths of a US dollar.
+type usage struct {
+	PromptTokens     int64 `json:"prompt_tokens"`
+	CompletionTokens int64 `json:"completion_tokens"`
+	CostMicros       int64 `json:"cost_micros"`
+}
+
+// complete is one answer from the model to a system prompt and messages, at most maxTokens long, and what it cost.
+func (a *ai) complete(ctx context.Context, system string, history []message, maxTokens int) (string, usage, error) {
 	msgs := append([]message{{Role: "system", Content: system}}, history...)
-	// Only providers that neither keep nor train on what is sent (D321): OpenRouter routes around any that would.
+	// Only providers that neither keep nor train on what is sent (D321): OpenRouter routes around any that would. "usage" asks
+	// OpenRouter to say what the answer cost.
 	body, _ := json.Marshal(map[string]any{"model": a.model, "messages": msgs, "max_tokens": maxTokens, "temperature": 0.3,
-		"provider": map[string]any{"data_collection": "deny"}})
+		"provider": map[string]any{"data_collection": "deny"}, "usage": map[string]any{"include": true}})
 	req, err := http.NewRequestWithContext(ctx, http.MethodPost, a.url, bytes.NewReader(body))
 	if err != nil {
-		return "", err
+		return "", usage{}, err
 	}
 	req.Header.Set("Authorization", "Bearer "+a.key)
 	req.Header.Set("Content-Type", "application/json")
@@ -94,20 +103,29 @@ func (a *ai) complete(ctx context.Context, system string, history []message, max
 	req.Header.Set("X-Title", "Caller Whale assistant")
 	res, err := a.http.Do(req)
 	if err != nil {
-		return "", fmt.Errorf("%w: %v", errAI, err)
+		return "", usage{}, fmt.Errorf("%w: %v", errAI, err)
 	}
 	defer res.Body.Close()
 	data, _ := io.ReadAll(io.LimitReader(res.Body, 1<<20))
 	if res.StatusCode != http.StatusOK {
-		return "", fmt.Errorf("%w: status %d", errAI, res.StatusCode)
+		return "", usage{}, fmt.Errorf("%w: status %d", errAI, res.StatusCode)
 	}
 	var out struct {
 		Choices []struct {
 			Message message `json:"message"`
 		} `json:"choices"`
+		Usage struct {
+			PromptTokens     int64   `json:"prompt_tokens"`
+			CompletionTokens int64   `json:"completion_tokens"`
+			Cost             float64 `json:"cost"` // US dollars
+		} `json:"usage"`
 	}
 	if json.Unmarshal(data, &out) != nil || len(out.Choices) == 0 || strings.TrimSpace(out.Choices[0].Message.Content) == "" {
-		return "", fmt.Errorf("%w: empty answer", errAI)
+		return "", usage{}, fmt.Errorf("%w: empty answer", errAI)
 	}
-	return out.Choices[0].Message.Content, nil
+	cost := int64(math.Round(out.Usage.Cost * 1e6))
+	if cost < 0 || math.IsNaN(out.Usage.Cost) {
+		cost = 0
+	}
+	return out.Choices[0].Message.Content, usage{out.Usage.PromptTokens, out.Usage.CompletionTokens, cost}, nil
 }

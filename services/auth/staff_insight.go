@@ -75,6 +75,24 @@ func (s *server) billingUsageFor(ctx context.Context) (*billingUsage, error) {
 	return &out, json.NewDecoder(io.LimitReader(res.Body, 32<<20)).Decode(&out)
 }
 
+// aiCostsFor reads every agency's real AI cost by month from crm-core (CRM-48), in millionths of a US dollar. nil when crm-core is not
+// set up here or does not answer; the page then says the AI is not counted.
+func (s *server) aiCostsFor(ctx context.Context) []map[string]any {
+	if s.cfg.crmURL == "" || s.cfg.crmAgencyDataToken == "" {
+		return nil
+	}
+	var out struct {
+		Costs []map[string]any `json:"costs"`
+	}
+	ctx, cancel := context.WithTimeout(ctx, 8*time.Second)
+	defer cancel()
+	if err := getJSON(ctx, s.cfg.crmURL+"/internal/v1/ai-costs", s.cfg.crmAgencyDataToken, &out); err != nil {
+		log.Printf("WARN ai costs: %v", err)
+		return nil
+	}
+	return nonNilSlice(out.Costs)
+}
+
 // goodPayment is a payment that was taken.
 func goodPayment(status string) bool {
 	return slices.Contains([]string{"completed", "paid", "billed"}, status)
@@ -191,8 +209,10 @@ func (s *server) staffUsage(w http.ResponseWriter, r *http.Request) error {
 	for _, a := range agencies {
 		names = append(names, map[string]any{"org_id": a.OrgID, "name": a.Name, "owner_name": a.OwnerName, "plan": a.Plan, "created_at": a.CreatedAt})
 	}
+	aiCosts := s.aiCostsFor(ctx)
 	writeJSON(w, http.StatusOK, map[string]any{"connected": true, "agencies": names, "usage": nonNilSlice(usage.Usage), "payments": nonNilSlice(usage.Payments), "past_due": nonNilSlice(usage.PastDue),
-		"months": months, "currency": currency, "minute_micros": perMinute, "moves": revenueMoves(usage.Payments, currency, months), "cohorts": paymentCohorts(usage.Payments, months)})
+		"months": months, "currency": currency, "minute_micros": perMinute, "moves": revenueMoves(usage.Payments, currency, months), "cohorts": paymentCohorts(usage.Payments, months),
+		"ai_counted": aiCosts != nil, "ai_costs": nonNilSlice(aiCosts)})
 	return nil
 }
 

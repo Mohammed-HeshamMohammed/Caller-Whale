@@ -79,6 +79,7 @@ jobs:
         --- PASS: TestWebForms
         --- PASS: TestLeadReferrals
         --- PASS: TestTheInAppAssistant
+        --- PASS: TestTheAICostIsCountedByAgency
         --- PASS: TestSharedLearningByAgreement
         --- PASS: TestOverviewsAndReports
         --- PASS: TestWholeWorkspaceDownload
@@ -170,6 +171,7 @@ jobs:
         --- PASS: TestBudgetsStopPaidUseAndChargeTheLeadsTeam
         --- PASS: TestOverviewCardShowsLowBudgetsAndNumberHealth
         --- PASS: TestWorkspaceDownloadSendsTheAgencysCallsAndTexts
+        --- PASS: TestTheAssistantSummarisesACall
 
   auth:
     needs: changes
@@ -203,6 +205,7 @@ jobs:
         --- PASS: TestStaffRecords
         --- PASS: TestContactMessagesBecomeLeads
         --- PASS: TestUsageAndItsAlerts
+        --- PASS: TestUsageShowsTheRealAICostByAgency
         --- PASS: TestHeartbeats
         --- PASS: TestAccessReview
         --- PASS: TestPlannedMaintenance

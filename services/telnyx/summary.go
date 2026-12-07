@@ -10,6 +10,7 @@ import (
 	"context"
 	"encoding/json"
 	"io"
+	"log"
 	"net/http"
 	"regexp"
 	"strings"
@@ -77,9 +78,12 @@ func (s *server) summarizeCall(ctx context.Context, sc scope, id string) (map[st
 			return nil, err
 		}
 	}
-	answer, err := s.askAssistant(ctx, "call_summary", b.String())
+	answer, used, err := s.askAssistant(ctx, "call_summary", b.String())
 	if err != nil {
 		return nil, err
+	}
+	if err := s.crm.aiCost(ctx, sc.orgID, sc.userID, used); err != nil {
+		log.Printf("WARN ai cost of call %s: %v", c.ID, err) // the summary still stands
 	}
 	summary, outcome := splitSummary(answer)
 	// An opt-out the captions heard comes first; otherwise the AI's outcome is the one pre-selected.
@@ -96,25 +100,26 @@ func (s *server) summarizeCall(ctx context.Context, sc scope, id string) (map[st
 
 var assistantHTTP = &http.Client{Timeout: 45 * time.Second}
 
-func (s *server) askAssistant(ctx context.Context, task, facts string) (string, error) {
+func (s *server) askAssistant(ctx context.Context, task, facts string) (string, aiUsage, error) {
 	raw, _ := json.Marshal(map[string]any{"task": task, "facts": facts})
 	req, err := http.NewRequestWithContext(ctx, http.MethodPost, s.cfg.assistantURL+"/v1/agent/complete", bytes.NewReader(raw))
 	if err != nil {
-		return "", err
+		return "", aiUsage{}, err
 	}
 	req.Header.Set("Authorization", "Bearer "+s.cfg.assistantToken)
 	req.Header.Set("Content-Type", "application/json")
 	res, err := assistantHTTP.Do(req)
 	if err != nil {
-		return "", &apiError{http.StatusServiceUnavailable, "unavailable", "The assistant cannot be reached right now. Try again in a moment."}
+		return "", aiUsage{}, &apiError{http.StatusServiceUnavailable, "unavailable", "The assistant cannot be reached right now. Try again in a moment."}
 	}
 	defer res.Body.Close()
 	data, _ := io.ReadAll(io.LimitReader(res.Body, 1<<20))
 	var out struct {
-		Text string `json:"text"`
+		Text  string  `json:"text"`
+		Usage aiUsage `json:"usage"`
 	}
 	if res.StatusCode != http.StatusOK || json.Unmarshal(data, &out) != nil || strings.TrimSpace(out.Text) == "" {
-		return "", &apiError{http.StatusBadGateway, "assistant", "The assistant did not answer. Try again in a moment."}
+		return "", aiUsage{}, &apiError{http.StatusBadGateway, "assistant", "The assistant did not answer. Try again in a moment."}
 	}
-	return out.Text, nil
+	return out.Text, out.Usage, nil
 }

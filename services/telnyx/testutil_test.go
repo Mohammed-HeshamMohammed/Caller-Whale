@@ -47,6 +47,14 @@ type fakeCRM struct {
 	wsTables   map[string][]byte // id/table -> the gzipped JSON lines
 	wsDone     []string
 	clearedAt  *time.Time
+	aiCosts    []aiUsage // what each AI answer cost, told to the CRM (CRM-48)
+}
+
+func (f *fakeCRM) aiCost(_ context.Context, _, _ string, used aiUsage) error {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	f.aiCosts = append(f.aiCosts, used)
+	return nil
 }
 
 func (f *fakeCRM) erasures(context.Context) ([]erasure, error) {

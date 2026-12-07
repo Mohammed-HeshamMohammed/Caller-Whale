@@ -73,6 +73,15 @@ type crm interface {
 	workspaceExports(ctx context.Context) ([]workspaceExport, error)
 	sendWorkspaceTable(ctx context.Context, id, table string, body io.Reader) error
 	workspaceDone(ctx context.Context, id string) error
+	// aiCost tells the CRM what one AI answer for the agency cost (CRM-48): the CRM keeps every agency's AI cost by month.
+	aiCost(ctx context.Context, org, user string, used aiUsage) error
+}
+
+// aiUsage is one answer's cost as the assistant reports it: tokens, and OpenRouter's charge in millionths of a US dollar.
+type aiUsage struct {
+	PromptTokens     int64 `json:"prompt_tokens"`
+	CompletionTokens int64 `json:"completion_tokens"`
+	CostMicros       int64 `json:"cost_micros"`
 }
 
 // carrierReply is the CRM's answer: when staff last cleared the agency's texting, and their note.
@@ -170,6 +179,11 @@ func (c *crmClient) addRecording(ctx context.Context, org, user, id string, payl
 func (c *crmClient) status(ctx context.Context, org, user, status string) error {
 	var out map[string]any
 	return c.post(ctx, "/internal/v1/dialer/status", map[string]any{"org_id": org, "user_id": user, "payload": map[string]any{"status": status}}, &out)
+}
+
+func (c *crmClient) aiCost(ctx context.Context, org, user string, used aiUsage) error {
+	var out map[string]any
+	return c.post(ctx, "/internal/v1/dialer/ai-cost", map[string]any{"org_id": org, "user_id": user, "payload": used}, &out)
 }
 
 func (c *crmClient) block(ctx context.Context, org, user, phone, lead string, payload map[string]any) error {

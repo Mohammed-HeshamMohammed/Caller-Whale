@@ -79,12 +79,13 @@ func (s *server) agentComplete(w http.ResponseWriter, r *http.Request) {
 	user := "FACTS\n" + ask.Facts + "\n\nREQUEST\n" + strings.TrimSpace(ask.Request)
 	ctx, cancel := context.WithTimeout(r.Context(), 40*time.Second)
 	defer cancel()
-	reply, err := s.ai.complete(ctx, system, []message{{Role: "user", Content: user}}, 500)
+	reply, used, err := s.ai.complete(ctx, system, []message{{Role: "user", Content: user}}, 500)
 	if err != nil {
 		log.Printf("WARN agent %s: %v", ask.Task, err)
 		fail(w, http.StatusBadGateway, "The assistant did not answer. Try again in a moment.")
 		return
 	}
 	log.Printf("agent %s", ask.Task) // never the facts or the request
-	writeJSON(w, http.StatusOK, map[string]any{"text": clean(reply, s.ai.site)})
+	// What it cost goes back to the caller, which knows the agency and keeps the count (CRM-48); nothing is kept here.
+	writeJSON(w, http.StatusOK, map[string]any{"text": clean(reply, s.ai.site), "usage": used})
 }
