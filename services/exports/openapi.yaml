@@ -1,0 +1,62 @@
+openapi: 3.0.3
+info:
+  title: Caller Whale Exports
+  version: 1.0.0
+  description: "Feature 7 (CRM-36): call lists, mail lists and report files as PDF or CSV. Keeps no data; crm-core checks and records each one."
+paths:
+  /healthz:
+    get:
+      summary: Is the service running
+      responses:
+        "200":
+          description: Running
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [ok, service]
+                properties:
+                  ok: { type: boolean }
+                  service: { type: string, example: exports }
+  /version:
+    get:
+      summary: The running version
+      responses:
+        "200":
+          description: Version
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [service, version]
+                properties:
+                  service: { type: string }
+                  version: { type: string, example: 0.1.0 }
+  /api/v1/files/call-list:
+    get:
+      summary: "A call list of the leads the person may export: name, phone, stage, next action; no do-not-call or blocked number. Checked and recorded by crm-core (kind call_list)"
+      security: [{ bearer: [] }]
+      parameters:
+        - { name: team_id, in: query, schema: { type: string } }
+        - { name: format, in: query, schema: { type: string, enum: [pdf, csv], default: pdf } }
+      responses: { "200": { description: "The PDF or CSV, as an attachment" }, "401": { description: Not signed in }, "403": { description: "Refused by crm-core (as it answered)" } }
+  /api/v1/files/mail-list:
+    get:
+      summary: "Name and mailing address of each lead with one; the PDF is address labels (30 to a Letter sheet). Checked and recorded by crm-core (kind mail_list)"
+      security: [{ bearer: [] }]
+      parameters:
+        - { name: team_id, in: query, schema: { type: string } }
+        - { name: format, in: query, schema: { type: string, enum: [pdf, csv], default: pdf } }
+      responses: { "200": { description: "The PDF or CSV, as an attachment" }, "401": { description: Not signed in }, "403": { description: "Refused by crm-core (as it answered)" } }
+  /api/v1/files/report:
+    get:
+      summary: "The last full week's or month's results (totals only) as a PDF page, from crm-core's GET /api/v1/reports/totals"
+      security: [{ bearer: [] }]
+      parameters:
+        - { name: period, in: query, required: true, schema: { type: string, enum: [week, month] } }
+        - { name: team_id, in: query, schema: { type: string } }
+        - { name: client_id, in: query, schema: { type: string } }
+      responses: { "200": { description: The PDF, as an attachment }, "400": { description: A bad period }, "401": { description: Not signed in }, "403": { description: "Refused by crm-core (as it answered)" } }
+components:
+  securitySchemes:
+    bearer: { type: http, scheme: bearer }

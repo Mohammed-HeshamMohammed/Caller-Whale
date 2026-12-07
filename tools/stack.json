@@ -12,7 +12,7 @@
     { "name": "leads-map", "dir": "scaffolds/leads-map", "lang": "rust", "port": 8114, "owns": true, "title": "Leads map", "desc": "Feature 4: exact locations, reverse lookups and nearby search for leads." },
     { "name": "crm", "dir": "scaffolds/crm", "lang": "rust", "port": 8115, "owns": true, "title": "The CRM", "desc": "Feature 5: leads, deals, tasks, handoffs, roles and reports. Owns offline sync for records the desktop edits." },
     { "name": "ai-campaigns", "dir": "scaffolds/ai-campaigns", "lang": "ts", "port": 8116, "owns": true, "title": "AI campaigns", "desc": "Feature 6: email and text campaigns, AI writing, reply sorting and sending limits." },
-    { "name": "exports", "dir": "scaffolds/exports", "lang": "python", "port": 8117, "owns": true, "title": "Exports", "desc": "Feature 7: call lists, mail lists, whole-workspace exports and report files." },
+    { "name": "exports", "dir": "services/exports", "lang": "python", "port": 8117, "owns": false, "title": "Exports", "desc": "Feature 7: call lists, mail lists and report files as PDF or CSV, made from what crm-core answers the person asking. Keeps no data." },
     { "name": "backup-restore", "dir": "scaffolds/backup-restore", "lang": "rust", "port": 8118, "owns": true, "title": "Backup and restore", "desc": "Feature 8: the recycle bin, point-in-time restore and workspace downloads." }
   ],
   "desktopModules": [

@@ -1,0 +1,16 @@
+# The build context is the repository root (step 50+51): send only this service and the shared Go modules.
+*
+!packages/go
+!services/exports
+**/node_modules
+**/__pycache__
+**/.env
+**/.env.*
+**/*.exe
+services/exports/.venv
+services/exports/tests
+services/exports/__pycache__
+services/exports/*.pyc
+services/exports/requirements-test.txt
+services/exports/openapi.yaml
+services/exports/README.md

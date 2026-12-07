@@ -10,7 +10,7 @@ xychart-beta
     title "Tasks not built, by phase"
     x-axis ["0", "1", "2", "3", "4", "5", "6"]
     y-axis "Tasks" 0 --> 56
-    bar [25, 25, 35, 51, 18, 6, 20]
+    bar [25, 25, 35, 51, 18, 6, 19]
 ```
 
 | Phase | Not built | Built, to review |
@@ -21,7 +21,7 @@ xychart-beta
 | [3 Screens and web rebuild](#3-screens-and-web-rebuild) | 51 | 13 |
 | [4 Testing and pilot](#4-testing-and-pilot) | 18 | 0 |
 | [5 Launch](#5-launch) | 6 | 0 |
-| [6 After launch](#6-after-launch) | 20 | 0 |
+| [6 After launch](#6-after-launch) | 19 | 1 |
 
 ## 0 Start and decisions
 
@@ -316,7 +316,6 @@ xychart-beta
 | AI-04 | Outside tools, ClickUp first | [AI and connections](engineering/in-depth/ai-and-connections.md) | [Ahmed](../../3-company/team/ahmed.md) | Not built |
 | AI-05 | Limits per connection, owners' audit page, alerts, a kill switch per scope | [AI and connections](engineering/in-depth/ai-and-connections.md) | [Ahmed](../../3-company/team/ahmed.md) | Not built |
 | AI-15 | AI campaigns: a message per lead, sent in steps, replies read (scaffolds/ai-campaigns) | [AI and connections](engineering/in-depth/ai-and-connections.md) | [Ahmed](../../3-company/team/ahmed.md) | Not built |
-| CRM-36 | Call lists, mail lists and report files as PDF (scaffolds/exports) | [CRM backend](engineering/in-depth/crm-backend.md) | [Mohammed](../../3-company/team/mohammed.md) | Not built |
 | CRM-37 | A whole workspace download | [CRM backend](engineering/in-depth/crm-backend.md) | [Mohammed](../../3-company/team/mohammed.md) | Not built |
 | CRM-38 | A recycle bin for deleted lists (30 days) and point-in-time restore (scaffolds/backup-restore) | [CRM backend](engineering/in-depth/crm-backend.md) | [Mohammed](../../3-company/team/mohammed.md) | Not built |
 | CRM-39 | Texts, push and in-app notifications from the notification service | [CRM backend](engineering/in-depth/crm-backend.md) | [Mohammed](../../3-company/team/mohammed.md) | Not built |
@@ -332,5 +331,6 @@ xychart-beta
 | TEL-25 | Several lines (2 or 3) and predictive dialing, as switches behind the platform switch, abandoned calls under 3% (D404, D405, D411) | [Calls and texts](engineering/in-depth/calls-and-texts.md) | [Mohammed](../../3-company/team/mohammed.md) | Not built |
 | TEL-26 | A second carrier (Twilio); the place for it is kept in the code | [Calls and texts](engineering/in-depth/calls-and-texts.md) | [Mohammed](../../3-company/team/mohammed.md) | Not built |
 | TEL-41 | Our own SIP server (Asterisk or similar), our own machine detection, and wholesale SIP carriers with cheapest-first routing | [Calls and texts](engineering/in-depth/calls-and-texts.md) | [Mohammed](../../3-company/team/mohammed.md) | Not built |
+| CRM-36 | Call lists, mail lists and report files as PDF (services/exports) | [CRM backend](engineering/in-depth/crm-backend.md) | [Mohammed](../../3-company/team/mohammed.md) | Built, to review |
 
 This page is made by `tools/docs-tasks.py` from the task lists.

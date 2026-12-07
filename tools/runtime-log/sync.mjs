@@ -12,11 +12,11 @@ export const images = [
  ["services/grafana-proxy", "Grafana proxy"], ["services/alert-relay", "Alert relay"], ["services/notifications", "Notifications"],
  ["services/live", "Live server"], ["services/telnyx", "Dialer SMS"], ["services/importing-lists", "Importing lists"],
  ["services/importing-worker", "Importing worker"], ["services/crm-core", "CRM merge", "Dockerfile.merge"], ["services/crm-core", "CRM outbox", "Dockerfile.outbox"], ["services/telnyx", "Telnyx phone API", "Dockerfile.phone-api"], ["services/telnyx", "Telnyx phone webhooks", "Dockerfile.phone-webhooks"], ["services/telnyx", "Telnyx phone jobs", "Dockerfile.phone-jobs"], ["services/telnyx", "Telnyx SMS API", "Dockerfile.sms-api"], ["services/telnyx", "Telnyx SMS webhooks", "Dockerfile.sms-webhooks"], ["services/telnyx", "Telnyx SMS jobs", "Dockerfile.sms-jobs"],
- ["services/messaging", "Messaging"], ["services/learning", "Learning"],
+ ["services/messaging", "Messaging"], ["services/learning", "Learning"], ["services/exports", "Exports"],
 ];
 export const containers = [
  ["scaffolds/ai-campaigns", "AI campaigns"], ["scaffolds/backup-restore", "Backup restore", true],
- ["scaffolds/crm", "CRM", true], ["scaffolds/exports", "Exports"],
+ ["scaffolds/crm", "CRM", true],
  ["scaffolds/leads-map", "Leads map", true], ["scaffolds/skip-tracing", "Skip tracing"],
 ];
 const source = readFileSync(resolve(root, "packages/go/runtimelog/cmd/callerwhale-log/main.go"), "utf8");
