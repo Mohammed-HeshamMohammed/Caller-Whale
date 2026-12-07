@@ -118,3 +118,47 @@ paths:
       responses:
         "200": { description: The settings now }
         "400": { description: Unknown category, or account switched off }
+  /api/v1/notifications/channels:
+    get:
+      summary: How notices reach the person outside the list (CRM-39)
+      description: "Per channel (push, email, digest, sms) and category (work, personal, account). A category switched off in settings reaches nobody anywhere."
+      responses:
+        "200": { description: "{channels: {push|email|digest|sms: {work, personal, account}}, available: {push, email, digest, sms}, push_public_key, push_devices, phone: null | {number (last 4 digits), confirmed}}" }
+    put:
+      summary: Switch channels on or off per category
+      description: "{channels: {email: {work: true}}}; anything left out stays as it was. Every channel may be switched off."
+      responses:
+        "200": { description: The choices now }
+        "400": { description: Unknown channel or category }
+  /api/v1/notifications/push:
+    post:
+      summary: This browser gets notifications
+      description: "The browser's PushSubscription.toJSON() ({endpoint, keys: {p256dh, auth}}) and a label. Only a browser push service's address is taken; at most 10 browsers a person."
+      responses:
+        "200": { description: "{ok}" }
+        "400": { description: Not a browser's push address, or keys that are not valid }
+        "503": { description: "push_off: no VAPID keys" }
+    delete:
+      summary: This browser stops getting notifications
+      description: "{endpoint}"
+      responses:
+        "200": { description: "{ok, removed}" }
+  /api/v1/notifications/phone:
+    post:
+      summary: Text a 6-digit code to the number that gets notice texts
+      description: "{phone}: ten digits for the United States, or + and the country code. The code works 10 minutes; 5 codes a day."
+      responses:
+        "200": { description: "{ok, phone (last 4 digits)}" }
+        "429": { description: Too many codes today }
+        "503": { description: "texts_off: no Telnyx key or number" }
+    delete:
+      summary: No more texts
+      responses:
+        "200": { description: "{ok}" }
+  /api/v1/notifications/phone/confirm:
+    post:
+      summary: Confirm the number with its code
+      description: "{code}; five tries per code"
+      responses:
+        "200": { description: "{ok, phone, confirmed: true}" }
+        "400": { description: "wrong_code, or code_expired (ask for a new code)" }

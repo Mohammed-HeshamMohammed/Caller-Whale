@@ -106,12 +106,14 @@
         "services/notifications/main.go",
         "services/notifications/mail.go",
         "services/notifications/queue.go",
-        "services/notifications/notices.go"
+        "services/notifications/notices.go",
+        "services/notifications/outside.go",
+        "services/notifications/webpush.go"
       ],
       "variables": {
         "PORT": "Notification API HTTP listening port; default 8102. Match Coolify's private/public upstream configuration.",
         "DATABASE_URL": "Optional secret PostgreSQL URI of the notifications database (a database named notifications on an existing Coolify PostgreSQL). Set: emails are queued and retried; empty: sent during the request.",
-        "NOTIFY_TOKENS": "Secret caller=token pairs, 24+ characters each; only auth today. Match the caller's token; changing one side breaks that caller's mail.",
+        "NOTIFY_TOKENS": "Secret caller=token pairs, 24+ characters each. Match the caller's token; changing one side breaks that caller's mail. The auth token is also how this service reads a person's confirmed address from auth.",
         "NOTIFY_SMTP_HOST": "SMTP server hostname for delivery. Use the mail server's authenticated submission endpoint, not an inbound MX routing worker.",
         "NOTIFY_SMTP_PORT": "SMTP submission port; default 587. Use STARTTLS 587 or implicit TLS 465 as supported by the server; do not use cleartext submission.",
         "NOTIFY_SMTP_USER": "SMTP mailbox login; not a forwarding alias unless the mail server explicitly supports alias authentication. Must match the allowed sender.",
@@ -120,7 +122,14 @@
         "NOTIFY_CONTACT_TO": "Team inbox the website's contact form writes to. Empty: the form answers 503. Only the team reads it; visitors never see it.",
         "NOTIFY_CONTACT_ORIGINS": "Pages allowed to post the contact form from a browser, comma-separated origins like https://callerwhale.com. Others get no permission, so only the site can use it.",
         "AUTH_JWKS_URL": "Auth's public keys (http://auth:8101/.well-known/jwks.json) for people reading their notification list. Empty, or no DATABASE_URL: the list answers 404 notifications_off.",
-        "CORS_ORIGINS": "The app's pages that may read the notification list from a browser, comma-separated origins like https://app.callerwhale.com,tauri://localhost,http://tauri.localhost."
+        "CORS_ORIGINS": "The app's pages that may read the notification list from a browser, comma-separated origins like https://app.callerwhale.com,tauri://localhost,http://tauri.localhost.",
+        "VAPID_PUBLIC_KEY": "Browser push public key (base64url P-256 point) the app gives each browser that subscribes. Empty: browser notifications are off. Make the pair once with node tools/vapid-keys.mjs; changing it drops every subscription.",
+        "VAPID_PRIVATE_KEY": "Secret browser push private key (base64url P-256 scalar) matching VAPID_PUBLIC_KEY; a mismatch stops the service from turning push on. Never leaves Coolify.",
+        "VAPID_SUBJECT": "Contact address push services may write to about our pushes, mailto: or https:. Default https://callerwhale.com.",
+        "NOTIFY_TELNYX_API_KEY": "Secret Telnyx API key for texting notices and phone codes. Empty, or NOTIFY_SMS_FROM empty: texts are off and the app hides the choice.",
+        "NOTIFY_SMS_FROM": "Caller Whale's own Telnyx number (+1..., registered for 10DLC) that notice texts and phone codes come from. Never an agency's number.",
+        "APP_URL": "The app's address put in notice emails and texts; default https://app.callerwhale.com. Always bare, with no path after the domain.",
+        "NOTIFY_LIVE_DB_PASSWORD": "Secret password the service gives the live server's login notifications_live (read and delete outbox rows only). Empty: no login is made, and live prompts wait an hour then go."
       }
     },
     "callerwhale-monitoring": {
@@ -464,7 +473,9 @@
         "CENTRIFUGO_CONSUMERS_MESSAGING_ENABLED": "true: the live server reads the messaging outbox itself and delivers it (services/live/config.json, consumer messaging). Set together with the address below.",
         "CENTRIFUGO_CONSUMERS_MESSAGING_POSTGRESQL_DSN": "Secret: the messaging database as the read-only login messaging's service makes, postgres://messaging_live:<messaging's LIVE_DB_PASSWORD>@<messaging database internal host>:5432/postgres?sslmode=require.",
         "CENTRIFUGO_CONSUMERS_PERSONAL_ENABLED": "true: the live server reads the personal chats outbox too (services/live/config.json, consumer personal). Only once personal chats have their database; set with the address below.",
-        "CENTRIFUGO_CONSUMERS_PERSONAL_POSTGRESQL_DSN": "Secret: the personal chats database as the read-only login messaging makes, postgres://personal_live:<messaging's PERSONAL_LIVE_DB_PASSWORD>@<personal database internal host>:5432/postgres?sslmode=require."
+        "CENTRIFUGO_CONSUMERS_PERSONAL_POSTGRESQL_DSN": "Secret: the personal chats database as the read-only login messaging makes, postgres://personal_live:<messaging's PERSONAL_LIVE_DB_PASSWORD>@<personal database internal host>:5432/postgres?sslmode=require.",
+        "CENTRIFUGO_CONSUMERS_NOTIFICATIONS_ENABLED": "true: the live server reads the notifications outbox too (services/live/config.json, consumer notifications), so an open app shows a new notice at once. Set with the address below.",
+        "CENTRIFUGO_CONSUMERS_NOTIFICATIONS_POSTGRESQL_DSN": "Secret: the notifications database as the read-only login the notification service makes, postgres://notifications_live:<notifications' NOTIFY_LIVE_DB_PASSWORD>@<notifications database internal host>:5432/notifications?sslmode=require."
       }
     },
     "telnyx-phone-api": {

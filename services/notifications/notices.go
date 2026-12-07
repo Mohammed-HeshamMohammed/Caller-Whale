@@ -125,7 +125,7 @@ func (s *Server) notice(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, http.StatusBadRequest, map[string]any{"error": problem})
 		return
 	}
-	saved, grouped, err := s.queue.addNotice(r.Context(), caller, n)
+	saved, grouped, err := s.queue.addNotice(r.Context(), caller, n, s.deliveryChannels())
 	if err != nil {
 		log.Printf("ERROR notice from %s: %v", caller, err)
 		writeJSON(w, http.StatusServiceUnavailable, map[string]any{"error": "The notice could not be saved."})
@@ -134,13 +134,19 @@ func (s *Server) notice(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusAccepted, map[string]any{"ok": true, "added": saved, "grouped": grouped})
 }
 
-// addNotice adds the notice for each person, or counts up the same unread notice of the last 10 minutes.
-func (q *queue) addNotice(ctx context.Context, caller string, n noticeRequest) (added, grouped int, err error) {
+// addNotice adds the notice for each person, or counts up the same unread notice of the last 10 minutes. A new notice is also queued
+// for each of channels that the person has on for its category (unless they switched the category off in the app), and everyone it
+// reached gets a live prompt, so an open app shows it at once (CRM-39).
+func (q *queue) addNotice(ctx context.Context, caller string, n noticeRequest, channels []string) (added, grouped int, err error) {
 	people := uniq(n.UserIDs)
 	var org *string
 	if n.OrgID != "" {
 		org = &n.OrgID
 	}
+	if channels == nil {
+		channels = []string{}
+	}
+	var sending int
 	err = q.db.QueryRow(ctx, `WITH bumped AS (
 			UPDATE notices SET count = count + 1, updated_at = now(), text_one = $6, text_many = $7, link = $8, link_many = $9
 			WHERE user_id = ANY ($1) AND kind = $4 AND grp = $5 AND org_id IS NOT DISTINCT FROM $3 AND read_at IS NULL
@@ -149,9 +155,29 @@ func (q *queue) addNotice(ctx context.Context, caller string, n noticeRequest) (
 		made AS (
 			INSERT INTO notices (user_id, category, org_id, kind, grp, text_one, text_many, link, link_many, caller)
 			SELECT u, $2, $3, $4, $5, $6, $7, $8, $9, $10 FROM unnest($1::text[]) AS u WHERE u NOT IN (SELECT user_id FROM bumped)
+			RETURNING id, user_id),
+		queued AS (
+			INSERT INTO deliveries (notice_id, user_id, channel)
+			SELECT m.id, m.user_id, c FROM made m CROSS JOIN unnest($12::text[]) AS c
+			WHERE NOT EXISTS (SELECT 1 FROM notice_settings ns WHERE ns.user_id = m.user_id AND $2 = ANY (ns.off))
+				AND coalesce((SELECT cs.is_on FROM channel_settings cs WHERE cs.user_id = m.user_id AND cs.channel = c AND cs.category = $2),
+					channel_default(c, $2))
+			RETURNING 1),
+		live AS (
+			INSERT INTO outbox (method, payload, partition)
+			SELECT 'broadcast', jsonb_build_object('channels', jsonb_build_array($13 || u), 'data', jsonb_build_object('type', 'notice', 'category', $2::text)),
+				((hashtext(u) % $14) + $14) % $14
+			FROM (SELECT user_id AS u FROM made UNION SELECT user_id FROM bumped) AS reached
 			RETURNING 1)
-		SELECT (SELECT count(*) FROM made), (SELECT count(DISTINCT user_id) FROM bumped)`,
-		people, n.Category, org, n.Kind, n.Group, n.Text, n.TextMany, n.Link, n.LinkMany, caller, groupWindow.Seconds()).Scan(&added, &grouped)
+		SELECT (SELECT count(*) FROM made), (SELECT count(DISTINCT user_id) FROM bumped), (SELECT count(*) FROM queued)`,
+		people, n.Category, org, n.Kind, n.Group, n.Text, n.TextMany, n.Link, n.LinkMany, caller, groupWindow.Seconds(),
+		channels, liveChannel, livePartitions).Scan(&added, &grouped, &sending)
+	if err == nil && sending > 0 {
+		select {
+		case q.outWake <- struct{}{}:
+		default:
+		}
+	}
 	return added, grouped, err
 }
 
@@ -199,7 +225,7 @@ func (s *Server) listCORS(w http.ResponseWriter, r *http.Request) {
 		h := w.Header()
 		h.Set("Access-Control-Allow-Origin", origin)
 		h.Set("Vary", "Origin")
-		h.Set("Access-Control-Allow-Methods", "GET, POST, PUT")
+		h.Set("Access-Control-Allow-Methods", "GET, POST, PUT, DELETE")
 		h.Set("Access-Control-Allow-Headers", "authorization, content-type, "+orgHeader)
 		h.Set("Access-Control-Max-Age", "600")
 	}
@@ -519,6 +545,11 @@ func (s *Server) failed(w http.ResponseWriter, err error) {
 // sweepNotices removes notices older than 90 days, read or not (D197).
 func (q *queue) sweepNotices(ctx context.Context) (int64, error) {
 	tag, err := q.db.Exec(ctx, `DELETE FROM notices WHERE updated_at < now() - make_interval(secs => $1)`, keepNotices.Seconds())
+	if err != nil {
+		return 0, err
+	}
+	// Live prompts the live server has not read within the hour are worth nothing: the app catches up when it reconnects.
+	_, err = q.db.Exec(ctx, `DELETE FROM outbox WHERE created_at < now() - make_interval(secs => $1)`, staleLivePrompt.Seconds())
 	return tag.RowsAffected(), err
 }
 

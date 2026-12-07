@@ -10,7 +10,7 @@ xychart-beta
     title "Tasks not built, by phase"
     x-axis ["0", "1", "2", "3", "4", "5", "6"]
     y-axis "Tasks" 0 --> 56
-    bar [25, 25, 35, 51, 18, 6, 17]
+    bar [25, 25, 35, 51, 18, 6, 16]
 ```
 
 | Phase | Not built | Built, to review |
@@ -21,7 +21,7 @@ xychart-beta
 | [3 Screens and web rebuild](#3-screens-and-web-rebuild) | 51 | 13 |
 | [4 Testing and pilot](#4-testing-and-pilot) | 18 | 0 |
 | [5 Launch](#5-launch) | 6 | 0 |
-| [6 After launch](#6-after-launch) | 17 | 3 |
+| [6 After launch](#6-after-launch) | 16 | 4 |
 
 ## 0 Start and decisions
 
@@ -316,7 +316,6 @@ xychart-beta
 | AI-04 | Outside tools, ClickUp first | [AI and connections](engineering/in-depth/ai-and-connections.md) | [Ahmed](../../3-company/team/ahmed.md) | Not built |
 | AI-05 | Limits per connection, owners' audit page, alerts, a kill switch per scope | [AI and connections](engineering/in-depth/ai-and-connections.md) | [Ahmed](../../3-company/team/ahmed.md) | Not built |
 | AI-15 | AI campaigns: a message per lead, sent in steps, replies read (scaffolds/ai-campaigns) | [AI and connections](engineering/in-depth/ai-and-connections.md) | [Ahmed](../../3-company/team/ahmed.md) | Not built |
-| CRM-39 | Texts, push and in-app notifications from the notification service | [CRM backend](engineering/in-depth/crm-backend.md) | [Mohammed](../../3-company/team/mohammed.md) | Not built |
 | CRM-48 | What the staff dashboard still leaves to build, each part once what it waits for is there | [CRM backend](engineering/in-depth/crm-backend.md) | [Mohammed](../../3-company/team/mohammed.md) | Not built |
 | DAT-05 | The learning store's switch-on, once the legal checklist is done | [Data and imports](engineering/in-depth/data.md) | [Mohammed](../../3-company/team/mohammed.md) | Not built |
 | DAT-11 | Skip tracing on the server (scaffolds/skip-tracing) | [Data and imports](engineering/in-depth/data.md) | [Mohammed](../../3-company/team/mohammed.md) | Not built |
@@ -332,5 +331,6 @@ xychart-beta
 | CRM-36 | Call lists, mail lists and report files as PDF (services/exports) | [CRM backend](engineering/in-depth/crm-backend.md) | [Mohammed](../../3-company/team/mohammed.md) | Built, to review |
 | CRM-37 | A whole workspace download | [CRM backend](engineering/in-depth/crm-backend.md) | [Mohammed](../../3-company/team/mohammed.md) | Built, to review |
 | CRM-38 | A recycle bin for deleted lists (30 days) and point-in-time restore (scaffolds/backup-restore) | [CRM backend](engineering/in-depth/crm-backend.md) | [Mohammed](../../3-company/team/mohammed.md) | Built, to review |
+| CRM-39 | Texts, push and in-app notifications from the notification service | [CRM backend](engineering/in-depth/crm-backend.md) | [Mohammed](../../3-company/team/mohammed.md) | Built, to review |
 
 This page is made by `tools/docs-tasks.py` from the task lists.

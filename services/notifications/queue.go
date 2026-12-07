@@ -57,6 +57,8 @@ type queue struct {
 	db     *pgxpool.Pool
 	sender Sender
 	wake   chan struct{}
+	// outWake wakes the sender of notifications outside the list (outside.go) when a notice was added.
+	outWake chan struct{}
 }
 
 func openQueue(ctx context.Context, url string, sender Sender) (*queue, error) {
@@ -70,7 +72,7 @@ func openQueue(ctx context.Context, url string, sender Sender) (*queue, error) {
 	if err != nil {
 		return nil, err
 	}
-	q := &queue{db: db, sender: sender, wake: make(chan struct{}, 1)}
+	q := &queue{db: db, sender: sender, wake: make(chan struct{}, 1), outWake: make(chan struct{}, 1)}
 	if err = db.Ping(ctx); err == nil {
 		err = q.migrate(ctx)
 	}

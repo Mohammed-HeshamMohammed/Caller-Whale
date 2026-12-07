@@ -42,6 +42,12 @@ type Config struct {
 	JWKSURL string
 	// ListOrigins are the app's pages that may read the notification list from a browser (CORS_ORIGINS).
 	ListOrigins []string
+	// Outside the list (CRM-39). VAPID keys sign browser pushes; NOTIFY_TELNYX_API_KEY and NOTIFY_SMS_FROM send texts; AppURL is the
+	// app's address put in emails and texts (always bare); LiveDBPassword makes the live server's login for the outbox.
+	VAPIDPublic, VAPIDPrivate, VAPIDSubject string
+	TelnyxKey, TelnyxURL, SMSFrom           string
+	AppURL                                  string
+	LiveDBPassword                          string
 }
 
 func loadConfig() Config {
@@ -55,6 +61,17 @@ func loadConfig() Config {
 	cfg.DatabaseURL = strings.TrimSpace(os.Getenv("DATABASE_URL"))
 	cfg.JWKSURL = strings.TrimSpace(os.Getenv("AUTH_JWKS_URL"))
 	cfg.ListOrigins = strings.Split(os.Getenv("CORS_ORIGINS"), ",")
+	cfg.VAPIDPublic = strings.TrimSpace(os.Getenv("VAPID_PUBLIC_KEY"))
+	cfg.VAPIDPrivate = strings.TrimSpace(os.Getenv("VAPID_PRIVATE_KEY"))
+	cfg.VAPIDSubject = strings.TrimSpace(os.Getenv("VAPID_SUBJECT"))
+	cfg.TelnyxKey = strings.TrimSpace(os.Getenv("NOTIFY_TELNYX_API_KEY"))
+	cfg.TelnyxURL = strings.TrimSpace(os.Getenv("NOTIFY_TELNYX_URL"))
+	cfg.SMSFrom = strings.TrimSpace(os.Getenv("NOTIFY_SMS_FROM"))
+	cfg.AppURL = strings.TrimRight(strings.TrimSpace(os.Getenv("APP_URL")), "/")
+	if cfg.AppURL == "" {
+		cfg.AppURL = "https://app.callerwhale.com"
+	}
+	cfg.LiveDBPassword = os.Getenv("NOTIFY_LIVE_DB_PASSWORD")
 	cfg.ContactTo = strings.TrimSpace(os.Getenv("NOTIFY_CONTACT_TO"))
 	cfg.ContactOrigins = strings.Split(os.Getenv("NOTIFY_CONTACT_ORIGINS"), ",")
 	port := strings.TrimSpace(os.Getenv("NOTIFY_SMTP_PORT"))
@@ -86,6 +103,8 @@ type Server struct {
 
 	keys        *authverify.Keyset // nil: the notification list is off
 	listOrigins map[string]bool
+
+	out outside // how notices leave the list (CRM-39): push, email, digest, texts
 }
 
 func newServer(tokens map[string][]string, sender Sender, configured bool) *Server {
@@ -110,6 +129,13 @@ func (s *Server) mux() *http.ServeMux {
 	mux.HandleFunc("POST /api/v1/notifications/unread", s.markNotices(false))
 	mux.HandleFunc("GET /api/v1/notifications/settings", s.noticeSettings)
 	mux.HandleFunc("PUT /api/v1/notifications/settings", s.changeNoticeSettings)
+	mux.HandleFunc("GET /api/v1/notifications/channels", s.channelSettings)
+	mux.HandleFunc("PUT /api/v1/notifications/channels", s.changeChannelSettings)
+	mux.HandleFunc("POST /api/v1/notifications/push", s.addPushDevice)
+	mux.HandleFunc("DELETE /api/v1/notifications/push", s.removePushDevice)
+	mux.HandleFunc("POST /api/v1/notifications/phone", s.askPhoneCode)
+	mux.HandleFunc("POST /api/v1/notifications/phone/confirm", s.confirmPhone)
+	mux.HandleFunc("DELETE /api/v1/notifications/phone", s.removePhone)
 	mux.HandleFunc("OPTIONS /api/v1/notifications", s.listPreflight)
 	mux.HandleFunc("OPTIONS /api/v1/notifications/{rest...}", s.listPreflight)
 	mux.HandleFunc("POST "+contactPath, s.contact)
@@ -245,6 +271,7 @@ func main() {
 		log.Print("NOTIFY_CONTACT_TO is empty: the website's contact form answers 503 until it is set")
 	}
 	srv := newServer(cfg.Tokens, cfg.SMTP, cfg.SMTP.Configured()).withContact(cfg.ContactTo, cfg.ContactOrigins).withList(cfg.JWKSURL, cfg.ListOrigins)
+	srv.withOutside(cfg)
 	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
 	defer stop()
 	if cfg.DatabaseURL == "" {
@@ -257,6 +284,13 @@ func main() {
 		srv.queue = q
 		go q.run(ctx)
 		go q.sweepNoticesEveryHour(ctx)
+		go srv.runDeliveries(ctx)
+		go srv.sendDigestsDaily(ctx)
+		if cfg.LiveDBPassword != "" {
+			if err := q.makeLiveRole(ctx, cfg.LiveDBPassword); err != nil {
+				log.Printf("WARN the live server's login (notifications_live) was not made: %v (make it by hand, README)", err)
+			}
+		}
 		log.Print("INFO emails are queued and retried (the notifications database)")
 	}
 	if srv.keys == nil || srv.queue == nil {

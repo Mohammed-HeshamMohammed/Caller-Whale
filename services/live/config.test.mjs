@@ -60,3 +60,19 @@ test("the live server reads the messaging outbox in the shape the messaging serv
   const live = readFileSync(messaging, "utf8");
   assert.equal(Number(live.match(/outboxPartitions = (\d+)/)[1]), consumer.postgresql.num_partitions);
 });
+
+test("the live server reads the notifications outbox in the shape the notification service writes it", () => {
+  const consumer = config.consumers.find((c) => c.name === "notifications");
+  assert.equal(consumer.type, "postgresql");
+  // Off in the file: Coolify turns it on with notifications_live's address (CENTRIFUGO_CONSUMERS_NOTIFICATIONS_ENABLED and _POSTGRESQL_DSN).
+  assert.equal(consumer.enabled, false);
+  assert.ok(!consumer.postgresql.dsn, "the address and its password stay in Coolify");
+  assert.equal(consumer.postgresql.outbox_table_name, "notifications.outbox");
+  assert.equal(consumer.postgresql.partition_notification_channel, "notifications_outbox");
+  const outside = resolve(here, "../notifications/outside.go");
+  if (!existsSync(outside)) return;
+  const code = readFileSync(outside, "utf8");
+  assert.equal(Number(code.match(/livePartitions\s*=\s*(\d+)/)[1]), consumer.postgresql.num_partitions);
+  const migration = readFileSync(resolve(here, "../notifications/database_setup/0004_outside.sql"), "utf8");
+  assert.match(migration, /pg_notify\('notifications_outbox'/);
+});

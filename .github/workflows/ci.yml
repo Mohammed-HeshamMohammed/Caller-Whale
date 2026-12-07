@@ -176,6 +176,7 @@ jobs:
         --- PASS: TestSignInOpensASession
         --- PASS: TestTheDatabaseIsBroughtUpToDateOnceAndSafelyTogether
         --- PASS: TestMessagingReadsWhoCanMessageMe
+        --- PASS: TestNotificationsReadWhereToEmailSomeone
         --- PASS: TestTheOwnerAndAdminsGetOneGraceEmailADay
         --- PASS: TestAClosedAgencyPastItsDaysIsCountedNotDeleted
         --- PASS: TestStep3InvitationsCarryTeamsAndLeadsInvite
@@ -224,6 +225,8 @@ jobs:
         --- PASS: TestEachCategoryButAccountCanBeSwitchedOff
         --- PASS: TestTheAppsPagesMayReadTheList
         --- PASS: TestTheGraceEmailSaysWhenWorkStops
+        --- PASS: TestBrowserPushIsEncryptedForThatBrowserAndSignedByCallerWhale
+        --- PASS: TestNoticesReachPeopleByPushEmailDigestAndTextAsEachChose
 
   mcp:
     needs: changes
