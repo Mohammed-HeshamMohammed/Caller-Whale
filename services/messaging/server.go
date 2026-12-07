@@ -99,6 +99,7 @@ func (s *server) handler() http.Handler {
 		writeJSON(w, http.StatusOK, map[string]any{"ok": true, "service": "messaging"})
 	})
 	mux.HandleFunc("GET /internal/v1/agency-data/{org}", s.agencyData) // the sign-in service, before deleting a closed agency (CRM-05)
+	mux.HandleFunc("GET /internal/v1/settings-check", s.settingsCheck) // the sign-in service, for the staff dashboard (CRM-48)
 	mux.HandleFunc("GET /version", func(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, http.StatusOK, map[string]any{"service": "messaging", "version": version})
 	})

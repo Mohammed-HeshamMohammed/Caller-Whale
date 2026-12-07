@@ -101,6 +101,7 @@ func (s *server) handler() http.Handler {
 	})
 	mux.HandleFunc("POST /v1/chat", s.chat)
 	mux.HandleFunc("POST /v1/agent/complete", s.agentComplete)
+	mux.HandleFunc("GET /v1/settings-check", s.settingsCheck)
 	return s.cors(mux)
 }
 

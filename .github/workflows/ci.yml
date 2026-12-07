@@ -213,6 +213,7 @@ jobs:
         --- PASS: TestHelpArticles
         --- PASS: TestDraftingAReply
         --- PASS: TestSignInSecurity
+        --- PASS: TestTheSettingsCheckGathersEveryService
 
   authz:
     needs: changes

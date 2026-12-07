@@ -212,3 +212,55 @@ func TestDraftingAReply(t *testing.T) {
 		t.Errorf("the settings: %s", raw)
 	}
 }
+
+// TestTheSettingsCheckGathersEveryService: staff see every service's missing settings on one page (CRM-48): auth's own, the notification
+// service's and messaging's, asked with the tokens auth holds, and crm-core's list, which already carries the private services. One that
+// cannot be asked is named with why, and no value is shown.
+func TestTheSettingsCheckGathersEveryService(t *testing.T) {
+	w, _, token := staffWorld(t, map[string]string{"owner@example.com": "owner"})
+	answer := func(want, body string) *httptest.Server {
+		return httptest.NewServer(http.HandlerFunc(func(rw http.ResponseWriter, r *http.Request) {
+			if r.Header.Get("Authorization") != "Bearer "+want || r.URL.Path == "" {
+				rw.WriteHeader(401)
+				return
+			}
+			_, _ = rw.Write([]byte(body))
+		}))
+	}
+	notify := answer("mail", `{"service":"notifications","settings":[{"names":["NOTIFY_SES"],"set":false,"without":"No email."}]}`)
+	defer notify.Close()
+	crm := answer("crm", `{"services":[{"service":"crm-core","settings":[]},{"service":"assistant","settings":[{"names":["OPENROUTER_API_KEY"],"set":false,"without":"No AI."}]}]}`)
+	defer crm.Close()
+	chats := answer("other", `{}`)
+	defer chats.Close()
+	w.s.cfg.notifyURL, w.s.cfg.notifyToken = notify.URL, "mail"
+	w.s.cfg.crmURL, w.s.cfg.crmAgencyDataToken = crm.URL, "crm"
+	w.s.cfg.messagingURL, w.s.cfg.messagingToken = chats.URL, "chat,old"
+	a := w.call("GET", "/v1/admin/settings-check", nil, token["owner@example.com"])
+	if a.status != 200 {
+		t.Fatalf("the check: %d %v", a.status, a.body)
+	}
+	got := map[string]map[string]any{}
+	list, _ := a.body["services"].([]any)
+	for _, x := range list {
+		m := x.(map[string]any)
+		got[m["service"].(string)] = m
+	}
+	for _, name := range []string{"auth", "notifications", "messaging", "crm-core", "assistant"} {
+		if got[name] == nil {
+			t.Errorf("%s is missing: %v", name, list)
+		}
+	}
+	if got["messaging"]["error"] != "It answered 401." {
+		t.Errorf("messaging asked with the current token only, which it refused: %v", got["messaging"])
+	}
+	raw, _ := json.Marshal(a.body)
+	if !strings.Contains(string(raw), "NOTIFY_SES") || !strings.Contains(string(raw), "OPENROUTER_API_KEY") || a.body["settings"] == nil {
+		t.Errorf("the settings: %s", raw)
+	}
+	for _, secret := range []string{`"mail"`, `"crm"`, "chat,old"} {
+		if strings.Contains(string(raw), secret) {
+			t.Errorf("a token is shown: %s", secret)
+		}
+	}
+}
