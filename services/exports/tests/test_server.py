@@ -89,7 +89,8 @@ class ServerTest(unittest.TestCase):
             with urllib.request.urlopen(urllib.request.Request(self.base + path, headers=headers)) as res:
                 return res.status, res.headers, res.read()
         except urllib.error.HTTPError as e:
-            return e.code, e.headers, e.read()
+            with e:
+                return e.code, e.headers, e.read()
 
     def test_health_names_the_service(self) -> None:
         status, _, body = self.get("/healthz", token="")

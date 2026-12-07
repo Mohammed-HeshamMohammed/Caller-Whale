@@ -9,7 +9,7 @@ FONTS = {"regular": "F1", "bold": "F2"}
 
 def _text(value: str) -> str:
     raw = str(value).replace("\r", " ").replace("\n", " ").encode("cp1252", errors="replace").decode("latin-1")
-    return raw.replace("\\", "\\\\").replace("(", "\(").replace(")", "\)")
+    return raw.replace("\\", "\\\\").replace("(", "\\(").replace(")", "\\)")
 
 
 def fit(value: str, width: float, size: float) -> str:
