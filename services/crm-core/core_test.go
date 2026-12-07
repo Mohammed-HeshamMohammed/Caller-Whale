@@ -373,13 +373,20 @@ func TestFailedImportCleanupRemovesEmptyListsButKeepsExistingLeads(t *testing.T)
 	if status != 200 || removed["deleted_leads"] != float64(1) {
 		t.Fatalf("populated list deletion: %d %v", status, removed)
 	}
+	// The list waits in the bin (CRM-38) with its lead set aside; deleting it for good removes them.
+	if err := e.admin.QueryRow(ctx, `SELECT count(*) FROM crm.leads WHERE id = $1 AND deleted_at IS NOT NULL AND binned_with = $2`, leadID, populated).Scan(&count); err != nil || count != 1 {
+		t.Fatalf("the lead was not set aside with its list: %d %v", count, err)
+	}
+	if status, out := e.call(alice, orgA, "POST", "/api/v1/projects/"+populated+"/delete-forever", map[string]any{"confirm": true}); status != 200 {
+		t.Fatalf("delete for good: %d %v", status, out)
+	}
 	if err := e.admin.QueryRow(ctx, `SELECT count(*) FROM crm.leads WHERE id = $1`, leadID).Scan(&count); err != nil || count != 0 {
 		t.Fatalf("lead remained after source list deletion: %d %v", count, err)
 	}
 	if err := e.admin.QueryRow(ctx, `SELECT count(*) FROM crm.notes WHERE lead_id = $1`, leadID).Scan(&count); err != nil || count != 0 {
 		t.Fatalf("related note remained after source list deletion: %d %v", count, err)
 	}
-	if err := e.admin.QueryRow(ctx, `SELECT count(*) FROM crm.change_log WHERE entity = 'lead' AND entity_id = $1 AND op = 'delete'`, leadID).Scan(&count); err != nil || count != 1 {
+	if err := e.admin.QueryRow(ctx, `SELECT count(*) FROM crm.change_log WHERE entity = 'lead' AND entity_id = $1 AND op = 'delete'`, leadID).Scan(&count); err != nil || count < 1 {
 		t.Fatalf("other devices cannot learn of the deletion: %d %v", count, err)
 	}
 	third, emptyAgain := start()
@@ -389,6 +396,12 @@ func TestFailedImportCleanupRemovesEmptyListsButKeepsExistingLeads(t *testing.T)
 	// Deleting a list stops an import still running into it, and goes ahead.
 	if status, _ := e.call(alice, orgA, "DELETE", "/api/v1/projects/"+emptyAgain, nil); status != 200 {
 		t.Fatalf("a list with an import still running was not removed: %d", status)
+	}
+	if err := e.admin.QueryRow(ctx, `SELECT count(*) FROM importing.jobs WHERE id = $1 AND status = 'cancelled'`, third).Scan(&count); err != nil || count != 1 {
+		t.Fatalf("the import into a list in the bin was not stopped: %d %v", count, err)
+	}
+	if status, _ := e.call(alice, orgA, "POST", "/api/v1/projects/"+emptyAgain+"/delete-forever", map[string]any{"confirm": true}); status != 200 {
+		t.Fatalf("delete for good: %d", status)
 	}
 	if err := e.admin.QueryRow(ctx, `SELECT count(*) FROM importing.jobs WHERE id = $1`, third).Scan(&count); err != nil || count != 0 {
 		t.Fatalf("failed import remained after list deletion: %d %v", count, err)

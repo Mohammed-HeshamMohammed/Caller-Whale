@@ -137,7 +137,7 @@ func (s *server) clientApprovals(q *req) error {
 	}
 	rows, err := queryJSON(ctx, tx, `SELECT jsonb_build_object('id', p.id, 'name', p.name, 'approval_status', p.approval_status, 'approval_note', p.approval_note,
 			'approval_at', p.approval_at, 'supplied_by', p.supplied_by, 'leads', (SELECT count(*) FROM leads l WHERE l.project_id = p.id AND l.deleted_at IS NULL))
-		FROM projects p WHERE p.org_id = cw_org() AND p.client_id::text = $1 AND p.approval_status <> 'none' ORDER BY p.approval_at DESC NULLS LAST`, id)
+		FROM projects p WHERE p.org_id = cw_org() AND p.client_id::text = $1 AND p.approval_status <> 'none' AND p.deleted_at IS NULL ORDER BY p.approval_at DESC NULLS LAST`, id)
 	if err != nil {
 		return err
 	}

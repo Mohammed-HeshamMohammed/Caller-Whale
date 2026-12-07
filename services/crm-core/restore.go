@@ -33,6 +33,7 @@ func (s *server) restoreRoutes(mux *http.ServeMux) {
 	mux.Handle("POST /api/v1/platform/restores/{id}/run", s.user(s.staffRunRestore))
 	mux.Handle("POST /api/v1/platform/restores/{id}/cancel", s.user(s.staffCancelRestore))
 	mux.Handle("GET /api/v1/restores", s.member(s.ownerRestores))
+	mux.Handle("POST /api/v1/restores", s.member(s.ownerAskRestore))
 	mux.Handle("POST /api/v1/restores/{id}/confirm", s.member(s.ownerConfirmRestore))
 }
 
@@ -67,7 +68,7 @@ func (s *server) staffRestores(q *req) error {
 		return nil
 	}
 	rows, err := s.st.db.Query(ctx, `SELECT jsonb_build_object('id', r.id, 'org_id', r.org_id, 'agency', coalesce(o.name, ''), 'backup_date', r.backup_date, 'reason', r.reason,
-			'status', r.status, 'requested_at', r.requested_at, 'confirmed_at', r.confirmed_at, 'ran_at', r.ran_at, 'report', r.report)
+			'status', r.status, 'asked_by', r.asked_by, 'requested_at', r.requested_at, 'confirmed_at', r.confirmed_at, 'ran_at', r.ran_at, 'report', r.report)
 		FROM agency_restores r LEFT JOIN orgs o ON o.id = r.org_id ORDER BY r.requested_at DESC LIMIT 200`)
 	if err != nil {
 		return err
@@ -86,7 +87,7 @@ func (s *server) ownerRestores(q *req) error {
 		return forbidden("The owner and admins see restore requests.")
 	}
 	rows, err := s.st.db.Query(q.r.Context(), `SELECT jsonb_build_object('id', id, 'backup_date', backup_date, 'reason', reason, 'status', status,
-			'requested_at', requested_at, 'confirmed_at', confirmed_at, 'ran_at', ran_at)
+			'asked_by', asked_by, 'requested_at', requested_at, 'confirmed_at', confirmed_at, 'ran_at', ran_at)
 		FROM agency_restores WHERE org_id = $1 ORDER BY requested_at DESC LIMIT 50`, q.sc.orgID)
 	if err != nil {
 		return err
@@ -96,6 +97,52 @@ func (s *server) ownerRestores(q *req) error {
 		return err
 	}
 	writeJSON(q.w, http.StatusOK, map[string]any{"restores": list})
+	return nil
+}
+
+// restoreDays is how far back the owner may go: the daily backups kept (D296).
+const restoreDays = 30
+
+// ownerAskRestore is POST /api/v1/restores {backup_date, reason}: the owner, with their second step, asks to restore the agency to one
+// of the last 30 daily backups (CRM-38). Asking is the owner's confirmation; staff put that day's backup in the restore copy and run it.
+// One request waits at a time.
+func (s *server) ownerAskRestore(q *req) error {
+	if !isOwner(q.sc) {
+		return forbidden("Only the owner asks for a restore.")
+	}
+	if !q.sc.secondStep {
+		return &apiError{http.StatusForbidden, "second_step_required", "Pass your second sign-in step first."}
+	}
+	var body struct {
+		BackupDate string `json:"backup_date"`
+		Reason     string `json:"reason"`
+	}
+	if err := readJSON(q.w, q.r, &body); err != nil {
+		return err
+	}
+	now := s.now().UTC()
+	today := time.Date(now.Year(), now.Month(), now.Day(), 0, 0, 0, 0, time.UTC)
+	day, err := time.Parse("2006-01-02", body.BackupDate)
+	reason := strings.TrimSpace(body.Reason)
+	if err != nil || day.After(today) || day.Before(today.AddDate(0, 0, -restoreDays)) {
+		return bad(fmt.Sprintf("Choose the day to go back to (backup_date, like 2026-11-17), within the last %d days.", restoreDays))
+	}
+	if len(reason) < 5 || len(reason) > 1000 {
+		return bad("Say why (5 to 1,000 characters).")
+	}
+	ctx := q.r.Context()
+	var id string
+	err = s.st.db.QueryRow(ctx, `INSERT INTO agency_restores (org_id, backup_date, reason, requested_by, status, confirmed_by, confirmed_at, asked_by)
+		SELECT $1, $2, $3, $4, 'confirmed', $4, now(), 'owner'
+		WHERE NOT EXISTS (SELECT 1 FROM agency_restores WHERE org_id = $1 AND status IN ('waiting_owner', 'confirmed'))
+		RETURNING id::text`, q.sc.orgID, day, reason, q.sc.userID).Scan(&id)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return &apiError{http.StatusConflict, "restore_waiting", "A restore is already waiting. Caller Whale runs it, or cancels it if you ask."}
+	}
+	if err != nil {
+		return err
+	}
+	writeJSON(q.w, http.StatusCreated, map[string]any{"id": id, "status": "confirmed"})
 	return nil
 }
 

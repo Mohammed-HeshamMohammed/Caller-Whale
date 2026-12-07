@@ -34,7 +34,7 @@ Handing on work (`/api/v1/handon`): someone who left, was removed or is suspende
 3. `PUT .../mapping` confirms the columns; columns marked unused are left out of the leads (the originals stay in the holding table). The worker cleans the rows and finds repeats (`status: reviewing`, or `ready` when there are none).
 4. `GET/POST .../duplicates` lists and settles repeats (merge, import, skip). `POST .../merge` adds the leads in batches of 50,000.
 
-The uploaded CSV exists only in the worker volume during processing and is removed after its rows are loaded. Original cells from completed imports remain as rows in PostgreSQL (`importing.rows`) linked to the resulting lead. Deleting a lead also removes its linked source rows; deleting a source list deletes its leads, related records, import jobs, and source rows. Failed or cancelled holding rows expire after 14 days. Source rows from completed imports before migration `0004` may lack a lead link; deleting their source list still removes them.
+The uploaded CSV exists only in the worker volume during processing and is removed after its rows are loaded. Original cells from completed imports remain as rows in PostgreSQL (`importing.rows`) linked to the resulting lead. Deleting a lead also removes its linked source rows; deleting a source list puts it in the bin for 30 days (below), and deleting it for good deletes its leads, related records, import jobs, and source rows. Failed or cancelled holding rows expire after 14 days. Source rows from completed imports before migration `0004` may lack a lead link; deleting their source list still removes them.
 
 ## Three containers, one code base (split 2)
 
@@ -178,6 +178,13 @@ All for the owner or an admin of each agency (`lead_referrals` sits outside eith
 ## Restoring one agency from a backup (build step 41)
 
 Staff (owner or cofounder, second step): `GET/POST /api/v1/platform/restores`, `POST …/{id}/run`, `POST …/{id}/cancel`. The agency's owner: `GET /api/v1/restores`, `POST /api/v1/restores/{id}/confirm` (second step). The run needs `RESTORE_COPY_URL`. A pull from before a restore answers `reset`.
+
+## The recycle bin for lists, and a restore to a day the owner picks (CRM-38)
+
+- `DELETE /api/v1/projects/{id}` (an admin) puts the list in the bin: it leaves `GET /api/v1/projects`, its leads are set aside (`deleted_at`, `binned_with`) and leave every device, and an import still running into it stops.
+- `GET /api/v1/projects/bin` lists the bin with each list's leads and when it is deleted for good; `POST /api/v1/projects/{id}/restore` puts it back with exactly the leads that went with it; `POST /api/v1/projects/{id}/delete-forever {confirm: true}` deletes it for good now (all an admin's).
+- After 30 days the upkeep queue deletes it for good, every hour, a few at a time (`list_bin`), with its learned copy.
+- `POST /api/v1/restores {backup_date, reason}`: the owner, with the second step, asks to go back to one of the last 30 daily backups; asking is the confirmation (`asked_by: owner`, status `confirmed`), one waits at a time, and staff put that day's backup in the restore copy and run it as in step 41.
 
 ## A lead's data request (build step 44)
 

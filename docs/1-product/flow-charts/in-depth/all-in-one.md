@@ -1782,7 +1782,7 @@ An export cannot run anything when it is opened.
 
 Undoing mistakes, from one merge to a whole agency. The product side is in [exports, backup and restore](../../what-it-is/in-depth/exports-backup-restore.md).
 
-**State:** restore by staff built; archive, merge undo and import removal in progress; the recycle bin and point-in-time restore are a scaffold.
+**State:** restore by staff built; archive, merge undo and import removal in progress; the recycle bin and restoring to a day the owner picks are built, to review.
 
 ### What can be undone, and for how long
 
@@ -1796,7 +1796,7 @@ flowchart TB
     I -->|"No"| N2["Remove its leads<br/>one by one"]
     Q -->|"A lead archived"| U3["✅ Back, one action"]
     Q -->|"A lead deleted for good"| G["Only with a restore<br/>of the whole agency"]
-    Q -->|"A list deleted"| D["Recycle bin, 30 days:<br/>scaffold, not built"]
+    Q -->|"A list deleted"| D["Recycle bin, 30 days:<br/>put back, or gone for good"]
     classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
     classDef good fill:#DCFCE7,stroke:#16A34A,color:#14532D
     classDef stop fill:#FEE2E2,stroke:#DC2626,color:#7F1D1D
@@ -1834,6 +1834,8 @@ flowchart TB
     class X stop
     class C ask
 ```
+
+The owner can also ask, with their second step, to go back to one of the last 30 daily backups: asking is the confirmation, and staff run it.
 
 Server backups of every database are kept off the server; see operations.
 

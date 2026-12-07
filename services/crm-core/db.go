@@ -161,6 +161,8 @@ var lateIndexes = []struct{ name, create string }{
 	// The lists a team leader or caller sees are found through these: without them, each list read its leads until one was visible.
 	{"leads_by_project_team", `CREATE INDEX CONCURRENTLY IF NOT EXISTS leads_by_project_team ON crm.leads (project_id, team_id) WHERE deleted_at IS NULL`},
 	{"leads_by_project_assignee", `CREATE INDEX CONCURRENTLY IF NOT EXISTS leads_by_project_assignee ON crm.leads (project_id, assignee_id) WHERE deleted_at IS NULL`},
+	// The leads that went to the bin with a list (CRM-38): putting it back and showing the bin find them through this.
+	{"leads_binned_with", `CREATE INDEX CONCURRENTLY IF NOT EXISTS leads_binned_with ON crm.leads (binned_with) WHERE binned_with IS NOT NULL`},
 	{"properties_addr_key_missing", `CREATE INDEX CONCURRENTLY IF NOT EXISTS properties_addr_key_missing ON crm.properties (org_id) WHERE addr_key IS NULL`},
 }
 

@@ -1056,7 +1056,7 @@ flowchart TB
     Q -->|"A fresh import"| I{"Within 24 hours,<br/>not worked?"}
     Q -->|"An archived lead"| B1["✅ Back, one action"]
     Q -->|"A whole agency"| G{"The owner<br/>confirms?"}
-    Q -->|"A deleted list"| D["Recycle bin, 30 days:<br/>scaffold, not built"]
+    Q -->|"A deleted list"| D["Recycle bin, 30 days:<br/>put back, or gone for good"]
     M -->|"Yes"| B2["✅ Two leads again"]
     M -->|"No"| N2["Stays one lead"]
     I -->|"Yes"| B3["✅ Removed in one go"]
@@ -1098,8 +1098,8 @@ an export cannot run anything when it is opened.
 | **Archived leads** come back with one action | In progress |
 | **Undoing a merge** within 7 days | In progress |
 | **Removing a fresh import** within 24 hours | In progress |
-| **A recycle bin** for deleted lists, for 30 days | Scaffold (`scaffolds/backup-restore`) |
-| **Point-in-time restore** chosen by the agency | Scaffold |
+| **A recycle bin** for deleted lists, for 30 days: an admin puts a list back with its leads, or the owner or an admin deletes it for good sooner | Built, to review |
+| **Restoring to a day** the agency's owner picks, from the last 30 daily backups (with the second step; Caller Whale's staff run it) | Built, to review |
 
 A person deleted on request stays deleted after a restore: the restore deletes them again.
 
@@ -1650,7 +1650,7 @@ pie showData
 | Leads as CSV | In progress | |
 | Call lists, mail lists, PDF reports | Scaffold | |
 | Restoring one agency (by staff) | Built, to review | |
-| Recycle bin, point-in-time restore | Scaffold | |
+| Recycle bin, restoring to a day the owner picks | Built, to review | |
 | Data requests (access and delete) | In progress | |
 | Legal hold | Built, to review | |
 | Billing, plans, budgets | Built, parked, to review | Checkout is not open. |

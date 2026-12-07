@@ -10,6 +10,7 @@ import (
 	"net/http"
 	"slices"
 	"strings"
+	"time"
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
@@ -315,7 +316,7 @@ func (s *server) projects(q *req) error {
 		  SELECT nullif(current_setting('cw.user_id', true), '')::uuid AS id,
 		         string_to_array(coalesce(current_setting('cw.scopes', true), ''), ',') AS scopes)
 		SELECT to_jsonb(p) FROM projects p, me
-		WHERE 'organization' = ANY(me.scopes)
+		WHERE p.deleted_at IS NULL AND ('organization' = ANY(me.scopes)
 		   OR p.id = ANY(cw_uuids('cw.project_ids'))
 		   OR ('team' = ANY(me.scopes) AND EXISTS (SELECT 1 FROM leads l
 		        WHERE l.project_id = p.id AND l.deleted_at IS NULL AND l.team_id = ANY(cw_uuids('cw.team_ids'))))
@@ -327,7 +328,7 @@ func (s *server) projects(q *req) error {
 		        EXISTS (SELECT 1 FROM lead_shares s JOIN leads l ON l.id = s.lead_id
 		        WHERE s.user_id = me.id AND l.project_id = p.id AND l.deleted_at IS NULL)
 		     OR EXISTS (SELECT 1 FROM client_members cm JOIN leads l ON l.client_id = cm.client_id
-		        WHERE cm.user_id = me.id AND l.shared_with_client AND l.project_id = p.id AND l.deleted_at IS NULL)))
+		        WHERE cm.user_id = me.id AND l.shared_with_client AND l.project_id = p.id AND l.deleted_at IS NULL))))
 		ORDER BY p.name`)
 	if err != nil {
 		return err
@@ -387,7 +388,8 @@ func (s *server) createProject(q *req) error {
 	return nil
 }
 
-// Deleting a source list removes the leads and related CRM records in the same database transaction.
+// Deleting a source list puts it in the bin for 30 days (CRM-38): the list is hidden and its leads are set aside, so they leave every
+// device; an import still running into it is stopped. It can be put back with its leads until it is deleted for good (purgeList).
 func (s *server) deleteProject(q *req) error {
 	if !q.sc.can("admin") {
 		return forbidden("Only a workspace administrator can delete source lists.")
@@ -403,45 +405,30 @@ func (s *server) deleteProject(q *req) error {
 	}
 	defer tx.Rollback(ctx)
 	var found string
-	if err = tx.QueryRow(ctx, `SELECT id::text FROM projects WHERE id = $1 FOR UPDATE`, id).Scan(&found); err != nil {
+	if err = tx.QueryRow(ctx, `SELECT id::text FROM projects WHERE id = $1 AND deleted_at IS NULL FOR UPDATE`, id).Scan(&found); err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
 			return notFound("That source list does not exist.")
 		}
 		return err
 	}
-	// Deleting a list is a clear choice: an import still running into it is stopped first (the worker and the merge look at the flag between
-	// batches), and the list is deleted with it. A statement that holds the rows for too long makes this wait ten seconds, then say so.
+	// A statement that holds the rows for too long makes this wait ten seconds, then say so.
 	if _, err = tx.Exec(ctx, `SET LOCAL lock_timeout = '10s'`); err != nil {
 		return err
 	}
 	if _, err = tx.Exec(ctx, `UPDATE importing.jobs SET cancel_requested = true, status = 'cancelled', updated_at = now() WHERE project_id = $1 AND status NOT IN ('failed', 'cancelled', 'done')`, id); err != nil {
 		return busyOrErr(err)
 	}
-	if _, err = tx.Exec(ctx, `CREATE TEMP TABLE _project_leads ON COMMIT DROP AS SELECT id, property_id FROM leads WHERE project_id = $1`, id); err != nil {
-		return err
-	}
-	// The planner knows nothing of a table just made: without this it compares every property with every lead (20,000 leads took 35 seconds).
-	if _, err = tx.Exec(ctx, `ANALYZE _project_leads`); err != nil {
-		return err
-	}
-	deleted, err := tx.Exec(ctx, `DELETE FROM leads WHERE id IN (SELECT id FROM _project_leads)`)
-	if err != nil {
+	var binned int64
+	if err = tx.QueryRow(ctx, `WITH gone AS (UPDATE leads SET deleted_at = now(), binned_with = $1, version = version + 1, updated_at = now()
+			WHERE project_id = $1 AND deleted_at IS NULL RETURNING id),
+		logged AS (INSERT INTO change_log (org_id, entity, entity_id, lead_id, op) SELECT cw_org(), 'lead', id, id, 'delete' FROM gone RETURNING 1)
+		SELECT count(*) FROM logged`, id).Scan(&binned); err != nil {
 		return busyOrErr(err)
 	}
-	if _, err = tx.Exec(ctx, `INSERT INTO change_log (org_id, entity, entity_id, lead_id, op)
-		SELECT cw_org(), 'lead', id, id, 'delete' FROM _project_leads`); err != nil {
+	if _, err = tx.Exec(ctx, `UPDATE projects SET deleted_at = now(), deleted_by = $2, deleted_label = $3 WHERE id = $1`, id, nullID(q.sc.userID), q.sc.label); err != nil {
 		return err
 	}
-	if _, err = tx.Exec(ctx, `DELETE FROM properties p USING (SELECT DISTINCT property_id FROM _project_leads WHERE property_id IS NOT NULL) t
-		WHERE p.id = t.property_id
-		AND NOT EXISTS (SELECT 1 FROM leads l WHERE l.property_id = p.id)
-		AND NOT EXISTS (SELECT 1 FROM deals d WHERE d.property_id = p.id)`); err != nil {
-		return err
-	}
-	if _, err = tx.Exec(ctx, `DELETE FROM importing.jobs WHERE project_id = $1`, id); err != nil {
-		return busyOrErr(err)
-	}
-	if _, err = tx.Exec(ctx, `DELETE FROM projects WHERE id = $1`, id); err != nil {
+	if _, err = tx.Exec(ctx, `INSERT INTO list_bin (project_id, org_id) VALUES ($1, cw_org()) ON CONFLICT (project_id) DO UPDATE SET deleted_at = now()`, id); err != nil {
 		return err
 	}
 	if _, err = tx.Exec(ctx, `SELECT pg_notify('cw_events', jsonb_build_object('org_id', cw_org(), 'kind', 'project.changed')::text)`); err != nil {
@@ -450,10 +437,54 @@ func (s *server) deleteProject(q *req) error {
 	if err = tx.Commit(ctx); err != nil {
 		return err
 	}
-	// The learning copy of the list goes with it (docs: the customer deletes a list, its learned rows are erased).
-	s.eraseLearnedList(ctx, q.sc.orgID, id)
-	writeJSON(q.w, 200, map[string]any{"removed": id, "deleted_leads": deleted.RowsAffected()})
+	writeJSON(q.w, 200, map[string]any{"removed": id, "deleted_leads": binned, "in_bin": true, "delete_for_good_at": s.now().Add(listBinDays * 24 * time.Hour).UTC()})
 	return nil
+}
+
+// purgeList deletes a list for good, in the caller's transaction: its leads and their records (an import still running into it is
+// stopped first), properties nobody else uses, its imports and the list. It answers how many leads went. The caller erases the
+// learned copy after the commit (eraseLearnedList).
+func purgeList(ctx context.Context, tx pgx.Tx, id string) (int64, error) {
+	if _, err := tx.Exec(ctx, `SET LOCAL lock_timeout = '10s'`); err != nil {
+		return 0, err
+	}
+	if _, err := tx.Exec(ctx, `UPDATE importing.jobs SET cancel_requested = true, status = 'cancelled', updated_at = now() WHERE project_id = $1 AND status NOT IN ('failed', 'cancelled', 'done')`, id); err != nil {
+		return 0, busyOrErr(err)
+	}
+	if _, err := tx.Exec(ctx, `CREATE TEMP TABLE _project_leads ON COMMIT DROP AS SELECT id, property_id FROM leads WHERE project_id = $1`, id); err != nil {
+		return 0, err
+	}
+	// The planner knows nothing of a table just made: without this it compares every property with every lead (20,000 leads took 35 seconds).
+	if _, err := tx.Exec(ctx, `ANALYZE _project_leads`); err != nil {
+		return 0, err
+	}
+	deleted, err := tx.Exec(ctx, `DELETE FROM leads WHERE id IN (SELECT id FROM _project_leads)`)
+	if err != nil {
+		return 0, busyOrErr(err)
+	}
+	if _, err = tx.Exec(ctx, `INSERT INTO change_log (org_id, entity, entity_id, lead_id, op)
+		SELECT cw_org(), 'lead', id, id, 'delete' FROM _project_leads`); err != nil {
+		return 0, err
+	}
+	if _, err = tx.Exec(ctx, `DELETE FROM properties p USING (SELECT DISTINCT property_id FROM _project_leads WHERE property_id IS NOT NULL) t
+		WHERE p.id = t.property_id
+		AND NOT EXISTS (SELECT 1 FROM leads l WHERE l.property_id = p.id)
+		AND NOT EXISTS (SELECT 1 FROM deals d WHERE d.property_id = p.id)`); err != nil {
+		return 0, err
+	}
+	if _, err = tx.Exec(ctx, `DELETE FROM importing.jobs WHERE project_id = $1`, id); err != nil {
+		return 0, busyOrErr(err)
+	}
+	if _, err = tx.Exec(ctx, `DELETE FROM projects WHERE id = $1`, id); err != nil {
+		return 0, err
+	}
+	if _, err = tx.Exec(ctx, `DELETE FROM list_bin WHERE project_id = $1`, id); err != nil {
+		return 0, err
+	}
+	if _, err = tx.Exec(ctx, `SELECT pg_notify('cw_events', jsonb_build_object('org_id', cw_org(), 'kind', 'project.changed')::text)`); err != nil {
+		return 0, err
+	}
+	return deleted.RowsAffected(), nil
 }
 
 // busyOrErr turns "could not get a lock in time" into a plain answer: the import is still stopping.
