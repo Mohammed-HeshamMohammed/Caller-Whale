@@ -36,7 +36,7 @@ xychart-beta
     title "Tasks not built, by owner"
     x-axis ["Mohammed", "Ahmed", "Magdy", "Reem", "Rana", "JooJoo", "Geeha", "Joe"]
     y-axis "Tasks" 0 --> 76
-    bar [71, 18, 19, 44, 2, 6, 3, 12]
+    bar [71, 18, 19, 43, 2, 6, 3, 12]
 ```
 
 ## The people
@@ -46,7 +46,7 @@ xychart-beta
 | [Mohammed](mohammed.md) | Founder · CEO | All Go code, architecture, production approval; the company, EIN and bank; legal and compliance, with the lawyer; carriers, the Telnyx account, 10DLC, numbers and SIP setup | 71 | 71 |
 | [Ahmed](ahmed.md) | Co-lead with Mohammed · strongest in AI, agentic, CNN | Directs the engineers and builds with them; the customer demo; the dialer security review; checks Reem's pull requests; AI and agentic work, AI prompts; specs and the API contract | 18 | 5 |
 | [Magdy](magdy.md) | Co-founder · COO | Leads engineering day to day; merges pull requests; the servers | 19 | 7 |
-| [Reem](reem.md) | Lead developer · eager to learn | The CRM and website front ends; learning Go; data quality, pre-merge checks, second reviewer on Go pull requests, browser tests | 44 | 13 |
+| [Reem](reem.md) | Lead developer · eager to learn | The CRM and website front ends; learning Go; data quality, pre-merge checks, second reviewer on Go pull requests, browser tests | 43 | 14 |
 | [Rana](rana.md) | Tech researcher | Research on the tech only: carriers, Telnyx, numbers and SIP, and the tools the product is built on. Nothing else: no legal, business or other work | 2 | 0 |
 | [JooJoo](joojoo.md) | CRO | Sales, demos, first-line support | 6 | 0 |
 | [Geeha](geeha.md) | Mobile | The mobile app | 3 | 0 |

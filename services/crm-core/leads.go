@@ -57,6 +57,15 @@ func (s *server) searchLeads(q *req) error {
 		args = append(args, project)
 		where += ` AND l.project_id = $` + strconv.Itoa(len(args))
 	}
+	// One of the person's teams, from the CRM's team switch (WEB-03, D78, D180). leadSeen above already limits it to what the asker may
+	// see, so a team outside their reach gives none.
+	if team := strings.TrimSpace(query.Get("team")); team != "" {
+		if !uuidPattern.MatchString(team) {
+			return bad("That team does not exist.")
+		}
+		args = append(args, team)
+		where += ` AND l.team_id = $` + strconv.Itoa(len(args))
+	}
 	if query.Get("callable") == "1" {
 		where += ` AND l.phone <> '' AND l.stage <> 'Closed' AND l.archived_at IS NULL`
 	}

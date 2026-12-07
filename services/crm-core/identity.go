@@ -105,7 +105,7 @@ func (s *server) me(q *req) error {
 		"organizations":     orgs,
 		"last_workspace_at": nil,
 		"platform_role":     nilIfEmpty(ppl.PlatformRole), "platform_admin": ppl.PlatformRole != "",
-		"organization_id": nil, "roles": []string{}, "capabilities": []string{}, "scopes": []string{}, "team_ids": []string{},
+		"organization_id": nil, "roles": []string{}, "capabilities": []string{}, "scopes": []string{}, "team_ids": []string{}, "managed_team_ids": []string{},
 		"access_revision": 0,
 		"mfa":             map[string]any{"required": false, "enrolled": false, "passed": q.c.SecondFactor},
 		"subscription":    map[string]any{"plan": "", "status": "active", "usable": true, "reason": nil},
@@ -123,6 +123,7 @@ func (s *server) me(q *req) error {
 		switch {
 		case g.Allowed:
 			body["capabilities"], body["scopes"], body["team_ids"] = nonNil(g.Capabilities), nonNil(g.Scopes), nonNil(g.TeamIDs)
+			body["managed_team_ids"] = nonNil(g.ManagedTeamIDs) // the teams this person leads: with team_ids, what the CRM's team switch offers (D114)
 			body["access_revision"] = accessRevision(g)
 		case g.Code == "second_step_required":
 			body["mfa"] = map[string]any{"required": true, "enrolled": false, "passed": false}

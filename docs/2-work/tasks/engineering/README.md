@@ -2,21 +2,21 @@
 
 The server, calls and texts, screens, data, AI, security, infrastructure, the apps and testing.
 
-**125 not built, 92 built and waiting for work and review.** **Nothing built is finished yet.** A built task is in the code and tested, but still needs work and review before it is done.
+**124 not built, 93 built and waiting for work and review.** **Nothing built is finished yet.** A built task is in the code and tested, but still needs work and review before it is done.
 
 ```mermaid
 %%{init: {'themeVariables': {'pie1': '#2563EB', 'pie2': '#0D9488'}}}%%
 pie showData
     title Engineering
-    "Not built" : 125
-    "Built, to review" : 92
+    "Not built" : 124
+    "Built, to review" : 93
 ```
 
 | Area | Not built | Built, to review | At a glance | In depth |
 | --- | --- | --- | --- | --- |
 | **CRM backend** | 2 | 45 | [page](at-a-glance/crm-backend.md), [PDF](../../../pdf-library/tasks/engineering/at-a-glance/crm-backend.pdf) | [page](in-depth/crm-backend.md), [PDF](../../../pdf-library/tasks/engineering/in-depth/crm-backend.pdf) |
 | **Calls and texts** | 29 | 15 | [page](at-a-glance/calls-and-texts.md), [PDF](../../../pdf-library/tasks/engineering/at-a-glance/calls-and-texts.pdf) | [page](in-depth/calls-and-texts.md), [PDF](../../../pdf-library/tasks/engineering/in-depth/calls-and-texts.pdf) |
-| **Web screens** | 28 | 9 | [page](at-a-glance/web-frontend.md), [PDF](../../../pdf-library/tasks/engineering/at-a-glance/web-frontend.pdf) | [page](in-depth/web-frontend.md), [PDF](../../../pdf-library/tasks/engineering/in-depth/web-frontend.pdf) |
+| **Web screens** | 27 | 10 | [page](at-a-glance/web-frontend.md), [PDF](../../../pdf-library/tasks/engineering/at-a-glance/web-frontend.pdf) | [page](in-depth/web-frontend.md), [PDF](../../../pdf-library/tasks/engineering/in-depth/web-frontend.pdf) |
 | **Data and imports** | 9 | 4 | [page](at-a-glance/data.md), [PDF](../../../pdf-library/tasks/engineering/at-a-glance/data.pdf) | [page](in-depth/data.md), [PDF](../../../pdf-library/tasks/engineering/in-depth/data.pdf) |
 | **AI and connections** | 10 | 6 | [page](at-a-glance/ai-and-connections.md), [PDF](../../../pdf-library/tasks/engineering/at-a-glance/ai-and-connections.pdf) | [page](in-depth/ai-and-connections.md), [PDF](../../../pdf-library/tasks/engineering/in-depth/ai-and-connections.pdf) |
 | **Security** | 13 | 3 | [page](at-a-glance/security.md), [PDF](../../../pdf-library/tasks/engineering/at-a-glance/security.pdf) | [page](in-depth/security.md), [PDF](../../../pdf-library/tasks/engineering/in-depth/security.pdf) |

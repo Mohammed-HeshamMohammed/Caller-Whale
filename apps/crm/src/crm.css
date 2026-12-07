@@ -200,6 +200,33 @@ svg {
   font-size: 12px;
   white-space: nowrap;
 }
+/* The team switch beside the agency name (TeamSwitch.jsx): only for people in, or leading, several teams. */
+.team-switch {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  border-left: 1px solid #c9c9c9;
+  padding-left: 12px;
+}
+.team-switch select {
+  max-width: 180px;
+  border: 1px solid #d6d6d6;
+  border-radius: 8px;
+  background: #fff;
+  padding: 4px 8px;
+  font: inherit;
+  font-size: 12.5px;
+}
+.lead-team-mark {
+  display: inline-block;
+  margin-left: 6px;
+  border-radius: 6px;
+  background: #ececec;
+  padding: 1px 6px;
+  font-size: 11px;
+  white-space: nowrap;
+}
 .personal-menu {
   position: relative;
   flex: none;

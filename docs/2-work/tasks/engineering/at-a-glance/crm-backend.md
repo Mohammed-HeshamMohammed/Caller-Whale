@@ -155,6 +155,7 @@ flowchart LR
     classDef good fill:#DCFCE7,stroke:#16A34A,color:#14532D
     classDef wait fill:#FEF3C7,stroke:#D97706,color:#78350F
     classDef built fill:#CCFBF1,stroke:#0D9488,color:#134E4A
+    class WEB_03 built
 ```
 
 ```mermaid

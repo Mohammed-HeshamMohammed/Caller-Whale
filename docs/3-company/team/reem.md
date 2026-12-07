@@ -1,6 +1,6 @@
 # Reem
 
-**Lead developer · eager to learn.** 57 tasks: 44 not built, 13 built and waiting for work and review.
+**Lead developer · eager to learn.** 57 tasks: 43 not built, 14 built and waiting for work and review.
 
 **Nothing is finished yet.** Caller Whale is still being built: no part of it, the apps and the website included, is finished or launched.
 
@@ -24,8 +24,8 @@ mindmap
 %%{init: {'themeVariables': {'pie1': '#2563EB', 'pie2': '#0D9488'}}}%%
 pie showData
     title Reem's tasks
-    "Not built" : 44
-    "Built, to review" : 13
+    "Not built" : 43
+    "Built, to review" : 14
 ```
 
 ## In the RACI chart
@@ -60,7 +60,6 @@ R does the work, A answers for it, C is asked first, I is told. The whole chart 
 | TEL-40 | The browser phone answers by itself only the leg it expects, not anything that rings in those two minutes | [Calls and texts](../../2-work/tasks/engineering/in-depth/calls-and-texts.md) | [3 Screens and web rebuild](../../2-work/tasks/by-phase.md#3-screens-and-web-rebuild) | Not built |
 | WEB-01 | Inbox switch, new-chat search, requests and block screens; per-agency badges in the switcher | [Web screens](../../2-work/tasks/engineering/in-depth/web-frontend.md) | [3 Screens and web rebuild](../../2-work/tasks/by-phase.md#3-screens-and-web-rebuild) | Not built |
 | WEB-02 | Notification categories, Read and Unread tabs, per-category settings | [Web screens](../../2-work/tasks/engineering/in-depth/web-frontend.md) | [3 Screens and web rebuild](../../2-work/tasks/by-phase.md#3-screens-and-web-rebuild) | Not built |
-| WEB-03 | The team switch in the CRM for agents in several teams (several team leads, deputies and seat requests are already on the website's access page) | [Web screens](../../2-work/tasks/engineering/in-depth/web-frontend.md) | [3 Screens and web rebuild](../../2-work/tasks/by-phase.md#3-screens-and-web-rebuild) | Not built |
 | WEB-04 | Lead threads: the CRM's screen for texts with a lead, takeover and reassignment | [Web screens](../../2-work/tasks/engineering/in-depth/web-frontend.md) | [3 Screens and web rebuild](../../2-work/tasks/by-phase.md#3-screens-and-web-rebuild) | Not built |
 | WEB-05 | Handing on a callback to someone else | [Web screens](../../2-work/tasks/engineering/in-depth/web-frontend.md) | [3 Screens and web rebuild](../../2-work/tasks/by-phase.md#3-screens-and-web-rebuild) | Not built |
 | WEB-06 | Budgets and requests to raise them | [Web screens](../../2-work/tasks/engineering/in-depth/web-frontend.md) | [3 Screens and web rebuild](../../2-work/tasks/by-phase.md#3-screens-and-web-rebuild) | Not built |
@@ -90,6 +89,7 @@ R does the work, A answers for it, C is asked first, I is told. The whole chart 
 | DAT-09 | Skip tracing on the computer: the engine in the desktop app, verdicts, call statuses, do-not-call | [Data and imports](../../2-work/tasks/engineering/in-depth/data.md) | [3 Screens and web rebuild](../../2-work/tasks/by-phase.md#3-screens-and-web-rebuild) | Built, to review |
 | DSK-03 | The desktop app wraps the CRM screens and runs the skip tracing engine, with its own updates (apps/crm-desktop) | [Mobile and desktop](../../2-work/tasks/engineering/in-depth/mobile-and-desktop.md) | [3 Screens and web rebuild](../../2-work/tasks/by-phase.md#3-screens-and-web-rebuild) | Built, to review |
 | TEL-15 | Wire the CRM's Calls screen to the dialer, so a click calls through it | [Calls and texts](../../2-work/tasks/engineering/in-depth/calls-and-texts.md) | [3 Screens and web rebuild](../../2-work/tasks/by-phase.md#3-screens-and-web-rebuild) | Built, to review |
+| WEB-03 | The team switch in the CRM for agents in several teams (several team leads, deputies and seat requests are already on the website's access page) | [Web screens](../../2-work/tasks/engineering/in-depth/web-frontend.md) | [3 Screens and web rebuild](../../2-work/tasks/by-phase.md#3-screens-and-web-rebuild) | Built, to review |
 | WEB-20 | Files on leads | [Web screens](../../2-work/tasks/engineering/in-depth/web-frontend.md) | [3 Screens and web rebuild](../../2-work/tasks/by-phase.md#3-screens-and-web-rebuild) | Built, to review |
 | WEB-25 | Staff screen for incidents and notices | [Web screens](../../2-work/tasks/engineering/in-depth/web-frontend.md) | [3 Screens and web rebuild](../../2-work/tasks/by-phase.md#3-screens-and-web-rebuild) | Built, to review |
 | WEB-29 | The CRM's screens, the same in the desktop and web apps: Overview, Leads, Deals, Handoffs, Tasks, Calendar, Inbox, Mail, Source lists, Skip Tracing, Team, Reports | [Web screens](../../2-work/tasks/engineering/in-depth/web-frontend.md) | [3 Screens and web rebuild](../../2-work/tasks/by-phase.md#3-screens-and-web-rebuild) | Built, to review |

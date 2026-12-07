@@ -14,6 +14,7 @@ export function remoteReducer(state, action) {
         ...state,
         role: action.role,
         remote: action.remote,
+        teamFilter: action.team || "",
         personal: { ...state.personal, [action.remote.user.id]: action.preferences || {} },
         online: true,
         settings: { ...state.settings, workspace: action.remote.organization || state.settings.workspace, timezone: action.remote.timezone || state.settings.timezone },
@@ -36,6 +37,9 @@ export function remoteReducer(state, action) {
       for (const pending of action.pending) next = reducer(next, pending);
       return { ...next, queue: action.queue, remoteStatus: action.status, remoteError: action.error };
     }
+    case "SET_TEAM":
+      // The team switch (team-switch.ts): which of the person's teams the screens show, "" for all of them. Kept on the device only.
+      return state.remote ? { ...state, teamFilter: action.team || "" } : state;
     case "CHAT_THREADS":
       // Team chats and groups from the messaging service (remote/messaging.ts); kept apart from the synced records, which each sync replaces.
       return state.remote ? { ...state, chat: action.threads, chatOn: true } : state;
@@ -81,6 +85,7 @@ export function syncAction(snapshot, person) {
 
 /** Actions that only change this device's view and never reach the server. */
 export const LOCAL_ONLY = new Set([
+  "SET_TEAM",
   "LOCATE",
   "PERSONAL",
   "MARK_READ",

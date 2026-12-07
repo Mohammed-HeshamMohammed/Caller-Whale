@@ -56,6 +56,7 @@ export function leadFromServer(lead, { directory = [], teams = [], calls = [], n
     stage: lead.stage,
     assignee: nameOf(directory, lead.assignee_id),
     team: teamName(teams, lead.team_id),
+    teamId: lead.team_id || "",
     datasetId: lead.project_id || "",
     callback,
     callbackDate,
