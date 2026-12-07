@@ -34,7 +34,7 @@ type leadInfo struct {
 	BlockedTexts bool   `json:"blocked_texts"`
 	BlockReason  string `json:"block_reason"`
 	ListConsent  bool   `json:"list_consent"`
-	TextsWait    string `json:"texts_wait"` // a calling rule of the number's area code: why a text may not go now
+	TextsWait    string `json:"texts_wait"`    // a calling rule of the number's area code: why a text may not go now
 	CallsAtOnce  int    `json:"calls_at_once"` // staff's cap on the agency's calls in the air; 0 for none
 	// The AI's call suggestions for the asker on this lead's team, and whether captions must run (D148).
 	AISuggestions    bool     `json:"ai_suggestions"`
@@ -68,6 +68,11 @@ type crm interface {
 	// erasures are numbers whose calls and texts must go after a person's data request; erasureDone says they went.
 	erasures(ctx context.Context) ([]erasure, error)
 	erasureDone(ctx context.Context, id string) error
+	// workspaceExports are the owners' whole workspace downloads waiting for the calls and texts (CRM-37); sendWorkspaceTable sends
+	// one table of them, workspaceDone says every table went.
+	workspaceExports(ctx context.Context) ([]workspaceExport, error)
+	sendWorkspaceTable(ctx context.Context, id, table string, body io.Reader) error
+	workspaceDone(ctx context.Context, id string) error
 }
 
 // carrierReply is the CRM's answer: when staff last cleared the agency's texting, and their note.

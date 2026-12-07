@@ -1,6 +1,6 @@
 # Mohammed
 
-**Founder · CEO.** 143 tasks: 75 not built, 68 built and waiting for work and review.
+**Founder · CEO.** 143 tasks: 74 not built, 69 built and waiting for work and review.
 
 **Nothing is finished yet.** Caller Whale is still being built: no part of it, the apps and the website included, is finished or launched.
 
@@ -31,8 +31,8 @@ mindmap
 %%{init: {'themeVariables': {'pie1': '#2563EB', 'pie2': '#0D9488'}}}%%
 pie showData
     title Mohammed's tasks
-    "Not built" : 75
-    "Built, to review" : 68
+    "Not built" : 74
+    "Built, to review" : 69
 ```
 
 ## In the RACI chart
@@ -59,7 +59,6 @@ R does the work, A answers for it, C is asked first, I is told. The whole chart 
 | BIZ-06 | Set the spending limit Magdy may approve without Mohammed | [Company and business](../../2-work/tasks/company/in-depth/business.md) | [0 Start and decisions](../../2-work/tasks/by-phase.md#0-start-and-decisions) | Not built |
 | BIZ-07 | Paddle seller account (live) and Stripe account, in the company's name | [Company and business](../../2-work/tasks/company/in-depth/business.md) | [2 Outside setup and legal](../../2-work/tasks/by-phase.md#2-outside-setup-and-legal) | Not built |
 | CRM-16 | Turn on the teams_v2 switch for a first agency and watch it | [CRM backend](../../2-work/tasks/engineering/in-depth/crm-backend.md) | [4 Testing and pilot](../../2-work/tasks/by-phase.md#4-testing-and-pilot) | Not built |
-| CRM-37 | A whole workspace download | [CRM backend](../../2-work/tasks/engineering/in-depth/crm-backend.md) | [6 After launch](../../2-work/tasks/by-phase.md#6-after-launch) | Not built |
 | CRM-38 | A recycle bin for deleted lists (30 days) and point-in-time restore (scaffolds/backup-restore) | [CRM backend](../../2-work/tasks/engineering/in-depth/crm-backend.md) | [6 After launch](../../2-work/tasks/by-phase.md#6-after-launch) | Not built |
 | CRM-39 | Texts, push and in-app notifications from the notification service | [CRM backend](../../2-work/tasks/engineering/in-depth/crm-backend.md) | [6 After launch](../../2-work/tasks/by-phase.md#6-after-launch) | Not built |
 | CRM-48 | What the staff dashboard still leaves to build, each part once what it waits for is there | [CRM backend](../../2-work/tasks/engineering/in-depth/crm-backend.md) | [6 After launch](../../2-work/tasks/by-phase.md#6-after-launch) | Not built |
@@ -159,6 +158,7 @@ R does the work, A answers for it, C is asked first, I is told. The whole chart 
 | CRM-34 | Google Calendar for closers: busy times and the Caller Whale calendar (server side) | [CRM backend](../../2-work/tasks/engineering/in-depth/crm-backend.md) | [1 Finish the server](../../2-work/tasks/by-phase.md#1-finish-the-server) | Built, to review |
 | CRM-35 | Leads as CSV for the people allowed, every export recorded, formulas written as text | [CRM backend](../../2-work/tasks/engineering/in-depth/crm-backend.md) | [1 Finish the server](../../2-work/tasks/by-phase.md#1-finish-the-server) | Built, to review |
 | CRM-36 | Call lists, mail lists and report files as PDF (services/exports) | [CRM backend](../../2-work/tasks/engineering/in-depth/crm-backend.md) | [6 After launch](../../2-work/tasks/by-phase.md#6-after-launch) | Built, to review |
+| CRM-37 | A whole workspace download | [CRM backend](../../2-work/tasks/engineering/in-depth/crm-backend.md) | [6 After launch](../../2-work/tasks/by-phase.md#6-after-launch) | Built, to review |
 | CRM-40 | Goals per agency, team and person, with each person's progress | [CRM backend](../../2-work/tasks/engineering/in-depth/crm-backend.md) | [1 Finish the server](../../2-work/tasks/by-phase.md#1-finish-the-server) | Built, to review |
 | CRM-41 | QA scorecards: calls scored against a checklist with points | [CRM backend](../../2-work/tasks/engineering/in-depth/crm-backend.md) | [1 Finish the server](../../2-work/tasks/by-phase.md#1-finish-the-server) | Built, to review |
 | CRM-42 | Shifts, attendance and timesheets, counted from each person's status (the shift indicator and Meeting, D406, are not built) | [CRM backend](../../2-work/tasks/engineering/in-depth/crm-backend.md) | [1 Finish the server](../../2-work/tasks/by-phase.md#1-finish-the-server) | Built, to review |

@@ -21,7 +21,7 @@ port, settings (`env/<name>.production.example`, the same on all six except `POR
 | --- | --- | --- | --- |
 | `telnyx-phone-api` | 8113 | `/api/v1/calls`, `numbers`, `budgets`, `recording`, `voicemail-drops`, `status`, `leads/{id}/signals`; `/telnyx-sim` in simulate mode | none |
 | `telnyx-phone-webhooks` | 8122 | `/webhooks/telnyx` (Telnyx sends `call.*` here) | none |
-| `telnyx-phone-jobs` | 8123 | health only | settling calls (2 s), callbacks and old captions (1 min), erasures (10 min) |
+| `telnyx-phone-jobs` | 8123 | health only | settling calls (2 s), callbacks and old captions (1 min), erasures (10 min), calls and texts for workspace downloads (1 min, CRM-37) |
 | `telnyx-sms-api` | 8124 | `/api/v1/sms...`; `/telnyx-sim` in simulate mode | none |
 | `telnyx-sms-webhooks` | 8125 | `/webhooks/telnyx` (the messaging profile sends `message.*` and `10dlc.*` here) | none |
 | `telnyx-sms-jobs` | 8126 | health only | scheduled texts (30 s), unanswered texts (1 min), 10DLC and standing (10 min) |

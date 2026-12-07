@@ -108,9 +108,9 @@ func (r role) serves(path string) bool {
 func (r role) loops() []string {
 	switch r {
 	case roleAll:
-		return []string{"settle", "callbacks", "erasures", "scheduled_texts", "unanswered_texts", "carrier"}
+		return []string{"settle", "callbacks", "erasures", "workspace_exports", "scheduled_texts", "unanswered_texts", "carrier"}
 	case rolePhoneJobs:
-		return []string{"settle", "callbacks", "erasures"}
+		return []string{"settle", "callbacks", "erasures", "workspace_exports"}
 	case roleSMSJobs:
 		return []string{"scheduled_texts", "unanswered_texts", "carrier"}
 	}
@@ -160,6 +160,8 @@ func (s *server) startLoops(ctx context.Context, r role) {
 			go s.checkCallbacksPeriodically(ctx)
 		case "erasures":
 			go s.erasePeriodically(ctx)
+		case "workspace_exports":
+			go s.sendWorkspacesPeriodically(ctx)
 		case "scheduled_texts":
 			go s.sendDuePeriodically(ctx)
 		case "unanswered_texts":
