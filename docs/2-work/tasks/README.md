@@ -8,11 +8,11 @@ task is in the code and tested, but it still needs work and review before it cou
 [where each part stands](../../1-product/what-it-is/in-depth/status.md).
 
 <!-- counts: written by tools/docs-tasks.py -->
-In all: **275 tasks**. **173** are not built yet (open, taken or in review), and **100** are built but need work and review. None is done.
+In all: **275 tasks**. **173** are not built yet (open, taken or in review), and **101** are built but need work and review. None is done.
 
 | Field | Area | Not built | Built, to review | Owners |
 | --- | --- | --- | --- | --- |
-| [Engineering](engineering/README.md) | [CRM backend](engineering/in-depth/crm-backend.md) ([at a glance](engineering/at-a-glance/crm-backend.md)) | 2 | 45 | [Mohammed](../../3-company/team/mohammed.md) |
+| [Engineering](engineering/README.md) | [CRM backend](engineering/in-depth/crm-backend.md) ([at a glance](engineering/at-a-glance/crm-backend.md)) | 2 | 46 | [Mohammed](../../3-company/team/mohammed.md) |
 | [Engineering](engineering/README.md) | [Calls and texts](engineering/in-depth/calls-and-texts.md) ([at a glance](engineering/at-a-glance/calls-and-texts.md)) | 29 | 15 | [Mohammed](../../3-company/team/mohammed.md), [Reem](../../3-company/team/reem.md), [Ahmed](../../3-company/team/ahmed.md) |
 | [Engineering](engineering/README.md) | [Web screens](engineering/in-depth/web-frontend.md) ([at a glance](engineering/at-a-glance/web-frontend.md)) | 27 | 10 | [Reem](../../3-company/team/reem.md) |
 | [Engineering](engineering/README.md) | [Data and imports](engineering/in-depth/data.md) ([at a glance](engineering/at-a-glance/data.md)) | 9 | 4 | [Mohammed](../../3-company/team/mohammed.md), [Reem](../../3-company/team/reem.md) |

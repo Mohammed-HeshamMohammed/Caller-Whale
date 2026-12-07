@@ -1,6 +1,6 @@
 # All the tasks at a glance
 
-**173 not built, 100 built and waiting for work and review.** **Nothing built is finished yet.** A built task is in the code and tested, but still needs work and review before it is done.
+**173 not built, 101 built and waiting for work and review.** **Nothing built is finished yet.** A built task is in the code and tested, but still needs work and review before it is done.
 
 ## Where the tasks stand
 
@@ -9,7 +9,7 @@
 pie showData
     title Every task
     "Not built" : 173
-    "Built, to review" : 100
+    "Built, to review" : 101
 ```
 
 ## Tasks not built, by area
@@ -31,7 +31,7 @@ xychart-beta
     title "Built, to review"
     x-axis ["CRM", "Calls", "Web", "Data", "AI", "Security", "Infra", "Apps", "Testing", "Research", "Specs", "Docs", "Business", "Legal"]
     y-axis "Tasks" 0 --> 34
-    bar [45, 15, 10, 4, 6, 3, 9, 1, 0, 0, 0, 7, 0, 0]
+    bar [46, 15, 10, 4, 6, 3, 9, 1, 0, 0, 0, 7, 0, 0]
 ```
 
 ## Tasks not built, by phase
@@ -42,7 +42,7 @@ xychart-beta
     title "Tasks not built, by phase"
     x-axis ["0", "1", "2", "3", "4", "5", "6"]
     y-axis "Tasks" 0 --> 54
-    bar [25, 25, 35, 49, 18, 6, 16]
+    bar [25, 24, 35, 49, 18, 6, 16]
 ```
 
 **0** Start and decisions · **1** Finish the server · **2** Outside setup and legal · **3** Screens and web rebuild · **4** Testing and pilot · **5** Launch · **6** After launch. Every task by phase: [by phase](by-phase.md).
@@ -54,8 +54,8 @@ xychart-beta
 xychart-beta
     title "Tasks not built, by owner"
     x-axis ["Mohammed", "Ahmed", "Magdy", "Reem", "Rana", "JooJoo", "Geeha", "Joe"]
-    y-axis "Tasks" 0 --> 76
-    bar [71, 18, 19, 43, 2, 6, 3, 12]
+    y-axis "Tasks" 0 --> 75
+    bar [70, 18, 19, 43, 2, 6, 3, 12]
 ```
 
 ## Each person
@@ -64,7 +64,7 @@ Who owns each kind of work is on the [roles page](../plans/project-management/ro
 
 | Person | Not built | Built, to review |
 | --- | --- | --- |
-| Mohammed | 71 | 71 |
+| Mohammed | 70 | 72 |
 | Ahmed | 18 | 5 |
 | Magdy | 19 | 7 |
 | Reem | 43 | 14 |
@@ -77,7 +77,7 @@ Who owns each kind of work is on the [roles page](../plans/project-management/ro
 
 | Field | Area | Not built | Built, to review | At a glance | In depth |
 | --- | --- | --- | --- | --- | --- |
-| [Engineering](engineering/README.md) | CRM backend | 2 | 45 | [at a glance](engineering/at-a-glance/crm-backend.md) | [in depth](engineering/in-depth/crm-backend.md) |
+| [Engineering](engineering/README.md) | CRM backend | 2 | 46 | [at a glance](engineering/at-a-glance/crm-backend.md) | [in depth](engineering/in-depth/crm-backend.md) |
 | [Engineering](engineering/README.md) | Calls and texts | 29 | 15 | [at a glance](engineering/at-a-glance/calls-and-texts.md) | [in depth](engineering/in-depth/calls-and-texts.md) |
 | [Engineering](engineering/README.md) | Web screens | 27 | 10 | [at a glance](engineering/at-a-glance/web-frontend.md) | [in depth](engineering/in-depth/web-frontend.md) |
 | [Engineering](engineering/README.md) | Data and imports | 9 | 4 | [at a glance](engineering/at-a-glance/data.md) | [in depth](engineering/in-depth/data.md) |

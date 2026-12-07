@@ -19,8 +19,8 @@ function useCrm(auth: Auth, path: string, again = 0) {
 
 /** What staff may do about an agency's calling, texting and data from the CRM's side. */
 export function PlatformOps({ request, auth, canManage, onAgency }: { request: Api; auth: Auth; canManage: boolean; onAgency: (org: string) => void }) {
-  const [tab, setTab] = useState<"carrier" | "email" | "limits" | "rules" | "restores" | "learning" | "practice">("carrier");
-  const tabs = [["carrier", "Carrier and texting"], ["email", "Email standing"], ["limits", "Stops and limits"], ["rules", "Calling rules"], ["restores", "Restores"], ["learning", "Shared learning"], ["practice", "Practice agencies"]] as const;
+  const [tab, setTab] = useState<"carrier" | "email" | "limits" | "rules" | "restores" | "deletions" | "learning" | "practice">("carrier");
+  const tabs = [["carrier", "Carrier and texting"], ["email", "Email standing"], ["limits", "Stops and limits"], ["rules", "Calling rules"], ["restores", "Restores"], ["deletions", "Agencies to delete"], ["learning", "Shared learning"], ["practice", "Practice agencies"]] as const;
   return <section className="admin-manage card" aria-label="Calling and data">
     <div><span className="eyebrow">Operations</span><h2>Calling and data</h2><p className="muted">How each agency stands with the carriers and with email, what is stopped or capped, and requests about its data.</p></div>
     <div className="settings-tabs" role="tablist" aria-label="Calling and data">{tabs.map(([key, label]) => <button key={key} type="button" role="tab" aria-selected={tab === key} onClick={() => setTab(key)}>{label}</button>)}</div>
@@ -30,6 +30,7 @@ export function PlatformOps({ request, auth, canManage, onAgency }: { request: A
     {tab === "rules" && <CallingRules auth={auth} canManage={canManage} />}
     {tab === "practice" && <Practice request={request} auth={auth} canManage={canManage} onAgency={onAgency} />}
     {tab === "restores" && <Restores auth={auth} canManage={canManage} onAgency={onAgency} />}
+    {tab === "deletions" && <Deletions request={request} canManage={canManage} onAgency={onAgency} />}
     {tab === "learning" && <Learning auth={auth} canManage={canManage} onAgency={onAgency} />}
   </section>;
 }
@@ -116,6 +117,37 @@ export function AgencyLimits({ auth, org, canManage }: { auth: Auth; org: string
     </fieldset>
     {data.changes.length > 0 && <details><summary>Changes ({data.changes.length})</summary><ol className="access-history-list">{data.changes.map((change: any, index: number) => <li key={index}><time>{when(change.at)}</time><span>{change.by}: {change.why}<small className="muted"> {[change.limits.calls_stopped && "calls stopped", change.limits.texts_stopped && "texts stopped", change.limits.legal_hold && "legal hold", change.limits.calls_per_lead && `${change.limits.calls_per_lead} per lead`, change.limits.calls_per_day && `${change.limits.calls_per_day} a day`, change.limits.calls_at_once && `${change.limits.calls_at_once} at once`].filter(Boolean).join(", ") || "nothing stopped or capped"}</small></span></li>)}</ol></details>}
   </form>;
+}
+
+const deletionWords: Record<string, string> = { dry_run: "Counted only", deleted: "Deleted", refused: "Refused: legal hold", failed: "Not deleted yet" };
+const day = (seconds?: number | null) => (seconds ? new Date(seconds * 1000).toLocaleString([], { dateStyle: "medium", timeStyle: "short" }) : "—");
+
+/** Closed agencies past their 30 days to reopen, what each holds, and the switch that deletes them (CRM-05). */
+function Deletions({ request, canManage, onAgency }: { request: Api; canManage: boolean; onAgency: (org: string) => void }) {
+  const [data, setData] = useState<any>(null);
+  const [error, setError] = useState("");
+  const [message, setMessage] = useState("");
+  const [busy, setBusy] = useState(false);
+  const load = () => request("GET", "/v1/admin/agency-deletions").then(setData, reason => setError(reason instanceof Error ? reason.message : "The list could not be loaded."));
+  useEffect(() => { void load(); }, []);
+  const flip = async (on: boolean) => {
+    if (on && !confirm("Turn deleting on? Every closed agency past its 30 days is deleted for good: its leads, calls, texts, notes and chats. This cannot be undone. Invoices, the workspace record and its phone numbers are kept. An agency under a legal hold is refused.")) return;
+    setBusy(true); setMessage("");
+    try { await request("PUT", "/v1/admin/agency-deletion-switch", { on }); setMessage(on ? "Deleting is on. Agencies already due are deleted now; refresh in a minute." : "Deleting is off. Agencies are counted only."); await load(); }
+    catch (reason) { setMessage(reason instanceof Error ? reason.message : "That could not be changed."); }
+    setBusy(false);
+  };
+  if (error) return <p role="alert">{error}</p>;
+  if (!data) return <p className="muted" role="status">Loading…</p>;
+  return <>{message && <p className="notice" role="status">{message}</p>}
+    <div className={data.on ? "notice bad" : "notice"} role="note"><strong>Deleting is {data.on ? "on" : "off"}.</strong> {data.on ? "Closed agencies past their 30 days to reopen are deleted once a day." : "Closed agencies past their 30 days are counted, and nothing is deleted."}{data.changed_by && <small className="admin-member-email"> Turned {data.on ? "on" : "off"} by {data.changed_by}, {day(data.changed_at)}.</small>}
+      {canManage && <> <button type="button" className="staff-text-button" disabled={busy} onClick={() => void flip(!data.on)}>{data.on ? "Turn off" : "Turn on"}</button></>}</div>
+    <p className="muted">Deleted: leads, calls, texts, recordings' records, notes, imports and agency chats. Kept: invoices, the workspace record, people's sign-in accounts, and phone numbers until released with the carrier.</p>
+    {data.agencies.length === 0 ? <p className="muted">No closed agency is past its 30 days.</p> : <div className="admin-table-wrap"><table className="admin-table"><thead><tr><th>Agency</th><th>Due</th><th>State</th><th>Rows</th><th>Checked</th></tr></thead><tbody>
+      {data.agencies.map((a: any) => <tr key={a.org_id}><td><button type="button" className="staff-text-button" onClick={() => onAgency(a.org_id)}>{a.name}</button></td><td>{day(a.due_at)}</td>
+        <td className={a.mode === "refused" || a.mode === "failed" ? "reviews-bad" : ""}>{deletionWords[a.mode] || a.mode}<small className="admin-member-email">{a.mode === "deleted" ? day(a.deleted_at) : a.report?.why || (a.report?.complete === false ? "Not every service answered." : "")}</small></td>
+        <td>{Number(a.report?.would_delete_rows || 0).toLocaleString()}<small className="admin-member-email">{(a.report?.services || []).map((s: any) => `${s.service}: ${s.error || Number(s.would_delete_rows || 0).toLocaleString()}`).join(" · ")}</small></td><td>{day(a.checked_at)}</td></tr>)}
+    </tbody></table></div>}</>;
 }
 
 const restoreWords: Record<string, string> = { waiting_owner: "Waiting for the owner", confirmed: "The owner agreed", done: "Done", failed: "Failed", cancelled: "Cancelled" };

@@ -1,6 +1,6 @@
 # CRM backend at a glance
 
-**2 not built, 45 built and waiting for work and review.** **Nothing built is finished yet.** A built task is in the code and tested, but still needs work and review before it is done.
+**2 not built, 46 built and waiting for work and review.** **Nothing built is finished yet.** A built task is in the code and tested, but still needs work and review before it is done.
 
 ## Where the tasks stand
 
@@ -8,7 +8,7 @@
 %%{init: {'themeVariables': {'pie1': '#0D9488', 'pie2': '#2563EB', 'pie3': '#16A34A'}}}%%
 pie showData
     title CRM backend
-    "Built, to review" : 45
+    "Built, to review" : 46
     "Not built" : 2
     "Done" : 1
 ```
@@ -21,7 +21,7 @@ xychart-beta
     title "Not built, by phase"
     x-axis ["0", "1", "2", "3", "4", "5", "6"]
     y-axis "Tasks" 0 --> 3
-    bar [0, 1, 0, 0, 1, 0, 1]
+    bar [0, 0, 0, 0, 1, 0, 1]
 ```
 
 The phases of the [project plan](../../../plans/project-management/phases.md): **0** Start and decisions · **1** Finish the server · **2** Outside setup and legal · **3** Screens and web rebuild · **4** Testing and pilot · **5** Launch · **6** After launch. Every task by phase: [by phase](../../by-phase.md).
@@ -35,6 +35,7 @@ mindmap
     CRM-02 Message requests, block, report 90-day copies and limits
     CRM-03 Notification categories, Read and Unread, per-category settings server side
     CRM-04 The daily email during a plan's grace period
+    CRM-05 Deleting a closed agency's data after 30 days
     CRM-18 Leads, stages, tasks, notes, tags and files on the server, with virus checks on files
     CRM-19 Handoffs that move only on accept, booking in a closer's free time, deals and commissions
     CRM-20 Clients, what each one sees, and client approval of a list before calling
@@ -84,7 +85,6 @@ mindmap
 mindmap
   root((Left))
     Mohammed
-      CRM-05 Deleting a closed agency's data after 30 days - , dry run
       CRM-16 Turn on the teams_v2 switch for a first agency and watch it. On for Mohammed Hesham's...
       CRM-48 What the staff dashboard still leaves to build
 ```
@@ -133,17 +133,6 @@ flowchart LR
     classDef wait fill:#FEF3C7,stroke:#D97706,color:#78350F
     classDef built fill:#CCFBF1,stroke:#0D9488,color:#134E4A
     class CRM_01,CRM_02 built
-```
-
-```mermaid
-flowchart LR
-    LAW_12["LAW-12<br/>Retention periods"]
-    CRM_05["CRM-05<br/>Deleting a closed..."]
-    LAW_12 --> CRM_05
-    classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
-    classDef good fill:#DCFCE7,stroke:#16A34A,color:#14532D
-    classDef wait fill:#FEF3C7,stroke:#D97706,color:#78350F
-    classDef built fill:#CCFBF1,stroke:#0D9488,color:#134E4A
 ```
 
 ```mermaid

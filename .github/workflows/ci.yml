@@ -66,6 +66,8 @@ jobs:
         --- PASS: TestHandingOnTheWorkOfSomeoneWhoLeft
         --- PASS: TestAPartnerTalksWithTheAgencyInTheLeadsPartnerThread
         --- PASS: TestAClosedAgencysRowsAreCountedForDeletion
+        --- PASS: TestAClosedAgencysRowsAreDeleted
+        --- PASS: TestEveryAgencyTableCanBeDeletedWithTheAgency
         --- PASS: TestABigWorkspaceSendsAWindowAndSearchFindsTheRest
         --- PASS: TestTheDialerLogsCarrierCallsAsThePersonWhoMadeThem
         --- PASS: TestFilesOnALeadAreKeptAndOnlyForThoseWhoSeeIt
@@ -144,6 +146,7 @@ jobs:
         --- PASS: TestLeavingAnAgencyTakesPeopleOutOfItsChats
         --- PASS: TestStrangersSendARequestFirst
         --- PASS: TestAClosedAgencysChatsAreCountedForDeletion
+        --- PASS: TestAClosedAgencysChatsAreDeleted
         --- PASS: TestADeclinedRequestLooksStillWaiting
         --- PASS: TestWhoCanMessageMe
         --- PASS: TestABlockClosesEveryRoute
@@ -169,6 +172,7 @@ jobs:
         --- PASS: TestEveryCallScenarioLogsTheRightOutcomeOnceWhateverTheWebhookOrder
         --- PASS: TestTextsAreConversationsDeliveryMovesForwardAndStopIsObeyed
         --- PASS: TestACallPlaysThroughTheSplitContainers
+        --- PASS: TestAClosedAgencysCallsAndTextsAreDeleted
         --- PASS: TestBudgetsStopPaidUseAndChargeTheLeadsTeam
         --- PASS: TestOverviewCardShowsLowBudgetsAndNumberHealth
         --- PASS: TestWorkspaceDownloadSendsTheAgencysCallsAndTexts
@@ -189,6 +193,8 @@ jobs:
         --- PASS: TestNotificationsReadWhereToEmailSomeone
         --- PASS: TestTheOwnerAndAdminsGetOneGraceEmailADay
         --- PASS: TestAClosedAgencyPastItsDaysIsCountedNotDeleted
+        --- PASS: TestAClosedAgencyIsDeletedWhenTheSwitchIsOn
+        --- PASS: TestStaffTurnAgencyDeletionOnAndOff
         --- PASS: TestStep3InvitationsCarryTeamsAndLeadsInvite
         --- PASS: TestAnInvitationThatCannotBeAcceptedShowsAsBlocked
         --- PASS: TestOneLinkInvitesSomeoneIntoTheManagement
