@@ -25,6 +25,7 @@ func (s *server) overviewRoutes(mux *http.ServeMux) {
 	mux.Handle("GET /api/v1/overview/teams/{id}", s.member(s.teamOverview))
 	mux.Handle("GET /api/v1/overview/members", s.member(s.membersActivity))
 	mux.Handle("GET /api/v1/reports/schedules", s.member(s.listReportSchedules))
+	mux.Handle("GET /api/v1/reports/totals", s.member(s.reportTotals))
 	mux.Handle("POST /api/v1/reports/schedules", s.member(s.addReportSchedule))
 	mux.Handle("DELETE /api/v1/reports/schedules/{id}", s.member(s.deleteReportSchedule))
 }
@@ -203,6 +204,61 @@ func nextReport(t time.Time, zone *time.Location, frequency string) time.Time {
 		ahead = 7
 	}
 	return day.AddDate(0, 0, ahead)
+}
+
+// reportTotals is GET /api/v1/reports/totals?period=week|month&team_id=&client_id= (CRM-36): the last full week or month's results, in
+// the agency's time zone, totals only, for the exports service's report file. The same people as a scheduled report: the owner and
+// admins, a team lead for a team they lead (and a client that team works for).
+func (s *server) reportTotals(q *req) error {
+	v := q.r.URL.Query()
+	period, team, client := v.Get("period"), v.Get("team_id"), v.Get("client_id")
+	if period != "week" && period != "month" || (team != "" && !validID(team)) || (client != "" && !validID(client)) {
+		return bad("period is week or month; team_id and client_id are ids.")
+	}
+	ctx := q.r.Context()
+	tx, err := s.st.begin(ctx, q.sc)
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback(ctx)
+	if !manages(q.sc) {
+		if team == "" || !slices.Contains(q.grant.ManagedTeamIDs, team) {
+			return forbidden("A team lead sees the report of a team they lead (team_id).")
+		}
+		if client != "" {
+			var works bool
+			if err := tx.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM team_clients WHERE team_id = $1 AND client_id = $2)`, team, client).Scan(&works); err != nil || !works {
+				return forbidden("That team does not work for this client.")
+			}
+		}
+	}
+	_, _, zone := agencyDay(ctx, tx, s.now())
+	var start, end time.Time
+	label := ""
+	if period == "month" {
+		end = nextReport(s.now(), zone, "monthly").AddDate(0, -1, 0)
+		start = end.AddDate(0, -1, 0)
+		label = start.Format("January 2006")
+	} else {
+		end = nextReport(s.now(), zone, "weekly").AddDate(0, 0, -7)
+		start = end.AddDate(0, 0, -7)
+		label = "Week of " + start.Format("2 January 2006")
+	}
+	t, err := totals(ctx, tx, start, end, team, client)
+	if err != nil {
+		return err
+	}
+	var agency, teamName, clientName string
+	_ = tx.QueryRow(ctx, `SELECT name FROM orgs WHERE id = cw_org()`).Scan(&agency)
+	if team != "" {
+		_ = tx.QueryRow(ctx, `SELECT name FROM teams WHERE id = $1`, team).Scan(&teamName)
+	}
+	if client != "" {
+		_ = tx.QueryRow(ctx, `SELECT name FROM clients WHERE id = $1`, client).Scan(&clientName)
+	}
+	writeJSON(q.w, 200, map[string]any{"agency": agency, "team": teamName, "client": clientName, "period": label, "from": start, "to": end,
+		"time_zone": zone.String(), "totals": t})
+	return nil
 }
 
 func (s *server) listReportSchedules(q *req) error {

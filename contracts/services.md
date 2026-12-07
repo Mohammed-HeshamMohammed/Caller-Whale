@@ -18,6 +18,7 @@ auth service's public keys. Each Go and Python service's folder is `services/<na
 | messaging | 8108 | Go | `services/messaging` | Team chats, groups, announcements |
 | centrifugo | 8000 | Centrifugo | `services/live` | The live server: holds the apps' sockets, reads messaging's outbox |
 | assistant | 8109 | Go | `services/assistant` | The in-app assistant |
+| exports | 8117 | Python | `services/exports` | Call lists, mail lists and report files (PDF or CSV); no data of its own |
 | importing-lists | 8111 | Python | `services/importing-lists` | Takes lead list uploads |
 | importing-worker | 8119 | Python | `services/importing-worker` | Reads, cleans and imports the uploaded lists |
 | learning | 8112 | Go | `services/learning` | Learning store: hashes and shapes of imported data |
@@ -37,4 +38,4 @@ Each service's settings are in `env/<name>.production.example`; its API, where i
 ## Scaffolds (not deployed)
 
 `scaffolds/` holds services with no business logic yet; they are never built into an image (D384): ai-campaigns, backup-restore,
-crm, exports, leads-map, skip-tracing.
+crm, leads-map, skip-tracing.

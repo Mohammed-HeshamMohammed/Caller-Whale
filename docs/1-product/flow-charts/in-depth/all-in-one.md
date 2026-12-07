@@ -1731,7 +1731,7 @@ sequenceDiagram
 
 Who may take leads out of Caller Whale, and what happens when they do. The product side is in [exports, backup and restore](../../what-it-is/in-depth/exports-backup-restore.md).
 
-**State:** leads as CSV in progress. Call lists, mail lists and PDF reports are a scaffold.
+**State:** leads as CSV in progress. Call lists, mail lists and PDF reports are built, to review, and not deployed yet.
 
 ### Who may export leads
 

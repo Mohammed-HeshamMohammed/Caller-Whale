@@ -21,7 +21,7 @@ The server side of Caller Whale CRM: one folder per service, each with its own c
 | live | `services/live/` | Centrifugo | 8000 | no | The live server: holds the apps' sockets for team chat. Caller Whale's settings (`config.json`), tests and logs around the stock Centrifugo. Public only through the gateway's socket address. |
 | crm | `scaffolds/crm/` | Rust (to be folded into crm-core) | 8115 | yes | Feature 5: leads, deals, tasks, handoffs, roles and reports. Owns offline sync for records the desktop edits. |
 | ai-campaigns | `scaffolds/ai-campaigns/` | TypeScript | 8116 | yes | Feature 6: email and text campaigns, AI writing, reply sorting and sending limits. |
-| exports | `scaffolds/exports/` | Python 3.13 or newer | 8117 | yes | Feature 7: call lists, mail lists, whole-workspace exports and report files. |
+| exports | `services/exports/` | Python 3.13 or newer (standard library only) | 8117 | no | Feature 7 (CRM-36): call lists, mail lists and report files as PDF or CSV, made from what crm-core answers the person asking, with their own sign-in. The whole-workspace download is still to come (CRM-37). |
 | backup-restore | `scaffolds/backup-restore/` | Rust | 8118 | yes | Feature 8: the recycle bin, point-in-time restore and workspace downloads. |
 
 **`auth/` is built**: the one source of truth for who someone is (accounts, two-step sign-in, sessions, signed tokens and the public keys every service checks them with). The other new services are scaffolds: each starts, answers `/healthz` and `/version`, and has tests. The old Rust core API (and its Go and Python workers and the website it served) was removed; it lives in git history, and the CRM server is to be rebuilt in Go.

@@ -86,6 +86,17 @@ func TestProtectingLeads(t *testing.T) {
 	if _, out := e.call(alice, orgA, "GET", "/api/v1/exports", nil); len(out["exports"].([]any)) != 1 {
 		t.Fatalf("the record of exports: %v", out)
 	}
+	// CRM-36: a call list for the exports service is the same export, with the next action and blocked calls, kept as its kind.
+	if status, _ := e.raw(alice, orgA, "GET", "/api/v1/leads/export?kind=labels", nil, nil); status != 400 {
+		t.Fatalf("an unknown kind: %d", status)
+	}
+	if status, csv := e.raw(alice, orgA, "GET", "/api/v1/leads/export?kind=call_list", nil, nil); status != 200 || !strings.Contains(strings.SplitN(string(csv), "\n", 2)[0], ",next_action,calls_blocked") {
+		t.Fatalf("call list export: %d %s", status, csv)
+	}
+	var kinds []string
+	if err := e.admin.QueryRow(ctx, `SELECT array_agg(filters->>'kind' ORDER BY at) FROM crm.lead_exports`).Scan(&kinds); err != nil || !slices.Equal(kinds, []string{"leads", "call_list"}) {
+		t.Fatalf("the kinds recorded: %v %v", kinds, err)
+	}
 
 	// Who opened the lead, and what a person looked at.
 	if _, out := e.call(alice, orgA, "GET", "/api/v1/leads/"+lead+"/views", nil); len(out["views"].([]any)) < 2 {

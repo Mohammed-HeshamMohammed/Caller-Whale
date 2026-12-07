@@ -89,7 +89,7 @@ updates:
       - "/services/learning"
       - "/services/mcp"
       - "/services/alert-relay"
-      - "/scaffolds/exports"
+      - "/services/exports"
       - "/services/importing-lists"
       - "/services/importing-worker"
       - "/scaffolds/leads-map"

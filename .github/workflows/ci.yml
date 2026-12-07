@@ -80,6 +80,7 @@ jobs:
         --- PASS: TestLeadReferrals
         --- PASS: TestTheInAppAssistant
         --- PASS: TestSharedLearningByAgreement
+        --- PASS: TestOverviewsAndReports
 
   messaging:
     needs: changes
@@ -290,6 +291,17 @@ jobs:
         ^test_the_ready_made_plans_are_there_and_a_membership_keeps_only_the_limits_that_differ .* \.\.\. ok$
         ^test_skip_tracing_is_charged_to_the_client_and_team_within_the_plans_credits .* \.\.\. ok$
 
+  exports:
+    needs: changes
+    if: contains(fromJSON(needs.changes.outputs.parts), 'exports')
+    uses: ./.github/workflows/service-check.yml
+    with:
+      dir: services/exports
+      language: python
+      must_pass: |
+        ^test_call_list_pdf_leaves_out_do_not_call_and_blocked_numbers .* \.\.\. ok$
+        ^test_crm_refusals_come_back_and_nobody_unsigned_is_answered .* \.\.\. ok$
+
   importing-lists:
     needs: changes
     if: contains(fromJSON(needs.changes.outputs.parts), 'importing-lists')
@@ -443,7 +455,7 @@ jobs:
     # The check `main` requires. Passing means every part that had to run passed.
     name: CI summary
     if: always()
-    needs: [changes, authverify, runtimelog, crm-core, messaging, telnyx, auth, authz, learning, notifications, mcp, assistant, gateway, grafana-proxy, alert-relay, billing, importing-lists, importing-worker, tools, crm-app, website]
+    needs: [changes, authverify, runtimelog, crm-core, messaging, telnyx, auth, authz, learning, notifications, mcp, assistant, gateway, grafana-proxy, alert-relay, billing, exports, importing-lists, importing-worker, tools, crm-app, website]
     runs-on: ubuntu-latest
     steps:
       - name: Every part that ran passed

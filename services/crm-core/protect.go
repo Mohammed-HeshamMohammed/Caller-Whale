@@ -200,11 +200,19 @@ func (s *server) protection(q *req) error {
 
 // ---- exports (D162) ----
 
-// exportLeads is GET /api/v1/leads/export?team_id=: a CSV of the leads the person may export, recorded with who, what and when.
+// exportLeads is GET /api/v1/leads/export?team_id=&kind=: a CSV of the leads the person may export, recorded with who, what and when.
+// kind (leads, call_list or mail_list, CRM-36) says what the exports service makes of it, and is kept with the record.
 func (s *server) exportLeads(q *req) error {
 	team := q.r.URL.Query().Get("team_id")
 	if team != "" && !validID(team) {
 		return bad("team_id is an id.")
+	}
+	kind := q.r.URL.Query().Get("kind")
+	if kind == "" {
+		kind = "leads"
+	}
+	if !slices.Contains([]string{"leads", "call_list", "mail_list"}, kind) {
+		return bad("kind is leads, call_list or mail_list.")
 	}
 	ctx := q.r.Context()
 	tx, err := s.st.begin(ctx, q.sc)
@@ -231,24 +239,26 @@ func (s *server) exportLeads(q *req) error {
 		where, args = where+" AND l.team_id = $1", append(args, team)
 	}
 	rows, err := tx.Query(ctx, `SELECT l.name, l.phone, l.email, l.stage, l.verdict, coalesce(p.address, ''), coalesce(p.city, ''), coalesce(p.region, ''),
-		coalesce(p.postal_code, ''), l.do_not_call, l.created_at FROM leads l LEFT JOIN properties p ON p.id = l.property_id WHERE `+where+` ORDER BY l.created_at LIMIT 200000`, args...)
+		coalesce(p.postal_code, ''), l.do_not_call, l.created_at, l.next_action,
+		EXISTS (SELECT 1 FROM number_blocks b WHERE b.phone_key = crm.phone_key(l.phone) AND b.calls AND b.lifted_at IS NULL)
+		FROM leads l LEFT JOIN properties p ON p.id = l.property_id WHERE `+where+` ORDER BY l.created_at LIMIT 200000`, args...)
 	if err != nil {
 		return err
 	}
 	var buf strings.Builder
 	w := csv.NewWriter(&buf)
-	_ = w.Write([]string{"name", "phone", "email", "stage", "verdict", "address", "city", "region", "zip", "do_not_call", "created_at"})
+	_ = w.Write([]string{"name", "phone", "email", "stage", "verdict", "address", "city", "region", "zip", "do_not_call", "created_at", "next_action", "calls_blocked"})
 	n := 0
 	for rows.Next() {
-		var name, phone, email, stage, verdict, addr, city, region, zip string
-		var dnc bool
+		var name, phone, email, stage, verdict, addr, city, region, zip, next string
+		var dnc, blocked bool
 		var created time.Time
-		if err := rows.Scan(&name, &phone, &email, &stage, &verdict, &addr, &city, &region, &zip, &dnc, &created); err != nil {
+		if err := rows.Scan(&name, &phone, &email, &stage, &verdict, &addr, &city, &region, &zip, &dnc, &created, &next, &blocked); err != nil {
 			rows.Close()
 			return err
 		}
 		// A cell that starts like a formula is kept as text in spreadsheets.
-		cells := []string{name, phone, email, stage, verdict, addr, city, region, zip, fmt.Sprint(dnc), created.UTC().Format(time.RFC3339)}
+		cells := []string{name, phone, email, stage, verdict, addr, city, region, zip, fmt.Sprint(dnc), created.UTC().Format(time.RFC3339), next, fmt.Sprint(blocked)}
 		for i, c := range cells {
 			if c != "" && strings.ContainsRune("=+-@", rune(c[0])) && i != 1 {
 				cells[i] = "'" + c
@@ -259,7 +269,7 @@ func (s *server) exportLeads(q *req) error {
 	}
 	rows.Close()
 	w.Flush()
-	filters, _ := json.Marshal(map[string]any{"team_id": nullID(team)})
+	filters, _ := json.Marshal(map[string]any{"team_id": nullID(team), "kind": kind})
 	if _, err := tx.Exec(ctx, `INSERT INTO lead_exports (org_id, user_id, team_id, rows, filters) VALUES (cw_org(), $1, $2, $3, $4)`, q.sc.userID, nullID(team), n, filters); err != nil {
 		return err
 	}

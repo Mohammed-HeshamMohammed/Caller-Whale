@@ -79,6 +79,16 @@ func TestOverviewsAndReports(t *testing.T) {
 	if code, _ := e.call(dave, orgA, "POST", "/api/v1/reports/schedules", map[string]any{"frequency": "weekly", "team_id": teamT}); code != 200 {
 		t.Fatalf("team report: %d", code)
 	}
+	// CRM-36: the last full week's or month's totals for the exports service's report file, for the same people.
+	if code, _ := e.call(dave, orgA, "GET", "/api/v1/reports/totals?period=week", nil); code != 403 {
+		t.Fatalf("a team lead reads the agency's totals: %d", code)
+	}
+	if code, out := e.call(dave, orgA, "GET", "/api/v1/reports/totals?period=month&team_id="+teamT, nil); code != 200 || out["totals"] == nil || out["period"] == "" {
+		t.Fatalf("team totals: %d %v", code, out)
+	}
+	if code, _ := e.call(alice, orgA, "GET", "/api/v1/reports/totals?period=day", nil); code != 400 {
+		t.Fatalf("a day period: %d", code)
+	}
 	_, acme := e.call(alice, orgA, "POST", "/api/v1/clients", map[string]any{"name": "Acme"})
 	e.call(alice, orgA, "PUT", "/api/v1/clients/"+acme["id"].(string)+"/members/"+cara, map[string]any{"main": true})
 	e.call(cara, orgA, "GET", "/api/v1/directory", nil) // the client's person has been seen in the agency, with their email

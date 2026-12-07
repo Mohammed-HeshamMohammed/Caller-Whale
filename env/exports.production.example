@@ -1,0 +1,9 @@
+# Exports on Coolify (application "exports", port 8117, network alias exports, NO domain of its own): call lists, mail lists and report files (CRM-36).
+# To publish it, add exports.callerwhale.com=http://exports:8117 to the gateway's ROUTES (and the CRM's address to the gateway's CORS_ORIGINS), then redeploy the gateway.
+# Paste into Environment Variables -> Developer View. It holds no secret: each request carries the person's own sign-in, which crm-core checks.
+# HTTP port; default 8117. Match Coolify's container port and the gateway's ROUTES.
+PORT=8117
+# crm-core's private address on the shared Docker network, no trailing slash. Never a public address.
+CRM_URL=http://crm-core:8107
+# Pages that may download files from a browser, comma-separated origins like https://app.callerwhale.com. Keep it the same as the gateway's CORS_ORIGINS.
+CORS_ORIGINS=https://app.callerwhale.com
