@@ -69,7 +69,8 @@ func TestAClosedAgencysChatsAreDeleted(t *testing.T) {
 	other := e.agencyOf(carol, dave)
 	chat := e.must(201, alice, org, "POST", "/conversations", map[string]any{"kind": "direct", "member_ids": []string{bob}})["id"].(string)
 	e.must(201, alice, org, "POST", "/conversations/"+chat+"/messages", map[string]any{"id": newID(), "body": "Call Pat at 10"})
-	e.must(201, carol, other, "POST", "/conversations", map[string]any{"kind": "direct", "member_ids": []string{dave}})
+	otherChat := e.must(201, carol, other, "POST", "/conversations", map[string]any{"kind": "direct", "member_ids": []string{dave}})["id"].(string)
+	e.must(201, carol, other, "POST", "/conversations/"+otherChat+"/messages", map[string]any{"id": newID(), "body": "Lunch at 1"})
 
 	token := "messaging-and-auth-secret-32-characters-long"
 	e.s.cfg.authToken = token
