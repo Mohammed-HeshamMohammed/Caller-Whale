@@ -16,7 +16,7 @@ xychart-beta
 | Phase | Not built | Built, to review |
 | --- | --- | --- |
 | [0 Start and decisions](#0-start-and-decisions) | 25 | 7 |
-| [1 Finish the server](#1-finish-the-server) | 32 | 66 |
+| [1 Finish the server](#1-finish-the-server) | 32 | 68 |
 | [2 Outside setup and legal](#2-outside-setup-and-legal) | 35 | 0 |
 | [3 Screens and web rebuild](#3-screens-and-web-rebuild) | 51 | 13 |
 | [4 Testing and pilot](#4-testing-and-pilot) | 18 | 0 |
@@ -105,6 +105,8 @@ xychart-beta
 | CRM-02 | Message requests, block, report (90-day copies) and limits | [CRM backend](engineering/in-depth/crm-backend.md) | [Mohammed](../../3-company/team/mohammed.md) | Built, to review |
 | CRM-03 | Notification categories, Read and Unread, per-category settings (server side) | [CRM backend](engineering/in-depth/crm-backend.md) | [Mohammed](../../3-company/team/mohammed.md) | Built, to review |
 | CRM-04 | The daily email during a plan's grace period | [CRM backend](engineering/in-depth/crm-backend.md) | [Mohammed](../../3-company/team/mohammed.md) | Built, to review |
+| CRM-06 | Clients: the main contact inviting colleagues, the client conversation, partners, two agencies of one client | [CRM backend](engineering/in-depth/crm-backend.md) | [Mohammed](../../3-company/team/mohammed.md) | Built, to review |
+| CRM-07 | Skip tracing use counted in budgets (the lead's client and AI use already are, in services/billing). Built: usage kind skiptrace, charged to the lead's team, person and client within their budgets and the plan's skiptrace_credits | [CRM backend](engineering/in-depth/crm-backend.md) | [Mohammed](../../3-company/team/mohammed.md) | Built, to review |
 | CRM-08 | Booking through the calendar counts once for commission | [CRM backend](engineering/in-depth/crm-backend.md) | [Mohammed](../../3-company/team/mohammed.md) | Built, to review |
 | CRM-09 | A removed person's calendar events move when their work is handed on | [CRM backend](engineering/in-depth/crm-backend.md) | [Mohammed](../../3-company/team/mohammed.md) | Built, to review |
 | CRM-18 | Leads, stages, tasks, notes, tags and files on the server, with virus checks on files | [CRM backend](engineering/in-depth/crm-backend.md) | [Mohammed](../../3-company/team/mohammed.md) | Built, to review |
@@ -161,8 +163,6 @@ xychart-beta
 | TEL-29 | Texts stopped before they go (link shorteners, refused topics, requests for secrets); numbers outside the US and Canada closed unless opened | [Calls and texts](engineering/in-depth/calls-and-texts.md) | [Mohammed](../../3-company/team/mohammed.md) | Built, to review |
 | TEL-34 | SIP logins and short-lived tokens for the browser phone; the agent's, closer's and team lead's SIP legs | [Calls and texts](engineering/in-depth/calls-and-texts.md) | [Mohammed](../../3-company/team/mohammed.md) | Built, to review |
 | TEL-35 | The carrier's webhook handler: signature and age checked, each event kept once, facts in any order; SIP codes read into results | [Calls and texts](engineering/in-depth/calls-and-texts.md) | [Mohammed](../../3-company/team/mohammed.md) | Built, to review |
-| CRM-06 | Clients: the main contact inviting colleagues, the client conversation, partners, two agencies of one client | [CRM backend](engineering/in-depth/crm-backend.md) | [Mohammed](../../3-company/team/mohammed.md) | Done |
-| CRM-07 | Skip tracing use counted in budgets (the lead's client and AI use already are, in services/billing). Built: usage kind skiptrace, charged to the lead's team, person and client within their budgets and the plan's skiptrace_credits | [CRM backend](engineering/in-depth/crm-backend.md) | [Mohammed](../../3-company/team/mohammed.md) | Done |
 | CRM-05 | Deleting a closed agency's data after 30 days | [CRM backend](engineering/in-depth/crm-backend.md) | [Mohammed](../../3-company/team/mohammed.md) | dry run |
 
 ## 2 Outside setup and legal

@@ -1,6 +1,6 @@
 # All the tasks at a glance
 
-**186 not built, 86 built and waiting for work and review.** **Nothing is finished yet, and no task is done.** A built task is in the code and tested, but still needs work and review before it is done.
+**186 not built, 88 built and waiting for work and review.** **Nothing is finished yet, and no task is done.** A built task is in the code and tested, but still needs work and review before it is done.
 
 ## Where the tasks stand
 
@@ -9,7 +9,7 @@
 pie showData
     title Every task
     "Not built" : 186
-    "Built, to review" : 86
+    "Built, to review" : 88
 ```
 
 ## Tasks not built, by area
@@ -31,7 +31,7 @@ xychart-beta
     title "Built, to review"
     x-axis ["CRM", "Calls", "Web", "Data", "AI", "Security", "Infra", "Apps", "Testing", "Research", "Specs", "Docs", "Business", "Legal"]
     y-axis "Tasks" 0 --> 34
-    bar [32, 15, 9, 4, 6, 3, 9, 1, 0, 0, 0, 7, 0, 0]
+    bar [34, 15, 9, 4, 6, 3, 9, 1, 0, 0, 0, 7, 0, 0]
 ```
 
 ## Tasks not built, by phase
@@ -64,7 +64,7 @@ Who owns each kind of work is on the [roles page](../plans/project-management/ro
 
 | Person | Not built | Built, to review |
 | --- | --- | --- |
-| Mohammed | 83 | 58 |
+| Mohammed | 83 | 60 |
 | Ahmed | 18 | 5 |
 | Magdy | 19 | 7 |
 | Reem | 44 | 13 |
@@ -77,7 +77,7 @@ Who owns each kind of work is on the [roles page](../plans/project-management/ro
 
 | Field | Area | Not built | Built, to review | At a glance | In depth |
 | --- | --- | --- | --- | --- | --- |
-| [Engineering](engineering/README.md) | CRM backend | 14 | 32 | [at a glance](engineering/at-a-glance/crm-backend.md) | [in depth](engineering/in-depth/crm-backend.md) |
+| [Engineering](engineering/README.md) | CRM backend | 14 | 34 | [at a glance](engineering/at-a-glance/crm-backend.md) | [in depth](engineering/in-depth/crm-backend.md) |
 | [Engineering](engineering/README.md) | Calls and texts | 29 | 15 | [at a glance](engineering/at-a-glance/calls-and-texts.md) | [in depth](engineering/in-depth/calls-and-texts.md) |
 | [Engineering](engineering/README.md) | Web screens | 28 | 9 | [at a glance](engineering/at-a-glance/web-frontend.md) | [in depth](engineering/in-depth/web-frontend.md) |
 | [Engineering](engineering/README.md) | Data and imports | 9 | 4 | [at a glance](engineering/at-a-glance/data.md) | [in depth](engineering/in-depth/data.md) |
