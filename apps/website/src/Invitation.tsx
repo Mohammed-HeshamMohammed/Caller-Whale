@@ -9,8 +9,8 @@ import { rememberInvitationLink } from "./invitation-link.ts";
 // invitation is from and what it gives, shows the steps (an account, a confirmed email, the access), and does each one it can:
 // signed in with the right account, the invitation is claimed (an open link) and accepted at once.
 
-type Preview = { id: string; named?: boolean; card_name?: string; card_message?: string; email: string; org_name: string; owner_name: string; inviter_name: string; account_exists: boolean; scope: string; gives: string; open: boolean; expires_at?: number };
-type About = { from: string; inviter: string; gives: string[]; expiresAt: number; email: string; open: boolean; accountExists: boolean; named?: boolean; cardName?: string; cardMessage?: string };
+type Preview = { id: string; named?: boolean; card_name?: string; card_message?: string; email: string; org_name: string; owner_name: string; inviter_name: string; account_exists: boolean; scope: string; gives: string; open: boolean; email_hidden?: boolean; expires_at?: number };
+type About = { from: string; inviter: string; gives: string[]; expiresAt: number; email: string; open: boolean; accountExists: boolean; named?: boolean; emailHidden?: boolean; cardName?: string; cardMessage?: string };
 type Phase =
   | { kind: "loading" }
   | { kind: "signed-out" }
@@ -63,7 +63,7 @@ export function InvitationPage({ me, auth, authBase }: { me: Me | null; auth: Au
       .then(async response => {
         const body: Preview = await response.json().catch(() => ({}));
         if (!response.ok) { if (!me || named) setPhase({ kind: "ended", message: (body as { error?: string }).error || "This invitation link has ended or was already used." }); return; }
-        setAbout({ from: fromOf(body.scope, body.org_name), inviter: body.inviter_name || body.owner_name, gives: splitGives(body.gives || ""), expiresAt: body.expires_at || 0, email: body.email, open: body.open, accountExists: Boolean(body.account_exists), named: Boolean(body.named), cardName: body.card_name || "", cardMessage: body.card_message || "" });
+        setAbout({ from: fromOf(body.scope, body.org_name), inviter: body.inviter_name || body.owner_name, gives: splitGives(body.gives || ""), expiresAt: body.expires_at || 0, email: body.email, open: body.open, accountExists: Boolean(body.account_exists), named: Boolean(body.named), emailHidden: Boolean(body.email_hidden), cardName: body.card_name || "", cardMessage: body.card_message || "" });
         if (body.id) setId(body.id);
         if (!me) {
           // Signing in or up comes back here, with the key for an open link (it is claimed with it).
@@ -125,7 +125,8 @@ export function InvitationPage({ me, auth, authBase }: { me: Me | null; auth: Au
   ];
   const gives = phase.kind === "done" ? phase.gives : about?.gives || [];
   const signUpTo = `/signup?invitation=${encodeURIComponent(id)}&key=${encodeURIComponent(key)}`;
-  const signInTo = `/signin${about?.email ? `?email=${encodeURIComponent(about.email)}` : ""}`;
+  // A named link's address is masked (it can be guessed): the person types it in full.
+  const signInTo = `/signin${about?.email && !about.emailHidden ? `?email=${encodeURIComponent(about.email)}` : ""}`;
 
   return <div className="invite-page">
     <section className="invite-card card" aria-labelledby="invite-title">

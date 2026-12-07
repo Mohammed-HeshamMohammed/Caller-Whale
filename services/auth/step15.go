@@ -84,6 +84,13 @@ func (s *server) invitationPreview(w http.ResponseWriter, r *http.Request) error
 	}
 	// An open link has no address yet: whoever opens it signs up with their own, or signs in.
 	exists := false
+	// A named link can be guessed (rana, sam), so its preview never says who it was sent to: the address is shown masked
+	// (r•••••@example.com), and the person types it in full to sign up or sign in. A keyed link's random key proves the
+	// mailbox, so it shows the address and the sign-up form locks it.
+	shown, hidden := inv.email, inv.named && inv.email != ""
+	if hidden {
+		shown = maskEmail(inv.email)
+	}
 	if inv.email != "" {
 		existing, err := s.userBy(r.Context(), "email", inv.email)
 		if err != nil {
@@ -91,8 +98,8 @@ func (s *server) invitationPreview(w http.ResponseWriter, r *http.Request) error
 		}
 		exists = existing != nil
 	}
-	writeJSON(w, http.StatusOK, map[string]any{"id": inv.id, "named": inv.named, "card_name": inv.cardName, "card_message": inv.cardMessage, "email": inv.email, "org_name": inv.orgName, "owner_name": inv.ownerName, "inviter_name": inv.inviter, "account_exists": exists,
-		"scope": inv.scope, "gives": inv.gives, "open": inv.email == "", "expires_at": inv.expiresAt})
+	writeJSON(w, http.StatusOK, map[string]any{"id": inv.id, "named": inv.named, "card_name": inv.cardName, "card_message": inv.cardMessage, "email": shown, "org_name": inv.orgName, "owner_name": inv.ownerName, "inviter_name": inv.inviter, "account_exists": exists,
+		"scope": inv.scope, "gives": inv.gives, "open": inv.email == "", "email_hidden": hidden, "expires_at": inv.expiresAt})
 	return nil
 }
 

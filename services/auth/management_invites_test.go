@@ -337,7 +337,7 @@ func TestAnOpenLinkIsClaimedOnceByWhoeverOpensItFirst(t *testing.T) {
 	}
 }
 
-// A link can carry a name its sender chose instead of the random one. An open link's name ends in four random characters; signing
+// A link can carry a name its sender chose instead of the random one. An open link's name ends in six random characters; a named link's preview shows the address masked (a name can be guessed); signing
 // up inside a named link does not confirm the address (a name can be guessed). One waiting invitation per name.
 func TestANamedLinkCarriesItsName(t *testing.T) {
 	fake := &mgmtAuthz{platform: map[string]string{}, owns: map[string]string{}, members: map[string]map[string][]string{mgmtOrg: {}}, teams: map[string][]string{}}
@@ -364,7 +364,7 @@ func TestANamedLinkCarriesItsName(t *testing.T) {
 		t.Fatalf("the same name twice: %d %v", a.status, a.body)
 	}
 	p := w.call("GET", "/v1/invitations/rana-the-smartest/preview?key=rana-the-smartest", nil, "")
-	if p.status != 200 || p.str("id") != sent.str("id") || p.body["named"] != true || p.str("email") != "rana@example.com" {
+	if p.status != 200 || p.str("id") != sent.str("id") || p.body["named"] != true || p.str("email") != maskEmail("rana@example.com") || p.body["email_hidden"] != true {
 		t.Fatalf("preview by name: %d %v", p.status, p.body)
 	}
 	if a := w.call("GET", "/v1/invitations/rana-the-smartest/preview?key=wrong", nil, ""); a.status != 403 {
@@ -383,7 +383,7 @@ func TestANamedLinkCarriesItsName(t *testing.T) {
 	open := w.call("POST", "/v1/admin/invitations", map[string]any{"role": "tester", "link_name": "team tester"}, owner)
 	link, _ := url.Parse(open.str("link"))
 	name := link.Query().Get("invitation")
-	if open.status != 201 || !strings.HasPrefix(name, "team-tester.") || len(name) != len("team-tester.")+4 {
+	if open.status != 201 || !strings.HasPrefix(name, "team-tester.") || len(name) != len("team-tester.")+openLinkSuffixLength {
 		t.Fatalf("an open named link: %d %v", open.status, open.body)
 	}
 	if p := w.call("GET", "/v1/invitations/"+url.QueryEscape(name)+"/preview?key="+url.QueryEscape(name), nil, ""); p.status != 200 || p.body["open"] != true {

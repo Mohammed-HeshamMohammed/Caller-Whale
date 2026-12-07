@@ -188,6 +188,10 @@ jobs:
         --- PASS: TestAClosedAgencyPastItsDaysIsCountedNotDeleted
         --- PASS: TestStep3InvitationsCarryTeamsAndLeadsInvite
         --- PASS: TestAnInvitationThatCannotBeAcceptedShowsAsBlocked
+        --- PASS: TestOneLinkInvitesSomeoneIntoTheManagement
+        --- PASS: TestAnOpenLinkIsClaimedOnceByWhoeverOpensItFirst
+        --- PASS: TestANamedLinkCarriesItsName
+        --- PASS: TestAnInvitationLinkHasItsOwnCard
         --- PASS: TestSignInSecurity
 
   authz:

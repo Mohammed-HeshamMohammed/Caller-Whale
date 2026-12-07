@@ -3,7 +3,9 @@ package main
 // Link names: a management invitation's link can carry a name its sender chose, callerwhale.com/dashboard?invitation=rana-the-smartest,
 // instead of the random id and key. The name is the link's key (only its hash is kept with the key's), so the link works exactly as a
 // keyed one, with two differences a guessable link needs:
-//   - an open link (no address) gets four random characters after its name (rana-the-smartest.k7q2), so it cannot be guessed;
+//   - an open link (no address) gets six random characters after its name (rana-the-smartest.k7q2mx), so it cannot be guessed:
+//     31^6, close to 900 million, against the gateway's 600 tries a minute from one address in the day the link lasts;
+//   - its preview shows the invited address masked (r•••••@example.com), since anyone may guess a name like "sam";
 //   - signing up inside a named link does not count as confirming the address: the confirmation email still goes out.
 
 import (
@@ -41,9 +43,12 @@ func linkNameOf(raw string) (string, error) {
 	return name, nil
 }
 
-// openLinkSuffix is the four random characters an open link's name ends with.
+// openLinkSuffixLength is how many random characters an open link's name ends with.
+const openLinkSuffixLength = 6
+
+// openLinkSuffix is the random characters an open link's name ends with.
 func openLinkSuffix() string {
-	out := make([]byte, 4)
+	out := make([]byte, openLinkSuffixLength)
 	for i := range out {
 		n, err := rand.Int(rand.Reader, big.NewInt(int64(len(linkNameChars))))
 		if err != nil {

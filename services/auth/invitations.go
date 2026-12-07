@@ -1036,7 +1036,8 @@ func (s *server) revokeInvitation(w http.ResponseWriter, r *http.Request) error 
 		return bad("Choose a valid invitation.")
 	}
 	var scope, org, invitedBy, email, role string
-	err := s.db.QueryRow(r.Context(), "SELECT scope,org_id,invited_by,email,role FROM access_invitations WHERE id=$1 AND accepted_at IS NULL AND revoked_at IS NULL", id).Scan(&scope, &org, &invitedBy, &email, &role)
+	var open bool
+	err := s.db.QueryRow(r.Context(), "SELECT scope,org_id,invited_by,email,role,open_link FROM access_invitations WHERE id=$1 AND accepted_at IS NULL AND revoked_at IS NULL", id).Scan(&scope, &org, &invitedBy, &email, &role, &open)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return newError(http.StatusNotFound, "not_found", "Invitation not found.")
 	}
@@ -1059,7 +1060,7 @@ func (s *server) revokeInvitation(w http.ResponseWriter, r *http.Request) error 
 		return err
 	}
 	if who, err := s.person(r); err == nil {
-		s.logAccess(r.Context(), scope, org, who.Sub, "", email, "invitation.withdrawn", map[string]any{"invitation_id": id, "role": role, "open_link": email == ""})
+		s.logAccess(r.Context(), scope, org, who.Sub, "", email, "invitation.withdrawn", map[string]any{"invitation_id": id, "role": role, "open_link": open})
 	}
 	writeJSON(w, http.StatusOK, map[string]any{"ok": true})
 	return nil
@@ -1077,10 +1078,10 @@ type member struct {
 	Name            string   `json:"name,omitempty"`
 	Tag             string   `json:"tag,omitempty"`
 	// A client's person: their client and whether they are its main contact (D134).
-	ClientID   string `json:"client_id,omitempty"`
-	ClientMain bool   `json:"client_main,omitempty"`
-	Phone           string   `json:"phone,omitempty"` // only where the person's own setting lets this viewer see it (D3)
-	AccessEndsAt    int64    `json:"access_ends_at,omitempty"`
+	ClientID     string `json:"client_id,omitempty"`
+	ClientMain   bool   `json:"client_main,omitempty"`
+	Phone        string `json:"phone,omitempty"` // only where the person's own setting lets this viewer see it (D3)
+	AccessEndsAt int64  `json:"access_ends_at,omitempty"`
 	// When they last used Caller Whale (access_checkup.go), for the owner and leads; 0 when never.
 	LastActiveAt int64 `json:"last_active_at"`
 }

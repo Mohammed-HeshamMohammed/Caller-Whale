@@ -248,8 +248,8 @@ function SignUp({ onDone }: { onDone: () => void }) {
   const [password, setPassword] = useState("");
   const [again, setAgain] = useState("");
   // Opened from an invitation email (/signup?invitation=<id>&key=<key>): the address is the invited one, filled in and locked, and
-  // confirmed by the link itself (D47, D368).
-  const [invited, setInvited] = useState<{ id: string; key: string; email: string; org: string; owner: string; exists: boolean; management: boolean; gives: string; open: boolean } | null>(null);
+  // confirmed by the link itself (D47, D368). A named link can be guessed, so it shows the address masked: the person types it in full.
+  const [invited, setInvited] = useState<{ id: string; key: string; email: string; org: string; owner: string; exists: boolean; management: boolean; gives: string; open: boolean; hidden: boolean } | null>(null);
   const [inviteProblem, setInviteProblem] = useState("");
   useEffect(() => {
     const search = typeof window === "undefined" ? "" : window.location.search;
@@ -259,14 +259,14 @@ function SignUp({ onDone }: { onDone: () => void }) {
       .then(async response => {
         const body = await response.json().catch(() => ({}));
         if (!response.ok) { setInviteProblem(body.error || "This invitation link cannot be used."); return; }
-        setInvited({ id, key, email: body.email, org: body.org_name, owner: body.owner_name, exists: Boolean(body.account_exists), management: body.scope === "platform", gives: body.gives || "", open: Boolean(body.open) });
+        setInvited({ id, key, email: body.email, org: body.org_name, owner: body.owner_name, exists: Boolean(body.account_exists), management: body.scope === "platform", gives: body.gives || "", open: Boolean(body.open), hidden: Boolean(body.email_hidden) });
         // An open link (made without an address) is for whoever opens it: they sign up with their own address, or sign in.
-        if (!body.open) setEmail(body.email);
+        if (!body.open && !body.email_hidden) setEmail(body.email);
         // After the account is made (or, with an account already, after signing in), the dashboard opens the invitation and accepts it.
         rememberInvitationLink(id);
         // An open link is claimed with its key, so signing in instead comes back with it.
         try { window.sessionStorage.setItem("cw-after-signin", `/dashboard?invitation=${encodeURIComponent(id)}${body.open ? `&key=${encodeURIComponent(key)}` : ""}`); } catch { /* the dashboard lists it anyway */ }
-        if (body.account_exists) go(`/signin?email=${encodeURIComponent(body.email)}`, { replace: true });
+        if (body.account_exists) go(body.email_hidden ? "/signin" : `/signin?email=${encodeURIComponent(body.email)}`, { replace: true });
       })
       .catch(() => setInviteProblem("Cannot check this invitation right now. Try again in a moment."));
   }, []);
@@ -337,11 +337,11 @@ function SignUp({ onDone }: { onDone: () => void }) {
       {step === 1 ? (
         <form className="form card" onSubmit={next}>
           <h1>Create your account</h1>
-          {invited && <p className="notice" role="status">{invited.management ? `You are invited to Caller Whale's management${invited.gives ? `: ${invited.gives}` : ""}.` : invited.owner ? `${invited.owner} invited you to ${invited.org || "their agency"}.` : `You are invited to ${invited.org || "an agency"}.`}{invited.open ? <> This link works once. Create your account below (we send you an email to confirm it, then the access is given), or <Link to="/signin">sign in</Link> if you already have one.</> : " Create your account with the invited address; the access is given as soon as it is made."}</p>}
-          {invited?.exists && <div className="notice" role="alert"><strong>This address already has an account.</strong><p>Sign in to accept the invitation.</p><div className="notice-actions"><Link className="button primary" to={`/signin?email=${encodeURIComponent(invited.email)}`}>Sign in</Link></div></div>}
+          {invited && <p className="notice" role="status">{invited.management ? `You are invited to Caller Whale's management${invited.gives ? `: ${invited.gives}` : ""}.` : invited.owner ? `${invited.owner} invited you to ${invited.org || "their agency"}.` : `You are invited to ${invited.org || "an agency"}.`}{invited.open ? <> This link works once. Create your account below (we send you an email to confirm it, then the access is given), or <Link to="/signin">sign in</Link> if you already have one.</> : invited.hidden ? <> Create your account with the address it was sent to, <strong>{invited.email}</strong>, typed in full; we send you an email to confirm it, then the access is given.</> : " Create your account with the invited address; the access is given as soon as it is made."}</p>}
+          {invited?.exists && <div className="notice" role="alert"><strong>This address already has an account.</strong><p>Sign in to accept the invitation.</p><div className="notice-actions"><Link className="button primary" to={invited.hidden ? "/signin" : `/signin?email=${encodeURIComponent(invited.email)}`}>Sign in</Link></div></div>}
           {inviteProblem && <p className="notice bad" role="alert">{inviteProblem}</p>}
           <Field label="Display name" autoComplete="nickname" required value={name} onChange={(e: ChangeEvent<HTMLInputElement>) => setName(e.target.value)} />
-          <Field label="Email" type="email" autoComplete="email" required readOnly={Boolean(invited && !invited.open)} aria-readonly={invited && !invited.open ? true : undefined} aria-invalid={taken || undefined} aria-describedby={taken ? "email-used" : undefined} value={email} onChange={(e: ChangeEvent<HTMLInputElement>) => { if (!invited || invited.open) setEmail(e.target.value); }} />
+          <Field label="Email" type="email" autoComplete="email" required readOnly={Boolean(invited && !invited.open && !invited.hidden)} aria-readonly={invited && !invited.open && !invited.hidden ? true : undefined} aria-invalid={taken || undefined} aria-describedby={taken ? "email-used" : undefined} value={email} onChange={(e: ChangeEvent<HTMLInputElement>) => { if (!invited || invited.open || invited.hidden) setEmail(e.target.value); }} />
           {taken && (
             <div className="notice" id="email-used" role="alert">
               <strong>This email already has an account.</strong>
