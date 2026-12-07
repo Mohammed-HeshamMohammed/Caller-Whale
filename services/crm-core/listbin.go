@@ -134,7 +134,9 @@ func (s *server) deleteListForever(q *req) error {
 
 // emptyListBin is the queue's hourly task: lists in the bin for 30 days are deleted for good, a few at a time.
 func (s *server) emptyListBin(ctx context.Context) error {
-	rows, err := s.st.db.Query(ctx, `SELECT project_id::text, org_id::text FROM list_bin WHERE deleted_at < now() - make_interval(days => $1)
+	// A list of an agency under a legal hold waits in the bin until the hold is lifted, and never holds up the other agencies' lists.
+	rows, err := s.st.db.Query(ctx, `SELECT project_id::text, org_id::text FROM list_bin b WHERE deleted_at < now() - make_interval(days => $1)
+			AND NOT EXISTS (SELECT 1 FROM agency_limits l WHERE l.org_id = b.org_id AND l.legal_hold)
 		ORDER BY deleted_at LIMIT 20`, listBinDays)
 	if err != nil {
 		return err

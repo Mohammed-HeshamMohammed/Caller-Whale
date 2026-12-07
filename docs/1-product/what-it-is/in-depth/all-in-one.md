@@ -1237,7 +1237,7 @@ only one. Built, to review: see [the staff dashboard](staff-dashboard.md).
 | **Who opened what** | Opening a lead and every export are recorded, kept 90 days by default. | In progress |
 | **Unusual access** | Someone opening far more leads than usual raises an alert for the owner and is slowed down. Nothing is blocked. | In progress |
 | **Bot protection** | The gateway checks for robots on sign-up and sign-in, rate-limits everyone, and pauses addresses that probe for things that are not there. | In progress |
-| **Legal hold** | Staff can hold an agency: the database refuses every deletion of its leads, by any path. | Built, to review |
+| **Legal hold** | Staff can hold an agency: the database refuses every deletion of its leads, notes and files, by any path, and the owner cannot ask for a restore. | Built, to review |
 | **Virus scan on files** | Every file on a lead is scanned before anyone can open it. | In progress |
 
 ### Billing

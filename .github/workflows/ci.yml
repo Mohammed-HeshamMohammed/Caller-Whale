@@ -87,6 +87,9 @@ jobs:
         --- PASS: TestQAScorecardsAndReviews
         --- PASS: TestAttendanceShiftsAndTimesheets
         --- PASS: TestShiftIndicatorMeetingAndIdleEnd
+        --- PASS: TestStaffLimitAnAgency
+        --- PASS: TestCallingRules
+        --- PASS: TestPracticeAgency
 
   messaging:
     needs: changes

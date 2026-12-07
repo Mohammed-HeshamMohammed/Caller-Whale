@@ -106,6 +106,47 @@ func TestStaffLimitAnAgency(t *testing.T) {
 	if err := remove(orgB); err != nil {
 		t.Errorf("another agency is held: %v", err)
 	}
+	// Held by any path: a deletion that names no agency (here the database's own login), and a note or a file removed on its own.
+	if _, err := e.admin.Exec(ctx, `DELETE FROM crm.leads WHERE org_id = $1`, orgA); err == nil || !strings.Contains(err.Error(), "legal hold") {
+		t.Errorf("a held lead was deleted without the agency set: %v", err)
+	}
+	var note, file string
+	if err := e.admin.QueryRow(ctx, `INSERT INTO crm.notes (org_id, lead_id, body) VALUES ($1, $2, 'Spoke to the owner') RETURNING id::text`, orgA, lead).Scan(&note); err != nil {
+		t.Fatal(err)
+	}
+	if err := e.admin.QueryRow(ctx, `INSERT INTO crm.lead_files (org_id, lead_id, name, mime, size, uploaded_by, body) VALUES ($1, $2, 'a.txt', 'text/plain', 1, $3, 'x') RETURNING id::text`, orgA, lead, alice).Scan(&file); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := e.admin.Exec(ctx, `DELETE FROM crm.notes WHERE id = $1`, note); err == nil || !strings.Contains(err.Error(), "legal hold") {
+		t.Errorf("a held note was deleted: %v", err)
+	}
+	if _, err := e.admin.Exec(ctx, `DELETE FROM crm.lead_files WHERE id = $1`, file); err == nil || !strings.Contains(err.Error(), "legal hold") {
+		t.Errorf("a held file was deleted: %v", err)
+	}
+	// The owner cannot ask for a restore, which would remove what came since the backup.
+	g := owner()
+	g.Roles = []string{"owner"}
+	e.rules.mu.Lock()
+	e.rules.grants[alice+"|"+orgA] = g
+	e.rules.mu.Unlock()
+	day := time.Now().UTC().AddDate(0, 0, -2).Format(time.DateOnly)
+	if code, out := e.call(alice, orgA, "POST", "/api/v1/restores", map[string]any{"backup_date": day, "reason": "A bad import overwrote names"}); code != 409 {
+		t.Errorf("a restore asked under a legal hold: %d %v", code, out)
+	}
+	// A held agency's list waits in the bin past its 30 days, and does not keep another agency's list from going.
+	other := newID(t)
+	if _, err := e.admin.Exec(ctx, `INSERT INTO crm.list_bin (project_id, org_id, deleted_at) VALUES ($1, $2, now() - interval '40 days'), ($3, $4, now() - interval '35 days')`,
+		newID(t), orgA, other, orgB); err != nil {
+		t.Fatal(err)
+	}
+	if err := e.s.emptyListBin(ctx); err != nil {
+		t.Errorf("emptying the bin with a held agency in it: %v", err)
+	}
+	var waiting, gone int
+	_ = e.admin.QueryRow(ctx, `SELECT count(*) FILTER (WHERE org_id = $1), count(*) FILTER (WHERE project_id = $2) FROM crm.list_bin`, orgA, other).Scan(&waiting, &gone)
+	if waiting != 1 || gone != 0 {
+		t.Errorf("the bin: %d of the held agency's lists wait, %d of the other's stay", waiting, gone)
+	}
 	if set(boss, map[string]any{"why": "The case is over"}) != 200 {
 		t.Fatal("lift")
 	}
