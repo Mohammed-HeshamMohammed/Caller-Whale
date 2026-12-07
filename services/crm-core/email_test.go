@@ -12,7 +12,7 @@ import (
 	"encoding/base64"
 	"encoding/json"
 	"encoding/pem"
-	"io"
+	"fmt"
 	"math/big"
 	"net/http"
 	"net/http/httptest"
@@ -37,7 +37,7 @@ func (f *fakeMail) send(_ context.Context, raw []byte) (string, error) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	f.sent = append(f.sent, raw)
-	return "ses-1", nil
+	return fmt.Sprintf("ses-%d", len(f.sent)), nil
 }
 
 // snsSigner signs SNS messages the way Amazon does, with a stand-in certificate.
@@ -123,8 +123,7 @@ func TestLeadEmail(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	raw, _ := io.ReadAll(base64.NewDecoder(base64.StdEncoding, msg.Body))
-	body := string(raw)
+	body := plainText(msg) // the text version of the text and HTML versions (CRM-10)
 	if msg.Header.Get("List-Unsubscribe-Post") != "List-Unsubscribe=One-Click" || !strings.Contains(body, "1 Main St, Austin TX 78701") ||
 		strings.Contains(body, "https://example.com/offer") || !strings.Contains(body, "https://api.test/api/v1/public/email/l/") {
 		t.Fatalf("the email: %v\n%s", msg.Header, body)

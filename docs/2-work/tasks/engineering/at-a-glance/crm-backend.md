@@ -1,6 +1,6 @@
 # CRM backend at a glance
 
-**14 not built, 34 built and waiting for work and review.** **Nothing is finished yet, and no task is done.** A built task is in the code and tested, but still needs work and review before it is done.
+**13 not built, 35 built and waiting for work and review.** **Nothing is finished yet, and no task is done.** A built task is in the code and tested, but still needs work and review before it is done.
 
 ## Where the tasks stand
 
@@ -8,8 +8,8 @@
 %%{init: {'themeVariables': {'pie1': '#0D9488', 'pie2': '#2563EB'}}}%%
 pie showData
     title CRM backend
-    "Built, to review" : 34
-    "Not built" : 14
+    "Built, to review" : 35
+    "Not built" : 13
 ```
 
 ## Not built, by phase
@@ -19,8 +19,8 @@ pie showData
 xychart-beta
     title "Not built, by phase"
     x-axis ["0", "1", "2", "3", "4", "5", "6"]
-    y-axis "Tasks" 0 --> 10
-    bar [0, 8, 0, 1, 1, 0, 5]
+    y-axis "Tasks" 0 --> 9
+    bar [0, 7, 0, 1, 1, 0, 5]
 ```
 
 The phases of the [project plan](../../../plans/project-management/phases.md): **0** Start and decisions · **1** Finish the server · **2** Outside setup and legal · **3** Screens and web rebuild · **4** Testing and pilot · **5** Launch · **6** After launch. Every task by phase: [by phase](../../by-phase.md).
@@ -56,6 +56,7 @@ mindmap
     CRM-07 Skip tracing use counted in budgets
     CRM-08 Booking through the calendar counts once for commission
     CRM-09 A removed person's calendar events move when their work is handed on
+    CRM-10 Email: the agency's own wait time, HTML email, bounces and complaints feeding the rates
     CRM-40 Goals per agency, team and person, with each person's progress
     CRM-41 QA scorecards: calls scored against a checklist with points
     CRM-42 Shifts, attendance and timesheets, counted from each person's status
@@ -73,7 +74,6 @@ mindmap
   root((Left))
     Mohammed
       CRM-05 Deleting a closed agency's data after 30 days - , dry run
-      CRM-10 Email: the agency's own wait time, HTML email, bounces and complaints feeding the rates
       CRM-11 Unusual-access alerts sent to the owner and admins as a notification
       CRM-12 Overview cards from billing, auth and the dialer put together on the dashboard
       CRM-13 Notice to the team's leads when a website-form lead arrives
@@ -82,6 +82,7 @@ mindmap
       CRM-16 Turn on the teams_v2 switch for a first agency and watch it
       CRM-17 Using the shared learning figures in the AI's suggestions
       CRM-36 Call lists, mail lists and report files as PDF scaffolds/exports
+      CRM-37 A whole workspace download
 ```
 
 ## Left (2 of 2)
@@ -90,7 +91,6 @@ mindmap
 mindmap
   root((Left))
     Mohammed
-      CRM-37 A whole workspace download
       CRM-38 A recycle bin for deleted lists
       CRM-39 Texts, push and in-app notifications from the notification service
       CRM-48 What the staff dashboard still leaves to build, each part once what it waits for is there
@@ -156,17 +156,6 @@ flowchart LR
 
 ```mermaid
 flowchart LR
-    INF_06["INF-06<br/>Amazon SES"]
-    CRM_10["CRM-10<br/>Email"]
-    INF_06 --> CRM_10
-    classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
-    classDef good fill:#DCFCE7,stroke:#16A34A,color:#14532D
-    classDef wait fill:#FEF3C7,stroke:#D97706,color:#78350F
-    classDef built fill:#CCFBF1,stroke:#0D9488,color:#134E4A
-```
-
-```mermaid
-flowchart LR
     WEB_03["WEB-03<br/>The team switch in the..."]
     CRM_16["CRM-16<br/>Turn on the teams_v2..."]
     WEB_03 --> CRM_16
@@ -209,6 +198,18 @@ flowchart LR
     classDef wait fill:#FEF3C7,stroke:#D97706,color:#78350F
     classDef built fill:#CCFBF1,stroke:#0D9488,color:#134E4A
     class CRM_06,CRM_07 built
+```
+
+```mermaid
+flowchart LR
+    INF_06["INF-06<br/>Amazon SES"]
+    CRM_10["CRM-10<br/>Email"]
+    INF_06 --> CRM_10
+    classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
+    classDef good fill:#DCFCE7,stroke:#16A34A,color:#14532D
+    classDef wait fill:#FEF3C7,stroke:#D97706,color:#78350F
+    classDef built fill:#CCFBF1,stroke:#0D9488,color:#134E4A
+    class CRM_10 built
 ```
 
 Every task with its details and who has it: [CRM backend](../in-depth/crm-backend.md).
