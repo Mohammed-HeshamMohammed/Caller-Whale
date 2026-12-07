@@ -33,5 +33,5 @@ test("a variable marked with ? may be left unset: its argument stays empty and n
 
 test("the CRM web image takes the dialer and Option B settings, all optional", () => {
   const web = matrix(config).find(i => i.image === "cw-crm-web");
-  for (const pair of ["VITE_CALLERWHALE_DIALER_URL=CALLERWHALE_DIALER_URL?", "VITE_CALLERWHALE_REAL_CALL_NUMBERS=CALLERWHALE_REAL_CALL_NUMBERS?", "VITE_CALLERWHALE_REAL_CALL_FROM=CALLERWHALE_REAL_CALL_FROM?"]) assert.ok(web.args.split(",").includes(pair), pair);
+  for (const pair of ["VITE_CALLERWHALE_DIALER_URL=CALLERWHALE_DIALER_URL?", "VITE_CALLERWHALE_LIVE_URL=CALLERWHALE_LIVE_URL?", "VITE_CALLERWHALE_REAL_CALL_NUMBERS=CALLERWHALE_REAL_CALL_NUMBERS?", "VITE_CALLERWHALE_REAL_CALL_FROM=CALLERWHALE_REAL_CALL_FROM?"]) assert.ok(web.args.split(",").includes(pair), pair);
 });
