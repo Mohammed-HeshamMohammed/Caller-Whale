@@ -34,7 +34,7 @@ func TestWholeWorkspaceDownload(t *testing.T) {
 		return nil
 	}
 
-	if _, err := e.admin.Exec(ctx, `INSERT INTO crm.orgs (id, name) VALUES ($1, 'B') ON CONFLICT DO NOTHING`, orgB); err != nil {
+	if _, err := e.admin.Exec(ctx, `INSERT INTO crm.orgs (id, name) VALUES ($1, 'A'), ($2, 'B') ON CONFLICT DO NOTHING`, orgA, orgB); err != nil {
 		t.Fatal(err)
 	}
 	const lead, other, file = "aaaaaaaa-0000-4000-8000-000000003701", "bbbbbbbb-0000-4000-8000-000000003702", "aaaaaaaa-0000-4000-8000-000000003703"
