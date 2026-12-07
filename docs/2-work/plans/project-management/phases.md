@@ -62,7 +62,7 @@ Each task's **Phase** column says which phase it belongs to: its scope.
 | [0 Start and decisions](../../tasks/by-phase.md#0-start-and-decisions) | 25 | 7 |
 | [1 Finish the server](../../tasks/by-phase.md#1-finish-the-server) | 25 | 75 |
 | [2 Outside setup and legal](../../tasks/by-phase.md#2-outside-setup-and-legal) | 35 | 0 |
-| [3 Screens and web rebuild](../../tasks/by-phase.md#3-screens-and-web-rebuild) | 50 | 13 |
+| [3 Screens and web rebuild](../../tasks/by-phase.md#3-screens-and-web-rebuild) | 49 | 14 |
 | [4 Testing and pilot](../../tasks/by-phase.md#4-testing-and-pilot) | 18 | 0 |
 | [5 Launch](../../tasks/by-phase.md#5-launch) | 6 | 0 |
 | [6 After launch](../../tasks/by-phase.md#6-after-launch) | 16 | 4 |

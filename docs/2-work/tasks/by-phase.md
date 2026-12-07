@@ -9,8 +9,8 @@ Every task under the phase of the [project plan](../plans/project-management/pha
 xychart-beta
     title "Tasks not built, by phase"
     x-axis ["0", "1", "2", "3", "4", "5", "6"]
-    y-axis "Tasks" 0 --> 55
-    bar [25, 25, 35, 50, 18, 6, 16]
+    y-axis "Tasks" 0 --> 54
+    bar [25, 25, 35, 49, 18, 6, 16]
 ```
 
 | Phase | Not built | Built, to review |
@@ -18,7 +18,7 @@ xychart-beta
 | [0 Start and decisions](#0-start-and-decisions) | 25 | 7 |
 | [1 Finish the server](#1-finish-the-server) | 25 | 75 |
 | [2 Outside setup and legal](#2-outside-setup-and-legal) | 35 | 0 |
-| [3 Screens and web rebuild](#3-screens-and-web-rebuild) | 50 | 13 |
+| [3 Screens and web rebuild](#3-screens-and-web-rebuild) | 49 | 14 |
 | [4 Testing and pilot](#4-testing-and-pilot) | 18 | 0 |
 | [5 Launch](#5-launch) | 6 | 0 |
 | [6 After launch](#6-after-launch) | 16 | 4 |
@@ -233,7 +233,6 @@ xychart-beta
 | TEL-45 | Fix: a scheduled text checks the lead's hours again when it is sent (today only when it is scheduled, so one sent late after an outage can go at night) | [Calls and texts](engineering/in-depth/calls-and-texts.md) | [Mohammed](../../3-company/team/mohammed.md) | Not built |
 | WEB-01 | Inbox switch, new-chat search, requests and block screens; per-agency badges in the switcher | [Web screens](engineering/in-depth/web-frontend.md) | [Reem](../../3-company/team/reem.md) | Not built |
 | WEB-02 | Notification categories, Read and Unread tabs, per-category settings | [Web screens](engineering/in-depth/web-frontend.md) | [Reem](../../3-company/team/reem.md) | Not built |
-| WEB-03 | The team switch in the CRM for agents in several teams (several team leads, deputies and seat requests are already on the website's access page) | [Web screens](engineering/in-depth/web-frontend.md) | [Reem](../../3-company/team/reem.md) | Not built |
 | WEB-04 | Lead threads: the CRM's screen for texts with a lead, takeover and reassignment | [Web screens](engineering/in-depth/web-frontend.md) | [Reem](../../3-company/team/reem.md) | Not built |
 | WEB-05 | Handing on a callback to someone else | [Web screens](engineering/in-depth/web-frontend.md) | [Reem](../../3-company/team/reem.md) | Not built |
 | WEB-06 | Budgets and requests to raise them | [Web screens](engineering/in-depth/web-frontend.md) | [Reem](../../3-company/team/reem.md) | Not built |
@@ -263,6 +262,7 @@ xychart-beta
 | DAT-09 | Skip tracing on the computer: the engine in the desktop app, verdicts, call statuses, do-not-call | [Data and imports](engineering/in-depth/data.md) | [Reem](../../3-company/team/reem.md) | Built, to review |
 | DSK-03 | The desktop app wraps the CRM screens and runs the skip tracing engine, with its own updates (apps/crm-desktop) | [Mobile and desktop](engineering/in-depth/mobile-and-desktop.md) | [Reem](../../3-company/team/reem.md) | Built, to review |
 | TEL-15 | Wire the CRM's Calls screen to the dialer, so a click calls through it | [Calls and texts](engineering/in-depth/calls-and-texts.md) | [Reem](../../3-company/team/reem.md) | Built, to review |
+| WEB-03 | The team switch in the CRM for agents in several teams (several team leads, deputies and seat requests are already on the website's access page) | [Web screens](engineering/in-depth/web-frontend.md) | [Reem](../../3-company/team/reem.md) | Built, to review |
 | WEB-20 | Files on leads | [Web screens](engineering/in-depth/web-frontend.md) | [Reem](../../3-company/team/reem.md) | Built, to review |
 | WEB-25 | Staff screen for incidents and notices | [Web screens](engineering/in-depth/web-frontend.md) | [Reem](../../3-company/team/reem.md) | Built, to review |
 | WEB-29 | The CRM's screens, the same in the desktop and web apps: Overview, Leads, Deals, Handoffs, Tasks, Calendar, Inbox, Mail, Source lists, Skip Tracing, Team, Reports | [Web screens](engineering/in-depth/web-frontend.md) | [Reem](../../3-company/team/reem.md) | Built, to review |
@@ -282,7 +282,7 @@ xychart-beta
 | BIZ-09 | List of 30 real-estate agencies or wholesalers to approach first, with contact and why they fit | [Company and business](company/in-depth/business.md) | [JooJoo](../../3-company/team/joojoo.md) | Not built |
 | BIZ-10 | Beta programme: what beta agencies get (free months, price lock), what they give back (feedback calls) | [Company and business](company/in-depth/business.md) | [JooJoo](../../3-company/team/joojoo.md) | Not built |
 | BIZ-11 | Demo script and a demo agency with sample data | [Company and business](company/in-depth/business.md) | [JooJoo](../../3-company/team/joojoo.md) | Not built |
-| CRM-16 | Turn on the teams_v2 switch for a first agency and watch it. On for Mohammed Hesham's workspace since 2026-12-07 (one person, no teams yet): the CRM's leads, team and attendance screens and the access page work under the new rules. Still to watch once it has teams and people; the CRM's team switch is WEB-03 | [CRM backend](engineering/in-depth/crm-backend.md) | [Mohammed](../../3-company/team/mohammed.md) | Not built |
+| CRM-16 | Turn on the teams_v2 switch for a first agency and watch it. On for Mohammed Hesham's workspace since 2026-12-07 (one person, no teams yet): the CRM's leads, team and attendance screens and the access page work under the new rules. Still to watch once it has teams and people; the CRM's team switch (WEB-03) is built | [CRM backend](engineering/in-depth/crm-backend.md) | [Mohammed](../../3-company/team/mohammed.md) | Not built |
 | INF-09 | Tune alert lines with real traffic | [Infrastructure](engineering/in-depth/infrastructure.md) | [Magdy](../../3-company/team/magdy.md) | Not built |
 | QA-02 | Run every check by hand on the current build and report what fails | [Testing](engineering/in-depth/testing.md) | [Reem](../../3-company/team/reem.md) | Not built |
 | QA-06 | First automated browser tests for sign-in and the main CRM pages | [Testing](engineering/in-depth/testing.md) | [Reem](../../3-company/team/reem.md) | Not built |

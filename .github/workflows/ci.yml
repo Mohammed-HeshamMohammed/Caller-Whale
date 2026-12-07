@@ -80,6 +80,7 @@ jobs:
         --- PASS: TestLeadReferrals
         --- PASS: TestTheInAppAssistant
         --- PASS: TestTheAICostIsCountedByAgency
+        --- PASS: TestTheTeamSwitchFiltersTheLeadsByTeam
         --- PASS: TestSharedLearningByAgreement
         --- PASS: TestOverviewsAndReports
         --- PASS: TestWholeWorkspaceDownload
