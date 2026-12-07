@@ -153,6 +153,8 @@ jobs:
         --- PASS: TestEveryCallScenarioLogsTheRightOutcomeOnceWhateverTheWebhookOrder
         --- PASS: TestTextsAreConversationsDeliveryMovesForwardAndStopIsObeyed
         --- PASS: TestACallPlaysThroughTheSplitContainers
+        --- PASS: TestBudgetsStopPaidUseAndChargeTheLeadsTeam
+        --- PASS: TestOverviewCardShowsLowBudgetsAndNumberHealth
 
   auth:
     needs: changes
@@ -168,6 +170,8 @@ jobs:
         --- PASS: TestMessagingReadsWhoCanMessageMe
         --- PASS: TestTheOwnerAndAdminsGetOneGraceEmailADay
         --- PASS: TestAClosedAgencyPastItsDaysIsCountedNotDeleted
+        --- PASS: TestStep3InvitationsCarryTeamsAndLeadsInvite
+        --- PASS: TestAnInvitationThatCannotBeAcceptedShowsAsBlocked
 
   authz:
     needs: changes

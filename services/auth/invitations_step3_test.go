@@ -85,6 +85,12 @@ func TestStep3InvitationsCarryTeamsAndLeadsInvite(t *testing.T) {
 	if len(items) != 1 || items[0].(map[string]any)["for_email"] != "full@example.com" {
 		t.Fatalf("the owner sees the request: %v", requests.body)
 	}
+	if card := w.call("GET", "/v1/orgs/"+flowOrg+"/overview-card", nil, owner); card.body["seat_requests"] != float64(1) {
+		t.Fatalf("CRM-12: the overview card counts the request: %v", card.body)
+	}
+	if a := w.call("GET", "/v1/orgs/"+flowOrg+"/overview-card", nil, leadToken); a.status != 403 {
+		t.Fatalf("a lead reads the owner's card: %d", a.status)
+	}
 	if a := w.call("GET", "/v1/orgs/"+flowOrg+"/seat-requests", nil, leadToken); a.status != 403 {
 		t.Fatalf("a lead reads the owner's requests: %d", a.status)
 	}

@@ -36,4 +36,5 @@ paths:
       responses: { "200": { description: "{messages: [...]}" } }
   /api/v1/sms/consent: { post: { summary: "Record consent to texts. Body lead_id, source (form or call)", responses: { "200": { description: Saved } } } }
   /api/v1/numbers: { get: { summary: The workspace's numbers, responses: { "200": { description: "{numbers: [...]}" } } } }
+  /api/v1/overview/card: { get: { summary: "The dialer's card on the owner's overview (owner, admins; CRM-12): budgets past 80% of the month and each number's answer rate over 7 days", responses: { "200": { description: "{budgets_low: [{scope, subject_id, kind, monthly, used}], budgets_unavailable?, numbers: [{phone_number, calls, answered, answer_rate, health: good|watch|quiet}], health_days}" }, "403": { description: Not the owner or an admin } } } }
   /api/v1/numbers/{phone}: { put: { summary: "Give a workspace number to a person (admin). Body user_id, calls, texts", responses: { "200": { description: Saved }, "409": { description: Another workspace has it } } } }

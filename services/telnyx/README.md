@@ -79,6 +79,8 @@ CRM (browser) --POST /api/v1/calls--> dialer-sms --POST /v2/calls--> Telnyx (or 
 
 **Budgets (build step 22).** With `BILLING_URL` and `BILLING_TOKEN`, a call or a text is checked against the budgets of the lead's team and the person (and the plan's minutes) before it goes, and charged after it (a call's talk time, rounded up to the minute, once). `PUT /api/v1/budgets {scope: team|person|client, subject_id, kind: minutes|texts, monthly}`: the owner and admins, or a team's lead for their people. `GET /api/v1/budgets` (owner, admins, leads); `POST /api/v1/budgets/raise {scope, subject_id, kind, note}` when one is used up.
 
+**Overview card (CRM-12).** `GET /api/v1/overview/card` (owner, admins) is the dialer's card on the owner's overview: budgets past 80% of the month (`budgets_low`; `budgets_unavailable` when billing does not answer), and each number's outgoing calls and answer rate over 7 days (`health`: `watch` when 50 or more calls and under 15% answered, `quiet` under 50 calls, else `good`). Starting lines, to tune with real traffic.
+
 ## Trying it with the simulator
 
 The simulator plays these scenarios. Pick one per call with `"scenario"` in `POST /api/v1/calls` (simulate mode only), or call a number ending in its digits:

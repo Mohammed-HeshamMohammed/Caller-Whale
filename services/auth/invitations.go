@@ -235,28 +235,37 @@ func (s *server) workspaceActor(r *http.Request, org string) (claims, error) {
 // accepted (declined, cancelled, expired), so the sender sees what happened (D68) and can extend an expired one. One the sender
 // withdrew is gone from the list at once: they ended it themselves.
 func (s *server) listInvitations(w http.ResponseWriter, r *http.Request, scope, org, by string) error {
+	items, err := s.loadInvitations(r, scope, org, by)
+	if err != nil {
+		return err
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"invitations": items})
+	return nil
+}
+
+// loadInvitations reads the list listInvitations shows, with the waiting ones that could not be accepted now marked blocked.
+func (s *server) loadInvitations(r *http.Request, scope, org, by string) ([]invitation, error) {
 	week := now() - int64(7*24*time.Hour/time.Second)
 	rows, err := s.db.Query(r.Context(), `SELECT `+invitationColumns+invitationFrom+`WHERE i.scope=$1 AND i.org_id=$2 AND ($4 = '' OR i.invited_by = $4) AND i.accepted_at IS NULL AND i.revoked_reason NOT IN ('replaced','withdrawn')
 		AND ((i.revoked_at IS NULL AND i.expires_at>$3) OR i.revoked_at>$3) ORDER BY i.created_at DESC LIMIT 200`, scope, org, week, by)
 	if err != nil {
-		return err
+		return nil, err
 	}
 	defer rows.Close()
 	items := []invitation{}
 	for rows.Next() {
 		item, err := scanInvitation(rows)
 		if err != nil {
-			return err
+			return nil, err
 		}
 		items = append(items, item)
 	}
 	if err := rows.Err(); err != nil {
-		return err
+		return nil, err
 	}
 	rows.Close()
 	s.markBlocked(r, items)
-	writeJSON(w, http.StatusOK, map[string]any{"invitations": items})
-	return nil
+	return items, nil
 }
 
 func (s *server) listPlatformInvitations(w http.ResponseWriter, r *http.Request) error {

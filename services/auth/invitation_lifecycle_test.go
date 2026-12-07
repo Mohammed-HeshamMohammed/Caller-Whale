@@ -170,6 +170,9 @@ func TestAnInvitationThatCannotBeAcceptedShowsAsBlocked(t *testing.T) {
 	if seen["status"] != "blocked" || seen["status_reason"] != "That team is not in this workspace." {
 		t.Fatalf("the agency sees why: %v", seen)
 	}
+	if card := w.call("GET", "/v1/orgs/"+flowOrg+"/overview-card", nil, owner); card.body["blocked_invitations"] != float64(1) {
+		t.Fatalf("CRM-12: the overview card counts it: %v", card.body)
+	}
 	sami := w.confirmed("sami@example.com").access()
 	mine := w.call("GET", "/v1/me/invitations", nil, sami).body["invitations"].([]any)
 	if len(mine) != 1 || mine[0].(map[string]any)["status"] != "blocked" {

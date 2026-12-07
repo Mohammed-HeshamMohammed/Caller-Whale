@@ -511,6 +511,7 @@ func (s *server) handler() http.Handler {
 	}))
 	s.carrierRoutes(mux)
 	mux.Handle("GET /api/v1/numbers", s.member(s.listNumbers))
+	mux.Handle("GET /api/v1/overview/card", s.member(s.overviewCard))
 	mux.Handle("PUT /api/v1/numbers/{phone}", s.member(s.putNumber))
 
 	if s.sim != nil {
