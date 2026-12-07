@@ -19,12 +19,13 @@ function useCrm(auth: Auth, path: string, again = 0) {
 
 /** What staff may do about an agency's calling, texting and data from the CRM's side. */
 export function PlatformOps({ request, auth, canManage, onAgency }: { request: Api; auth: Auth; canManage: boolean; onAgency: (org: string) => void }) {
-  const [tab, setTab] = useState<"carrier" | "limits" | "rules" | "restores" | "learning" | "practice">("carrier");
-  const tabs = [["carrier", "Carrier and texting"], ["limits", "Stops and limits"], ["rules", "Calling rules"], ["restores", "Restores"], ["learning", "Shared learning"], ["practice", "Practice agencies"]] as const;
+  const [tab, setTab] = useState<"carrier" | "email" | "limits" | "rules" | "restores" | "learning" | "practice">("carrier");
+  const tabs = [["carrier", "Carrier and texting"], ["email", "Email standing"], ["limits", "Stops and limits"], ["rules", "Calling rules"], ["restores", "Restores"], ["learning", "Shared learning"], ["practice", "Practice agencies"]] as const;
   return <section className="admin-manage card" aria-label="Calling and data">
-    <div><span className="eyebrow">Operations</span><h2>Calling and data</h2><p className="muted">How each agency stands with the carriers, what is stopped or capped, and requests about its data.</p></div>
+    <div><span className="eyebrow">Operations</span><h2>Calling and data</h2><p className="muted">How each agency stands with the carriers and with email, what is stopped or capped, and requests about its data.</p></div>
     <div className="settings-tabs" role="tablist" aria-label="Calling and data">{tabs.map(([key, label]) => <button key={key} type="button" role="tab" aria-selected={tab === key} onClick={() => setTab(key)}>{label}</button>)}</div>
     {tab === "carrier" && <Carrier auth={auth} canManage={canManage} onAgency={onAgency} />}
+    {tab === "email" && <EmailStanding auth={auth} canManage={canManage} onAgency={onAgency} />}
     {tab === "limits" && <AllLimits auth={auth} onAgency={onAgency} />}
     {tab === "rules" && <CallingRules auth={auth} canManage={canManage} />}
     {tab === "practice" && <Practice request={request} auth={auth} canManage={canManage} onAgency={onAgency} />}
@@ -44,6 +45,23 @@ function useAct(auth: Auth, reload: () => void) {
     setBusy(false);
   });
   return { act, busy, note: <>{second.prompt}{message && <p className="notice" role="status">{message}</p>}</> };
+}
+
+/** Each agency's email bounces and complaints over 30 days, its step (warned, limited, suspended), its appeal, and clearing a step (CRM-10, CRM-48). */
+function EmailStanding({ auth, canManage, onAgency }: { auth: Auth; canManage: boolean; onAgency: (org: string) => void }) {
+  const [again, setAgain] = useState(0);
+  const { data, error } = useCrm(auth, "/api/v1/platform/email", again);
+  const { act, busy, note } = useAct(auth, () => setAgain(n => n + 1));
+  if (error) return <p role="alert">{error}</p>;
+  if (!data) return <p className="muted" role="status">Loading…</p>;
+  return <>{note}<p className="muted">Counted over 30 days, or since staff last cleared the agency. A permanent bounce or a complaint stops email to that address; the rates move the agency through warned, limited and suspended, and the owner is told at each step.</p>
+    {data.agencies.length === 0 ? <p className="muted">No agency has sent email yet.</p> : <div className="admin-table-wrap"><table className="admin-table"><thead><tr><th>Agency</th><th>Standing</th><th>Sent</th><th>Bounces</th><th>Complaints</th><th>Their appeal</th><th>Review</th></tr></thead><tbody>
+    {data.agencies.map((a: any) => <tr key={a.org_id}><td><button type="button" className="staff-text-button" onClick={() => onAgency(a.org_id)}>{a.agency || "Unnamed agency"}</button></td>
+      <td className={a.step === "ok" ? "" : "reviews-bad"}>{a.step}<small className="admin-member-email">{a.step === "ok" ? "" : `since ${when(a.since)}`}{a.reason ? ` · ${a.reason}` : ""}</small></td>
+      <td>{Number(a.sent).toLocaleString()}</td><td>{a.bounces}<small className="admin-member-email">{percent(a.bounce_rate)}</small></td><td>{a.complaints}<small className="admin-member-email">{percent(a.complaint_rate)}</small></td>
+      <td className="reviews-text">{a.appeal || "—"}{a.appeal_at && <small className="admin-member-email">{when(a.appeal_at)}</small>}</td>
+      <td>{a.step !== "ok" && canManage ? <button type="button" className="staff-text-button" disabled={busy} onClick={() => { const text = prompt("What was reviewed? The agency's email goes back to good standing, counting starts again, and the owner is told.", ""); if (text?.trim()) void act(() => gatewayCall(auth, "POST", `/api/v1/platform/email/${a.org_id}/clear`, { note: text.trim() }), "Cleared. The owner has been told."); }}>Clear</button> : a.cleared_at ? <span title={a.clear_note}>Cleared {when(a.cleared_at)}</span> : "—"}</td></tr>)}
+  </tbody></table></div>}</>;
 }
 
 function Carrier({ auth, canManage, onAgency }: { auth: Auth; canManage: boolean; onAgency: (org: string) => void }) {
