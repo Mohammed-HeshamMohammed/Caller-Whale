@@ -2,7 +2,7 @@
 
 The company and its business, and legal and compliance.
 
-**40 not built, 0 built and waiting for work and review.** **Nothing is finished yet, and no task is done.** A built task is in the code and tested, but still needs work and review before it is done.
+**40 not built, 0 built and waiting for work and review.** **Nothing built is finished yet.** A built task is in the code and tested, but still needs work and review before it is done.
 
 ```mermaid
 %%{init: {'themeVariables': {'pie1': '#2563EB', 'pie2': '#0D9488'}}}%%

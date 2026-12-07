@@ -1,15 +1,16 @@
 # CRM backend at a glance
 
-**3 not built, 45 built and waiting for work and review.** **Nothing is finished yet, and no task is done.** A built task is in the code and tested, but still needs work and review before it is done.
+**2 not built, 45 built and waiting for work and review.** **Nothing built is finished yet.** A built task is in the code and tested, but still needs work and review before it is done.
 
 ## Where the tasks stand
 
 ```mermaid
-%%{init: {'themeVariables': {'pie1': '#0D9488', 'pie2': '#2563EB'}}}%%
+%%{init: {'themeVariables': {'pie1': '#0D9488', 'pie2': '#2563EB', 'pie3': '#16A34A'}}}%%
 pie showData
     title CRM backend
     "Built, to review" : 45
-    "Not built" : 3
+    "Not built" : 2
+    "Done" : 1
 ```
 
 ## Not built, by phase
@@ -20,7 +21,7 @@ xychart-beta
     title "Not built, by phase"
     x-axis ["0", "1", "2", "3", "4", "5", "6"]
     y-axis "Tasks" 0 --> 3
-    bar [0, 1, 0, 1, 1, 0, 1]
+    bar [0, 1, 0, 0, 1, 0, 1]
 ```
 
 The phases of the [project plan](../../../plans/project-management/phases.md): **0** Start and decisions · **1** Finish the server · **2** Outside setup and legal · **3** Screens and web rebuild · **4** Testing and pilot · **5** Launch · **6** After launch. Every task by phase: [by phase](../../by-phase.md).
@@ -86,7 +87,6 @@ mindmap
       CRM-05 Deleting a closed agency's data after 30 days - , dry run
       CRM-16 Turn on the teams_v2 switch for a first agency and watch it
       CRM-48 What the staff dashboard still leaves to build, each part once what it waits for is there
-      CRM-49 Decide whether call reviews
 ```
 
 ## What has to come first

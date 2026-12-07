@@ -2,15 +2,15 @@
 
 Every task under the phase of the [project plan](../plans/project-management/phases.md) it belongs to: its scope. A task's phase is in its list's **Phase** column.
 
-**Nothing is finished yet, and no task is done.** A built task is in the code and tested, but still needs work and review before it is done.
+**Nothing built is finished yet.** A built task is in the code and tested, but still needs work and review before it is done.
 
 ```mermaid
 %%{init: {'themeVariables': {'xyChart': {'plotColorPalette': '#2563EB'}}}}%%
 xychart-beta
     title "Tasks not built, by phase"
     x-axis ["0", "1", "2", "3", "4", "5", "6"]
-    y-axis "Tasks" 0 --> 56
-    bar [25, 25, 35, 51, 18, 6, 16]
+    y-axis "Tasks" 0 --> 55
+    bar [25, 25, 35, 50, 18, 6, 16]
 ```
 
 | Phase | Not built | Built, to review |
@@ -18,7 +18,7 @@ xychart-beta
 | [0 Start and decisions](#0-start-and-decisions) | 25 | 7 |
 | [1 Finish the server](#1-finish-the-server) | 25 | 75 |
 | [2 Outside setup and legal](#2-outside-setup-and-legal) | 35 | 0 |
-| [3 Screens and web rebuild](#3-screens-and-web-rebuild) | 51 | 13 |
+| [3 Screens and web rebuild](#3-screens-and-web-rebuild) | 50 | 13 |
 | [4 Testing and pilot](#4-testing-and-pilot) | 18 | 0 |
 | [5 Launch](#5-launch) | 6 | 0 |
 | [6 After launch](#6-after-launch) | 16 | 4 |
@@ -209,7 +209,6 @@ xychart-beta
 
 | ID | Task | Area | Owner | Status |
 | --- | --- | --- | --- | --- |
-| CRM-49 | Decide whether call reviews (1 to 5 per item) and QA scorecards (points) stay two ways or become one | [CRM backend](engineering/in-depth/crm-backend.md) | [Mohammed](../../3-company/team/mohammed.md) | Not built |
 | DOC-10 | Bring services/telnyx/README.md up to date: its 'Not built yet', its state and its folder name are older than the code | [Docs](product/in-depth/docs.md) | [Mohammed](../../3-company/team/mohammed.md) | Not built |
 | DSK-01 | Upgrade the desktop app's glib dependency (still 0.18.5; Tauri is on version 2) | [Mobile and desktop](engineering/in-depth/mobile-and-desktop.md) | [Reem](../../3-company/team/reem.md) | Not built |
 | INF-08 | Delete the two old stopped Coolify apps (Landing Web, Dashboard) once the new ones are proven | [Infrastructure](engineering/in-depth/infrastructure.md) | [Magdy](../../3-company/team/magdy.md) | Not built |
@@ -273,6 +272,7 @@ xychart-beta
 | WEB-35 | In the CRM: the phone panel, the Call button, the live board, goals, call quality, attendance and timesheets | [Web screens](engineering/in-depth/web-frontend.md) | [Reem](../../3-company/team/reem.md) | Built, to review |
 | WEB-36 | The invitation page, one for every link, and the access screens (history, end dates, requests, check-up) | [Web screens](engineering/in-depth/web-frontend.md) | [Reem](../../3-company/team/reem.md) | Built, to review |
 | WEB-37 | The staff dashboard: agencies, people, reviews, search, switches, announcements, work, health, money, connections, calling rules, monitoring | [Web screens](engineering/in-depth/web-frontend.md) | [Reem](../../3-company/team/reem.md) | Built, to review |
+| CRM-49 | Decide whether call reviews (1 to 5 per item) and QA scorecards (points) stay two ways or become one. Decided: they stay two ways (D426) | [CRM backend](engineering/in-depth/crm-backend.md) | [Mohammed](../../3-company/team/mohammed.md) | Done |
 
 ## 4 Testing and pilot
 
