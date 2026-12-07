@@ -106,7 +106,7 @@ flowchart TB
 | **Agency invitations** | Tied to one email address. They last 7 days, or the 1 to 30 days the owner picks. |
 | **Management invitations** | A staff role, and from the owner or cofounder also a place in their agency or an agency of the person's own. With an email: one person, once, 7 days. At most 50 a day. System admins invite testers only. |
 | **Open links** | A management invitation without an email: the first person to open it and sign in gets it, once, within 24 hours. A new account confirms its email first. |
-| **Link name, card, message** | The link can carry a name; the preview in a chat shows the person's name and a message. |
+| **Link name, card, message** | The link can carry a name; the preview in a chat shows the person's name and a message. A named link shows the invited address masked, since a name can be guessed. |
 | **Withdrawing** | The invitation leaves the list and its link is wiped. |
 | **Team leads' invitations** | The owner can make them wait for an approval before they are sent. |
 | **Access that ends** | An invitation, a staff role or a place in an agency can end after 1 to 365 days. Both people are emailed two days before. Never the owner or a founder. |

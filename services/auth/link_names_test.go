@@ -16,7 +16,7 @@ func TestALinkNameIsWordsJoinedByDashes(t *testing.T) {
 			t.Fatalf("%q was taken as a link name", typed)
 		}
 	}
-	if s := openLinkSuffix(); len(s) != 4 || strings.Trim(s, linkNameChars) != "" {
+	if s := openLinkSuffix(); len(s) != openLinkSuffixLength || strings.Trim(s, linkNameChars) != "" {
 		t.Fatalf("suffix %q", s)
 	}
 }
