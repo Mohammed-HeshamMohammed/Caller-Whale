@@ -161,7 +161,7 @@ func TestTheAssistantSummarisesACall(t *testing.T) {
 		var body map[string]any
 		_ = json.NewDecoder(r.Body).Decode(&body)
 		facts, _ = body["facts"].(string)
-		writeJSON(w, 200, map[string]any{"text": "The lead is driving and wants a call tomorrow at 5.\nOUTCOME: Callback"})
+		writeJSON(w, 200, map[string]any{"text": "The lead is driving and wants a call tomorrow at 5.\nOUTCOME: Callback", "usage": map[string]any{"prompt_tokens": 900, "completion_tokens": 40, "cost_micros": 350}})
 	}))
 	defer assistant.Close()
 	e.s.cfg.assistantURL, e.s.cfg.assistantToken = assistant.URL, strings.Repeat("a", 40)
@@ -190,5 +190,12 @@ func TestTheAssistantSummarisesACall(t *testing.T) {
 	budget.mu.Unlock()
 	if n != 1 {
 		t.Fatalf("charged %d uses", n)
+	}
+	// What it really cost goes to the CRM, counted for the agency (CRM-48).
+	e.crm.mu.Lock()
+	costs := e.crm.aiCosts
+	e.crm.mu.Unlock()
+	if len(costs) != 1 || costs[0] != (aiUsage{PromptTokens: 900, CompletionTokens: 40, CostMicros: 350}) {
+		t.Errorf("the cost told to the CRM: %+v", costs)
 	}
 }

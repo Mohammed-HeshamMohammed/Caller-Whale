@@ -19,6 +19,7 @@ Built is not done: none of this has been reviewed. What to look at is in [to rev
 | Sales inbox (contact form messages come in by themselves), tasks, renewals, agency notes, abuse, traceback, privacy requests, business checks, contracts, agencies leaving, number transfers, outage reviews, on call, partner companies, security answers, referral partners, feedback talks, playbooks | Work |
 | Health score, first 90 days, plans ending | Customer health |
 | Usage by agency and month, profit by agency, payments and failed payments, revenue movement, retention, CSV | Usage and money |
+| Real AI cost by agency: each answer's tokens and OpenRouter's charge, from the in-app assistant and call summaries, added up by agency and month in the CRM and taken off what each agency leaves when the figures are in US dollars (CRM-48). Staff drafts and the website's assistant belong to no agency and are not counted | Usage and money, Profit by agency |
 | Email to the founders when an agency passes 80% or all of its minutes | by itself |
 | Keys, webhooks and connected apps across agencies, with an off switch; shared devices; terms accepted | Connections and checks |
 | Backups, restore tests and test calls report in; a failure or a silence is emailed | `POST /v1/heartbeats/{name}` |
@@ -47,7 +48,6 @@ The kinds under **Work** are records and reminders. They do not do the thing: a 
 | State deletion lists (California and others) | whether Caller Whale is a data broker: the lawyer |
 | View as an agency without asking its owner | the owner's decision. With the owner's leave it exists: they let support in for a time (Support access), and staff then see everything and change only settings |
 | Allowed addresses or zero-trust for the staff dashboard | Cloudflare Access (an owner setting), or a separate staff site |
-| Real AI cost by agency | the assistant must report tokens, not only uses |
 | Every agency's email rates on the dashboard, and clearing a step | a screen: the CRM already answers both (`/api/v1/platform/email`), the dashboard does not show them |
 | Phone number list, Telnyx balance and bill check | the phone service's public host |
 | Desktop releases: versions in use, gradual release, stop, minimum version | an update address of our own. Also needed before the repository goes private: the app downloads updates from this repository's releases |

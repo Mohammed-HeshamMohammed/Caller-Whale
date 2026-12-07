@@ -70,6 +70,33 @@ func TestUsageAndItsAlerts(t *testing.T) {
 	}
 }
 
+// The usage view shows what the AI really cost each agency, read from crm-core (CRM-48); without crm-core it says the AI is not counted.
+func TestUsageShowsTheRealAICostByAgency(t *testing.T) {
+	w, _, token := staffWorld(t, map[string]string{"owner@example.com": "owner"})
+	billing := httptest.NewServer(http.HandlerFunc(func(rw http.ResponseWriter, r *http.Request) {
+		_, _ = rw.Write([]byte(`{"usage":[],"payments":[],"past_due":[]}`))
+	}))
+	defer billing.Close()
+	w.s.cfg.billingURL, w.s.cfg.billingToken = billing.URL, "token"
+	if a := w.call("GET", "/v1/admin/usage", nil, token["owner@example.com"]); a.status != 200 || a.body["ai_counted"] != false {
+		t.Fatalf("without crm-core: %d %v", a.status, a.body)
+	}
+	crm := httptest.NewServer(http.HandlerFunc(func(rw http.ResponseWriter, r *http.Request) {
+		if r.URL.Path != "/internal/v1/ai-costs" || r.Header.Get("Authorization") != "Bearer crm" {
+			rw.WriteHeader(401)
+			return
+		}
+		_, _ = rw.Write([]byte(`{"currency":"USD","costs":[{"org_id":"` + mgmtOrg + `","month":"2026-12","uses":3,"prompt_tokens":5000,"completion_tokens":220,"cost_micros":1900}]}`))
+	}))
+	defer crm.Close()
+	w.s.cfg.crmURL, w.s.cfg.crmAgencyDataToken = crm.URL, "crm"
+	a := w.call("GET", "/v1/admin/usage", nil, token["owner@example.com"])
+	costs, _ := a.body["ai_costs"].([]any)
+	if a.status != 200 || a.body["ai_counted"] != true || len(costs) != 1 || costs[0].(map[string]any)["cost_micros"] != 1900.0 {
+		t.Fatalf("the AI cost: %d %v", a.status, a.body)
+	}
+}
+
 // A backup reports in; a failure and a silence are told once, to the founders.
 func TestHeartbeats(t *testing.T) {
 	w, _, token := staffWorld(t, map[string]string{"owner@example.com": "owner"})

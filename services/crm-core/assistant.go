@@ -83,14 +83,19 @@ func (s *server) chargeAI(ctx context.Context, sc scope, team, client string) er
 		"request_id": newUUIDString(), "team_id": nullID(team), "user_id": sc.userID, "client_id": nullID(client)}, &out)
 }
 
-func (s *server) complete(ctx context.Context, task, facts, request string) (string, error) {
+// complete asks the assistant for one answer for the agency, and adds what it cost to the agency's month (ai_costs.go).
+func (s *server) complete(ctx context.Context, org, task, facts, request string) (string, error) {
 	if s.cfg.assistantURL == "" {
 		return "", &apiError{http.StatusServiceUnavailable, "assistant_off", "The assistant is not switched on for Caller Whale yet."}
 	}
 	var out struct {
-		Text string `json:"text"`
+		Text  string  `json:"text"`
+		Usage aiUsage `json:"usage"`
 	}
 	err := postJSON(ctx, s.cfg.assistantURL+"/v1/agent/complete", s.cfg.assistantToken, map[string]any{"task": task, "facts": facts, "request": request}, &out)
+	if err == nil {
+		s.recordAICost(ctx, org, out.Usage)
+	}
 	return out.Text, err
 }
 
@@ -246,7 +251,7 @@ func (s *server) assistLead(route string) handler {
 		if err := s.chargeAI(ctx, q.sc, asString(lead["team_id"]), asString(lead["client_id"])); err != nil {
 			return err
 		}
-		text, err := s.complete(ctx, task, facts, body.Request)
+		text, err := s.complete(ctx, q.sc.orgID, task, facts, body.Request)
 		if err != nil {
 			return err
 		}
@@ -274,7 +279,7 @@ func (s *server) assistAsk(q *req) error {
 	if err := s.chargeAI(ctx, q.sc, "", ""); err != nil {
 		return err
 	}
-	text, err := s.complete(ctx, "howto", "", question)
+	text, err := s.complete(ctx, q.sc.orgID, "howto", "", question)
 	if err != nil {
 		return err
 	}

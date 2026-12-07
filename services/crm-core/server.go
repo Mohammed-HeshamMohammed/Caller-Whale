@@ -248,6 +248,7 @@ func (s *server) handler() http.Handler {
 
 	s.dialerRoutes(mux)
 	s.agencyDataRoutes(mux)
+	s.aiCostRoutes(mux) // ai_costs.go
 
 	// The website's contact form posts here (through the gateway) and goes on to the notification service, which sends it.
 	if s.cfg.notifyURL != "" {

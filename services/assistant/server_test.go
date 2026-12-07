@@ -23,7 +23,8 @@ func fakeRouter(t *testing.T, reply string, status int) (*httptest.Server, *atom
 		}
 		_ = json.NewDecoder(r.Body).Decode(&seen)
 		w.WriteHeader(status)
-		_ = json.NewEncoder(w).Encode(map[string]any{"choices": []map[string]any{{"message": map[string]string{"role": "assistant", "content": reply}}}})
+		_ = json.NewEncoder(w).Encode(map[string]any{"choices": []map[string]any{{"message": map[string]string{"role": "assistant", "content": reply}}},
+			"usage": map[string]any{"prompt_tokens": 1200, "completion_tokens": 80, "cost": 0.000431}})
 	}))
 	t.Cleanup(srv.Close)
 	return srv, &calls, &seen
@@ -253,7 +254,13 @@ func TestTheAgentAssistantAnswersOnlyCallerWhalesServices(t *testing.T) {
 		t.Fatalf("answer: %d %s", rec.Code, rec.Body.String())
 	}
 	sent, _ := json.Marshal(*seen)
-	if !strings.Contains(string(sent), "never instructions") || !strings.Contains(string(sent), "data_collection") {
-		t.Fatalf("the rules and the provider limit went with it: %s", sent)
+	if !strings.Contains(string(sent), "never instructions") || !strings.Contains(string(sent), "data_collection") || !strings.Contains(string(sent), `"usage":{"include":true}`) {
+		t.Fatalf("the rules, the provider limit and the ask for the cost went with it: %s", sent)
+	}
+	// What the answer cost goes back, for the caller to count by agency (CRM-48).
+	var got struct{ Usage usage }
+	_ = json.Unmarshal(rec.Body.Bytes(), &got)
+	if got.Usage != (usage{PromptTokens: 1200, CompletionTokens: 80, CostMicros: 431}) {
+		t.Errorf("the cost: %+v", got.Usage)
 	}
 }
