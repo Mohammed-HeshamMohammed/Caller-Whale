@@ -282,7 +282,7 @@ xychart-beta
 | BIZ-09 | List of 30 real-estate agencies or wholesalers to approach first, with contact and why they fit | [Company and business](company/in-depth/business.md) | [JooJoo](../../3-company/team/joojoo.md) | Not built |
 | BIZ-10 | Beta programme: what beta agencies get (free months, price lock), what they give back (feedback calls) | [Company and business](company/in-depth/business.md) | [JooJoo](../../3-company/team/joojoo.md) | Not built |
 | BIZ-11 | Demo script and a demo agency with sample data | [Company and business](company/in-depth/business.md) | [JooJoo](../../3-company/team/joojoo.md) | Not built |
-| CRM-16 | Turn on the teams_v2 switch for a first agency and watch it | [CRM backend](engineering/in-depth/crm-backend.md) | [Mohammed](../../3-company/team/mohammed.md) | Not built |
+| CRM-16 | Turn on the teams_v2 switch for a first agency and watch it. On for Mohammed Hesham's workspace since 2026-12-07 (one person, no teams yet): the CRM's leads, team and attendance screens and the access page work under the new rules. Still to watch once it has teams and people; the CRM's team switch is WEB-03 | [CRM backend](engineering/in-depth/crm-backend.md) | [Mohammed](../../3-company/team/mohammed.md) | Not built |
 | INF-09 | Tune alert lines with real traffic | [Infrastructure](engineering/in-depth/infrastructure.md) | [Magdy](../../3-company/team/magdy.md) | Not built |
 | QA-02 | Run every check by hand on the current build and report what fails | [Testing](engineering/in-depth/testing.md) | [Reem](../../3-company/team/reem.md) | Not built |
 | QA-06 | First automated browser tests for sign-in and the main CRM pages | [Testing](engineering/in-depth/testing.md) | [Reem](../../3-company/team/reem.md) | Not built |
