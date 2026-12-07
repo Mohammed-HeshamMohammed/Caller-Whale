@@ -176,9 +176,11 @@ func (s *server) handOn(q *req) error {
 	if err != nil {
 		return err
 	}
-	// Their coming appointments on those leads go to whoever takes the leads, and onto that person's calendar (D160).
+	// Their coming appointments go to whoever takes the work, and onto that person's calendar (D160): those on the leads that moved,
+	// and those they were to close on leads someone else holds (the caller who booked them), all of them or the team's.
 	apptRows, err := tx.Query(ctx, `UPDATE appointments SET closer_id = coalesce($2::uuid, closer_id) WHERE closer_id = $1 AND status = 'booked' AND starts_at > now()
-		AND lead_id = ANY($3::uuid[]) RETURNING id::text, CASE WHEN $2::uuid IS NULL THEN '' ELSE closer_id::text END, lead_id::text, starts_at, ends_at`, user, to, uuidArray(moved))
+		AND (lead_id = ANY($3::uuid[]) OR $4 OR team_id = ANY($5::uuid[]))
+		RETURNING id::text, CASE WHEN $2::uuid IS NULL THEN '' ELSE closer_id::text END, lead_id::text, starts_at, ends_at`, user, to, uuidArray(moved), all, uuidArray(teams))
 	if err != nil {
 		return err
 	}

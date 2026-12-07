@@ -152,12 +152,9 @@ func TestGoogleCalendar(t *testing.T) {
 		t.Fatal("a cancelled appointment stayed on the calendar")
 	}
 
-	// Handed on: carl leaves; his appointment and its event go to dana.
+	// Handed on: carl leaves; his appointment and its event go to dana, though the lead is bob's, who booked it (CRM-09).
 	slot = after["slots"].([]any)[1].(map[string]any)
-	e.call(bob, orgA, "POST", "/api/v1/appointments", map[string]any{"lead_id": lead, "closer_id": carl, "starts_at": slot["starts_at"]})
-	if _, err := e.admin.Exec(ctx, `UPDATE crm.leads SET assignee_id = $2 WHERE id = $1`, lead, carl); err != nil {
-		t.Fatal(err)
-	}
+	_, booked := e.call(bob, orgA, "POST", "/api/v1/appointments", map[string]any{"lead_id": lead, "closer_id": carl, "starts_at": slot["starts_at"]})
 	gone := time.Now().Unix()
 	e.rules.mu.Lock()
 	e.rules.roster[orgA][2].SuspendedAt = &gone
@@ -167,6 +164,11 @@ func TestGoogleCalendar(t *testing.T) {
 	}
 	if len(cal.on("cal-refresh-"+carl[:4])) != 0 || len(cal.on("cal-refresh-"+dana[:4])) != 1 {
 		t.Fatalf("the event did not move: carl %v, dana %v", cal.on("cal-refresh-"+carl[:4]), cal.on("cal-refresh-"+dana[:4]))
+	}
+	var closer, holder string
+	if err := e.admin.QueryRow(ctx, `SELECT a.closer_id::text, l.assignee_id::text FROM crm.appointments a JOIN crm.leads l ON l.id = a.lead_id WHERE a.id = $1`,
+		booked["id"]).Scan(&closer, &holder); err != nil || closer != dana || holder != bob {
+		t.Fatalf("the appointment should be dana's and the lead still bob's: closer %s, holder %s, %v", closer, holder, err)
 	}
 
 	// Disconnecting removes the events and revokes access.
