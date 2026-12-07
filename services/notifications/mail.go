@@ -389,8 +389,65 @@ func Render(template, to string, data map[string]any) (Message, error) {
 			`<p><a href="` + e(link) + `" style="display:inline-block;background:#111;color:#fff;padding:10px 18px;border-radius:999px;text-decoration:none">This wasn't me</a></p>` +
 			`<p style="color:#666;font-size:13px">The button signs that device out and emails you a link to choose a new password.</p></div>`
 		return Message{To: to, Subject: "New sign-in to your Caller Whale account", Text: text, HTML: page}, nil
+	case "notice":
+		// One notice from the list, emailed at once because the person chose email for its category (CRM-39, outside.go).
+		message, category, link := str("text"), str("category"), str("link")
+		if message == "" || len(message) > 300 || strings.ContainsAny(message, "\r\n") || !strings.HasPrefix(link, "https://") {
+			return Message{}, errors.New("notice needs the text and an https link")
+		}
+		e := html.EscapeString
+		why := "You get this because you chose email for " + categoryWords(category) + " notifications in Caller Whale. Change it in Settings, Notifications."
+		text := message + "\n\nOpen Caller Whale: " + link + "\n\n" + why
+		page := `<div style="font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;font-size:15px;line-height:1.5;color:#1b1b1b;max-width:520px"><p>` +
+			e(message) + `</p><p><a href="` + e(link) + `" style="display:inline-block;background:#111;color:#fff;padding:10px 18px;border-radius:999px;text-decoration:none">Open Caller Whale</a></p>` +
+			`<p style="color:#666;font-size:13px">` + e(why) + `</p></div>`
+		subject := message
+		if len(subject) > 120 {
+			subject = strings.TrimSpace(subject[:117]) + "..."
+		}
+		return Message{To: to, Subject: subject, Text: text, HTML: page}, nil
+	case "digest":
+		// Once a day: what is still unread in the categories the person gets the digest for (CRM-39, outside.go).
+		lines, _ := data["lines"].([]any)
+		link := str("link")
+		more, _ := data["more"].(bool)
+		if len(lines) == 0 || len(lines) > 20 || !strings.HasPrefix(link, "https://") {
+			return Message{}, errors.New("digest needs 1 to 20 lines and an https link")
+		}
+		e := html.EscapeString
+		var text, items strings.Builder
+		for _, l := range lines {
+			line, _ := l.(string)
+			line = strings.TrimSpace(line)
+			if line == "" || len(line) > 300 || strings.ContainsAny(line, "\r\n") {
+				return Message{}, errors.New("each digest line is one line of text")
+			}
+			text.WriteString("- " + line + "\n")
+			items.WriteString("<li>" + e(line) + "</li>")
+		}
+		if more {
+			text.WriteString("- and more\n")
+			items.WriteString("<li>and more</li>")
+		}
+		why := "You get this daily email because you have unread notifications in Caller Whale. Change it in Settings, Notifications."
+		body := "Still unread in Caller Whale:\n\n" + text.String() + "\nOpen Caller Whale: " + link + "\n\n" + why
+		page := `<div style="font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;font-size:15px;line-height:1.5;color:#1b1b1b;max-width:520px"><p>Still unread in Caller Whale:</p><ul>` +
+			items.String() + `</ul><p><a href="` + e(link) + `" style="display:inline-block;background:#111;color:#fff;padding:10px 18px;border-radius:999px;text-decoration:none">Open Caller Whale</a></p>` +
+			`<p style="color:#666;font-size:13px">` + e(why) + `</p></div>`
+		return Message{To: to, Subject: "Your unread Caller Whale notifications", Text: body, HTML: page}, nil
 	}
 	return Message{}, errors.New("unknown template")
+}
+
+// categoryWords names a notification category in a sentence.
+func categoryWords(category string) string {
+	switch category {
+	case "work":
+		return "work"
+	case "personal":
+		return "personal chat"
+	}
+	return "account and security"
 }
 
 // subjectOf names the writer in a subject line: their name when given, else their address.

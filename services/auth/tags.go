@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	"crypto/subtle"
 	"errors"
 	"fmt"
 	"net/http"
@@ -279,6 +280,33 @@ func (s *server) messagingReach(w http.ResponseWriter, r *http.Request) error {
 		return err
 	}
 	writeJSON(w, http.StatusOK, map[string]any{"user_id": user, "message_me": message, "disabled": disabled})
+	return nil
+}
+
+// notifyContact answers GET /v1/internal/people/{user}/contact for the notification service (CRM-39): where to email a person their
+// notifications and daily digest. It takes the same secret auth sends the notification service (AUTH_NOTIFY_TOKEN, auth's entry in its
+// NOTIFY_TOKENS). Only a confirmed address is given; a closed account says so. 404: no such person.
+func (s *server) notifyContact(w http.ResponseWriter, r *http.Request) error {
+	header := r.Header.Get("Authorization")
+	token := strings.TrimSpace(strings.TrimPrefix(header, "Bearer "))
+	if len(s.cfg.notifyToken) < 24 || !strings.HasPrefix(header, "Bearer ") || subtle.ConstantTimeCompare([]byte(token), []byte(s.cfg.notifyToken)) != 1 {
+		return errUnauthenticated
+	}
+	user := strings.ToLower(r.PathValue("user"))
+	var email, name string
+	var verified, disabled bool
+	err := s.db.QueryRow(r.Context(), `SELECT email, display_name, email_verified_at IS NOT NULL, disabled_at IS NOT NULL FROM users WHERE id::text = $1`, user).
+		Scan(&email, &name, &verified, &disabled)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return newError(http.StatusNotFound, "not_found", "No such person.")
+	}
+	if err != nil {
+		return err
+	}
+	if !verified {
+		email = ""
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"user_id": user, "email": email, "name": name, "disabled": disabled})
 	return nil
 }
 

@@ -21,6 +21,15 @@ delivered. It is off in the file so a live server without the address still star
 read-only login `messaging_live`; see `env/centrifugo.production.example`). With more than one live server, each reads safely: the
 lock lets one at a time take a partition. **Start-up depends on that database:** with the reader on, Centrifugo checks the login when it starts and exits if it cannot connect (wrong password, database down); Coolify restarts it until it can. Once running, a lost connection only pauses delivery (it retries, backing off up to 5 s). Details: `services/messaging/README.md`, "Live updates: how the outbox is read".
 
+## Reading the notifications outbox (CRM-39)
+
+The `notifications` consumer reads `notifications.outbox` the same way (4 partitions, the notification service's `livePartitions`,
+signal `notifications_outbox`). Each row is a short prompt on the person's own `chat:user#<id>` channel saying a notice arrived
+(`{"type":"notice","category":...}`, never its text), so an open app refreshes its list at once. It is off in the file; Coolify turns
+it on with `CENTRIFUGO_CONSUMERS_NOTIFICATIONS_ENABLED=true` and `CENTRIFUGO_CONSUMERS_NOTIFICATIONS_POSTGRESQL_DSN` (the
+notifications database as `notifications_live`, which the notification service makes from its `NOTIFY_LIVE_DB_PASSWORD`). Until then
+the prompts wait an hour and are removed; nothing is lost, as the list itself is in the database.
+
 ## Public and private
 
 Only the WebSocket (`/connection/websocket`) is public, and only because the gateway says so: set `LIVE_HOST=live.callerwhale.com` on the gateway and it answers nothing else on that host. The API (the messaging service called it privately at `http://centrifugo:8000/api` with its key, and does only during the switch-over), `/metrics` and `/health` stay on the private network.

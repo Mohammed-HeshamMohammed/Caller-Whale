@@ -104,5 +104,17 @@ every few seconds, so a missed message is only a short delay.
 ## Email from Caller Whale itself
 
 Sign-in codes, invitations, address confirmations and scheduled reports are sent by the notification service
-(`services/notifications`), the only part of Caller Whale that holds a mail login. **In progress.** Texts, push and in-app notifications
-from that service are planned.
+(`services/notifications`), the only part of Caller Whale that holds a mail login. **In progress.**
+
+## Notifications outside the app
+
+The same service tells people about their notifications outside the list. **Built (CRM-39); the settings screen is still to come.**
+Each person chooses, for each category (work, personal, account and security):
+
+- **Browser notifications** (on by default): only the kind of notification, never lead details;
+- **Email at once** (on for account and security only): the notice's text and a link to the app;
+- **A daily email digest** (on for work and personal): what is still unread, once a day in the morning;
+- **Texts** (off by default): a short generic text to a number the person confirms with a code.
+
+Any of them can be switched off, and a category switched off in the app reaches nobody anywhere. An open app also shows a new notice
+at once (live updates through the live server).

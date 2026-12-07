@@ -23,4 +23,8 @@ CENTRIFUGO_CONSUMERS_MESSAGING_POSTGRESQL_DSN=<postgres://messaging_live:<messag
 CENTRIFUGO_CONSUMERS_PERSONAL_ENABLED=false
 # Secret: the personal chats database as the read-only login messaging makes, postgres://personal_live:<messaging's PERSONAL_LIVE_DB_PASSWORD>@<personal database internal host>:5432/postgres?sslmode=require.
 CENTRIFUGO_CONSUMERS_PERSONAL_POSTGRESQL_DSN=
+# true: the live server reads the notifications outbox too (services/live/config.json, consumer notifications), so an open app shows a new notice at once. Set with the address below.
+CENTRIFUGO_CONSUMERS_NOTIFICATIONS_ENABLED=false
+# Secret: the notifications database as the read-only login the notification service makes, postgres://notifications_live:<notifications' NOTIFY_LIVE_DB_PASSWORD>@<notifications database internal host>:5432/notifications?sslmode=require.
+CENTRIFUGO_CONSUMERS_NOTIFICATIONS_POSTGRESQL_DSN=
 # (/health is turned on in config.json; Coolify's Healthcheck tab: GET http://localhost:8000/health, expect 200.)

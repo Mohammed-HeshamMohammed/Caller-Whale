@@ -62,8 +62,39 @@ What a person is told inside the app, kept in the notifications database (`notic
 - **90 days (D197).** Notices older than 90 days go, read or not, swept every hour. What they pointed to is never touched.
 
 It needs `DATABASE_URL` and `AUTH_JWKS_URL`; without either it answers `404 notifications_off`. `CORS_ORIGINS` names the app's pages.
-Not here yet: the services that should add notices (CRM, messaging, auth), live updates of new ones, and browser notifications and
-the daily email digest (D84).
+Not here yet: some services that should add notices (CRM, messaging, auth).
+
+## Outside the list: push, email, digest, texts and live updates (CRM-39)
+
+`outside.go`, `webpush.go`, `database_setup/0004_outside.sql`. Each person chooses, **per channel and per category** (work,
+personal, account), how a notice reaches them outside the list (D84):
+
+| Channel | Default | What is sent |
+|---|---|---|
+| Browser push | on | Only the kind of notification ("Something new is waiting for you at work") and the place to open: never lead details. Encrypted for that browser alone (RFC 8291) and signed with our VAPID key pair (RFC 8292). |
+| Email at once | account only | The notice's text and the bare app address, to the person's confirmed address (auth's `GET /v1/internal/people/{user}/contact`, with auth's `NOTIFY_TOKENS` token). |
+| Daily digest | work and personal | One email at 13:00 UTC (8 or 9 in the morning across the United States) with up to 20 unread notices since the last one; none when nothing is unread, never two within 20 hours. |
+| Texts | off | A short generic text and the bare app address, from Caller Whale's own Telnyx number, to a number the person confirmed with a 6-digit code (10 minutes, 5 tries, 5 codes a day; only its hash is kept). |
+
+- **Settings.** `GET`/`PUT /api/v1/notifications/channels`. Every channel can be switched off, so a person can choose nothing outside
+  the app. A category switched off in the list's settings reaches nobody anywhere. The answer says which channels are set up
+  (`available`), the push public key, how many browsers and the number (last four digits only).
+- **Browsers.** `POST`/`DELETE /api/v1/notifications/push` with the browser's subscription. Only a browser push service's address
+  (Google, Mozilla, Apple, Microsoft) is taken, so a subscription can never make this service call an address of its own; at most
+  10 browsers a person, and one the push service says is gone (404/410) is forgotten.
+- **Phone.** `POST /api/v1/notifications/phone {phone}`, `POST /api/v1/notifications/phone/confirm {code}`, `DELETE …/phone`.
+- **Sending.** A new notice (not one counted up into an earlier line) is queued once per channel that is on (`deliveries`). The
+  sender in this container sends it at once, retries what failed (30 s doubling, up to 10 minutes) for up to 6 tries or a day, and
+  skips a notice already read in the app. Two copies may run: rows are leased with SKIP LOCKED.
+- **Live updates.** Every new or counted-up notice writes a prompt to `notifications.outbox` (`{"type":"notice","category"}` on the
+  person's `chat:user#<id>` channel, 4 partitions by person). The live server reads it like the messaging outbox (consumer
+  `notifications` in `services/live/config.json`) with the login `notifications_live`, which this service makes from
+  `NOTIFY_LIVE_DB_PASSWORD` (read and delete outbox rows only). If the database login cannot make roles, make it by hand:
+  `CREATE ROLE notifications_live LOGIN PASSWORD '…'; GRANT USAGE ON SCHEMA notifications TO notifications_live; GRANT SELECT, DELETE ON notifications.outbox TO notifications_live;`.
+  Prompts nobody read within an hour are removed.
+- **Settings in Coolify.** `VAPID_PUBLIC_KEY` and `VAPID_PRIVATE_KEY` (make them once with `node tools/vapid-keys.mjs`; a new pair
+  drops every browser), `VAPID_SUBJECT`, `NOTIFY_TELNYX_API_KEY` and `NOTIFY_SMS_FROM`, `APP_URL` (bare), `NOTIFY_LIVE_DB_PASSWORD`.
+  A channel without its settings is off, and the app is told so.
 
 ## What it must do
 
