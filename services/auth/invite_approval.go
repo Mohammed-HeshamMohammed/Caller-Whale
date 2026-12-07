@@ -4,8 +4,10 @@ package main
 // kept awaiting_approval: its link does nothing, it is not emailed, and the invited person neither sees nor accepts it.
 
 import (
+	"context"
 	"encoding/json"
 	"errors"
+	"log"
 	"net/http"
 
 	"github.com/jackc/pgx/v5"
@@ -64,6 +66,15 @@ func (s *server) sendApprovedInvite(r *http.Request, asker claims, b inviteAppro
 	}
 	s.logInvitation(ctx, item, asker.Sub, "", "invitation.sent", map[string]any{"approved": true})
 	return nil
+}
+
+// closeInviteApproval ends the approval request of a management invitation that was withdrawn while it waited: there is nothing left
+// to approve, so no founder approves it only to be told it failed. It shows as refused, by the person who withdrew it.
+func (s *server) closeInviteApproval(ctx context.Context, invitationID, by string) {
+	if _, err := s.db.Exec(ctx, `UPDATE staff_approvals SET decided_by=$1, decided_at=$2, decision='refused', failure='The invitation was withdrawn.'
+		WHERE action=$3 AND payload->>'invitation_id'=$4 AND decided_at IS NULL`, by, now(), actionInvite, invitationID); err != nil {
+		log.Printf("WARN the approval of withdrawn invitation %s was not closed: %v", invitationID, err)
+	}
 }
 
 // refuseManagementInvite ends an invitation whose approval was refused or taken back. One already withdrawn stays so.

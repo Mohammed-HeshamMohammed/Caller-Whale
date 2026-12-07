@@ -88,7 +88,10 @@ func TestPowerfulInvitationsWaitForAnotherFounder(t *testing.T) {
 	if a := w.call("DELETE", "/v1/invitations/"+gone.str("id"), nil, owner); a.status != 200 {
 		t.Fatalf("withdrawing: %d", a.status)
 	}
-	if a := decide(co, gone, "approve"); a.status != 409 || preview(gone) == 200 {
+	if a := decide(co, gone, "approve"); a.status != 404 || preview(gone) == 200 {
 		t.Errorf("approved after it was withdrawn: %d", a.status)
+	}
+	if n := w.count("SELECT count(*) FROM staff_approvals WHERE id=$1 AND decision='refused' AND failure='The invitation was withdrawn.'", gone.str("approval_id")); n != 1 {
+		t.Error("withdrawing it leaves its approval waiting")
 	}
 }
