@@ -13,6 +13,9 @@ func TestTheTeamSwitchFiltersTheLeadsByTeam(t *testing.T) {
 	e.seed()
 	ctx := context.Background()
 	const teamA, teamB = "aaaaaaaa-0000-4000-8000-0000000000a1", "aaaaaaaa-0000-4000-8000-0000000000b2"
+	if _, err := e.admin.Exec(ctx, `INSERT INTO crm.orgs (id, name) VALUES ($1, 'Agency A') ON CONFLICT DO NOTHING`, orgA); err != nil {
+		t.Fatal(err)
+	}
 	if _, err := e.admin.Exec(ctx, `INSERT INTO crm.teams (id, org_id, name) VALUES ($1, $3, 'Tampa'), ($2, $3, 'Orlando')`, teamA, teamB, orgA); err != nil {
 		t.Fatal(err)
 	}
