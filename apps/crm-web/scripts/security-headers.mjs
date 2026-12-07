@@ -3,17 +3,19 @@
 // same build settings the app is built with, and the build stops when one is missing or is not a safe address.
 //
 //   node security-headers.mjs <output file>      reads VITE_CALLERWHALE_AUTH_URL and VITE_CALLERWHALE_API_URL, and when set
-//                                                 VITE_CALLERWHALE_PHONE_URL, VITE_CALLERWHALE_DIALER_URL and
+//                                                 VITE_CALLERWHALE_PHONE_URL, VITE_CALLERWHALE_DIALER_URL,
+//                                                 VITE_CALLERWHALE_MESSAGING_URL, VITE_CALLERWHALE_LIVE_URL and
 //                                                 VITE_CALLERWHALE_REAL_CALL_NUMBERS
 import { writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 
 /** The origin (scheme and host) of a service address, or an error saying what is wrong with it. */
-export function originOf(value, setting) {
+export function originOf(value, setting, socket = false) {
   let url;
   try { url = new URL(String(value || "")); } catch { throw new Error(`Set ${setting} to a service origin, like https://auth.example.com`); }
   const local = url.hostname === "localhost" || url.hostname === "127.0.0.1";
-  if (url.protocol !== "https:" && !(local && url.protocol === "http:")) throw new Error(`${setting} must be an https address`);
+  const [secure, plain] = socket ? ["wss:", "ws:"] : ["https:", "http:"];
+  if (url.protocol !== secure && !(local && url.protocol === plain)) throw new Error(`${setting} must be an ${secure.slice(0, -1)} address`);
   if ((url.pathname !== "/" && url.pathname !== "") || url.search || url.hash || url.username || url.password) {
     throw new Error(`${setting} must be only the address, with no path, query or login`);
   }
@@ -21,7 +23,7 @@ export function originOf(value, setting) {
 }
 
 /** The headers, one `add_header` per line. Included again in every nginx location that sets a header of its own. */
-export function securityHeaders(authUrl, apiUrl, { phoneUrl = "", dialerUrl = "", realCalls = false } = {}) {
+export function securityHeaders(authUrl, apiUrl, { phoneUrl = "", dialerUrl = "", messagingUrl = "", liveUrl = "", realCalls = false } = {}) {
   const auth = originOf(authUrl, "VITE_CALLERWHALE_AUTH_URL");
   const api = originOf(apiUrl, "VITE_CALLERWHALE_API_URL");
   const reach = [];
@@ -29,6 +31,11 @@ export function securityHeaders(authUrl, apiUrl, { phoneUrl = "", dialerUrl = ""
   if (phoneUrl) reach.push(originOf(phoneUrl, "VITE_CALLERWHALE_PHONE_URL"), "wss://rtc.telnyx.com", "https://rtc.telnyx.com");
   // The dialer service, when this build calls through it (VITE_CALLERWHALE_DIALER_URL).
   if (dialerUrl) reach.push(originOf(dialerUrl, "VITE_CALLERWHALE_DIALER_URL"));
+  // Team chat (VITE_CALLERWHALE_MESSAGING_URL), and the live server's socket that tells the app a message came
+  // (VITE_CALLERWHALE_LIVE_URL, a wss address; only its origin is named). Without the second, chat still works and is read again
+  // when the person acts.
+  if (messagingUrl) reach.push(originOf(messagingUrl, "VITE_CALLERWHALE_MESSAGING_URL"));
+  if (liveUrl) reach.push(originOf(new URL(String(liveUrl)).origin, "VITE_CALLERWHALE_LIVE_URL", true));
   // Option B's real calls talk to Telnyx's signalling server (VITE_CALLERWHALE_REAL_CALL_NUMBERS set).
   if (realCalls) reach.push("wss://rtc.telnyx.com");
   const others = [...new Set(reach)].map(origin => " " + origin).join("");
@@ -72,6 +79,8 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   writeFileSync(file, securityHeaders(process.env.VITE_CALLERWHALE_AUTH_URL, process.env.VITE_CALLERWHALE_API_URL, {
     phoneUrl: process.env.VITE_CALLERWHALE_PHONE_URL,
     dialerUrl: process.env.VITE_CALLERWHALE_DIALER_URL,
+    messagingUrl: process.env.VITE_CALLERWHALE_MESSAGING_URL,
+    liveUrl: process.env.VITE_CALLERWHALE_LIVE_URL,
     realCalls: Boolean(process.env.VITE_CALLERWHALE_REAL_CALL_NUMBERS),
   }));
 }

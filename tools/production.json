@@ -44,7 +44,7 @@
         "apps/crm",
         "apps/website/package.json"
       ],
-      "build": "The image is built in GitHub Actions from this branch's files with the branch root as the context (images.yml): Dockerfile apps/crm-web/Dockerfile, port 8080, health /healthz, build args VITE_CALLERWHALE_AUTH_URL, VITE_CALLERWHALE_API_URL and VITE_CALLERWHALE_MESSAGING_URL, and, when set, VITE_CALLERWHALE_DIALER_URL (empty: calls stay demo calls), VITE_CALLERWHALE_PHONE_URL (the phone panel, Call button and live board) and Option B's VITE_CALLERWHALE_REAL_CALL_NUMBERS and VITE_CALLERWHALE_REAL_CALL_FROM (empty: no real calls)",
+      "build": "The image is built in GitHub Actions from this branch's files with the branch root as the context (images.yml): Dockerfile apps/crm-web/Dockerfile, port 8080, health /healthz, build args VITE_CALLERWHALE_AUTH_URL, VITE_CALLERWHALE_API_URL and VITE_CALLERWHALE_MESSAGING_URL, and, when set, VITE_CALLERWHALE_LIVE_URL (the live server's socket, like wss://live.callerwhale.com/connection/websocket, which the page's security policy must name; empty: chat works but new messages show only when the person acts), VITE_CALLERWHALE_DIALER_URL (empty: calls stay demo calls), VITE_CALLERWHALE_PHONE_URL (the phone panel, Call button and live board) and Option B's VITE_CALLERWHALE_REAL_CALL_NUMBERS and VITE_CALLERWHALE_REAL_CALL_FROM (empty: no real calls)",
       "exclude": [
         "apps/crm-web/README.md"
       ],
@@ -60,6 +60,7 @@
             "VITE_CALLERWHALE_AUTH_URL": "CALLERWHALE_AUTH_URL",
             "VITE_CALLERWHALE_API_URL": "CALLERWHALE_API_URL",
             "VITE_CALLERWHALE_MESSAGING_URL": "CALLERWHALE_MESSAGING_URL",
+            "VITE_CALLERWHALE_LIVE_URL": "CALLERWHALE_LIVE_URL?",
             "VITE_CALLERWHALE_DIALER_URL": "CALLERWHALE_DIALER_URL?",
             "VITE_CALLERWHALE_PHONE_URL": "CALLERWHALE_PHONE_URL",
             "VITE_CALLERWHALE_REAL_CALL_NUMBERS": "CALLERWHALE_REAL_CALL_NUMBERS?",
