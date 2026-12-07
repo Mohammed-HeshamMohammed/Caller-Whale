@@ -46,8 +46,12 @@ export function setApiBase(url) {
   remember("callerwhale.api.url", url ? url.replace(/\/$/, "") : "");
 }
 
-/** The signed-in person, through the auth service. */
-export const auth = createAuth({ base: remembered("callerwhale.auth.url") || AUTH_SERVER });
+/** Whether a call is in progress (the phone sets this), so being idle during a call never signs the person out (D244). */
+let callInProgress = () => false;
+export const setCallCheck = (check: () => boolean) => { callInProgress = check; };
+
+/** The signed-in person, through the auth service. Each refresh says how long the app was idle and whether a call is on. */
+export const auth = createAuth({ base: remembered("callerwhale.auth.url") || AUTH_SERVER, onCall: () => callInProgress() });
 
 /** The organization this device works in; sent with every request as x-callerwhale-org. */
 export const organization = () => remembered("callerwhale.org");

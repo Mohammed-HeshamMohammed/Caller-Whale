@@ -32,6 +32,8 @@ export interface Auth {
   accessToken(): Promise<string | null>;
   /** New tokens from the refresh token; null when there is none. */
   refresh(): Promise<unknown>;
+  /** Counts as the person touching the app. */
+  touch(): void;
   me(options?: { fresh?: boolean }): Promise<Me>;
   signIn(email: string, password: string, code?: string, kind?: string, humanToken?: string): Promise<unknown>;
   signUp(name: string, email: string, password: string, kind?: string, humanToken?: string, birthDate?: string, termsVersion?: string, invitation?: { id: string; key: string } | null): Promise<unknown>;
@@ -69,4 +71,8 @@ export function createAuth(options: {
   locks?: Pick<LockManager, "request"> | null;
   /** Waits that long (the default is a timer). */
   wait?: (ms: number) => Promise<void>;
+  /** Whether a call is in progress, sent as on_call with each refresh: a session never ends for being idle during a call (D244). */
+  onCall?: () => boolean;
+  /** Where the person's touches (pointer, keys, wheel, scroll) are heard; the window by default, null for none. */
+  activity?: Pick<EventTarget, "addEventListener"> | null;
 }): Auth;
