@@ -1,7 +1,8 @@
 package crm
 
 // Shifts, attendance and timesheets. The phone service tells the CRM each status change (POST /internal/v1/dialer/status); the time
-// between changes is worked (available) or break time, split into the workspace's days (orgs.timezone). A person's manager (the
+// between changes is worked (available, or meeting, shown apart) or break time, split into the workspace's days (orgs.timezone). The
+// shift indicator (each person starting and ending their shift, D406) is in shift_sessions.go. A person's manager (the
 // owner, an admin, or a lead of their team) sets their shift, corrects a day's worked minutes with a note and approves days; each
 // person sees their own. A status left on for more than 12 hours counts only 12, so a forgotten "available" does not run on.
 
@@ -25,13 +26,20 @@ func (s *server) workforceRoutes(mux *http.ServeMux) {
 	mux.Handle("GET /api/v1/workforce/shifts", s.member(s.listShifts))
 	mux.Handle("PUT /api/v1/workforce/shifts/{user}", s.member(s.putShift))
 	mux.Handle("PUT /api/v1/workforce/timesheets/{user}/{day}", s.member(s.putTimesheetDay))
+	mux.Handle("GET /api/v1/workforce/shift", s.member(s.myShift))
+	mux.Handle("POST /api/v1/workforce/shift/start", s.member(s.startShift))
+	mux.Handle("POST /api/v1/workforce/shift/end", s.member(s.endMyShift))
+	mux.Handle("POST /api/v1/workforce/shift/ping", s.member(s.pingShift))
+	mux.Handle("POST /api/v1/workforce/shift-sessions/{user}/end", s.member(s.endSomeonesShift))
+	mux.Handle("GET /api/v1/workforce/live", s.member(s.liveShifts))
+	mux.Handle("GET /api/v1/workforce/shift-history", s.member(s.shiftHistory))
 }
 
 // dialerStatus answers POST /internal/v1/dialer/status {payload: {status}}: the phone service tells a status change.
 func (s *server) dialerStatus(w http.ResponseWriter, r *http.Request, ask dialerAsk, sc scope) error {
 	status, _ := ask.Payload["status"].(string)
-	if !slices.Contains([]string{"available", "break", "off"}, status) {
-		return bad("status is available, break or off.")
+	if !slices.Contains([]string{"available", "break", "meeting", "off"}, status) {
+		return bad("status is available, break, meeting or off.")
 	}
 	ctx := r.Context()
 	// A workspace that has not opened the CRM yet has no row here: make it, as any first request does.
@@ -49,6 +57,10 @@ func (s *server) dialerStatus(w http.ResponseWriter, r *http.Request, ask dialer
 	if _, err := tx.Exec(ctx, `INSERT INTO agent_status_log (org_id, user_id, status) VALUES (cw_org(), $1, $2)`, sc.userID, status); err != nil {
 		return err
 	}
+	// A status change is activity: an open shift does not end by itself while the person is setting their status.
+	if err := touchShift(ctx, tx, sc.orgID, sc.userID); err != nil {
+		return err
+	}
 	if err := tx.Commit(ctx); err != nil {
 		return err
 	}
@@ -56,17 +68,24 @@ func (s *server) dialerStatus(w http.ResponseWriter, r *http.Request, ask dialer
 	return nil
 }
 
-// managesPerson is whether this person may set someone's shift and timesheet: the owner or an admin, or a lead of their team.
+// managesPerson is whether this person may set someone's shift and timesheet: the owner or an admin, or a lead of their team. The
+// person must work in this workspace (not only as a client).
 func (s *server) managesPerson(ctx context.Context, q *req, user string) (bool, error) {
-	if slices.Contains(q.sc.scopes, "organization") {
-		return true, nil
-	}
 	members, err := s.rules.members(ctx, q.sc.orgID)
 	if err != nil {
 		return false, err
 	}
 	i := slices.IndexFunc(members, func(m member) bool { return m.UserID == user })
-	return i >= 0 && user != q.sc.userID && inTeams(members[i], q.grant.ManagedTeamIDs), nil
+	if i < 0 {
+		return false, nil
+	}
+	if roles := members[i].Roles; len(roles) == 0 || (len(roles) == 1 && roles[0] == "client") {
+		return false, nil
+	}
+	if slices.Contains(q.sc.scopes, "organization") {
+		return true, nil
+	}
+	return user != q.sc.userID && inTeams(members[i], q.grant.ManagedTeamIDs), nil
 }
 
 type shift struct {
@@ -74,10 +93,12 @@ type shift struct {
 	TimeZone     string              `json:"time_zone"`
 	Days         map[string][]string `json:"days"` // mon: ["09:00", "17:00"]
 	GraceMinutes int                 `json:"grace_minutes"`
+	// MeetingLimitMinutes is the most Meeting a day the manager allows; nil is no limit (D406).
+	MeetingLimitMinutes *int `json:"meeting_limit_minutes"`
 }
 
 func readShifts(ctx context.Context, tx pgx.Tx, ids []string) (map[string]shift, error) {
-	rows, err := tx.Query(ctx, `SELECT user_id::text, time_zone, days, grace_minutes FROM shifts WHERE user_id = ANY($1::uuid[])`, ids)
+	rows, err := tx.Query(ctx, `SELECT user_id::text, time_zone, days, grace_minutes, meeting_limit_minutes FROM shifts WHERE user_id = ANY($1::uuid[])`, ids)
 	if err != nil {
 		return nil, err
 	}
@@ -86,7 +107,7 @@ func readShifts(ctx context.Context, tx pgx.Tx, ids []string) (map[string]shift,
 	for rows.Next() {
 		var sh shift
 		var raw []byte
-		if err := rows.Scan(&sh.UserID, &sh.TimeZone, &raw, &sh.GraceMinutes); err != nil {
+		if err := rows.Scan(&sh.UserID, &sh.TimeZone, &raw, &sh.GraceMinutes, &sh.MeetingLimitMinutes); err != nil {
 			return nil, err
 		}
 		_ = json.Unmarshal(raw, &sh.Days)
@@ -148,6 +169,9 @@ func (s *server) putShift(q *req) error {
 	if body.GraceMinutes < 0 || body.GraceMinutes > 120 {
 		return bad("Grace is 0 to 120 minutes.")
 	}
+	if l := body.MeetingLimitMinutes; l != nil && (*l < 0 || *l > 1440) {
+		return bad("A meeting limit is 0 to 1440 minutes a day, or none.")
+	}
 	for day, hours := range body.Days {
 		if !slices.Contains(weekdays, day) || len(hours) != 2 {
 			return bad("Each day is mon to sun with a start and an end, like [\"09:00\", \"17:00\"].")
@@ -169,9 +193,10 @@ func (s *server) putShift(q *req) error {
 		}
 	} else {
 		days, _ := json.Marshal(body.Days)
-		if _, err := tx.Exec(ctx, `INSERT INTO shifts (org_id, user_id, time_zone, days, grace_minutes, set_by) VALUES (cw_org(), $1, $2, $3, $4, $5)
-			ON CONFLICT (org_id, user_id) DO UPDATE SET time_zone = EXCLUDED.time_zone, days = EXCLUDED.days, grace_minutes = EXCLUDED.grace_minutes, set_by = EXCLUDED.set_by, set_at = now()`,
-			user, body.TimeZone, days, body.GraceMinutes, q.sc.userID); err != nil {
+		if _, err := tx.Exec(ctx, `INSERT INTO shifts (org_id, user_id, time_zone, days, grace_minutes, set_by, meeting_limit_minutes) VALUES (cw_org(), $1, $2, $3, $4, $5, $6)
+			ON CONFLICT (org_id, user_id) DO UPDATE SET time_zone = EXCLUDED.time_zone, days = EXCLUDED.days, grace_minutes = EXCLUDED.grace_minutes, set_by = EXCLUDED.set_by,
+				meeting_limit_minutes = EXCLUDED.meeting_limit_minutes, set_at = now()`,
+			user, body.TimeZone, days, body.GraceMinutes, q.sc.userID, body.MeetingLimitMinutes); err != nil {
 			return err
 		}
 	}
@@ -223,6 +248,13 @@ func (s *server) putTimesheetDay(q *req) error {
 		return err
 	}
 	defer tx.Rollback(ctx)
+	var approved bool
+	if err := tx.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM timesheet_days WHERE user_id = $1 AND day = $2::date AND approved_at IS NOT NULL)`, user, day).Scan(&approved); err != nil {
+		return err
+	}
+	if approved && !body.Approved {
+		return conflictErr("This day is approved: approve it again with the change.")
+	}
 	if _, err := tx.Exec(ctx, `INSERT INTO timesheet_days (org_id, user_id, day, adjusted_minutes, note, approved_by, approved_at)
 		VALUES (cw_org(), $1, $2::date, $3, $4, CASE WHEN $5 THEN $6::uuid END, CASE WHEN $5 THEN now() END)
 		ON CONFLICT (org_id, user_id, day) DO UPDATE SET adjusted_minutes = EXCLUDED.adjusted_minutes, note = EXCLUDED.note,
@@ -245,8 +277,10 @@ type statusChange struct {
 type attendanceDay struct {
 	UserID          string `json:"user_id"`
 	Day             string `json:"day"`
-	WorkedMinutes   int    `json:"worked_minutes"`
+	WorkedMinutes   int    `json:"worked_minutes"` // available and meeting
 	BreakMinutes    int    `json:"break_minutes"`
+	MeetingMinutes  int    `json:"meeting_minutes"`
+	MeetingOver     bool   `json:"meeting_over_limit"`
 	FirstAvailable  string `json:"first_available,omitempty"`
 	ShiftStart      string `json:"shift_start,omitempty"`
 	ShiftEnd        string `json:"shift_end,omitempty"`
@@ -306,6 +340,9 @@ func (s *server) attendance(q *req) error {
 		changes[c.user] = append(changes[c.user], c)
 	}
 	rows.Close()
+	if err := rows.Err(); err != nil {
+		return err
+	}
 	shifts, err := readShifts(ctx, tx, ids)
 	if err != nil {
 		return err
@@ -330,11 +367,14 @@ func (s *server) attendance(q *req) error {
 		sheets[key{d.UserID, d.Day}] = d
 	}
 	sheetRows.Close()
+	if err := sheetRows.Err(); err != nil {
+		return err
+	}
 
 	now := s.now()
 	days := []attendanceDay{}
 	for _, id := range ids {
-		worked, breaks, first := map[string]time.Duration{}, map[string]time.Duration{}, map[string]time.Time{}
+		worked, breaks, meetings, first := map[string]time.Duration{}, map[string]time.Duration{}, map[string]time.Duration{}, map[string]time.Time{}
 		list := changes[id]
 		for i, c := range list {
 			stop := now
@@ -367,6 +407,9 @@ func (s *server) attendance(q *req) error {
 					}
 				case "break":
 					breaks[name] += piece.Sub(t)
+				case "meeting":
+					worked[name] += piece.Sub(t)
+					meetings[name] += piece.Sub(t)
 				}
 				t = piece
 			}
@@ -378,7 +421,11 @@ func (s *server) attendance(q *req) error {
 		}
 		for d := startDay; d.Before(end); d = d.AddDate(0, 0, 1) {
 			name := d.Format(time.DateOnly)
-			row := attendanceDay{UserID: id, Day: name, WorkedMinutes: int(worked[name].Minutes()), BreakMinutes: int(breaks[name].Minutes())}
+			row := attendanceDay{UserID: id, Day: name, WorkedMinutes: int(worked[name].Minutes()), BreakMinutes: int(breaks[name].Minutes()),
+				MeetingMinutes: int(meetings[name].Minutes())}
+			if hasShift && sh.MeetingLimitMinutes != nil && row.MeetingMinutes > *sh.MeetingLimitMinutes {
+				row.MeetingOver = true
+			}
 			if f, ok := first[name]; ok {
 				row.FirstAvailable = f.UTC().Format(time.RFC3339)
 			}

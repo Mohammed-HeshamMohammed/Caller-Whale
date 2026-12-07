@@ -85,6 +85,8 @@ jobs:
         --- PASS: TestListBinAndARestoreTheOwnerAsksFor
         --- PASS: TestGoalsPerAgencyTeamAndPerson
         --- PASS: TestQAScorecardsAndReviews
+        --- PASS: TestAttendanceShiftsAndTimesheets
+        --- PASS: TestShiftIndicatorMeetingAndIdleEnd
 
   messaging:
     needs: changes

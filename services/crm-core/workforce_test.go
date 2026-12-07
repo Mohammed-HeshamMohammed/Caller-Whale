@@ -102,4 +102,16 @@ func TestAttendanceShiftsAndTimesheets(t *testing.T) {
 	if len(days) != 1 || days[0].AdjustedMinutes == nil || *days[0].AdjustedMinutes != 450 || days[0].ApprovedAt == "" {
 		t.Fatalf("bob sees his corrected, approved day and only his: %+v", days)
 	}
+	// An approved day changes only by approving it again.
+	if status, _ := e.call(dave, orgA, "PUT", "/api/v1/workforce/timesheets/"+bob+"/"+day, map[string]any{"adjusted_minutes": 400, "note": "Changed my mind"}); status != 409 {
+		t.Fatalf("changing an approved day without approving it: %d", status)
+	}
+	if status, _ := e.call(dave, orgA, "PUT", "/api/v1/workforce/timesheets/"+bob+"/"+day, map[string]any{"adjusted_minutes": 400, "note": "Changed my mind", "approved": true}); status != 200 {
+		t.Fatalf("approving the change: %d", status)
+	}
+	// Nobody sets a shift or a timesheet for someone who does not work here, not even the owner.
+	const stranger = "99999999-9999-4999-8999-999999999999"
+	if status, _ := e.call(alice, orgA, "PUT", "/api/v1/workforce/shifts/"+stranger, map[string]any{"time_zone": "UTC", "days": map[string]any{weekday: []string{"09:00", "17:00"}}}); status != 403 {
+		t.Fatalf("a shift for a stranger: %d", status)
+	}
 }

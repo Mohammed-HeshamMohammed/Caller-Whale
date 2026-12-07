@@ -193,7 +193,7 @@ people: a lead, a call, a deal, a file. A client who wants to approve lists firs
 ## For managers
 
 - **Live board:** who is available, on a call or on a break, today's numbers, and live calls to join. Built, to review; it needs the
-  phone's address. Decided, not built: who has started their shift and who is in a Meeting
+  phone's address. Who has started their shift and who is in a Meeting is built on the server (D406), not yet on the board
   ([dialing style](../../../2-work/plans/in-depth/calls-and-texts/02-dialing-style.md#3-shift-break-and-meeting-d406)).
 - **Goals:** a number to reach per day, week or month, for the agency, a team or one person: calls, people reached, qualified,
   callbacks, tasks done, leads worked. A person's goal beats the team's, which beats the agency's. The owner and admins set any;
@@ -206,8 +206,11 @@ people: a lead, a call, a deal, a file. A client who wants to approve lists firs
   Older recordings may not play: the carrier's links can expire.
 - **Shifts, attendance and timesheets:** worked and break minutes per day from each person's status, start time against their shift,
   late minutes, absences; a manager corrects a day with a reason and approves it; CSV download. Built, to review; time only counts once
-  people set their status in the phone panel. Today a status left on counts 12 hours at most. Decided, not built: a shift indicator,
-  Meeting counted as work, and a shift left on ends at the last activity after 30 minutes with the app closed, marked for the manager.
+  people set their status in the phone panel. Today a status left on counts 12 hours at most. The shift indicator (D406) is built on
+  the server: each person starts and ends their shift; Meeting is a status that counts as work, shown apart, against a daily limit a
+  manager may set; a shift left on ends at the last activity after 30 minutes with the app closed, marked for the manager; managers
+  see who is on shift, late or missing, and each shift's calls, talk time, results, Break, Meeting and idle time. Not yet: the app's
+  screens, Meeting from the calendar, and the phone refusing calls when the shift is off.
 - **Scripts:** one per client, with a team's own version if it wants one. Callers read them; they don't change them.
 - **Weekly or monthly reports** by email: calls, reached, appointments, deals won. Never a lead's details.
 - **Training material** assigned to people, with a due date and progress.
