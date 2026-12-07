@@ -2,6 +2,8 @@ package crm
 
 import (
 	"context"
+	"slices"
+	"strings"
 	"testing"
 )
 
@@ -18,7 +20,13 @@ func TestLeadReferrals(t *testing.T) {
 	e.rules.grants[carol+"|"+orgB] = boss
 	e.call(alice, orgA, "GET", "/api/v1/me", nil)
 	e.call(carol, orgB, "GET", "/api/v1/me", nil)
-	e.rules.roster[orgB] = []member{{UserID: carol, Roles: []string{"owner"}}}
+	const dave = "44444444-4444-4444-8444-444444444444"
+	e.rules.roster[orgB] = []member{{UserID: carol, Roles: []string{"owner"}}, {UserID: dave, Roles: []string{"admin"}}}
+	var notices []map[string]any
+	e.s.noticer = func(_ context.Context, n map[string]any) error {
+		notices = append(notices, n)
+		return nil
+	}
 	if _, err := e.admin.Exec(ctx, `INSERT INTO crm.people (user_id, name, tag) VALUES ($1, 'Carol Day', '4821') ON CONFLICT (user_id) DO UPDATE SET name = 'Carol Day', tag = '4821'`, carol); err != nil {
 		t.Fatal(err)
 	}
@@ -42,6 +50,11 @@ func TestLeadReferrals(t *testing.T) {
 	code, sent := e.call(alice, orgA, "POST", "/api/v1/leads/"+lead+"/send", map[string]any{"to_org": orgB, "note": "Moving to Austin", "consent_confirmed": true})
 	if code != 200 || sent["to"] != "Day Homes" {
 		t.Fatalf("send: %d %v", code, sent)
+	}
+	// CRM-14: the receiving owner is told, in their agency, with no detail of the lead.
+	if len(notices) != 1 || !slices.Equal(notices[0]["user_ids"].([]string), []string{carol}) || notices[0]["org_id"] != orgB || notices[0]["kind"] != "lead.referred" ||
+		notices[0]["link"] != "referrals" || strings.Contains(notices[0]["text"].(string), "Pat") {
+		t.Fatalf("referral notice: %v", notices)
 	}
 	var stage, verdict string
 	_ = e.admin.QueryRow(ctx, `SELECT stage, verdict FROM crm.leads WHERE id = $1`, lead).Scan(&stage, &verdict)

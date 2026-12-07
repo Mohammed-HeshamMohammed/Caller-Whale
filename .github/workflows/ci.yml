@@ -77,6 +77,7 @@ jobs:
         --- PASS: TestEmailWaitHTMLBouncesComplaintsAndStanding
         --- PASS: TestProtectingLeads
         --- PASS: TestWebForms
+        --- PASS: TestLeadReferrals
 
   messaging:
     needs: changes
