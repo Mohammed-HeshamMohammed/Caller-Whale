@@ -6,6 +6,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"log"
 	"net/http"
 	"slices"
 	"strings"
@@ -140,8 +141,42 @@ func (s *server) sendLead(q *req) error {
 	if err := tx.Commit(ctx); err != nil {
 		return err
 	}
+	s.tellAboutReferral(context.WithoutCancel(ctx), q.sc.orgID, body.ToOrg)
 	writeJSON(q.w, 200, map[string]any{"id": id, "status": "sent", "to": target})
 	return nil
+}
+
+// tellAboutReferral puts a lead sent from another agency on the notification list of the receiving agency's owner (CRM-14), linking
+// to the referrals waiting to be accepted. It names the sending agency only; the lead's details are seen on accepting.
+func (s *server) tellAboutReferral(ctx context.Context, from, to string) {
+	members, err := s.rules.members(ctx, to)
+	if err != nil {
+		log.Printf("WARN referral notice: %v", err)
+		return
+	}
+	var owners []string
+	for _, m := range members {
+		if m.SuspendedAt == nil && (slices.Contains(m.Roles, "owner") || slices.Contains(m.Roles, "solo")) {
+			owners = append(owners, m.UserID)
+		}
+	}
+	if len(owners) == 0 {
+		return
+	}
+	var agency string
+	_ = s.st.db.QueryRow(ctx, `SELECT name FROM orgs WHERE id = $1`, from).Scan(&agency)
+	if agency == "" {
+		agency = "Another agency"
+	}
+	send := s.noticer
+	if send == nil {
+		send = s.sendNotice
+	}
+	if err := send(ctx, map[string]any{"user_ids": owners, "category": "work", "org_id": to, "kind": "lead.referred", "group": from,
+		"text": truncateText(agency+" sent you a lead to accept or decline.", 300), "text_many": truncateText(agency+" sent you {n} leads to accept or decline.", 300),
+		"link": "referrals", "link_many": "referrals"}); err != nil {
+		log.Printf("WARN referral notice: %v", err)
+	}
 }
 
 // listReferrals is GET /api/v1/referrals: what this agency sent (status, fee, and the close only when both agreed) and received.
