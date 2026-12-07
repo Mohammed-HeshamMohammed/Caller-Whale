@@ -73,6 +73,8 @@ jobs:
         --- PASS: TestRestoreOneAgencyFromACopy
         --- PASS: TestWorkWithoutAJobIsAdoptedOnce
         --- PASS: TestAJobContainerAnswersItsHealthAndQueues
+        --- PASS: TestLeadEmail
+        --- PASS: TestEmailWaitHTMLBouncesComplaintsAndStanding
 
   messaging:
     needs: changes

@@ -44,9 +44,6 @@ import (
 	"github.com/jackc/pgx/v5"
 )
 
-// emailWaitMinutes is how long a lead's email may wait for an answer before the team's leads are told (as for texts, D21).
-const emailWaitMinutes = 15
-
 // emailProvider is what Caller Whale asks of the mail provider; tests use a stand-in.
 type emailProvider interface {
 	addDomain(ctx context.Context, domain string) ([]map[string]string, error)
@@ -54,14 +51,19 @@ type emailProvider interface {
 	send(ctx context.Context, raw []byte) (string, error)
 }
 
-type sesProvider struct{ client *sesv2.Client }
+// sesProvider sends through Amazon SES. configSet, when set, is the configuration set whose event destination reports bounces and
+// complaints to the email SNS topic (CRM-10).
+type sesProvider struct {
+	client    *sesv2.Client
+	configSet string
+}
 
-func newSES(ctx context.Context, region string) (*sesProvider, error) {
+func newSES(ctx context.Context, region, configSet string) (*sesProvider, error) {
 	cfg, err := awsconfig.LoadDefaultConfig(ctx, awsconfig.WithRegion(region))
 	if err != nil {
 		return nil, err
 	}
-	return &sesProvider{client: sesv2.NewFromConfig(cfg)}, nil
+	return &sesProvider{client: sesv2.NewFromConfig(cfg), configSet: configSet}, nil
 }
 
 func (p *sesProvider) addDomain(ctx context.Context, domain string) ([]map[string]string, error) {
@@ -87,7 +89,11 @@ func (p *sesProvider) verified(ctx context.Context, domain string) (bool, error)
 }
 
 func (p *sesProvider) send(ctx context.Context, raw []byte) (string, error) {
-	out, err := p.client.SendEmail(ctx, &sesv2.SendEmailInput{Content: &sestypes.EmailContent{Raw: &sestypes.RawMessage{Data: raw}}})
+	in := &sesv2.SendEmailInput{Content: &sestypes.EmailContent{Raw: &sestypes.RawMessage{Data: raw}}}
+	if p.configSet != "" {
+		in.ConfigurationSetName = aws.String(p.configSet)
+	}
+	out, err := p.client.SendEmail(ctx, in)
 	if err != nil {
 		return "", err
 	}
@@ -106,6 +112,7 @@ func (s *server) emailRoutes(mux *http.ServeMux) {
 	mux.HandleFunc("GET /api/v1/public/email/u/{token}", s.unsubscribePage)
 	mux.HandleFunc("POST /api/v1/public/email/u/{token}", s.unsubscribe)
 	mux.HandleFunc("POST /api/v1/public/email/inbound", s.emailInbound)
+	s.emailStandingRoutes(mux)
 }
 
 func (s *server) emailOff() error {
@@ -134,7 +141,8 @@ func tokenOrg(token string) string {
 
 // ---- settings and domains ----
 
-// emailSettings is GET (anyone in the agency) and PUT {postal_address} (the owner or an admin): the address every email carries (D317).
+// emailSettings is GET (anyone in the agency) and PUT {postal_address, wait_minutes} (the owner or an admin): the address every email
+// carries (D317), and how long a lead's reply may wait for an answer before the team's leads are told (5 to 1,440 minutes, D318).
 func (s *server) emailSettings(q *req) error {
 	ctx := q.r.Context()
 	tx, err := s.st.begin(ctx, q.sc)
@@ -144,30 +152,42 @@ func (s *server) emailSettings(q *req) error {
 	defer tx.Rollback(ctx)
 	if q.r.Method == http.MethodPut {
 		if !manages(q.sc) {
-			return forbidden("The owner or an admin sets the agency's postal address.")
+			return forbidden("The owner or an admin sets the agency's email settings.")
 		}
 		var body struct {
-			PostalAddress string `json:"postal_address"`
+			PostalAddress *string `json:"postal_address"`
+			WaitMinutes   *int    `json:"wait_minutes"`
 		}
 		if err := readJSON(q.w, q.r, &body); err != nil {
 			return err
 		}
-		addr := strings.TrimSpace(body.PostalAddress)
-		if len(addr) < 10 || len(addr) > 300 {
-			return bad("Give the agency's full postal address (10 to 300 characters).")
+		if body.PostalAddress != nil {
+			addr := strings.TrimSpace(*body.PostalAddress)
+			if len(addr) < 10 || len(addr) > 300 {
+				return bad("Give the agency's full postal address (10 to 300 characters).")
+			}
+			if _, err := tx.Exec(ctx, `UPDATE orgs SET postal_address = $1 WHERE id = cw_org()`, addr); err != nil {
+				return err
+			}
 		}
-		if _, err := tx.Exec(ctx, `UPDATE orgs SET postal_address = $1 WHERE id = cw_org()`, addr); err != nil {
-			return err
+		if body.WaitMinutes != nil {
+			if *body.WaitMinutes < 5 || *body.WaitMinutes > 1440 {
+				return bad("A reply may wait 5 to 1,440 minutes before the team's leads are told.")
+			}
+			if _, err := tx.Exec(ctx, `UPDATE orgs SET email_wait_minutes = $1 WHERE id = cw_org()`, *body.WaitMinutes); err != nil {
+				return err
+			}
 		}
 	}
 	var addr string
-	if err := tx.QueryRow(ctx, `SELECT postal_address FROM orgs WHERE id = cw_org()`).Scan(&addr); err != nil {
+	var wait int
+	if err := tx.QueryRow(ctx, `SELECT postal_address, email_wait_minutes FROM orgs WHERE id = cw_org()`).Scan(&addr, &wait); err != nil {
 		return err
 	}
 	if err := tx.Commit(ctx); err != nil {
 		return err
 	}
-	writeJSON(q.w, 200, map[string]any{"postal_address": addr, "set_up": s.mail != nil})
+	writeJSON(q.w, 200, map[string]any{"postal_address": addr, "wait_minutes": wait, "set_up": s.mail != nil})
 	return nil
 }
 
@@ -353,7 +373,10 @@ func (s *server) sendLeadEmail(q *req) error {
 		return err
 	}
 	if unsubscribed {
-		return conflictErr("This address unsubscribed from the agency's emails.")
+		return conflictErr("This address unsubscribed from the agency's emails, bounced or complained.")
+	}
+	if err := emailAllowed(ctx, tx); err != nil {
+		return err
 	}
 	var agency, postal string
 	if err := tx.QueryRow(ctx, `SELECT name, postal_address FROM orgs WHERE id = cw_org()`).Scan(&agency, &postal); err != nil {
@@ -387,7 +410,7 @@ func (s *server) sendLeadEmail(q *req) error {
 	full := tracked + "\n\n--\n" + agency + "\n" + postal + "\nTo stop emails from " + agency + ": " + unsubscribe + "\n"
 	from := &mail.Address{Name: q.sc.label + " | " + agency, Address: local + "@" + domain}
 	replyTo := "reply+" + token + "@" + s.cfg.emailReplyDomain
-	raw := buildEmail(from, to, replyTo, subject, full, unsubscribe, id+"@"+domain)
+	raw := buildEmail(from, to, replyTo, subject, full, emailHTML(tracked, agency, postal, unsubscribe), unsubscribe, id+"@"+domain)
 	if _, err := tx.Exec(ctx, `INSERT INTO lead_emails (id, org_id, lead_id, user_id, direction, from_addr, to_addr, subject, body, reply_token, status)
 		VALUES ($1, cw_org(), $2, $3, 'outgoing', $4, $5, $6, $7, $8, 'sent')`, id, lead["id"], q.sc.userID, from.Address, to.Address, subject, text, token); err != nil {
 		return err
@@ -409,6 +432,10 @@ func (s *server) sendLeadEmail(q *req) error {
 	if _, err := tx.Exec(ctx, `UPDATE lead_emails SET provider_id = $2 WHERE id = $1`, id, providerID); err != nil {
 		return err
 	}
+	// SES reports bounces and complaints by its message id, which carries no token of ours (CRM-10).
+	if _, err := tx.Exec(ctx, `INSERT INTO email_sent (provider_id, org_id, email_id) VALUES ($1, cw_org(), $2) ON CONFLICT DO NOTHING`, providerID, id); err != nil {
+		return err
+	}
 	if err := (&run{s: s, ctx: ctx, sc: q.sc, tx: tx, op: op{ID: newUUIDString()}}).record(change{entity: "lead", kind: "lead.emailed", id: asString(lead["id"]), leadID: asString(lead["id"])}); err != nil {
 		return err
 	}
@@ -419,8 +446,39 @@ func (s *server) sendLeadEmail(q *req) error {
 	return nil
 }
 
-// buildEmail is a plain-text email with the one-click unsubscribe headers (RFC 8058).
-func buildEmail(from, to *mail.Address, replyTo, subject, text, unsubscribe, messageID string) []byte {
+// emailHTML is the HTML version of an email: the text as written (escaped, its paragraphs and lines kept, its tracked links made
+// links), and the agency's name, address and unsubscribe link. Nobody writes HTML into an email (CRM-10).
+func emailHTML(text, agency, postal, unsubscribe string) string {
+	para := func(t string) string {
+		t = html.EscapeString(t)
+		t = linkPattern.ReplaceAllStringFunc(t, func(u string) string { return `<a href="` + u + `">` + u + `</a>` })
+		return strings.ReplaceAll(t, "\n", "<br>\n")
+	}
+	var b strings.Builder
+	b.WriteString(`<!doctype html><html><body style="font-family:Arial,Helvetica,sans-serif;font-size:15px;line-height:1.5;color:#1a1a1a">` + "\n")
+	for _, p := range strings.Split(strings.ReplaceAll(text, "\r\n", "\n"), "\n\n") {
+		if p = strings.TrimSpace(p); p != "" {
+			b.WriteString("<p>" + para(p) + "</p>\n")
+		}
+	}
+	fmt.Fprintf(&b, `<hr style="border:none;border-top:1px solid #ddd;margin:24px 0 12px"><p style="font-size:12px;color:#666">%s<br>%s<br><a href="%s" style="color:#666">Stop emails from %s</a></p>`,
+		html.EscapeString(agency), html.EscapeString(postal), html.EscapeString(unsubscribe), html.EscapeString(agency))
+	b.WriteString("\n</body></html>\n")
+	return b.String()
+}
+
+// base64Lines is s in base64, in lines of 76 characters, as MIME wants.
+func base64Lines(b *bytes.Buffer, s string) {
+	enc := base64.StdEncoding.EncodeToString([]byte(s))
+	for len(enc) > 76 {
+		b.WriteString(enc[:76] + "\r\n")
+		enc = enc[76:]
+	}
+	b.WriteString(enc + "\r\n")
+}
+
+// buildEmail is an email with a plain-text and an HTML version (multipart/alternative) and the one-click unsubscribe headers (RFC 8058).
+func buildEmail(from, to *mail.Address, replyTo, subject, text, htmlBody, unsubscribe, messageID string) []byte {
 	var b bytes.Buffer
 	h := func(k, v string) { fmt.Fprintf(&b, "%s: %s\r\n", k, v) }
 	h("From", from.String())
@@ -432,15 +490,17 @@ func buildEmail(from, to *mail.Address, replyTo, subject, text, unsubscribe, mes
 	h("List-Unsubscribe", "<"+unsubscribe+">")
 	h("List-Unsubscribe-Post", "List-Unsubscribe=One-Click")
 	h("MIME-Version", "1.0")
-	h("Content-Type", `text/plain; charset="utf-8"`)
-	h("Content-Transfer-Encoding", "base64")
+	boundary := "cw-" + strings.ReplaceAll(newUUIDString(), "-", "")
+	h("Content-Type", `multipart/alternative; boundary="`+boundary+`"`)
 	b.WriteString("\r\n")
-	enc := base64.StdEncoding.EncodeToString([]byte(strings.ReplaceAll(text, "\n", "\r\n")))
-	for len(enc) > 76 {
-		b.WriteString(enc[:76] + "\r\n")
-		enc = enc[76:]
+	for _, part := range [][2]string{{"text/plain", strings.ReplaceAll(text, "\n", "\r\n")}, {"text/html", strings.ReplaceAll(htmlBody, "\n", "\r\n")}} {
+		b.WriteString("--" + boundary + "\r\n")
+		h("Content-Type", part[0]+`; charset="utf-8"`)
+		h("Content-Transfer-Encoding", "base64")
+		b.WriteString("\r\n")
+		base64Lines(&b, part[1])
 	}
-	b.WriteString(enc + "\r\n")
+	b.WriteString("--" + boundary + "--\r\n")
 	return b.Bytes()
 }
 
@@ -584,7 +644,8 @@ func defaultFetchCert(ctx context.Context, certURL string) ([]byte, error) {
 	return io.ReadAll(io.LimitReader(res.Body, 64<<10))
 }
 
-// emailInbound is SNS delivering what SES received on the reply domain: a lead's reply goes onto their record (D318).
+// emailInbound is SNS delivering what SES received on the reply domain, a lead's reply, which goes onto their record (D318), or SES
+// reporting a bounce or a complaint (email_feedback.go).
 func (s *server) emailInbound(w http.ResponseWriter, r *http.Request) {
 	var m snsMessage
 	if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, 2<<20)).Decode(&m); err != nil {
@@ -611,7 +672,7 @@ func (s *server) emailInbound(w http.ResponseWriter, r *http.Request) {
 			}
 		}
 	case "Notification":
-		if err := s.receiveEmail(ctx, m.Message); err != nil {
+		if err := s.emailNotification(ctx, m.Message); err != nil {
 			log.Printf("WARN inbound email: %v", err)
 		}
 	}
@@ -677,7 +738,12 @@ func (s *server) receiveEmail(ctx context.Context, notification string) error {
 			VALUES (cw_org(), $1, 'incoming', $2, $3, $4, $5, 'received', true) RETURNING id::text`, lead, truncateText(from, 300), to, truncateText(subject, 300), truncateText(text, 100000)).Scan(&id); err != nil {
 			return err
 		}
-		if _, err := s.st.db.Exec(ctx, `INSERT INTO email_waits (email_id, org_id, due_at) VALUES ($1, $2, now() + make_interval(mins => $3))`, id, tokenOrg(token), emailWaitMinutes); err != nil {
+		// The agency's own wait time (D318, CRM-10).
+		var wait int
+		if err := tx.QueryRow(ctx, `SELECT email_wait_minutes FROM orgs WHERE id = cw_org()`).Scan(&wait); err != nil {
+			return err
+		}
+		if _, err := s.st.db.Exec(ctx, `INSERT INTO email_waits (email_id, org_id, due_at) VALUES ($1, $2, now() + make_interval(mins => $3))`, id, tokenOrg(token), wait); err != nil {
 			return err
 		}
 		_, err := tx.Exec(ctx, `INSERT INTO change_log (org_id, entity, entity_id, lead_id, op) VALUES (cw_org(), 'lead', $1, $1, 'upsert')`, lead)

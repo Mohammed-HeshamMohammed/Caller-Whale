@@ -73,6 +73,8 @@ EMAIL_PUBLIC_URL=https://gate.callerwhale.com
 EMAIL_REPLY_DOMAIN=reply.callerwhale.com
 # The SNS topic SES puts received replies on (encoding Base64); only messages from it are taken.
 EMAIL_SNS_TOPIC_ARN=
+# The SES configuration set every email names; its event destination sends Bounce and Complaint events to EMAIL_SNS_TOPIC_ARN. Empty: bounces and complaints are not counted.
+EMAIL_SES_CONFIGURATION_SET=
 
 # Scheduled report emails (build step 32): the notification service and crm-core's token in its NOTIFY_TOKENS ("crm-core=<token>").
 # Secret, set in Coolify only. Empty: reports are not sent. APP_URL (above) is the link in them.

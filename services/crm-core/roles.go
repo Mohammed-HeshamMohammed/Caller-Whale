@@ -67,7 +67,7 @@ func MainJobs(role string) {
 			s.scanner = clamd{addr: cfg.clamdAddr}
 		}
 		if cfg.emailRegion != "" {
-			ses, err := newSES(ctx, cfg.emailRegion)
+			ses, err := newSES(ctx, cfg.emailRegion, cfg.emailConfigSet)
 			if err != nil {
 				log.Fatal(err)
 			}

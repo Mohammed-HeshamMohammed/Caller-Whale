@@ -42,6 +42,7 @@ type config struct {
 	// Email to leads: Amazon SES's region (its login from AWS_ACCESS_KEY_ID and AWS_SECRET_ACCESS_KEY), this API's public
 	// address, the domain replies go to, and the SNS topic SES puts them on.
 	emailRegion, emailPublicURL, emailReplyDomain, emailTopic string
+	emailConfigSet                                            string // the SES configuration set that reports bounces and complaints (CRM-10)
 	// Scheduled report emails: the notification service and crm-core's token in its NOTIFY_TOKENS.
 	notifyMailURL, notifyMailToken string
 	sharedLearning                 bool   // SHARED_LEARNING=on once the lawyer approved the agreement
@@ -76,7 +77,8 @@ func loadConfigFor(role string, getenv func(string) string) (config, error) {
 		googleRedirect: strings.TrimSpace(getenv("GOOGLE_REDIRECT_URL")), appURL: trim(getenv("APP_URL")),
 		emailRegion: strings.TrimSpace(getenv("EMAIL_SES_REGION")), emailPublicURL: trim(getenv("EMAIL_PUBLIC_URL")),
 		emailReplyDomain: strings.ToLower(strings.TrimSpace(getenv("EMAIL_REPLY_DOMAIN"))), emailTopic: strings.TrimSpace(getenv("EMAIL_SNS_TOPIC_ARN")),
-		notifyMailURL: trim(getenv("NOTIFY_MAIL_URL")), notifyMailToken: strings.TrimSpace(getenv("NOTIFY_MAIL_TOKEN")),
+		emailConfigSet: strings.TrimSpace(getenv("EMAIL_SES_CONFIGURATION_SET")),
+		notifyMailURL:  trim(getenv("NOTIFY_MAIL_URL")), notifyMailToken: strings.TrimSpace(getenv("NOTIFY_MAIL_TOKEN")),
 		clamdAddr: strings.TrimSpace(getenv("CLAMD_ADDR")), carrierCheck: strings.EqualFold(strings.TrimSpace(getenv("CARRIER_CHECK")), "on"),
 		restoreCopyURL: strings.TrimSpace(getenv("RESTORE_COPY_URL")),
 		sharedLearning: strings.EqualFold(strings.TrimSpace(getenv("SHARED_LEARNING")), "on"),
@@ -159,7 +161,7 @@ func Main() {
 		s.scanner = clamd{addr: cfg.clamdAddr}
 	}
 	if cfg.emailRegion != "" {
-		ses, err := newSES(ctx, cfg.emailRegion)
+		ses, err := newSES(ctx, cfg.emailRegion, cfg.emailConfigSet)
 		if err != nil {
 			log.Fatal(err)
 		}
