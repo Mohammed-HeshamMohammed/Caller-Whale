@@ -192,6 +192,8 @@ jobs:
         --- PASS: TestAnOpenLinkIsClaimedOnceByWhoeverOpensItFirst
         --- PASS: TestANamedLinkCarriesItsName
         --- PASS: TestAnInvitationLinkHasItsOwnCard
+        --- PASS: TestStaffAccessEndsOnItsDate
+        --- PASS: TestTeamLeadsInvitationsWaitForTheOwner
         --- PASS: TestSignInSecurity
 
   authz:

@@ -1303,6 +1303,10 @@ func (s *server) removeWorkspaceMember(w http.ResponseWriter, r *http.Request) e
 		return err
 	}
 	s.cancelInvitationsBy(r.Context(), org, user)
+	// The place is gone, so is any end set on it: it must not remove them again if they are invited back.
+	if err := s.setAccessEnd(r.Context(), "workspace", org, user, 0, c.Sub); err != nil {
+		log.Printf("WARN workspace %s: the end of a removed member's access was not cleared: %v", org, err)
+	}
 	writeJSON(w, http.StatusOK, map[string]any{"ok": true})
 	return nil
 }
