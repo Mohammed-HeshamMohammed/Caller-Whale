@@ -1,7 +1,9 @@
 package main
 
 import (
+	"fmt"
 	"slices"
+	"strings"
 	"testing"
 	"time"
 )
@@ -82,5 +84,47 @@ func TestStaffActOnAPersonsAccount(t *testing.T) {
 	// owner disables admin2 and enables person (co told twice); admin disables person (both told).
 	if got := told(); len(got) != 4 || !slices.Contains(got, "owner@example.com") || !slices.Contains(got, "co@example.com") || slices.Contains(got, "admin@example.com") {
 		t.Errorf("who was told: %v", got)
+	}
+}
+
+// Suspending a whole account tells the owner of each agency the person is in, never why; enabling it again tells them too (D50).
+func TestAgencyOwnersAreToldAMemberIsSuspended(t *testing.T) {
+	w, fake, token := staffWorld(t, map[string]string{"owner@example.com": "owner"})
+	w.confirmed("boss@example.com")
+	w.confirmed("person@example.com")
+	boss, person := w.idOf("boss@example.com"), w.idOf("person@example.com")
+	w.exec("UPDATE users SET display_name = 'Sami', tag = 'WHALE' WHERE email = 'person@example.com'")
+	fake.mu.Lock()
+	fake.owns[boss] = mgmtOrg
+	fake.members[mgmtOrg][person] = []string{"caller"}
+	fake.mu.Unlock()
+	sent := func() (to []string, data []map[string]any, notices int) {
+		w.mail.mu.Lock()
+		defer w.mail.mu.Unlock()
+		for i, tpl := range w.mail.templates {
+			if tpl == "member_account" {
+				to, data = append(to, w.mail.tplTo[i]), append(data, w.mail.data[i])
+			}
+		}
+		for _, n := range w.mail.notices {
+			if n["kind"] == "member.account" {
+				notices++
+			}
+		}
+		return
+	}
+	if a := w.call("POST", "/v1/admin/people/"+person+"/disable", map[string]any{"reason": "Reported for harassment"}, token["owner@example.com"]); a.status != 200 {
+		t.Fatalf("disable: %d %v", a.status, a.body)
+	}
+	to, data, notices := sent()
+	if len(to) != 1 || to[0] != "boss@example.com" || notices != 1 || !strings.Contains(data[0]["title"].(string), "Sami#WHALE") ||
+		!strings.Contains(data[0]["title"].(string), "suspended") || strings.Contains(fmt.Sprint(data[0]), "harassment") {
+		t.Fatalf("the agency owner was told %v %v (%d notices)", to, data, notices)
+	}
+	if a := w.call("POST", "/v1/admin/people/"+person+"/enable", nil, token["owner@example.com"]); a.status != 200 {
+		t.Fatalf("enable: %d", a.status)
+	}
+	if to, data, notices = sent(); len(to) != 2 || notices != 2 || !strings.Contains(data[1]["title"].(string), "active again") {
+		t.Fatalf("after enabling: %v %v", to, data)
 	}
 }

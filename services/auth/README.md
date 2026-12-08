@@ -42,6 +42,11 @@ If the profile says authorization is unavailable (503), check auth's logs for `W
   Each agency, unpaid spell, day and person is recorded in `plan_grace_emails` before sending, so two copies or a restart never send
   a day twice; when one person's email fails, only theirs is tried again the next hour. Members are told nothing during grace (D204).
 
+- **A suspended account (D50).** Disabling an account on a person's staff page (`POST /v1/admin/people/{user}/disable`) tells the
+  owner of each agency the person is in, by the `member_account` email and a line in their notification list, that the member is
+  suspended, never why; enabling it tells them too (`member_suspension.go`). A personal chat report's own "suspend" covers personal
+  chats only.
+
 - **Overdue personal chat reports (D196).** Every hour the founders' alerts ask the messaging service for personal chat reports past
   their day (threats 1 day, others 3) that have not had a reminder, and email the owner and cofounder once for them (`personal_chats.go`).
 

@@ -143,7 +143,8 @@ alone decides the database. They need a confirmed email address. Differences fro
   the person blocked or was blocked by, which people search leaves out (D34). `POST /internal/v1/personal/overdue-reports`: the open
   reports past their day not yet reminded about, marked as reminded; the sign-in service emails the owner and cofounder once (D196).
 
-Not here yet: suspending the whole account and telling agency owners (D50), and the screens (step 8).
+A report's "suspend" covers personal chats only. When the whole account should go, staff disable it on the person's page in the
+staff dashboard, and the sign-in service tells each agency owner (D50). Not here yet: the screens (step 8).
 
 Without `PERSONAL_DATABASE_URL` every personal request answers `404 personal_off`. Personal chats go live only once the lawyer's text
 for them is ready (step 9) and the server's memory has been checked for a second database (D105).
