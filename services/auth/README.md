@@ -39,8 +39,8 @@ If the profile says authorization is unavailable (503), check auth's logs for `W
 - **The daily email in the grace period (CRM-04).** Every hour `plan_grace.go` looks for agencies whose plan is unpaid and, by
   authorization's `plan-stage`, still in grace. Their owner and admins (not suspended) get one `plan_grace` email a day through the
   notification service, saying until when everything works and what stops after, plus the same as a line in their notification list.
-  Each agency, unpaid spell and day is recorded in `plan_grace_emails` before sending, so two copies or a restart never send a day
-  twice; a day nothing could be sent is tried again the next hour. Members are told nothing during grace (D204).
+  Each agency, unpaid spell, day and person is recorded in `plan_grace_emails` before sending, so two copies or a restart never send
+  a day twice; when one person's email fails, only theirs is tried again the next hour. Members are told nothing during grace (D204).
 
 - **Closed agencies due for deletion (CRM-05, a dry run).** Every hour `agency_deletion.go` finds agencies authorization reports
   closed and past their 30 days to reopen (`plan-stage`'s `delete_at`, D82, D206). Once a day each is counted: crm-core and messaging

@@ -71,17 +71,11 @@ func (s *server) planGraceEmail(ctx context.Context, a graceAgency) error {
 	}
 	t := now()
 	day := int((t-*a.UnpaidSince)/86_400) + 1
-	var taken bool
-	if err := s.db.QueryRow(ctx, `INSERT INTO plan_grace_emails (org_id, unpaid_since, day, at) VALUES ($1, $2, $3, $4)
-		ON CONFLICT DO NOTHING RETURNING true`, a.OrgID, *a.UnpaidSince, day, t).Scan(&taken); err != nil || !taken {
-		return nil // sent already today (no row comes back), or the database will be asked again next hour
-	}
 	people, err := s.ownerAndAdmins(ctx, a)
 	if err == nil && len(people) == 0 {
 		err = fmt.Errorf("no owner or admin with an email address")
 	}
 	if err != nil {
-		s.releaseGraceDay(ctx, a, day)
 		return err
 	}
 	name := strings.TrimSpace(a.Name)
@@ -100,30 +94,33 @@ func (s *server) planGraceEmail(ctx context.Context, a graceAgency) error {
 	message := fmt.Sprintf("The payment for %s's plan did not go through. Everything keeps working until %s (UTC), %s.\n\n"+
 		"After that, the people in the agency can still read and export, but cannot call, text, import or invite anyone until the plan is paid. "+
 		"Only the owner and admins get this email.", name, ends, when)
-	sent := 0
+	// Each person's day is taken before their email goes, so two copies of the service or a restart never send it twice; when an
+	// email fails, that person's day is given back and only they are tried again the next hour.
+	failed := 0
 	ids := []string{}
 	for _, p := range people {
+		var taken bool
+		if err := s.db.QueryRow(ctx, `INSERT INTO plan_grace_emails (org_id, unpaid_since, day, user_id, at) VALUES ($1, $2, $3, $4, $5)
+			ON CONFLICT DO NOTHING RETURNING true`, a.OrgID, *a.UnpaidSince, day, p.id, t).Scan(&taken); err != nil || !taken {
+			continue // sent already today (no row comes back), or the database will be asked again next hour
+		}
 		if err := s.mail.sendTemplate(ctx, "plan_grace", p.email, map[string]any{"title": title, "message": message, "link": s.cfg.landingURL + "/dashboard"}); err != nil {
 			log.Printf("WARN the grace email to an owner or admin of %s: %v", a.OrgID, err)
+			_, _ = s.db.Exec(ctx, `DELETE FROM plan_grace_emails WHERE org_id = $1 AND unpaid_since = $2 AND day = $3 AND user_id = $4`, a.OrgID, *a.UnpaidSince, day, p.id)
+			failed++
 			continue
 		}
-		sent++
 		ids = append(ids, p.id)
 	}
-	if sent == 0 {
-		s.releaseGraceDay(ctx, a, day)
-		return fmt.Errorf("the notification service took none of the %d emails", len(people))
+	if len(ids) > 0 {
+		// The same in their notification list, as one line a day (the list is optional: without it only the email goes).
+		_ = s.mail.sendNotice(ctx, map[string]any{"user_ids": ids, "category": "work", "org_id": a.OrgID, "kind": "plan.grace",
+			"group": fmt.Sprint(day), "text": fmt.Sprintf("The plan payment did not go through. Everything works until %s.", ends), "link": "settings/billing"})
 	}
-	_, _ = s.db.Exec(ctx, `UPDATE plan_grace_emails SET sent_to = $4 WHERE org_id = $1 AND unpaid_since = $2 AND day = $3`, a.OrgID, *a.UnpaidSince, day, sent)
-	// The same in their notification list, as one line a day (the list is optional: without it only the email goes).
-	_ = s.mail.sendNotice(ctx, map[string]any{"user_ids": ids, "category": "work", "org_id": a.OrgID, "kind": "plan.grace",
-		"group": fmt.Sprint(day), "text": fmt.Sprintf("The plan payment did not go through. Everything works until %s.", ends), "link": "settings/billing"})
+	if failed > 0 {
+		return fmt.Errorf("the notification service refused %d of the emails; they are tried again next hour", failed)
+	}
 	return nil
-}
-
-// releaseGraceDay gives the day back when nothing was sent, so the next hour tries again.
-func (s *server) releaseGraceDay(ctx context.Context, a graceAgency, day int) {
-	_, _ = s.db.Exec(ctx, `DELETE FROM plan_grace_emails WHERE org_id = $1 AND unpaid_since = $2 AND day = $3`, a.OrgID, *a.UnpaidSince, day)
 }
 
 type gracePerson struct{ id, email string }

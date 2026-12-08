@@ -291,6 +291,7 @@ type capture struct {
 	codes  []string // sign-in codes asked for, with who they went to in codeTo
 	codeTo []string
 	fail   bool
+	failTo string // templates to this address fail
 	// agencies named in invitation emails, in the order sent
 	agencies []string
 	// other templates sent (step 34), in order
@@ -322,7 +323,7 @@ func (c *capture) sendCode(_ context.Context, to, code string) error {
 func (c *capture) sendTemplate(_ context.Context, template, to string, data map[string]any) error {
 	c.mu.Lock()
 	defer c.mu.Unlock()
-	if c.fail {
+	if c.fail || (to == c.failTo && to != "") {
 		return fmt.Errorf("down")
 	}
 	c.to, c.templates, c.data, c.tplTo = append(c.to, to), append(c.templates, template), append(c.data, data), append(c.tplTo, to)
