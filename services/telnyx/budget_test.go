@@ -15,6 +15,7 @@ type fakeBudgets struct {
 	used     map[string]int
 	charged  map[string]int // request id -> amount
 	requests []raiseAsk
+	plan     []map[string]any // the plan's allowance: kind, allowed, used
 }
 
 func (f *fakeBudgets) use(_ context.Context, a usageAsk) error {
@@ -58,7 +59,7 @@ func (f *fakeBudgets) list(_ context.Context, _ string) (map[string]any, error) 
 		p := strings.SplitN(k, "|", 3)
 		budgets = append(budgets, map[string]any{"scope": p[0], "subject_id": p[1], "kind": p[2], "monthly": monthly, "used": f.used[k]})
 	}
-	return map[string]any{"budgets": budgets, "raise_requests": len(f.requests)}, nil
+	return map[string]any{"budgets": budgets, "raise_requests": len(f.requests), "allowance": f.plan}, nil
 }
 func (f *fakeBudgets) askRaise(_ context.Context, _ string, r raiseAsk) (string, error) {
 	f.mu.Lock()
