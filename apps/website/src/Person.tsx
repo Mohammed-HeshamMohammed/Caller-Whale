@@ -24,7 +24,7 @@ export function Person({ request, auth, canManage, user, onAgency, onBack }: { r
     setBusy(false);
   });
   const disable = () => {
-    const reason = prompt("Why is this account disabled? They are signed out everywhere and cannot sign in.", "");
+    const reason = prompt("Why is this account disabled? They are signed out everywhere and cannot sign in. The owner of each agency they are in is told they are suspended, not why.", "");
     if (reason && reason.trim()) void act("disable", { reason: reason.trim() }, "The account is disabled and signed out.");
   };
   return <section className="admin-manage card agency-page" aria-label="Person">

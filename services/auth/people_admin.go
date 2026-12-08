@@ -187,6 +187,7 @@ func (s *server) disablePerson(w http.ResponseWriter, r *http.Request) error {
 		return err
 	}
 	s.logAccess(ctx, "platform", "", c.Sub, user, email, "staff.account_disabled", map[string]any{"reason": reason})
+	s.tellAgencyOwners(ctx, user, true) // each agency owner is told the member is suspended, not why (D50)
 	writeJSON(w, http.StatusOK, map[string]any{"ok": true, "signed_out": closed})
 	return nil
 }
@@ -205,6 +206,7 @@ func (s *server) enablePerson(w http.ResponseWriter, r *http.Request) error {
 		return conflict("That account is not disabled.")
 	}
 	s.logAccess(r.Context(), "platform", "", c.Sub, user, email, "staff.account_enabled", nil)
+	s.tellAgencyOwners(r.Context(), user, false)
 	writeJSON(w, http.StatusOK, map[string]any{"ok": true})
 	return nil
 }
