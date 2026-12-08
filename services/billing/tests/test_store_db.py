@@ -218,6 +218,10 @@ class StoreTest(unittest.TestCase):
         with self.assertRaises(Refused) as spent:
             trace(1, best)
         self.assertEqual((spent.exception.status, spent.exception.code), (402, "limit_reached"))
+        # The check before a trace (and the import's cost shown first) sees the plan's credits too, and writes nothing.
+        with self.assertRaises(Refused) as checked:
+            budgets.use(self.store, org, "skiptrace", 1, uuid4(), team, lead_of_team, best, NOW, True)
+        self.assertEqual(checked.exception.code, "limit_reached")
         listed = {(b["scope"], b["subject_id"], b["kind"]): b["used"] for b in budgets.budgets(self.store, org, NOW)}
         self.assertEqual(listed[("client", str(acme), "skiptrace")], 2)
         with self.pool.connection() as conn:

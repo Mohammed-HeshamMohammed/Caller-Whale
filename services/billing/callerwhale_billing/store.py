@@ -236,46 +236,7 @@ class Store:
             raise Refused(400, "bad_request", "Use 1 to 10,000,000 at a time.")
         detail = detail.strip()[:200]
         with self.pool.connection() as conn, conn.transaction(), conn.cursor(row_factory=dict_row) as cur:
-            if kind in ("minutes", "skiptrace"):
-                cur.execute(
-                    "SELECT s.status, s.period_start, s.period_end, s.plan_key FROM billing.subscriptions s WHERE s.org_id = %s FOR UPDATE OF s",
-                    (account_id,),
-                )
-                row = cur.fetchone()
-                if row is None:
-                    return Reservation(limited=False)  # a workspace without a plan here has no limit (self-hosted)
-                if row["status"] not in GOOD_STANDING or row["period_end"] <= now:
-                    work = "calls" if kind == "minutes" else "skip tracing"
-                    raise Refused(402, "payment_required", f"This workspace's plan needs paying before {work} can start.")
-                allowed = effective_limits(conn, account_id, row["plan_key"])[0].get("monthly_minutes" if kind == "minutes" else "skiptrace_credits")
-                if allowed is None:
-                    return Reservation(limited=False)  # unlimited on this plan, or staff made it so
-                start, end = row["period_start"], row["period_end"]
-            else:
-                cur.execute("SELECT monthly_credits AS allowed FROM billing.credit_limits WHERE user_id = %s FOR UPDATE", (account_id,))
-                row = cur.fetchone()
-                if row is None:
-                    return Reservation(limited=False)  # people not given a credit limit have none
-                (start, end), allowed = month_of(now), row["allowed"]
-            cur.execute("SELECT amount FROM billing.ledger WHERE account_id = %s AND kind = %s AND request_id = %s", (account_id, kind, request_id))
-            earlier = cur.fetchone()
-            cur.execute(
-                "SELECT coalesce(sum(amount), 0)::bigint AS used FROM billing.ledger WHERE account_id = %s AND kind = %s AND at >= %s AND at < %s",
-                (account_id, kind, start, end),
-            )
-            used = cur.fetchone()["used"]
-            if earlier is not None:
-                if earlier["amount"] != amount:
-                    raise Refused(409, "conflict", "That request id was already used for a different amount.")
-                return Reservation(limited=True, duplicate=True, used=used, allowed=allowed)
-            if used + amount > allowed:
-                left = max(0, allowed - used)
-                raise Refused(402, "limit_reached", f"Not enough {kind} left this period: {left:,} left, and this needs {amount:,}.")
-            cur.execute(
-                "INSERT INTO billing.ledger (account_id, kind, amount, request_id, detail, at) VALUES (%s, %s, %s, %s, %s, %s)",
-                (account_id, kind, amount, request_id, detail, now),
-            )
-            return Reservation(limited=True, used=used + amount, allowed=allowed)
+            return take_allowance(cur, kind, account_id, amount, request_id, detail, now, write=True)
 
     def set_credit_limit(self, user_id: UUID, monthly_credits: int | None) -> None:
         with self.pool.connection() as conn, conn.transaction():
@@ -422,3 +383,49 @@ class Store:
             )
             return None
         return None
+
+
+def take_allowance(cur, kind: str, account_id: UUID, amount: int, request_id: UUID, detail: str, now: datetime, write: bool) -> Reservation:
+    """Reserve's work inside the caller's transaction; with write false it only checks that the amount is left."""
+    if kind in ("minutes", "skiptrace"):
+        cur.execute(
+            "SELECT s.status, s.period_start, s.period_end, s.plan_key FROM billing.subscriptions s WHERE s.org_id = %s FOR UPDATE OF s",
+            (account_id,),
+        )
+        row = cur.fetchone()
+        if row is None:
+            return Reservation(limited=False)  # a workspace without a plan here has no limit (self-hosted)
+        if row["status"] not in GOOD_STANDING or row["period_end"] <= now:
+            work = "calls" if kind == "minutes" else "skip tracing"
+            raise Refused(402, "payment_required", f"This workspace's plan needs paying before {work} can start.")
+        allowed = effective_limits(cur.connection, account_id, row["plan_key"])[0].get("monthly_minutes" if kind == "minutes" else "skiptrace_credits")
+        if allowed is None:
+            return Reservation(limited=False)  # unlimited on this plan, or staff made it so
+        start, end = row["period_start"], row["period_end"]
+    else:
+        cur.execute("SELECT monthly_credits AS allowed FROM billing.credit_limits WHERE user_id = %s FOR UPDATE", (account_id,))
+        row = cur.fetchone()
+        if row is None:
+            return Reservation(limited=False)  # people not given a credit limit have none
+        (start, end), allowed = month_of(now), row["allowed"]
+    cur.execute("SELECT amount FROM billing.ledger WHERE account_id = %s AND kind = %s AND request_id = %s", (account_id, kind, request_id))
+    earlier = cur.fetchone()
+    cur.execute(
+        "SELECT coalesce(sum(amount), 0)::bigint AS used FROM billing.ledger WHERE account_id = %s AND kind = %s AND at >= %s AND at < %s",
+        (account_id, kind, start, end),
+    )
+    used = cur.fetchone()["used"]
+    if earlier is not None:
+        if earlier["amount"] != amount:
+            raise Refused(409, "conflict", "That request id was already used for a different amount.")
+        return Reservation(limited=True, duplicate=True, used=used, allowed=allowed)
+    if used + amount > allowed:
+        left = max(0, allowed - used)
+        raise Refused(402, "limit_reached", f"Not enough {kind} left this period: {left:,} left, and this needs {amount:,}.")
+    if not write:
+        return Reservation(limited=True, used=used, allowed=allowed)
+    cur.execute(
+        "INSERT INTO billing.ledger (account_id, kind, amount, request_id, detail, at) VALUES (%s, %s, %s, %s, %s, %s)",
+        (account_id, kind, amount, request_id, detail, now),
+    )
+    return Reservation(limited=True, used=used + amount, allowed=allowed)

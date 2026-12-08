@@ -9,7 +9,7 @@ from uuid import UUID, uuid4
 
 from psycopg.rows import dict_row
 
-from .store import Refused, Store, month_of
+from .store import Refused, Store, month_of, take_allowance
 
 KINDS = ("minutes", "texts", "ai", "skiptrace")  # ai: one use of the in-app assistant (D323); skiptrace: one record traced (D221)
 # What each kind takes from the plan's allowance for the period, in billing.ledger (the workspace is the account).
@@ -58,13 +58,13 @@ def use(store: Store, org: UUID, kind: str, amount: int, request_id: UUID, team:
                 left = max(0, budget["monthly"] - used)
                 raise Refused(402, "budget_reached",
                               f"{WHOSE[budget['scope']]} {kind} budget for this month is used up ({left:,} left). Ask your team lead or the owner to raise it.")
-    if kind in FROM_ALLOWANCE and not check_only:
-        # The agency's own allowance: the plan's minutes or skip tracing credits. With no client budget, this is what pays (D218).
-        store.reserve(kind, org, amount, request_id, FROM_ALLOWANCE[kind], now)
-    if check_only:
-        return {"ok": True, "duplicate": False}
-    with store.pool.connection() as conn, conn.transaction():
-        conn.execute(
+        if kind in FROM_ALLOWANCE:
+            # The agency's own allowance: the plan's minutes or skip tracing credits. With no client budget, this is what pays (D218).
+            # Taken in this transaction, so the budgets stay locked until the use is written and a check sees the plan's limit too.
+            take_allowance(cur, kind, org, amount, request_id, FROM_ALLOWANCE[kind], now, write=not check_only)
+        if check_only:
+            return {"ok": True, "duplicate": False}
+        cur.execute(
             "INSERT INTO billing.usage (org_id, kind, amount, team_id, user_id, client_id, request_id, at) VALUES (%s, %s, %s, %s, %s, %s, %s, %s) "
             "ON CONFLICT (org_id, kind, request_id) DO NOTHING",
             (org, kind, amount, team, user, client, request_id, now),
