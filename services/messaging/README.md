@@ -134,12 +134,16 @@ alone decides the database. They need a confirmed email address. Differences fro
 - **Staff review.** `GET /api/v1/messaging/staff/personal/reports` (threats first, with due times), `GET .../reports/{id}`,
   `POST .../people/{user}/decision` (warn, limit 1-365 days, suspend, dismiss; D50) and `POST .../appeals/{id}`. Only the platform
   owner and cofounder (authz `platform_role`), signed in with their second step; every look is recorded. A person appeals once
-  (`GET /personal/standing`, `POST /personal/standing/{id}/appeal`), and a different reviewer decides it (D89).
+  (`GET /personal/standing`, `POST /personal/standing/{id}/appeal`), and a different reviewer decides it (D89). The database lets
+  the person change only the appeal on their own standing; the rest is staff's (`personal_migrations/0003`).
 - **Limits (D60, D88).** 20 new people a day (5 once many turn one down), 5 requests waiting, 30 messages a minute, groups of 50.
   Many declines and reports bring an automatic limit, which goes to the staff queue as an `automatic` report.
 
-Not here yet: hiding blocked people from auth's people search (D34), suspending the whole account and telling agency owners (D50),
-email reminders for overdue reports (D196), and the screens (step 8).
+- **For the sign-in service** (its `AUTH_TOKEN` secret, private network only). `GET /internal/v1/personal/blocks/{user}`: everyone
+  the person blocked or was blocked by, which people search leaves out (D34). `POST /internal/v1/personal/overdue-reports`: the open
+  reports past their day not yet reminded about, marked as reminded; the sign-in service emails the owner and cofounder once (D196).
+
+Not here yet: suspending the whole account and telling agency owners (D50), and the screens (step 8).
 
 Without `PERSONAL_DATABASE_URL` every personal request answers `404 personal_off`. Personal chats go live only once the lawyer's text
 for them is ready (step 9) and the server's memory has been checked for a second database (D105).

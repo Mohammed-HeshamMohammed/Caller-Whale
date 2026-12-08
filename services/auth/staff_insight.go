@@ -271,6 +271,7 @@ func (s *server) watchStaffAlerts(ctx context.Context) {
 		s.usageAlerts(ctx)
 		s.silentHeartbeats(ctx)
 		s.weeklyEmail(ctx)
+		s.overdueReportReminders(ctx)
 		select {
 		case <-ctx.Done():
 			return

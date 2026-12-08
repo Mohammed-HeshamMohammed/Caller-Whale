@@ -2,6 +2,8 @@ package main
 
 import (
 	"context"
+	"encoding/json"
+	"net/http"
 	"testing"
 )
 
@@ -413,4 +415,72 @@ func (e *env) personalConversation(user, id string) map[string]any {
 		}
 	}
 	return nil
+}
+
+// What the sign-in service asks (CRM-02 review): who is blocked either way, for people search (D34); open reports past their day,
+// each reminded about once (D196). And a person can appeal their standing, never change it (D89).
+func TestTheSignInServiceReadsBlocksAndOverdueReports(t *testing.T) {
+	e := newPersonalEnv(t).withRequests()
+	a, b, c, owner := newID(), newID(), newID(), newID()
+	e.agencyOf(a, b, c)
+	e.rules.staff[owner] = "owner"
+	token := "messaging-and-auth-secret-32-characters-long"
+	e.s.cfg.authToken = token
+	ask := func(method, path, bearer string) (int, map[string]any) {
+		req, _ := http.NewRequest(method, e.ts.URL+path, nil)
+		req.Header.Set("Authorization", "Bearer "+bearer)
+		res, err := http.DefaultClient.Do(req)
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer res.Body.Close()
+		out := map[string]any{}
+		_ = json.NewDecoder(res.Body).Decode(&out)
+		return res.StatusCode, out
+	}
+	e.must(200, a, "", "PUT", "/personal/blocks/"+b, nil)
+	if status, _ := ask("GET", "/internal/v1/personal/blocks/"+b, "not-the-secret-not-the-secret-not-the-secret"); status != http.StatusUnauthorized {
+		t.Fatalf("a wrong secret got %d", status)
+	}
+	for user, want := range map[string]string{a: b, b: a} {
+		if _, out := ask("GET", "/internal/v1/personal/blocks/"+user, token); len(ids(out["user_ids"])) != 1 || ids(out["user_ids"])[0] != want {
+			t.Fatalf("blocks of %s: %v", user[:4], out)
+		}
+	}
+	if _, out := ask("GET", "/internal/v1/personal/blocks/"+c, token); len(ids(out["user_ids"])) != 0 {
+		t.Fatalf("someone who blocked nobody: %v", out)
+	}
+
+	// A threat two days old is overdue; spam from yesterday is not yet; each is reminded about once.
+	id := e.personalChat(c, map[string]any{"kind": "direct", "member_ids": []string{a}})["id"].(string)
+	first := e.sendPersonal(c, id, "you will regret this")["id"].(string)
+	second := e.sendPersonal(c, id, "buy now")["id"].(string)
+	threat := e.must(201, a, "", "POST", "/personal/reports", map[string]any{"message_id": first, "reason": "harassment"})["report"].(map[string]any)["id"]
+	spam := e.must(201, a, "", "POST", "/personal/reports", map[string]any{"message_id": second, "reason": "spam"})["report"].(map[string]any)["id"]
+	ctx := context.Background()
+	if _, err := e.personalAdmin.Exec(ctx, `UPDATE personal.reports SET created_at = now() - interval '2 days' WHERE id = $1`, threat); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := e.personalAdmin.Exec(ctx, `UPDATE personal.reports SET created_at = now() - interval '1 day' WHERE id = $1`, spam); err != nil {
+		t.Fatal(err)
+	}
+	if _, out := ask("POST", "/internal/v1/personal/overdue-reports", token); out["reports"] != float64(1) || out["threats"] != float64(1) || out["people"] != float64(1) {
+		t.Fatalf("overdue: %v", out)
+	}
+	if _, out := ask("POST", "/internal/v1/personal/overdue-reports", token); out["reports"] != float64(0) {
+		t.Fatalf("reminded twice: %v", out)
+	}
+
+	// Limited by staff, the person appeals; they cannot lift it themselves, even straight in the database as themselves.
+	e.must(200, owner, "", "POST", "/staff/personal/people/"+c+"/decision", map[string]any{"decision": "suspend"})
+	standing := e.must(200, c, "", "GET", "/personal/standing", nil)["standing"].([]any)[0].(map[string]any)["id"].(string)
+	e.must(200, c, "", "POST", "/personal/standing/"+standing+"/appeal", map[string]any{"text": "A mistake."})
+	tx, err := e.s.personal.begin(ctx, scope{userID: c})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer tx.Rollback(ctx)
+	if _, err = tx.Exec(ctx, `UPDATE standing SET lifted_at = now() WHERE id = $1`, standing); err == nil {
+		t.Fatal("the person lifted their own suspension")
+	}
 }
