@@ -180,20 +180,36 @@ func (s *server) handOn(q *req) error {
 	// and those they were to close on leads someone else holds (the caller who booked them), all of them or the team's.
 	apptRows, err := tx.Query(ctx, `UPDATE appointments SET closer_id = coalesce($2::uuid, closer_id) WHERE closer_id = $1 AND status = 'booked' AND starts_at > now()
 		AND (lead_id = ANY($3::uuid[]) OR $4 OR team_id = ANY($5::uuid[]))
-		RETURNING id::text, CASE WHEN $2::uuid IS NULL THEN '' ELSE closer_id::text END, lead_id::text, starts_at, ends_at`, user, to, uuidArray(moved), all, uuidArray(teams))
+		RETURNING id::text, CASE WHEN $2::uuid IS NULL THEN '' ELSE closer_id::text END, lead_id::text, starts_at, ends_at, coalesce(task_id::text, '')`,
+		user, to, uuidArray(moved), all, uuidArray(teams))
 	if err != nil {
 		return err
 	}
 	var movedAppts []movedAppointment
+	var apptTasks []string
 	for apptRows.Next() {
 		var m movedAppointment
-		if err := apptRows.Scan(&m.id, &m.closer, &m.lead, &m.start, &m.end); err != nil {
+		var task string
+		if err := apptRows.Scan(&m.id, &m.closer, &m.lead, &m.start, &m.end, &task); err != nil {
 			apptRows.Close()
 			return err
 		}
 		movedAppts = append(movedAppts, m)
+		if task != "" {
+			apptTasks = append(apptTasks, task)
+		}
 	}
 	apptRows.Close()
+	if err := apptRows.Err(); err != nil {
+		return err
+	}
+	// Each appointment's own task goes with it, also when the lead stays with someone else (the caller who booked it).
+	if to != nil && len(apptTasks) > 0 {
+		if _, err := tx.Exec(ctx, `UPDATE tasks SET assignee_id = $2, version = version + 1 WHERE assignee_id = $1 AND done_at IS NULL AND id = ANY($3::uuid[])`,
+			user, to, uuidArray(apptTasks)); err != nil {
+			return err
+		}
+	}
 	// Their own tasks with no lead go to the person taking the work, when handing on everything.
 	var own int64
 	if all && to != nil {
