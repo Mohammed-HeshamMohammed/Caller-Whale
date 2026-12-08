@@ -314,7 +314,8 @@ func (s *server) sharedPatterns(q *req) error {
 	return nil
 }
 
-// sharedFigure is one shared pattern over the last three months, made up by at least minAgencies agencies.
+// sharedFigure is one shared pattern, made up by at least minAgencies agencies. Each agency's month of counts already covers its last
+// 90 days, so only its latest month (of the last three) is used: adding up several months would count the same calls again.
 type sharedFigure struct {
 	Kind   string  `json:"kind"`
 	Bucket string  `json:"bucket"`
@@ -323,8 +324,10 @@ type sharedFigure struct {
 }
 
 func (s *server) sharedFigures(ctx context.Context) ([]sharedFigure, error) {
-	rows, err := s.st.db.Query(ctx, `SELECT kind, bucket, sum(calls)::bigint, coalesce(round(sum(reached)::numeric / nullif(sum(calls), 0), 3), 0)::float8
-		FROM shared_patterns WHERE month >= date_trunc('month', now() - interval '3 months')
+	rows, err := s.st.db.Query(ctx, `WITH latest AS (SELECT source, max(month) AS month FROM shared_patterns
+			WHERE month >= date_trunc('month', now() - interval '3 months') GROUP BY source)
+		SELECT kind, bucket, sum(calls)::bigint, coalesce(round(sum(reached)::numeric / nullif(sum(calls), 0), 3), 0)::float8
+		FROM shared_patterns JOIN latest USING (source, month)
 		GROUP BY kind, bucket HAVING count(DISTINCT source) >= $1 ORDER BY kind, bucket`, minAgencies)
 	if err != nil {
 		return nil, err
