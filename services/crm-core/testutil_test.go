@@ -136,6 +136,9 @@ func (f *fakeRules) upgrade(_ context.Context, org, user, teamID, teamName strin
 }
 
 func (f *fakeRules) members(_ context.Context, org string) ([]member, error) {
+	if f.down {
+		return nil, errUnavailable
+	}
 	return f.roster[org], nil
 }
 
