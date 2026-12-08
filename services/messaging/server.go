@@ -131,6 +131,7 @@ func (s *server) handler() http.Handler {
 	mux.Handle("GET "+personal+"/conversations/{id}", s.alone(s.getConversation))
 	mux.Handle("PATCH "+personal+"/conversations/{id}", s.alone(s.changeConversation))
 	mux.Handle("POST "+personal+"/conversations/{id}/members", s.alone(s.changePersonalMembers))
+	mux.Handle("PUT "+personal+"/conversations/{id}/members/{user}/role", s.alone(s.setPersonalRole))
 	mux.Handle("POST "+personal+"/conversations/{id}/read", s.alone(s.markRead))
 	mux.Handle("GET "+personal+"/conversations/{id}/messages", s.alone(s.listMessages))
 	mux.Handle("POST "+personal+"/conversations/{id}/messages", s.alone(s.sendPersonal))

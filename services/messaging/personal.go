@@ -441,8 +441,9 @@ func (s *server) createPersonal(q *req) error {
 	return nil
 }
 
-// changePersonalMembers answers POST /personal/conversations/{id}/members {add, remove}: the group's owner adds people (those they
-// do not know are asked first) or removes people, including someone still asked; anyone may leave. The conversation says so in a line.
+// changePersonalMembers answers POST /personal/conversations/{id}/members {add, remove}: the group's owner and admins add people
+// (those they do not know are asked first) or remove people, including someone still asked; an admin cannot remove the owner; anyone
+// may leave (D73). The conversation says so in a line.
 func (s *server) changePersonalMembers(q *req) error {
 	id := q.r.PathValue("id")
 	var body struct {
@@ -472,8 +473,18 @@ func (s *server) changePersonalMembers(q *req) error {
 		return bad("Only a group's members can change.")
 	}
 	leavingOnly := len(body.Add) == 0 && len(remove) == 1 && remove[0] == q.sc.userID
-	if role != "owner" && !leavingOnly {
-		return forbidden("Only the group's owner adds or removes people. You can leave the group yourself.")
+	if role != "owner" && role != "admin" && !leavingOnly {
+		return forbidden("Only the group's owner and admins add or remove people. You can leave the group yourself.")
+	}
+	if role == "admin" && len(remove) > 0 {
+		var ownerRemoved bool
+		if err = tx.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM members WHERE conversation_id = $1 AND role = 'owner' AND left_at IS NULL AND user_id::text = ANY($2))`,
+			id, remove).Scan(&ownerRemoved); err != nil {
+			return err
+		}
+		if ownerRemoved {
+			return forbidden("An admin cannot remove the group's owner.")
+		}
 	}
 	add, asked := []string{}, []string{}
 	if len(body.Add) > 0 {
@@ -566,8 +577,9 @@ func (s *server) changePersonalMembers(q *req) error {
 			if _, err = tx.Exec(ctx, `UPDATE members SET left_at = now() WHERE conversation_id = $1 AND user_id::text = ANY($2)`, id, gone); err != nil {
 				return err
 			}
+			// An owner who leaves hands the group on: to the admin who joined first, or else to whoever joined first.
 			if _, err = tx.Exec(ctx, `UPDATE members SET role = 'owner' WHERE conversation_id = $1 AND user_id = (
-				SELECT user_id FROM members WHERE conversation_id = $1 AND left_at IS NULL ORDER BY joined_at, user_id LIMIT 1)
+				SELECT user_id FROM members WHERE conversation_id = $1 AND left_at IS NULL ORDER BY role = 'admin' DESC, joined_at, user_id LIMIT 1)
 				AND NOT EXISTS (SELECT 1 FROM members WHERE conversation_id = $1 AND left_at IS NULL AND role = 'owner')`, id); err != nil {
 				return err
 			}
@@ -587,6 +599,56 @@ func (s *server) changePersonalMembers(q *req) error {
 		return err
 	}
 	writeJSON(q.w, 200, map[string]any{"added": add, "asked": asked, "removed": remove})
+	return nil
+}
+
+// setPersonalRole answers PUT /personal/conversations/{id}/members/{user}/role {role: "admin" | "member"}: the group's owner names
+// admins, or takes it back (D73).
+func (s *server) setPersonalRole(q *req) error {
+	id, user := q.r.PathValue("id"), strings.ToLower(q.r.PathValue("user"))
+	var body struct {
+		Role string `json:"role"`
+	}
+	if err := readJSON(q.w, q.r, &body); err != nil {
+		return err
+	}
+	if body.Role != "admin" && body.Role != "member" {
+		return bad("A member is an admin or a member.")
+	}
+	ctx := q.r.Context()
+	tx, err := q.st.begin(ctx, q.sc)
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback(ctx)
+	kind, role, err := membership(ctx, tx, id)
+	if err != nil {
+		return err
+	}
+	if kind != "group" || role != "owner" {
+		return forbidden("Only the group's owner names admins.")
+	}
+	if !validID(user) || user == q.sc.userID {
+		return bad("Choose another member of the group.")
+	}
+	tag, err := tx.Exec(ctx, `UPDATE members SET role = $3 WHERE conversation_id = $1 AND user_id = $2::uuid AND left_at IS NULL AND role <> 'owner'`, id, user, body.Role)
+	if err != nil {
+		return err
+	}
+	if tag.RowsAffected() == 0 {
+		return notFound("That person is not in the group.")
+	}
+	if err = announce(ctx, tx, q.sc, id, "conversation", nil); err != nil {
+		return err
+	}
+	raw, err := conversationJSON(ctx, tx, id)
+	if err != nil {
+		return err
+	}
+	if err = tx.Commit(ctx); err != nil {
+		return err
+	}
+	writeJSON(q.w, 200, raw)
 	return nil
 }
 

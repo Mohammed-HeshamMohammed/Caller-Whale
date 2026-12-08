@@ -108,7 +108,10 @@ alone decides the database. They need a confirmed email address. Differences fro
 
 - A personal chat or group starts at once with people one shares an agency with. Anyone else gets a message request first (step 7
   below). Without `AUTH_URL`/`AUTH_TOKEN` only the first kind works and strangers answer `403 request_needed`.
-- A personal group holds up to 50 people (D60). Its owner adds and removes people; anyone leaves.
+- A personal group holds up to 50 people (D60). Its owner names admins (`PUT /personal/conversations/{id}/members/{user}/role`
+  `{role: admin | member}`); the owner and admins add and remove people, an admin never the owner, and anyone leaves (D73). An owner
+  who leaves hands the group to the admin who joined first, or else to whoever joined first. Only a message's sender can edit or
+  delete it, which the database checks too (`personal_migrations/0004`).
 - A message has words, a reply, mentions or a poll, and nothing else: a lead card, a lead's location or any other field is refused
   (D36). No group mentions, announcements or important posts.
 - Leaving an agency does not touch one's personal chats (D42).
