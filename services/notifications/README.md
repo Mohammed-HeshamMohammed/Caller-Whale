@@ -51,9 +51,9 @@ What a person is told inside the app, kept in the notifications database (`notic
   to open. 600 requests a minute per service, up to 1000 people each.
 - **Categories (D39, D40).** People read `GET /api/v1/notifications` through the gateway, signed in, naming the workspace they are in
   with `x-callerwhale-org`. An agency's work seen from anywhere else is **other agencies**: it says only "New activity in another
-  agency", with the agency's id for the switcher's badge and no details or link. Filter by `category`; `tab` is `unread` (default),
+  agency", with the agency's id for the switcher's badge and no details, link or count. Filter by `category`; `tab` is `unread` (default),
   `read` or `all`; 50 a page, `before` for the next. Each answer carries the unread count of every category that is on.
-- **Read and Unread.** `POST /api/v1/notifications/read` with `ids`, or `all: true` (optionally one category);
+- **Read and Unread.** `POST /api/v1/notifications/read` with `ids`, or `all: true` (optionally one category; categories switched off are left unread);
   `POST /api/v1/notifications/unread` with `ids`.
 - **Settings.** `GET`/`PUT /api/v1/notifications/settings`: any category can be switched off except account and security. A
   category switched off is left out of the list and the counts; switched back on, what came meanwhile is there.

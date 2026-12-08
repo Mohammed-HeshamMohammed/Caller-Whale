@@ -252,10 +252,27 @@ func TestEachCategoryButAccountCanBeSwitchedOff(t *testing.T) {
 	if unread(out, "personal") != -1 || unread(out, "other_agencies") != -1 || unread(out, "total") != 2 {
 		t.Fatalf("switched-off categories are counted: %v", out["unread"])
 	}
-	// Switched back on, what came meanwhile is there.
+	// Marking all read leaves what is switched off; switched back on, what came meanwhile is there, unread.
+	e.as(200, ann, agency, "POST", "/api/v1/notifications/read", map[string]any{"all": true})
 	e.as(200, ann, "", "PUT", "/api/v1/notifications/settings", map[string]any{"categories": map[string]bool{"personal": true}})
-	if out := e.as(200, ann, agency, "GET", "/api/v1/notifications", nil); unread(out, "personal") != 1 {
+	if out := e.as(200, ann, agency, "GET", "/api/v1/notifications", nil); unread(out, "personal") != 1 || unread(out, "work") != 0 {
 		t.Fatalf("personal back on: %v", out["unread"])
+	}
+}
+
+// Many of the same kind in another agency read as one line there, but from here it does not say how many (D39).
+func TestOtherAgenciesDoNotSayHowMany(t *testing.T) {
+	e := newListEnv(t)
+	ann := "user-ann"
+	for i := 0; i < 3; i++ {
+		e.tell(202, map[string]any{"user_ids": []string{ann}, "category": "work", "org_id": "org-b", "kind": "lead.assigned",
+			"text": "A lead was assigned to you", "text_many": "{n} leads were assigned to you"})
+	}
+	if items := list(e.as(200, ann, "org-a", "GET", "/api/v1/notifications", nil)); len(items) != 1 || items[0]["count"] != float64(1) {
+		t.Fatalf("from another agency: %v", items)
+	}
+	if items := list(e.as(200, ann, "org-b", "GET", "/api/v1/notifications", nil)); len(items) != 1 || items[0]["count"] != float64(3) {
+		t.Fatalf("in the agency itself: %v", items)
 	}
 }
 
