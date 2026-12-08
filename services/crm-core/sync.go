@@ -199,10 +199,10 @@ func (s *server) pull(q *req) error {
 }
 
 // snapshot is everything the person may see, for a first sync or after a reset, with the cursor to continue from.
-const (
-	snapshotLeads = 3000 // leads in a snapshot; the rest are found by search
-	maxPullBehind = 5000 // changes a device may be behind and still page through them
-)
+// snapshotLeads is how many leads a snapshot holds; the rest are found by search. A variable only so a test can make it small.
+var snapshotLeads = 3000
+
+const maxPullBehind = 5000 // changes a device may be behind and still page through them
 
 // offlineLease is how long a device may show its offline copy after the server last confirmed the person's access. Every sync renews it.
 const offlineLease = 24 * time.Hour
@@ -295,16 +295,31 @@ func (s *server) snapshot(q *req) error {
 	if err != nil {
 		return err
 	}
-	taken := 0
-	if after != nil {
-		taken = after.Taken
-	}
-	limit = min(limit, snapshotLeads-taken)
 	tx, err := s.st.begin(ctx, q.sc)
 	if err != nil {
 		return err
 	}
 	defer tx.Rollback(ctx)
+	taken := 0
+	if after != nil {
+		// The token is the client's to send back, so how far into the window it is gets counted here, not read from it: a token
+		// rewritten to say "nothing taken yet" must not page on past the window through every lead (CRM-11: the window is what a
+		// device needs; going further is the search, which counts toward unusual access, D164).
+		args, before := []any{q.sc.userID, after.Mine, after.At, after.ID, snapshotLeads}, 0
+		visible, args := leadSeen(q.sc, "l", args)
+		if err := tx.QueryRow(ctx, `SELECT count(*) FROM (
+				(SELECT 1 FROM leads l WHERE `+visible+` AND l.assignee_id = nullif($1, '')::uuid AND (NOT $2::boolean OR (l.updated_at, l.id) >= ($3::timestamptz, $4::uuid)) LIMIT $5)
+				UNION ALL
+				(SELECT 1 FROM leads l WHERE `+visible+` AND l.assignee_id IS DISTINCT FROM nullif($1, '')::uuid AND NOT $2::boolean AND (l.updated_at, l.id) >= ($3::timestamptz, $4::uuid) LIMIT $5)
+			) before`, args...).Scan(&before); err != nil {
+			return err
+		}
+		taken = max(after.Taken, before)
+		if taken >= snapshotLeads {
+			return bad("That page of the snapshot does not exist.")
+		}
+	}
+	limit = min(limit, snapshotLeads-taken)
 	// The cursor is read first: anything committed after it arrives through the next pull.
 	var cursor int64
 	if err = tx.QueryRow(ctx, `SELECT coalesce(max(seq), 0) FROM change_log`).Scan(&cursor); err != nil {
