@@ -314,6 +314,7 @@ var upkeepTasks = []upkeepTask{
 	}},
 	{"list_bin", queueUpkeep, time.Hour, true, (*server).emptyListBin},
 	{"idle_shifts", queueUpkeep, time.Minute, true, (*server).endIdleShifts},
+	{"leavers_calendars", queueOutbox, 10 * time.Minute, false, (*server).removeLeaversEvents},
 	{"workspace_exports", queueOutbox, time.Minute, false, (*server).buildWorkspaceExports},
 	{"scan_files", queueOutbox, 30 * time.Second, false, func(s *server, ctx context.Context) error {
 		if s.scanner == nil {

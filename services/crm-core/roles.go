@@ -63,6 +63,9 @@ func MainJobs(role string) {
 		s.rules = newAuthz(cfg.authzURL, cfg.authzToken, cfg.grantTTL)
 	}
 	if role == "outbox" {
+		if cfg.googleClientID != "" {
+			s.calendar = newGoogleAPI(cfg.googleClientID, cfg.googleSecret, cfg.googleRedirect) // leavers' events (D160)
+		}
 		if cfg.clamdAddr != "" {
 			s.scanner = clamd{addr: cfg.clamdAddr}
 		}
