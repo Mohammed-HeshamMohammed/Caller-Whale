@@ -47,6 +47,9 @@ var emailStepWords = map[string]string{
 	"ok":        "Email to leads is back in good standing",
 }
 
+// errTryAgain marks a failure SNS should deliver again: applying a bounce or complaint twice changes nothing.
+var errTryAgain = errors.New("try again")
+
 func stepRank(step string) int {
 	return slices.Index([]string{"ok", "warned", "limited", "suspended"}, step)
 }
@@ -84,7 +87,10 @@ func (s *server) emailNotification(ctx context.Context, message string) error {
 	}
 	switch t := kind.NotificationType + kind.EventType; t {
 	case "Bounce", "Complaint":
-		return s.emailFeedback(ctx, message)
+		if err := s.emailFeedback(ctx, message); err != nil {
+			return fmt.Errorf("%w: %v", errTryAgain, err)
+		}
+		return nil
 	default:
 		return s.receiveEmail(ctx, message)
 	}
@@ -177,17 +183,22 @@ func (s *server) refreshEmailStanding(ctx context.Context, tx pgx.Tx, org string
 		FROM lead_emails WHERE direction = 'outgoing' AND status IN ('sent', 'bounced', 'complained') AND created_at >= $1`, from).Scan(&sent, &bounces, &complaints); err != nil {
 		return "", err
 	}
-	next, reason := emailStep(sent, bounces, complaints)
-	if stepRank(next) <= stepRank(step) {
-		_, err := tx.Exec(ctx, `INSERT INTO email_standing (org_id, sent, bounces, complaints) VALUES ($1, $2, $3, $4)
-			ON CONFLICT (org_id) DO UPDATE SET sent = EXCLUDED.sent, bounces = EXCLUDED.bounces, complaints = EXCLUDED.complaints, updated_at = now()`,
-			org, sent, bounces, complaints)
+	// Opt-outs (the unsubscribe link) over the same window, shown beside the complaint rate (D269).
+	var optOuts int
+	if err := tx.QueryRow(ctx, `SELECT count(*) FROM email_unsubscribes WHERE reason = 'unsubscribed' AND at >= $1`, from).Scan(&optOuts); err != nil {
 		return "", err
 	}
-	if _, err := tx.Exec(ctx, `INSERT INTO email_standing (org_id, step, step_since, reason, sent, bounces, complaints) VALUES ($1, $2, now(), $3, $4, $5, $6)
+	next, reason := emailStep(sent, bounces, complaints)
+	if stepRank(next) <= stepRank(step) {
+		_, err := tx.Exec(ctx, `INSERT INTO email_standing (org_id, sent, bounces, complaints, opt_outs) VALUES ($1, $2, $3, $4, $5)
+			ON CONFLICT (org_id) DO UPDATE SET sent = EXCLUDED.sent, bounces = EXCLUDED.bounces, complaints = EXCLUDED.complaints, opt_outs = EXCLUDED.opt_outs,
+				updated_at = now()`, org, sent, bounces, complaints, optOuts)
+		return "", err
+	}
+	if _, err := tx.Exec(ctx, `INSERT INTO email_standing (org_id, step, step_since, reason, sent, bounces, complaints, opt_outs) VALUES ($1, $2, now(), $3, $4, $5, $6, $7)
 		ON CONFLICT (org_id) DO UPDATE SET step = EXCLUDED.step, step_since = now(), reason = EXCLUDED.reason, sent = EXCLUDED.sent,
-			bounces = EXCLUDED.bounces, complaints = EXCLUDED.complaints, appeal = '', appeal_at = NULL, updated_at = now()`,
-		org, next, reason, sent, bounces, complaints); err != nil {
+			bounces = EXCLUDED.bounces, complaints = EXCLUDED.complaints, opt_outs = EXCLUDED.opt_outs, appeal = '', appeal_at = NULL, updated_at = now()`,
+		org, next, reason, sent, bounces, complaints, optOuts); err != nil {
 		return "", err
 	}
 	if _, err := tx.Exec(ctx, `INSERT INTO email_standing_steps (org_id, step, kind, note) VALUES ($1, $2, 'raised', $3)`, org, next, reason); err != nil {
@@ -221,7 +232,7 @@ func emailAllowed(ctx context.Context, tx pgx.Tx) error {
 	return nil
 }
 
-func standingJSON(step string, since *time.Time, reason string, sent, bounces, complaints int, appeal string, appealAt *time.Time) map[string]any {
+func standingJSON(step string, since *time.Time, reason string, sent, bounces, complaints, optOuts int, appeal string, appealAt *time.Time) map[string]any {
 	rate := func(n int) any {
 		if sent == 0 {
 			return nil
@@ -229,7 +240,7 @@ func standingJSON(step string, since *time.Time, reason string, sent, bounces, c
 		return float64(n) / float64(sent)
 	}
 	return map[string]any{"step": step, "since": since, "reason": reason, "sent": sent, "bounces": bounces, "complaints": complaints,
-		"bounce_rate": rate(bounces), "complaint_rate": rate(complaints), "appeal": appeal, "appeal_at": appealAt}
+		"bounce_rate": rate(bounces), "complaint_rate": rate(complaints), "opt_outs": optOuts, "opt_out_rate": rate(optOuts), "appeal": appeal, "appeal_at": appealAt}
 }
 
 // myEmailStanding is GET /api/v1/email/standing for the owner and admins: the agency's step and rates.
@@ -239,13 +250,13 @@ func (s *server) myEmailStanding(q *req) error {
 	}
 	step, reason, appeal := "ok", "", ""
 	var since, appealAt *time.Time
-	var sent, bounces, complaints int
-	err := s.st.db.QueryRow(q.r.Context(), `SELECT step, step_since, reason, sent, bounces, complaints, appeal, appeal_at FROM email_standing WHERE org_id = $1`,
-		q.sc.orgID).Scan(&step, &since, &reason, &sent, &bounces, &complaints, &appeal, &appealAt)
+	var sent, bounces, complaints, optOuts int
+	err := s.st.db.QueryRow(q.r.Context(), `SELECT step, step_since, reason, sent, bounces, complaints, opt_outs, appeal, appeal_at FROM email_standing WHERE org_id = $1`,
+		q.sc.orgID).Scan(&step, &since, &reason, &sent, &bounces, &complaints, &optOuts, &appeal, &appealAt)
 	if err != nil && !errors.Is(err, pgx.ErrNoRows) {
 		return err
 	}
-	writeJSON(q.w, http.StatusOK, standingJSON(step, since, reason, sent, bounces, complaints, appeal, appealAt))
+	writeJSON(q.w, http.StatusOK, standingJSON(step, since, reason, sent, bounces, complaints, optOuts, appeal, appealAt))
 	return nil
 }
 
@@ -290,7 +301,8 @@ func (s *server) staffEmail(q *req) error {
 	rows, err := s.st.db.Query(q.r.Context(), `SELECT jsonb_build_object('org_id', e.org_id, 'agency', coalesce(o.name, ''), 'step', e.step, 'since', e.step_since,
 			'reason', e.reason, 'sent', e.sent, 'bounces', e.bounces, 'complaints', e.complaints,
 			'bounce_rate', CASE WHEN e.sent > 0 THEN round(e.bounces::numeric / e.sent, 4) END,
-			'complaint_rate', CASE WHEN e.sent > 0 THEN round(e.complaints::numeric / e.sent, 4) END,
+			'complaint_rate', CASE WHEN e.sent > 0 THEN round(e.complaints::numeric / e.sent, 4) END, 'opt_outs', e.opt_outs,
+			'opt_out_rate', CASE WHEN e.sent > 0 THEN round(e.opt_outs::numeric / e.sent, 4) END,
 			'appeal', e.appeal, 'appeal_at', e.appeal_at, 'cleared_at', e.cleared_at, 'clear_note', e.clear_note, 'updated_at', e.updated_at)
 		FROM email_standing e LEFT JOIN orgs o ON o.id = e.org_id
 		ORDER BY array_position(ARRAY['suspended', 'limited', 'warned', 'ok'], e.step), e.complaints DESC, e.bounces DESC LIMIT 1000`)
@@ -327,7 +339,7 @@ func (s *server) staffClearEmail(q *req) error {
 	}
 	var step string
 	err := s.st.db.QueryRow(ctx, `UPDATE email_standing e SET step = 'ok', step_since = now(), reason = '', cleared_at = now(), cleared_by = $2, clear_note = $3,
-			appeal = '', appeal_at = NULL, sent = 0, bounces = 0, complaints = 0, updated_at = now()
+			appeal = '', appeal_at = NULL, sent = 0, bounces = 0, complaints = 0, opt_outs = 0, updated_at = now()
 		FROM email_standing old WHERE e.org_id = $1 AND old.org_id = e.org_id AND old.step <> 'ok' RETURNING old.step`, org, q.c.Sub, note).Scan(&step)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return notFound("That agency's email is in good standing.")
