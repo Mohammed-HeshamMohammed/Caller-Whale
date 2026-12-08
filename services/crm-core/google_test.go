@@ -170,6 +170,10 @@ func TestGoogleCalendar(t *testing.T) {
 		booked["id"]).Scan(&closer, &holder); err != nil || closer != dana || holder != bob {
 		t.Fatalf("the appointment should be dana's and the lead still bob's: closer %s, holder %s, %v", closer, holder, err)
 	}
+	var taskHolder string
+	if err := e.admin.QueryRow(ctx, `SELECT t.assignee_id::text FROM crm.appointments a JOIN crm.tasks t ON t.id = a.task_id WHERE a.id = $1`, booked["id"]).Scan(&taskHolder); err != nil || taskHolder != dana {
+		t.Fatalf("the appointment's task stayed with the closer who left: %s %v", taskHolder, err)
+	}
 
 	// Disconnecting removes the events and revokes access.
 	e.call(dana, "", "DELETE", "/api/v1/me/google", nil)
