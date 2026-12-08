@@ -31,6 +31,7 @@ func TestLeadReferrals(t *testing.T) {
 		t.Fatal(err)
 	}
 	e.call(carol, orgB, "PATCH", "/api/v1/organization", map[string]any{"name": "Day Homes"})
+	e.call(alice, orgA, "PATCH", "/api/v1/organization", map[string]any{"name": "Oak Realty"})
 
 	// Finding the agency by its owner's Name#tag; a caller may not.
 	if code, _ := e.call(bob, orgA, "GET", "/api/v1/referrals/agencies?owner=Carol%20Day%234821", nil); code != 403 {
@@ -53,7 +54,7 @@ func TestLeadReferrals(t *testing.T) {
 	}
 	// CRM-14: the receiving owner is told, in their agency, with no detail of the lead.
 	if len(notices) != 1 || !slices.Equal(notices[0]["user_ids"].([]string), []string{carol}) || notices[0]["org_id"] != orgB || notices[0]["kind"] != "lead.referred" ||
-		notices[0]["link"] != "referrals" || strings.Contains(notices[0]["text"].(string), "Pat") {
+		notices[0]["link"] != "referrals" || strings.Contains(notices[0]["text"].(string), "Pat") || !strings.HasPrefix(notices[0]["text"].(string), "Oak Realty sent you") {
 		t.Fatalf("referral notice: %v", notices)
 	}
 	var stage, verdict string
@@ -96,7 +97,7 @@ func TestLeadReferrals(t *testing.T) {
 	var org, phone, source string
 	var dnc bool
 	_ = e.admin.QueryRow(ctx, `SELECT org_id::text, phone, source, do_not_call FROM crm.leads WHERE id = $1`, newLead).Scan(&org, &phone, &source, &dnc)
-	if org != orgB || phone != "512-555-3701" || source != "From Person 1111's workspace" {
+	if org != orgB || phone != "512-555-3701" || source != "From Oak Realty" {
 		t.Fatalf("the received lead: %s %s %s", org, phone, source)
 	}
 	_ = e.admin.QueryRow(ctx, `SELECT count(*) FROM crm.notes WHERE lead_id = $1 AND body LIKE '%Moving to Austin%'`, newLead).Scan(&notes)
