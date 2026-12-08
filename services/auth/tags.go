@@ -206,6 +206,7 @@ func (s *server) searchPeople(w http.ResponseWriter, r *http.Request) error {
 		return err
 	}
 	ctx := r.Context()
+	blocked := s.blockedWith(ctx, c.Sub) // a block closes search too, both ways (D34)
 	found := []map[string]any{}
 	add := func(rows pgx.Rows) error {
 		defer rows.Close()
@@ -215,7 +216,7 @@ func (s *server) searchPeople(w http.ResponseWriter, r *http.Request) error {
 				return err
 			}
 			shared := len(mates[id]) > 0
-			if !shared && find != "exact" {
+			if (!shared && find != "exact") || blocked[strings.ToLower(id)] {
 				continue
 			}
 			// Whether they can be sent a message request (personal chats, steps 6 and 7 enforce it).

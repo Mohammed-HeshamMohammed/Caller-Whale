@@ -101,6 +101,8 @@ func (s *server) handler() http.Handler {
 	mux.HandleFunc("GET /internal/v1/agency-data/{org}", s.agencyData) // the sign-in service, before deleting a closed agency (CRM-05)
 	mux.HandleFunc("POST /internal/v1/agency-data/{org}/delete", s.deleteAgencyData)
 	mux.HandleFunc("GET /internal/v1/settings-check", s.settingsCheck) // the sign-in service, for the staff dashboard (CRM-48)
+	mux.HandleFunc("GET /internal/v1/personal/blocks/{user}", s.personalBlocks)    // the sign-in service: people search leaves them out (D34)
+	mux.HandleFunc("POST /internal/v1/personal/overdue-reports", s.overdueReports) // the sign-in service: one reminder each to the founders (D196)
 	mux.HandleFunc("GET /version", func(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, http.StatusOK, map[string]any{"service": "messaging", "version": version})
 	})
