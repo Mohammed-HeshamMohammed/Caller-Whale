@@ -549,13 +549,14 @@ func (s *server) unsubscribePage(w http.ResponseWriter, r *http.Request) {
 // unsubscribe blocks email to the address for the whole agency (D317); also the one-click POST mail apps send.
 func (s *server) unsubscribe(w http.ResponseWriter, r *http.Request) {
 	token := r.PathValue("token")
+	var raised string
 	err := s.inOrg(r.Context(), token, func(tx pgx.Tx) error {
 		tag, err := tx.Exec(r.Context(), `INSERT INTO email_unsubscribes (org_id, address, email_id)
 			SELECT cw_org(), lower(to_addr), id FROM lead_emails WHERE reply_token = $1 ON CONFLICT DO NOTHING`, token)
 		if err != nil || tag.RowsAffected() == 0 {
 			return err
 		}
-		// The agency's opt-out count, beside its complaints (D269); opt-outs raise no step. Counting never holds up the unsubscribe:
+		// The agency's opt-out rate, which raises steps like bounces and complaints (D269). Counting never holds up the unsubscribe:
 		// it runs in a savepoint, and a failure only leaves the count as it was until the next bounce, complaint or opt-out.
 		count, err := tx.Begin(r.Context())
 		if err != nil {
@@ -564,9 +565,10 @@ func (s *server) unsubscribe(w http.ResponseWriter, r *http.Request) {
 		var org string
 		cerr := count.QueryRow(r.Context(), `SELECT cw_org()::text`).Scan(&org)
 		if cerr == nil {
-			if _, cerr = s.refreshEmailStanding(r.Context(), count, org); cerr == nil {
+			if raised, cerr = s.refreshEmailStanding(r.Context(), count, org); cerr == nil {
 				return count.Commit(r.Context())
 			}
+			raised = ""
 		}
 		log.Printf("WARN counting an opt-out: %v", cerr)
 		return count.Rollback(r.Context())
@@ -574,6 +576,9 @@ func (s *server) unsubscribe(w http.ResponseWriter, r *http.Request) {
 	if err != nil {
 		http.Error(w, "This link has expired.", http.StatusNotFound)
 		return
+	}
+	if raised != "" {
+		s.tellOwners(r.Context(), tokenOrg(token), raised)
 	}
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
 	fmt.Fprint(w, `<!doctype html><meta name="viewport" content="width=device-width"><title>Unsubscribed</title>

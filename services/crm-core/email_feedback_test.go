@@ -252,12 +252,31 @@ func TestEmailWaitHTMLBouncesComplaintsAndStanding(t *testing.T) {
 		t.Fatalf("unsubscribe: %d", rec.Code)
 	}
 	if s := step(); s["opt_outs"] != float64(1) || s["step"] != "ok" {
-		t.Fatalf("the opt-out is counted, and raises no step: %v", s)
+		t.Fatalf("one opt-out is counted, and with too few emails raises no step: %v", s)
 	}
 	_, list = staff(true, "GET", "/api/v1/platform/email", nil)
 	if a := list["agencies"].([]any)[0].(map[string]any); a["opt_outs"] != float64(1) || a["opt_out_rate"] == nil {
 		t.Fatalf("staff see the opt-out rate: %v", a)
 	}
+	// A 2% opt-out rate warns, like bounces and complaints: 100 emails since staff cleared it, 2 unsubscribed. The owner is told.
+	var lastToken string
+	for i := 0; i < 99; i++ {
+		lastToken = orgToken(orgA)
+		if _, err := e.admin.Exec(ctx, `INSERT INTO crm.lead_emails (id, org_id, lead_id, direction, from_addr, to_addr, body, status, reply_token)
+			VALUES ($1, $2, $3, 'outgoing', 'team@mail.green-door.test', $4, 'x', 'sent', $5)`, newID(t), orgA, other, fmt.Sprintf("q%d@example.com", i), lastToken); err != nil {
+			t.Fatal(err)
+		}
+	}
+	rec = httptest.NewRecorder()
+	e.s.handler().ServeHTTP(rec, httptest.NewRequest(http.MethodPost, "/api/v1/public/email/u/"+lastToken, strings.NewReader("List-Unsubscribe=One-Click")))
+	if s := step(); rec.Code != 200 || s["step"] != "warned" || s["opt_outs"] != float64(2) || s["sent"] != float64(100) {
+		t.Fatalf("2 opt-outs in 100 should warn: %d %v", rec.Code, s)
+	}
+	if err := e.admin.QueryRow(ctx, `SELECT count(*) FROM crm.tasks WHERE org_id = $1 AND assignee_id = $2 AND title LIKE 'Email warning%unsubscribed (2.0%%)%'`,
+		orgA, alice).Scan(&told); err != nil || told != 1 {
+		t.Fatalf("the owner was told of the opt-out warning: %d %v", told, err)
+	}
+
 	// A bounce report that cannot be applied is answered 500, so SNS delivers it again.
 	b, _ := json.Marshal(map[string]any{"eventType": "Bounce", "bounce": "unreadable"})
 	raw, _ := json.Marshal(signer.notification(e.s.cfg.emailTopic, string(b)))
@@ -267,7 +286,7 @@ func TestEmailWaitHTMLBouncesComplaintsAndStanding(t *testing.T) {
 		t.Fatalf("a bounce that failed was not asked again: %d", rec.Code)
 	}
 	var steps int
-	if err := e.admin.QueryRow(ctx, `SELECT count(*) FROM crm.email_standing_steps WHERE org_id = $1`, orgA).Scan(&steps); err != nil || steps != 4 {
-		t.Fatalf("each step recorded (warned, suspended, appealed, cleared): %d %v", steps, err)
+	if err := e.admin.QueryRow(ctx, `SELECT count(*) FROM crm.email_standing_steps WHERE org_id = $1`, orgA).Scan(&steps); err != nil || steps != 5 {
+		t.Fatalf("each step recorded (warned, suspended, appealed, cleared, warned for opt-outs): %d %v", steps, err)
 	}
 }
