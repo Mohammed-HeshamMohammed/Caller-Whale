@@ -31,7 +31,7 @@ const ACTIVE_KEY = "callerwhale.auth.active";
 const ACTIVE_WRITE_MS = 15_000;
 const ACTIVITY_EVENTS = ["pointerdown", "keydown", "wheel", "touchstart", "scroll"];
 
-export function createAuth({ base, storage = globalThis.localStorage, tabStorage = globalThis.sessionStorage, fetchImpl = (...args) => fetch(...args), now = () => Date.now(), onChange = () => {}, locks = globalThis.navigator?.locks, wait = ms => new Promise(resolve => setTimeout(resolve, ms)), onCall = () => false, activity = globalThis.window }) {
+export function createAuth({ base, storage = globalThis.localStorage, tabStorage = globalThis.sessionStorage, fetchImpl = (...args) => fetch(...args), now = () => Date.now(), onChange = () => {}, locks = globalThis.navigator?.locks, wait = ms => new Promise(resolve => setTimeout(resolve, ms)), onCall = () => false, activity = globalThis.window, every = (fn, ms) => globalThis.setInterval?.(fn, ms)?.unref?.() }) {
   base = String(base || "").replace(/\/$/, "");
   // Idle time (D244): the server ends a session past the agencies' idle limit, never during a call. Opening the app counts as a touch.
   let touchedAt = now();
@@ -63,6 +63,11 @@ export function createAuth({ base, storage = globalThis.localStorage, tabStorage
       return false;
     }
   };
+  // A call counts as being there: nobody touches the app while talking, and the refresh may come from another tab, which cannot
+  // see this tab's call. So the call keeps the shared touch time fresh, and the idle time starts when the call ends.
+  every(() => {
+    if (inCall()) touch();
+  }, ACTIVE_WRITE_MS);
   let access = null;
   let refreshing = null;
   let known = null; // the last /v1/me request and when it was made
