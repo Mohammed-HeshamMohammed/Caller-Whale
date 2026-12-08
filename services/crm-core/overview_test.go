@@ -115,4 +115,25 @@ func TestOverviewsAndReports(t *testing.T) {
 	if err := e.admin.QueryRow(ctx, `SELECT count(*) FROM crm.report_due WHERE next_at > now()`).Scan(&later); err != nil || later != 2 {
 		t.Fatalf("the next period: %d %v", later, err)
 	}
+	// The team lead is no longer a lead: their team's report stops; the owner's goes on.
+	e.rules.mu.Lock()
+	e.rules.grants[dave+"|"+orgA] = grantReply{Allowed: true, Scopes: []string{"own"}, TeamIDs: []string{teamT}, Capabilities: []string{"edit", "call"}, Roles: []string{"caller"}}
+	e.rules.mu.Unlock()
+	mu.Lock()
+	sent = map[string]map[string]any{}
+	mu.Unlock()
+	if _, err := e.admin.Exec(ctx, `UPDATE crm.report_due SET next_at = now() - interval '1 minute'`); err != nil {
+		t.Fatal(err)
+	}
+	if err := e.s.sendDueReports(ctx); err != nil {
+		t.Fatal(err)
+	}
+	var left int
+	_ = e.admin.QueryRow(ctx, `SELECT count(*) FROM crm.report_schedules`).Scan(&left)
+	mu.Lock()
+	n = len(sent)
+	mu.Unlock()
+	if n != 1 || left != 1 {
+		t.Fatalf("a former team lead's report: %d sent, %d schedules left", n, left)
+	}
 }
