@@ -556,11 +556,12 @@ func (r *run) creditDeal(deal map[string]any, won bool) error {
 		ON CONFLICT (deal_id, role) DO UPDATE SET user_id = EXCLUDED.user_id, at = now()`, id, r.sc.userID, lead); err != nil {
 		return err
 	}
-	// The caller who set it: who booked its latest appointment, else who logged its latest "Transfer".
+	// The caller who set it: who booked its latest appointment, else who logged its latest "Transfer". An appointment its own closer
+	// booked (helping the caller set the time, D155) names no caller, so the Transfer does.
 	if err := r.exec(`INSERT INTO deal_credits (org_id, deal_id, user_id, role, team_id, client_id)
 		SELECT cw_org(), $1, c.who, 'caller', l.team_id, l.client_id FROM leads l,
 			LATERAL (SELECT coalesce(
-				(SELECT booked_by FROM appointments WHERE lead_id = l.id AND status <> 'cancelled' ORDER BY created_at DESC LIMIT 1),
+				(SELECT booked_by FROM appointments WHERE lead_id = l.id AND status <> 'cancelled' AND booked_by <> closer_id ORDER BY created_at DESC LIMIT 1),
 				(SELECT agent_id FROM call_events WHERE lead_id = l.id AND outcome = 'Transfer' AND agent_id IS NOT NULL ORDER BY occurred_at DESC LIMIT 1)) AS who) c
 		WHERE l.id = $2 AND c.who IS NOT NULL AND c.who <> $3
 		ON CONFLICT (deal_id, role) DO UPDATE SET user_id = EXCLUDED.user_id, at = now()`, id, lead, r.sc.userID); err != nil {

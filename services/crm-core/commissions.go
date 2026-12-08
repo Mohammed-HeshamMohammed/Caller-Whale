@@ -224,15 +224,21 @@ func (s *server) commissions(q *req) error {
 		return err
 	}
 	var items []earning
-	// Appointments: each one booked for whoever booked it, and each call logged "Transfer" by someone who did not also book
-	// an appointment for that lead within a day of it.
-	rows, err := tx.Query(ctx, `SELECT id::text, lead_id::text, booked_by::text, created_at FROM appointments
-			WHERE status <> 'cancelled' AND created_at >= $1 AND created_at < $2
+	// Appointments, each counted once (CRM-08): a booking earns for whoever booked it, unless its own closer booked it while
+	// someone else had logged the lead's call "Transfer" within a day (the closer helping set the time, D155: the caller earns).
+	// A call logged "Transfer" earns unless its caller also booked the lead within a day, or had already logged a Transfer on it
+	// within the day before.
+	rows, err := tx.Query(ctx, `SELECT a.id::text, a.lead_id::text, a.booked_by::text, a.created_at FROM appointments a
+			WHERE a.status <> 'cancelled' AND a.created_at >= $1 AND a.created_at < $2
+			AND NOT (a.booked_by = a.closer_id AND EXISTS (SELECT 1 FROM call_events c WHERE c.lead_id = a.lead_id AND c.outcome = 'Transfer'
+				AND c.agent_id IS NOT NULL AND c.agent_id <> a.booked_by AND c.occurred_at BETWEEN a.created_at - interval '1 day' AND a.created_at + interval '1 day'))
 		UNION ALL
 		SELECT c.id::text, c.lead_id::text, c.agent_id::text, c.occurred_at FROM call_events c
 			WHERE c.outcome = 'Transfer' AND c.agent_id IS NOT NULL AND c.occurred_at >= $1 AND c.occurred_at < $2
 			AND NOT EXISTS (SELECT 1 FROM appointments a WHERE a.lead_id = c.lead_id AND a.booked_by = c.agent_id AND a.status <> 'cancelled'
 				AND a.created_at BETWEEN c.occurred_at - interval '1 day' AND c.occurred_at + interval '1 day')
+			AND NOT EXISTS (SELECT 1 FROM call_events p WHERE p.lead_id = c.lead_id AND p.agent_id = c.agent_id AND p.outcome = 'Transfer'
+				AND (p.occurred_at, p.id) < (c.occurred_at, c.id) AND p.occurred_at >= c.occurred_at - interval '1 day')
 		ORDER BY 4`, from, to)
 	if err != nil {
 		return err

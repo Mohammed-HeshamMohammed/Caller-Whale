@@ -102,4 +102,34 @@ func TestCommissions(t *testing.T) {
 	if got := callerEarns(); got != float64(50) {
 		t.Fatalf("with the booking cancelled, the transfer earns instead: %v", got)
 	}
+
+	// The closer books the time while the caller has them on the line (D155): one appointment, the caller's; and a second Transfer
+	// logged on the same lead the same day is the same appointment.
+	helped := newID(t)
+	e.want(e.op(alice, orgA, "lead.create", map[string]any{"id": helped, "name": "Lee", "phone": "512-555-0503"}), "applied")
+	if _, err := e.admin.Exec(ctx, `UPDATE crm.leads SET assignee_id = $2 WHERE id = $1`, helped, bob); err != nil {
+		t.Fatal(err)
+	}
+	e.want(e.op(bob, orgA, "call.record", map[string]any{"lead_id": helped, "outcome": "Transfer"}), "applied")
+	e.want(e.op(bob, orgA, "call.record", map[string]any{"lead_id": helped, "outcome": "Transfer"}), "applied")
+	if _, err := e.admin.Exec(ctx, `INSERT INTO crm.appointments (org_id, lead_id, closer_id, booked_by, starts_at, ends_at)
+		VALUES ($1, $2, $3, $3, now() + interval '1 day', now() + interval '1 day 30 minutes')`, orgA, helped, dave); err != nil {
+		t.Fatal(err)
+	}
+	if got := callerEarns(); got != float64(75) {
+		t.Fatalf("the caller earns once for the helped lead, however many Transfers: %v", got)
+	}
+	_, all = e.call(alice, orgA, "GET", "/api/v1/commissions", nil)
+	for _, it := range all["items"].([]any) {
+		if m := it.(map[string]any); m["lead_id"] == helped && m["user_id"] == dave {
+			t.Fatalf("the closer who booked during the caller's transfer is counted for the appointment too: %v", m)
+		}
+	}
+	// Its won deal still gives the caller their split: the closer's own booking does not make them the caller too.
+	helpedDeal := newID(t)
+	e.want(e.op(alice, orgA, "deal.create", map[string]any{"id": helpedDeal, "lead_id": helped, "amount": 100000, "fee": 5000}), "applied")
+	e.want(e.op(dave, orgA, "deal.update", map[string]any{"id": helpedDeal, "changes": map[string]any{"stage": "Closed won"}}), "applied")
+	if got := callerEarns(); got != float64(175) {
+		t.Fatalf("the caller earns 20%% of the 500 deal commission on the helped lead: %v", got)
+	}
 }
