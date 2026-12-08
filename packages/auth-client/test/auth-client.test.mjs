@@ -87,6 +87,36 @@ test("each refresh says how long nobody touched the app, in any tab, and whether
   assert.equal(sent[2].idle_seconds, 5);
 });
 
+test("a long call counts as being there, for every tab, until it ends (D244)", async () => {
+  let clock = 1_000_000;
+  const storage = memoryStorage();
+  const sent = [];
+  const { fetchImpl } = fakeService({
+    "/v1/sessions": tokens("A1", "R1", 900),
+    "/v1/sessions/refresh": call => {
+      sent.push(call.body);
+      return tokens("A" + (sent.length + 1), "R" + (sent.length + 1), 900);
+    },
+  });
+  let tick = () => {};
+  let calling = true;
+  const callTab = createAuth({ base: "http://auth.example", storage, fetchImpl, now: () => clock, activity: null, onCall: () => calling, every: fn => (tick = fn) });
+  const otherTab = createAuth({ base: "http://auth.example", storage, fetchImpl, now: () => clock, activity: null, every: () => {} });
+  await callTab.signIn("s@example.com", "pw");
+  // A 40-minute call with nobody touching anything; another tab refreshes near its end.
+  for (let i = 0; i < 160; i++) {
+    clock += 15_000;
+    tick();
+  }
+  await otherTab.refresh();
+  assert.deepEqual([sent[0].idle_seconds, sent[0].on_call], [0, false]);
+  calling = false;
+  clock += 10 * 60_000;
+  tick();
+  await callTab.refresh();
+  assert.deepEqual([sent[1].idle_seconds, sent[1].on_call], [600, false]);
+});
+
 test("after a reload the stored refresh token signs back in", async () => {
   const storage = memoryStorage();
   storage.setItem("callerwhale.auth.refresh", "R9");
