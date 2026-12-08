@@ -30,6 +30,8 @@ type fakeRules struct {
 	teamList map[string][]authzTeam
 	// agency names told to authz, per workspace
 	names map[string]string
+	// when each membership began (user|org), as authz says it
+	joined map[string]int64
 }
 
 func (f *fakeRules) linkClient(_ context.Context, org, user, client string, main bool) error {
@@ -81,6 +83,12 @@ func (f *fakeRules) grant(_ context.Context, user, org string, _ bool) (grantRep
 		return grantReply{}, errUnavailable
 	}
 	if g, ok := f.grants[user+"|"+org]; ok {
+		// Like authz, the grant carries the client a client's person is under, from the roster (D134).
+		for _, m := range f.roster[org] {
+			if m.UserID == user {
+				g.ClientID, g.ClientMain, g.JoinedAt = m.ClientID, m.ClientMain, f.joined[user+"|"+org]
+			}
+		}
 		return g, nil
 	}
 	return grantReply{Code: "not_member", Reason: "You are not in this workspace."}, nil

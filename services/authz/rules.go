@@ -80,6 +80,10 @@ type facts struct {
 	paused          bool  // the owner is gone (D27): members read, nobody works
 	unpaidFor       int64 // seconds since the plan went unpaid
 	closed          bool  // the owner closed the agency (D82)
+	// A client's person: their client and whether they are its main contact (D134); when this membership began.
+	clientID   string
+	clientMain bool
+	joinedAt   int64
 }
 
 // grantRequest is what a service asks before doing something for a person.
@@ -107,6 +111,11 @@ type decision struct {
 	// service that knows it uses it in place of TeamIDs for that scope.
 	DeputyTeamIDs []string `json:"deputy_team_ids,omitempty"`
 	TeamScopeIDs  []string `json:"team_scope_ids,omitempty"`
+	// A client's person: their client, whether they are its main contact, and when this membership began, so crm-core keeps its
+	// own link the same (D134).
+	ClientID   string `json:"client_id,omitempty"`
+	ClientMain bool   `json:"client_main,omitempty"`
+	JoinedAt   int64  `json:"joined_at,omitempty"`
 }
 
 func refuse(code, reason string) decision { return decision{Code: code, Reason: reason} }
@@ -188,6 +197,9 @@ func decide(f facts, req grantRequest, requireSecondStep bool) decision {
 		ManagedTeamIDs: sortedCopy(f.managed),
 		DeputyTeamIDs:  sortedCopy(f.deputyOf),
 		TeamScopeIDs:   sortedCopy(f.teamScope),
+		ClientID:       f.clientID,
+		ClientMain:     f.clientMain,
+		JoinedAt:       f.joinedAt,
 	}
 	// An unpaid plan: a grace period when everything works, then read-only, then closed.
 	if refused := planStageRefusal(f, req.Action); refused != nil {

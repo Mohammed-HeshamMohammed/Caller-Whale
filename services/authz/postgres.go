@@ -66,6 +66,10 @@ func (p *postgres) setup(ctx context.Context) error {
 		// A client's person: their client and whether they are its main contact (D134).
 		`ALTER TABLE authz_members ADD COLUMN IF NOT EXISTS client_id text NOT NULL DEFAULT ''`,
 		`ALTER TABLE authz_members ADD COLUMN IF NOT EXISTS client_main boolean NOT NULL DEFAULT false`,
+		// When the membership began (CRM-06 review): someone removed and invited back starts again, so crm-core can drop a client link
+		// from before. Memberships from before this column count as always (0).
+		`ALTER TABLE authz_members ADD COLUMN IF NOT EXISTS joined_at bigint NOT NULL DEFAULT 0`,
+		`ALTER TABLE authz_members ALTER COLUMN joined_at SET DEFAULT extract(epoch FROM now())::bigint`,
 		`ALTER TABLE authz_members ADD COLUMN IF NOT EXISTS suspended_by text NOT NULL DEFAULT ''`,
 		`ALTER TABLE authz_members ADD COLUMN IF NOT EXISTS suspended_reason text NOT NULL DEFAULT ''`,
 		`ALTER TABLE authz_standing ADD COLUMN IF NOT EXISTS seats integer`,
@@ -523,7 +527,7 @@ func (p *postgres) facts(ctx context.Context, user, org string) (facts, error) {
 		return facts{}, err
 	}
 	var m membership
-	err = tx.QueryRow(ctx, `SELECT roles,restrictions,team_ids,project_ids,suspended_at FROM authz_members WHERE org_id=$1 AND user_id=$2`, org, user).Scan(&m.Roles, &m.Restrictions, &m.TeamIDs, &m.ProjectIDs, &m.SuspendedAt)
+	err = tx.QueryRow(ctx, `SELECT roles,restrictions,team_ids,project_ids,suspended_at,client_id,client_main,joined_at FROM authz_members WHERE org_id=$1 AND user_id=$2`, org, user).Scan(&m.Roles, &m.Restrictions, &m.TeamIDs, &m.ProjectIDs, &m.SuspendedAt, &f.clientID, &f.clientMain, &f.joinedAt)
 	if err != nil && !errors.Is(err, pgx.ErrNoRows) {
 		return facts{}, err
 	}

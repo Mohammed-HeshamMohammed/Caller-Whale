@@ -339,7 +339,7 @@ func (s *server) enter(ctx context.Context, q *req, org string) error {
 		}
 	}
 	if q.sc.external() && slices.Contains(q.sc.roles, "client") {
-		if err = s.adoptClient(ctx, q.sc); err != nil {
+		if err = s.adoptClient(ctx, q.sc, g); err != nil {
 			return err
 		}
 	}

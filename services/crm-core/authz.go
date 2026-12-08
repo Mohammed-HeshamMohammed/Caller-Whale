@@ -61,6 +61,10 @@ type grantReply struct {
 	// team_ids, as before).
 	DeputyTeamIDs []string `json:"deputy_team_ids"`
 	TeamScopeIDs  []string `json:"team_scope_ids"`
+	// A client's person: the client authz has them under, whether they are its main contact, and when this membership began (D134).
+	ClientID   string `json:"client_id"`
+	ClientMain bool   `json:"client_main"`
+	JoinedAt   int64  `json:"joined_at"`
 }
 
 // seeTeams is the teams whose leads the "team" scope shows: a deputy's team, but not a caller's own team they only work in.
