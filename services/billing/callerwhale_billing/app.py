@@ -184,7 +184,8 @@ def create_app(settings: Settings, store, now: Callable[[], datetime] = lambda: 
 
     @app.get("/v1/orgs/{org_id}/budgets")
     def get_budgets(org_id: UUID, _: str = caller("budgets")):
-        return {"budgets": budgets.budgets(store, org_id, now()), "raise_requests": budgets.raise_requests(store, org_id)}
+        return {"budgets": budgets.budgets(store, org_id, now()), "raise_requests": budgets.raise_requests(store, org_id),
+                "allowance": store.allowance_use(org_id)}
 
     @app.post("/v1/orgs/{org_id}/raise-requests")
     def ask_raise(org_id: UUID, body: RaiseBody, _: str = caller("budgets")):

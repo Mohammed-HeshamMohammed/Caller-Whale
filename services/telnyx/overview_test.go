@@ -21,6 +21,8 @@ func TestOverviewCardShowsLowBudgetsAndNumberHealth(t *testing.T) {
 		monthly: map[string]int{"team|" + team + "|minutes": 1000, "team|" + other + "|minutes": 1000},
 		used:    map[string]int{"team|" + team + "|minutes": 850, "team|" + other + "|minutes": 100},
 		charged: map[string]int{},
+		// The plan's minutes 90% used show too; its skip tracing credits at 10% do not.
+		plan: []map[string]any{{"kind": "minutes", "allowed": 5000, "used": 4500}, {"kind": "skiptrace", "allowed": 25000, "used": 2500}},
 	}
 	// 60 calls from the agency's number this week, 6 answered; older calls do not count.
 	for i := 0; i < 64; i++ {
@@ -44,8 +46,9 @@ func TestOverviewCardShowsLowBudgetsAndNumberHealth(t *testing.T) {
 		t.Fatalf("card: %d %v", status, card)
 	}
 	low := card["budgets_low"].([]any)
-	if len(low) != 1 || low[0].(map[string]any)["subject_id"] != team || low[0].(map[string]any)["used"] != float64(850) {
-		t.Fatalf("budgets running low: %v", low)
+	if len(low) != 2 || low[0].(map[string]any)["subject_id"] != team || low[0].(map[string]any)["used"] != float64(850) ||
+		low[1].(map[string]any)["scope"] != "agency" || low[1].(map[string]any)["kind"] != "minutes" || low[1].(map[string]any)["monthly"] != float64(5000) {
+		t.Fatalf("budgets running low, and the plan's minutes: %v", low)
 	}
 	numbers := card["numbers"].([]any)
 	if len(numbers) != 1 {

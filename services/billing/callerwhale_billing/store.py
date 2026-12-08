@@ -134,6 +134,27 @@ class Store:
                 )
         return self.discounts(org_id)
 
+    def allowance_use(self, org_id: UUID) -> list[dict]:
+        """The plan's call minutes and skip tracing credits for this period and how much of each is used (CRM-12: the owner's overview
+        shows one running low). Unlimited ones, and a workspace without a plan here, have none."""
+        with self.pool.connection() as conn, conn.cursor(row_factory=dict_row) as cur:
+            cur.execute("SELECT period_start, period_end, plan_key FROM billing.subscriptions WHERE org_id = %s", (org_id,))
+            row = cur.fetchone()
+            if row is None:
+                return []
+            limits = effective_limits(conn, org_id, row["plan_key"])[0]
+            out = []
+            for kind, key in (("minutes", "monthly_minutes"), ("skiptrace", "skiptrace_credits")):
+                allowed = limits.get(key)
+                if allowed is None:
+                    continue
+                cur.execute(
+                    "SELECT coalesce(sum(amount), 0)::bigint AS used FROM billing.ledger WHERE account_id = %s AND kind = %s AND at >= %s AND at < %s",
+                    (org_id, kind, row["period_start"], row["period_end"]),
+                )
+                out.append({"kind": kind, "allowed": allowed, "used": cur.fetchone()["used"]})
+            return out
+
     def discounts(self, org_id: UUID) -> dict:
         """The largest discount the workspace has for each kind, in percent."""
         with self.pool.connection() as conn:

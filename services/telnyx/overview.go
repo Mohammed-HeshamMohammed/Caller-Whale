@@ -71,6 +71,18 @@ func (s *server) lowBudgets(ctx context.Context, org string) ([]lowBudget, error
 	if err := json.Unmarshal(raw, &all); err != nil {
 		return nil, err
 	}
+	// The agency's own allowance from its plan (call minutes, skip tracing credits): when it runs out the whole agency stops, so it is
+	// shown running low like a budget, with scope "agency".
+	raw, _ = json.Marshal(listed["allowance"])
+	var plan []struct {
+		Kind    string  `json:"kind"`
+		Allowed float64 `json:"allowed"`
+		Used    float64 `json:"used"`
+	}
+	_ = json.Unmarshal(raw, &plan)
+	for _, a := range plan {
+		all = append(all, lowBudget{Scope: "agency", Kind: a.Kind, Monthly: a.Allowed, Used: a.Used})
+	}
 	for _, b := range all {
 		if b.Monthly > 0 && b.Used >= b.Monthly*budgetLowShare {
 			low = append(low, b)
