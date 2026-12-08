@@ -115,7 +115,8 @@ func (s *server) approveList(q *req) error {
 	return nil
 }
 
-// clientApprovals is GET /api/v1/clients/{id}/approvals: the client's lists sent for approval, by name and size only (D127).
+// clientApprovals is GET /api/v1/clients/{id}/approvals: the client's lists sent for approval, by name and size only (D127), with the
+// leads added to an approved list since, which wait until it is sent again.
 func (s *server) clientApprovals(q *req) error {
 	id := q.r.PathValue("id")
 	ctx := q.r.Context()
@@ -136,7 +137,8 @@ func (s *server) clientApprovals(q *req) error {
 		return forbidden("The owner and admins see a client's approvals.")
 	}
 	rows, err := queryJSON(ctx, tx, `SELECT jsonb_build_object('id', p.id, 'name', p.name, 'approval_status', p.approval_status, 'approval_note', p.approval_note,
-			'approval_at', p.approval_at, 'supplied_by', p.supplied_by, 'leads', (SELECT count(*) FROM leads l WHERE l.project_id = p.id AND l.deleted_at IS NULL))
+			'approval_at', p.approval_at, 'supplied_by', p.supplied_by, 'leads', (SELECT count(*) FROM leads l WHERE l.project_id = p.id AND l.deleted_at IS NULL),
+			'added_since', CASE WHEN p.approval_status = 'approved' THEN (SELECT count(*) FROM leads l WHERE l.project_id = p.id AND l.deleted_at IS NULL AND l.created_at > p.approval_at) ELSE 0 END)
 		FROM projects p WHERE p.org_id = cw_org() AND p.client_id::text = $1 AND p.approval_status <> 'none' AND p.deleted_at IS NULL ORDER BY p.approval_at DESC NULLS LAST`, id)
 	if err != nil {
 		return err
@@ -148,11 +150,12 @@ func (s *server) clientApprovals(q *req) error {
 	return nil
 }
 
-// waitingApproval says whether a lead's list waits for its client's approval, when that client requires it (D138).
+// waitingApproval says whether a lead's list waits for its client's approval, when that client requires it (D138). A lead added to
+// the list after the client approved it waits too, until the list is sent and approved again: the client never saw it.
 func waitingApproval(ctx context.Context, tx pgx.Tx, lead string) (bool, error) {
 	var waiting bool
 	err := tx.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM leads l JOIN projects p ON p.id = l.project_id JOIN clients c ON c.id = p.client_id
-		WHERE l.id = $1 AND c.approval_required AND p.approval_status <> 'approved')`, lead).Scan(&waiting)
+		WHERE l.id = $1 AND c.approval_required AND (p.approval_status <> 'approved' OR l.created_at > p.approval_at))`, lead).Scan(&waiting)
 	return waiting, err
 }
 

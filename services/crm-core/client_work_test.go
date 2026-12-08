@@ -67,6 +67,26 @@ func TestClientSharingApprovalAndTwins(t *testing.T) {
 		t.Fatal("still waiting after the client approved")
 	}
 	tx.Rollback(ctx)
+	// A lead added to the approved list waits until the client approves the list again.
+	later := newID(t)
+	e.want(e.op(alice, orgA, "lead.create", map[string]any{"id": later, "name": "Sam Later", "phone": "512-555-0198", "project_id": listID}), "applied")
+	tx, _ = e.s.st.begin(ctx, scope{userID: alice, orgID: orgA, scopes: []string{"organization"}})
+	w, _ := waitingApproval(ctx, tx, later)
+	tx.Rollback(ctx)
+	if !w {
+		t.Fatal("a lead added after the approval is called without the client seeing it")
+	}
+	if _, out := e.call(alice, orgA, "GET", "/api/v1/clients/"+acmeID+"/approvals", nil); out["lists"].([]any)[0].(map[string]any)["added_since"] != float64(1) {
+		t.Fatalf("the agency is not shown what waits: %v", out)
+	}
+	e.call(alice, orgA, "POST", "/api/v1/projects/"+listID+"/approval/send", nil)
+	e.call(cara, orgA, "POST", "/api/v1/projects/"+listID+"/approval", map[string]any{"approved": true})
+	tx, _ = e.s.st.begin(ctx, scope{userID: alice, orgID: orgA, scopes: []string{"organization"}})
+	w, _ = waitingApproval(ctx, tx, later)
+	tx.Rollback(ctx)
+	if w {
+		t.Fatal("still waiting after the client approved the list again")
+	}
 
 	// The quiet marker: the same number under another client, for the owner only.
 	if _, out := e.call(alice, orgA, "GET", "/api/v1/leads/"+theirs+"/twins", nil); out["under_other_clients"] != true {
