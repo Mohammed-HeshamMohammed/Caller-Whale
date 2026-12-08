@@ -52,8 +52,8 @@ func TestLeadReferrals(t *testing.T) {
 	if code != 200 || sent["to"] != "Day Homes" {
 		t.Fatalf("send: %d %v", code, sent)
 	}
-	// CRM-14: the receiving owner is told, in their agency, with no detail of the lead.
-	if len(notices) != 1 || !slices.Equal(notices[0]["user_ids"].([]string), []string{carol}) || notices[0]["org_id"] != orgB || notices[0]["kind"] != "lead.referred" ||
+	// CRM-14: the receiving owner and admins are told, in their agency, with no detail of the lead.
+	if len(notices) != 1 || !slices.Equal(notices[0]["user_ids"].([]string), []string{carol, dave}) || notices[0]["org_id"] != orgB || notices[0]["kind"] != "lead.referred" ||
 		notices[0]["link"] != "referrals" || strings.Contains(notices[0]["text"].(string), "Pat") || !strings.HasPrefix(notices[0]["text"].(string), "Oak Realty sent you") {
 		t.Fatalf("referral notice: %v", notices)
 	}
