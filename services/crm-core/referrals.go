@@ -311,7 +311,8 @@ func (s *server) acceptReferral(q *req) error {
 	if _, err := tx.Exec(ctx, `INSERT INTO change_log (org_id, entity, entity_id, lead_id, op) VALUES (cw_org(), 'lead', $1, $1, 'upsert')`, lead); err != nil {
 		return err
 	}
-	tag, err := s.st.db.Exec(ctx, `UPDATE lead_referrals SET status = 'accepted', to_lead_id = $2, decided_by = $3, decided_at = now() WHERE id = $1 AND status = 'sent'`, ref.id, lead, q.sc.userID)
+	// In the same transaction as the new lead: a referral is never marked accepted for a lead that was not made.
+	tag, err := tx.Exec(ctx, `UPDATE lead_referrals SET status = 'accepted', to_lead_id = $2, decided_by = $3, decided_at = now() WHERE id = $1 AND status = 'sent'`, ref.id, lead, q.sc.userID)
 	if err != nil {
 		return err
 	}
@@ -351,7 +352,13 @@ func (s *server) endReferral(status string) handler {
 		if len(body.Reason) > 500 {
 			return bad("Keep the reason under 500 characters.")
 		}
-		tag, err := s.st.db.Exec(ctx, `UPDATE lead_referrals SET status = $2, decided_by = $3, decided_at = now(), decline_reason = $4 WHERE id = $1 AND status = 'sent'`,
+		// The referral ends and the sender's copy reopens, in the sender's own rows, in one transaction: never one without the other.
+		tx, err := s.st.begin(ctx, scope{orgID: ref.fromOrg})
+		if err != nil {
+			return err
+		}
+		defer tx.Rollback(ctx)
+		tag, err := tx.Exec(ctx, `UPDATE lead_referrals SET status = $2, decided_by = $3, decided_at = now(), decline_reason = $4 WHERE id = $1 AND status = 'sent'`,
 			ref.id, status, q.sc.userID, strings.TrimSpace(body.Reason))
 		if err != nil {
 			return err
@@ -359,12 +366,6 @@ func (s *server) endReferral(status string) handler {
 		if tag.RowsAffected() == 0 {
 			return conflictErr("This lead was already " + ref.status + ".")
 		}
-		// The sender's copy reopens, in the sender's own rows.
-		tx, err := s.st.begin(ctx, scope{orgID: ref.fromOrg})
-		if err != nil {
-			return err
-		}
-		defer tx.Rollback(ctx)
 		stage := ref.prevStage
 		if stage == "" || stage == "Closed" {
 			stage = "Contacted"
