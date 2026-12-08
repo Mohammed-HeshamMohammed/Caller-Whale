@@ -85,7 +85,7 @@ func TestTheOwnerAndAdminsGetOneGraceEmailADay(t *testing.T) {
 	if again != 2 {
 		t.Fatalf("the same day sent %d emails in all, want 2", again)
 	}
-	if w.count("SELECT count(*) FROM plan_grace_emails WHERE org_id = 'org-late' AND day = 3 AND sent_to = 2") != 1 {
+	if w.count("SELECT count(*) FROM plan_grace_emails WHERE org_id = 'org-late' AND day = 3") != 2 {
 		t.Fatal("day 3 is not recorded as sent to two people")
 	}
 
@@ -99,5 +99,22 @@ func TestTheOwnerAndAdminsGetOneGraceEmailADay(t *testing.T) {
 	w.s.planGraceEmails(ctx)
 	if w.count("SELECT count(*) FROM plan_grace_emails") != 0 {
 		t.Fatal("a day nothing was sent is marked as sent")
+	}
+
+	// Only the owner's email fails: the admin's goes, and the next hour only the owner is tried again.
+	w.mail.mu.Lock()
+	w.mail.fail, w.mail.failTo, w.mail.tplTo = false, "owner@example.com", nil
+	w.mail.mu.Unlock()
+	w.s.planGraceEmails(ctx)
+	w.mail.mu.Lock()
+	w.mail.failTo = ""
+	w.mail.mu.Unlock()
+	w.s.planGraceEmails(ctx)
+	w.s.planGraceEmails(ctx)
+	w.mail.mu.Lock()
+	got := strings.Join(w.mail.tplTo, ",")
+	w.mail.mu.Unlock()
+	if got != "admin@example.com,owner@example.com" {
+		t.Fatalf("after the owner's email failed once, the emails went to %s", got)
 	}
 }
