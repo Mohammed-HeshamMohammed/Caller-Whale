@@ -176,7 +176,7 @@ func (s *server) grant(w http.ResponseWriter, r *http.Request) error {
 	writeJSON(w, http.StatusOK, map[string]any{
 		"allowed": true, "grant": signed, "expires_in": s.cfg.grantSeconds, "db_role": d.DBRole, "scopes": d.Scopes,
 		"team_ids": d.TeamIDs, "project_ids": d.ProjectIDs, "capabilities": d.Capabilities, "roles": d.Roles, "managed_team_ids": d.ManagedTeamIDs,
-		"deputy_team_ids": d.DeputyTeamIDs, "team_scope_ids": d.TeamScopeIDs,
+		"deputy_team_ids": d.DeputyTeamIDs, "team_scope_ids": d.TeamScopeIDs, "client_id": d.ClientID, "client_main": d.ClientMain, "joined_at": d.JoinedAt,
 	})
 	return nil
 }

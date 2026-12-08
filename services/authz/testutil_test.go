@@ -67,6 +67,7 @@ func (m *memEngine) facts(_ context.Context, user, org string) (facts, error) {
 	f.member = true
 	f.memberSuspended = p.SuspendedAt != nil
 	f.roles = activeRoles(p.Roles)
+	f.clientID, f.clientMain = p.ClientID, p.ClientMain
 	for _, t := range m.teamsBy[org] {
 		t = memTeam(t)
 		if slices.Contains(t.ManagerIDs, user) {

@@ -2,6 +2,7 @@ package crm
 
 import (
 	"testing"
+	"time"
 )
 
 // Linking a client's person tells authz, so their main contact may invite colleagues there; a colleague who joins that way is a
@@ -70,5 +71,31 @@ func TestAClientsColleaguesAndTwoAgencies(t *testing.T) {
 	}
 	if status, _ := e.call(dan, orgA, "GET", "/api/v1/clients/"+otherID+"/summary", nil); status == 200 {
 		t.Fatal("agency B's client figures were read from agency A")
+	}
+
+	// Dan is removed from agency A and invited back later as a client's person under no client yet: the old link to Acme is from
+	// before this membership, so he no longer sees Acme (CRM-06 review).
+	e.rules.mu.Lock()
+	for i, m := range e.rules.roster[orgA] {
+		if m.UserID == dan {
+			e.rules.roster[orgA][i].ClientID = ""
+		}
+	}
+	e.rules.joined = map[string]int64{dan + "|" + orgA: time.Now().Unix() + 5}
+	e.rules.mu.Unlock()
+	if _, again := e.call(dan, orgA, "GET", "/api/v1/clients", nil); len(again["clients"].([]any)) != 0 {
+		t.Fatalf("invited back, he still sees his old client: %v", again)
+	}
+	// Linked under another client by authz, he sees that one only.
+	_, beta := e.call(alice, orgA, "POST", "/api/v1/clients", map[string]any{"name": "Beta"})
+	e.rules.mu.Lock()
+	for i, m := range e.rules.roster[orgA] {
+		if m.UserID == dan {
+			e.rules.roster[orgA][i].ClientID = beta["id"].(string)
+		}
+	}
+	e.rules.mu.Unlock()
+	if _, now := e.call(dan, orgA, "GET", "/api/v1/clients", nil); len(now["clients"].([]any)) != 1 || now["clients"].([]any)[0].(map[string]any)["id"] != beta["id"] {
+		t.Fatalf("under Beta he sees %v", now)
 	}
 }

@@ -135,33 +135,32 @@ func (s *server) saveClient(q *req) error {
 
 // clientLink is PUT or DELETE /api/v1/clients/{id}/members/{user} {main} and /api/v1/clients/{id}/teams/{team}: the owner and admins
 // say who a client's people are and which teams work for it.
-// adoptClient links a client's person who joined through their main contact's invitation (D134): authz has them under the client
-// already, and crm-core records it the first time they come in. Someone already linked costs one small query.
-func (s *server) adoptClient(ctx context.Context, sc scope) error {
+// adoptClient keeps a client's person linked to the client authz has them under (D134), each time they come in:
+//   - a link made before their membership began is dropped: they were removed and invited back, and must not see the old client's
+//     leads (CRM-06 review);
+//   - a client authz names replaces any other, and is linked if it is not yet (someone a main contact invited).
+// A link authz does not know (made before authz kept clients) stays.
+func (s *server) adoptClient(ctx context.Context, sc scope, g grantReply) error {
 	tx, err := s.st.begin(ctx, sc)
 	if err != nil {
 		return err
 	}
 	defer tx.Rollback(ctx)
-	var linked bool
-	if err = tx.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM client_members WHERE org_id = cw_org() AND user_id = $1)`, sc.userID).Scan(&linked); err != nil || linked {
+	client := strings.ToLower(g.ClientID)
+	if !validID(client) {
+		client = ""
+	}
+	if _, err = tx.Exec(ctx, `DELETE FROM client_members WHERE org_id = cw_org() AND user_id = $1
+		AND (created_at < to_timestamp($2) OR ($3 <> '' AND client_id::text <> $3))`, sc.userID, g.JoinedAt, client); err != nil {
 		return err
 	}
-	members, err := s.rules.members(ctx, sc.orgID)
-	if err != nil {
-		return err
-	}
-	for _, m := range members {
-		if m.UserID != sc.userID || m.ClientID == "" || !validID(m.ClientID) {
-			continue
-		}
+	if client != "" {
 		if _, err = tx.Exec(ctx, `INSERT INTO client_members (org_id, client_id, user_id, main) SELECT cw_org(), $1, $2, $3
-			WHERE EXISTS (SELECT 1 FROM clients WHERE id = $1 AND org_id = cw_org()) ON CONFLICT (client_id, user_id) DO NOTHING`, m.ClientID, sc.userID, m.ClientMain); err != nil {
+			WHERE EXISTS (SELECT 1 FROM clients WHERE id = $1 AND org_id = cw_org()) ON CONFLICT (client_id, user_id) DO NOTHING`, client, sc.userID, g.ClientMain); err != nil {
 			return err
 		}
-		return tx.Commit(ctx)
 	}
-	return nil
+	return tx.Commit(ctx)
 }
 
 func (s *server) clientLink(kind string) handler {

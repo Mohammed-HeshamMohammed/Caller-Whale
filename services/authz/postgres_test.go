@@ -127,6 +127,14 @@ func TestPostgres(t *testing.T) {
 	if spaces, err := s.workspaces(ctx, callerID); err != nil || !slices.Equal(spaces, []string{org1}) {
 		t.Errorf("workspaces: %v %v", spaces, err)
 	}
+	// A membership says when it began, and a client's person which client they are under (CRM-06 review, D134).
+	must(s.setMembership(ctx, org1, membership{UserID: callerID, Roles: []string{"client"}}))
+	if _, err := s.setClient(ctx, org1, callerID, "d4d4d4d4-d4d4-4d4d-8d4d-d4d4d4d4d4d4", true); err != nil {
+		t.Fatal(err)
+	}
+	if f, _ := s.facts(ctx, callerID, org1); f.joinedAt < time.Now().Unix()-60 || f.clientID != "d4d4d4d4-d4d4-4d4d-8d4d-d4d4d4d4d4d4" || !f.clientMain {
+		t.Errorf("a client's person's facts: joined %d, client %q, main %v", f.joinedAt, f.clientID, f.clientMain)
+	}
 	must(s.removeMember(ctx, org1, callerID))
 	must(s.setStaff(ctx, strangerID, "viewer"))
 	must(s.setStaff(ctx, strangerID, "support"))
