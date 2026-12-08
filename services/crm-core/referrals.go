@@ -146,8 +146,8 @@ func (s *server) sendLead(q *req) error {
 	return nil
 }
 
-// tellAboutReferral puts a lead sent from another agency on the notification list of the receiving agency's owner (CRM-14), linking
-// to the referrals waiting to be accepted. It names the sending agency only; the lead's details are seen on accepting.
+// tellAboutReferral puts a lead sent from another agency on the notification list of the receiving agency's owner and admins, who
+// can accept it (CRM-14, D252), linking to the referrals waiting to be accepted. It names the sending agency only; the lead's details are seen on accepting.
 func (s *server) tellAboutReferral(ctx context.Context, from, to string) {
 	members, err := s.rules.members(ctx, to)
 	if err != nil {
@@ -156,7 +156,7 @@ func (s *server) tellAboutReferral(ctx context.Context, from, to string) {
 	}
 	var owners []string
 	for _, m := range members {
-		if m.SuspendedAt == nil && (slices.Contains(m.Roles, "owner") || slices.Contains(m.Roles, "solo")) {
+		if m.SuspendedAt == nil && (slices.Contains(m.Roles, "owner") || slices.Contains(m.Roles, "solo") || slices.Contains(m.Roles, "admin")) {
 			owners = append(owners, m.UserID)
 		}
 	}
