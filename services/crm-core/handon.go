@@ -147,6 +147,11 @@ func (s *server) handOn(q *req) error {
 		}
 		to = body.To
 	}
+	// The new closer's busy times on their Google Calendar, over the booking range (62 days), read before the transaction.
+	var busy [][2]time.Time
+	if body.To != "" {
+		busy = s.googleBusy(ctx, []string{body.To}, s.now(), s.now().AddDate(0, 0, 62))[body.To]
+	}
 	tx, err := s.st.begin(ctx, q.sc)
 	if err != nil {
 		return err
@@ -178,10 +183,46 @@ func (s *server) handOn(q *req) error {
 	}
 	// Their coming appointments go to whoever takes the work, and onto that person's calendar (D160): those on the leads that moved,
 	// and those they were to close on leads someone else holds (the caller who booked them), all of them or the team's.
-	apptRows, err := tx.Query(ctx, `UPDATE appointments SET closer_id = coalesce($2::uuid, closer_id) WHERE closer_id = $1 AND status = 'booked' AND starts_at > now()
-		AND (lead_id = ANY($3::uuid[]) OR $4 OR team_id = ANY($5::uuid[]))
+	// One that clashes with the new closer's own appointments or busy times stays waiting with the person it was for, for someone to
+	// rebook it or hand it on to someone else; the answer says how many. (Someone who left loses its event by removeLeaversEvents.)
+	if body.To != "" {
+		if _, err := tx.Exec(ctx, `SELECT pg_advisory_xact_lock(hashtext($1))`, "closer:"+body.To); err != nil {
+			return err
+		}
+	}
+	candRows, err := tx.Query(ctx, `SELECT a.id::text, a.starts_at, a.ends_at, $2::uuid IS NOT NULL AND EXISTS (SELECT 1 FROM appointments b WHERE b.closer_id = $2
+			AND b.status = 'booked' AND b.starts_at < a.ends_at AND b.ends_at > a.starts_at)
+		FROM appointments a WHERE a.closer_id = $1 AND a.status = 'booked' AND a.starts_at > now()
+			AND (a.lead_id = ANY($3::uuid[]) OR $4 OR a.team_id = ANY($5::uuid[])) FOR UPDATE OF a`, user, to, uuidArray(moved), all, uuidArray(teams))
+	if err != nil {
+		return err
+	}
+	var movable []string
+	waiting := 0
+	for candRows.Next() {
+		var id string
+		var start, end time.Time
+		var clash bool
+		if err := candRows.Scan(&id, &start, &end, &clash); err != nil {
+			candRows.Close()
+			return err
+		}
+		for _, b := range busy {
+			clash = clash || (b[0].Before(end) && b[1].After(start))
+		}
+		if clash {
+			waiting++
+		} else {
+			movable = append(movable, id)
+		}
+	}
+	candRows.Close()
+	if err := candRows.Err(); err != nil {
+		return err
+	}
+	apptRows, err := tx.Query(ctx, `UPDATE appointments SET closer_id = coalesce($2::uuid, closer_id) WHERE id = ANY($1::uuid[])
 		RETURNING id::text, CASE WHEN $2::uuid IS NULL THEN '' ELSE closer_id::text END, lead_id::text, starts_at, ends_at, coalesce(task_id::text, '')`,
-		user, to, uuidArray(moved), all, uuidArray(teams))
+		uuidArray(movable), to)
 	if err != nil {
 		return err
 	}
@@ -242,6 +283,6 @@ func (s *server) handOn(q *req) error {
 		return err
 	}
 	s.moveAppointments(ctx, q.sc.orgID, movedAppts)
-	writeJSON(q.w, http.StatusOK, map[string]any{"leads": len(moved), "tasks": tasks.RowsAffected() + own, "at": time.Now().Unix()})
+	writeJSON(q.w, http.StatusOK, map[string]any{"leads": len(moved), "tasks": tasks.RowsAffected() + own, "appointments_waiting": waiting, "at": time.Now().Unix()})
 	return nil
 }
