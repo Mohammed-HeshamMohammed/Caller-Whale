@@ -334,8 +334,8 @@ func (s *Server) listNotices(w http.ResponseWriter, r *http.Request) {
 			item["link"] = lmany
 		}
 		if shown == "other_agencies" {
-			// No details from an agency the person is not working in (D39): only that something happened there.
-			item["kind"], item["text"], item["link"] = "activity", "New activity in another agency", ""
+			// No details from an agency the person is not working in (D39): only that something happened there, not what or how much.
+			item["kind"], item["text"], item["link"], item["count"] = "activity", "New activity in another agency", "", 1
 		}
 		list = append(list, item)
 	}
@@ -427,7 +427,9 @@ func (s *Server) markNotices(read bool) http.HandlerFunc {
 			err error
 		)
 		if m.All {
-			tag, err = s.queue.db.Exec(r.Context(), `UPDATE notices SET `+set+` WHERE user_id = $1 AND read_at IS NULL AND ($3 = '' OR `+shownAs+` = $3)`, p.id, p.org, m.Category)
+			// Only what the person can see: a category they switched off keeps its unread notices for when they switch it back on.
+			tag, err = s.queue.db.Exec(r.Context(), `UPDATE notices SET `+set+` WHERE user_id = $1 AND read_at IS NULL AND ($3 = '' OR `+shownAs+` = $3)
+				AND `+shownAs+` <> ALL (coalesce((SELECT off FROM notice_settings WHERE user_id = $1), '{}'))`, p.id, p.org, m.Category)
 		} else {
 			tag, err = s.queue.db.Exec(r.Context(), `UPDATE notices SET `+set+` WHERE user_id = $1 AND id = ANY ($2)`, p.id, m.IDs)
 		}
