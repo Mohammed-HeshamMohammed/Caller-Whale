@@ -321,3 +321,48 @@ func TestPersonalChatsAreOffWithoutTheirDatabase(t *testing.T) {
 		t.Fatalf("personal chats without their database: code %v", code)
 	}
 }
+
+// A personal group's owner names admins, who add and remove people but never the owner; an owner who leaves hands the group to an
+// admin first (D73). And only a message's sender can change it, even straight in the database (CRM-01 review).
+func TestPersonalGroupAdminsAndOwnMessages(t *testing.T) {
+	e := newPersonalEnv(t)
+	owner, admin, c, d := newID(), newID(), newID(), newID()
+	e.agencyOf(owner, admin, c, d)
+	gid := e.personalChat(owner, map[string]any{"kind": "group", "title": "Friends", "member_ids": []string{c, admin}})["id"].(string)
+	role := func(path string, as string, want int, r string) {
+		t.Helper()
+		e.must(want, as, "", "PUT", "/personal/conversations/"+gid+"/members/"+path+"/role", map[string]any{"role": r})
+	}
+	e.must(403, admin, "", "POST", "/personal/conversations/"+gid+"/members", map[string]any{"add": []string{d}})
+	role(admin, c, 403, "admin")
+	role(owner, owner, 400, "admin")
+	role(admin, owner, 400, "boss")
+	role(admin, owner, 200, "admin")
+	e.must(200, admin, "", "POST", "/personal/conversations/"+gid+"/members", map[string]any{"add": []string{d}})
+	e.must(200, admin, "", "POST", "/personal/conversations/"+gid+"/members", map[string]any{"remove": []string{d}})
+	e.must(403, admin, "", "POST", "/personal/conversations/"+gid+"/members", map[string]any{"remove": []string{owner}})
+	e.must(403, c, "", "POST", "/personal/conversations/"+gid+"/members", map[string]any{"remove": []string{admin}})
+
+	// The owner leaves: the admin, who joined after c, takes the group.
+	m := e.sendPersonal(c, gid, "mine")
+	e.must(200, owner, "", "POST", "/personal/conversations/"+gid+"/members", map[string]any{"remove": []string{owner}})
+	roles := map[string]any{}
+	for _, x := range e.must(200, c, "", "GET", "/personal/conversations/"+gid, nil)["members"].([]any) {
+		roles[x.(map[string]any)["user_id"].(string)] = x.(map[string]any)["role"]
+	}
+	if roles[admin] != "owner" || roles[c] != "member" {
+		t.Fatalf("after the owner left: %v", roles)
+	}
+
+	// Someone else's message: refused by the service, and by the database itself.
+	e.must(403, admin, "", "PATCH", "/personal/messages/"+m["id"].(string), map[string]any{"body": "changed"})
+	ctx := context.Background()
+	tx, err := e.s.personal.begin(ctx, scope{userID: admin})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer tx.Rollback(ctx)
+	if _, err = tx.Exec(ctx, `UPDATE messages SET body = 'changed' WHERE id = $1`, m["id"]); err == nil || !strings.Contains(err.Error(), "only its sender") {
+		t.Fatalf("a member changed someone else's message in the database: %v", err)
+	}
+}
