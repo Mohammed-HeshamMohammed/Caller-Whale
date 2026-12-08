@@ -142,6 +142,14 @@ func TestTagsMergesAndRetention(t *testing.T) {
 	if _, err := e.admin.Exec(ctx, `UPDATE crm.leads SET created_at = now() - interval '60 days', updated_at = now() - interval '60 days' WHERE id = $1`, old); err != nil {
 		t.Fatal(err)
 	}
+	// An old lead in an email conversation is being worked: not due.
+	mailed := lead("Mailed lead", "5550401010")
+	if _, err := e.admin.Exec(ctx, `UPDATE crm.leads SET created_at = now() - interval '60 days', updated_at = now() - interval '60 days' WHERE id = $1;`, mailed); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := e.admin.Exec(ctx, `INSERT INTO crm.lead_emails (org_id, lead_id, direction, from_addr, to_addr, body, status) VALUES ($1, $2, 'incoming', 'pat@example.com', 'agency@example.com', 'Still interested', 'received')`, orgA, mailed); err != nil {
+		t.Fatal(err)
+	}
 	status, out := e.call(alice, orgA, "PUT", "/api/v1/retention", map[string]any{"keep_days": 30})
 	if status != 200 || out["due_count"] != 1.0 || out["due"].([]any)[0].(map[string]any)["id"] != old {
 		t.Fatalf("one lead is due: %d %v", status, out)

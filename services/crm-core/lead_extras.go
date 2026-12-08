@@ -406,10 +406,13 @@ func stringsOf(v any) []string {
 // on its own: the owner looks at the list and removes what is due.
 const retentionLimitDays = 3650
 
-// dueSince is when a lead counts as unworked: no call, note or change since.
+// dueWhere is a lead nobody worked for that long: no call, note, email, appointment or change since. (Texts are kept by the dialer,
+// which does not tell the CRM of them yet.)
 const dueWhere = `l.deleted_at IS NULL AND NOT EXISTS (SELECT 1 FROM lead_keeps k WHERE k.lead_id = l.id)
 	AND greatest(l.updated_at, coalesce((SELECT max(c.occurred_at) FROM call_events c WHERE c.lead_id = l.id), l.created_at),
-		coalesce((SELECT max(n.occurred_at) FROM notes n WHERE n.lead_id = l.id), l.created_at)) < now() - make_interval(days => $1)`
+		coalesce((SELECT max(n.occurred_at) FROM notes n WHERE n.lead_id = l.id), l.created_at),
+		coalesce((SELECT max(e.created_at) FROM lead_emails e WHERE e.lead_id = l.id), l.created_at),
+		coalesce((SELECT max(a.starts_at) FROM appointments a WHERE a.lead_id = l.id), l.created_at)) < now() - make_interval(days => $1)`
 
 func (s *server) retention(q *req) error {
 	if !q.sc.can("admin") {
