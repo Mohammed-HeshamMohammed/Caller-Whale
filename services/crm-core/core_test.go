@@ -650,6 +650,12 @@ func TestReadyModeHistoryLinksCallsAndPreservesDoNotCall(t *testing.T) {
 	if leads != 1 || calls != 2 || linked != 2 || blocked != 1 {
 		t.Fatalf("history not linked safely: leads=%d calls=%d rows=%d dnc=%d", leads, calls, linked, blocked)
 	}
+	// Fields keep a "v" at either end: "voicemail" stays "voicemail" (0068: \v is not a trim character in Postgres).
+	var meaning, agent string
+	_ = e.admin.QueryRow(ctx, `SELECT meaning, agent_label FROM crm.call_events WHERE import_job_id = $1 AND import_row_no = 1`, id).Scan(&meaning, &agent)
+	if meaning != "voicemail" || agent != "Previous agent" {
+		t.Fatalf("imported fields trimmed wrongly: meaning=%q agent=%q", meaning, agent)
+	}
 	if status, _ := e.call(alice, orgA, "POST", "/api/v1/imports/"+id+"/apply-calls", nil); status != 400 {
 		t.Fatalf("completed history imported again: %d", status)
 	}

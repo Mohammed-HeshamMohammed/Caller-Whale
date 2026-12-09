@@ -63,6 +63,7 @@ jobs:
         --- PASS: TestAClientsColleaguesAndTwoAgencies
         --- PASS: TestCommissions
         --- PASS: TestCommissionsPairEachBookingWithOneTransfer
+        --- PASS: TestReadyModeHistoryLinksCallsAndPreservesDoNotCall
         --- PASS: TestGoogleCalendar
         --- PASS: TestHandingOnTheWorkOfSomeoneWhoLeft
         --- PASS: TestAPartnerTalksWithTheAgencyInTheLeadsPartnerThread
