@@ -435,14 +435,14 @@ func (s *server) finishSignIn(ctx context.Context, w http.ResponseWriter, u *use
 			}
 			return challenge
 		}
+		if err := s.countTry(ctx, email); err != nil {
+			return err
+		}
 		ok, err := s.verifyTOTP(ctx, u, code)
 		if err != nil {
 			return err
 		}
 		if !ok {
-			if err := s.recordFailure(ctx, email); err != nil {
-				return err
-			}
 			return errWrongCode
 		}
 		passed = true

@@ -339,6 +339,11 @@ func (s *server) challengeStart(w http.ResponseWriter, r *http.Request) error {
 	if u == nil {
 		return errUnauthenticated
 	}
+	if n, err := s.recentFailures(r.Context(), u.email); err != nil {
+		return err
+	} else if n >= lockoutFailures {
+		return errTooMany
+	}
 	e, err := s.challengeError(r.Context(), u, c.SID, "browser", c.Provider, "")
 	if err != nil {
 		return err
@@ -501,6 +506,10 @@ func (s *server) challengeAnswer(w http.ResponseWriter, r *http.Request) error {
 		}
 		return errTooMany
 	}
+	// And against the address: a challenge allows five tries, but a session can start new ones (CRM-27 review).
+	if err := s.countTry(ctx, u.email); err != nil {
+		return err
+	}
 	t := now()
 	code := strings.TrimSpace(body.Code)
 	passed := false
@@ -526,9 +535,6 @@ func (s *server) challengeAnswer(w http.ResponseWriter, r *http.Request) error {
 		passed = ch.pushState == "approved" && ch.codeSentAt != 0 && t-ch.codeSentAt <= pushSeconds
 	}
 	if !passed {
-		if err := s.recordFailure(ctx, u.email); err != nil {
-			return err
-		}
 		if body.Method == "push" && ch.pushState == "denied" {
 			return forbidden("The sign-in was denied on your other device.")
 		}
@@ -609,18 +615,17 @@ func (s *server) verifySession(w http.ResponseWriter, r *http.Request) error {
 	} else if !enrolled {
 		return bad("Two-step sign-in is not on for this account.")
 	}
-	if n, err := s.recentFailures(ctx, u.email); err != nil {
+	// Counted before the code is looked at, so parallel guesses cannot get past the lockout (CRM-27 review).
+	if err := s.countTry(ctx, u.email); err != nil {
 		return err
-	} else if n >= lockoutFailures {
-		return errTooMany
 	}
 	if ok, err := s.verifyTOTP(ctx, u, body.Code); err != nil {
 		return err
 	} else if !ok {
-		if err := s.recordFailure(ctx, u.email); err != nil {
-			return err
-		}
 		return errWrongCode
+	}
+	if _, err := s.db.Exec(ctx, "DELETE FROM failed_sign_ins WHERE email = $1", u.email); err != nil {
+		return err
 	}
 	return s.stepUpToken(ctx, w, u, c.SID, c.Provider)
 }
