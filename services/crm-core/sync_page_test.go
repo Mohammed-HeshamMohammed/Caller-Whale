@@ -56,6 +56,22 @@ func TestASnapshotCanBeReadInPages(t *testing.T) {
 	if status, _ := e.call(alice, orgA, "GET", "/sync/snapshot?limit=3&after=not-a-token", nil); status != 400 {
 		t.Fatalf("a made-up page token: %d", status)
 	}
+
+	// CRM-11: a token rewritten to say nothing was taken yet does not page on past the window. With a window of 4, after the first 2
+	// leads only 2 more come.
+	window := snapshotLeads
+	snapshotLeads = 4
+	defer func() { snapshotLeads = window }()
+	_, small := e.call(alice, orgA, "GET", "/sync/snapshot?limit=2", nil)
+	after, err := parseSnapshotAfter(small["next"].(string))
+	if err != nil {
+		t.Fatal(err)
+	}
+	after.Taken = 0
+	_, rest := e.call(alice, orgA, "GET", "/sync/snapshot?limit=3&after="+after.token(), nil)
+	if got := len(rest["leads"].([]any)); got != 2 {
+		t.Fatalf("a rewritten token reached past the window: %d leads after the first 2 of 4", got)
+	}
 }
 
 // The person's own leads come first, then everyone else's, and a page that ends between the two carries on from the right place.
