@@ -13,6 +13,7 @@ import (
 	"errors"
 	"fmt"
 	"log"
+	"maps"
 	"math"
 	"slices"
 	"strconv"
@@ -1178,7 +1179,12 @@ func (r *run) callRecord(p map[string]any) (any, error) {
 	if err = r.record(change{entity: "lead", kind: kind, id: leadID, leadID: leadID, before: before, after: after}); err != nil {
 		return nil, err
 	}
-	return map[string]any{"call": event, "lead": redactLead(after, r.sc)}, nil
+	// The call keeps the real number, which the agent's device never had: it is shown as the lead's is (CRM-29 review).
+	shown := maps.Clone(event)
+	if p, ok := shown["phone"].(string); ok && p != "" && masksFor(r.sc, asString(after["team_id"])) {
+		shown["phone"] = maskPhone(p)
+	}
+	return map[string]any{"call": shown, "lead": redactLead(after, r.sc)}, nil
 }
 
 // ------------------------------------------------------------------------------------------------------ tasks

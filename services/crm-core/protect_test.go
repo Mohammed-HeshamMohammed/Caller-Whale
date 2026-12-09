@@ -2,6 +2,7 @@ package crm
 
 import (
 	"context"
+	"encoding/json"
 	"slices"
 	"strings"
 	"testing"
@@ -55,7 +56,12 @@ func TestProtectingLeads(t *testing.T) {
 		t.Fatalf("an agent changes a number they see masked: %v", out)
 	}
 	// A call logged from the agent's device with the masked number keeps the real one.
-	e.want(e.op(bob, orgA, "call.record", map[string]any{"lead_id": lead, "outcome": "No answer", "phone": "••• 0901"}), "applied")
+	logged := e.op(bob, orgA, "call.record", map[string]any{"lead_id": lead, "outcome": "No answer", "phone": "••• 0901"})
+	e.want(logged, "applied")
+	// ...and the answer shows the agent the call as they see the lead: masked (CRM-29 review).
+	if raw, _ := json.Marshal(logged); strings.Contains(string(raw), "555") {
+		t.Fatalf("logging a call showed the agent the full number: %s", raw)
+	}
 	var stored string
 	if err := e.admin.QueryRow(ctx, `SELECT phone FROM crm.call_events WHERE lead_id = $1 ORDER BY received_at DESC LIMIT 1`, lead).Scan(&stored); err != nil || stored != "(512) 555-0901" {
 		t.Fatalf("the logged call's number: %q %v", stored, err)
@@ -135,5 +141,18 @@ func TestProtectingLeads(t *testing.T) {
 	_, alerts := e.call(alice, orgA, "GET", "/api/v1/protection/alerts", nil)
 	if list := alerts["alerts"].([]any); len(list) != 1 || list[0].(map[string]any)["user_id"] != bob {
 		t.Fatalf("alerts: %v", alerts)
+	}
+
+	// A "phone" that is really a formula (a public web form takes any text with ten digits) is kept as text; a number
+	// written +1... is not touched (CRM-29 review).
+	formula := newID(t)
+	e.want(e.op(alice, orgA, "lead.create", map[string]any{"id": formula, "name": "Mallory", "phone": `=HYPERLINK("http://x",5125550199)`}), "applied")
+	plus := newID(t)
+	e.want(e.op(alice, orgA, "lead.create", map[string]any{"id": plus, "name": "Plus", "phone": "+1 512 555 0198"}), "applied")
+	if _, err := e.admin.Exec(ctx, `UPDATE crm.leads SET team_id = $2 WHERE id = ANY($1::uuid[])`, []string{formula, plus}, teamT); err != nil {
+		t.Fatal(err)
+	}
+	if status, out := e.raw(alice, orgA, "GET", "/api/v1/leads/export", nil, nil); status != 200 || !strings.Contains(string(out), `Mallory,"'=HYPERLINK(`) || !strings.Contains(string(out), "Plus,+1 512 555 0198") {
+		t.Fatalf("formula phones in an export: %d %s", status, out)
 	}
 }

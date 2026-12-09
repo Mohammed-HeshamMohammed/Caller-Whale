@@ -257,10 +257,12 @@ func (s *server) exportLeads(q *req) error {
 			rows.Close()
 			return err
 		}
-		// A cell that starts like a formula is kept as text in spreadsheets.
+		// A cell that starts like a formula is kept as text in spreadsheets. A phone number written +1 813... stays as it is, but a
+		// "phone" with anything a typed number does not have (a public web form takes any text with ten digits) is a formula too
+		// (CRM-29 review).
 		cells := []string{name, phone, email, stage, verdict, addr, city, region, zip, fmt.Sprint(dnc), created.UTC().Format(time.RFC3339), next, fmt.Sprint(blocked)}
 		for i, c := range cells {
-			if c != "" && strings.ContainsRune("=+-@", rune(c[0])) && i != 1 {
+			if c != "" && strings.ContainsRune("=+-@", rune(c[0])) && (i != 1 || strings.ContainsFunc(c, isNotPhone)) {
 				cells[i] = "'" + c
 			}
 		}
