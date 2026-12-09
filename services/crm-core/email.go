@@ -412,7 +412,7 @@ func (s *server) sendLeadEmail(q *req) error {
 	replyTo := "reply+" + token + "@" + s.cfg.emailReplyDomain
 	raw := buildEmail(from, to, replyTo, subject, full, emailHTML(tracked, agency, postal, unsubscribe), unsubscribe, id+"@"+domain)
 	if _, err := tx.Exec(ctx, `INSERT INTO lead_emails (id, org_id, lead_id, user_id, direction, from_addr, to_addr, subject, body, reply_token, status)
-		VALUES ($1, cw_org(), $2, $3, 'outgoing', $4, $5, $6, $7, $8, 'sent')`, id, lead["id"], q.sc.userID, from.Address, to.Address, subject, text, token); err != nil {
+		VALUES ($1, cw_org(), $2, $3, 'outgoing', $4, $5, $6, $7, $8, 'sending')`, id, lead["id"], q.sc.userID, from.Address, to.Address, subject, text, token); err != nil {
 		return err
 	}
 	for _, l := range links {
@@ -424,22 +424,34 @@ func (s *server) sendLeadEmail(q *req) error {
 	if _, err := tx.Exec(ctx, `UPDATE lead_emails SET waiting = false WHERE lead_id = $1 AND waiting`, lead["id"]); err != nil {
 		return err
 	}
-	providerID, err := s.mail.send(ctx, raw)
-	if err != nil {
-		log.Printf("WARN email %s: %v", id, err)
-		return &apiError{http.StatusBadGateway, "provider", "The mail provider did not take the email. Try again in a moment."}
-	}
-	if _, err := tx.Exec(ctx, `UPDATE lead_emails SET provider_id = $2 WHERE id = $1`, id, providerID); err != nil {
-		return err
-	}
-	// SES reports bounces and complaints by its message id, which carries no token of ours (CRM-10).
-	if _, err := tx.Exec(ctx, `INSERT INTO email_sent (provider_id, org_id, email_id) VALUES ($1, cw_org(), $2) ON CONFLICT DO NOTHING`, providerID, id); err != nil {
-		return err
-	}
 	if err := (&run{s: s, ctx: ctx, sc: q.sc, tx: tx, op: op{ID: newUUIDString()}}).record(change{entity: "lead", kind: "lead.emailed", id: asString(lead["id"]), leadID: asString(lead["id"])}); err != nil {
 		return err
 	}
+	// Saved before it is sent (CRM-26 review): an email that reaches the lead always has its unsubscribe and reply links on record.
 	if err := tx.Commit(ctx); err != nil {
+		return err
+	}
+	providerID, sendErr := s.mail.send(ctx, raw)
+	after, err := s.st.begin(ctx, q.sc)
+	if err != nil {
+		return err
+	}
+	defer after.Rollback(ctx)
+	if sendErr != nil {
+		log.Printf("WARN email %s: %v", id, sendErr)
+		if _, err := after.Exec(ctx, `UPDATE lead_emails SET status = 'failed' WHERE id = $1`, id); err == nil {
+			_ = after.Commit(ctx)
+		}
+		return &apiError{http.StatusBadGateway, "provider", "The mail provider did not take the email. Try again in a moment."}
+	}
+	if _, err := after.Exec(ctx, `UPDATE lead_emails SET provider_id = $2, status = 'sent' WHERE id = $1`, id, providerID); err != nil {
+		return err
+	}
+	// SES reports bounces and complaints by its message id, which carries no token of ours (CRM-10).
+	if _, err := after.Exec(ctx, `INSERT INTO email_sent (provider_id, org_id, email_id) VALUES ($1, cw_org(), $2) ON CONFLICT DO NOTHING`, providerID, id); err != nil {
+		return err
+	}
+	if err := after.Commit(ctx); err != nil {
 		return err
 	}
 	writeJSON(q.w, 200, map[string]any{"id": id, "from": from.Address, "to": to.Address, "status": "sent"})
@@ -709,6 +721,7 @@ func (s *server) emailInbound(w http.ResponseWriter, r *http.Request) {
 func (s *server) receiveEmail(ctx context.Context, notification string) error {
 	var n struct {
 		Mail struct {
+			MessageID   string   `json:"messageId"`
 			Destination []string `json:"destination"`
 			Source      string   `json:"source"`
 		} `json:"mail"`
@@ -754,14 +767,22 @@ func (s *server) receiveEmail(ctx context.Context, notification string) error {
 	if text == "" {
 		text = "(no text)"
 	}
-	return s.inOrg(ctx, token, func(tx pgx.Tx) error {
+	// Filed once (the same SES message id changes nothing), in one transaction with its wait, and a failure is delivered again by
+	// SNS (errTryAgain), so a lead's reply is never lost to a moment the database was out of reach.
+	err = s.inOrg(ctx, token, func(tx pgx.Tx) error {
 		var lead, to string
 		if err := tx.QueryRow(ctx, `SELECT lead_id::text, from_addr FROM lead_emails WHERE reply_token = $1`, token).Scan(&lead, &to); err != nil {
 			return nil // a token we never sent
 		}
 		var id string
-		if err := tx.QueryRow(ctx, `INSERT INTO lead_emails (org_id, lead_id, direction, from_addr, to_addr, subject, body, status, waiting)
-			VALUES (cw_org(), $1, 'incoming', $2, $3, $4, $5, 'received', true) RETURNING id::text`, lead, truncateText(from, 300), to, truncateText(subject, 300), truncateText(text, 100000)).Scan(&id); err != nil {
+		err := tx.QueryRow(ctx, `INSERT INTO lead_emails (org_id, lead_id, direction, from_addr, to_addr, subject, body, status, waiting, provider_id)
+			VALUES (cw_org(), $1, 'incoming', $2, $3, $4, $5, 'received', true, $6)
+			ON CONFLICT (org_id, provider_id) WHERE direction = 'incoming' AND provider_id <> '' DO NOTHING RETURNING id::text`,
+			lead, truncateText(from, 300), to, truncateText(subject, 300), truncateText(text, 100000), truncateText(n.Mail.MessageID, 300)).Scan(&id)
+		if errors.Is(err, pgx.ErrNoRows) {
+			return nil // delivered again: already filed
+		}
+		if err != nil {
 			return err
 		}
 		// The agency's own wait time (D318, CRM-10).
@@ -769,12 +790,19 @@ func (s *server) receiveEmail(ctx context.Context, notification string) error {
 		if err := tx.QueryRow(ctx, `SELECT email_wait_minutes FROM orgs WHERE id = cw_org()`).Scan(&wait); err != nil {
 			return err
 		}
-		if _, err := s.st.db.Exec(ctx, `INSERT INTO email_waits (email_id, org_id, due_at) VALUES ($1, $2, now() + make_interval(mins => $3))`, id, tokenOrg(token), wait); err != nil {
+		if _, err := tx.Exec(ctx, `INSERT INTO email_waits (email_id, org_id, due_at) VALUES ($1, cw_org(), now() + make_interval(mins => $2))`, id, wait); err != nil {
 			return err
 		}
-		_, err := tx.Exec(ctx, `INSERT INTO change_log (org_id, entity, entity_id, lead_id, op) VALUES (cw_org(), 'lead', $1, $1, 'upsert')`, lead)
+		_, err = tx.Exec(ctx, `INSERT INTO change_log (org_id, entity, entity_id, lead_id, op) VALUES (cw_org(), 'lead', $1, $1, 'upsert')`, lead)
 		return err
 	})
+	switch {
+	case errors.Is(err, pgx.ErrNoRows): // the token names no agency of ours
+		return nil
+	case err != nil:
+		return fmt.Errorf("%w: %v", errTryAgain, err)
+	}
+	return nil
 }
 
 func truncateText(s string, n int) string {

@@ -27,6 +27,7 @@ import (
 type fakeMail struct {
 	mu   sync.Mutex
 	sent [][]byte
+	fail bool // the provider refuses the next emails
 }
 
 func (f *fakeMail) addDomain(_ context.Context, domain string) ([]map[string]string, error) {
@@ -36,6 +37,9 @@ func (f *fakeMail) verified(context.Context, string) (bool, error) { return true
 func (f *fakeMail) send(_ context.Context, raw []byte) (string, error) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
+	if f.fail {
+		return "", fmt.Errorf("refused")
+	}
 	f.sent = append(f.sent, raw)
 	return fmt.Sprintf("ses-%d", len(f.sent)), nil
 }
@@ -143,7 +147,7 @@ func TestLeadEmail(t *testing.T) {
 
 	// The reply, through SES and SNS.
 	reply := "From: Pat <pat@example.com>\r\nTo: " + replyTo + "\r\nSubject: Re: Your house\r\nContent-Type: text/plain\r\n\r\nYes, call me Friday.\r\n\r\nOn Tue, Nov 18, 2026 Bob wrote:\r\n> Hi Pat\r\n"
-	ses, _ := json.Marshal(map[string]any{"mail": map[string]any{"destination": []string{replyTo}, "source": "pat@example.com"},
+	ses, _ := json.Marshal(map[string]any{"mail": map[string]any{"messageId": "ses-reply-1", "destination": []string{replyTo}, "source": "pat@example.com"},
 		"receipt": map[string]any{"action": map[string]any{"type": "SNS", "encoding": "BASE64"}}, "content": base64.StdEncoding.EncodeToString([]byte(reply))})
 	post := func(m snsMessage) int {
 		raw, _ := json.Marshal(m)
@@ -168,6 +172,14 @@ func TestLeadEmail(t *testing.T) {
 	if clicks := emails[0].(map[string]any)["clicks"].([]any); len(clicks) != 1 {
 		t.Fatalf("the click on the lead: %v", emails[0])
 	}
+	// SNS delivers at least once: the same reply delivered again is filed once, with one wait (CRM-26 review).
+	if code := post(signer.notification(e.s.cfg.emailTopic, string(ses))); code != 200 {
+		t.Fatalf("the same reply again: %d", code)
+	}
+	var replies, waits int
+	if err := e.admin.QueryRow(ctx, `SELECT count(*), (SELECT count(*) FROM crm.email_waits) FROM crm.lead_emails WHERE lead_id = $1 AND direction = 'incoming'`, lead).Scan(&replies, &waits); err != nil || replies != 1 || waits != 1 {
+		t.Fatalf("a reply delivered twice: %d replies, %d waits, %v", replies, waits, err)
+	}
 
 	// Left waiting: the team's lead is told with a task.
 	if _, err := e.admin.Exec(ctx, `UPDATE crm.email_waits SET due_at = now() - interval '1 minute'`); err != nil {
@@ -179,6 +191,25 @@ func TestLeadEmail(t *testing.T) {
 	var tasks int
 	if err := e.admin.QueryRow(ctx, `SELECT count(*) FROM crm.tasks WHERE assignee_id = $1 AND lead_id = $2 AND title LIKE 'An email from Pat%'`, dave, lead).Scan(&tasks); err != nil || tasks != 1 {
 		t.Fatalf("the team's lead was told: %d %v", tasks, err)
+	}
+
+	// An email is saved before it is sent, so its links work once it arrives: sent when the provider takes it, failed when it does
+	// not (CRM-26 review).
+	var state string
+	if err := e.admin.QueryRow(ctx, `SELECT status FROM crm.lead_emails WHERE lead_id = $1 AND direction = 'outgoing' ORDER BY created_at LIMIT 1`, lead).Scan(&state); err != nil || state != "sent" {
+		t.Fatalf("the email taken by the provider: %q %v", state, err)
+	}
+	provider.mu.Lock()
+	provider.fail = true
+	provider.mu.Unlock()
+	if code, _ := send(); code != http.StatusBadGateway {
+		t.Fatalf("an email the provider refused: %d", code)
+	}
+	provider.mu.Lock()
+	provider.fail = false
+	provider.mu.Unlock()
+	if err := e.admin.QueryRow(ctx, `SELECT status FROM crm.lead_emails WHERE lead_id = $1 AND direction = 'outgoing' ORDER BY created_at DESC LIMIT 1`, lead).Scan(&state); err != nil || state != "failed" {
+		t.Fatalf("the email the provider refused: %q %v", state, err)
 	}
 
 	// Unsubscribing: the page alone changes nothing; the button (or the one-click POST) blocks the address for the agency.
