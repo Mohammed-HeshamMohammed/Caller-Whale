@@ -199,6 +199,15 @@ func TestLeadEmail(t *testing.T) {
 	if err := e.admin.QueryRow(ctx, `SELECT status FROM crm.lead_emails WHERE lead_id = $1 AND direction = 'outgoing' ORDER BY created_at LIMIT 1`, lead).Scan(&state); err != nil || state != "sent" {
 		t.Fatalf("the email taken by the provider: %q %v", state, err)
 	}
+	// A refused email answers nothing and is not in the lead's history: the reply still waits, and no lead.emailed is recorded.
+	if _, err := e.admin.Exec(ctx, `UPDATE crm.lead_emails SET waiting = true WHERE lead_id = $1 AND direction = 'incoming'`, lead); err != nil {
+		t.Fatal(err)
+	}
+	countEmailed := func() (n int) {
+		_ = e.admin.QueryRow(ctx, `SELECT count(*) FROM crm.audit_events WHERE entity_id = $1 AND action = 'lead.emailed'`, lead).Scan(&n)
+		return n
+	}
+	emailedBefore := countEmailed()
 	provider.mu.Lock()
 	provider.fail = true
 	provider.mu.Unlock()
@@ -210,6 +219,23 @@ func TestLeadEmail(t *testing.T) {
 	provider.mu.Unlock()
 	if err := e.admin.QueryRow(ctx, `SELECT status FROM crm.lead_emails WHERE lead_id = $1 AND direction = 'outgoing' ORDER BY created_at DESC LIMIT 1`, lead).Scan(&state); err != nil || state != "failed" {
 		t.Fatalf("the email the provider refused: %q %v", state, err)
+	}
+	var stillWaiting bool
+	if err := e.admin.QueryRow(ctx, `SELECT bool_or(waiting) FROM crm.lead_emails WHERE lead_id = $1 AND direction = 'incoming'`, lead).Scan(&stillWaiting); err != nil || !stillWaiting {
+		t.Fatalf("a refused email answered the lead's reply: %v %v", stillWaiting, err)
+	}
+	if n := countEmailed(); n != emailedBefore {
+		t.Fatalf("a refused email went into the lead's history: %d, was %d", n, emailedBefore)
+	}
+	// Sent again: now it answers the reply and is in the history.
+	if code, _ := send(); code != 200 {
+		t.Fatalf("the email sent again: %d", code)
+	}
+	if err := e.admin.QueryRow(ctx, `SELECT bool_or(waiting) FROM crm.lead_emails WHERE lead_id = $1 AND direction = 'incoming'`, lead).Scan(&stillWaiting); err != nil || stillWaiting {
+		t.Fatalf("a sent email left the reply waiting: %v %v", stillWaiting, err)
+	}
+	if n := countEmailed(); n != emailedBefore+1 {
+		t.Fatalf("the sent email in the lead's history: %d, was %d", n, emailedBefore)
 	}
 
 	// Unsubscribing: the page alone changes nothing; the button (or the one-click POST) blocks the address for the agency.
