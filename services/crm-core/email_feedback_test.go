@@ -12,6 +12,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"net/mail"
+	"regexp"
 	"strings"
 	"testing"
 	"time"
@@ -115,6 +116,29 @@ func TestEmailWaitHTMLBouncesComplaintsAndStanding(t *testing.T) {
 	if err := e.admin.QueryRow(ctx, `SELECT due_at FROM crm.email_waits WHERE org_id = $1`, orgA).Scan(&due); err != nil || time.Until(due) < 55*time.Minute {
 		t.Fatalf("the reply's wait: %v %v", due, err)
 	}
+	// Due while the sign-in rules cannot be read: nobody can be told, so the wait stays and is tried again (CRM-10 review).
+	if _, err := e.admin.Exec(ctx, `UPDATE crm.email_waits SET due_at = now() - interval '1 minute' WHERE org_id = $1`, orgA); err != nil {
+		t.Fatal(err)
+	}
+	e.rules.down = true
+	if err := e.s.checkEmailWaits(ctx); err != nil {
+		t.Fatal(err)
+	}
+	e.rules.down = false
+	var waits int
+	if err := e.admin.QueryRow(ctx, `SELECT count(*) FROM crm.email_waits WHERE org_id = $1`, orgA).Scan(&waits); err != nil || waits != 1 {
+		t.Fatalf("a wait nobody could be told about was dropped: %d %v", waits, err)
+	}
+	if err := e.s.checkEmailWaits(ctx); err != nil {
+		t.Fatal(err)
+	}
+	var waitTasks int
+	if err := e.admin.QueryRow(ctx, `SELECT count(*) FROM crm.tasks WHERE assignee_id = $1 AND title LIKE 'An email from Pat%'`, alice).Scan(&waitTasks); err != nil || waitTasks != 1 {
+		t.Fatalf("the owner was told once the rules answered: %d %v", waitTasks, err)
+	}
+	if err := e.admin.QueryRow(ctx, `SELECT count(*) FROM crm.email_waits WHERE org_id = $1`, orgA).Scan(&waits); err != nil || waits != 0 {
+		t.Fatalf("the wait stayed after its people were told: %d %v", waits, err)
+	}
 
 	// A passing bounce changes nothing; a permanent one marks the email and stops email to the address.
 	post(map[string]any{"eventType": "Bounce", "mail": map[string]any{"messageId": "ses-1"},
@@ -217,8 +241,52 @@ func TestEmailWaitHTMLBouncesComplaintsAndStanding(t *testing.T) {
 	if status, _ := send(other); status != 200 {
 		t.Fatalf("email after the step was cleared: %d", status)
 	}
+	// Opt-outs: the unsubscribe link counts beside complaints, for the owner and staff (D269).
+	provider.mu.Lock()
+	last := provider.sent[len(provider.sent)-1]
+	provider.mu.Unlock()
+	unsub := regexp.MustCompile(`/api/v1/public/email/u/[0-9a-f.]+`).FindString(htmlOf(t, last))
+	rec := httptest.NewRecorder()
+	e.s.handler().ServeHTTP(rec, httptest.NewRequest(http.MethodPost, unsub, strings.NewReader("List-Unsubscribe=One-Click")))
+	if rec.Code != 200 {
+		t.Fatalf("unsubscribe: %d", rec.Code)
+	}
+	if s := step(); s["opt_outs"] != float64(1) || s["step"] != "ok" {
+		t.Fatalf("one opt-out is counted, and with too few emails raises no step: %v", s)
+	}
+	_, list = staff(true, "GET", "/api/v1/platform/email", nil)
+	if a := list["agencies"].([]any)[0].(map[string]any); a["opt_outs"] != float64(1) || a["opt_out_rate"] == nil {
+		t.Fatalf("staff see the opt-out rate: %v", a)
+	}
+	// A 2% opt-out rate warns, like bounces and complaints: 100 emails since staff cleared it, 2 unsubscribed. The owner is told.
+	var lastToken string
+	for i := 0; i < 99; i++ {
+		lastToken = orgToken(orgA)
+		if _, err := e.admin.Exec(ctx, `INSERT INTO crm.lead_emails (id, org_id, lead_id, direction, from_addr, to_addr, body, status, reply_token)
+			VALUES ($1, $2, $3, 'outgoing', 'team@mail.green-door.test', $4, 'x', 'sent', $5)`, newID(t), orgA, other, fmt.Sprintf("q%d@example.com", i), lastToken); err != nil {
+			t.Fatal(err)
+		}
+	}
+	rec = httptest.NewRecorder()
+	e.s.handler().ServeHTTP(rec, httptest.NewRequest(http.MethodPost, "/api/v1/public/email/u/"+lastToken, strings.NewReader("List-Unsubscribe=One-Click")))
+	if s := step(); rec.Code != 200 || s["step"] != "warned" || s["opt_outs"] != float64(2) || s["sent"] != float64(100) {
+		t.Fatalf("2 opt-outs in 100 should warn: %d %v", rec.Code, s)
+	}
+	if err := e.admin.QueryRow(ctx, `SELECT count(*) FROM crm.tasks WHERE org_id = $1 AND assignee_id = $2 AND title LIKE 'Email warning%unsubscribed (2.0%%)%'`,
+		orgA, alice).Scan(&told); err != nil || told != 1 {
+		t.Fatalf("the owner was told of the opt-out warning: %d %v", told, err)
+	}
+
+	// A bounce report that cannot be applied is answered 500, so SNS delivers it again.
+	b, _ := json.Marshal(map[string]any{"eventType": "Bounce", "bounce": "unreadable"})
+	raw, _ := json.Marshal(signer.notification(e.s.cfg.emailTopic, string(b)))
+	rec = httptest.NewRecorder()
+	e.s.handler().ServeHTTP(rec, httptest.NewRequest(http.MethodPost, "/api/v1/public/email/inbound", bytes.NewReader(raw)))
+	if rec.Code != 500 {
+		t.Fatalf("a bounce that failed was not asked again: %d", rec.Code)
+	}
 	var steps int
-	if err := e.admin.QueryRow(ctx, `SELECT count(*) FROM crm.email_standing_steps WHERE org_id = $1`, orgA).Scan(&steps); err != nil || steps != 4 {
-		t.Fatalf("each step recorded (warned, suspended, appealed, cleared): %d %v", steps, err)
+	if err := e.admin.QueryRow(ctx, `SELECT count(*) FROM crm.email_standing_steps WHERE org_id = $1`, orgA).Scan(&steps); err != nil || steps != 5 {
+		t.Fatalf("each step recorded (warned, suspended, appealed, cleared, warned for opt-outs): %d %v", steps, err)
 	}
 }

@@ -83,6 +83,10 @@ func TestTagsMergesAndRetention(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
+	// A document on the lead that is merged away.
+	if _, err := e.admin.Exec(ctx, `INSERT INTO crm.lead_files (org_id, lead_id, name, mime, size, uploaded_by, body) VALUES ($1, $2, 'deed.pdf', 'application/pdf', 5, $3, '%PDF-')`, orgA, b, alice); err != nil {
+		t.Fatal(err)
+	}
 	if out := e.op(bob, orgA, "lead.merge", map[string]any{"keep_id": a, "merge_id": b}); out["status"] != "rejected" {
 		t.Fatalf("an agent merges: %v", out)
 	}
@@ -98,6 +102,9 @@ func TestTagsMergesAndRetention(t *testing.T) {
 	if count(`SELECT count(*) FROM crm.notes WHERE lead_id = $1`, a) != 2 || count(`SELECT count(*) FROM crm.leads WHERE id = $1 AND deleted_at IS NOT NULL AND merged_into = $2`, b, a) != 1 {
 		t.Fatal("the merged lead's history moved, and it is put aside")
 	}
+	if count(`SELECT count(*) FROM crm.lead_files WHERE lead_id = $1`, a) != 1 {
+		t.Fatal("the merged lead's files stayed behind, where nobody can open them")
+	}
 	var email, contacts string
 	if err := e.admin.QueryRow(ctx, `SELECT email, contacts::text FROM crm.leads WHERE id = $1`, a).Scan(&email, &contacts); err != nil {
 		t.Fatal(err)
@@ -110,7 +117,7 @@ func TestTagsMergesAndRetention(t *testing.T) {
 		t.Fatal(err)
 	}
 	e.want(e.op(dave, orgA, "lead.unmerge", map[string]any{"merge_id": mergeID}), "applied")
-	if count(`SELECT count(*) FROM crm.notes WHERE lead_id = $1`, b) != 1 || count(`SELECT count(*) FROM crm.leads WHERE id = $1 AND deleted_at IS NULL`, b) != 1 ||
+	if count(`SELECT count(*) FROM crm.notes WHERE lead_id = $1`, b) != 1 || count(`SELECT count(*) FROM crm.lead_files WHERE lead_id = $1`, b) != 1 || count(`SELECT count(*) FROM crm.leads WHERE id = $1 AND deleted_at IS NULL`, b) != 1 ||
 		count(`SELECT count(*) FROM crm.leads WHERE id = $1 AND email = ''`, a) != 1 {
 		t.Fatal("undoing puts everything back")
 	}
@@ -133,6 +140,14 @@ func TestTagsMergesAndRetention(t *testing.T) {
 	}
 	old := lead("Old lead", "5550401009")
 	if _, err := e.admin.Exec(ctx, `UPDATE crm.leads SET created_at = now() - interval '60 days', updated_at = now() - interval '60 days' WHERE id = $1`, old); err != nil {
+		t.Fatal(err)
+	}
+	// An old lead in an email conversation is being worked: not due.
+	mailed := lead("Mailed lead", "5550401010")
+	if _, err := e.admin.Exec(ctx, `UPDATE crm.leads SET created_at = now() - interval '60 days', updated_at = now() - interval '60 days' WHERE id = $1;`, mailed); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := e.admin.Exec(ctx, `INSERT INTO crm.lead_emails (org_id, lead_id, direction, from_addr, to_addr, body, status) VALUES ($1, $2, 'incoming', 'pat@example.com', 'agency@example.com', 'Still interested', 'received')`, orgA, mailed); err != nil {
 		t.Fatal(err)
 	}
 	status, out := e.call(alice, orgA, "PUT", "/api/v1/retention", map[string]any{"keep_days": 30})

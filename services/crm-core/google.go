@@ -457,6 +457,52 @@ func (s *server) addEvent(ctx context.Context, org, appointment, closer, lead st
 	}
 }
 
+// removeLeaversEvents takes an agency's events off the Google Calendar of someone who left it (D160), without waiting for their work
+// to be handed on; their appointments stay theirs until it is, and go onto the new closer's calendar then. A suspended person is still
+// a member and keeps them. An agency whose members cannot be read is left alone, so a failure never removes anything.
+func (s *server) removeLeaversEvents(ctx context.Context) error {
+	if s.calendar == nil || s.rules == nil {
+		return nil
+	}
+	rows, err := s.st.db.Query(ctx, `SELECT DISTINCT org_id::text, user_id::text FROM google_events`)
+	if err != nil {
+		return err
+	}
+	byOrg := map[string][]string{}
+	for rows.Next() {
+		var org, user string
+		if err := rows.Scan(&org, &user); err != nil {
+			rows.Close()
+			return err
+		}
+		byOrg[org] = append(byOrg[org], user)
+	}
+	rows.Close()
+	if err := rows.Err(); err != nil {
+		return err
+	}
+	for org, users := range byOrg {
+		members, err := s.rules.members(ctx, org)
+		if err != nil || len(members) == 0 {
+			continue
+		}
+		in := map[string]bool{}
+		for _, m := range members {
+			if len(m.Roles) > 0 { // no roles left: gone, as for handing on
+				in[m.UserID] = true
+			}
+		}
+		for _, user := range users {
+			if !in[user] {
+				if err := s.removeEvents(ctx, `org_id = $1 AND user_id = $2`, org, user); err != nil {
+					return err
+				}
+			}
+		}
+	}
+	return nil
+}
+
 // moveAppointments puts handed-on appointments on their new closer's calendar (D160): off the old one, onto the new one's if connected.
 func (s *server) moveAppointments(ctx context.Context, org string, moved []movedAppointment) {
 	if s.calendar == nil || len(moved) == 0 {

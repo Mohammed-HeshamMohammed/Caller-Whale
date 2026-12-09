@@ -155,14 +155,38 @@ func TestGoogleCalendar(t *testing.T) {
 	// Handed on: carl leaves; his appointment and its event go to dana, though the lead is bob's, who booked it (CRM-09).
 	slot = after["slots"].([]any)[1].(map[string]any)
 	_, booked := e.call(bob, orgA, "POST", "/api/v1/appointments", map[string]any{"lead_id": lead, "closer_id": carl, "starts_at": slot["starts_at"]})
+	// Two more of carl's clash with dana's time: one with her own appointment, one with a busy time on her Google Calendar. They wait.
+	var clashes []string
+	for i, busyOn := range []string{"appointment", "google"} {
+		at := after["slots"].([]any)[2+i].(map[string]any)
+		_, b := e.call(bob, orgA, "POST", "/api/v1/appointments", map[string]any{"lead_id": lead, "closer_id": carl, "starts_at": at["starts_at"]})
+		clashes = append(clashes, b["id"].(string))
+		s, _ := time.Parse(time.RFC3339, at["starts_at"].(string))
+		if busyOn == "appointment" {
+			if _, err := e.admin.Exec(ctx, `INSERT INTO crm.appointments (org_id, lead_id, closer_id, booked_by, starts_at, ends_at) VALUES ($1, $2, $3, $4, $5, $6)`,
+				orgA, lead, dana, bob, s.Add(10*time.Minute), s.Add(40*time.Minute)); err != nil {
+				t.Fatal(err)
+			}
+		} else {
+			cal.mu.Lock()
+			cal.busyOf["refresh-"+dana[:4]] = [][2]time.Time{{s.Add(-5 * time.Minute), s.Add(5 * time.Minute)}}
+			cal.mu.Unlock()
+		}
+	}
 	gone := time.Now().Unix()
 	e.rules.mu.Lock()
 	e.rules.roster[orgA][2].SuspendedAt = &gone
 	e.rules.mu.Unlock()
-	if status, out := e.call(alice, orgA, "POST", "/api/v1/handon/"+carl, map[string]any{"to": dana}); status != 200 {
-		t.Fatalf("hand on: %d %v", status, out)
+	if status, out := e.call(alice, orgA, "POST", "/api/v1/handon/"+carl, map[string]any{"to": dana}); status != 200 || out["appointments_waiting"] != float64(2) {
+		t.Fatalf("hand on, with two appointments waiting: %d %v", status, out)
 	}
-	if len(cal.on("cal-refresh-"+carl[:4])) != 0 || len(cal.on("cal-refresh-"+dana[:4])) != 1 {
+	for _, id := range clashes {
+		var c string
+		if err := e.admin.QueryRow(ctx, `SELECT closer_id::text FROM crm.appointments WHERE id = $1`, id).Scan(&c); err != nil || c != carl {
+			t.Fatalf("an appointment that clashes with dana's time moved to her: %s %v", c, err)
+		}
+	}
+	if len(cal.on("cal-refresh-"+carl[:4])) != 2 || len(cal.on("cal-refresh-"+dana[:4])) != 1 {
 		t.Fatalf("the event did not move: carl %v, dana %v", cal.on("cal-refresh-"+carl[:4]), cal.on("cal-refresh-"+dana[:4]))
 	}
 	var closer, holder string
@@ -170,6 +194,35 @@ func TestGoogleCalendar(t *testing.T) {
 		booked["id"]).Scan(&closer, &holder); err != nil || closer != dana || holder != bob {
 		t.Fatalf("the appointment should be dana's and the lead still bob's: closer %s, holder %s, %v", closer, holder, err)
 	}
+	var taskHolder string
+	if err := e.admin.QueryRow(ctx, `SELECT t.assignee_id::text FROM crm.appointments a JOIN crm.tasks t ON t.id = a.task_id WHERE a.id = $1`, booked["id"]).Scan(&taskHolder); err != nil || taskHolder != dana {
+		t.Fatalf("the appointment's task stayed with the closer who left: %s %v", taskHolder, err)
+	}
+
+	// D160: dana leaves before her work is handed on; the agency's events come off her calendar at once, the appointment stays hers
+	// until someone hands it on. A suspended person is still a member and keeps theirs.
+	e.rules.mu.Lock()
+	saved := e.rules.roster[orgA]
+	var kept []member
+	for _, m := range saved {
+		if m.UserID != dana {
+			kept = append(kept, m)
+		}
+	}
+	e.rules.roster[orgA] = kept
+	e.rules.mu.Unlock()
+	if err := e.s.removeLeaversEvents(ctx); err != nil {
+		t.Fatal(err)
+	}
+	if len(cal.on("cal-refresh-"+dana[:4])) != 0 {
+		t.Fatalf("the events stayed on the calendar of someone who left: %v", cal.on("cal-refresh-"+dana[:4]))
+	}
+	if err := e.admin.QueryRow(ctx, `SELECT closer_id::text FROM crm.appointments WHERE id = $1`, booked["id"]).Scan(&closer); err != nil || closer != dana {
+		t.Fatalf("the appointment should wait with dana until handed on: %s %v", closer, err)
+	}
+	e.rules.mu.Lock()
+	e.rules.roster[orgA] = saved
+	e.rules.mu.Unlock()
 
 	// Disconnecting removes the events and revokes access.
 	e.call(dana, "", "DELETE", "/api/v1/me/google", nil)

@@ -63,7 +63,7 @@ func TestWebForms(t *testing.T) {
 		t.Fatalf("the lead: %s %s %v %s", team, client, assignee, source)
 	}
 	// CRM-13: the team's lead is told, with a link to the lead waiting unassigned.
-	if len(notices) != 1 || !slices.Equal(notices[0]["user_ids"].([]string), []string{carl}) || notices[0]["kind"] != "lead.form" || notices[0]["link"] != "leads/"+lead || notices[0]["org_id"] != orgA {
+	if len(notices) != 1 || !slices.Equal(notices[0]["user_ids"].([]string), []string{carl}) || notices[0]["kind"] != "lead.form" || notices[0]["link"] != "work/leads/"+lead || notices[0]["link_many"] != "work/leads?assignee=Unassigned" || notices[0]["org_id"] != orgA {
 		t.Fatalf("form lead notice: %v", notices)
 	}
 	// The consent lets the dialer text this number for this client's work.
@@ -75,7 +75,13 @@ func TestWebForms(t *testing.T) {
 
 	// A blocked number comes in as do-not-call, flagged.
 	e.call(alice, orgA, "POST", "/api/v1/blocks", map[string]any{"phone": "512-555-1302"})
+	// With the team's only lead suspended, the owner is told instead.
+	gone := int64(1)
+	e.rules.roster[orgA] = []member{{UserID: alice, Roles: []string{"owner"}}, {UserID: carl, Roles: []string{"lead"}, TeamIDs: []string{teamT}, SuspendedAt: &gone}}
 	send(url.Values{"name": {"No Calls"}, "phone": {"512-555-1302"}}, "203.0.113.8")
+	if len(notices) != 2 || !slices.Equal(notices[1]["user_ids"].([]string), []string{alice}) {
+		t.Fatalf("a suspended team lead's notice: %v", notices)
+	}
 	var dnc bool
 	if err := e.admin.QueryRow(ctx, `SELECT do_not_call FROM crm.leads WHERE name = 'No Calls'`).Scan(&dnc); err != nil || !dnc {
 		t.Fatalf("a blocked number: %v %v", dnc, err)

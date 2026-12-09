@@ -549,14 +549,36 @@ func (s *server) unsubscribePage(w http.ResponseWriter, r *http.Request) {
 // unsubscribe blocks email to the address for the whole agency (D317); also the one-click POST mail apps send.
 func (s *server) unsubscribe(w http.ResponseWriter, r *http.Request) {
 	token := r.PathValue("token")
+	var raised string
 	err := s.inOrg(r.Context(), token, func(tx pgx.Tx) error {
-		_, err := tx.Exec(r.Context(), `INSERT INTO email_unsubscribes (org_id, address, email_id)
+		tag, err := tx.Exec(r.Context(), `INSERT INTO email_unsubscribes (org_id, address, email_id)
 			SELECT cw_org(), lower(to_addr), id FROM lead_emails WHERE reply_token = $1 ON CONFLICT DO NOTHING`, token)
-		return err
+		if err != nil || tag.RowsAffected() == 0 {
+			return err
+		}
+		// The agency's opt-out rate, which raises steps like bounces and complaints (D269). Counting never holds up the unsubscribe:
+		// it runs in a savepoint, and a failure only leaves the count as it was until the next bounce, complaint or opt-out.
+		count, err := tx.Begin(r.Context())
+		if err != nil {
+			return err
+		}
+		var org string
+		cerr := count.QueryRow(r.Context(), `SELECT cw_org()::text`).Scan(&org)
+		if cerr == nil {
+			if raised, cerr = s.refreshEmailStanding(r.Context(), count, org); cerr == nil {
+				return count.Commit(r.Context())
+			}
+			raised = ""
+		}
+		log.Printf("WARN counting an opt-out: %v", cerr)
+		return count.Rollback(r.Context())
 	})
 	if err != nil {
 		http.Error(w, "This link has expired.", http.StatusNotFound)
 		return
+	}
+	if raised != "" {
+		s.tellOwners(r.Context(), tokenOrg(token), raised)
 	}
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
 	fmt.Fprint(w, `<!doctype html><meta name="viewport" content="width=device-width"><title>Unsubscribed</title>
@@ -674,6 +696,10 @@ func (s *server) emailInbound(w http.ResponseWriter, r *http.Request) {
 	case "Notification":
 		if err := s.emailNotification(ctx, m.Message); err != nil {
 			log.Printf("WARN inbound email: %v", err)
+			if errors.Is(err, errTryAgain) {
+				http.Error(w, "try again", http.StatusInternalServerError) // SNS delivers it again
+				return
+			}
 		}
 	}
 	w.WriteHeader(http.StatusOK)
@@ -824,7 +850,8 @@ func stripQuoted(text string) string {
 
 // checkEmailWaits tells the team's leads and deputies (the owner when the team has none) about replies left unanswered, with a task.
 func (s *server) checkEmailWaits(ctx context.Context) error {
-	rows, err := s.st.db.Query(ctx, `DELETE FROM email_waits WHERE due_at <= now() RETURNING email_id::text, org_id::text`)
+	// A wait goes once its people are told, so one that could not be told (the sign-in rules out of reach) is tried again next minute.
+	rows, err := s.st.db.Query(ctx, `SELECT email_id::text, org_id::text FROM email_waits WHERE due_at <= now() ORDER BY due_at LIMIT 500`)
 	if err != nil {
 		return err
 	}
@@ -841,7 +868,11 @@ func (s *server) checkEmailWaits(ctx context.Context) error {
 	rows.Close()
 	for _, d := range list {
 		if err := s.tellAboutEmail(ctx, d.org, d.email); err != nil {
-			log.Printf("WARN email %s waiting: %v", d.email, err)
+			log.Printf("WARN email %s waiting: %v (tried again next minute)", d.email, err)
+			continue
+		}
+		if _, err := s.st.db.Exec(ctx, `DELETE FROM email_waits WHERE email_id = $1`, d.email); err != nil {
+			return err
 		}
 	}
 	return nil
@@ -870,11 +901,13 @@ func (s *server) tellAboutEmail(ctx context.Context, org, email string) error {
 		}
 	}
 	if len(tell) == 0 {
-		if members, err := s.rules.members(ctx, org); err == nil {
-			for _, m := range members {
-				if slices.Contains(m.Roles, "owner") || slices.Contains(m.Roles, "solo") {
-					tell = append(tell, m.UserID)
-				}
+		members, err := s.rules.members(ctx, org)
+		if err != nil {
+			return err
+		}
+		for _, m := range members {
+			if slices.Contains(m.Roles, "owner") || slices.Contains(m.Roles, "solo") {
+				tell = append(tell, m.UserID)
 			}
 		}
 	}
