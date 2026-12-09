@@ -627,7 +627,8 @@ func TestASessionThatHasSetNothingUpStepsUpWithAnEmailCode(t *testing.T) {
 	}
 	before := w.claimsOf(account)
 	after := w.claimsOf(got)
-	if !after.MFA || after.SID != before.SID || after.AuthTime != before.AuthTime {
+	// A step-up is a fresh authentication (stepUpToken): auth_time is when it passed, never earlier than the session's.
+	if !after.MFA || after.SID != before.SID || after.AuthTime < before.AuthTime {
 		t.Fatalf("%+v %+v", before, after)
 	}
 	if w.count("SELECT COUNT(*) FROM sessions WHERE id = $1 AND mfa_passed = 1", before.SID) != 1 {
