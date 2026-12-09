@@ -85,7 +85,7 @@ Routes, JSON, error codes and sentences, the access token (EdDSA, issuer `caller
 
 ## Different on purpose
 
-- An authenticator code works once (the time step of the last accepted code is kept); answers to a second-step challenge are counted before they are looked at, so parallel guesses cannot get more than five tries; recovery codes exist for a lost device.
+- An authenticator code works once (the time step of the last accepted code is kept); answers to a second-step challenge are counted before they are looked at, so parallel guesses cannot get more than five tries. Every answer to the second step (a challenge, `POST /v1/mfa/verify`, or a code sent with the password) also counts against the address's lockout before it is looked at, so a session that starts a new challenge for each handful of guesses (a Google sign-in, say) gets no more than five wrong answers in 15 minutes either, and a new challenge is refused while it lasts; a right answer clears the count. Recovery codes exist for a lost device.
 - A session that never passed a second step cannot add its own authenticator to an account that has one.
 - A returning person keeps their name when a provider sends none (Apple sends it once).
 - A refresh is one conditional `UPDATE`: of two requests with the same token exactly one wins, the other looks like a copied token and ends the session, unless it is the token replaced less than 10 seconds ago (a second tab of the same browser): that one is only refused with `token_replaced`, nothing handed out, and the client sends the newest token. The client also makes its tabs take turns (Web Locks), so this is rare.

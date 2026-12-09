@@ -264,6 +264,22 @@ func (s *server) recentFailures(ctx context.Context, email string) (int, error) 
 	return n, err
 }
 
+// countTry counts an answer to the second step against the address's lockout before the answer is looked at, so neither parallel
+// guesses nor a new challenge for each handful of guesses get past it (CRM-27 review). A right answer clears the count.
+func (s *server) countTry(ctx context.Context, email string) error {
+	if err := s.recordFailure(ctx, email); err != nil {
+		return err
+	}
+	n, err := s.recentFailures(ctx, email)
+	if err != nil {
+		return err
+	}
+	if n > lockoutFailures {
+		return errTooMany
+	}
+	return nil
+}
+
 func (s *server) recordFailure(ctx context.Context, email string) error {
 	_, err := s.db.Exec(ctx, "INSERT INTO failed_sign_ins (email, at) VALUES ($1, $2)", email, now())
 	return err

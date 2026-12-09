@@ -282,6 +282,75 @@ func TestFiveWrongAnswersEndAChallengeEvenIfTheNextIsRight(t *testing.T) {
 	}
 }
 
+// A session that has not passed a second step (a Google sign-in) can start a new challenge whenever it likes, so the five tries of
+// one challenge are not the limit: the address's lockout is, counted before each answer is looked at (CRM-27 review).
+func TestNewChallengesDoNotGiveMoreGuesses(t *testing.T) {
+	w, _ := newOAuthWorld(t)
+	account := w.signUp("mona@example.com")
+	secret, _ := w.addDevice(account.access(), "Phone")
+	google := w.exchange(param(w.signInVia("google", "", mona(), ""), "callerwhale_code"))
+	if w.claimsOf(google).MFA {
+		t.Fatal("a Google sign-in has not passed a second step")
+	}
+	wrong := 0
+	for round := 0; round < 3; round++ {
+		start := w.call("POST", "/v1/mfa/challenge/start", nil, google.access())
+		if start.status == 429 {
+			break
+		}
+		for i := 0; i < 2; i++ {
+			if a := w.answerChallenge(start.str("challenge"), "totp", "000000"); a.status == 401 {
+				wrong++
+			}
+		}
+	}
+	if wrong > lockoutFailures {
+		t.Fatalf("%d wrong codes were looked at across challenges", wrong)
+	}
+	if a := w.call("POST", "/v1/mfa/challenge/start", nil, google.access()); a.status != 429 {
+		t.Fatalf("a new challenge while locked out: %d %v", a.status, a.body)
+	}
+	if a := w.call("POST", "/v1/mfa/verify", map[string]any{"code": current(t, secret)}, google.access()); a.status != 429 {
+		t.Fatalf("the older step-up while locked out: %d", a.status)
+	}
+	// The lockout ends; then the right code passes and clears the count.
+	w.s.db.Exec(context.Background(), "UPDATE failed_sign_ins SET at = at - $1", lockoutWindow+1)
+	start := w.call("POST", "/v1/mfa/challenge/start", nil, google.access())
+	if a := w.answerChallenge(start.str("challenge"), "totp", codeAt(t, secret, time.Now().Add(30*time.Second))); a.status != 200 || !w.claimsOf(a).MFA {
+		t.Fatalf("after the lockout: %d %v", a.status, a.body)
+	}
+	if n := w.count("SELECT COUNT(*) FROM failed_sign_ins WHERE email = $1", "mona@example.com"); n != 0 {
+		t.Fatalf("a right answer clears the count: %d", n)
+	}
+}
+
+func TestParallelVerifiesCannotGetPastTheLockout(t *testing.T) {
+	w, _ := newOAuthWorld(t)
+	account := w.signUp("mona@example.com")
+	w.addDevice(account.access(), "Phone")
+	google := w.exchange(param(w.signInVia("google", "", mona(), ""), "callerwhale_code"))
+	results := make(chan int, 30)
+	var wg sync.WaitGroup
+	for i := 0; i < 30; i++ {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			results <- w.call("POST", "/v1/mfa/verify", map[string]any{"code": "000000"}, google.access()).status
+		}()
+	}
+	wg.Wait()
+	close(results)
+	looked := 0
+	for status := range results {
+		if status == 401 {
+			looked++
+		}
+	}
+	if looked > lockoutFailures {
+		t.Fatalf("%d codes were looked at", looked)
+	}
+}
+
 func TestParallelGuessesCannotGetMoreThanFiveTries(t *testing.T) {
 	w := newWorld(t)
 	account := w.signUp("sami@example.com")
