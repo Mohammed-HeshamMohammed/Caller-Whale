@@ -313,6 +313,9 @@ func TestNewChallengesDoNotGiveMoreGuesses(t *testing.T) {
 	if a := w.call("POST", "/v1/mfa/verify", map[string]any{"code": current(t, secret)}, google.access()); a.status != 429 {
 		t.Fatalf("the older step-up while locked out: %d", a.status)
 	}
+	if n := w.count("SELECT COUNT(*) FROM failed_sign_ins WHERE email = $1", "mona@example.com"); n != lockoutFailures {
+		t.Fatalf("tries refused while locked out are not counted, so they do not stretch the lockout: %d", n)
+	}
 	// The lockout ends; then the right code passes and clears the count.
 	w.s.db.Exec(context.Background(), "UPDATE failed_sign_ins SET at = at - $1", lockoutWindow+1)
 	start := w.call("POST", "/v1/mfa/challenge/start", nil, google.access())

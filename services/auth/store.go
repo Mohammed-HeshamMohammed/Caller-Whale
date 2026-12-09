@@ -265,19 +265,29 @@ func (s *server) recentFailures(ctx context.Context, email string) (int, error) 
 }
 
 // countTry counts an answer to the second step against the address's lockout before the answer is looked at, so neither parallel
-// guesses nor a new challenge for each handful of guesses get past it (CRM-27 review). A right answer clears the count.
+// guesses nor a new challenge for each handful of guesses get past it (CRM-27 review). The count and the record are made under a lock
+// on the address, and an address already locked out is refused without another record, so retries do not stretch the lockout. A
+// right answer clears the count.
 func (s *server) countTry(ctx context.Context, email string) error {
-	if err := s.recordFailure(ctx, email); err != nil {
-		return err
-	}
-	n, err := s.recentFailures(ctx, email)
+	tx, err := s.db.Begin(ctx)
 	if err != nil {
 		return err
 	}
-	if n > lockoutFailures {
+	defer tx.Rollback(ctx)
+	if _, err := tx.Exec(ctx, "SELECT pg_advisory_xact_lock(hashtextextended('failed_sign_ins:' || $1, 0))", email); err != nil {
+		return err
+	}
+	var n int
+	if err := tx.QueryRow(ctx, "SELECT COUNT(*) FROM failed_sign_ins WHERE email = $1 AND at > $2", email, now()-lockoutWindow).Scan(&n); err != nil {
+		return err
+	}
+	if n >= lockoutFailures {
 		return errTooMany
 	}
-	return nil
+	if _, err := tx.Exec(ctx, "INSERT INTO failed_sign_ins (email, at) VALUES ($1, $2)", email, now()); err != nil {
+		return err
+	}
+	return tx.Commit(ctx)
 }
 
 func (s *server) recordFailure(ctx context.Context, email string) error {
