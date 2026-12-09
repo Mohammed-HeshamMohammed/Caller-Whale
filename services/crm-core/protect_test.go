@@ -1,8 +1,11 @@
 package crm
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
+	"net/http"
+	"net/http/httptest"
 	"slices"
 	"strings"
 	"testing"
@@ -56,15 +59,52 @@ func TestProtectingLeads(t *testing.T) {
 		t.Fatalf("an agent changes a number they see masked: %v", out)
 	}
 	// A call logged from the agent's device with the masked number keeps the real one.
-	logged := e.op(bob, orgA, "call.record", map[string]any{"lead_id": lead, "outcome": "No answer", "phone": "••• 0901"})
-	e.want(logged, "applied")
+	calls := func() (n int) {
+		if err := e.admin.QueryRow(ctx, `SELECT count(*) FROM crm.call_events WHERE lead_id = $1`, lead).Scan(&n); err != nil {
+			t.Fatal(err)
+		}
+		return n
+	}
+	before := calls()
+	logged := e.want(e.op(bob, orgA, "call.record", map[string]any{"lead_id": lead, "outcome": "No answer", "phone": "••• 0901"}), "applied")
+	if calls() != before+1 {
+		t.Fatal("logging a call saved no call")
+	}
 	// ...and the answer shows the agent the call as they see the lead: masked (CRM-29 review).
-	if raw, _ := json.Marshal(logged); strings.Contains(string(raw), "555") {
-		t.Fatalf("logging a call showed the agent the full number: %s", raw)
+	shownPhones := func(res map[string]any) (string, string) {
+		c, _ := res["call"].(map[string]any)
+		l, _ := res["lead"].(map[string]any)
+		return asString(c["phone"]), asString(l["phone"])
+	}
+	if call, l := shownPhones(logged); call != "••• 0901" || l != "••• 0901" {
+		t.Fatalf("logging a call showed the agent: %q %q", call, l)
 	}
 	var stored string
 	if err := e.admin.QueryRow(ctx, `SELECT phone FROM crm.call_events WHERE lead_id = $1 ORDER BY received_at DESC LIMIT 1`, lead).Scan(&stored); err != nil || stored != "(512) 555-0901" {
 		t.Fatalf("the logged call's number: %q %v", stored, err)
+	}
+	// A call the dialer logged for the agent keeps its first answer with the full number; the agent replaying that operation id
+	// gets it masked (CRM-29 review).
+	const token = "dialer-token-dialer-token-dialer-token"
+	e.s.cfg.dialerToken = token
+	door := httptest.NewServer(e.s.handler())
+	defer door.Close()
+	dialed := newID(t)
+	body, _ := json.Marshal(map[string]any{"org_id": orgA, "user_id": bob, "operation_id": dialed, "payload": map[string]any{"lead_id": lead, "outcome": "No answer", "phone": "+15125550901"}})
+	req, _ := http.NewRequest("POST", door.URL+"/internal/v1/dialer/calls", bytes.NewReader(body))
+	req.Header.Set("Authorization", "Bearer "+token)
+	res, err := http.DefaultClient.Do(req)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var fromDialer map[string]any
+	_ = json.NewDecoder(res.Body).Decode(&fromDialer)
+	res.Body.Close()
+	if call, _ := shownPhones(e.want(fromDialer, "applied")); !strings.Contains(call, "555") {
+		t.Fatalf("the dialer's answer: %v", fromDialer)
+	}
+	if call, l := shownPhones(e.want(e.opWith(bob, orgA, "lead.update", map[string]any{}, dialed), "duplicate")); call != "••• 0901" || l != "••• 0901" {
+		t.Fatalf("replaying the dialer's call showed the agent: %q %q", call, l)
 	}
 	if status, _ := e.call(dave, orgA, "PUT", "/api/v1/teams/"+teamT+"/full-numbers", map[string]any{"on": true}); status != 403 {
 		t.Fatalf("a team lead shows full numbers: %d", status)

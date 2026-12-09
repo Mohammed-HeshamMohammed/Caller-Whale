@@ -118,7 +118,7 @@ func (s *server) apply(ctx context.Context, sc scope, o op) (opResult, error) {
 			// An id from another person or workspace is never revealed.
 			return opResult{ID: o.ID, Status: "rejected", Message: "That operation id is already used"}, nil
 		}
-		return opResult{ID: o.ID, Status: "duplicate", OriginalStatus: status, Result: result}, nil
+		return opResult{ID: o.ID, Status: "duplicate", OriginalStatus: status, Result: redactStored(result, sc)}, nil
 	}
 	if err != nil {
 		return opResult{}, err
@@ -411,6 +411,29 @@ func (r *run) visibleLead(id string, lock bool) (map[string]any, error) {
 		err = reject("The lead was not found, was deleted, or is outside your access")
 	}
 	return l, err
+}
+
+// redactStored applies redactLead again to an answer replayed from the operations table: the first answer may have been for
+// the dialer, which sees full numbers, or from before the person's numbers were masked (CRM-29 review).
+func redactStored(result any, sc scope) any {
+	m, ok := result.(map[string]any)
+	if !ok {
+		return result
+	}
+	if lead, ok := m["lead"].(map[string]any); ok {
+		team := asString(lead["team_id"])
+		m["lead"] = redactLead(lead, sc)
+		if call, ok := m["call"].(map[string]any); ok {
+			if p, ok := call["phone"].(string); ok && p != "" && masksFor(sc, team) {
+				call["phone"] = maskPhone(p)
+			}
+		}
+		return m
+	}
+	if _, ok := m["phone"]; ok {
+		return redactLead(m, sc)
+	}
+	return m
 }
 
 // redactLead removes what the person may not read: values without "finance", internal fields for external clients.
