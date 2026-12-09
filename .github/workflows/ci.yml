@@ -243,6 +243,7 @@ jobs:
       must_pass: |
         --- PASS: TestPostgresTeamTree
         --- PASS: TestAClientsMainContactAddsAndRemovesTheirColleagues
+        --- PASS: TestTheNewTeamRules
 
   learning:
     needs: changes
