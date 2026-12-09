@@ -224,7 +224,7 @@ func emailAllowed(ctx context.Context, tx pgx.Tx) error {
 		return &apiError{http.StatusForbidden, "email_suspended", "Email to leads is suspended until Caller Whale reviews the agency's bounces and complaints. The owner can appeal."}
 	case "limited":
 		var today int
-		if err := tx.QueryRow(ctx, `SELECT count(*) FROM lead_emails WHERE direction = 'outgoing' AND created_at >= date_trunc('day', now())`).Scan(&today); err != nil {
+		if err := tx.QueryRow(ctx, `SELECT count(*) FROM lead_emails WHERE direction = 'outgoing' AND status <> 'failed' AND created_at >= date_trunc('day', now())`).Scan(&today); err != nil {
 			return err
 		}
 		if today >= emailLimitedPerDay {
