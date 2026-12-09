@@ -262,6 +262,21 @@ func TestGroups(t *testing.T) {
 	if c = e.conversation(bob, org, id); c == nil || c["unread"] != float64(0) {
 		t.Fatalf("bob, added again, sees %v", c)
 	}
+	// Adding someone who is already in the group adds nobody and writes no "added" line about them.
+	before := len(e.must(200, carol, org, "GET", "/conversations/"+id+"/messages", nil)["messages"].([]any))
+	again := e.must(200, carol, org, "POST", "/conversations/"+id+"/members", map[string]any{"add": []string{erin}})
+	if added := again["added"].([]any); len(added) != 0 {
+		t.Fatalf("someone already in the group was added again: %v", again)
+	}
+	if after := len(e.must(200, carol, org, "GET", "/conversations/"+id+"/messages", nil)["messages"].([]any)); after != before {
+		t.Fatalf("adding someone already in the group wrote a line: %d messages, then %d", before, after)
+	}
+	// With alice back as well, the line names her only.
+	e.must(200, carol, org, "POST", "/conversations/"+id+"/members", map[string]any{"add": []string{erin, alice}})
+	list = e.must(200, carol, org, "GET", "/conversations/"+id+"/messages", nil)["messages"].([]any)
+	if last := list[len(list)-1].(map[string]any); last["body"] != "added" || len(last["mentions"].([]any)) != 1 || last["mentions"].([]any)[0] != alice {
+		t.Fatalf("the added line names someone already in the group: %v", last)
+	}
 }
 
 func TestReactionsEditsDeletesAndPolls(t *testing.T) {

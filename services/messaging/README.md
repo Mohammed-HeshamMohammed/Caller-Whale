@@ -62,7 +62,7 @@ All under `/api/v1/messaging`, with `Authorization: Bearer <sign-in token>` and,
 | `POST /conversations` `{kind: "direct" \| "group", title, member_ids}` | Starts one. A direct chat that exists is answered, not duplicated |
 | `GET /conversations/{id}` | One conversation |
 | `PATCH /conversations/{id}` `{title, archived, muted}` | Renames a group (its owner), or changes the person's own settings. A team chat takes its team's name |
-| `POST /conversations/{id}/members` `{add, remove}` | The owner adds or removes people; anyone may remove themselves. Not for team chats or announcements, which follow the teams and the agency. In a client conversation the owner and admins add or remove managers and agents |
+| `POST /conversations/{id}/members` `{add, remove}` | The owner adds or removes people (someone already in it is not added again: no "added" line about them); anyone may remove themselves. Not for team chats or announcements, which follow the teams and the agency. In a client conversation the owner and admins add or remove managers and agents |
 | `POST /conversations/{id}/read` `{seq}` | Marks read up to a message number |
 | `GET /conversations/{id}/messages?after=&before=&limit=` | Messages, oldest first: after a number, before one, or the newest |
 | `POST /conversations/{id}/messages` `{id, body, reply_to, mentions, mention_groups, important, poll}` | Sends a message or a poll. `mention_groups`: `everyone`, `managers`, `team` (in a team chat) or `team:<id>`, turned into the people in the conversation they reach (`mentions`). `important` only in announcements |

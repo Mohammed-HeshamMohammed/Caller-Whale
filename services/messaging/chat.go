@@ -334,6 +334,13 @@ func (s *server) changeMembers(q *req) error {
 		return bad("Only a group's members can change.")
 	}
 	if len(add) > 0 {
+		// Someone already in the conversation is not added again: no "added" line about them, and no place counted twice.
+		if err = tx.QueryRow(ctx, `SELECT coalesce(array_agg(u ORDER BY o), '{}') FROM unnest($2::text[]) WITH ORDINALITY AS a(u, o)
+			WHERE NOT EXISTS (SELECT 1 FROM members m WHERE m.conversation_id = $1 AND m.user_id::text = u AND m.left_at IS NULL)`, id, add).Scan(&add); err != nil {
+			return err
+		}
+	}
+	if len(add) > 0 {
 		var count int
 		if err = tx.QueryRow(ctx, `SELECT count(*) FROM members WHERE conversation_id = $1 AND left_at IS NULL`, id).Scan(&count); err != nil {
 			return err
