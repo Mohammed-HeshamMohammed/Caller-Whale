@@ -199,7 +199,12 @@ func (r *run) mergeRights(a, b map[string]any) error {
 	return nil
 }
 
-// leadMerge folds one lead into another: its notes, calls, tasks, deals, handoffs and tags move to the kept lead, its numbers and
+// mergedHistory is what a merge moves to the kept lead, by the name kept in the merge's record. Files, appointments and emails move
+// too: left on the merged lead, which is put aside, nobody could open them.
+var mergedHistory = map[string]string{"notes": "notes", "calls": "call_events", "tasks": "tasks", "deals": "deals", "handoffs": "handoffs",
+	"files": "lead_files", "appointments": "appointments", "emails": "lead_emails"}
+
+// leadMerge folds one lead into another: its notes, calls, tasks, deals, handoffs, files, appointments, emails and tags move to the kept lead, its numbers and
 // emails join the kept lead's, and it is put aside (deleted, merged_into). Undone for 7 days with lead.unmerge.
 func (r *run) leadMerge(p map[string]any) (any, error) {
 	keepID, err := uuidField(p, "keep_id")
@@ -235,7 +240,7 @@ func (r *run) leadMerge(p map[string]any) (any, error) {
 		return nil, reject("Finish the open handoff first")
 	}
 	moved := map[string]any{}
-	for name, table := range map[string]string{"notes": "notes", "calls": "call_events", "tasks": "tasks", "deals": "deals", "handoffs": "handoffs"} {
+	for name, table := range mergedHistory {
 		var ids []string
 		rows, err := r.tx.Query(r.ctx, `UPDATE `+table+` SET lead_id = $1 WHERE lead_id = $2 RETURNING id::text`, keepID, mergeID)
 		if err != nil {
@@ -340,7 +345,7 @@ func (r *run) leadUnmerge(p map[string]any) (any, error) {
 		return nil, err
 	}
 	moved, _ := m["moved"].(map[string]any)
-	for name, table := range map[string]string{"notes": "notes", "calls": "call_events", "tasks": "tasks", "deals": "deals", "handoffs": "handoffs"} {
+	for name, table := range mergedHistory {
 		ids := stringsOf(moved[name])
 		if len(ids) == 0 {
 			continue
@@ -401,10 +406,13 @@ func stringsOf(v any) []string {
 // on its own: the owner looks at the list and removes what is due.
 const retentionLimitDays = 3650
 
-// dueSince is when a lead counts as unworked: no call, note or change since.
+// dueWhere is a lead nobody worked for that long: no call, note, email, appointment or change since. (Texts are kept by the dialer,
+// which does not tell the CRM of them yet.)
 const dueWhere = `l.deleted_at IS NULL AND NOT EXISTS (SELECT 1 FROM lead_keeps k WHERE k.lead_id = l.id)
 	AND greatest(l.updated_at, coalesce((SELECT max(c.occurred_at) FROM call_events c WHERE c.lead_id = l.id), l.created_at),
-		coalesce((SELECT max(n.occurred_at) FROM notes n WHERE n.lead_id = l.id), l.created_at)) < now() - make_interval(days => $1)`
+		coalesce((SELECT max(n.occurred_at) FROM notes n WHERE n.lead_id = l.id), l.created_at),
+		coalesce((SELECT max(e.created_at) FROM lead_emails e WHERE e.lead_id = l.id), l.created_at),
+		coalesce((SELECT max(a.starts_at) FROM appointments a WHERE a.lead_id = l.id), l.created_at)) < now() - make_interval(days => $1)`
 
 func (s *server) retention(q *req) error {
 	if !q.sc.can("admin") {

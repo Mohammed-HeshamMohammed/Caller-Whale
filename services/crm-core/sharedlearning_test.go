@@ -125,6 +125,15 @@ func TestSharedLearningByAgreement(t *testing.T) {
 	if list := shared["patterns"].([]any); len(list) != 1 || list[0].(map[string]any)["bucket"] != "1" {
 		t.Fatalf("three agencies' figure: %v", shared)
 	}
+	// An agency's older month covers the same 90 days of calls again: only its latest month counts.
+	calls := shared["patterns"].([]any)[0].(map[string]any)["calls"]
+	if _, err := e.admin.Exec(ctx, `INSERT INTO crm.shared_patterns (month, kind, bucket, source, calls, reached) VALUES (date_trunc('month', now() - interval '1 month'), 'reach_by_attempt', '1', $1, 10, 4)`, strings.Repeat("a", 64)); err != nil {
+		t.Fatal(err)
+	}
+	_, shared = e.call(bob, orgA, "GET", "/api/v1/learning/shared-patterns", nil)
+	if again := shared["patterns"].([]any)[0].(map[string]any)["calls"]; again != calls {
+		t.Fatalf("an older month counted again: %v then %v", calls, again)
+	}
 
 	// Withdrawing: nothing new, what was learned stays, the discount ends.
 	before, _ := patterns()

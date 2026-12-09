@@ -419,6 +419,22 @@ func (s *server) sendReport(ctx context.Context, org, id string) error {
 		_, _ = s.st.db.Exec(ctx, `DELETE FROM report_due WHERE schedule_id = $1`, id)
 		return nil
 	}
+	// Whoever made it must still be allowed to: the owner or an admin, or a lead of its team. Someone who left, was suspended or no
+	// longer leads the team stops getting the team's figures, and so do the client's people through them.
+	g, err := s.rules.grant(ctx, by, org, false)
+	if err != nil {
+		return err
+	}
+	if !g.Allowed || !(slices.Contains(g.Scopes, "organization") && slices.Contains(g.Capabilities, "admin") || team != nil && slices.Contains(g.ManagedTeamIDs, *team)) {
+		if _, err := tx.Exec(ctx, `DELETE FROM report_schedules WHERE id = $1`, id); err != nil {
+			return err
+		}
+		if _, err := s.st.db.Exec(ctx, `DELETE FROM report_due WHERE schedule_id = $1`, id); err != nil {
+			return err
+		}
+		log.Printf("INFO report %s stopped: whoever made it may no longer", id)
+		return tx.Commit(ctx)
+	}
 	_, _, zone := agencyDay(ctx, tx, s.now())
 	start := next.In(zone).AddDate(0, 0, -7)
 	period := "Week of " + start.Format("2 January 2006")

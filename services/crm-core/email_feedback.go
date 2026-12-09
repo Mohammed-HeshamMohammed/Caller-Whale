@@ -29,20 +29,21 @@ const (
 	emailRateWindow    = 30 * 24 * time.Hour
 )
 
-// emailThresholds are the bounce and complaint rates that raise each step, from Amazon SES's own review levels (bounces 5% and
-// 10%, complaints 0.1% and 0.5%), so an agency is stopped here before SES stops Caller Whale.
+// emailThresholds are the bounce, complaint and opt-out rates that raise each step. Bounces and complaints follow Amazon SES's own
+// review levels (bounces 5% and 10%, complaints 0.1% and 0.5%), so an agency is stopped here before SES stops Caller Whale. SES sets
+// no level for opt-outs (the unsubscribe link); 2%, 3% and 5% are Caller Whale's own (D269, owner 2026-12-08).
 var emailThresholds = []struct {
-	step                string
-	bounces, complaints float64
+	step                         string
+	bounces, complaints, optOuts float64
 }{
-	{"suspended", 0.10, 0.005},
-	{"limited", 0.08, 0.003},
-	{"warned", 0.05, 0.001},
+	{"suspended", 0.10, 0.005, 0.05},
+	{"limited", 0.08, 0.003, 0.03},
+	{"warned", 0.05, 0.001, 0.02},
 }
 
 var emailStepWords = map[string]string{
-	"warned":    "Email warning: too many of the agency's emails bounce or draw complaints",
-	"limited":   fmt.Sprintf("Email is limited to %d emails a day: too many of the agency's emails bounce or draw complaints", emailLimitedPerDay),
+	"warned":    "Email warning: too many of the agency's emails bounce, draw complaints or are unsubscribed from",
+	"limited":   fmt.Sprintf("Email is limited to %d emails a day: too many of the agency's emails bounce, draw complaints or are unsubscribed from", emailLimitedPerDay),
 	"suspended": "Email to leads is suspended until Caller Whale reviews it",
 	"ok":        "Email to leads is back in good standing",
 }
@@ -55,14 +56,15 @@ func stepRank(step string) int {
 }
 
 // emailStep is the step an agency's rates call for, and why.
-func emailStep(sent, bounces, complaints int) (string, string) {
+func emailStep(sent, bounces, complaints, optOuts int) (string, string) {
 	if sent < emailRateMinimum {
 		return "ok", ""
 	}
-	b, c := float64(bounces)/float64(sent), float64(complaints)/float64(sent)
-	reason := fmt.Sprintf("Of the last %d emails, %d bounced (%.1f%%) and %d drew complaints (%.2f%%).", sent, bounces, b*100, complaints, c*100)
+	b, c, o := float64(bounces)/float64(sent), float64(complaints)/float64(sent), float64(optOuts)/float64(sent)
+	reason := fmt.Sprintf("Of the last %d emails, %d bounced (%.1f%%), %d drew complaints (%.2f%%) and %d unsubscribed (%.1f%%).",
+		sent, bounces, b*100, complaints, c*100, optOuts, o*100)
 	for _, t := range emailThresholds {
-		if b >= t.bounces || c >= t.complaints {
+		if b >= t.bounces || c >= t.complaints || o >= t.optOuts {
 			return t.step, reason
 		}
 	}
@@ -188,7 +190,7 @@ func (s *server) refreshEmailStanding(ctx context.Context, tx pgx.Tx, org string
 	if err := tx.QueryRow(ctx, `SELECT count(*) FROM email_unsubscribes WHERE reason = 'unsubscribed' AND at >= $1`, from).Scan(&optOuts); err != nil {
 		return "", err
 	}
-	next, reason := emailStep(sent, bounces, complaints)
+	next, reason := emailStep(sent, bounces, complaints, optOuts)
 	if stepRank(next) <= stepRank(step) {
 		_, err := tx.Exec(ctx, `INSERT INTO email_standing (org_id, sent, bounces, complaints, opt_outs) VALUES ($1, $2, $3, $4, $5)
 			ON CONFLICT (org_id) DO UPDATE SET sent = EXCLUDED.sent, bounces = EXCLUDED.bounces, complaints = EXCLUDED.complaints, opt_outs = EXCLUDED.opt_outs,

@@ -338,22 +338,26 @@ func (s *server) formSend(w http.ResponseWriter, r *http.Request) {
 }
 
 // tellAboutFormLead puts a new form lead on the notification list of its team's leads, where it waits unassigned (CRM-13); a form with
-// no team, or a team with no lead, tells the owner and admins instead. Many at once read as one line.
+// no team, or a team with no lead who isn't suspended, tells the owner and admins instead. Many at once read as one line.
 func (s *server) tellAboutFormLead(ctx context.Context, f *webForm, lead string) {
+	members, merr := s.rules.members(ctx, f.org)
+	suspended := map[string]bool{}
+	for _, m := range members {
+		suspended[m.UserID] = m.SuspendedAt != nil
+	}
 	var to []string
 	if f.team != "" {
 		if teams, err := s.rules.teams(ctx, f.org); err == nil {
 			for _, t := range teams {
 				if t.TeamID == f.team {
-					to = append(to, t.leads()...)
+					to = append(to, slices.DeleteFunc(slices.Clone(t.leads()), func(u string) bool { return suspended[u] })...)
 				}
 			}
 		}
 	}
 	if len(to) == 0 {
-		members, err := s.rules.members(ctx, f.org)
-		if err != nil {
-			log.Printf("WARN form lead notice: %v", err)
+		if merr != nil {
+			log.Printf("WARN form lead notice: %v", merr)
 			return
 		}
 		for _, m := range members {
@@ -371,7 +375,7 @@ func (s *server) tellAboutFormLead(ctx context.Context, f *webForm, lead string)
 	}
 	if err := send(ctx, map[string]any{"user_ids": to, "category": "work", "org_id": f.org, "kind": "lead.form", "group": f.id,
 		"text": truncateText("A new lead came in from the form "+f.name+".", 300), "text_many": truncateText("{n} new leads came in from the form "+f.name+".", 300),
-		"link": "leads/" + lead, "link_many": "leads?view=unassigned"}); err != nil {
+		"link": "work/leads/" + lead, "link_many": "work/leads?assignee=Unassigned"}); err != nil {
 		log.Printf("WARN form lead notice: %v", err)
 	}
 }

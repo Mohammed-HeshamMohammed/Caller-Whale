@@ -1432,16 +1432,8 @@ func (r *run) handoffRequest(p map[string]any) (any, error) {
 	if to == r.sc.userID {
 		return nil, reject("Choose someone else to hand off to")
 	}
-	g, err := r.s.rules.grant(r.ctx, to, r.sc.orgID, true)
-	if err != nil {
+	if err := r.canReceive(lead, to); err != nil {
 		return nil, err
-	}
-	if !g.Allowed || !slices.Contains(g.Capabilities, "accept") {
-		return nil, reject("That person cannot accept handoffs")
-	}
-	// A handoff stays inside the lead's team; another team's closer is a team move by a team lead (D109).
-	if team := asString(lead["team_id"]); team != "" && !slices.Contains(g.TeamIDs, team) && !slices.Contains(g.Scopes, "organization") {
-		return nil, reject("Hand off to someone in this lead's team. Sending it to another team is a move a team lead makes")
 	}
 	if project, ok := lead["project_id"].(string); ok {
 		var required []string
@@ -1478,6 +1470,22 @@ func (r *run) handoffRequest(p map[string]any) (any, error) {
 		return nil, reject("This lead already has an open handoff")
 	}
 	return handoff, r.record(change{entity: "handoff", kind: "handoff.requested", id: asString(handoff["id"]), leadID: leadID, after: handoff})
+}
+
+// canReceive is whether a person may be handed a lead now: still in the agency, able to accept handoffs, and in the lead's team
+// (D109: another team's closer is a team move by a team lead).
+func (r *run) canReceive(lead map[string]any, to string) error {
+	g, err := r.s.rules.grant(r.ctx, to, r.sc.orgID, true)
+	if err != nil {
+		return err
+	}
+	if !g.Allowed || !slices.Contains(g.Capabilities, "accept") {
+		return reject("That person cannot accept handoffs")
+	}
+	if team := asString(lead["team_id"]); team != "" && !slices.Contains(g.TeamIDs, team) && !slices.Contains(g.Scopes, "organization") {
+		return reject("Hand off to someone in this lead's team. Sending it to another team is a move a team lead makes")
+	}
+	return nil
 }
 
 func (r *run) handoffDecide(p map[string]any) (any, error) {
@@ -1524,6 +1532,12 @@ func (r *run) handoffDecide(p map[string]any) (any, error) {
 		before, err := r.one(`SELECT to_jsonb(l) FROM leads l WHERE id = $1 FOR UPDATE`, leadID)
 		if err != nil {
 			return nil, err
+		}
+		// A team lead accepting for the recipient: the recipient may have been suspended, left or moved team since the request.
+		if !recipient {
+			if err := r.canReceive(before, to); err != nil {
+				return nil, err
+			}
 		}
 		from, _ := before["assignee_id"].(string)
 		if err = r.exec(`UPDATE leads SET assignee_id = $2, stage = 'Qualified', version = version + 1, updated_at = now() WHERE id = $1`, leadID, to); err != nil {

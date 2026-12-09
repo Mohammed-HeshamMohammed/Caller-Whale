@@ -227,6 +227,9 @@ class StoreTest(unittest.TestCase):
         with self.pool.connection() as conn:
             used = conn.execute("SELECT sum(amount) FROM billing.ledger WHERE account_id = %s AND kind = 'skiptrace'", (org,)).fetchone()[0]
         self.assertEqual(used, 6)
+        # The owner's overview sees the plan's skip tracing credits used up (CRM-12).
+        allowance = {a["kind"]: a for a in self.store.allowance_use(org)}
+        self.assertEqual((allowance["skiptrace"]["allowed"], allowance["skiptrace"]["used"]), (6, 6))
 
 if __name__ == "__main__":
     unittest.main()

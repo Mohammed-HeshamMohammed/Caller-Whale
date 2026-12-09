@@ -83,7 +83,18 @@ func TestLeadsAndTeams(t *testing.T) {
 	if out := e.op(bob, orgA, "handoff.request", map[string]any{"lead_id": ids[0], "to_user": erin, "note": "Ready for a closer"}); out["status"] != "rejected" {
 		t.Fatalf("a handoff to another team: %v", out)
 	}
-	e.want(e.op(bob, orgA, "handoff.request", map[string]any{"lead_id": ids[0], "to_user": frank, "note": "Ready for a closer"}), "applied")
+	handoff := e.want(e.op(bob, orgA, "handoff.request", map[string]any{"lead_id": ids[0], "to_user": frank, "note": "Ready for a closer"}), "applied")
+	// The recipient moves team before the team lead accepts for them: the lead does not follow them.
+	e.rules.mu.Lock()
+	e.rules.grants[frank+"|"+orgA] = agent(teamU)
+	e.rules.mu.Unlock()
+	if out := e.op(dave, orgA, "handoff.decide", map[string]any{"id": handoff["id"], "decision": "accept"}); out["status"] != "rejected" {
+		t.Fatalf("accepted for someone no longer in the lead's team: %v", out)
+	}
+	e.rules.mu.Lock()
+	e.rules.grants[frank+"|"+orgA] = agent(teamT)
+	e.rules.mu.Unlock()
+	e.want(e.op(dave, orgA, "handoff.decide", map[string]any{"id": handoff["id"], "decision": "accept"}), "applied")
 
 	// Only the owner or an admin deletes for good (D232).
 	if out := e.op(dave, orgA, "lead.delete", map[string]any{"id": ids[1]}); out["status"] != "rejected" {
