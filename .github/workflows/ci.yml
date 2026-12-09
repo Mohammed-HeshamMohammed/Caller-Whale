@@ -137,6 +137,9 @@ jobs:
       must_pass: |
         --- PASS: TestTwoPeopleChat
         --- PASS: TestRowSecurityHidesOtherPeoplesMessages
+        --- PASS: TestGroups
+        --- PASS: TestReactionsEditsDeletesAndPolls
+        --- PASS: TestTheEditWindowAndSearch
         --- PASS: TestUpdatesAreQueuedForTheLiveServerInOrder
         --- PASS: TestARealLiveServerDeliversTheOutbox
         --- PASS: TestPersonalChatsLiveInADatabaseOfTheirOwn
