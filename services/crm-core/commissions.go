@@ -195,6 +195,15 @@ type earning struct {
 	Override *string  `json:"override_reason,omitempty"`
 }
 
+// bookingCaller is the SQL for who earns appointment a (CRM-08): whoever booked it, except that a booking made by its own closer
+// (helping the caller set the time, D155) belongs to the caller whose "Transfer" on the lead came within the day before it: the
+// closer's own Transfer first, else the latest one. With no such Transfer the closer booked it alone and it is theirs. A Transfer
+// logged after the booking is never its caller. The won-deal split (creditDeal) names the same person.
+const bookingCaller = `CASE WHEN a.booked_by = a.closer_id THEN coalesce(
+	(SELECT t.agent_id FROM call_events t WHERE t.lead_id = a.lead_id AND t.outcome = 'Transfer' AND t.agent_id IS NOT NULL
+		AND t.occurred_at BETWEEN a.created_at - interval '1 day' AND a.created_at
+		ORDER BY (t.agent_id = a.booked_by) DESC, t.occurred_at DESC, t.id DESC LIMIT 1), a.booked_by) ELSE a.booked_by END`
+
 // commissions is GET /api/v1/commissions?from=&to= (dates, the current month by default): each person's earnings item by item and in
 // total per currency. The owner and admins see everyone; anyone else their own.
 func (s *server) commissions(q *req) error {
@@ -224,19 +233,20 @@ func (s *server) commissions(q *req) error {
 		return err
 	}
 	var items []earning
-	// Appointments, each counted once (CRM-08): a booking earns for whoever booked it, unless its own closer booked it while
-	// someone else had logged the lead's call "Transfer" within a day (the closer helping set the time, D155: the caller earns).
-	// A call logged "Transfer" earns unless its caller also booked the lead within a day, or had already logged a Transfer on it
-	// within the day before.
-	rows, err := tx.Query(ctx, `SELECT a.id::text, a.lead_id::text, a.booked_by::text, a.created_at FROM appointments a
+	// Appointments, each counted once (CRM-08). Each booking earns once, for bookingCaller: whoever booked it, or, when its own
+	// closer booked it, the caller whose "Transfer" it came from (D155). A call logged "Transfer" earns on its own only when no
+	// booking took it: not when the same person booked the lead within a day, not when its closer booked an appointment within the
+	// day after it (that booking earns, once, for one caller), and not when the same person had logged a Transfer on the lead within
+	// the day before. Each earning sits in the period of the booking, so none falls between two periods.
+	rows, err := tx.Query(ctx, `SELECT a.id::text, a.lead_id::text, (`+bookingCaller+`)::text, a.created_at FROM appointments a
 			WHERE a.status <> 'cancelled' AND a.created_at >= $1 AND a.created_at < $2
-			AND NOT (a.booked_by = a.closer_id AND EXISTS (SELECT 1 FROM call_events c WHERE c.lead_id = a.lead_id AND c.outcome = 'Transfer'
-				AND c.agent_id IS NOT NULL AND c.agent_id <> a.booked_by AND c.occurred_at BETWEEN a.created_at - interval '1 day' AND a.created_at + interval '1 day'))
 		UNION ALL
 		SELECT c.id::text, c.lead_id::text, c.agent_id::text, c.occurred_at FROM call_events c
 			WHERE c.outcome = 'Transfer' AND c.agent_id IS NOT NULL AND c.occurred_at >= $1 AND c.occurred_at < $2
 			AND NOT EXISTS (SELECT 1 FROM appointments a WHERE a.lead_id = c.lead_id AND a.booked_by = c.agent_id AND a.status <> 'cancelled'
 				AND a.created_at BETWEEN c.occurred_at - interval '1 day' AND c.occurred_at + interval '1 day')
+			AND NOT EXISTS (SELECT 1 FROM appointments a WHERE a.lead_id = c.lead_id AND a.booked_by = a.closer_id AND a.status <> 'cancelled'
+				AND a.created_at BETWEEN c.occurred_at AND c.occurred_at + interval '1 day')
 			AND NOT EXISTS (SELECT 1 FROM call_events p WHERE p.lead_id = c.lead_id AND p.agent_id = c.agent_id AND p.outcome = 'Transfer'
 				AND (p.occurred_at, p.id) < (c.occurred_at, c.id) AND p.occurred_at >= c.occurred_at - interval '1 day')
 		ORDER BY 4`, from, to)

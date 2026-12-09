@@ -133,3 +133,141 @@ func TestCommissions(t *testing.T) {
 		t.Fatalf("the caller earns 20%% of the 500 deal commission on the helped lead: %v", got)
 	}
 }
+
+// CRM-08 review: each closer-booked appointment is paired with one Transfer, so a booking earns once and for one caller. A Transfer
+// logged after the booking is not its caller, two callers' Transfers before one booking earn once, a separate booking by the caller
+// still earns, two people who each booked as their own closer each earn, and the earning sits in the booking's period. The won-deal
+// split goes to the same person, never to an older caller's appointment or an unrelated old Transfer.
+func TestCommissionsPairEachBookingWithOneTransfer(t *testing.T) {
+	e := newEnv(t)
+	e.seed()
+	ctx := context.Background()
+	const dave, erin = "44444444-4444-4444-8444-444444444444", "55555555-5555-4555-8555-555555555555"
+	e.rules.mu.Lock()
+	g := e.rules.grants[alice+"|"+orgA]
+	g.Roles = []string{"owner"}
+	e.rules.grants[alice+"|"+orgA] = g
+	closer := owner()
+	closer.Roles = []string{"closer"}
+	e.rules.grants[dave+"|"+orgA] = closer
+	e.rules.grants[erin+"|"+orgA] = e.rules.grants[bob+"|"+orgA]
+	e.rules.people_[dave] = peopleReply{UserID: dave, Workspaces: []workspaceRoles{{OrgID: orgA, Roles: []string{"closer"}}}}
+	e.rules.people_[erin] = peopleReply{UserID: erin, Workspaces: []workspaceRoles{{OrgID: orgA, Roles: []string{"caller"}}}}
+	e.rules.roster[orgA] = []member{{UserID: alice, Roles: []string{"owner"}}, {UserID: bob, Roles: []string{"caller"}},
+		{UserID: dave, Roles: []string{"closer"}}, {UserID: erin, Roles: []string{"caller"}}}
+	e.rules.mu.Unlock()
+	e.call(alice, orgA, "PUT", "/api/v1/commissions/settings", map[string]any{"on": true, "split": 20})
+	e.call(alice, orgA, "PUT", "/api/v1/commissions/rules", map[string]any{"role": "caller", "per_appointment": 25})
+	if status, _ := e.call(alice, orgA, "PUT", "/api/v1/commissions/rules", map[string]any{"role": "closer", "per_appointment": 25, "deal_percent": 10}); status != 200 {
+		t.Fatalf("closer rule: %d", status)
+	}
+
+	// Times are offsets from the start of this month, so every row is in this month's report unless a test says otherwise.
+	newLead := func(phone string) string {
+		lead := newID(t)
+		e.want(e.op(alice, orgA, "lead.create", map[string]any{"id": lead, "name": "Lead " + phone, "phone": phone}), "applied")
+		return lead
+	}
+	transfer := func(lead, who, at string) {
+		if _, err := e.admin.Exec(ctx, `INSERT INTO crm.call_events (org_id, lead_id, agent_id, outcome, meaning, occurred_at)
+			VALUES ($1, $2, $3, 'Transfer', 'reached', date_trunc('month', now()) + $4::interval)`, orgA, lead, who, at); err != nil {
+			t.Fatal(err)
+		}
+	}
+	book := func(lead, closerID, bookedBy, at string) {
+		if _, err := e.admin.Exec(ctx, `INSERT INTO crm.appointments (org_id, lead_id, closer_id, booked_by, starts_at, ends_at, created_at)
+			VALUES ($1, $2, $3, $4, now() + interval '2 days', now() + interval '2 days 30 minutes', date_trunc('month', now()) + $5::interval)`,
+			orgA, lead, closerID, bookedBy, at); err != nil {
+			t.Fatal(err)
+		}
+	}
+	earnings := func(lead string) map[string]float64 {
+		_, all := e.call(alice, orgA, "GET", "/api/v1/commissions", nil)
+		got := map[string]float64{}
+		items, _ := all["items"].([]any)
+		for _, it := range items {
+			if m := it.(map[string]any); m["lead_id"] == lead && m["source"] != "deal" {
+				got[m["user_id"].(string)] += m["amount"].(float64)
+			}
+		}
+		return got
+	}
+	expect := func(what, lead string, want map[string]float64) {
+		t.Helper()
+		got := earnings(lead)
+		if len(got) != len(want) {
+			t.Fatalf("%s: got %v, want %v", what, got, want)
+		}
+		for who, amount := range want {
+			if got[who] != amount {
+				t.Fatalf("%s: got %v, want %v", what, got, want)
+			}
+		}
+	}
+
+	// A Transfer logged after the closer booked alone is not that booking's caller: the closer keeps it, and the late Transfer
+	// earns on its own.
+	late := newLead("512-555-0601")
+	book(late, dave, dave, "5 days")
+	transfer(late, erin, "5 days 2 hours")
+	expect("a Transfer after the booking", late, map[string]float64{dave: 25, erin: 25})
+
+	// Two callers' Transfers before one closer booking: the booking earns once, for the latest caller.
+	two := newLead("512-555-0602")
+	transfer(two, bob, "6 days")
+	transfer(two, erin, "6 days 1 hour")
+	book(two, dave, dave, "6 days 2 hours")
+	expect("two callers, one booking", two, map[string]float64{erin: 25})
+
+	// The caller books one appointment and the closer books another within a day of the caller's Transfer: two bookings, both
+	// the caller's.
+	both := newLead("512-555-0603")
+	transfer(both, bob, "7 days")
+	book(both, dave, bob, "7 days 1 hour")
+	book(both, dave, dave, "7 days 2 hours")
+	expect("a caller's booking and a closer's booking", both, map[string]float64{bob: 50})
+
+	// Two people each log a Transfer and book as their own closer: each booking is its booker's.
+	paired := newLead("512-555-0604")
+	transfer(paired, bob, "8 days")
+	book(paired, bob, bob, "8 days 1 hour")
+	transfer(paired, dave, "8 days 2 hours")
+	book(paired, dave, dave, "8 days 3 hours")
+	expect("two self-booked appointments", paired, map[string]float64{bob: 25, dave: 25})
+
+	// A Transfer at the end of last month and the closer's booking at the start of this one: the caller earns once, in this month.
+	boundary := newLead("512-555-0605")
+	transfer(boundary, bob, "-2 hours")
+	book(boundary, dave, dave, "1 hour")
+	expect("a Transfer and its booking in two months", boundary, map[string]float64{bob: 25})
+
+	// Won deals: an older caller-booked appointment and a newer closer-booked one after another caller's Transfer: the split goes to
+	// the newer booking's caller.
+	split := func(lead string) string {
+		deal := newID(t)
+		e.want(e.op(alice, orgA, "deal.create", map[string]any{"id": deal, "lead_id": lead, "amount": 100000, "fee": 5000}), "applied")
+		e.want(e.op(dave, orgA, "deal.update", map[string]any{"id": deal, "changes": map[string]any{"stage": "Closed won"}}), "applied")
+		var who *string
+		if err := e.admin.QueryRow(ctx, `SELECT user_id::text FROM crm.deal_credits WHERE deal_id = $1 AND role = 'caller'`, deal).Scan(&who); err != nil && err.Error() != "no rows in result set" {
+			t.Fatal(err)
+		}
+		if who == nil {
+			return ""
+		}
+		return *who
+	}
+	newer := newLead("512-555-0606")
+	book(newer, dave, bob, "9 days")
+	transfer(newer, erin, "10 days")
+	book(newer, dave, dave, "10 days 1 hour")
+	if got := split(newer); got != erin {
+		t.Fatalf("the split goes to the latest booking's caller: %q", got)
+	}
+	// An old Transfer and, much later, a booking the closer made alone: no caller shares the deal.
+	alone := newLead("512-555-0607")
+	transfer(alone, bob, "11 days")
+	book(alone, dave, dave, "14 days")
+	if got := split(alone); got != "" {
+		t.Fatalf("an unrelated old Transfer takes the split: %q", got)
+	}
+}
