@@ -270,6 +270,7 @@ jobs:
       env: NOTIFY_TEST_DATABASE_URL=postgres://postgres:testpass@localhost:5432/postgres?sslmode=disable
       must_pass: |
         --- PASS: TestAnEmailTheMailServerCannotTakeYetIsKeptAndSentOnceLater
+        --- PASS: TestEveryLineOfAnEmailFitsAndTheTextComesBackTheSame
         --- PASS: TestTwoSendersNeverSendTheSameEmail
         --- PASS: TestNotificationsHaveCategoriesAndReadAndUnreadTabs
         --- PASS: TestManyOfTheSameKindAreOneLine
