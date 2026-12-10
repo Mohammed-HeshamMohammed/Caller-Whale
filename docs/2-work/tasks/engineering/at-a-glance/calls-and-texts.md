@@ -2,7 +2,7 @@
 
 **29 not built, 15 built and waiting for work and review.** **Nothing built is finished yet.** A built task is in the code and tested, but still needs work and review before it is done.
 
-**Reviewed:** 10 of 44 by AI, 0 by a person. A task's reviews are in its list's **AI review** and **Human review** columns.
+**Reviewed:** 11 of 44 by AI, 0 by a person. A task's reviews are in its list's **AI review** and **Human review** columns.
 
 ## Where the tasks stand
 
@@ -42,7 +42,7 @@ mindmap
     TEL-23 Opt-outs by word rules
     TEL-24 The built-in Telnyx simulator, with the scenario tests every call plays Reviewed
     TEL-07 Each lead's own time zone for calling hours and scheduled texts
-    TEL-15 Wire the CRM's Calls screen to the dialer, so a click calls through it
+    TEL-15 Wire the CRM's Calls screen to the dialer, so a click calls through it Reviewed
     TEL-28 The caller's browser phone joined to an outgoing call when a person answers
     TEL-29 Texts stopped before they go link shorteners, refused topics, requests for secrets
     TEL-34 SIP logins and short-lived tokens for the browser phone
