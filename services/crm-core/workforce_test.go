@@ -126,12 +126,15 @@ func TestAttendanceShiftsAndTimesheets(t *testing.T) {
 	for _, c := range []struct {
 		status string
 		at     time.Time
-	}{{"available", at(1, 20)}, {"off", at(9, 0)}} {
+	}{{"available", at(1, 20)}, {"off", at(9, 0)}, {"available", at(-48+16, 5)}, {"off", at(-48+16, 30)}} {
 		if _, err := e.admin.Exec(ctx, `INSERT INTO crm.agent_status_log (org_id, user_id, status, at) VALUES ($1, $2, $3, $4)`, orgA, bob, c.status, c.at); err != nil {
 			t.Fatal(err)
 		}
 	}
 	shiftDays := map[string]any{weekday: []string{"09:00", "17:00"}}
+	// Two days before, a 23:58 shift whose 10 minutes of grace run past midnight: he came at 00:05, within it.
+	before := y.AddDate(0, 0, -2)
+	shiftDays[weekdays[before.Weekday()]] = []string{"23:58", "23:59"}
 	// And today, a shift that began two minutes ago: within its grace, not absent yet.
 	now := time.Now().UTC()
 	today := weekdays[now.In(time.FixedZone("Manila", 8*3600)).Weekday()]
@@ -158,6 +161,9 @@ func TestAttendanceShiftsAndTimesheets(t *testing.T) {
 	}
 	if d := rowOf(day); d == nil || d.LateMinutes != 10 || d.Absent {
 		t.Fatalf("bob's Manila day: %+v", d)
+	}
+	if d := rowOf(before.Format(time.DateOnly)); d == nil || d.LateMinutes != 0 || d.Absent {
+		t.Fatalf("bob arriving within a grace that runs past midnight: %+v", d)
 	}
 	if checkGrace {
 		if d := rowOf(nowManila.Format(time.DateOnly)); d == nil || d.Absent {

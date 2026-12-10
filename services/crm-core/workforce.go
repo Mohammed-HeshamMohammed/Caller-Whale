@@ -54,11 +54,12 @@ func (s *server) dialerStatus(w http.ResponseWriter, r *http.Request, ask dialer
 		return err
 	}
 	defer tx.Rollback(ctx)
-	if _, err := tx.Exec(ctx, `INSERT INTO agent_status_log (org_id, user_id, status) VALUES (cw_org(), $1, $2)`, sc.userID, status); err != nil {
+	// A status change is activity: an open shift does not end by itself while the person is setting their status. The shift is
+	// touched first, so a shift that is ending by itself at this moment ends before this status is written, never after it.
+	if err := touchShift(ctx, tx, sc.orgID, sc.userID); err != nil {
 		return err
 	}
-	// A status change is activity: an open shift does not end by itself while the person is setting their status.
-	if err := touchShift(ctx, tx, sc.orgID, sc.userID); err != nil {
+	if _, err := tx.Exec(ctx, `INSERT INTO agent_status_log (org_id, user_id, status) VALUES (cw_org(), $1, $2)`, sc.userID, status); err != nil {
 		return err
 	}
 	if err := tx.Commit(ctx); err != nil {
@@ -321,20 +322,22 @@ func (s *server) attendance(q *req) error {
 	startDay, _ := time.ParseInLocation(time.DateOnly, from, zone)
 	endDay, _ := time.ParseInLocation(time.DateOnly, to, zone)
 	end := endDay.AddDate(0, 0, 1)
-	// Each person's changes in the range, and the one in force when it began; a day more on each side, as a shift's own day, in
-	// its own time zone, can reach past the workspace's days.
+	// Each person's changes in the range, and the one in force when it began; two days more on each side, as a shift's own day, in
+	// its own time zone, can reach past the workspace's days (time zones lie up to 26 hours apart). Changes at the same moment are
+	// taken in the order they were written.
 	rows, err := tx.Query(ctx, `
-		(SELECT DISTINCT ON (user_id) user_id::text, status, at FROM agent_status_log WHERE user_id = ANY($1::uuid[]) AND at < $2 ORDER BY user_id, at DESC)
+		(SELECT DISTINCT ON (user_id) user_id::text, status, at, id FROM agent_status_log WHERE user_id = ANY($1::uuid[]) AND at < $2 ORDER BY user_id, at DESC, id DESC)
 		UNION ALL
-		(SELECT user_id::text, status, at FROM agent_status_log WHERE user_id = ANY($1::uuid[]) AND at >= $2 AND at < $3)
-		ORDER BY 1, 3`, ids, startDay.AddDate(0, 0, -1), end.AddDate(0, 0, 1))
+		(SELECT user_id::text, status, at, id FROM agent_status_log WHERE user_id = ANY($1::uuid[]) AND at >= $2 AND at < $3)
+		ORDER BY 1, 3, 4`, ids, startDay.AddDate(0, 0, -2), end.AddDate(0, 0, 2))
 	if err != nil {
 		return err
 	}
 	changes := map[string][]statusChange{}
 	for rows.Next() {
 		var c statusChange
-		if err := rows.Scan(&c.user, &c.status, &c.at); err != nil {
+		var id int64
+		if err := rows.Scan(&c.user, &c.status, &c.at, &id); err != nil {
 			rows.Close()
 			return err
 		}
@@ -442,7 +445,11 @@ func (s *server) attendance(q *req) error {
 					// first time the person was available that day, against the start and its grace.
 					start, _ := time.ParseInLocation("2006-01-02 15:04", name+" "+hours[0], shiftZone)
 					dayStart, _ := time.ParseInLocation(time.DateOnly, name, shiftZone)
+					due := start.Add(time.Duration(sh.GraceMinutes) * time.Minute)
 					dayEnd := dayStart.AddDate(0, 0, 1)
+					if due.After(dayEnd) { // a late start whose grace runs past midnight: arriving within the grace counts
+						dayEnd = due
+					}
 					var firstOnShiftDay time.Time
 					for _, a := range available {
 						if a.to.After(dayStart) && a.from.Before(dayEnd) {
@@ -455,7 +462,6 @@ func (s *server) attendance(q *req) error {
 							}
 						}
 					}
-					due := start.Add(time.Duration(sh.GraceMinutes) * time.Minute)
 					if !firstOnShiftDay.IsZero() {
 						if late := firstOnShiftDay.Sub(due); late > 0 {
 							row.LateMinutes = int(late.Minutes())
