@@ -1,8 +1,12 @@
 package main
 
 import (
+	"bytes"
 	"encoding/json"
 	"errors"
+	"io"
+	"mime"
+	"mime/multipart"
 	"net/http"
 	"net/http/httptest"
 	"net/mail"
@@ -301,5 +305,62 @@ func TestSupportReplyEmail(t *testing.T) {
 	}
 	if _, err := Render("support_reply", "x@example.com", map[string]any{"title": "T", "message": "", "link": "https://x"}); err == nil {
 		t.Fatal("an empty reply was rendered")
+	}
+}
+
+// CRM-33 review: no line of a written email is longer than a mail server takes, what the reader sees is unchanged, and nothing in
+// the text can end the message early; a message that cannot be written is refused for good, not tried again for a day.
+func TestEveryLineOfAnEmailFitsAndTheTextComesBackTheSame(t *testing.T) {
+	message := strings.Repeat("A long paragraph with no line break. ", 100) + "\nSecond line\r\n.\r\nlone\rCR"
+	m, err := Render("contact", "hello@example.com", map[string]any{"email": "pat@example.com", "message": message})
+	if err != nil {
+		t.Fatal(err)
+	}
+	raw, err := build(&mail.Address{Address: "from@example.com"}, &mail.Address{Address: m.To}, m)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, line := range strings.Split(string(raw), "\r\n") {
+		if len(line) > 998 || strings.ContainsAny(line, "\r\n") {
+			t.Fatalf("a line of %d characters, or a lone CR or LF, in the written email", len(line))
+		}
+	}
+	parsed, err := mail.ReadMessage(bytes.NewReader(raw))
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, params, _ := mime.ParseMediaType(parsed.Header.Get("Content-Type"))
+	part, err := multipart.NewReader(parsed.Body, params["boundary"]).NextPart() // the text part, decoded by the reader
+	if err != nil {
+		t.Fatal(err)
+	}
+	text, _ := io.ReadAll(part)
+	lines := strings.NewReplacer("\r\n", "\n", "\r", "\n") // a lone CR reads as a line break, and is written as one
+	if !strings.Contains(lines.Replace(string(text)), lines.Replace(strings.TrimSpace(message))) {
+		t.Fatalf("the reader sees something else: %q", text)
+	}
+	bad := Message{To: "x@example.com", Subject: "two\nlines", Text: "hi"}
+	if err := (SMTP{Host: "mail.invalid", Port: "587", From: "from@example.com"}).Send(bad); !errors.Is(err, errPermanent) {
+		t.Fatalf("a message that cannot be written: %v, want refused for good", err)
+	}
+}
+
+// CRM-33 review: an invitation's button opens a web address only, and its names are one line each.
+func TestAnInvitationWithAnOddLinkOrNameIsRefused(t *testing.T) {
+	for _, c := range []struct {
+		tpl  string
+		data map[string]any
+	}{
+		{"invitation", map[string]any{"inviter": "Dana", "link": "javascript:alert(1)"}},
+		{"invitation", map[string]any{"inviter": "Dana\r\nBcc: x@example.com", "link": "https://app.example.com/i"}},
+		{"team_invitation", map[string]any{"inviter": "Dana", "role": "caller", "link": "data:text/html,hi"}},
+		{"team_invitation", map[string]any{"inviter": "Dana", "role": "caller\nBoss", "link": "https://app.example.com/i"}},
+	} {
+		if _, err := Render(c.tpl, "x@example.com", c.data); err == nil {
+			t.Errorf("%s %v was taken", c.tpl, c.data)
+		}
+	}
+	if _, err := Render("team_invitation", "x@example.com", map[string]any{"inviter": "Dana", "role": "caller", "link": "https://app.example.com/i"}); err != nil {
+		t.Fatalf("a good invitation: %v", err)
 	}
 }
