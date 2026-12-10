@@ -103,6 +103,14 @@ func (s *server) importUndoMerge(q *req) error {
 		return err
 	}
 	defer tx.Rollback(ctx)
+	// The row comes back as a new lead in the list: the list is held first, in the order a list's deletion takes it (CRM-38 review).
+	var listID *string
+	if err = tx.QueryRow(ctx, `SELECT project_id::text FROM importing.jobs WHERE id = $1`, id).Scan(&listID); err != nil {
+		return err
+	}
+	if err = liveList(ctx, tx, listID); err != nil {
+		return err
+	}
 	var lead string
 	var phone, email *string
 	var filled []string

@@ -1,8 +1,12 @@
 package crm
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
+	"fmt"
+	"net/http/httptest"
+	"strings"
 	"testing"
 	"time"
 )
@@ -163,5 +167,108 @@ func TestListBinAndARestoreTheOwnerAsksFor(t *testing.T) {
 	}
 	if !found {
 		t.Fatalf("staff do not see the owner's request: %v", staff)
+	}
+}
+
+// CRM-38 review: a list in the bin still took new leads (added in the app, through an API key bound to it, or by an import batch that
+// waited for the deletion). They stayed in sight in a deleted list, did not come back with it, and went for good with it 30 days later.
+func TestAListInTheBinTakesNoNewLeads(t *testing.T) {
+	e := newEnv(t)
+	e.seed()
+	ctx := context.Background()
+	code, p := e.call(alice, orgA, "POST", "/api/v1/projects", map[string]any{"name": "Binned list"})
+	if code != 200 {
+		t.Fatalf("new list: %d %v", code, p)
+	}
+	list := p["id"].(string)
+	const teamT = "aaaaaaaa-0000-4000-8000-000000003801"
+	e.rules.mu.Lock()
+	g := e.rules.grants[alice+"|"+orgA]
+	g.Roles = []string{"owner"}
+	e.rules.grants[alice+"|"+orgA] = g
+	e.rules.teamList = map[string][]authzTeam{orgA: {{TeamID: teamT, Name: "T"}}}
+	e.rules.mu.Unlock()
+	e.call(alice, orgA, "GET", "/api/v1/admin/teams", nil) // makes the team in the CRM
+	code, made := e.call(alice, orgA, "POST", "/api/v1/keys", map[string]any{"name": "Site form", "scopes": []string{"leads:add"}, "team_id": teamT, "project_id": list})
+	if code != 200 {
+		t.Fatalf("key: %d %v", code, made)
+	}
+	addWithKey := func() int {
+		b, _ := json.Marshal(map[string]any{"leads": []map[string]any{{"name": "Key Lead", "phone": "512-555-3801"}}})
+		req := httptest.NewRequest("POST", "/api/v1/tools/leads", bytes.NewReader(b))
+		req.Header.Set("Authorization", "Bearer "+made["key"].(string))
+		rec := httptest.NewRecorder()
+		e.s.handler().ServeHTTP(rec, req)
+		return rec.Code
+	}
+	if code := addWithKey(); code != 200 {
+		t.Fatalf("a key adds to a live list: %d", code)
+	}
+	newJob := func(status string, rows string) string {
+		id := newID(t)
+		if _, err := e.admin.Exec(ctx, `INSERT INTO importing.jobs (id, org_id, user_id, name, filename, size, chunk_size, total_chunks, status, project_id, columns)
+			VALUES ($1, $2, $3, 'Late list', 'late.csv', 100, 100, 1, $4, $5, '[]')`, id, orgA, alice, status, list); err != nil {
+			t.Fatal(err)
+		}
+		if _, err := e.admin.Exec(ctx, `INSERT INTO importing.rows (job_id, row_no, fp, cells, name, state) VALUES ($1, 1, '\x01', '{"Row Lead"}', 'Row Lead', $2)`, id, rows); err != nil {
+			t.Fatal(err)
+		}
+		return id
+	}
+	jobReason := func(id string) (status, reason string) {
+		if err := e.admin.QueryRow(ctx, `SELECT status, coalesce(error, '') FROM importing.jobs WHERE id = $1`, id).Scan(&status, &reason); err != nil {
+			t.Fatal(err)
+		}
+		return
+	}
+	const deletedReason = "The list was deleted while it was being imported."
+	running := newJob("merging", "clean") // an import still going when the list is deleted
+	if code, out := e.call(alice, orgA, "DELETE", "/api/v1/projects/"+list, nil); code != 200 || out["in_bin"] != true {
+		t.Fatalf("delete: %d %v", code, out)
+	}
+
+	if out := e.op(alice, orgA, "lead.create", map[string]any{"id": newID(t), "name": "Late Lead", "project_id": list}); out["status"] != "rejected" ||
+		!strings.Contains(fmt.Sprint(out["message"]), "in the bin") {
+		t.Fatalf("a lead was added to a list in the bin, or not told why: %v", out)
+	}
+	if out := e.op(alice, orgA, "lead.create", map[string]any{"id": newID(t), "name": "Lost Lead", "project_id": newID(t)}); out["status"] != "rejected" ||
+		!strings.Contains(fmt.Sprint(out["message"]), "does not exist") {
+		t.Fatalf("a list that does not exist: %v", out)
+	}
+	// The import that was running is stopped, and says why.
+	if status, reason := jobReason(running); status != "cancelled" || reason != deletedReason {
+		t.Fatalf("the running import: %s %q", status, reason)
+	}
+	// A batch that was already waiting when the list went stops the import the same way, adding nothing.
+	waiting := newJob("merging", "clean")
+	if more := e.s.mergeSlice(ctx, waiting, 0); more {
+		t.Fatal("the import kept going")
+	}
+	if status, reason := jobReason(waiting); status != "cancelled" || reason != deletedReason {
+		t.Fatalf("the waiting import: %s %q", status, reason)
+	}
+	// Keeping the other team's leads adds nothing, so it is still allowed; putting them in the list is not.
+	done := newJob("done", "other_team")
+	if code, out := e.call(alice, orgA, "POST", "/api/v1/imports/"+done+"/other-team", map[string]any{"action": "both"}); code != 409 {
+		t.Fatalf("other team's leads into a list in the bin: %d %v", code, out)
+	}
+	if code, out := e.call(alice, orgA, "POST", "/api/v1/imports/"+done+"/other-team", map[string]any{"action": "keep_theirs"}); code != 200 {
+		t.Fatalf("keeping the other team's leads: %d %v", code, out)
+	}
+	if code := addWithKey(); code != 409 {
+		t.Fatalf("a key bound to a list in the bin: %d", code)
+	}
+	var live int
+	if err := e.admin.QueryRow(ctx, `SELECT count(*) FROM crm.leads WHERE project_id = $1 AND deleted_at IS NULL`, list).Scan(&live); err != nil || live != 0 {
+		t.Fatalf("live leads in a list in the bin: %d %v", live, err)
+	}
+
+	// Put back, it takes leads again, and the lead that went with it is back.
+	if code, out := e.call(alice, orgA, "POST", "/api/v1/projects/"+list+"/restore", nil); code != 200 || out["leads"] != float64(1) {
+		t.Fatalf("restore: %d %v", code, out)
+	}
+	e.want(e.op(alice, orgA, "lead.create", map[string]any{"id": newID(t), "name": "Back Lead", "project_id": list}), "applied")
+	if code := addWithKey(); code != 200 {
+		t.Fatalf("a key after the list came back: %d", code)
 	}
 }

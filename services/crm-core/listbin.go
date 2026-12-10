@@ -48,6 +48,29 @@ func (s *server) listBin(q *req) error {
 	return nil
 }
 
+// errListInBin refuses leads for a list in the bin (CRM-38 review): they would stay in sight in a deleted list, not come back with
+// it, and be deleted for good with it 30 days later.
+var errListInBin = &apiError{http.StatusConflict, "list_in_bin", "That list is in the bin: put it back before adding leads to it."}
+
+var errNoList = &apiError{http.StatusNotFound, "not_found", "That source list does not exist."}
+
+// liveList holds a list that is not in the bin for the caller's transaction, so it cannot be deleted before the transaction ends (a
+// deletion waits for it), or refuses it. A lead with no list passes.
+func liveList(ctx context.Context, tx pgx.Tx, project *string) error {
+	if project == nil || *project == "" {
+		return nil
+	}
+	var live bool
+	err := tx.QueryRow(ctx, `SELECT deleted_at IS NULL FROM projects WHERE id = $1 FOR KEY SHARE`, nullID(*project)).Scan(&live)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return errNoList
+	}
+	if err == nil && !live {
+		return errListInBin
+	}
+	return err
+}
+
 // binnedList locks a list in the bin for the caller's transaction.
 func binnedList(ctx context.Context, tx pgx.Tx, id string) error {
 	var found string
