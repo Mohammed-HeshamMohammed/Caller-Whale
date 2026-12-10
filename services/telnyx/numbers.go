@@ -166,9 +166,15 @@ func (s *server) inboundTarget(ctx context.Context, org, numberOwner, from strin
 		}
 		var login string
 		_ = s.st.db.QueryRow(ctx, `SELECT sip_username FROM agent_credentials WHERE user_id = $1`, id).Scan(&login)
-		if status == "available" && login != "" {
-			return id, nil
+		if status != "available" || login == "" {
+			continue
 		}
+		// Their status outlives their place: someone removed from the workspace, or no longer allowed to call, is not rung. If
+		// the rules cannot be asked, the call goes on down the list and, at worst, to voicemail.
+		if g, err := s.rules.grant(ctx, id, org, false); err != nil || !g.Allowed || !slices.Contains(g.Capabilities, "call") {
+			continue
+		}
+		return id, nil
 	}
 	return "", nil
 }
