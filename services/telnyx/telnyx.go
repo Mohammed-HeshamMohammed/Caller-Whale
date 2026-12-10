@@ -23,6 +23,7 @@ import (
 	"net/http"
 	"strconv"
 	"strings"
+	"sync"
 	"time"
 )
 
@@ -34,6 +35,8 @@ type carrier interface {
 	sendText(ctx context.Context, from, to, text string) (string, error)
 	credential(ctx context.Context, name string) (id, username string, err error)
 	webrtcToken(ctx context.Context, credentialID string) (string, error)
+	// browserDialsOut is whether a browser login could place calls on its own, around the dialer and its checks.
+	browserDialsOut(ctx context.Context) (bool, error)
 }
 
 type dialRequest struct {
@@ -61,6 +64,10 @@ type telnyx struct {
 	webhookURL   string // where Telnyx sends events; empty: the application's own setting on the portal
 	simulate     bool
 	http         *http.Client
+
+	// browserDialsOut's last "no", kept a few minutes so each token does not ask again.
+	outMu       sync.Mutex
+	outSafeTill time.Time
 }
 
 var errCarrier = errors.New("the carrier refused the request")
@@ -168,6 +175,38 @@ func (t *telnyx) credential(ctx context.Context, name string) (string, string, e
 	}
 	err := t.do(ctx, http.MethodPost, "/telephony_credentials", map[string]any{"connection_id": t.sipConnID, "name": name}, "", &out)
 	return out.Data.ID, out.Data.SIPUsername, err
+}
+
+// browserDialsOut asks Telnyx whether the credential SIP connection the browser signs in to has an outbound voice profile. With
+// one, a browser holding a calling token could dial any number itself, past the dialer's hours, do-not-call list, allowed
+// countries and budgets; the connection should only take the calls the dialer puts through to it.
+func (t *telnyx) browserDialsOut(ctx context.Context) (bool, error) {
+	if t.sipConnID == "" {
+		return false, nil
+	}
+	t.outMu.Lock()
+	safe := time.Now().Before(t.outSafeTill)
+	t.outMu.Unlock()
+	if safe {
+		return false, nil
+	}
+	var out struct {
+		Data struct {
+			Outbound struct {
+				ProfileID *string `json:"outbound_voice_profile_id"`
+			} `json:"outbound"`
+		} `json:"data"`
+	}
+	if err := t.do(ctx, http.MethodGet, "/credential_connections/"+t.sipConnID, nil, "", &out); err != nil {
+		return false, err
+	}
+	if p := out.Data.Outbound.ProfileID; p != nil && *p != "" {
+		return true, nil
+	}
+	t.outMu.Lock()
+	t.outSafeTill = time.Now().Add(5 * time.Minute)
+	t.outMu.Unlock()
+	return false, nil
 }
 
 func (t *telnyx) webrtcToken(ctx context.Context, id string) (string, error) {
