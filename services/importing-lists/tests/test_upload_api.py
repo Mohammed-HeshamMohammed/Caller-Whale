@@ -154,6 +154,8 @@ class TeamChoiceTest(unittest.TestCase):
         conn = FakeConnection(42)
 
         def core(_handler, method, path, *_):
+            if method == "POST":
+                self.lists_made += 1
             if path == "/api/v1/admin/teams":
                 return [{"id": t} for t in teams]
             return {"id": ORG_ID}
@@ -166,14 +168,20 @@ class TeamChoiceTest(unittest.TestCase):
         self.assertEqual(self.start(me, TEAM_B), TEAM_B)
         self.assertEqual(self.start(me, None), TEAM_A)
 
+    def setUp(self):
+        self.lists_made = 0
+
     def test_not_into_someone_elses_team(self):
         me = {"organization_id": ORG_ID, "user": {"id": USER_ID}, "scopes": ["own"], "team_ids": [TEAM_A]}
         with self.assertRaises(upload_api.APIError) as caught:
             self.start(me, TEAM_B)
         self.assertEqual(caught.exception.status, 403)
+        # A refused import leaves no empty list behind in the CRM (DAT-08).
+        self.assertEqual(self.lists_made, 0)
 
     def test_the_owner_imports_into_any_team_of_the_workspace(self):
         me = {"organization_id": ORG_ID, "user": {"id": USER_ID}, "scopes": ["organization"], "team_ids": []}
         self.assertEqual(self.start(me, TEAM_B, teams=[TEAM_A, TEAM_B]), TEAM_B)
         with self.assertRaises(upload_api.APIError):
             self.start(me, "66666666-6666-4666-8666-666666666666", teams=[TEAM_A])
+        self.assertEqual(self.lists_made, 1)  # only the import that went ahead made one
