@@ -258,10 +258,11 @@ func TestADeletionTakesBackWorkspaceDownloads(t *testing.T) {
 		code, _ := e.raw(alice, "", method, path, body, http.Header{"Authorization": {"Bearer " + dialerToken}})
 		return code
 	}
+	number := "+15125553711" // the dialer's calls; after its own deletion it has only someone else's
 	sendCalls := func(id string) {
 		var b bytes.Buffer
 		gz := gzip.NewWriter(&b)
-		io.WriteString(gz, `["id","to_number"]`+"\n"+`{"id":"c1","to_number":"+15125553711"}`+"\n")
+		io.WriteString(gz, `["id","to_number"]`+"\n"+`{"id":"c1","to_number":"`+number+`"}`+"\n")
 		gz.Close()
 		if code := dialer("PUT", "/internal/v1/dialer/workspace-exports/"+id+"/tables/calls", b.Bytes()); code != 200 {
 			t.Fatalf("send calls: %d", code)
@@ -289,7 +290,7 @@ func TestADeletionTakesBackWorkspaceDownloads(t *testing.T) {
 		}
 		return s
 	}
-	zipText := func(id string) string {
+	zipFiles := func(id string) map[string]string {
 		code, body := e.raw(alice, orgA, "GET", "/api/v1/workspace-exports/"+id+"/download", nil, nil)
 		if code != 200 {
 			t.Fatalf("download %s: %d", id, code)
@@ -298,14 +299,27 @@ func TestADeletionTakesBackWorkspaceDownloads(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		var all strings.Builder
+		files := map[string]string{}
 		for _, f := range zr.File {
 			r, _ := f.Open()
 			b, _ := io.ReadAll(r)
 			r.Close()
-			all.Write(b)
+			files[f.Name] = string(b)
 		}
-		return all.String()
+		return files
+	}
+	// The person's leads and calls: the block on their number and the deletion's own record stay, so they are not contacted again.
+	names := func(id string, person ...string) bool {
+		for name, text := range zipFiles(id) {
+			if strings.HasPrefix(name, "crm/leads.") || strings.HasPrefix(name, "dialer/") {
+				for _, p := range person {
+					if strings.Contains(text, p) {
+						return true
+					}
+				}
+			}
+		}
+		return false
 	}
 
 	// One ready download with the person in it, and another request the dialer has already answered, now being built.
@@ -314,26 +328,31 @@ func TestADeletionTakesBackWorkspaceDownloads(t *testing.T) {
 	if err := e.s.buildWorkspaceExports(ctx); err != nil {
 		t.Fatal(err)
 	}
-	if !strings.Contains(zipText(ready), "Pat Gone") || !strings.Contains(zipText(ready), "+15125553711") {
+	if !names(ready, "Pat Gone") || !names(ready, "+15125553711") {
 		t.Fatal("the person is not in the first download")
 	}
 	next := ask()
 	sendCalls(next)
 	var old workspaceJob
-	if err := e.admin.QueryRow(ctx, `UPDATE crm.workspace_exports SET status = 'building', building_since = now() - interval '1 minute', attempts = 1
-		WHERE id = $1 RETURNING id::text, org_id::text, asked_by::text, asked_label, dialer, asked_at, building_since`, next).
-		Scan(&old.id, &old.org, &old.askedBy, &old.askedLabel, &old.dialer, &old.askedAt, &old.since); err != nil {
+	if err := e.admin.QueryRow(ctx, `UPDATE crm.workspace_exports SET status = 'building', building_since = now() - interval '1 minute', attempts = 1,
+			build_id = gen_random_uuid()
+		WHERE id = $1 RETURNING id::text, org_id::text, asked_by::text, asked_label, dialer, asked_at, build_id::text`, next).
+		Scan(&old.id, &old.org, &old.askedBy, &old.askedLabel, &old.dialer, &old.askedAt, &old.build); err != nil {
 		t.Fatal(err)
 	}
 
 	// The person's data is deleted on request.
-	code, del := e.call(alice, orgA, "POST", "/api/v1/data-requests", map[string]any{"kind": "delete", "phone": "512-555-3711", "received_on": "2026-12-10"})
-	if code != 201 {
-		t.Fatalf("a delete request: %d %v", code, del)
+	deleteOnRequest := func(phone string) {
+		t.Helper()
+		code, del := e.call(alice, orgA, "POST", "/api/v1/data-requests", map[string]any{"kind": "delete", "phone": phone, "received_on": "2026-12-10"})
+		if code != 201 {
+			t.Fatalf("a delete request: %d %v", code, del)
+		}
+		if code, out := e.call(alice, orgA, "POST", "/api/v1/data-requests/"+del["id"].(string)+"/delete", map[string]any{"confirm": true}); code != 200 {
+			t.Fatalf("carrying it out: %d %v", code, out)
+		}
 	}
-	if code, out := e.call(alice, orgA, "POST", "/api/v1/data-requests/"+del["id"].(string)+"/delete", map[string]any{"confirm": true}); code != 200 {
-		t.Fatalf("carrying it out: %d %v", code, out)
-	}
+	deleteOnRequest("512-555-3711")
 	if got := stateOf(ready); got.status != "expired" || got.chunks != 0 || !strings.Contains(got.err, "deleted on request") {
 		t.Fatalf("the ready download after the deletion: %+v", got)
 	}
@@ -344,6 +363,43 @@ func TestADeletionTakesBackWorkspaceDownloads(t *testing.T) {
 		t.Fatalf("the download being built after the deletion: %+v", got)
 	}
 
+	// Until the dialer has carried out its part of the deletion it is not asked for its tables, and they are refused.
+	if _, listed := func() (int, map[string]any) {
+		code, raw := e.raw(alice, "", "GET", "/internal/v1/dialer/workspace-exports", nil, http.Header{"Authorization": {"Bearer " + dialerToken}})
+		var out map[string]any
+		_ = json.Unmarshal(raw, &out)
+		return code, out
+	}(); len(listed["exports"].([]any)) != 0 {
+		t.Fatalf("the dialer is asked before its own deletion: %v", listed)
+	}
+	if code := dialer("PUT", "/internal/v1/dialer/workspace-exports/"+next+"/tables/calls", []byte("x")); code != 409 {
+		t.Fatalf("a table before the dialer's own deletion: %d", code)
+	}
+	if code := dialer("POST", "/internal/v1/dialer/workspace-exports/"+next+"/done", nil); code != 409 {
+		t.Fatalf("done before the dialer's own deletion: %d", code)
+	}
+	if _, err := e.admin.Exec(ctx, `DELETE FROM crm.dialer_erasures WHERE org_id = $1`, orgA); err != nil { // the dialer has done its part
+		t.Fatal(err)
+	}
+	number = "+15125550199"
+	if code := dialer("POST", "/internal/v1/dialer/workspace-exports/"+next+"/done", nil); code != 409 {
+		t.Fatalf("done without sending its tables again: %d", code)
+	}
+
+	// The build that was running before the deletion finishes late, while the request is being built again: it keeps nothing.
+	if _, err := e.admin.Exec(ctx, `UPDATE crm.workspace_exports SET status = 'building', build_id = gen_random_uuid() WHERE id = $1`, next); err != nil {
+		t.Fatal(err)
+	}
+	if err := e.s.buildWorkspace(ctx, old); err == nil {
+		t.Fatal("an old build finished a request that had started again")
+	}
+	if got := stateOf(next); got.status != "building" || got.chunks != 0 {
+		t.Fatalf("after the old build: %+v", got)
+	}
+	if _, err := e.admin.Exec(ctx, `UPDATE crm.workspace_exports SET status = 'waiting', build_id = NULL WHERE id = $1`, next); err != nil {
+		t.Fatal(err)
+	}
+
 	// The dialer sends again; the new build has no trace of the person.
 	sendCalls(next)
 	if err := e.s.buildWorkspaceExports(ctx); err != nil {
@@ -352,21 +408,51 @@ func TestADeletionTakesBackWorkspaceDownloads(t *testing.T) {
 	if got := stateOf(next); got.status != "ready" {
 		t.Fatalf("rebuilt: %+v", got)
 	}
-	if strings.Contains(zipText(next), "Pat Gone") {
+	if names(next, "Pat Gone", "555-3711", "5553711") {
 		t.Fatal("the rebuilt download still names the person")
 	}
-	// The build that was running before the deletion finishes late: it must not take over the request with what it read before.
-	if err := e.s.buildWorkspace(ctx, old); err == nil {
-		t.Fatal("an old build finished a request that had started again")
-	}
-	if got := stateOf(next); got.status != "ready" || strings.Contains(zipText(next), "Pat Gone") {
-		t.Fatalf("after the old build: %+v", got)
-	}
 
-	// One build a run: two agencies waiting take two runs.
+	// A deletion carried out while a build is under way: the build read the person and is thrown away, not counted as a try.
+	if _, err := e.admin.Exec(ctx, `INSERT INTO crm.leads (id, org_id, name, phone) VALUES ('aaaaaaaa-0000-4000-8000-000000003712', $1, 'Sam Mid Build', '512-555-3712')`, orgA); err != nil {
+		t.Fatal(err)
+	}
 	if _, err := e.admin.Exec(ctx, `UPDATE crm.workspace_exports SET status = 'expired' WHERE id = $1`, next); err != nil {
 		t.Fatal(err)
 	}
+	during := ask()
+	if _, err := e.admin.Exec(ctx, `UPDATE crm.workspace_exports SET dialer = 'off' WHERE id = $1`, during); err != nil {
+		t.Fatal(err)
+	}
+	// The request is as if asked for while the deletion was carried out, after it took back the downloads: it is still this
+	// build's, so only the count of deletions tells the build that what it read is out of date.
+	e.s.workspaceBuilt = func() {
+		e.s.workspaceBuilt = nil
+		var build string
+		if err := e.admin.QueryRow(ctx, `SELECT build_id::text FROM crm.workspace_exports WHERE id = $1`, during).Scan(&build); err != nil {
+			t.Fatal(err)
+		}
+		deleteOnRequest("512-555-3712")
+		if _, err := e.admin.Exec(ctx, `UPDATE crm.workspace_exports SET status = 'building', build_id = $2, attempts = 1 WHERE id = $1`, during, build); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := e.s.buildWorkspaceExports(ctx); err != nil {
+		t.Fatal(err)
+	}
+	if got := stateOf(during); got.status != "waiting" || got.chunks != 0 || got.attempts != 0 {
+		t.Fatalf("a build that overlapped a deletion: %+v", got)
+	}
+	if err := e.s.buildWorkspaceExports(ctx); err != nil {
+		t.Fatal(err)
+	}
+	if names(during, "Sam Mid Build", "555-3712", "5553712") {
+		t.Fatal("the build after the deletion still names the person")
+	}
+	if _, err := e.admin.Exec(ctx, `UPDATE crm.workspace_exports SET status = 'expired' WHERE id = $1`, during); err != nil {
+		t.Fatal(err)
+	}
+
+	// One build a run: two agencies waiting take two runs.
 	if _, err := e.admin.Exec(ctx, `INSERT INTO crm.workspace_exports (org_id, asked_by, dialer) VALUES ($1, $3, 'off'), ($2, $4, 'off')`, orgA, orgB, alice, bob); err != nil {
 		t.Fatal(err)
 	}
