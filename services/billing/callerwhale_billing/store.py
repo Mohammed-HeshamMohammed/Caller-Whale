@@ -65,6 +65,15 @@ def _uuid_or_none(value) -> str | None:
         return None
 
 
+def _moment(value) -> datetime | None:
+    """When a provider event happened (Paddle's occurred_at), or None when it is missing or unreadable."""
+    try:
+        moment = datetime.fromisoformat(str(value)) if value else None
+    except ValueError:
+        return None
+    return moment if moment is None or moment.tzinfo is not None else moment.replace(tzinfo=UTC)
+
+
 def add_months(moment: datetime, months: int) -> datetime:
     """The same day and time `months` calendar months later (the last day of the month when that day does not exist there)."""
     index = moment.month - 1 + months
@@ -317,10 +326,11 @@ class Store:
             else:
                 status, provider, ends = "active", ("manual" if payment == "manual" else "comp"), add_months(now, months)
             conn.execute(
-                "INSERT INTO billing.subscriptions (org_id, plan_key, status, period_start, period_end, provider, provider_subscription_id, updated_at) "
-                "VALUES (%s, %s, %s, %s, %s, %s, NULL, now()) ON CONFLICT (org_id) DO UPDATE SET plan_key = EXCLUDED.plan_key, status = EXCLUDED.status, "
-                "period_start = EXCLUDED.period_start, period_end = EXCLUDED.period_end, provider = EXCLUDED.provider, provider_subscription_id = NULL, updated_at = now()",
-                (org_id, key, status, now, ends, provider),
+                "INSERT INTO billing.subscriptions (org_id, plan_key, status, period_start, period_end, provider, provider_subscription_id, provider_event_at, updated_at) "
+                "VALUES (%s, %s, %s, %s, %s, %s, NULL, %s, now()) ON CONFLICT (org_id) DO UPDATE SET plan_key = EXCLUDED.plan_key, status = EXCLUDED.status, "
+                "period_start = EXCLUDED.period_start, period_end = EXCLUDED.period_end, provider = EXCLUDED.provider, provider_subscription_id = NULL, "
+                "provider_event_at = EXCLUDED.provider_event_at, updated_at = now()",
+                (org_id, key, status, now, ends, provider, now),
             )
             paid = 0
             if payment == "manual":
@@ -342,7 +352,7 @@ class Store:
         return {"org_id": str(org_id), "plan": key, "plan_name": name, "payment": payment, "status": status, "period_end": ends.isoformat(),
                 "paid_minor": paid, "currency": currency, "limits": given_limits, "overrides": overrides}
 
-    def record_webhook(self, provider: str, event: dict) -> tuple[bool, str | None]:
+    def record_webhook(self, provider: str, event: dict, now: datetime | None = None) -> tuple[bool, str | None]:
         """Stores a provider event once and applies it. Returns (new, org whose standing changed)."""
         event_id, event_type = str(event.get("event_id") or ""), str(event.get("event_type") or "")
         if not event_id or not event_type:
@@ -354,12 +364,12 @@ class Store:
             )
             if cur.rowcount == 0:
                 return False, None
-            org = self._apply(conn, provider, event_type, event.get("data") or {})
+            org = self._apply(conn, provider, event_type, event.get("data") or {}, _moment(event.get("occurred_at")), now or datetime.now(UTC))
             conn.execute("UPDATE billing.webhook_events SET processed_at = now() WHERE provider = %s AND event_id = %s", (provider, event_id))
             return True, org
 
-    def _apply(self, conn, provider: str, event_type: str, data: dict) -> str | None:
-        org = (data.get("custom_data") or {}).get("org_id")
+    def _apply(self, conn, provider: str, event_type: str, data: dict, occurred: datetime | None, now: datetime) -> str | None:
+        org = _uuid_or_none((data.get("custom_data") or {}).get("org_id"))
         payer = _uuid_or_none((data.get("custom_data") or {}).get("payer_id"))
         if event_type.startswith("subscription."):
             status = STATUSES.get(str(data.get("status")))
@@ -373,21 +383,43 @@ class Store:
             if plan is None:
                 log.warning("subscription event %s names a price that is no plan here: kept, not applied", event_type)
                 return None
+            # Paddle does not deliver in order (CRM-32 review). An event that happened before the one applied last is kept, not applied;
+            # and one about another subscription than the workspace's own (an old one, or none: a membership staff gave) does not end
+            # a subscription that is in use.
+            current = conn.execute(
+                "SELECT status, period_end, provider_subscription_id, provider_event_at FROM billing.subscriptions WHERE org_id = %s FOR UPDATE",
+                (org,),
+            ).fetchone()
+            if current is not None:
+                was, was_end, was_id, was_at = current
+                if occurred is not None and was_at is not None and occurred < was_at:
+                    log.warning("subscription event %s happened before the last one applied: kept, not applied", event_type)
+                    return None
+                if was_id != data.get("id") and was in GOOD_STANDING and was_end > now and status not in GOOD_STANDING:
+                    log.warning("subscription event %s ends another subscription than the workspace's own: kept, not applied", event_type)
+                    return None
+            taken = conn.execute(
+                "SELECT org_id FROM billing.subscriptions WHERE provider_subscription_id = %s AND org_id <> %s", (data.get("id"), org)
+            ).fetchone()
+            if taken is not None:
+                log.warning("subscription event %s names a subscription another workspace has: kept, not applied", event_type)
+                return None
             starts, ends = period.get("starts_at"), period.get("ends_at")
             if not starts or not ends:
                 # A canceled or paused subscription can have no current period: keep the old one and change the status only.
                 conn.execute(
                     "UPDATE billing.subscriptions SET status = %s, provider = %s, provider_subscription_id = %s, payer_id = coalesce(%s, payer_id), "
-                    "updated_at = now() WHERE org_id = %s",
-                    (status, provider, data.get("id"), payer, org),
+                    "provider_event_at = coalesce(%s, provider_event_at), updated_at = now() WHERE org_id = %s",
+                    (status, provider, data.get("id"), payer, occurred, org),
                 )
                 return org
             conn.execute(
-                "INSERT INTO billing.subscriptions (org_id, plan_key, status, period_start, period_end, provider, provider_subscription_id, payer_id) "
-                "VALUES (%s, %s, %s, %s, %s, %s, %s, %s) ON CONFLICT (org_id) DO UPDATE SET plan_key = excluded.plan_key, status = excluded.status, "
+                "INSERT INTO billing.subscriptions (org_id, plan_key, status, period_start, period_end, provider, provider_subscription_id, payer_id, provider_event_at) "
+                "VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s) ON CONFLICT (org_id) DO UPDATE SET plan_key = excluded.plan_key, status = excluded.status, "
                 "period_start = excluded.period_start, period_end = excluded.period_end, provider = excluded.provider, "
-                "provider_subscription_id = excluded.provider_subscription_id, payer_id = coalesce(excluded.payer_id, billing.subscriptions.payer_id), updated_at = now()",
-                (org, plan[0], status, starts, ends, provider, data.get("id"), payer),
+                "provider_subscription_id = excluded.provider_subscription_id, payer_id = coalesce(excluded.payer_id, billing.subscriptions.payer_id), "
+                "provider_event_at = coalesce(excluded.provider_event_at, billing.subscriptions.provider_event_at), updated_at = now()",
+                (org, plan[0], status, starts, ends, provider, data.get("id"), payer, occurred),
             )
             return org
         if event_type == "transaction.completed":

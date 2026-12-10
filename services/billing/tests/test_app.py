@@ -56,7 +56,7 @@ class FakeStore:
     def start_trial(self, org_id, plan, days, now):
         return True
 
-    def record_webhook(self, provider, event):
+    def record_webhook(self, provider, event, now=None):
         new = event["event_id"] not in self.events
         self.events[event["event_id"]] = event
         org = (event.get("data") or {}).get("custom_data", {}).get("org_id")
@@ -79,6 +79,7 @@ class AppTest(unittest.TestCase):
         body = {"kind": "minutes", "account_id": str(uuid4()), "amount": 5, "request_id": str(uuid4())}
         self.assertEqual(self.client.post("/v1/reservations", json=body).status_code, 401)
         self.assertEqual(self.client.post("/v1/reservations", json=body, headers={"Authorization": "Bearer nope"}).status_code, 401)
+        self.assertEqual(self.client.post("/v1/reservations", json=body, headers={"Authorization": "Bearer nöpe".encode("latin-1")}).status_code, 401)
         self.assertEqual(self.client.post("/v1/reservations", json=body, headers={"Authorization": f"Bearer {WORKER}"}).status_code, 403)
         res = self.client.post("/v1/reservations", json=body, headers={"Authorization": f"Bearer {CORE}"})
         self.assertEqual(res.status_code, 200)
@@ -137,6 +138,8 @@ class AppTest(unittest.TestCase):
         org = str(uuid4())
         event = {"event_id": "evt_1", "event_type": "subscription.updated", "data": {"custom_data": {"org_id": org}}}
         self.assertEqual(self.webhook(event, secret="wrong").status_code, 401)
+        garbled = self.client.post("/api/v1/billing/webhook", content=b"{}", headers={"Paddle-Signature": f"ts={int(datetime.now(UTC).timestamp())};h1=\u00e9".encode("latin-1")})
+        self.assertEqual(garbled.status_code, 401, "a signature with other than ASCII in it is refused, not an error")
         self.assertEqual(self.store.events, {})
         first = self.webhook(event)
         self.assertEqual((first.status_code, first.json()["duplicate"]), (200, False))

@@ -145,6 +145,46 @@ class StoreTest(unittest.TestCase):
         self.assertEqual((standing["plan"], standing["status"], standing["payment_required"]), ("starter", "active", False))
         self.assertEqual((standing["provider_paid"], standing["payer_id"]), (True, None))
 
+    def test_paddle_events_out_of_order_never_undo_a_later_one(self):
+        # Paddle does not deliver in order, and retries late (CRM-32 review).
+        org, other = str(uuid4()), str(uuid4())
+        period = {"starts_at": "2026-11-01T00:00:00Z", "ends_at": "2026-12-01T00:00:00Z"}
+        def event(n, status, at, sub=None, workspace=None):
+            return {"event_id": f"evt_{n}_{org}", "event_type": "subscription.updated", "occurred_at": at,
+                    "data": {"id": sub or "sub_" + org, "status": status, "custom_data": {"org_id": workspace or org},
+                             "items": [{"price": {"id": "pri_starter"}}], "current_billing_period": period}}
+        def status():
+            return self.store.standing(UUID(org), NOW)["status"]
+        with self.assertLogs("billing", "WARNING") as logged:
+            self.store.record_webhook("paddle", event(1, "active", "2026-11-01T00:00:00Z"), NOW)
+            self.store.record_webhook("paddle", event(2, "canceled", "2026-11-03T00:00:00Z"), NOW)
+            self.store.record_webhook("paddle", event(3, "active", "2026-11-02T00:00:00.123456Z"), NOW)
+            self.assertEqual(status(), "canceled", "a late 'active' from before the cancel does not reopen it")
+            # A new subscription replaces the canceled one; the old one's later events do not end it.
+            self.store.record_webhook("paddle", event(4, "active", "2026-11-03T01:00:00Z", sub="sub_new_" + org), NOW)
+            self.store.record_webhook("paddle", event(5, "past_due", "2026-11-03T02:00:00Z"), NOW)
+            self.assertEqual(status(), "active", "the old subscription's event does not end the new one")
+            # Once that one is canceled, staff give a membership; an event from before it does not undo it.
+            self.store.record_webhook("paddle", event(6, "canceled", "2026-11-03T03:00:00Z", sub="sub_new_" + org), NOW)
+            self.store.assign_membership(UUID(org), "starter", "free", 14, 12, None, NOW)
+            self.store.record_webhook("paddle", event(9, "active", "2026-11-03T03:30:00Z", sub="sub_new_" + org), NOW)
+            self.assertIsNone(self.store.standing(UUID(org), NOW)["payer_id"])
+            with self.pool.connection() as conn:
+                provider = conn.execute("SELECT provider FROM billing.subscriptions WHERE org_id = %s", (org,)).fetchone()[0]
+            self.assertEqual(provider, "comp", "an event from before the membership does not replace it")
+            # A subscription another workspace has, or a workspace that is no id, is kept and not applied (not an error Paddle retries).
+            third = str(uuid4())
+            self.assertEqual(self.store.record_webhook("paddle", event(7, "active", "2026-11-04T00:00:00Z", sub="sub_" + third, workspace=third), NOW), (True, third))
+            self.assertEqual(self.store.record_webhook("paddle", event(10, "active", "2026-11-04T00:00:00Z", sub="sub_" + third, workspace=other), NOW), (True, None))
+            self.assertEqual(self.store.record_webhook("paddle", event(8, "active", "2026-11-04T00:00:00Z", workspace="not-an-id"), NOW), (True, None))
+        self.assertEqual([r.getMessage().split(": ")[0] for r in logged.records], [
+            "subscription event subscription.updated happened before the last one applied",
+            "subscription event subscription.updated ends another subscription than the workspace's own",
+            "subscription event subscription.updated happened before the last one applied",
+            "subscription event subscription.updated names a subscription another workspace has",
+            "subscription event subscription.updated without a workspace or a known status",
+        ])
+
     def test_the_payer_comes_from_the_checkout_and_stays_until_another_pays(self):
         org, payer, new_owner = str(uuid4()), str(uuid4()), str(uuid4())
         period = {"starts_at": "2026-11-01T00:00:00Z", "ends_at": "2026-12-01T00:00:00Z"}
