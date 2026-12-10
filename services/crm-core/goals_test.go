@@ -3,6 +3,7 @@ package crm
 import (
 	"context"
 	"encoding/json"
+	"fmt"
 	"testing"
 )
 
@@ -77,6 +78,34 @@ func TestGoalsPerAgencyTeamAndPerson(t *testing.T) {
 		t.Fatal(err)
 	}
 	e.want(e.op(bob, orgA, "call.record", map[string]any{"lead_id": lead, "outcome": "Reached"}), "applied")
+	// Bob hands the lead to Frank, a closer, who accepts: the lead is qualified, and that counts for Bob, who found it, not for Frank
+	// (CRM-40 review), on the goals and on the numbers alike.
+	e.rules.mu.Lock()
+	e.rules.grants[frank+"|"+orgA] = grantReply{Allowed: true, Scopes: []string{"own"}, TeamIDs: []string{teamU, teamT}, TeamScopeIDs: []string{}, Capabilities: []string{"edit", "call", "handoff", "accept"}, Roles: []string{"caller"}}
+	g := e.rules.grants[bob+"|"+orgA]
+	g.Capabilities = append(g.Capabilities, "handoff")
+	e.rules.grants[bob+"|"+orgA] = g
+	e.rules.mu.Unlock()
+	if s := set(alice, map[string]any{"metric": "qualified", "period": "day", "target": 2}); s != 200 {
+		t.Fatalf("the agency's qualified goal: %d", s)
+	}
+	handoff := e.want(e.op(bob, orgA, "handoff.request", map[string]any{"lead_id": lead, "to_user": frank, "note": "Ready for a closer"}), "applied")
+	e.want(e.op(frank, orgA, "handoff.decide", map[string]any{"id": handoff["id"], "decision": "accept"}), "applied")
+	// The lead is then merged into another copy of the person: the handoff moves to the kept lead and its history stays on this one,
+	// and the credit still goes to Bob.
+	kept := newID(t)
+	e.want(e.opWith(alice, orgA, "lead.create", map[string]any{"id": kept, "name": "Goal lead (copy)", "phone": "555-0302"}, newID(t)), "applied")
+	e.want(e.op(alice, orgA, "lead.merge", map[string]any{"keep_id": kept, "merge_id": lead}), "applied")
+	_, statsOut := e.call(alice, orgA, "GET", "/api/v1/stats/members", nil)
+	qualifiedOn := map[string]float64{}
+	for _, raw := range statsOut["totals"].([]any) {
+		m := raw.(map[string]any)
+		n, _ := m["qualified"].(float64)
+		qualifiedOn[fmt.Sprint(m["user_id"])] = n
+	}
+	if qualifiedOn[bob] != 1 || qualifiedOn[frank] != 0 {
+		t.Fatalf("qualified on the numbers: bob %v, frank %v", qualifiedOn[bob], qualifiedOn[frank])
+	}
 
 	status, out := e.call(alice, orgA, "GET", "/api/v1/goals", nil)
 	if status != 200 {
@@ -105,6 +134,12 @@ func TestGoalsPerAgencyTeamAndPerson(t *testing.T) {
 	}
 	if g := find(bob, "dials", "day"); g == nil || g.Target != 20 || g.From != "team" || g.Value != 1 {
 		t.Fatalf("bob's daily calls come from the team's goal, one made: %+v", g)
+	}
+	if g := find(bob, "qualified", "day"); g == nil || g.Value != 1 {
+		t.Fatalf("bob qualified the lead he handed off: %+v", g)
+	}
+	if g := find(frank, "qualified", "day"); g == nil || g.Value != 0 {
+		t.Fatalf("frank accepted a handoff, which is not qualifying: %+v", g)
 	}
 	if g := find(bob, "connects", "week"); g == nil || g.Target != 3 || g.From != "person" {
 		t.Fatalf("bob's own weekly goal: %+v", g)
