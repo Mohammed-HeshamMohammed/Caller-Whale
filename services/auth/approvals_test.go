@@ -1,6 +1,7 @@
 package main
 
 import (
+	"sync"
 	"testing"
 )
 
@@ -37,6 +38,20 @@ func TestDangerousActionsWaitForAnotherFounder(t *testing.T) {
 	if roleOf("new@example.com") != "" {
 		t.Fatal("the role was given before anyone approved it")
 	}
+	// Asked several times at once (a double click), it is still one request, so it cannot be approved and run twice (CRM-46 review).
+	w.confirmed("new3@example.com")
+	var wg sync.WaitGroup
+	for range 6 {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			w.call("POST", "/v1/admin/staff", map[string]any{"email": "new3@example.com", "role": "system_admin"}, owner)
+		}()
+	}
+	wg.Wait()
+	if n := w.count("SELECT count(*) FROM staff_approvals WHERE summary = 'Make new3@example.com a system admin' AND decided_at IS NULL"); n != 1 {
+		t.Errorf("the same request asked at once was kept %d times", n)
+	}
 	// An ordinary role is given at once.
 	if a := w.call("POST", "/v1/admin/staff", map[string]any{"email": "new2@example.com", "role": "tester"}, owner); a.status != 200 {
 		t.Errorf("a tester waits: %d %v", a.status, a.body)
@@ -62,7 +77,7 @@ func TestDangerousActionsWaitForAnotherFounder(t *testing.T) {
 		t.Errorf("approved twice: %d", a.status)
 	}
 	// Both steps are in the history, and the action itself is the asker's.
-	if w.count("SELECT count(*) FROM access_log WHERE action='staff.approval_asked' AND actor_id=$1", w.idOf("co@example.com")) != 1 ||
+	if w.count("SELECT count(*) FROM access_log WHERE action='staff.approval_asked' AND actor_id=$1 AND detail->>'what'='Make new@example.com a system admin'", w.idOf("co@example.com")) != 1 ||
 		w.count("SELECT count(*) FROM access_log WHERE action='staff.approval_approved' AND actor_id=$1", w.idOf("owner@example.com")) != 1 ||
 		w.count("SELECT count(*) FROM access_log WHERE action='staff.role_set' AND actor_id=$1 AND detail->>'role'='system_admin'", w.idOf("co@example.com")) != 1 {
 		t.Error("the history does not have both steps and the action")
