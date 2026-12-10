@@ -11,7 +11,7 @@ import { SyncEngine } from "./remote/engine.ts";
 import { Messaging, messagingBase } from "./remote/messaging.ts";
 import { MemoryVault, Vault } from "./remote/vault.ts";
 import { dropWork, heldCount, holdWork, screenBusy, takeWork } from "./remote/held-work.ts";
-import { LOCAL_ONLY, remoteReducer, syncAction } from "./remote/session.ts";
+import { LOCAL_ONLY, remoteReducer, sendCheck, syncAction } from "./remote/session.ts";
 import { applyIdentity, labelFor, operationFor } from "./remote/translate.ts";
 import { importPath, importStatusMessage, needsImportAction } from "./remote/source-list-imports.js";
 import { saveWorkspaceChoice } from "./remote/workspace-choice.ts";
@@ -343,6 +343,13 @@ export function App() {
       if (action.type === "CONNECT") {
         sync.setOnline(action.online);
         return apply(action);
+      }
+      if (action.type === "CHECK") {
+        // A real check's verdicts go to the server, one per lead, and the check shows as saved once they are queued (DAT-09).
+        return void sendCheck(action, latest.current, operation => sync.enqueue(operation)).then(
+          saved => saved && apply(action),
+          error => notify("The check's verdicts could not be saved on this device: " + error.message),
+        );
       }
       if (LOCAL_ONLY.has(action.type)) {
         if (action.type === "SET_TEAM" && latest.current.remote?.user.id) rememberTeam(latest.current.remote.user.id, latest.current.remote.organizationId, action.team || "");
