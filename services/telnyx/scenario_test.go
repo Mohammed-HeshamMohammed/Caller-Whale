@@ -348,3 +348,37 @@ func TestADeliveryReportDuringTheSendIsNotLost(t *testing.T) {
 		t.Fatalf("the delivery report was lost: the text is %q", status)
 	}
 }
+
+// TEL-35 review: a waiting delivery report that the send could not apply is applied later by the scheduled-texts loop, and the
+// text keeps its carrier id meanwhile.
+func TestAWaitingDeliveryReportIsAppliedLater(t *testing.T) {
+	e := newEnv(t)
+	ctx := context.Background()
+	id, carrierID := newUUID(), "msg-"+newUUID()
+	if _, err := e.s.st.db.Exec(ctx, `INSERT INTO sms_messages (id, org_id, user_id, direction, from_number, to_number, body)
+		VALUES ($1, $2, $3, 'outgoing', $4, '+15125552222', 'Hello')`, id, e.org, e.user, e.number); err != nil {
+		t.Fatal(err)
+	}
+	report := event{ID: newUUID(), EventType: "message.finalized", OccurredAt: e.now(),
+		Payload: map[string]any{"id": carrierID, "to": []any{map[string]any{"status": "delivered"}}}}
+	if err := e.s.textEvent(ctx, report); err != nil {
+		t.Fatal(err)
+	}
+	// The send saved its carrier id, but applying the waiting report failed.
+	if _, err := e.s.st.db.Exec(ctx, `UPDATE sms_messages SET carrier_id = $2 WHERE id = $1`, id, carrierID); err != nil {
+		t.Fatal(err)
+	}
+	if err := e.s.textEvent(ctx, report); err != nil { // the carrier sends it again: a repeat
+		t.Fatal(err)
+	}
+	if err := e.s.relinkTextReports(ctx); err != nil {
+		t.Fatal(err)
+	}
+	var status string
+	if err := e.s.st.db.QueryRow(ctx, `SELECT status FROM sms_messages WHERE id = $1`, id).Scan(&status); err != nil {
+		t.Fatal(err)
+	}
+	if status != "delivered" {
+		t.Fatalf("the waiting report was never applied: the text is %q", status)
+	}
+}

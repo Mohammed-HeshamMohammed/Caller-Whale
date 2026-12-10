@@ -295,6 +295,9 @@ func (s *server) sendDuePeriodically(ctx context.Context) {
 			if err := s.sendDue(ctx); err != nil {
 				log.Printf("WARN scheduled texts: %v", err)
 			}
+			if err := s.relinkTextReports(ctx); err != nil {
+				log.Printf("WARN delivery reports: %v", err)
+			}
 		}
 	}
 }

@@ -187,6 +187,7 @@ jobs:
         --- PASS: TestWorkspaceDownloadSendsTheAgencysCallsAndTexts
         --- PASS: TestTheAssistantSummarisesACall
         --- PASS: TestADeliveryReportDuringTheSendIsNotLost
+        --- PASS: TestAWaitingDeliveryReportIsAppliedLater
 
   auth:
     needs: changes

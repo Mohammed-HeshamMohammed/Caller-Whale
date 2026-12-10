@@ -202,13 +202,36 @@ func (s *server) deliver(ctx context.Context, org, lead, id, from, to, text, sce
 }
 
 // textSent records the carrier's id for a text it took, and applies any delivery report that came before the carrier's answer.
+// The carrier id is saved first and on its own: the carrier has the text, so a failure to apply waiting reports must not lose it.
+// Reports it could not apply are applied by relinkTextReports.
 func (s *server) textSent(ctx context.Context, id, carrierID string) error {
-	return s.forText(ctx, carrierID, func(tx pgx.Tx) error {
-		if _, err := tx.Exec(ctx, `UPDATE sms_messages SET carrier_id = $2, status = 'queued', updated_at = now() WHERE id = $1`, id, carrierID); err != nil {
+	if _, err := s.st.db.Exec(ctx, `UPDATE sms_messages SET carrier_id = $2, status = 'queued', updated_at = now() WHERE id = $1`, id, carrierID); err != nil {
+		return err
+	}
+	if err := s.forText(ctx, carrierID, func(tx pgx.Tx) error { return s.replayTextEvents(ctx, tx, carrierID) }); err != nil {
+		log.Printf("WARN text %s: waiting delivery reports not applied yet: %v", id, err)
+	}
+	return nil
+}
+
+// relinkTextReports applies delivery reports that were saved before their text had its carrier id and are still unapplied (the
+// send's own attempt failed). The scheduled-texts loop runs it.
+func (s *server) relinkTextReports(ctx context.Context) error {
+	rows, err := s.st.db.Query(ctx, `SELECT DISTINCT m.carrier_id FROM webhook_events w JOIN sms_messages m ON m.carrier_id = w.payload->'payload'->>'id'
+		WHERE w.message_id IS NULL AND w.event_type LIKE 'message.%' AND w.event_type <> 'message.received' LIMIT 100`)
+	if err != nil {
+		return err
+	}
+	ids, err := pgx.CollectRows(rows, pgx.RowTo[string])
+	if err != nil {
+		return err
+	}
+	for _, carrierID := range ids {
+		if err := s.forText(ctx, carrierID, func(tx pgx.Tx) error { return s.replayTextEvents(ctx, tx, carrierID) }); err != nil {
 			return err
 		}
-		return s.replayTextEvents(ctx, tx, carrierID)
-	})
+	}
+	return nil
 }
 
 // forText runs fn in one transaction that holds the carrier id's lock. A delivery report and the carrier's answer to the send
