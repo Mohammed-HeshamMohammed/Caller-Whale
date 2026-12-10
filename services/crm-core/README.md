@@ -177,7 +177,7 @@ All for the owner or an admin of each agency (`lead_referrals` sits outside eith
 
 ## Restoring one agency from a backup (build step 41)
 
-Staff (owner or cofounder, second step): `GET/POST /api/v1/platform/restores`, `POST …/{id}/run`, `POST …/{id}/cancel`. The agency's owner: `GET /api/v1/restores`, `POST /api/v1/restores/{id}/confirm` (second step). The run needs `RESTORE_COPY_URL`. A pull from before a restore answers `reset`.
+Staff (owner or cofounder, second step): `GET/POST /api/v1/platform/restores`, `POST …/{id}/run`, `POST …/{id}/cancel`. The agency's owner: `GET /api/v1/restores`, `POST /api/v1/restores/{id}/confirm` (second step). The run needs `RESTORE_COPY_URL`. A pull from before a restore answers `reset`. What never goes backwards: today's number blocks, email unsubscribes and data requests are put back over the backup's, and every deletion carried out on request is run again (CRM-31).
 
 ## The recycle bin for lists, and a restore to a day the owner picks (CRM-38)
 
