@@ -63,6 +63,13 @@ func TestAClientsMainContactAddsAndRemovesTheirColleagues(t *testing.T) {
 	if out := check(colleagueID, "client"); out["allowed"] == true {
 		t.Error("a client's person who is not the main contact may invite")
 	}
+	// Every role asked for is checked, not only the first: a client's main contact cannot add a colleague who is also a team lead
+	// or a caller (CRM-28 review).
+	for _, roles := range [][]string{{"client", "manager"}, {"caller", "client"}} {
+		if code, out := put(mainContactID, newColleague, map[string]any{"roles": roles}); code != 403 {
+			t.Fatalf("the main contact added %v: %d %v", roles, code, out)
+		}
+	}
 	// Accepting the invitation adds the colleague as the main contact.
 	if code, out := put(mainContactID, newColleague, map[string]any{"roles": []string{"client"}}); code != 200 {
 		t.Fatalf("the main contact's colleague joins: %d %v", code, out)

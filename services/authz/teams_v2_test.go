@@ -95,6 +95,19 @@ func TestTheNewTeamRules(t *testing.T) {
 	if !check(managerID, "researcher", team1) || check(managerID, "caller", team2) || check(managerID, "manager", "") {
 		t.Fatal("a lead invites callers, closers and researchers into teams they run, nothing else")
 	}
+	// The same holds when the person is added directly: every role and every team is checked, not only the first (CRM-28 review).
+	const joiner = "99999999-9999-4999-8999-999999999994"
+	for _, asked := range []map[string]any{
+		{"roles": []string{"caller", "manager"}, "team_ids": []string{team1}},
+		{"roles": []string{"caller"}, "team_ids": []string{team1, team2}},
+	} {
+		if code, out := put(managerID, joiner, asked); code != 403 {
+			t.Fatalf("a lead added %v: %d %v", asked, code, out)
+		}
+	}
+	if code, out := put(managerID, joiner, map[string]any{"roles": []string{"caller", "closer"}, "team_ids": []string{team1}}); code != 200 {
+		t.Fatalf("a lead adds an agent to their team: %d %v", code, out)
+	}
 
 	// Deputies: named by a lead; they see the team's leads and nothing of their own team beyond their own.
 	if code, out := put(ownerID, deputyID, map[string]any{"roles": []string{"closer"}, "team_ids": []string{team2}}); code != 200 {

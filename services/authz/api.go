@@ -510,15 +510,23 @@ func (s *server) putMember(w http.ResponseWriter, r *http.Request) error {
 	if isMember {
 		target = &current
 	}
-	roleAsked, teamAsked := body.Roles[0], ""
-	if slices.Contains(body.Roles, "admin") && !(isMember && slices.Contains(current.Roles, "admin")) {
-		roleAsked = "admin" // naming an admin is the owner's alone (D100)
+	// Every role the change gives that the person does not hold yet is checked, each with every team for an agent's role, as an
+	// invitation is (checkInvitation): checking only the first would let someone who may add a client or a caller add a team lead
+	// with it (CRM-28 review). Naming an admin is the owner's alone (D100), and mayAct says so for the role "admin".
+	added := slices.DeleteFunc(slices.Clone(body.Roles), func(rl string) bool { return isMember && slices.Contains(current.Roles, rl) })
+	if len(added) == 0 {
+		added = body.Roles[:1]
 	}
-	if len(body.TeamIDs) == 1 {
-		teamAsked = body.TeamIDs[0]
-	}
-	if ok, why := mayAct(a, action, target, roleAsked, teamAsked); !ok {
-		return forbidden(why)
+	for _, rl := range added {
+		teamsAsked := []string{""}
+		if slices.Contains(agentRoles, rl) && len(body.TeamIDs) > 0 {
+			teamsAsked = body.TeamIDs
+		}
+		for _, t := range teamsAsked {
+			if ok, why := mayAct(a, action, target, rl, t); !ok {
+				return forbidden(why)
+			}
+		}
 	}
 	if action != actRestrict {
 		teams, err := s.rules.teams(ctx, org)
