@@ -13,7 +13,9 @@ Every page in one, made by `tools/docs-pdf.mjs` from the pages themselves: chang
 
 ## Company and business at a glance
 
-**16 not built, 0 built and waiting for work and review.** **Nothing is finished yet, and no task is done.** A built task is in the code and tested, but still needs work and review before it is done.
+**16 not built, 0 built and waiting for work and review.** **Nothing built is finished yet.** A built task is in the code and tested, but still needs work and review before it is done.
+
+**Reviewed:** 0 of 16 by AI, 0 by a person. A task's reviews are in its list's **AI review** and **Human review** columns.
 
 ### Where the tasks stand
 
@@ -135,7 +137,9 @@ Every task with its details and who has it: [Company and business](../in-depth/b
 
 ## Legal and compliance at a glance
 
-**24 not built, 0 built and waiting for work and review.** **Nothing is finished yet, and no task is done.** A built task is in the code and tested, but still needs work and review before it is done.
+**24 not built, 0 built and waiting for work and review.** **Nothing built is finished yet.** A built task is in the code and tested, but still needs work and review before it is done.
+
+**Reviewed:** 0 of 24 by AI, 0 by a person. A task's reviews are in its list's **AI review** and **Human review** columns.
 
 ### Where the tasks stand
 

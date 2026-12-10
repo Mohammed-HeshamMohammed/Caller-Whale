@@ -13,7 +13,9 @@ Every page in one, made by `tools/docs-pdf.mjs` from the pages themselves: chang
 
 ## Product specs at a glance
 
-**6 not built, 0 built and waiting for work and review.** **Nothing is finished yet, and no task is done.** A built task is in the code and tested, but still needs work and review before it is done.
+**6 not built, 0 built and waiting for work and review.** **Nothing built is finished yet.** A built task is in the code and tested, but still needs work and review before it is done.
+
+**Reviewed:** 0 of 6 by AI, 0 by a person. A task's reviews are in its list's **AI review** and **Human review** columns.
 
 ### Where the tasks stand
 
@@ -83,7 +85,9 @@ Every task with its details and who has it: [Product specs](../in-depth/product-
 
 ## Docs at a glance
 
-**3 not built, 7 built and waiting for work and review.** **Nothing is finished yet, and no task is done.** A built task is in the code and tested, but still needs work and review before it is done.
+**3 not built, 7 built and waiting for work and review.** **Nothing built is finished yet.** A built task is in the code and tested, but still needs work and review before it is done.
+
+**Reviewed:** 0 of 10 by AI, 0 by a person. A task's reviews are in its list's **AI review** and **Human review** columns.
 
 ### Where the tasks stand
 
