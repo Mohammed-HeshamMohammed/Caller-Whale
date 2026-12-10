@@ -1,17 +1,18 @@
 # All the tasks at a glance
 
-**173 not built, 101 built and waiting for work and review.** **Nothing built is finished yet.** A built task is in the code and tested, but still needs work and review before it is done.
+**173 not built, 101 built and waiting for work and review, 1 done.** **Nothing built is finished yet.** A built task is in the code and tested, but still needs work and review before it is done.
 
 **Reviewed:** 49 of 275 by AI, 0 by a person.
 
 ## Where the tasks stand
 
 ```mermaid
-%%{init: {'themeVariables': {'pie1': '#2563EB', 'pie2': '#0D9488'}}}%%
+%%{init: {'themeVariables': {'pie1': '#2563EB', 'pie2': '#0D9488', 'pie3': '#16A34A'}}}%%
 pie showData
     title Every task
     "Not built" : 173
     "Built, to review" : 101
+    "Done" : 1
 ```
 
 ## Tasks not built, by area

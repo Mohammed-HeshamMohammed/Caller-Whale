@@ -51,6 +51,7 @@ xychart-beta
 | [JooJoo](joojoo.md) | CRO | Sales, demos, first-line support | 6 | 0 | 0 | 0 | 0 |
 | [Geeha](geeha.md) | Mobile | The mobile app | 3 | 0 | 0 | 0 | 0 |
 | [Joe](joe.md) | Security | Security: reviews, hardening and the security task list | 12 | 3 | 0 | 0 | 0 |
+| **In all** | | | **173** | **101** | **1** | **49** | **0** |
 
 Outside the team: the lawyer (terms, privacy, calling and texting law), the phone company (Telnyx) and the pilot agency.
 

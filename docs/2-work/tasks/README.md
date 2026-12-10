@@ -8,7 +8,7 @@ task is in the code and tested, but it still needs work and review before it cou
 [where each part stands](../../1-product/what-it-is/in-depth/status.md).
 
 <!-- counts: written by tools/docs-tasks.py -->
-In all: **275 tasks**. **173** are not built yet (open, taken or in review), and **101** are built but need work and review; **1** is done. **49** have had an AI review and **0** a person's review.
+In all: **275 tasks**. **{tl}** are not built yet (open, taken or in review), and **{td}** are built but need work and review; **{tdone}** {'is' if tdone == 1 else 'are'} done. **49** have had an AI review and **0** a person's review.
 
 **Not built**, **Built, to review** and **Done** add up to every task of the area. **AI reviewed** counts tasks whose code an AI has gone through for bugs, fixed what it found with tests and recorded in the task; a task still open whose built part was reviewed counts too, so it can be more than the built ones. **Human reviewed** counts tasks a person has reviewed. A built task is done only after a person's review.
 

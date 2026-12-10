@@ -72,6 +72,7 @@ xychart-beta
 | [JooJoo](joojoo.md) | CRO | Sales, demos, first-line support | 6 | 0 | 0 | 0 | 0 |
 | [Geeha](geeha.md) | Mobile | The mobile app | 3 | 0 | 0 | 0 | 0 |
 | [Joe](joe.md) | Security | Security: reviews, hardening and the security task list | 12 | 3 | 0 | 0 | 0 |
+| **In all** | | | **173** | **101** | **1** | **49** | **0** |
 
 Outside the team: the lawyer (terms, privacy, calling and texting law), the phone company (Telnyx) and the pilot agency.
 
@@ -87,7 +88,7 @@ The people pages and the numbers here are made by `tools/docs-tasks.py` from the
 
 ## Mohammed
 
-**Founder · CEO.** 143 tasks: 70 not built, 72 built and waiting for work and review; 48 reviewed by AI, 0 by a person.
+**Founder · CEO.** 143 tasks: 70 not built, 72 built and waiting for work and review, 1 done; 48 reviewed by AI, 0 by a person.
 
 **Nothing is finished yet.** Caller Whale is still being built: no part of it, the apps and the website included, is finished or launched.
 
@@ -115,11 +116,12 @@ mindmap
 ### Where the tasks stand
 
 ```mermaid
-%%{init: {'themeVariables': {'pie1': '#2563EB', 'pie2': '#0D9488'}}}%%
+%%{init: {'themeVariables': {'pie1': '#0D9488', 'pie2': '#2563EB', 'pie3': '#16A34A'}}}%%
 pie showData
     title Mohammed's tasks
-    "Not built" : 70
     "Built, to review" : 72
+    "Not built" : 70
+    "Done" : 1
 ```
 
 ### In the RACI chart
@@ -566,11 +568,10 @@ mindmap
 ### Where the tasks stand
 
 ```mermaid
-%%{init: {'themeVariables': {'pie1': '#2563EB', 'pie2': '#0D9488'}}}%%
+%%{init: {'themeVariables': {'pie1': '#2563EB'}}}%%
 pie showData
     title Rana's tasks
     "Not built" : 2
-    "Built, to review" : 0
 ```
 
 ### In the RACI chart
@@ -613,11 +614,10 @@ mindmap
 ### Where the tasks stand
 
 ```mermaid
-%%{init: {'themeVariables': {'pie1': '#2563EB', 'pie2': '#0D9488'}}}%%
+%%{init: {'themeVariables': {'pie1': '#2563EB'}}}%%
 pie showData
     title JooJoo's tasks
     "Not built" : 6
-    "Built, to review" : 0
 ```
 
 ### In the RACI chart
@@ -663,11 +663,10 @@ mindmap
 ### Where the tasks stand
 
 ```mermaid
-%%{init: {'themeVariables': {'pie1': '#2563EB', 'pie2': '#0D9488'}}}%%
+%%{init: {'themeVariables': {'pie1': '#2563EB'}}}%%
 pie showData
     title Geeha's tasks
     "Not built" : 3
-    "Built, to review" : 0
 ```
 
 ### In the RACI chart

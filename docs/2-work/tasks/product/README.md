@@ -18,6 +18,7 @@ pie showData
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | **Product specs** | 6 | 0 | 0 | 0 | 0 | [page](at-a-glance/product-specs.md), [PDF](../../../pdf-library/tasks/product/at-a-glance/product-specs.pdf) | [page](in-depth/product-specs.md), [PDF](../../../pdf-library/tasks/product/in-depth/product-specs.pdf) |
 | **Docs** | 3 | 7 | 0 | 0 | 0 | [page](at-a-glance/docs.md), [PDF](../../../pdf-library/tasks/product/at-a-glance/docs.pdf) | [page](in-depth/docs.md), [PDF](../../../pdf-library/tasks/product/in-depth/docs.pdf) |
+| **In all** | **9** | **7** | **0** | **0** | **0** | | |
 
 All of this field in one: at a glance ([page](at-a-glance/all-in-one.md), [PDF](../../../pdf-library/tasks/product/at-a-glance/product-tasks-at-a-glance.pdf)), in depth ([page](in-depth/all-in-one.md), [PDF](../../../pdf-library/tasks/product/in-depth/product-tasks-in-depth.pdf)).
 

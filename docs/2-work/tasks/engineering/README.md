@@ -2,14 +2,15 @@
 
 The server, calls and texts, screens, data, AI, security, infrastructure, the apps and testing.
 
-**124 not built, 94 built and waiting for work and review.** **Nothing built is finished yet.** A built task is in the code and tested, but still needs work and review before it is done.
+**124 not built, 94 built and waiting for work and review, 1 done.** **Nothing built is finished yet.** A built task is in the code and tested, but still needs work and review before it is done.
 
 ```mermaid
-%%{init: {'themeVariables': {'pie1': '#2563EB', 'pie2': '#0D9488'}}}%%
+%%{init: {'themeVariables': {'pie1': '#2563EB', 'pie2': '#0D9488', 'pie3': '#16A34A'}}}%%
 pie showData
     title Engineering
     "Not built" : 124
     "Built, to review" : 94
+    "Done" : 1
 ```
 
 **Not built**, **Built, to review** and **Done** add up to every task of the area. **AI reviewed** counts tasks whose code an AI has gone through for bugs, fixed what it found with tests and recorded in the task; a task still open whose built part was reviewed counts too, so it can be more than the built ones. **Human reviewed** counts tasks a person has reviewed. A built task is done only after a person's review.
@@ -26,6 +27,7 @@ pie showData
 | **Mobile and desktop** | 7 | 1 | 0 | 0 | 0 | [page](at-a-glance/mobile-and-desktop.md), [PDF](../../../pdf-library/tasks/engineering/at-a-glance/mobile-and-desktop.pdf) | [page](in-depth/mobile-and-desktop.md), [PDF](../../../pdf-library/tasks/engineering/in-depth/mobile-and-desktop.pdf) |
 | **Testing** | 7 | 0 | 0 | 0 | 0 | [page](at-a-glance/testing.md), [PDF](../../../pdf-library/tasks/engineering/at-a-glance/testing.pdf) | [page](in-depth/testing.md), [PDF](../../../pdf-library/tasks/engineering/in-depth/testing.pdf) |
 | **Tech research** | 2 | 0 | 0 | 0 | 0 | [page](at-a-glance/tech-research.md), [PDF](../../../pdf-library/tasks/engineering/at-a-glance/tech-research.pdf) | [page](in-depth/tech-research.md), [PDF](../../../pdf-library/tasks/engineering/in-depth/tech-research.pdf) |
+| **In all** | **124** | **94** | **1** | **49** | **0** | | |
 
 All of this field in one: at a glance ([page](at-a-glance/all-in-one.md), [PDF](../../../pdf-library/tasks/engineering/at-a-glance/engineering-tasks-at-a-glance.pdf)), in depth ([page](in-depth/all-in-one.md), [PDF](../../../pdf-library/tasks/engineering/in-depth/engineering-tasks-in-depth.pdf)).
 
