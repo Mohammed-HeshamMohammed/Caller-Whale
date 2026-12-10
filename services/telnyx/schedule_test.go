@@ -104,6 +104,26 @@ func TestHoursTemplatesScheduledAndBulk(t *testing.T) {
 	if s := statusOf(scheduled["id"].(string)); s == "scheduled" || s == "cancelled" {
 		t.Fatalf("not sent at its time: %s", s)
 	}
+	// One due while the service was down overnight waits for the morning: it is not sent at 3:00 where the lead lives.
+	status, late := e.callAs(agent, "POST", "/api/v1/sms", map[string]any{"lead_id": lead, "text": "Evening note", "send_at": time.Date(2026, 11, 23, 20, 30, 0, 0, chicago)})
+	if status != 200 {
+		t.Fatalf("schedule for the evening: %d %v", status, late)
+	}
+	e.setClock(time.Date(2026, 11, 24, 3, 0, 0, 0, chicago))
+	due()
+	if s := statusOf(late["id"].(string)); s != "scheduled" {
+		t.Fatalf("a text due overnight was handled at 3:00 where the lead lives: %s", s)
+	}
+	var sendAt time.Time
+	_ = e.s.st.db.QueryRow(context.Background(), `SELECT send_at FROM sms_messages WHERE id = $1`, late["id"]).Scan(&sendAt)
+	if want := time.Date(2026, 11, 24, 8, 0, 0, 0, chicago); !sendAt.Equal(want) {
+		t.Fatalf("waits until %v, not %v", sendAt.In(chicago), want)
+	}
+	e.setClock(time.Date(2026, 11, 24, 8, 1, 0, 0, chicago))
+	due()
+	if s := statusOf(late["id"].(string)); s == "scheduled" || s == "cancelled" {
+		t.Fatalf("not sent in the morning: %s", s)
+	}
 	_, again := e.callAs(agent, "POST", "/api/v1/sms", map[string]any{"lead_id": lead, "text": "One more", "send_at": e.now().Add(time.Hour)})
 	e.simCall("/sim/inbound-sms", map[string]any{"from": "+15125554444", "to": e.number, "text": "STOP"})
 	e.sim.drain()

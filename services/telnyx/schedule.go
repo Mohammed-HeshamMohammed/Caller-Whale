@@ -244,18 +244,18 @@ func (s *server) scheduleText(ctx context.Context, sc scope, ask textAsk, at tim
 func (s *server) sendDue(ctx context.Context) error {
 	rows, err := s.st.db.Query(ctx, `UPDATE sms_messages SET status = 'queued', updated_at = now()
 		WHERE id IN (SELECT id FROM sms_messages WHERE status = 'scheduled' AND send_at <= $1 ORDER BY send_at LIMIT 200 FOR UPDATE SKIP LOCKED)
-		RETURNING id::text, org_id::text, user_id::text, lead_id::text, from_number, body, batch_id IS NOT NULL`, s.now())
+		RETURNING id::text, org_id::text, user_id::text, lead_id::text, from_number, to_number, body, batch_id IS NOT NULL`, s.now())
 	if err != nil {
 		return err
 	}
 	type due struct {
-		id, org, user, lead, from, body string
-		batch                           bool
+		id, org, user, lead, from, to, body string
+		batch                               bool
 	}
 	list := []due{}
 	for rows.Next() {
 		var d due
-		if err := rows.Scan(&d.id, &d.org, &d.user, &d.lead, &d.from, &d.body, &d.batch); err != nil {
+		if err := rows.Scan(&d.id, &d.org, &d.user, &d.lead, &d.from, &d.to, &d.body, &d.batch); err != nil {
 			rows.Close()
 			return err
 		}
@@ -266,6 +266,22 @@ func (s *server) sendDue(ctx context.Context) error {
 		return err
 	}
 	for _, d := range list {
+		// Its time was set inside the lead's hours, but it can come due outside them: the service was down overnight, or the agency
+		// shortened its hours since. It waits for the next time inside them, as a text sent now would be refused.
+		from, until, zones := s.leadWindow(ctx, d.org, d.to)
+		if now := s.now(); !insideHours(now, zones, from, until) {
+			if next := nextInsideHours(now, zones, from, until); insideHours(next, zones, from, until) {
+				if _, err := s.st.db.Exec(ctx, `UPDATE sms_messages SET status = 'scheduled', send_at = $2, updated_at = now() WHERE id = $1`, d.id, next); err != nil {
+					return err
+				}
+				continue
+			}
+			// No hour is inside them in every zone of the number: never sent.
+			if _, err := s.st.db.Exec(ctx, `UPDATE sms_messages SET status = 'cancelled', error = $2, updated_at = now() WHERE id = $1`, d.id, "No time is inside texting hours for this lead."); err != nil {
+				return err
+			}
+			continue
+		}
 		g, err := s.rules.grant(ctx, d.user, d.org, false)
 		if err == nil && g.Allowed {
 			sc := scope{userID: d.user, orgID: d.org, scopes: g.Scopes, caps: g.Capabilities, roles: g.Roles, managed: g.ManagedTeamIDs}
