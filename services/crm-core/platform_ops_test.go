@@ -21,10 +21,12 @@ func TestStaffLimitAnAgency(t *testing.T) {
 	e.call(carol, orgB, "GET", "/api/v1/me", nil)
 	path := "/api/v1/platform/agencies/" + orgA + "/limits"
 	var lead string
+	var askFor func(lead, phone string) map[string]any
 	if err := e.admin.QueryRow(ctx, `INSERT INTO crm.leads (org_id, name, phone) VALUES ($1, 'Lead', '5125550177') RETURNING id::text`, orgA).Scan(&lead); err != nil {
 		t.Fatal(err)
 	}
-	ask := func() map[string]any {
+	ask := func() map[string]any { return askFor(lead, "5125550177") }
+	askFor = func(lead, phone string) map[string]any {
 		t.Helper()
 		tx, err := e.s.st.begin(ctx, scope{orgID: orgA})
 		if err != nil {
@@ -32,7 +34,7 @@ func TestStaffLimitAnAgency(t *testing.T) {
 		}
 		defer tx.Rollback(ctx)
 		reply := map[string]any{"may_call": true, "block_reason": ""}
-		if err := limitLead(ctx, tx, orgA, lead, reply); err != nil {
+		if err := limitLead(ctx, tx, orgA, lead, phone, reply); err != nil {
 			t.Fatal(err)
 		}
 		return reply
@@ -69,6 +71,30 @@ func TestStaffLimitAnAgency(t *testing.T) {
 	}
 	if r := ask(); r["may_call"] != false {
 		t.Errorf("called more often than allowed: %v", r)
+	}
+	// A second record of the same person is not a way around the cap: it counts the calls to the number.
+	var twin string
+	if err := e.admin.QueryRow(ctx, `INSERT INTO crm.leads (org_id, name, phone) VALUES ($1, 'Lead again', '+1 (512) 555-0177') RETURNING id::text`, orgA).Scan(&twin); err != nil {
+		t.Fatal(err)
+	}
+	if r := askFor(twin, "+1 (512) 555-0177"); r["may_call"] != false {
+		t.Errorf("the same number on another lead is called past the cap: %v", r)
+	}
+	// A call imported without a number still counts, through its lead, against another record of that number.
+	var first, second string
+	for i, name := range []string{"Sam", "Sam again"} {
+		target := []*string{&first, &second}[i]
+		if err := e.admin.QueryRow(ctx, `INSERT INTO crm.leads (org_id, name, phone) VALUES ($1, $2, '5125550188') RETURNING id::text`, orgA, name).Scan(target); err != nil {
+			t.Fatal(err)
+		}
+	}
+	for range 2 {
+		if _, err := e.admin.Exec(ctx, `INSERT INTO crm.call_events (org_id, lead_id, outcome, meaning, occurred_at, phone) VALUES ($1, $2, 'No answer', 'no_answer', now(), '')`, orgA, first); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if r := askFor(second, "512-555-0188"); r["may_call"] != false {
+		t.Errorf("calls imported without the number let its other record past the cap: %v", r)
 	}
 	status, out := e.call(helper, "", "GET", path, nil)
 	if changes, _ := out["changes"].([]any); status != 200 || len(changes) != 2 {
@@ -132,6 +158,49 @@ func TestStaffLimitAnAgency(t *testing.T) {
 	day := time.Now().UTC().AddDate(0, 0, -2).Format(time.DateOnly)
 	if code, out := e.call(alice, orgA, "POST", "/api/v1/restores", map[string]any{"backup_date": day, "reason": "A bad import overwrote names"}); code != 409 {
 		t.Errorf("a restore asked under a legal hold: %d %v", code, out)
+	}
+	// Nor carry out a person's request to delete their data (CRM-43 review): with no lead of theirs, it would still have deleted their
+	// form sends and asked the dialer to erase its calls and texts with them.
+	code, asked := e.call(alice, orgA, "POST", "/api/v1/data-requests", map[string]any{"kind": "delete", "phone": "512-555-9911", "received_on": day})
+	if code != 201 {
+		t.Fatalf("a request to delete: %d %v", code, asked)
+	}
+	if code, out := e.call(alice, orgA, "POST", "/api/v1/data-requests/"+asked["id"].(string)+"/delete", map[string]any{"confirm": true}); code != 409 || out["error"].(map[string]any)["code"] != "legal_hold" {
+		t.Errorf("a person's data deleted under a legal hold: %d %v", code, out)
+	}
+	var requestStatus string
+	var erasures int
+	if err := e.admin.QueryRow(ctx, `SELECT (SELECT status FROM crm.data_requests WHERE id = $1), (SELECT count(*) FROM crm.dialer_erasures WHERE phone_key = '5125559911')`, asked["id"]).Scan(&requestStatus, &erasures); err != nil {
+		t.Fatal(err)
+	}
+	if requestStatus != "open" || erasures != 0 {
+		t.Errorf("under the hold: the request is %s, %d asks to the dialer to erase", requestStatus, erasures)
+	}
+	// A referral is the other agency's record too: a deletion in an agency that is not held keeps the referral whole when the agency it
+	// went to is held (CRM-43 review).
+	var leadB string
+	if err := e.admin.QueryRow(ctx, `INSERT INTO crm.leads (org_id, name, phone) VALUES ($1, 'Pat Referred', '5125550166') RETURNING id::text`, orgB).Scan(&leadB); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := e.admin.Exec(ctx, `INSERT INTO crm.lead_referrals (from_org, to_org, from_lead_id, name, phone, consent_confirmed_at, consent_confirmed_by, sent_by) VALUES ($1, $2, $3, 'Pat Referred', '5125550166', now(), $4, $4)`, orgB, orgA, leadB, carol); err != nil {
+		t.Fatal(err)
+	}
+	func() {
+		tx, err := e.s.st.begin(ctx, scope{orgID: orgB})
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer tx.Rollback(ctx)
+		if err := eraseLeads(ctx, tx, &dataRequest{}, []string{leadB}, nil); err != nil {
+			t.Fatal(err)
+		}
+		if err := tx.Commit(ctx); err != nil {
+			t.Fatal(err)
+		}
+	}()
+	var referred string
+	if err := e.admin.QueryRow(ctx, `SELECT name FROM crm.lead_referrals WHERE from_lead_id = $1`, leadB).Scan(&referred); err != nil || referred != "Pat Referred" {
+		t.Errorf("a held agency's referral was blanked: %q %v", referred, err)
 	}
 	// A held agency's list waits in the bin past its 30 days, and does not keep another agency's list from going.
 	other := newID(t)
