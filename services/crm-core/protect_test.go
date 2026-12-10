@@ -195,4 +195,23 @@ func TestProtectingLeads(t *testing.T) {
 	if status, out := e.raw(alice, orgA, "GET", "/api/v1/leads/export", nil, nil); status != 200 || !strings.Contains(string(out), `Mallory,"'=HYPERLINK(`) || !strings.Contains(string(out), "Plus,+1 512 555 0198") {
 		t.Fatalf("formula phones in an export: %d %s", status, out)
 	}
+
+	// CRM-35 review: a cell starting with a tab or a carriage return is kept as text too; an export cut at its most says so in its
+	// record, never quietly.
+	if _, err := e.admin.Exec(ctx, `UPDATE crm.leads SET name = E'\t=1+1', email = E'\r=2+2' WHERE id = $1`, plus); err != nil {
+		t.Fatal(err)
+	}
+	if status, out := e.raw(alice, orgA, "GET", "/api/v1/leads/export", nil, nil); status != 200 || !strings.Contains(string(out), "\n'\t=1+1,") || !strings.Contains(string(out), "\"'\r=2+2\"") {
+		t.Fatalf("a tab or a carriage return first: %d %q", status, out)
+	}
+	most := exportMax
+	exportMax = 1
+	defer func() { exportMax = most }()
+	if status, out := e.raw(alice, orgA, "GET", "/api/v1/leads/export", nil, nil); status != 200 || strings.Count(strings.TrimSpace(string(out)), "\n") != 1 {
+		t.Fatalf("an export of one lead at most: %d %s", status, out)
+	}
+	var cut string
+	if err := e.admin.QueryRow(ctx, `SELECT coalesce(filters->>'cut_at', '') FROM crm.lead_exports ORDER BY at DESC LIMIT 1`).Scan(&cut); err != nil || cut != "1" {
+		t.Fatalf("the cut export's record: %q %v", cut, err)
+	}
 }

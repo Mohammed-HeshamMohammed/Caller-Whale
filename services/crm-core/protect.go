@@ -200,6 +200,9 @@ func (s *server) protection(q *req) error {
 
 // ---- exports (D162) ----
 
+// exportMax is the most leads one export holds.
+var exportMax = 200000
+
 // exportLeads is GET /api/v1/leads/export?team_id=&kind=: a CSV of the leads the person may export, recorded with who, what and when.
 // kind (leads, call_list or mail_list, CRM-36) says what the exports service makes of it, and is kept with the record.
 func (s *server) exportLeads(q *req) error {
@@ -241,15 +244,19 @@ func (s *server) exportLeads(q *req) error {
 	rows, err := tx.Query(ctx, `SELECT l.name, l.phone, l.email, l.stage, l.verdict, coalesce(p.address, ''), coalesce(p.city, ''), coalesce(p.region, ''),
 		coalesce(p.postal_code, ''), l.do_not_call, l.created_at, l.next_action,
 		EXISTS (SELECT 1 FROM number_blocks b WHERE b.phone_key = crm.phone_key(l.phone) AND b.calls AND b.lifted_at IS NULL)
-		FROM leads l LEFT JOIN properties p ON p.id = l.property_id WHERE `+where+` ORDER BY l.created_at LIMIT 200000`, args...)
+		FROM leads l LEFT JOIN properties p ON p.id = l.property_id WHERE `+where+` ORDER BY l.created_at LIMIT $`+fmt.Sprint(len(args)+1), append(args, exportMax+1)...)
 	if err != nil {
 		return err
 	}
 	var buf strings.Builder
 	w := csv.NewWriter(&buf)
 	_ = w.Write([]string{"name", "phone", "email", "stage", "verdict", "address", "city", "region", "zip", "do_not_call", "created_at", "next_action", "calls_blocked"})
-	n := 0
+	n, cut := 0, false
 	for rows.Next() {
+		if n == exportMax {
+			cut = true // more than one file holds: the file says so in its record and a header, never quietly (CRM-35 review)
+			break
+		}
 		var name, phone, email, stage, verdict, addr, city, region, zip, next string
 		var dnc, blocked bool
 		var created time.Time
@@ -261,8 +268,9 @@ func (s *server) exportLeads(q *req) error {
 		// "phone" with anything a typed number does not have (a public web form takes any text with ten digits) is a formula too
 		// (CRM-29 review).
 		cells := []string{name, phone, email, stage, verdict, addr, city, region, zip, fmt.Sprint(dnc), created.UTC().Format(time.RFC3339), next, fmt.Sprint(blocked)}
+		// A tab or a carriage return first is a formula too, as in the workspace export (csvCell; CRM-35 review).
 		for i, c := range cells {
-			if c != "" && strings.ContainsRune("=+-@", rune(c[0])) && (i != 1 || strings.ContainsFunc(c, isNotPhone)) {
+			if c != "" && strings.ContainsRune("=+-@\t\r", rune(c[0])) && (i != 1 || strings.ContainsFunc(c, isNotPhone)) {
 				cells[i] = "'" + c
 			}
 		}
@@ -271,7 +279,14 @@ func (s *server) exportLeads(q *req) error {
 	}
 	rows.Close()
 	w.Flush()
-	filters, _ := json.Marshal(map[string]any{"team_id": nullID(team), "kind": kind})
+	if err := rows.Err(); err != nil {
+		return err
+	}
+	record := map[string]any{"team_id": nullID(team), "kind": kind}
+	if cut {
+		record["cut_at"] = exportMax
+	}
+	filters, _ := json.Marshal(record)
 	if _, err := tx.Exec(ctx, `INSERT INTO lead_exports (org_id, user_id, team_id, rows, filters) VALUES (cw_org(), $1, $2, $3, $4)`, q.sc.userID, nullID(team), n, filters); err != nil {
 		return err
 	}
@@ -280,6 +295,9 @@ func (s *server) exportLeads(q *req) error {
 	}
 	q.w.Header().Set("Content-Type", "text/csv; charset=utf-8")
 	q.w.Header().Set("Content-Disposition", `attachment; filename="leads.csv"`)
+	if cut {
+		q.w.Header().Set("X-Export-Cut-At", fmt.Sprint(exportMax))
+	}
 	_, _ = q.w.Write([]byte(buf.String()))
 	return nil
 }
