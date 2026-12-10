@@ -80,6 +80,7 @@ jobs:
         --- PASS: TestLeadEmail
         --- PASS: TestEmailWaitHTMLBouncesComplaintsAndStanding
         --- PASS: TestProtectingLeads
+        --- PASS: TestDataRequestFindsExportsAndDeletes
         --- PASS: TestWebForms
         --- PASS: TestLeadReferrals
         --- PASS: TestTheInAppAssistant
