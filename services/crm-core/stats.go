@@ -151,15 +151,20 @@ func (s *server) memberStats(q *req) error {
 			WHERE c.org_id = cw_org() AND c.agent_id = ANY($1::uuid[]) AND c.import_job_id IS NULL AND c.occurred_at >= bounds.a AND c.occurred_at < bounds.b
 			GROUP BY c.agent_id),
 		qualified AS (
+			-- A lead qualified by accepting a handoff counts for whoever handed it off, not for who accepted it (CRM-40 review). The accept
+			-- and its lead change are written in one transaction, so they share the database's time.
 			SELECT q.u, count(DISTINCT q.lead) AS qualified FROM (
-				-- A lead qualified by a handoff counts for whoever handed it off, not for the closer who accepted it (CRM-40 review).
-				SELECT coalesce(h.from_user, e.actor_id) AS u, e.entity_id AS lead
-				FROM audit_events e CROSS JOIN bounds
-				LEFT JOIN handoffs h ON e.action = 'lead.assigned' AND h.lead_id = e.entity_id AND h.status = 'Accepted' AND h.decided_at = e.at
-				WHERE e.org_id = cw_org() AND (e.actor_id = ANY($1::uuid[]) OR e.action = 'lead.assigned') AND e.entity = 'lead'
-				  AND e.at >= bounds.a AND e.at < bounds.b
-				  AND e.after->>'stage' = 'Qualified' AND coalesce(e.before->>'stage', '') <> 'Qualified') q
-			WHERE q.u = ANY($1::uuid[])
+				SELECT e.actor_id AS u, e.entity_id AS lead FROM audit_events e, bounds
+				WHERE e.org_id = cw_org() AND e.actor_id = ANY($1::uuid[]) AND e.entity = 'lead' AND e.at >= bounds.a AND e.at < bounds.b
+				  AND e.after->>'stage' = 'Qualified' AND coalesce(e.before->>'stage', '') <> 'Qualified'
+				  AND NOT (e.action = 'lead.assigned' AND EXISTS (SELECT 1 FROM handoffs h
+					WHERE h.lead_id = e.entity_id AND h.status = 'Accepted' AND h.decided_at = e.at))
+				UNION ALL
+				SELECT h.from_user, h.lead_id FROM handoffs h, bounds
+				WHERE h.org_id = cw_org() AND h.from_user = ANY($1::uuid[]) AND h.status = 'Accepted' AND h.decided_at >= bounds.a AND h.decided_at < bounds.b
+				  AND EXISTS (SELECT 1 FROM audit_events e WHERE e.org_id = cw_org() AND e.entity = 'lead' AND e.entity_id = h.lead_id
+					AND e.action = 'lead.assigned' AND e.at = h.decided_at
+					AND e.after->>'stage' = 'Qualified' AND coalesce(e.before->>'stage', '') <> 'Qualified')) q
 			GROUP BY q.u),
 		done AS (
 			SELECT t.assignee_id AS u, count(*) AS tasks_done
