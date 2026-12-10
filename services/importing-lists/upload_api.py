@@ -211,15 +211,23 @@ def start(handler, me):
             projects = core_request(handler, "GET", "/api/v1/projects")
             if not any(p.get("id") == project for p in projects):
                 raise APIError(400, "That list does not exist.")
-        elif kind == "lead_list":
-            # Made last, once nothing else can refuse the import, so a refused one leaves no empty list behind (DAT-08).
-            project = core_request(handler, "POST", "/api/v1/projects", {"name": name})["id"]
+        new_list = not project and kind == "lead_list"
         row = conn.execute("""INSERT INTO importing.jobs (org_id, user_id, project_id, team_id, name, filename, size, chunk_size, total_chunks, has_header, kind, source_timezone, for_skip_tracing, progress)
             VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, '{"phase":"uploading","done":0}') RETURNING id::text""",
             (me["organization_id"], me["user"]["id"], project, team, name, filename, size, CHUNK_SIZE,
              (size + CHUNK_SIZE - 1) // CHUNK_SIZE, header, kind, timezone, skip_tracing and kind == "lead_list")).fetchone()
         job_id = row["id"]
-        job_folder(job_id).mkdir(parents=True, exist_ok=True)
+        folder = job_folder(job_id)
+        folder.mkdir(parents=True, exist_ok=True)
+        # A new list is made last, once nothing else can refuse the import and the job and its folder are ready, so a refused or
+        # failed import leaves no empty list behind (DAT-08). The job's row is not committed until then: if the CRM fails, it goes too.
+        if new_list:
+            try:
+                project = core_request(handler, "POST", "/api/v1/projects", {"name": name})["id"]
+                conn.execute("UPDATE importing.jobs SET project_id = %s WHERE id = %s", (project, job_id))
+            except BaseException:
+                shutil.rmtree(folder, ignore_errors=True)
+                raise
         return reply(conn, me, job_id)
 
 
