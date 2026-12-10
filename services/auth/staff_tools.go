@@ -27,6 +27,7 @@ func (s *server) staffToolRoutes(mux *http.ServeMux) {
 	mux.Handle("GET /v1/orgs/{org}/survey", serve(s.survey))
 	mux.Handle("POST /v1/orgs/{org}/survey", serve(s.survey))
 	mux.Handle("GET /v1/help-articles", serve(s.helpArticles))
+	mux.Handle("GET /v1/admin/help-articles", serve(s.staffHelpArticles))
 	mux.Handle("PUT /v1/admin/help-articles/{slug}", serve(s.putHelpArticle))
 	mux.Handle("DELETE /v1/admin/help-articles/{slug}", serve(s.deleteHelpArticle))
 	mux.Handle("POST /v1/admin/support-chats/{id}/draft", serve(s.draftReply))
@@ -288,9 +289,23 @@ func (s *server) survey(w http.ResponseWriter, r *http.Request) error {
 
 var helpSlug = regexp.MustCompile(`^[a-z0-9][a-z0-9-]{1,59}$`)
 
-// helpArticles is GET /v1/help-articles: what the staff wrote or changed, for everyone; the built-in ones are in the website.
+// helpArticles is GET /v1/help-articles: what the staff wrote or changed, for everyone; the built-in ones are in the website. A hidden
+// one is named with its address only, so the help page leaves a built-in one out, and its words stay with the staff (CRM-47).
 func (s *server) helpArticles(w http.ResponseWriter, r *http.Request) error {
-	rows, err := s.db.Query(r.Context(), `SELECT jsonb_build_object('slug', slug, 'topic', topic, 'title', title, 'body', body, 'hidden', hidden, 'updated_at', updated_at) FROM help_articles ORDER BY topic, title LIMIT 500`)
+	return s.writeHelpArticles(w, r, `SELECT CASE WHEN hidden THEN jsonb_build_object('slug', slug, 'topic', '', 'title', '', 'body', '', 'hidden', true, 'updated_at', updated_at)
+		ELSE jsonb_build_object('slug', slug, 'topic', topic, 'title', title, 'body', body, 'hidden', false, 'updated_at', updated_at) END FROM help_articles ORDER BY topic, title LIMIT 500`)
+}
+
+// staffHelpArticles is GET /v1/admin/help-articles: every one the staff wrote or changed, hidden ones whole, for the editor.
+func (s *server) staffHelpArticles(w http.ResponseWriter, r *http.Request) error {
+	if _, err := s.staffActor(r, false); err != nil {
+		return err
+	}
+	return s.writeHelpArticles(w, r, `SELECT jsonb_build_object('slug', slug, 'topic', topic, 'title', title, 'body', body, 'hidden', hidden, 'updated_at', updated_at) FROM help_articles ORDER BY topic, title LIMIT 500`)
+}
+
+func (s *server) writeHelpArticles(w http.ResponseWriter, r *http.Request, query string) error {
+	rows, err := s.db.Query(r.Context(), query)
 	if err != nil {
 		return err
 	}
@@ -398,8 +413,9 @@ func (s *server) draftReply(w http.ResponseWriter, r *http.Request) error {
 	if err != nil {
 		return err
 	}
-	// The assistant takes 24,000 bytes. The conversation comes last to cut: the rest is cut to fit around it.
-	said = cutBytes(said, 12_000)
+	// The assistant takes 24,000 bytes. The conversation comes last to cut: the rest is cut to fit around it. What is cut from it is
+	// the oldest, so the message being answered is always there (CRM-47).
+	said = lastBytes(said, 12_000)
 	facts := "CONVERSATION: " + subject + "\n" + said + "\n\nHELP ARTICLES\n" + cutBytes(written+"\n"+b.Help, 7_000) + "\n\nREADY ANSWERS\n" + cutBytes(ready, 4_000)
 	raw, _ := json.Marshal(map[string]any{"task": "support_reply", "facts": cutBytes(facts, 23_900), "request": ""})
 	req, err := http.NewRequestWithContext(ctx, http.MethodPost, s.cfg.assistantURL+"/v1/agent/complete", bytes.NewReader(raw))
@@ -432,6 +448,14 @@ func cutBytes(text string, n int) string {
 		return text
 	}
 	return strings.ToValidUTF8(text[:n], "")
+}
+
+// lastBytes is the end of text, at most n bytes, never with half a character.
+func lastBytes(text string, n int) string {
+	if len(text) <= n {
+		return text
+	}
+	return strings.ToValidUTF8(text[len(text)-n:], "")
 }
 
 // ---- settings ----

@@ -160,6 +160,21 @@ func TestHelpArticles(t *testing.T) {
 	if len(list) != 1 || list[0].(map[string]any)["title"] != "Calling leads" {
 		t.Errorf("read by anyone: %v", list)
 	}
+	// A hidden one is named by its address for everyone, so the help page leaves it out, but its words are for the staff (CRM-47).
+	if w.call("PUT", "/v1/admin/help-articles/draft-pricing", map[string]any{"topic": "Billing", "title": "New prices", "body": "Not yet public.", "hidden": true}, token["support@example.com"]).status != 200 {
+		t.Fatal("saving a hidden one")
+	}
+	raw, _ := json.Marshal(w.call("GET", "/v1/help-articles", nil, "").body)
+	if strings.Contains(string(raw), "Not yet public") || strings.Contains(string(raw), "New prices") || !strings.Contains(string(raw), `"slug":"draft-pricing"`) {
+		t.Errorf("a hidden article read by anyone: %s", raw)
+	}
+	if a := w.call("GET", "/v1/admin/help-articles", nil, ""); a.status != 401 {
+		t.Errorf("the staff list without signing in: %d", a.status)
+	}
+	raw, _ = json.Marshal(w.call("GET", "/v1/admin/help-articles", nil, token["viewer@example.com"]).body)
+	if !strings.Contains(string(raw), "Not yet public") {
+		t.Errorf("the staff list: %s", raw)
+	}
 	if a := w.call("DELETE", "/v1/admin/help-articles/call", nil, token["support@example.com"]); a.status != 200 {
 		t.Errorf("removing: %d", a.status)
 	}
@@ -203,6 +218,19 @@ func TestDraftingAReply(t *testing.T) {
 	}
 	if n := w.count(`SELECT count(*) FROM support_messages`); n != 1 {
 		t.Error("the draft was sent")
+	}
+	// A long conversation is cut from its oldest end: the message being answered is always in the draft (CRM-47).
+	for i := 0; i < 9; i++ {
+		if _, err := w.s.db.Exec(context.Background(), `INSERT INTO support_messages (thread_id, author_id, from_staff, body, created_at) VALUES ($1, $2, false, $3, now() + $4 * interval '1 second')`,
+			chat, w.idOf("viewer@example.com"), strings.Repeat("é", 1000), i+1); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if _, err := w.s.db.Exec(context.Background(), `INSERT INTO support_messages (thread_id, author_id, from_staff, body, created_at) VALUES ($1, $2, false, 'And how do I export?', now() + interval '1 minute')`, chat, w.idOf("viewer@example.com")); err != nil {
+		t.Fatal(err)
+	}
+	if a := draft(token["owner@example.com"]); a.status != 200 || !strings.Contains(asked.Facts, "Customer: And how do I export?") {
+		t.Errorf("the newest message was cut: %d", a.status)
 	}
 	if a := w.call("GET", "/v1/admin/settings-check", nil, token["viewer@example.com"]); a.status != 403 {
 		t.Errorf("a viewer reads the settings: %d", a.status)
