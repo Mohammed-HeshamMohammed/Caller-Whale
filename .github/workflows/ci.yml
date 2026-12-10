@@ -189,6 +189,7 @@ jobs:
         --- PASS: TestADeliveryReportDuringTheSendIsNotLost
         --- PASS: TestAWaitingDeliveryReportIsAppliedLater
         --- PASS: TestAnOptOutReachesTheCRMAfterAnOutage
+        --- PASS: TestEveryWaitingTextIsChecked
         --- PASS: TestAChargeIsNeverLost
         --- PASS: TestAnUnsureAnswerIsPutThroughToTheCaller
 

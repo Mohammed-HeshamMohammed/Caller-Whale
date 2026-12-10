@@ -110,6 +110,20 @@ func TestLeadThreads(t *testing.T) {
 		}
 	}
 
+	// TEL-20: a holder who has since left the lead's team (the CRM no longer ranks them over it) does not keep the conversation.
+	if act(teamLead, "takeover") != 200 || thread(agent)["sender_id"] != teamLead {
+		t.Fatal("the team's lead takes over again")
+	}
+	e.crm.mu.Lock()
+	delete(e.crm.ranks, teamLead+"|"+lead)
+	e.crm.mu.Unlock()
+	if view := thread(agent); view["sender_id"] != agent || view["may_send"] != true {
+		t.Fatalf("a holder who left the team keeps the conversation: %v", view["control"])
+	}
+	e.crm.mu.Lock()
+	e.crm.ranks[teamLead+"|"+lead] = "lead"
+	e.crm.mu.Unlock()
+
 	// Notes are for everyone who sees the thread, and never sent.
 	if status, _ := e.callAs(deputy, "POST", "/api/v1/sms/threads/"+lead+"/notes", map[string]any{"body": "Prefers mornings"}); status != 200 {
 		t.Fatalf("note: %d", status)
@@ -142,5 +156,41 @@ func TestWaitingTextsForTheTeamLead(t *testing.T) {
 	}
 	if status, out := e.callAs(teamLead, "GET", "/api/v1/sms/waiting?team_id="+team, nil); status != 200 || len(out["waiting"].([]any)) != 1 {
 		t.Fatalf("the team's lead: %d %v", status, out)
+	}
+}
+
+// TEL-20: the unanswered-text check reaches every waiting thread, even past a page of waits still inside closed hours.
+func TestEveryWaitingTextIsChecked(t *testing.T) {
+	e := newEnv(t)
+	ctx := context.Background()
+	teamLead := newUUID()
+	defer func(n int) { waitingBatch = n }(waitingBatch)
+	waitingBatch = 2
+	chicago, _ := time.LoadLocation("America/Chicago")
+	e.setClock(time.Date(2026, 12, 9, 12, 0, 0, 0, chicago)) // a Wednesday
+	since := e.now().Add(-time.Hour)
+	// Three agencies whose hours are closed today come first, then this one, open all week.
+	for i := 0; i < 3; i++ {
+		closed := newUUID()
+		if _, err := e.s.st.db.Exec(ctx, `INSERT INTO sms_hours (org_id, team_id, time_zone, days) VALUES ($1, $2, 'America/Chicago', '{"mon": ["09:00", "17:00"]}')`, closed, nilTeam); err != nil {
+			t.Fatal(err)
+		}
+		if _, err := e.s.st.db.Exec(ctx, `INSERT INTO sms_threads (org_id, lead_id, team_leads, waiting_since) VALUES ($1, $2, $3::text[]::uuid[], $4)`, closed, newUUID(), []string{newUUID()}, since); err != nil {
+			t.Fatal(err)
+		}
+	}
+	lead := newUUID()
+	if _, err := e.s.st.db.Exec(ctx, `INSERT INTO sms_threads (org_id, lead_id, team_leads, waiting_since) VALUES ($1, $2, $3::text[]::uuid[], $4)`, e.org, lead, []string{teamLead}, since); err != nil {
+		t.Fatal(err)
+	}
+	if err := e.s.checkWaiting(ctx); err != nil {
+		t.Fatal(err)
+	}
+	var told int
+	if err := e.s.st.db.QueryRow(ctx, `SELECT count(*) FROM sms_alerts WHERE org_id = $1 AND lead_id = $2 AND kind = 'unanswered'`, e.org, lead).Scan(&told); err != nil {
+		t.Fatal(err)
+	}
+	if told != 1 {
+		t.Fatal("a waiting text behind a page of closed-hours waits is never checked")
 	}
 }
