@@ -45,10 +45,12 @@ def parse(name):
         line = line.strip()
         if not re.match(r"^\| [A-Z]+-\d+ \|", line):
             continue
-        # ID | Task | Phase | Needs | Source | Owner | Taken by | Status
+        # ID | Task | Phase | Needs | Source | Owner | Taken by | Status | AI review | Human review
         cells = [c.strip() for c in line[1:-1].split("|")]
+        assert len(cells) == 10, (name, cells[0], "needs ten columns, AI review and Human review included")
         phase = int(re.match(r"\[?(\d)", cells[2]).group(1))
-        rows.append(dict(id=cells[0], task=cells[1], phase=phase, needs=cells[3], owner=cells[5], who=cells[6], status=cells[7], area=name))
+        rows.append(dict(id=cells[0], task=cells[1], phase=phase, needs=cells[3], owner=cells[5], who=cells[6], status=cells[7],
+                         ai=cells[8], human=cells[9], area=name))
     return rows
 
 def plain(text):
@@ -86,6 +88,16 @@ DEFS = """    classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
 data = {a[0]: parse(a[0]) for a in AREAS}
 allrows = {r["id"]: r for rows in data.values() for r in rows}
 
+# A review cell holds the pull requests or notes of that review; an em dash (or nothing) means none yet.
+def reviewed(cell):
+    return cell.strip() not in ("", "—", "-")
+
+def reviews(rows):
+    return sum(reviewed(r["ai"]) for r in rows), sum(reviewed(r["human"]) for r in rows)
+
+def review_word(r):
+    return ", ".join(w for w, k in (("AI", "ai"), ("human", "human")) if reviewed(r[k])) or "—"
+
 def counts(rows):
     c = Counter(r["status"] for r in rows)
     return c["open"] + c["taken"] + c["in review"], c["built"], c["taken"] + c["in review"], c["done"]
@@ -94,7 +106,9 @@ pages = []
 for file, shortname, title in AREAS:
     rows = data[file]
     left, done, moving, finished = counts(rows)
-    out = [f"# {title} at a glance", "", f"**{left} not built, {done} built and waiting for work and review.** {NOT}", ""]
+    ai, hu = reviews(rows)
+    out = [f"# {title} at a glance", "", f"**{left} not built, {done} built and waiting for work and review.** {NOT}", "",
+           f"**Reviewed:** {ai} of {len(rows)} by AI, {hu} by a person. A task's reviews are in its list's **AI review** and **Human review** columns.", ""]
     # Mermaid colours a pie's slices largest first, so the slices are listed largest first with their colours.
     slices = [("Not built", left - moving, BLUE)] + ([("Being worked on", moving, AMBER)] if moving else []) + \
         ([("Built, to review", done, TEAL)] if done else []) + ([("Done", finished, GREEN)] if finished else [])
@@ -177,6 +191,10 @@ for file, shortname, title in AREAS:
 
 # overview
 tl = sum(p[2] for p in pages); td = sum(p[3] for p in pages)
+owned = lambda p: [r for rows in data.values() for r in rows if r["owner"] == p]
+tai, thu = reviews(allrows.values())
+REVIEWS_NOTE = ("**AI reviewed** counts tasks whose code an AI has gone through for bugs, fixed what it found with tests and recorded in the task; "
+                "**Human reviewed** counts tasks a person has reviewed. A task is done only after a person's review.")
 byowner = {p: [0, 0] for p in TEAM}
 for rows in data.values():
     for r in rows:
@@ -199,6 +217,7 @@ lefts = ", ".join(str(counts(data[f])[0]) for f, _, _ in AREAS)
 dones = ", ".join(str(counts(data[f])[1]) for f, _, _ in AREAS)
 top = max(counts(data[f])[0] for f, _, _ in AREAS) + 5
 ov = [ "# All the tasks at a glance", "", f"**{tl} not built, {td} built and waiting for work and review.** {NOT}", "",
+  f"**Reviewed:** {tai} of {len(allrows)} by AI, {thu} by a person.", "",
   "## Where the tasks stand", "", M(colours(BLUE, TEAL) + f'''
 pie showData
     title Every task
@@ -228,12 +247,14 @@ xychart-beta
     bar [{", ".join(str(byowner[p][0]) for p in TEAM)}]
 '''),
   "## Each person", "", "Who owns each kind of work is on the [roles page](../plans/project-management/roles.md) of the project plan, and each person's tasks are on their [team page](../../3-company/team/README.md).", "",
-  "| Person | Not built | Built, to review |", "| --- | --- | --- |"] + [f"| {p} | {byowner[p][0]} | {byowner[p][1]} |" for p in TEAM] + ["",
-  "## Each area", "", "| Field | Area | Not built | Built, to review | At a glance | In depth |", "| --- | --- | --- | --- | --- | --- |"]
+  "| Person | Not built | Built, to review | AI reviewed | Human reviewed |", "| --- | --- | --- | --- | --- |"] + [
+  f"| {p} | {byowner[p][0]} | {byowner[p][1]} | {' | '.join(map(str, reviews(owned(p))))} |" for p in TEAM] + ["",
+  "## Each area", "", REVIEWS_NOTE, "", "| Field | Area | Not built | Built, to review | AI reviewed | Human reviewed | At a glance | In depth |",
+  "| --- | --- | --- | --- | --- | --- | --- | --- |"]
 FTITLE = {f: t for f, t, _ in FIELDS}
 for file, title, left, done in pages:
     fd = FIELD_OF[file]
-    ov.append(f"| [{FTITLE[fd]}]({fd}/README.md) | {title} | {left} | {done} | [at a glance]({fd}/at-a-glance/{file}.md) | [in depth]({fd}/in-depth/{file}.md) |")
+    ov.append(f"| [{FTITLE[fd]}]({fd}/README.md) | {title} | {left} | {done} | {' | '.join(map(str, reviews(data[file])))} | [at a glance]({fd}/at-a-glance/{file}.md) | [in depth]({fd}/in-depth/{file}.md) |")
 ov += ["", "These pages are made from the in-depth lists by `tools/docs-tasks.py`: change a list, run `python tools/docs-tasks.py`, then `node tools/docs-pdf.mjs`.", ""]
 open(TASKS + "overview.md", "w", encoding="utf-8", newline="\n").write("\n".join(ov))
 
@@ -244,9 +265,10 @@ for fld, ftitle, holds in FIELDS:
     fl = sum(p[2] for p in mine); fb = sum(p[3] for p in mine)
     fr = ["# " + ftitle + " tasks", "", holds, "", f"**{fl} not built, {fb} built and waiting for work and review.** {NOT}", "",
           M(colours(BLUE, TEAL) + f'\npie showData\n    title {ftitle}\n    "Not built" : {fl}\n    "Built, to review" : {fb}'),
-          "| Area | Not built | Built, to review | At a glance | In depth |", "| --- | --- | --- | --- | --- |"]
+          REVIEWS_NOTE, "",
+          "| Area | Not built | Built, to review | AI reviewed | Human reviewed | At a glance | In depth |", "| --- | --- | --- | --- | --- | --- | --- |"]
     for file, title, left, done in mine:
-        fr.append(f"| **{title}** | {left} | {done} | [page](at-a-glance/{file}.md), [PDF]({LIB}{fld}/at-a-glance/{file}.pdf) | "
+        fr.append(f"| **{title}** | {left} | {done} | {' | '.join(map(str, reviews(data[file])))} | [page](at-a-glance/{file}.md), [PDF]({LIB}{fld}/at-a-glance/{file}.pdf) | "
                   f"[page](in-depth/{file}.md), [PDF]({LIB}{fld}/in-depth/{file}.pdf) |")
     fr += ["", f"All of this field in one: at a glance ([page](at-a-glance/all-in-one.md), [PDF]({LIB}{fld}/at-a-glance/{fld}-tasks-at-a-glance.pdf)), "
            f"in depth ([page](in-depth/all-in-one.md), [PDF]({LIB}{fld}/in-depth/{fld}-tasks-in-depth.pdf)).", "",
@@ -265,10 +287,10 @@ bp.append("")
 order = {"in review": 0, "taken": 1, "open": 2, "built": 3, "done": 4}
 for i in range(7):
     rows = sorted([r for r in allrows.values() if r["phase"] == i], key=lambda r: (order.get(r["status"], 9), r["id"]))
-    bp += [f"## {i} {PHASES[i]}", "", "| ID | Task | Area | Owner | Status |", "| --- | --- | --- | --- | --- |"]
+    bp += [f"## {i} {PHASES[i]}", "", "| ID | Task | Area | Owner | Status | Reviewed by |", "| --- | --- | --- | --- | --- | --- |"]
     bp += [f"| {r['id']} | {plain(r['task'])} | [{ATITLE[r['area']]}]({FIELD_OF[r['area']]}/in-depth/{r['area']}.md) | "
            f"[{r['owner']}](../../3-company/team/{r['owner'].lower()}.md) | "
-           f"{WORD.get(r['status'], r['status'])} |" for r in rows]
+           f"{WORD.get(r['status'], r['status'])} | {review_word(r)} |" for r in rows]
     bp.append("")
 bp += ["This page is made by `tools/docs-tasks.py` from the task lists.", ""]
 open(TASKS + "by-phase.md", "w", encoding="utf-8", newline="\n").write("\n".join(bp))
@@ -304,7 +326,9 @@ for p in TEAM:
     built = sum(r["status"] == "built" for _, r in mine)
     rows = {k: [w for w, cols in raci if k in letters(cols.get(p, ""))] for k in "ARCI"}
     owns = [o.strip() for o in info["owns"].split(";") if o.strip()]
-    out = [f"# {p}", "", f"**{info['role']}.** {len(mine)} tasks: {left} not built, {built} built and waiting for work and review.", "",
+    pai, phu = reviews([r for _, r in mine])
+    out = [f"# {p}", "", f"**{info['role']}.** {len(mine)} tasks: {left} not built, {built} built and waiting for work and review; "
+           f"{pai} reviewed by AI, {phu} by a person.", "",
            "**Nothing is finished yet.** Caller Whale is still being built: no part of it, the apps and the website included, is finished or launched.", ""]
     mm = ["mindmap", f"  root(({p}))", "    Owns"] + [f"      {mind(o)}" for o in owns]
     if rows["A"]:
@@ -324,11 +348,11 @@ pie showData
             out.append(f"| **{word}** | {'; '.join(rows[k])} |")
     out.append("")
     if mine:
-        out += ["## The tasks", "", "| ID | Task | Area | Phase | Status |", "| --- | --- | --- | --- | --- |"]
+        out += ["## The tasks", "", "| ID | Task | Area | Phase | Status | Reviewed by |", "| --- | --- | --- | --- | --- | --- |"]
         order = {"in review": 0, "taken": 1, "open": 2, "built": 3, "done": 4}
         for f, r in sorted(mine, key=lambda x: (order.get(x[1]["status"], 9), x[1]["id"])):
             out.append(f"| {r['id']} | {plain(r['task'])} | [{AREA_TITLE[f]}](../../2-work/tasks/{FIELD_OF[f]}/in-depth/{f}.md) | "
-                       f"[{r['phase']} {PHASES[r['phase']]}](../../2-work/tasks/by-phase.md#{anchor(r['phase'])}) | {STATUS_WORD.get(r['status'], r['status'])} |")
+                       f"[{r['phase']} {PHASES[r['phase']]}](../../2-work/tasks/by-phase.md#{anchor(r['phase'])}) | {STATUS_WORD.get(r['status'], r['status'])} | {review_word(r)} |")
         out.append("")
     out += ["This page is made by `tools/docs-tasks.py` from the roles page and the task lists: change those, then run "
             "`python tools/docs-tasks.py`.", ""]
@@ -368,8 +392,8 @@ xychart-beta
     y-axis "Tasks" 0 --> {max(per[p][0] for p in TEAM) + 5}
     bar [{", ".join(str(per[p][0]) for p in TEAM)}]
 '''),
-  "## The people", "", "| Person | Role | Owns | Not built | Built, to review |", "| --- | --- | --- | --- | --- |"]
-team += [f"| [{p}]({slug(p)}.md) | {people[p]['role']} | {people[p]['owns']} | {per[p][0]} | {per[p][1]} |" for p in TEAM]
+  "## The people", "", "| Person | Role | Owns | Not built | Built, to review | AI reviewed | Human reviewed |", "| --- | --- | --- | --- | --- | --- | --- |"]
+team += [f"| [{p}]({slug(p)}.md) | {people[p]['role']} | {people[p]['owns']} | {per[p][0]} | {per[p][1]} | {' | '.join(map(str, reviews(owned(p))))} |" for p in TEAM]
 team += ["", "Outside the team: the lawyer (terms, privacy, calling and texting law), the phone company (Telnyx) and the pilot agency.", "",
   "## More", "", "- [How we work](how-we-work.md): how a task is taken, built, reviewed and released.",
   "- [Roles and the RACI chart](../../2-work/plans/project-management/roles.md): who does, answers for, is asked and is told, for each kind of work.",
@@ -380,12 +404,13 @@ print("team", {p: per[p] for p in TEAM})
 
 # The counts on the tasks page, between its markers, so the hand-written page never shows old numbers.
 TOTAL = len(allrows)
-counts_md = [f"In all: **{TOTAL} tasks**. **{tl}** are not built yet (open, taken or in review), and **{td}** are built but need work and review. None is done.", "",
-             "| Field | Area | Not built | Built, to review | Owners |", "| --- | --- | --- | --- | --- |"]
+counts_md = [f"In all: **{TOTAL} tasks**. **{tl}** are not built yet (open, taken or in review), and **{td}** are built but need work and review. None is done. "
+             f"**{tai}** have had an AI review and **{thu}** a person's review.", "",
+             "| Field | Area | Not built | Built, to review | AI reviewed | Human reviewed | Owners |", "| --- | --- | --- | --- | --- | --- | --- |"]
 for file, title, left, done in pages:
     fd = FIELD_OF[file]
     owners = ", ".join(f"[{o}](../../3-company/team/{o.lower()}.md)" for o, _ in Counter(r["owner"] for r in data[file]).most_common())
-    counts_md.append(f"| [{FTITLE[fd]}]({fd}/README.md) | [{title}]({fd}/in-depth/{file}.md) ([at a glance]({fd}/at-a-glance/{file}.md)) | {left} | {done} | {owners} |")
+    counts_md.append(f"| [{FTITLE[fd]}]({fd}/README.md) | [{title}]({fd}/in-depth/{file}.md) ([at a glance]({fd}/at-a-glance/{file}.md)) | {left} | {done} | {' | '.join(map(str, reviews(data[file])))} | {owners} |")
 readme_path = TASKS + "README.md"
 text = open(readme_path, encoding="utf-8").read()
 a = text.index("<!-- counts: written by tools/docs-tasks.py -->"); b = text.index("<!-- /counts -->")

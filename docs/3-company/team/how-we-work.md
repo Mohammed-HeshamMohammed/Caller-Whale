@@ -26,6 +26,7 @@ flowchart LR
 - Every task has an **owner**: the person who answers for that kind of work. Who owns what is on each person's page.
 - **Magdy** hands tasks out. Whoever takes one writes their name in **Taken by**.
 - **Built is not done.** A built task is in the code and tested, but it still needs work and review before it is done.
+- **Two reviews, each with its own column.** A built task's code is first gone through by an AI (Claude): it looks for bugs, fixes what it finds with a test that fails without the fix, records what it found and what it left in the task, and links its pull request in **AI review**. Then a person reviews it and links their pull request or note in **Human review**. A task is done only after the person's review; the AI's review does not replace it, it makes it shorter.
 
 The task lists are in [tasks in depth](../../2-work/tasks/README.md).
 
