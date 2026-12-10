@@ -280,6 +280,7 @@ jobs:
         --- PASS: TestTheGraceEmailSaysWhenWorkStops
         --- PASS: TestBrowserPushIsEncryptedForThatBrowserAndSignedByCallerWhale
         --- PASS: TestNoticesReachPeopleByPushEmailDigestAndTextAsEachChose
+        --- PASS: TestPhoneCodesAndDigestsKeepTheirLimits
 
   mcp:
     needs: changes
