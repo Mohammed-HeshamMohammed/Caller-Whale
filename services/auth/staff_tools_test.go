@@ -165,7 +165,8 @@ func TestHelpArticles(t *testing.T) {
 		t.Fatal("saving a hidden one")
 	}
 	raw, _ := json.Marshal(w.call("GET", "/v1/help-articles", nil, "").body)
-	if strings.Contains(string(raw), "Not yet public") || strings.Contains(string(raw), "New prices") || !strings.Contains(string(raw), `"slug":"draft-pricing"`) {
+	if strings.Contains(string(raw), "Not yet public") || strings.Contains(string(raw), "New prices") || !strings.Contains(string(raw), `"slug":"draft-pricing"`) || strings.Contains(string(raw), `"Billing"`) ||
+		strings.Index(string(raw), `"slug":"draft-pricing"`) < strings.Index(string(raw), `"slug":"call"`) || strings.Count(string(raw), "updated_at") != 1 {
 		t.Errorf("a hidden article read by anyone: %s", raw)
 	}
 	if a := w.call("GET", "/v1/admin/help-articles", nil, ""); a.status != 401 {

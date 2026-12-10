@@ -292,8 +292,10 @@ var helpSlug = regexp.MustCompile(`^[a-z0-9][a-z0-9-]{1,59}$`)
 // helpArticles is GET /v1/help-articles: what the staff wrote or changed, for everyone; the built-in ones are in the website. A hidden
 // one is named with its address only, so the help page leaves a built-in one out, and its words stay with the staff (CRM-47).
 func (s *server) helpArticles(w http.ResponseWriter, r *http.Request) error {
-	return s.writeHelpArticles(w, r, `SELECT CASE WHEN hidden THEN jsonb_build_object('slug', slug, 'topic', '', 'title', '', 'body', '', 'hidden', true, 'updated_at', updated_at)
-		ELSE jsonb_build_object('slug', slug, 'topic', topic, 'title', title, 'body', body, 'hidden', false, 'updated_at', updated_at) END FROM help_articles ORDER BY topic, title LIMIT 500`)
+	// Hidden ones come last, by address, with no date: neither their order nor when they were changed says anything about them.
+	return s.writeHelpArticles(w, r, `SELECT CASE WHEN hidden THEN jsonb_build_object('slug', slug, 'topic', '', 'title', '', 'body', '', 'hidden', true)
+		ELSE jsonb_build_object('slug', slug, 'topic', topic, 'title', title, 'body', body, 'hidden', false, 'updated_at', updated_at) END FROM help_articles
+		ORDER BY hidden, CASE WHEN hidden THEN '' ELSE topic END, CASE WHEN hidden THEN '' ELSE title END, slug LIMIT 500`)
 }
 
 // staffHelpArticles is GET /v1/admin/help-articles: every one the staff wrote or changed, hidden ones whole, for the editor.
@@ -402,8 +404,8 @@ func (s *server) draftReply(w http.ResponseWriter, r *http.Request) error {
 	}
 	var subject, said, written, ready string
 	err = s.db.QueryRow(ctx, `SELECT t.subject,
-		(SELECT coalesce(string_agg(x.line, E'\n' ORDER BY x.created_at), '') FROM (SELECT m.created_at, CASE WHEN m.from_staff THEN 'Caller Whale: ' ELSE 'Customer: ' END || left(m.body, 1000) AS line
-			FROM support_messages m WHERE m.thread_id = t.id ORDER BY m.created_at DESC LIMIT 10) x),
+		(SELECT coalesce(string_agg(x.line, E'\n' ORDER BY x.created_at, x.id), '') FROM (SELECT m.created_at, m.id, CASE WHEN m.from_staff THEN 'Caller Whale: ' ELSE 'Customer: ' END || left(m.body, 1000) AS line
+			FROM support_messages m WHERE m.thread_id = t.id ORDER BY m.created_at DESC, m.id DESC LIMIT 10) x),
 		(SELECT coalesce(string_agg(title || ': ' || body, E'\n'), '') FROM help_articles WHERE NOT hidden),
 		(SELECT coalesce(string_agg(title || ': ' || body, E'\n'), '') FROM staff_records WHERE kind = 'security_answer' AND NOT closed)
 		FROM support_threads t WHERE t.id = $1`, id).Scan(&subject, &said, &written, &ready)
