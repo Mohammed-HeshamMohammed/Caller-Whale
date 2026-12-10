@@ -401,6 +401,14 @@ func TestANamedLinkCarriesItsName(t *testing.T) {
 	if p := w.call("GET", "/v1/invitations/"+url.QueryEscape(name)+"/preview?key="+url.QueryEscape(name), nil, ""); p.status != 200 || p.body["open"] != true {
 		t.Fatalf("preview of the open named link: %d %v", p.status, p.body)
 	}
+	// Signing up inside it by its name, as its address carries it, claims it: nobody else can use it after (CRM-44 review).
+	if made := w.call("POST", "/v1/accounts", map[string]any{"name": "Tess", "email": "tess@example.com", "password": goodPassword, "birth_date": "1990-01-01",
+		"terms_version": termsVersion, "invitation_id": name, "invitation_key": name}, ""); made.status != 201 {
+		t.Fatalf("sign up inside the open named link: %d %v", made.status, made.body)
+	}
+	if n := w.count("SELECT count(*) FROM access_invitations WHERE id=$1 AND email='tess@example.com' AND link_key_hash IS NULL", open.str("id")); n != 1 {
+		t.Fatal("signing up inside an open named link by its name did not claim it")
+	}
 	pending := w.call("POST", "/v1/admin/invitations", map[string]any{"email": "sam@example.com", "role": "tester", "link_name": "sam"}, owner)
 	if a := w.call("DELETE", "/v1/invitations/"+pending.str("id"), nil, owner); a.status != 200 {
 		t.Fatalf("withdraw: %d %v", a.status, a.body)
