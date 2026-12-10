@@ -43,6 +43,7 @@ var catalog = []scenario{
 	{"sms_delivered", "A text to the lead is delivered", "sms", "", "delivered", ""},
 	{"sms_failed", "A text to the lead fails", "sms", "", "failed", ""},
 	{"sms_stop", "The lead replies STOP; the next text is refused", "sms", "", "refused", ""},
+	{"unsure_answer", "A person answers; machine detection is not sure, so the caller is put through", "call", "0014", "Reached", "Reached"},
 	{"do_not_call", "A person answers and asks never to be called", "call", "0013", "Do not call", "Do not call"},
 }
 

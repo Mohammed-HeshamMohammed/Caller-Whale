@@ -415,11 +415,16 @@ func (s *simulator) answer(c *simCall, amd string) {
 // play runs a dialled call's scenario.
 func (s *simulator) play(c *simCall) {
 	s.after(c, 0, func() { s.callEvents(c, ev("call.initiated", nil)) })
-	talk := map[string]time.Duration{"human_answered": 45 * time.Second, "callback": 30 * time.Second, "do_not_call": 20 * time.Second, "dropped": 12 * time.Second}
+	talk := map[string]time.Duration{"human_answered": 45 * time.Second, "callback": 30 * time.Second, "do_not_call": 20 * time.Second, "dropped": 12 * time.Second,
+		"unsure_answer": 30 * time.Second}
 	switch c.scenario {
-	case "human_answered", "callback", "do_not_call", "dropped":
+	case "human_answered", "callback", "do_not_call", "dropped", "unsure_answer":
 		s.after(c, 4*time.Second, func() {
-			s.answer(c, "human")
+			if c.scenario == "unsure_answer" {
+				s.answer(c, "not_sure")
+			} else {
+				s.answer(c, "human")
+			}
 			// What the lead says, heard by captions when the dialer started them.
 			if line := scenarioLines[c.scenario]; line != "" {
 				s.after(c, 5*time.Second, func() { s.speakLine(c, line) })
