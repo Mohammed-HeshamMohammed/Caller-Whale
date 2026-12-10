@@ -91,13 +91,26 @@ func (s *server) storeApproval(r *http.Request, c claims, action, summary string
 		return "", err
 	}
 	ctx, t := r.Context(), now()
+	tx, err := s.db.Begin(ctx)
+	if err != nil {
+		return "", err
+	}
+	defer tx.Rollback(ctx)
+	// The same request asked twice at once (a double click) waits for the first, so it finds that one: two requests could be approved
+	// twice and run the action twice.
+	if _, err := tx.Exec(ctx, `SELECT pg_advisory_xact_lock(hashtextextended('approval:' || $1 || ':' || $2 || ':' || $3, 0))`, action, c.Sub, string(raw)); err != nil {
+		return "", err
+	}
 	var id string
-	err = s.db.QueryRow(ctx, `SELECT id FROM staff_approvals WHERE action = $1 AND asked_by = $2 AND payload = $3::jsonb AND decided_at IS NULL AND asked_at > $4`,
+	err = tx.QueryRow(ctx, `SELECT id FROM staff_approvals WHERE action = $1 AND asked_by = $2 AND payload = $3::jsonb AND decided_at IS NULL AND asked_at > $4`,
 		action, c.Sub, string(raw), t-approvalDays*86_400).Scan(&id)
 	if errors.Is(err, pgx.ErrNoRows) {
 		id = uuid.NewString()
-		if _, err = s.db.Exec(ctx, `INSERT INTO staff_approvals (id, action, payload, summary, asked_by, asked_at) VALUES ($1, $2, $3::jsonb, $4, $5, $6)`,
-			id, action, string(raw), summary, c.Sub, t); err == nil {
+		if _, err = tx.Exec(ctx, `INSERT INTO staff_approvals (id, action, payload, summary, asked_by, asked_at) VALUES ($1, $2, $3::jsonb, $4, $5, $6)`,
+			id, action, string(raw), summary, c.Sub, t); err != nil {
+			return "", err
+		}
+		if err = tx.Commit(ctx); err == nil {
 			s.logAccess(ctx, "platform", "", c.Sub, "", "", "staff.approval_asked", map[string]any{"approval_id": id, "what": summary})
 		}
 	}
