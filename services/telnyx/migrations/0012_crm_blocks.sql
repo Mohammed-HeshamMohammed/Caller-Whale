@@ -12,3 +12,6 @@ CREATE TABLE crm_blocks (
   created_at timestamptz NOT NULL DEFAULT now()
 );
 CREATE INDEX crm_blocks_number ON crm_blocks(org_id, phone_number, id);
+-- When the CRM last refused a number's block: the loop sends the numbers not tried for longest first, so one that keeps failing
+-- never holds the others back.
+ALTER TABLE crm_blocks ADD COLUMN tried_at timestamptz;

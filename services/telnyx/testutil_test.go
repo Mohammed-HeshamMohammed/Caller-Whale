@@ -50,6 +50,7 @@ type fakeCRM struct {
 	clearedAt  *time.Time
 	aiCosts    []aiUsage // what each AI answer cost, told to the CRM (CRM-48)
 	blocksDown bool      // the CRM does not take blocks (TEL-23 review)
+	blockLog   []string  // what the CRM took, in order: "block" or "lift" (TEL-23 review)
 }
 
 func (f *fakeCRM) aiCost(_ context.Context, _, _ string, used aiUsage) error {
@@ -126,6 +127,11 @@ func (f *fakeCRM) block(_ context.Context, _, _, phone, lead string, payload map
 	defer f.mu.Unlock()
 	if f.blocksDown {
 		return errors.New("the CRM is down")
+	}
+	if payload["lift"] == true {
+		f.blockLog = append(f.blockLog, "lift")
+	} else {
+		f.blockLog = append(f.blockLog, "block")
 	}
 	if f.blocks == nil {
 		f.blocks = map[string]map[string]any{}

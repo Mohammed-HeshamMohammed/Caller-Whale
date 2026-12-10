@@ -91,11 +91,12 @@ func (s *server) optedOut(ctx context.Context, org, user, lead, phone string, ca
 			return err
 		}
 	}
-	if err := queueBlock(ctx, tx, org, user, phone, map[string]any{"calls": calls, "texts": texts, "note": "Replied: " + truncate(said, 200)}); err != nil {
+	blockID, err := queueBlock(ctx, tx, org, user, phone, map[string]any{"calls": calls, "texts": texts, "note": "Replied: " + truncate(said, 200)})
+	if err != nil {
 		return err
 	}
 	if lead != "" {
-		if _, err := tx.Exec(ctx, `UPDATE crm_blocks SET lead_id = $3 WHERE org_id = $1 AND phone_number = $2 AND lead_id = '' AND NOT (payload ? 'lift')`, org, phone, lead); err != nil {
+		if _, err := tx.Exec(ctx, `UPDATE crm_blocks SET lead_id = $2 WHERE id = $1`, blockID, lead); err != nil {
 			return err
 		}
 	}
@@ -109,58 +110,99 @@ func (s *server) optedOut(ctx context.Context, org, user, lead, phone string, ca
 	return nil
 }
 
-// queueBlock saves a block (or a lift) for the CRM in the reply's own transaction.
-func queueBlock(ctx context.Context, tx pgx.Tx, org, user, phone string, payload map[string]any) error {
+// blockLock is the lock that keeps one number's blocks in order: queueing takes it until the reply's transaction ends, sending
+// takes it for the whole number, so a block is always queued after the ones before it and the CRM gets them one by one, in order.
+const blockLock = `pg_advisory_xact_lock(727402, hashtext($1::text || '|' || $2))`
+
+// queueBlock saves a block (or a lift) for the CRM in the reply's own transaction and answers its id.
+func queueBlock(ctx context.Context, tx pgx.Tx, org, user, phone string, payload map[string]any) (int64, error) {
 	var u *string
 	if validID(user) {
 		u = &user
 	}
-	_, err := tx.Exec(ctx, `INSERT INTO crm_blocks (org_id, user_id, phone_number, payload) VALUES ($1, $2, $3, $4)`, org, u, phone, payload)
-	return err
+	if _, err := tx.Exec(ctx, `SELECT `+blockLock, org, phone); err != nil {
+		return 0, err
+	}
+	var id int64
+	err := tx.QueryRow(ctx, `INSERT INTO crm_blocks (org_id, user_id, phone_number, payload) VALUES ($1, $2, $3, $4) RETURNING id`, org, u, phone, payload).Scan(&id)
+	return id, err
 }
 
 // sendBlocks hands waiting blocks to the CRM, oldest first, and removes each it takes. A number whose block the CRM did not take
 // keeps its later ones waiting too, so a START never overtakes the STOP before it. With org and phone empty it sends every
-// number's; it answers the first failure.
+// number's, those not tried for longest first; it answers the first failure.
 func (s *server) sendBlocks(ctx context.Context, org, phone string) error {
-	rows, err := s.st.db.Query(ctx, `SELECT id, org_id::text, coalesce(user_id::text, ''), phone_number, lead_id, payload FROM crm_blocks
-		WHERE ($1 = '' OR (org_id::text = $1 AND phone_number = $2)) ORDER BY id LIMIT 500`, org, phone)
+	rows, err := s.st.db.Query(ctx, `SELECT org_id::text, phone_number FROM crm_blocks
+		WHERE ($1 = '' OR (org_id::text = $1 AND phone_number = $2))
+		GROUP BY org_id, phone_number ORDER BY coalesce(max(tried_at), '-infinity'), min(id) LIMIT 500`, org, phone)
+	if err != nil {
+		return err
+	}
+	type number struct{ org, phone string }
+	list, err := pgx.CollectRows(rows, func(r pgx.CollectableRow) (number, error) {
+		var n number
+		err := r.Scan(&n.org, &n.phone)
+		return n, err
+	})
+	if err != nil {
+		return err
+	}
+	var first error
+	for _, n := range list {
+		if err := s.sendNumberBlocks(ctx, n.org, n.phone); err != nil && first == nil {
+			first = err
+		}
+	}
+	return first
+}
+
+// sendNumberBlocks sends one number's blocks in order under its lock, stopping at the first the CRM does not take. A number whose
+// blocks another sender is sending, or a reply is queueing, is left to them.
+func (s *server) sendNumberBlocks(ctx context.Context, org, phone string) error {
+	tx, err := s.st.db.Begin(ctx)
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback(ctx)
+	var mine bool
+	if err := tx.QueryRow(ctx, `SELECT pg_try_advisory_xact_lock(727402, hashtext($1::text || '|' || $2))`, org, phone).Scan(&mine); err != nil || !mine {
+		return err
+	}
+	rows, err := tx.Query(ctx, `SELECT id, coalesce(user_id::text, ''), lead_id, payload FROM crm_blocks
+		WHERE org_id::text = $1 AND phone_number = $2 ORDER BY id`, org, phone)
 	if err != nil {
 		return err
 	}
 	type block struct {
-		id                     int64
-		org, user, phone, lead string
-		payload                map[string]any
+		id         int64
+		user, lead string
+		payload    map[string]any
 	}
 	list, err := pgx.CollectRows(rows, func(r pgx.CollectableRow) (block, error) {
 		var b block
-		err := r.Scan(&b.id, &b.org, &b.user, &b.phone, &b.lead, &b.payload)
+		err := r.Scan(&b.id, &b.user, &b.lead, &b.payload)
 		return b, err
 	})
 	if err != nil {
 		return err
 	}
-	held := map[string]bool{}
-	var first error
+	var failed error
 	for _, b := range list {
-		key := b.org + "|" + b.phone
-		if held[key] {
-			continue
-		}
-		if err := s.crm.block(ctx, b.org, b.user, b.phone, b.lead, b.payload); err != nil {
-			held[key] = true
-			if first == nil {
-				first = err
+		if err := s.crm.block(ctx, org, b.user, phone, b.lead, b.payload); err != nil {
+			failed = err
+			if _, err := tx.Exec(ctx, `UPDATE crm_blocks SET tries = tries + 1, error = $2, tried_at = now() WHERE id = $1`, b.id, truncate(err.Error(), 300)); err != nil {
+				return err
 			}
-			_, _ = s.st.db.Exec(ctx, `UPDATE crm_blocks SET tries = tries + 1, error = $2 WHERE id = $1`, b.id, truncate(err.Error(), 300))
-			continue
+			break
 		}
-		if _, err := s.st.db.Exec(ctx, `DELETE FROM crm_blocks WHERE id = $1`, b.id); err != nil {
+		if _, err := tx.Exec(ctx, `DELETE FROM crm_blocks WHERE id = $1`, b.id); err != nil {
 			return err
 		}
 	}
-	return first
+	if err := tx.Commit(ctx); err != nil {
+		return err
+	}
+	return failed
 }
 
 func truncate(s string, n int) string {

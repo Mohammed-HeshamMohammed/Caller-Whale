@@ -176,4 +176,11 @@ func TestTheDialerBlocksAndAsksByNumber(t *testing.T) {
 	if l := ask(); l["blocked_calls"] != true {
 		t.Fatalf("START lifted the agency's own block: %v", l)
 	}
+	// TEL-23 review: a lead's opt-out reply holds even when the number's owner is no longer in the workspace.
+	other := newID(t)
+	e.want(e.op(alice, orgA, "lead.create", map[string]any{"id": other, "name": "Sam", "phone": "512-555-0202", "project_id": proj["id"]}), "applied")
+	post("/internal/v1/dialer/block", map[string]any{"org_id": orgA, "user_id": newID(t), "phone": "+15125550202", "payload": map[string]any{"calls": true}})
+	if l := post("/internal/v1/dialer/lead", map[string]any{"org_id": orgA, "user_id": alice, "lead_id": other}); l["blocked_calls"] != true || l["may_call"] != false {
+		t.Fatalf("an opt-out sent for a removed number owner was not kept: %v", l)
+	}
 }

@@ -51,6 +51,8 @@ func (s *server) erase(ctx context.Context, e erasure) error {
 		`DELETE FROM sms_messages WHERE org_id = $1 AND (` + match("from_number") + ` OR ` + match("to_number") + `)`,
 		`DELETE FROM calls WHERE org_id = $1 AND (` + match("from_number") + ` OR ` + match("to_number") + `)`,
 		`DELETE FROM sms_consents WHERE org_id = $1 AND ` + match("phone_number"),
+		// Replies' blocks still waiting for the CRM: the CRM blocks an erased number itself, and these hold what the person wrote.
+		`DELETE FROM crm_blocks WHERE org_id = $1 AND ` + match("phone_number"),
 	}
 	for _, sql := range steps {
 		if _, err := tx.Exec(ctx, sql, e.OrgID, e.PhoneKey); err != nil {

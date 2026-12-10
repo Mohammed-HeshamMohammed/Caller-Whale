@@ -2,6 +2,7 @@ package telnyx
 
 import (
 	"context"
+	"strings"
 	"testing"
 )
 
@@ -168,12 +169,19 @@ func TestAnOptOutReachesTheCRMAfterAnOutage(t *testing.T) {
 	reply("START")
 	e.crm.mu.Lock()
 	e.crm.blocksDown = false
+	e.crm.blockLog = nil
 	e.crm.mu.Unlock()
 	if err := e.s.sendBlocks(context.Background(), "", ""); err != nil {
 		t.Fatal(err)
 	}
 	if b := blocked(); b != nil {
 		t.Fatalf("START was sent before the STOP it lifts: %v", b)
+	}
+	e.crm.mu.Lock()
+	sent := strings.Join(e.crm.blockLog, ",")
+	e.crm.mu.Unlock()
+	if sent != "block,lift" {
+		t.Fatalf("the CRM got %q, not the STOP and then the START", sent)
 	}
 	var waiting int
 	if err := e.s.st.db.QueryRow(context.Background(), `SELECT count(*) FROM crm_blocks`).Scan(&waiting); err != nil || waiting != 0 {
