@@ -8,14 +8,14 @@ task is in the code and tested, but it still needs work and review before it cou
 [where each part stands](../../1-product/what-it-is/in-depth/status.md).
 
 <!-- counts: written by tools/docs-tasks.py -->
-In all: **275 tasks**. **173** are not built yet (open, taken or in review), and **101** are built but need work and review. None is done. **48** have had an AI review and **0** a person's review.
+In all: **275 tasks**. **173** are not built yet (open, taken or in review), and **101** are built but need work and review. None is done. **49** have had an AI review and **0** a person's review.
 
 | Field | Area | Not built | Built, to review | AI reviewed | Human reviewed | Owners |
 | --- | --- | --- | --- | --- | --- | --- |
 | [Engineering](engineering/README.md) | [CRM backend](engineering/in-depth/crm-backend.md) ([at a glance](engineering/at-a-glance/crm-backend.md)) | 2 | 46 | 47 | 0 | [Mohammed](../../3-company/team/mohammed.md) |
 | [Engineering](engineering/README.md) | [Calls and texts](engineering/in-depth/calls-and-texts.md) ([at a glance](engineering/at-a-glance/calls-and-texts.md)) | 29 | 15 | 0 | 0 | [Mohammed](../../3-company/team/mohammed.md), [Reem](../../3-company/team/reem.md), [Ahmed](../../3-company/team/ahmed.md) |
 | [Engineering](engineering/README.md) | [Web screens](engineering/in-depth/web-frontend.md) ([at a glance](engineering/at-a-glance/web-frontend.md)) | 27 | 10 | 0 | 0 | [Reem](../../3-company/team/reem.md) |
-| [Engineering](engineering/README.md) | [Data and imports](engineering/in-depth/data.md) ([at a glance](engineering/at-a-glance/data.md)) | 9 | 4 | 1 | 0 | [Mohammed](../../3-company/team/mohammed.md), [Reem](../../3-company/team/reem.md) |
+| [Engineering](engineering/README.md) | [Data and imports](engineering/in-depth/data.md) ([at a glance](engineering/at-a-glance/data.md)) | 9 | 4 | 2 | 0 | [Mohammed](../../3-company/team/mohammed.md), [Reem](../../3-company/team/reem.md) |
 | [Engineering](engineering/README.md) | [AI and connections](engineering/in-depth/ai-and-connections.md) ([at a glance](engineering/at-a-glance/ai-and-connections.md)) | 10 | 6 | 0 | 0 | [Ahmed](../../3-company/team/ahmed.md), [Mohammed](../../3-company/team/mohammed.md) |
 | [Engineering](engineering/README.md) | [Security](engineering/in-depth/security.md) ([at a glance](engineering/at-a-glance/security.md)) | 13 | 3 | 0 | 0 | [Joe](../../3-company/team/joe.md), [Ahmed](../../3-company/team/ahmed.md) |
 | [Engineering](engineering/README.md) | [Infrastructure](engineering/in-depth/infrastructure.md) ([at a glance](engineering/at-a-glance/infrastructure.md)) | 18 | 9 | 0 | 0 | [Magdy](../../3-company/team/magdy.md), [Mohammed](../../3-company/team/mohammed.md) |

@@ -43,6 +43,8 @@ class FakeConnection:
             return FakeResult([self.job])
         elif query.startswith(("SELECT count(*) AS n", "SELECT coalesce(sum(size)")):
             return FakeResult([{"n": 0}])
+        elif query.startswith("UPDATE importing.jobs SET project_id"):
+            self.project = args[0]
         elif query.startswith("INSERT INTO importing.jobs"):
             self.inserted = args
             return FakeResult([{"id": JOB_ID}])
@@ -149,31 +151,57 @@ TEAM_B = "55555555-5555-4555-8555-555555555555"
 class TeamChoiceTest(unittest.TestCase):
     """A list belongs to the team chosen at import (D110): one of the person's teams, or any team for the owner or an admin."""
 
-    def start(self, me, team, teams=()):
+    def start(self, me, team, teams=(), folder_fails=False):
         body = json.dumps({"filename": "owners.csv", "size": 42, "name": "Owners", "project_id": None, "team_id": team}).encode()
         conn = FakeConnection(42)
+        self.conn = conn
 
         def core(_handler, method, path, *_):
+            if method == "POST":
+                self.lists_made += 1
+                return {"id": "77777777-7777-4777-8777-777777777777"}
             if path == "/api/v1/admin/teams":
                 return [{"id": t} for t in teams]
             return {"id": ORG_ID}
         with tempfile.TemporaryDirectory() as tmp, patch.dict(os.environ, {"IMPORT_DIR": tmp}),                 patch.object(upload_api, "database", return_value=conn), patch.object(upload_api, "core_request", side_effect=core),                 patch.object(upload_api, "get_job", side_effect=lambda *_: dict(conn.job)):
+            if folder_fails:
+                with patch.object(upload_api, "job_folder", side_effect=OSError("disk gone")):
+                    upload_api.start(Handler(body), me)
             upload_api.start(Handler(body), me)
         return conn.inserted[3]
+
+    def test_an_import_that_fails_before_its_list_is_made_leaves_no_list(self):
+        # The job's folder failing after the checks used to come after the list was made: an empty list was left (DAT-08).
+        me = {"organization_id": ORG_ID, "user": {"id": USER_ID}, "scopes": ["own"], "team_ids": [TEAM_A]}
+        with self.assertRaises(OSError):
+            self.start(me, None, folder_fails=True)
+        self.assertEqual(self.lists_made, 0)
+
+    def test_a_new_list_is_put_on_its_job(self):
+        me = {"organization_id": ORG_ID, "user": {"id": USER_ID}, "scopes": ["own"], "team_ids": [TEAM_A]}
+        self.start(me, None)
+        self.assertEqual(self.lists_made, 1)
+        self.assertEqual(self.conn.project, "77777777-7777-4777-8777-777777777777")
 
     def test_a_person_imports_into_one_of_their_teams(self):
         me = {"organization_id": ORG_ID, "user": {"id": USER_ID}, "scopes": ["own"], "team_ids": [TEAM_A, TEAM_B]}
         self.assertEqual(self.start(me, TEAM_B), TEAM_B)
         self.assertEqual(self.start(me, None), TEAM_A)
 
+    def setUp(self):
+        self.lists_made = 0
+
     def test_not_into_someone_elses_team(self):
         me = {"organization_id": ORG_ID, "user": {"id": USER_ID}, "scopes": ["own"], "team_ids": [TEAM_A]}
         with self.assertRaises(upload_api.APIError) as caught:
             self.start(me, TEAM_B)
         self.assertEqual(caught.exception.status, 403)
+        # A refused import leaves no empty list behind in the CRM (DAT-08).
+        self.assertEqual(self.lists_made, 0)
 
     def test_the_owner_imports_into_any_team_of_the_workspace(self):
         me = {"organization_id": ORG_ID, "user": {"id": USER_ID}, "scopes": ["organization"], "team_ids": []}
         self.assertEqual(self.start(me, TEAM_B, teams=[TEAM_A, TEAM_B]), TEAM_B)
         with self.assertRaises(upload_api.APIError):
             self.start(me, "66666666-6666-4666-8666-666666666666", teams=[TEAM_A])
+        self.assertEqual(self.lists_made, 1)  # only the import that went ahead made one

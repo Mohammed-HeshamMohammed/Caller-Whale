@@ -64,10 +64,10 @@ xychart-beta
 
 | Person | Role | Owns | Not built | Built, to review | AI reviewed | Human reviewed |
 | --- | --- | --- | --- | --- | --- | --- |
-| [Mohammed](mohammed.md) | Founder · CEO | All Go code, architecture, production approval; the company, EIN and bank; legal and compliance, with the lawyer; carriers, the Telnyx account, 10DLC, numbers and SIP setup | 70 | 72 | 47 | 0 |
+| [Mohammed](mohammed.md) | Founder · CEO | All Go code, architecture, production approval; the company, EIN and bank; legal and compliance, with the lawyer; carriers, the Telnyx account, 10DLC, numbers and SIP setup | 70 | 72 | 48 | 0 |
 | [Ahmed](ahmed.md) | Co-lead with Mohammed · strongest in AI, agentic, CNN | Directs the engineers and builds with them; the customer demo; the dialer security review; checks Reem's pull requests; AI and agentic work, AI prompts; specs and the API contract | 18 | 5 | 0 | 0 |
 | [Magdy](magdy.md) | Co-founder · COO | Leads engineering day to day; merges pull requests; the servers | 19 | 7 | 0 | 0 |
-| [Reem](reem.md) | Lead developer · eager to learn | The CRM and website front ends; learning Go; data quality, pre-merge checks, second reviewer on Go pull requests, browser tests | 43 | 14 | 0 | 0 |
+| [Reem](reem.md) | Lead developer · eager to learn | The CRM and website front ends; learning Go; data quality, pre-merge checks, second reviewer on Go pull requests, browser tests | 43 | 14 | 1 | 0 |
 | [Rana](rana.md) | Tech researcher | Research on the tech only: carriers, Telnyx, numbers and SIP, and the tools the product is built on. Nothing else: no legal, business or other work | 2 | 0 | 0 | 0 |
 | [JooJoo](joojoo.md) | CRO | Sales, demos, first-line support | 6 | 0 | 0 | 0 |
 | [Geeha](geeha.md) | Mobile | The mobile app | 3 | 0 | 0 | 0 |
@@ -87,7 +87,7 @@ The people pages and the numbers here are made by `tools/docs-tasks.py` from the
 
 ## Mohammed
 
-**Founder · CEO.** 143 tasks: 70 not built, 72 built and waiting for work and review; 47 reviewed by AI, 0 by a person.
+**Founder · CEO.** 143 tasks: 70 not built, 72 built and waiting for work and review; 48 reviewed by AI, 0 by a person.
 
 **Nothing is finished yet.** Caller Whale is still being built: no part of it, the apps and the website included, is finished or launched.
 
@@ -254,7 +254,7 @@ R does the work, A answers for it, C is asked first, I is told. The whole chart 
 | CRM-45 | Access history, access that ends on a date, invite requests, the access check-up | [CRM backend](../../2-work/tasks/engineering/in-depth/crm-backend.md) | [1 Finish the server](../../2-work/tasks/by-phase.md#1-finish-the-server) | Built, to review | AI |
 | CRM-46 | Staff roles Support and Viewer, and a second founder's approval for dangerous actions and powerful invitations | [CRM backend](../../2-work/tasks/engineering/in-depth/crm-backend.md) | [1 Finish the server](../../2-work/tasks/by-phase.md#1-finish-the-server) | Built, to review | AI |
 | CRM-47 | The staff dashboard's server: agencies, people, staff work, customer health, usage, surveys, help articles, heartbeats, emails to the founders | [CRM backend](../../2-work/tasks/engineering/in-depth/crm-backend.md) | [1 Finish the server](../../2-work/tasks/by-phase.md#1-finish-the-server) | Built, to review | AI |
-| DAT-08 | The import path: upload in pieces, column mapping, tidying, repeats, merge into leads (importing-lists, importing-worker, crm-core) | [Data and imports](../../2-work/tasks/engineering/in-depth/data.md) | [1 Finish the server](../../2-work/tasks/by-phase.md#1-finish-the-server) | Built, to review | — |
+| DAT-08 | The import path: upload in pieces, column mapping, tidying, repeats, merge into leads (importing-lists, importing-worker, crm-core). Reviewed (2026-12-10): starting an upload made the new list in the CRM before checking the chosen team, so an import refused for its team left an empty list behind each time; the list is now made last, after the checks and after the job and its folder are ready, and the job is only saved once the list is made, so a refused or failed import leaves no list. Tested in TeamChoiceTest (importing-lists). Noted, not changed: if the CRM makes the list but its answer is lost, or saving the job fails in the instant after, an empty list is still left (the person uploading cannot always delete a list: that is the owner's and admins'); two uploads started at the same instant can pass the three-at-a-time limit together; a piece sent again after the upload is complete can still replace one the worker is about to read (only the uploader's own file, and its fingerprint is checked again) | [Data and imports](../../2-work/tasks/engineering/in-depth/data.md) | [1 Finish the server](../../2-work/tasks/by-phase.md#1-finish-the-server) | Built, to review | AI |
 | DAT-10 | The learning store (learning): keyed hashes and shapes only, off by default | [Data and imports](../../2-work/tasks/engineering/in-depth/data.md) | [1 Finish the server](../../2-work/tasks/by-phase.md#1-finish-the-server) | Built, to review | — |
 | DOC-01 | The at-a-glance product pages, pictures first, with a PDF each and all in one | [Docs](../../2-work/tasks/product/in-depth/docs.md) | [0 Start and decisions](../../2-work/tasks/by-phase.md#0-start-and-decisions) | Built, to review | — |
 | DOC-02 | The in-depth product pages, every rule and its state, pictures first, with a PDF each and all in one | [Docs](../../2-work/tasks/product/in-depth/docs.md) | [0 Start and decisions](../../2-work/tasks/by-phase.md#0-start-and-decisions) | Built, to review | — |
@@ -442,7 +442,7 @@ This page is made by `tools/docs-tasks.py` from the roles page and the task list
 
 ## Reem
 
-**Lead developer · eager to learn.** 57 tasks: 43 not built, 14 built and waiting for work and review; 0 reviewed by AI, 0 by a person.
+**Lead developer · eager to learn.** 57 tasks: 43 not built, 14 built and waiting for work and review; 1 reviewed by AI, 0 by a person.
 
 **Nothing is finished yet.** Caller Whale is still being built: no part of it, the apps and the website included, is finished or launched.
 
@@ -528,7 +528,7 @@ R does the work, A answers for it, C is asked first, I is told. The whole chart 
 | WEB-33 | Chat search, attachments and announcements in the Inbox | [Web screens](../../2-work/tasks/engineering/in-depth/web-frontend.md) | [3 Screens and web rebuild](../../2-work/tasks/by-phase.md#3-screens-and-web-rebuild) | Not built | — |
 | WEB-34 | Drawing an area on the map and turning it into a call list | [Web screens](../../2-work/tasks/engineering/in-depth/web-frontend.md) | [3 Screens and web rebuild](../../2-work/tasks/by-phase.md#3-screens-and-web-rebuild) | Not built | — |
 | DAT-07 | Package the skip engine for the desktop app as a sidecar | [Data and imports](../../2-work/tasks/engineering/in-depth/data.md) | [3 Screens and web rebuild](../../2-work/tasks/by-phase.md#3-screens-and-web-rebuild) | Built, to review | — |
-| DAT-09 | Skip tracing on the computer: the engine in the desktop app, verdicts, call statuses, do-not-call | [Data and imports](../../2-work/tasks/engineering/in-depth/data.md) | [3 Screens and web rebuild](../../2-work/tasks/by-phase.md#3-screens-and-web-rebuild) | Built, to review | — |
+| DAT-09 | Skip tracing on the computer: the engine in the desktop app, verdicts, call statuses, do-not-call. Reviewed (2026-12-10): on the real CRM, saving a check said 'Lead verdicts updated' but its verdicts stayed on that one device (the action was device-only) and went at the next sync, so a lead the check found do-not-call could still be dialled from the server; each changed verdict is now sent as a lead change, and Do not call also marks the lead do-not-call on the server. Tested in tests/remote.test.mjs (apps/crm). Checked, not changed: the desktop host and the dev bridge let the window reach only the Skip Tracing commands, and the dev bridge only from this computer and the page's own origin; a do-not-call number is never the best phone. Noted, not changed: a big list sends one change per lead, queued like any other | [Data and imports](../../2-work/tasks/engineering/in-depth/data.md) | [3 Screens and web rebuild](../../2-work/tasks/by-phase.md#3-screens-and-web-rebuild) | Built, to review | AI |
 | DSK-03 | The desktop app wraps the CRM screens and runs the skip tracing engine, with its own updates (apps/crm-desktop) | [Mobile and desktop](../../2-work/tasks/engineering/in-depth/mobile-and-desktop.md) | [3 Screens and web rebuild](../../2-work/tasks/by-phase.md#3-screens-and-web-rebuild) | Built, to review | — |
 | TEL-15 | Wire the CRM's Calls screen to the dialer, so a click calls through it | [Calls and texts](../../2-work/tasks/engineering/in-depth/calls-and-texts.md) | [3 Screens and web rebuild](../../2-work/tasks/by-phase.md#3-screens-and-web-rebuild) | Built, to review | — |
 | WEB-03 | The team switch in the CRM for agents in several teams (several team leads, deputies and seat requests are already on the website's access page) | [Web screens](../../2-work/tasks/engineering/in-depth/web-frontend.md) | [3 Screens and web rebuild](../../2-work/tasks/by-phase.md#3-screens-and-web-rebuild) | Built, to review | — |
