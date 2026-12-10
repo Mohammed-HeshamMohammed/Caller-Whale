@@ -137,3 +137,39 @@ func TestLiveCallsRecordingVoicemailAndCallbacks(t *testing.T) {
 		t.Fatalf("the team's lead is told about the callback, once: %d %d (told %d, recent calls %d)", a, b, told, calls)
 	}
 }
+
+// TEL-18 review: joining a live call goes by rank (D119, as D76): a team's lead joins its agent's call, but not the owner's.
+func TestOnlySomeoneAboveTheCallerJoinsTheCall(t *testing.T) {
+	e := newEnv(t)
+	ctx := context.Background()
+	owner, teamLead := e.user, newUUID()
+	team := newUUID()
+	rules := e.s.rules.(*fakeRules)
+	g := rules.grants[owner+"|"+e.org]
+	g.Roles = []string{"owner"}
+	rules.grants[owner+"|"+e.org] = g
+	rules.grants[teamLead+"|"+e.org] = grantReply{Allowed: true, Scopes: []string{"team"}, Capabilities: []string{"call", "message"}, ManagedTeamIDs: []string{team}}
+	lead := e.addLead("+15125550001")
+	e.crm.mu.Lock()
+	e.crm.leads[lead].TeamID, e.crm.leads[lead].TeamLeads = team, []string{teamLead}
+	e.crm.ranks = map[string]string{owner + "|" + lead: "owner", teamLead + "|" + lead: "lead"}
+	e.crm.mu.Unlock()
+	for _, u := range []string{owner, teamLead} {
+		if _, err := e.s.st.db.Exec(ctx, `INSERT INTO agent_credentials (user_id, credential_id, sip_username) VALUES ($1, $2, $3)`, u, "cred-"+u[:4], "login"+u[:4]); err != nil {
+			t.Fatal(err)
+		}
+	}
+	status, call := e.call("POST", "/api/v1/calls", map[string]any{"lead_id": lead}) // the owner calls
+	if status != 200 {
+		t.Fatalf("call: %d %v", status, call)
+	}
+	id := call["id"].(string)
+	for c := e.loadCall(id); c.AnsweredAt == nil; c = e.loadCall(id) {
+		if !e.sim.step() {
+			t.Fatal("the call was never answered")
+		}
+	}
+	if status, out := e.callAs(teamLead, "POST", "/api/v1/calls/"+id+"/join", map[string]any{"mode": "listen"}); status != 403 {
+		t.Fatalf("the team's lead joins the owner's call: %d %v", status, out)
+	}
+}
