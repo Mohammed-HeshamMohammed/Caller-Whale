@@ -191,11 +191,7 @@ func (s *server) deliver(ctx context.Context, org, lead, id, from, to, text, sce
 		_, _ = s.st.db.Exec(ctx, `UPDATE sms_messages SET status = 'failed', error = $2, updated_at = now() WHERE id = $1`, id, err.Error())
 		return nil, &apiError{502, "carrier", "The carrier did not take the text. Try again in a moment."}
 	}
-	if _, err = s.st.db.Exec(ctx, `UPDATE sms_messages SET carrier_id = $2, status = 'queued', updated_at = now() WHERE id = $1`, id, carrierID); err != nil {
-		return nil, err
-	}
-	// A delivery report can come before the carrier's answer: apply any that are waiting for this text.
-	if err = s.replayTextEvents(ctx, carrierID); err != nil {
+	if err = s.textSent(ctx, id, carrierID); err != nil {
 		return nil, err
 	}
 	// The lead is answered: their wait ends.
@@ -205,8 +201,70 @@ func (s *server) deliver(ctx context.Context, org, lead, id, from, to, text, sce
 	return s.loadText(ctx, `id = $1`, id)
 }
 
+// textSent records the carrier's id for a text it took, and applies any delivery report that came before the carrier's answer.
+// The carrier id is saved first and on its own: the carrier has the text, so a failure to apply waiting reports must not lose it.
+// Reports it could not apply are applied by relinkTextReports.
+func (s *server) textSent(ctx context.Context, id, carrierID string) error {
+	if _, err := s.st.db.Exec(ctx, `UPDATE sms_messages SET carrier_id = $2, status = 'queued', updated_at = now() WHERE id = $1`, id, carrierID); err != nil {
+		return err
+	}
+	if err := s.forText(ctx, carrierID, func(tx pgx.Tx) error { return s.replayTextEvents(ctx, tx, carrierID) }); err != nil {
+		log.Printf("WARN text %s: waiting delivery reports not applied yet: %v", id, err)
+	}
+	return nil
+}
+
+// relinkTextReports applies delivery reports that were saved before their text had its carrier id and are still unapplied (the
+// send's own attempt failed). The scheduled-texts loop runs it.
+func (s *server) relinkTextReports(ctx context.Context) error {
+	rows, err := s.st.db.Query(ctx, `SELECT DISTINCT m.carrier_id FROM webhook_events w JOIN sms_messages m ON m.carrier_id = w.payload->'payload'->>'id'
+		WHERE w.message_id IS NULL AND w.event_type LIKE 'message.%' AND w.event_type <> 'message.received' LIMIT 100`)
+	if err != nil {
+		return err
+	}
+	ids, err := pgx.CollectRows(rows, pgx.RowTo[string])
+	if err != nil {
+		return err
+	}
+	for _, carrierID := range ids {
+		if err := s.forText(ctx, carrierID, func(tx pgx.Tx) error { return s.replayTextEvents(ctx, tx, carrierID) }); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// forText runs fn in one transaction that holds the carrier id's lock. A delivery report and the carrier's answer to the send
+// take it in turn: otherwise a report that found no text yet could be saved just after the send looked for waiting reports,
+// and would never be applied.
+func (s *server) forText(ctx context.Context, carrierID string, fn func(pgx.Tx) error) error {
+	tx, err := s.st.db.Begin(ctx)
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback(ctx)
+	if _, err = tx.Exec(ctx, `SELECT pg_advisory_xact_lock(727401, hashtext($1))`, carrierID); err != nil {
+		return err
+	}
+	if err = fn(tx); err != nil {
+		return err
+	}
+	return tx.Commit(ctx)
+}
+
+// textLookedUp, in tests, runs once a delivery report has looked for its text.
+var textLookedUp func()
+
 func (s *server) loadText(ctx context.Context, where string, args ...any) (*smsRow, error) {
-	rows, err := s.st.db.Query(ctx, `SELECT * FROM sms_messages WHERE `+where, args...)
+	return s.loadTextIn(ctx, s.st.db, where, args...)
+}
+
+type queryer interface {
+	Query(ctx context.Context, sql string, args ...any) (pgx.Rows, error)
+}
+
+func (s *server) loadTextIn(ctx context.Context, q queryer, where string, args ...any) (*smsRow, error) {
+	rows, err := q.Query(ctx, `SELECT * FROM sms_messages WHERE `+where, args...)
 	if err != nil {
 		return nil, err
 	}
@@ -226,23 +284,29 @@ func (s *server) textEvent(ctx context.Context, ev event) error {
 		return s.textReceived(ctx, ev, raw)
 	}
 	carrierID := ev.str("id")
-	msg, err := s.loadText(ctx, `carrier_id = $1`, carrierID)
-	if err != nil {
-		return err
-	}
-	var msgID *string
-	if msg != nil {
-		msgID = &msg.ID
-	}
-	tag, err := s.st.db.Exec(ctx, `INSERT INTO webhook_events (id, event_type, occurred_at, message_id, payload) VALUES ($1, $2, $3, $4, $5) ON CONFLICT (id) DO NOTHING`,
-		ev.ID, ev.EventType, ev.OccurredAt, msgID, raw)
-	if err != nil || tag.RowsAffected() == 0 || msg == nil {
-		return err // a repeat, or a report for a text whose send has not returned yet (replayTextEvents applies it)
-	}
-	return s.applyTextStatus(ctx, msg.ID, ev)
+	// The report is saved and applied together: one that is saved is never left unapplied.
+	return s.forText(ctx, carrierID, func(tx pgx.Tx) error {
+		msg, err := s.loadTextIn(ctx, tx, `carrier_id = $1`, carrierID)
+		if err != nil {
+			return err
+		}
+		if textLookedUp != nil {
+			textLookedUp()
+		}
+		var msgID *string
+		if msg != nil {
+			msgID = &msg.ID
+		}
+		tag, err := tx.Exec(ctx, `INSERT INTO webhook_events (id, event_type, occurred_at, message_id, payload) VALUES ($1, $2, $3, $4, $5) ON CONFLICT (id) DO NOTHING`,
+			ev.ID, ev.EventType, ev.OccurredAt, msgID, raw)
+		if err != nil || tag.RowsAffected() == 0 || msg == nil {
+			return err // a repeat, or a report for a text whose send has not returned yet (textSent applies it)
+		}
+		return s.applyTextStatus(ctx, tx, msg.ID, ev)
+	})
 }
 
-func (s *server) applyTextStatus(ctx context.Context, id string, ev event) error {
+func (s *server) applyTextStatus(ctx context.Context, tx pgx.Tx, id string, ev event) error {
 	status, problem := "", ""
 	to, _ := ev.Payload["to"].([]any)
 	carrierStatus := ""
@@ -270,13 +334,13 @@ func (s *server) applyTextStatus(ctx context.Context, id string, ev event) error
 		return nil
 	}
 	// Forward only: a late "sent" never undoes "delivered", and the first final answer stays.
-	_, err := s.st.db.Exec(ctx, `UPDATE sms_messages SET status = $2, error = $3, updated_at = now()
+	_, err := tx.Exec(ctx, `UPDATE sms_messages SET status = $2, error = $3, updated_at = now()
 		WHERE id = $1 AND (CASE status WHEN 'queued' THEN 0 WHEN 'sent' THEN 1 ELSE 2 END) < $4`, id, status, problem, statusRank[status])
 	return err
 }
 
-func (s *server) replayTextEvents(ctx context.Context, carrierID string) error {
-	rows, err := s.st.db.Query(ctx, `SELECT payload FROM webhook_events WHERE message_id IS NULL AND event_type LIKE 'message.%' AND payload->'payload'->>'id' = $1 ORDER BY received_at`, carrierID)
+func (s *server) replayTextEvents(ctx context.Context, tx pgx.Tx, carrierID string) error {
+	rows, err := tx.Query(ctx, `SELECT payload FROM webhook_events WHERE message_id IS NULL AND event_type LIKE 'message.%' AND payload->'payload'->>'id' = $1 ORDER BY received_at`, carrierID)
 	if err != nil {
 		return err
 	}
@@ -291,15 +355,15 @@ func (s *server) replayTextEvents(ctx context.Context, carrierID string) error {
 	if err != nil {
 		return err
 	}
-	msg, err := s.loadText(ctx, `carrier_id = $1`, carrierID)
+	msg, err := s.loadTextIn(ctx, tx, `carrier_id = $1`, carrierID)
 	if err != nil || msg == nil {
 		return err
 	}
 	for _, ev := range evs {
-		if _, err = s.st.db.Exec(ctx, `UPDATE webhook_events SET message_id = $2 WHERE id = $1`, ev.ID, msg.ID); err != nil {
+		if _, err = tx.Exec(ctx, `UPDATE webhook_events SET message_id = $2 WHERE id = $1`, ev.ID, msg.ID); err != nil {
 			return err
 		}
-		if err = s.applyTextStatus(ctx, msg.ID, ev); err != nil {
+		if err = s.applyTextStatus(ctx, tx, msg.ID, ev); err != nil {
 			return err
 		}
 	}

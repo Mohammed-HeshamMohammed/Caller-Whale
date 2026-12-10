@@ -64,7 +64,7 @@ xychart-beta
 
 | Person | Role | Owns | Not built | Built, to review | Done | AI reviewed | Human reviewed |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| [Mohammed](mohammed.md) | Founder · CEO | All Go code, architecture, production approval; the company, EIN and bank; legal and compliance, with the lawyer; carriers, the Telnyx account, 10DLC, numbers and SIP setup | 70 | 72 | 1 | 49 | 0 |
+| [Mohammed](mohammed.md) | Founder · CEO | All Go code, architecture, production approval; the company, EIN and bank; legal and compliance, with the lawyer; carriers, the Telnyx account, 10DLC, numbers and SIP setup | 70 | 72 | 1 | 50 | 0 |
 | [Ahmed](ahmed.md) | Co-lead with Mohammed · strongest in AI, agentic, CNN | Directs the engineers and builds with them; the customer demo; the dialer security review; checks Reem's pull requests; AI and agentic work, AI prompts; specs and the API contract | 18 | 5 | 0 | 0 | 0 |
 | [Magdy](magdy.md) | Co-founder · COO | Leads engineering day to day; merges pull requests; the servers | 19 | 7 | 0 | 0 | 0 |
 | [Reem](reem.md) | Lead developer · eager to learn | The CRM and website front ends; learning Go; data quality, pre-merge checks, second reviewer on Go pull requests, browser tests | 43 | 14 | 0 | 2 | 0 |
@@ -72,7 +72,7 @@ xychart-beta
 | [JooJoo](joojoo.md) | CRO | Sales, demos, first-line support | 6 | 0 | 0 | 0 | 0 |
 | [Geeha](geeha.md) | Mobile | The mobile app | 3 | 0 | 0 | 0 | 0 |
 | [Joe](joe.md) | Security | Security: reviews, hardening and the security task list | 12 | 3 | 0 | 0 | 0 |
-| **In all** | | | **173** | **101** | **1** | **51** | **0** |
+| **In all** | | | **173** | **101** | **1** | **52** | **0** |
 
 Outside the team: the lawyer (terms, privacy, calling and texting law), the phone company (Telnyx) and the pilot agency.
 
@@ -88,7 +88,7 @@ The people pages and the numbers here are made by `tools/docs-tasks.py` from the
 
 ## Mohammed
 
-**Founder · CEO.** 143 tasks: 70 not built, 72 built and waiting for work and review, 1 done; 49 reviewed by AI, 0 by a person.
+**Founder · CEO.** 143 tasks: 70 not built, 72 built and waiting for work and review, 1 done; 50 reviewed by AI, 0 by a person.
 
 **Nothing is finished yet.** Caller Whale is still being built: no part of it, the apps and the website included, is finished or launched.
 
@@ -280,7 +280,7 @@ R does the work, A answers for it, C is asked first, I is told. The whole chart 
 | TEL-28 | The caller's browser phone joined to an outgoing call when a person answers; status changes told to the CRM | [Calls and texts](../../2-work/tasks/engineering/in-depth/calls-and-texts.md) | [1 Finish the server](../../2-work/tasks/by-phase.md#1-finish-the-server) | Built, to review | — |
 | TEL-29 | Texts stopped before they go (link shorteners, refused topics, requests for secrets); numbers outside the US and Canada closed unless opened | [Calls and texts](../../2-work/tasks/engineering/in-depth/calls-and-texts.md) | [1 Finish the server](../../2-work/tasks/by-phase.md#1-finish-the-server) | Built, to review | — |
 | TEL-34 | SIP logins and short-lived tokens for the browser phone; the agent's, closer's and team lead's SIP legs | [Calls and texts](../../2-work/tasks/engineering/in-depth/calls-and-texts.md) | [1 Finish the server](../../2-work/tasks/by-phase.md#1-finish-the-server) | Built, to review | — |
-| TEL-35 | The carrier's webhook handler: signature and age checked, each event kept once, facts in any order; SIP codes read into results | [Calls and texts](../../2-work/tasks/engineering/in-depth/calls-and-texts.md) | [1 Finish the server](../../2-work/tasks/by-phase.md#1-finish-the-server) | Built, to review | — |
+| TEL-35 | The carrier's webhook handler: signature and age checked, each event kept once, facts in any order; SIP codes read into results Reviewed (2026-12-10): a delivery report that came while the carrier's answer to the send was being saved could be lost for good. The report found no text with that carrier id yet, so it was saved unlinked. The send had already looked for waiting reports, so it never applied it, and the text stayed queued. A report and the send's answer now take the carrier id's lock in turn, and a report is saved and applied in one transaction, so a saved report is never left unapplied. The carrier id is saved on its own first, so it is kept even if applying waiting reports fails; the scheduled-texts loop then applies any it could not. Tested in TestADeliveryReportDuringTheSendIsNotLost and TestAWaitingDeliveryReportIsAppliedLater. Noted, not changed: what an event asks the dialer to do (answer an incoming call, transfer, hang up) runs after the event is saved; if that command fails or the service stops in between, the carrier's resend is a repeat and is not acted on again. The call still settles from what the carrier reports. | [Calls and texts](../../2-work/tasks/engineering/in-depth/calls-and-texts.md) | [1 Finish the server](../../2-work/tasks/by-phase.md#1-finish-the-server) | Built, to review | AI |
 | CRM-49 | Decide whether call reviews (1 to 5 per item) and QA scorecards (points) stay two ways or become one. Decided: they stay two ways (D426) | [CRM backend](../../2-work/tasks/engineering/in-depth/crm-backend.md) | [3 Screens and web rebuild](../../2-work/tasks/by-phase.md#3-screens-and-web-rebuild) | Done | — |
 
 This page is made by `tools/docs-tasks.py` from the roles page and the task lists: change those, then run `python tools/docs-tasks.py`.
