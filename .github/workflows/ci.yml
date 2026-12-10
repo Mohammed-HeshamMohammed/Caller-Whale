@@ -190,6 +190,7 @@ jobs:
         --- PASS: TestAWaitingDeliveryReportIsAppliedLater
         --- PASS: TestAnOptOutReachesTheCRMAfterAnOutage
         --- PASS: TestTheTextScenariosCheckWhatTheyClaim
+        --- PASS: TestEveryWaitingTextIsChecked
         --- PASS: TestTeamNumbersHoursStatusAndInboundRinging
         --- PASS: TestOnlySomeoneAboveTheCallerJoinsTheCall
         --- PASS: TestAChargeIsNeverLost
