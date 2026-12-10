@@ -1,6 +1,6 @@
 # CRM backend at a glance
 
-**2 not built, 46 built and waiting for work and review.** **Nothing built is finished yet.** A built task is in the code and tested, but still needs work and review before it is done.
+**2 not built, 46 built and waiting for work and review, 1 done.** **Nothing built is finished yet.** A built task is in the code and tested, but still needs work and review before it is done.
 
 **Reviewed:** 47 of 49 by AI, 0 by a person. A task's reviews are in its list's **AI review** and **Human review** columns.
 

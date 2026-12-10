@@ -77,6 +77,15 @@ def colours(*hexes):
 def bars(hexcode):
     return "%%{init: {'themeVariables': {'xyChart': {'plotColorPalette': '" + hexcode + "'}}}}%%"
 BLUE, AMBER, GREEN, TEAL = "#2563EB", "#D97706", "#16A34A", "#0D9488"
+
+def status_pie(title, left, built, done):
+    """A pie of not built, built and done. Mermaid colours slices largest first, so they are listed largest first; an empty slice is left out."""
+    slices = sorted([s for s in (("Not built", left, BLUE), ("Built, to review", built, TEAL), ("Done", done, GREEN)) if s[1]], key=lambda x: -x[1])
+    return M("\n".join([colours(*[c for _, _, c in slices]), "pie showData", f"    title {title}"] + [f'    "{n}" : {v}' for n, v, _ in slices]))
+
+def stand(left, built, done):
+    """The one-line count: not built, built and, when there are any, done."""
+    return f"{left} not built, {built} built and waiting for work and review" + (f", {done} done" if done else "")
 OWNER_COLOURS = ["#2563EB", "#0D9488", "#D97706", "#9333EA", "#DB2777", "#16A34A", "#EA580C", "#4F46E5"]
 TEAM = ["Mohammed", "Ahmed", "Magdy", "Reem", "Rana", "JooJoo", "Geeha", "Joe"]  # the roles page of the project plan
 
@@ -98,8 +107,18 @@ def reviews(rows):
 def review_word(r):
     return ", ".join(w for w, k in (("AI", "ai"), ("human", "human")) if reviewed(r[k])) or "—"
 
+STATUSES = ("open", "taken", "in review", "built", "done", "dropped")
+
+def done_count(rows):
+    return sum(r["status"] == "done" for r in rows)
+
+def kept(rows):
+    """A dropped task is not counted anywhere: Not built, Built and Done add up to the tasks that are not dropped."""
+    return [r for r in rows if r["status"] != "dropped"]
+
 def counts(rows):
     c = Counter(r["status"] for r in rows)
+    assert set(c) <= set(STATUSES), c
     return c["open"] + c["taken"] + c["in review"], c["built"], c["taken"] + c["in review"], c["done"]
 
 pages = []
@@ -107,7 +126,7 @@ for file, shortname, title in AREAS:
     rows = data[file]
     left, done, moving, finished = counts(rows)
     ai, hu = reviews(rows)
-    out = [f"# {title} at a glance", "", f"**{left} not built, {done} built and waiting for work and review.** {NOT}", "",
+    out = [f"# {title} at a glance", "", f"**{stand(left, done, finished)}.** {NOT}", "",
            f"**Reviewed:** {ai} of {len(rows)} by AI, {hu} by a person. A task's reviews are in its list's **AI review** and **Human review** columns.", ""]
     # Mermaid colours a pie's slices largest first, so the slices are listed largest first with their colours.
     slices = [("Not built", left - moving, BLUE)] + ([("Being worked on", moving, AMBER)] if moving else []) + \
@@ -193,13 +212,16 @@ for file, shortname, title in AREAS:
 tl = sum(p[2] for p in pages); td = sum(p[3] for p in pages)
 owned = lambda p: [r for rows in data.values() for r in rows if r["owner"] == p]
 tai, thu = reviews(allrows.values())
-REVIEWS_NOTE = ("**AI reviewed** counts tasks whose code an AI has gone through for bugs, fixed what it found with tests and recorded in the task; "
-                "**Human reviewed** counts tasks a person has reviewed. A task is done only after a person's review.")
+REVIEWS_NOTE = ("**Not built**, **Built, to review** and **Done** add up to every task of the area. **AI reviewed** counts tasks whose code an AI "
+                "has gone through for bugs, fixed what it found with tests and recorded in the task; a task still open whose built part was "
+                "reviewed counts too, so it can be more than the built ones. **Human reviewed** counts tasks a person has reviewed. "
+                "A built task is done only after a person's review.")
+tdone = done_count(allrows.values())
 byowner = {p: [0, 0] for p in TEAM}
 for rows in data.values():
     for r in rows:
         assert r["owner"] in byowner, r
-        if r["status"] != "done":
+        if r["status"] not in ("done", "dropped"):
             byowner[r["owner"]][r["status"] == "built"] += 1
 PHASE_COUNTS = [[0, 0] for _ in PHASES]
 for r in allrows.values():
@@ -216,14 +238,9 @@ names = ", ".join(f'"{s}"' for _, s, _ in AREAS)
 lefts = ", ".join(str(counts(data[f])[0]) for f, _, _ in AREAS)
 dones = ", ".join(str(counts(data[f])[1]) for f, _, _ in AREAS)
 top = max(counts(data[f])[0] for f, _, _ in AREAS) + 5
-ov = [ "# All the tasks at a glance", "", f"**{tl} not built, {td} built and waiting for work and review.** {NOT}", "",
+ov = [ "# All the tasks at a glance", "", f"**{stand(tl, td, tdone)}.** {NOT}", "",
   f"**Reviewed:** {tai} of {len(allrows)} by AI, {thu} by a person.", "",
-  "## Where the tasks stand", "", M(colours(BLUE, TEAL) + f'''
-pie showData
-    title Every task
-    "Not built" : {tl}
-    "Built, to review" : {td}
-'''),
+  "## Where the tasks stand", "", status_pie("Every task", tl, td, tdone),
   "## Tasks not built, by area", "", M(bars(BLUE) + f'''
 xychart-beta
     title "Tasks not built"
@@ -247,14 +264,15 @@ xychart-beta
     bar [{", ".join(str(byowner[p][0]) for p in TEAM)}]
 '''),
   "## Each person", "", "Who owns each kind of work is on the [roles page](../plans/project-management/roles.md) of the project plan, and each person's tasks are on their [team page](../../3-company/team/README.md).", "",
-  "| Person | Not built | Built, to review | AI reviewed | Human reviewed |", "| --- | --- | --- | --- | --- |"] + [
-  f"| {p} | {byowner[p][0]} | {byowner[p][1]} | {' | '.join(map(str, reviews(owned(p))))} |" for p in TEAM] + ["",
-  "## Each area", "", REVIEWS_NOTE, "", "| Field | Area | Not built | Built, to review | AI reviewed | Human reviewed | At a glance | In depth |",
-  "| --- | --- | --- | --- | --- | --- | --- | --- |"]
+  "| Person | Not built | Built, to review | Done | AI reviewed | Human reviewed |", "| --- | --- | --- | --- | --- | --- |"] + [
+  f"| {p} | {byowner[p][0]} | {byowner[p][1]} | {done_count(owned(p))} | {' | '.join(map(str, reviews(owned(p))))} |" for p in TEAM] + ["",
+  "## Each area", "", REVIEWS_NOTE, "", "| Field | Area | Not built | Built, to review | Done | AI reviewed | Human reviewed | At a glance | In depth |",
+  "| --- | --- | --- | --- | --- | --- | --- | --- | --- |"]
 FTITLE = {f: t for f, t, _ in FIELDS}
 for file, title, left, done in pages:
     fd = FIELD_OF[file]
-    ov.append(f"| [{FTITLE[fd]}]({fd}/README.md) | {title} | {left} | {done} | {' | '.join(map(str, reviews(data[file])))} | [at a glance]({fd}/at-a-glance/{file}.md) | [in depth]({fd}/in-depth/{file}.md) |")
+    ov.append(f"| [{FTITLE[fd]}]({fd}/README.md) | {title} | {left} | {done} | {done_count(data[file])} | {' | '.join(map(str, reviews(data[file])))} | [at a glance]({fd}/at-a-glance/{file}.md) | [in depth]({fd}/in-depth/{file}.md) |")
+ov.append(f"| **In all** | | **{tl}** | **{td}** | **{tdone}** | **{tai}** | **{thu}** | | |")
 ov += ["", "These pages are made from the in-depth lists by `tools/docs-tasks.py`: change a list, run `python tools/docs-tasks.py`, then `node tools/docs-pdf.mjs`.", ""]
 open(TASKS + "overview.md", "w", encoding="utf-8", newline="\n").write("\n".join(ov))
 
@@ -263,13 +281,15 @@ LIB = "../../../pdf-library/tasks/"
 for fld, ftitle, holds in FIELDS:
     mine = [p for p in pages if FIELD_OF[p[0]] == fld]
     fl = sum(p[2] for p in mine); fb = sum(p[3] for p in mine)
-    fr = ["# " + ftitle + " tasks", "", holds, "", f"**{fl} not built, {fb} built and waiting for work and review.** {NOT}", "",
-          M(colours(BLUE, TEAL) + f'\npie showData\n    title {ftitle}\n    "Not built" : {fl}\n    "Built, to review" : {fb}'),
+    fdone = sum(done_count(data[p[0]]) for p in mine); fai, fhu = reviews([r for p in mine for r in data[p[0]]])
+    fr = ["# " + ftitle + " tasks", "", holds, "", f"**{stand(fl, fb, fdone)}.** {NOT}", "",
+          status_pie(ftitle, fl, fb, fdone),
           REVIEWS_NOTE, "",
-          "| Area | Not built | Built, to review | AI reviewed | Human reviewed | At a glance | In depth |", "| --- | --- | --- | --- | --- | --- | --- |"]
+          "| Area | Not built | Built, to review | Done | AI reviewed | Human reviewed | At a glance | In depth |", "| --- | --- | --- | --- | --- | --- | --- | --- |"]
     for file, title, left, done in mine:
-        fr.append(f"| **{title}** | {left} | {done} | {' | '.join(map(str, reviews(data[file])))} | [page](at-a-glance/{file}.md), [PDF]({LIB}{fld}/at-a-glance/{file}.pdf) | "
+        fr.append(f"| **{title}** | {left} | {done} | {done_count(data[file])} | {' | '.join(map(str, reviews(data[file])))} | [page](at-a-glance/{file}.md), [PDF]({LIB}{fld}/at-a-glance/{file}.pdf) | "
                   f"[page](in-depth/{file}.md), [PDF]({LIB}{fld}/in-depth/{file}.pdf) |")
+    fr.append(f"| **In all** | **{fl}** | **{fb}** | **{fdone}** | **{fai}** | **{fhu}** | | |")
     fr += ["", f"All of this field in one: at a glance ([page](at-a-glance/all-in-one.md), [PDF]({LIB}{fld}/at-a-glance/{fld}-tasks-at-a-glance.pdf)), "
            f"in depth ([page](in-depth/all-in-one.md), [PDF]({LIB}{fld}/in-depth/{fld}-tasks-in-depth.pdf)).", "",
            "Each task's phase is its scope in the [project plan](../../plans/project-management/phases.md); every task by phase: [by phase](../by-phase.md). "
@@ -321,13 +341,14 @@ def letters(cell):
 
 for p in TEAM:
     info = people[p]
-    mine = [(f, r) for f in data for r in data[f] if r["owner"] == p]
-    left = sum(r["status"] != "built" and r["status"] != "done" for _, r in mine)
+    mine = [(f, r) for f in data for r in kept(data[f]) if r["owner"] == p]
+    left = sum(r["status"] not in ("built", "done") for _, r in mine)
     built = sum(r["status"] == "built" for _, r in mine)
+    pdone = sum(r["status"] == "done" for _, r in mine)
     rows = {k: [w for w, cols in raci if k in letters(cols.get(p, ""))] for k in "ARCI"}
     owns = [o.strip() for o in info["owns"].split(";") if o.strip()]
     pai, phu = reviews([r for _, r in mine])
-    out = [f"# {p}", "", f"**{info['role']}.** {len(mine)} tasks: {left} not built, {built} built and waiting for work and review; "
+    out = [f"# {p}", "", f"**{info['role']}.** {len(mine)} tasks: {stand(left, built, pdone)}; "
            f"{pai} reviewed by AI, {phu} by a person.", "",
            "**Nothing is finished yet.** Caller Whale is still being built: no part of it, the apps and the website included, is finished or launched.", ""]
     mm = ["mindmap", f"  root(({p}))", "    Owns"] + [f"      {mind(o)}" for o in owns]
@@ -335,12 +356,7 @@ for p in TEAM:
         mm += ["    Answers for"] + [f"      {mind(w)}" for w in rows["A"]]
     out += ["## What " + p + " owns", "", M("\n".join(mm))]
     if mine:
-        out += ["## Where the tasks stand", "", M(colours(BLUE, TEAL) + f'''
-pie showData
-    title {p}'s tasks
-    "Not built" : {left}
-    "Built, to review" : {built}
-''')]
+        out += ["## Where the tasks stand", "", status_pie(f"{p}'s tasks", left, built, pdone)]
     out += ["## In the RACI chart", "", "R does the work, A answers for it, C is asked first, I is told. The whole chart is on the "
             "[roles page](../../2-work/plans/project-management/roles.md).", "", "| | Work |", "| --- | --- |"]
     for k, word in (("A", "Answers for"), ("R", "Does"), ("C", "Is asked first"), ("I", "Is told")):
@@ -361,7 +377,7 @@ pie showData
 per = {p: [0, 0] for p in TEAM}
 for rows in data.values():
     for r in rows:
-        if r["status"] != "done":
+        if r["status"] not in ("done", "dropped"):
             per[r["owner"]][r["status"] == "built"] += 1
 team = ["# Team", "", "Who is on the team, what each person owns and decides, and how work moves between people.", "",
   "**Nothing is finished yet.** Caller Whale is still being built: no part of it, the apps and the website included, is finished or launched.", "",
@@ -392,8 +408,9 @@ xychart-beta
     y-axis "Tasks" 0 --> {max(per[p][0] for p in TEAM) + 5}
     bar [{", ".join(str(per[p][0]) for p in TEAM)}]
 '''),
-  "## The people", "", "| Person | Role | Owns | Not built | Built, to review | AI reviewed | Human reviewed |", "| --- | --- | --- | --- | --- | --- | --- |"]
-team += [f"| [{p}]({slug(p)}.md) | {people[p]['role']} | {people[p]['owns']} | {per[p][0]} | {per[p][1]} | {' | '.join(map(str, reviews(owned(p))))} |" for p in TEAM]
+  "## The people", "", "| Person | Role | Owns | Not built | Built, to review | Done | AI reviewed | Human reviewed |", "| --- | --- | --- | --- | --- | --- | --- | --- |"]
+team += [f"| [{p}]({slug(p)}.md) | {people[p]['role']} | {people[p]['owns']} | {per[p][0]} | {per[p][1]} | {done_count(owned(p))} | {' | '.join(map(str, reviews(owned(p))))} |" for p in TEAM]
+team.append(f"| **In all** | | | **{tl}** | **{td}** | **{tdone}** | **{tai}** | **{thu}** |")
 team += ["", "Outside the team: the lawyer (terms, privacy, calling and texting law), the phone company (Telnyx) and the pilot agency.", "",
   "## More", "", "- [How we work](how-we-work.md): how a task is taken, built, reviewed and released.",
   "- [Roles and the RACI chart](../../2-work/plans/project-management/roles.md): who does, answers for, is asked and is told, for each kind of work.",
@@ -403,14 +420,16 @@ open(TEAMDIR + "README.md", "w", encoding="utf-8", newline="\n").write("\n".join
 print("team", {p: per[p] for p in TEAM})
 
 # The counts on the tasks page, between its markers, so the hand-written page never shows old numbers.
-TOTAL = len(allrows)
-counts_md = [f"In all: **{TOTAL} tasks**. **{tl}** are not built yet (open, taken or in review), and **{td}** are built but need work and review. None is done. "
-             f"**{tai}** have had an AI review and **{thu}** a person's review.", "",
-             "| Field | Area | Not built | Built, to review | AI reviewed | Human reviewed | Owners |", "| --- | --- | --- | --- | --- | --- | --- |"]
+TOTAL = len(kept(allrows.values()))
+dropped = len(allrows) - TOTAL
+counts_md = [f"In all: **{TOTAL} tasks**" + (f" ({dropped} more dropped, not counted)" if dropped else "") + f". **{tl}** are not built yet (open, taken or in review), and **{td}** are built but need work and review; **{tdone}** {'is' if tdone == 1 else 'are'} done. "
+             f"**{tai}** have had an AI review and **{thu}** a person's review.", "", REVIEWS_NOTE, "",
+             "| Field | Area | Not built | Built, to review | Done | AI reviewed | Human reviewed | Owners |", "| --- | --- | --- | --- | --- | --- | --- | --- |"]
 for file, title, left, done in pages:
     fd = FIELD_OF[file]
     owners = ", ".join(f"[{o}](../../3-company/team/{o.lower()}.md)" for o, _ in Counter(r["owner"] for r in data[file]).most_common())
-    counts_md.append(f"| [{FTITLE[fd]}]({fd}/README.md) | [{title}]({fd}/in-depth/{file}.md) ([at a glance]({fd}/at-a-glance/{file}.md)) | {left} | {done} | {' | '.join(map(str, reviews(data[file])))} | {owners} |")
+    counts_md.append(f"| [{FTITLE[fd]}]({fd}/README.md) | [{title}]({fd}/in-depth/{file}.md) ([at a glance]({fd}/at-a-glance/{file}.md)) | {left} | {done} | {done_count(data[file])} | {' | '.join(map(str, reviews(data[file])))} | {owners} |")
+counts_md.append(f"| **In all** | | **{tl}** | **{td}** | **{tdone}** | **{tai}** | **{thu}** | |")
 readme_path = TASKS + "README.md"
 text = open(readme_path, encoding="utf-8").read()
 a = text.index("<!-- counts: written by tools/docs-tasks.py -->"); b = text.index("<!-- /counts -->")
@@ -457,8 +476,8 @@ def replaced(path, *pairs):
     open(path, "w", encoding="utf-8", newline="").write(raw)
 
 # The project at a glance: how many tasks.
-replaced(PM + "overview.md", (r"title \d+ tasks, none done", f"title {TOTAL} tasks, none done"),
-         (r'^    "Not built" : \d+', f'    "Not built" : {tl}'), (r'^    "Built, to review" : \d+', f'    "Built, to review" : {td}'))
+replaced(PM + "overview.md", (r"^```mermaid\n%%\{init[^\n]*\npie showData\n    title \d+ tasks[^`]*```\n", status_pie(f"{TOTAL} tasks, {tdone or 'none'} done", tl, td, tdone)),
+         (r"^(No task is done|\d+ tasks? (is|are) done)\.", f"{tdone} task{' is' if tdone == 1 else 's are'} done." if tdone else "No task is done."))
 
 # The status report: each workstream's counts, and its chart.
 STREAMS = [("CRM server", "crm-backend"), ("Calls and texts", "calls-and-texts"), ("Screens and website", "web-frontend"),

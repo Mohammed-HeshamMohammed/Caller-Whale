@@ -7,14 +7,15 @@
 ## Where the work stands
 
 ```mermaid
-%%{init: {'themeVariables': {'pie1': '#2563EB', 'pie2': '#0D9488'}}}%%
+%%{init: {'themeVariables': {'pie1': '#2563EB', 'pie2': '#0D9488', 'pie3': '#16A34A'}}}%%
 pie showData
-    title 275 tasks, none done
+    title 275 tasks, 1 done
     "Not built" : 173
     "Built, to review" : 101
+    "Done" : 1
 ```
 
-No task is done. A built task is in the code and tested, but still needs work and review before it is done. The counts come from the task lists, checked against the code.
+1 task is done. A built task is in the code and tested, but still needs work and review before it is done. The counts come from the task lists, checked against the code.
 
 ## The phases
 
