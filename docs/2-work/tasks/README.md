@@ -44,6 +44,30 @@ Every task was checked against the code. A built task's **Source** names the cod
 one the code does not have yet, and a task that is partly built says only what is left. Tasks that need people, accounts or
 the server (business, legal, setup) cannot be seen in the code and stay open until someone marks them.
 
+## On GitHub
+
+Every task that is not done also has an [issue on GitHub](https://github.com/Mohammed-HeshamMohammed/Caller-Whale/issues), so the work can be
+followed on a board. **The task lists here stay the source of truth**: change a task in its list, and its issue follows. An issue's title
+starts with the task's ID (`CRM-03: ...`), and its body has the task, its phase, owner, status and reviews, with a link back to its row.
+
+| On GitHub | What it holds |
+| --- | --- |
+| [Milestones](https://github.com/Mohammed-HeshamMohammed/Caller-Whale/milestones) | One per phase of the [project plan](../plans/project-management/phases.md), `Phase 0: Start and decisions` to `Phase 6: After launch`: each issue is in its task's phase |
+| [Labels](https://github.com/Mohammed-HeshamMohammed/Caller-Whale/labels) | `area: ...` (the task's list), `owner: ...` (its owner), `status: not built`, `status: being worked on`, `status: in review` or `status: built`, and `AI reviewed` or `human reviewed` once it has had that review |
+| [Projects](https://github.com/Mohammed-HeshamMohammed/Caller-Whale/projects) | The board of every task. Made in the browser (GitHub lets a project be made only there or through its GraphQL API): **New project**, then add the issues with the filter `is:issue is:open` in **Add item** |
+
+The board's views, each made with **New view** on the project:
+
+| View | Layout | Set up |
+| --- | --- | --- |
+| By status | Board | Column by the `status:` label (or a Status field filled from it) |
+| By phase | Table | Group by **Milestone** |
+| By area | Table | Group by **Labels**, filtered to `label:"area: ..."` as needed |
+| By owner | Board | Column by **Labels** `owner: ...`, or by **Assignees** once each person's GitHub account is added |
+| Roadmap | Roadmap | Dates from the milestones |
+
+When a task's status changes in its list, change its `status:` label on the issue too; when it is done or dropped, close the issue.
+
 **Every task has an owner**, from the team's roles (the [roles page](../plans/project-management/roles.md) of the project plan):
 the person who answers for that kind of work. Magdy, who leads engineering day to day, hands tasks out; the person who takes one
 writes their name in **Taken by**, and the task moves through the statuses below. How the work moves: [how we work](../../3-company/team/how-we-work.md).

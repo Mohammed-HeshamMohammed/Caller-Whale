@@ -780,6 +780,8 @@ flowchart LR
 - **Built is not done.** A built task is in the code and tested, but it still needs work and review before it is done.
 - **Two reviews, each with its own column.** A built task's code is first gone through by an AI (Claude): it looks for bugs, fixes what it finds with a test that fails without the fix, records what it found and what it left in the task, and links its pull request in **AI review**. Then a person reviews it and links their pull request or note in **Human review**. A task is done only after the person's review; the AI's review does not replace it, it makes it shorter.
 
+- **Each task is also an issue on GitHub**, with its phase as the milestone and its area, owner and status as labels, so the work can be followed on the project board. The task list is still where a task is changed; its issue follows it. How: [tasks on GitHub](../../2-work/tasks/README.md#on-github).
+
 The task lists are in [tasks in depth](../../2-work/tasks/README.md).
 
 ### A change, from a branch to the servers
