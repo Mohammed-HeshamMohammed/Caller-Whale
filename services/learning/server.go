@@ -156,7 +156,7 @@ func (s *server) ingest(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if blocked {
-		reply(w, 200, map[string]any{"stored": 0, "skipped": "workspace opted out"})
+		reply(w, 200, map[string]any{"stored": 0, "skipped": "the workspace opted out, or the list was deleted"})
 		return
 	}
 	reply(w, 200, map[string]any{"stored": stored})

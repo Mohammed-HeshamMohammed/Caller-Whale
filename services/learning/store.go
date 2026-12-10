@@ -6,6 +6,8 @@ import (
 	"fmt"
 	"strings"
 	"time"
+	"unicode"
+	"unicode/utf8"
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -66,6 +68,17 @@ CREATE TABLE IF NOT EXISTS learning.suppressed (
   hash bytea PRIMARY KEY,
   at timestamptz NOT NULL DEFAULT now()
 );
+
+-- Lists the customer deleted: a copy of one that arrives later (a retry, or a batch already on its way) is not taken in.
+CREATE TABLE IF NOT EXISTS learning.erased_lists (
+  org_id uuid NOT NULL,
+  project_id uuid NOT NULL,
+  at timestamptz NOT NULL DEFAULT now(),
+  PRIMARY KEY (org_id, project_id)
+);
+
+-- Titles kept before titles were checked: drop any the check would refuse (seven digits or more, over 60 characters, an email's ending).
+DELETE FROM learning.mappings WHERE length(header_key) > 60 OR header_key ~ '([0-9][^0-9]*){7}' OR header_key ~ '_(com|net|org|edu|gov)$';
 
 -- What was done and when, with counts only: the record that an erasure or a purge happened.
 CREATE TABLE IF NOT EXISTS learning.audit (
@@ -179,8 +192,8 @@ func blockedIn(ctx context.Context, q querier, org string) (bool, error) {
 	return out, err
 }
 
-// add stores a batch. A batch sent twice (a retry) stores nothing the second time. Returns how many were stored, and whether the workspace
-// has opted out (then nothing is stored). The check and the writing are one transaction under the import locks, so an erasure running at
+// add stores a batch. A batch sent twice (a retry) stores nothing the second time. Returns how many were stored, and whether the batch was refused
+// whole (the workspace opted out, or its list was deleted: then nothing is stored). The check and the writing are one transaction under the import locks, so an erasure running at
 // the same time cannot miss these rows.
 func (s *store) add(ctx context.Context, in ingest) (int64, bool, error) {
 	tx, err := s.db.Begin(ctx)
@@ -197,7 +210,13 @@ func (s *store) add(ctx context.Context, in ingest) (int64, bool, error) {
 	if out, err := blockedIn(ctx, tx, in.OrgID); err != nil || out {
 		return 0, out, err
 	}
-	blocked, err := s.suppressedAmong(ctx, tx, in.Rows)
+	if in.ProjectID != "" {
+		var erased bool
+		if err = tx.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM learning.erased_lists WHERE org_id = $1 AND project_id = $2)`, in.OrgID, in.ProjectID).Scan(&erased); err != nil || erased {
+			return 0, erased, err
+		}
+	}
+	blocked, err := s.suppressedAmong(ctx, tx, in.OrgID, in.Rows)
 	if err != nil {
 		return 0, false, err
 	}
@@ -261,13 +280,17 @@ func headerKey(header string) string {
 // not erased with anyone's rows, so one that holds a person's details must never be kept: a list whose first row was read as its titles
 // gives "pat_owner_5125550100" or "pat_example_com". So no title with an @, a run of seven digits or more, or over 60 characters.
 func mappingKey(header string) string {
-	if strings.Contains(header, "@") || longDigits(header) {
+	digits := 0
+	for _, r := range header {
+		if unicode.IsDigit(r) {
+			digits++
+		}
+	}
+	// Seven digits in all, not only in a row: "512 555 0100" is a phone number too.
+	if strings.Contains(header, "@") || digits >= 7 || utf8.RuneCountInString(header) > 60 {
 		return ""
 	}
-	if key := headerKey(header); len(key) <= 60 {
-		return key
-	}
-	return ""
+	return headerKey(header)
 }
 
 // flag adds what people decided about a lead (matched by its phone or email hash). Returns how many rows it reached.
@@ -292,6 +315,12 @@ func (s *store) erasePerson(ctx context.Context, org, phone, email string) (int6
 	if err = lockOrg(ctx, tx, org, false); err != nil {
 		return 0, err
 	}
+	// Remembered, so a copy of their row that arrives later (a retry, or a batch already on its way) is not taken in again here.
+	for _, h := range s.orgSuppressHashes(org, phone, email) {
+		if _, err = tx.Exec(ctx, `INSERT INTO learning.suppressed (hash) VALUES ($1) ON CONFLICT DO NOTHING`, h); err != nil {
+			return 0, err
+		}
+	}
 	tag, err := tx.Exec(ctx, `DELETE FROM learning.leads WHERE org_id = $1 AND (($2::bytea IS NOT NULL AND phone_hash = $2) OR ($3::bytea IS NOT NULL AND email_hash = $3))`,
 		org, s.h.forOrg(org).phone(phone), s.h.forOrg(org).email(email))
 	if err != nil {
@@ -306,23 +335,32 @@ func (s *store) erasePerson(ctx context.Context, org, phone, email string) (int6
 
 // suppressHashes are the keyed hashes (one key for every workspace) a removal request is remembered by.
 func (s *store) suppressHashes(phone, email string) [][]byte {
+	return suppressWith(s.h, phone, email)
+}
+
+// orgSuppressHashes are those of a removal from one workspace: keyed with the workspace's own key, so they match only there.
+func (s *store) orgSuppressHashes(org, phone, email string) [][]byte {
+	return suppressWith(s.h.forOrg(org), phone, email)
+}
+
+func suppressWith(h hasher, phone, email string) [][]byte {
 	var out [][]byte
 	if k := phoneKey(phone); k != "" {
-		out = append(out, s.h.sum("suppress-phone", k))
+		out = append(out, h.sum("suppress-phone", k))
 	}
 	if k := emailKey(email); k != "" {
-		out = append(out, s.h.sum("suppress-email", k))
+		out = append(out, h.sum("suppress-email", k))
 	}
 	return out
 }
 
 // suppressedAmong says which of the rows are people who asked to be removed.
-func (s *store) suppressedAmong(ctx context.Context, q querier, rows []row) ([]bool, error) {
+func (s *store) suppressedAmong(ctx context.Context, q querier, org string, rows []row) ([]bool, error) {
 	blocked := make([]bool, len(rows))
 	var all [][]byte
 	owner := map[string][]int{}
 	for i, r := range rows {
-		for _, h := range s.suppressHashes(r.Phone, r.Email) {
+		for _, h := range append(s.suppressHashes(r.Phone, r.Email), s.orgSuppressHashes(org, r.Phone, r.Email)...) {
 			all = append(all, h)
 			owner[string(h)] = append(owner[string(h)], i)
 		}
@@ -401,6 +439,9 @@ func (s *store) eraseProject(ctx context.Context, org, project string) (int64, e
 	}
 	defer tx.Rollback(ctx)
 	if err = lockOrg(ctx, tx, org, false); err != nil {
+		return 0, err
+	}
+	if _, err = tx.Exec(ctx, `INSERT INTO learning.erased_lists (org_id, project_id) VALUES ($1, $2) ON CONFLICT DO NOTHING`, org, project); err != nil {
 		return 0, err
 	}
 	tag, err := tx.Exec(ctx, `DELETE FROM learning.leads WHERE org_id = $1 AND project_id = $2`, org, project)
