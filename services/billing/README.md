@@ -30,7 +30,7 @@ signed webhooks say.
 | Request | Who | Answer |
 | --- | --- | --- |
 | `GET /api/v1/plans` | anyone (through the gateway) | The plans on sale, prices as exact decimals |
-| `POST /api/v1/billing/webhook` | Paddle (through the gateway) | Checks `Paddle-Signature`, stores the event once by its id, applies subscription and payment events; a redelivery changes nothing |
+| `POST /api/v1/billing/webhook` | Paddle (through the gateway) | Checks `Paddle-Signature`, stores the event once by its id, applies subscription and payment events; a redelivery changes nothing, and an event that happened before the last one applied (Paddle does not deliver in order) or that would end the workspace's subscription in use from another one is kept, not applied |
 | `POST /v1/reservations` | core API | Takes call minutes or skip tracing credits (account = workspace) or desktop credits (account = person) from this period's allowance, once per `request_id`; `402 limit_reached` or `402 payment_required` when it cannot |
 | `GET /v1/orgs/{org}/standing` | core API, worker, auth | Plan, status, period, seats, minutes used, whether the plan needs paying, and whether it is paid through the provider and by whom (`provider_paid`, `payer_id`, from the checkout's `custom_data.payer_id`; a handover of ownership waits for the new owner to pay) |
 | `PUT /v1/orgs/{org}/trial` | core API | Opens a trial for a new workspace (once) |

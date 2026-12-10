@@ -347,6 +347,7 @@ jobs:
       must_pass: |
         ^test_the_ready_made_plans_are_there_and_a_membership_keeps_only_the_limits_that_differ .* \.\.\. ok$
         ^test_skip_tracing_is_charged_to_the_client_and_team_within_the_plans_credits .* \.\.\. ok$
+        ^test_paddle_events_out_of_order_never_undo_a_later_one .* \.\.\. ok$
 
   exports:
     needs: changes

@@ -23,7 +23,7 @@ def verify(header: str | None, body: bytes, secret: str, tolerance_seconds: int,
     if abs(current - int(timestamp)) > tolerance_seconds:
         return False
     expected = hmac.new(secret.encode(), timestamp.encode() + b":" + body, hashlib.sha256).hexdigest()
-    return any(hmac.compare_digest(expected, s) for s in signatures)
+    return any(hmac.compare_digest(expected.encode(), s.encode()) for s in signatures)  # bytes: other than ASCII is no match, not an error
 
 
 def sign(body: bytes, secret: str, timestamp: int) -> str:
