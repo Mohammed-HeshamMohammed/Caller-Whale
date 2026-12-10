@@ -131,7 +131,8 @@ def create_app(settings: Settings, store, now: Callable[[], datetime] = lambda: 
     def caller(right: str):
         def check(authorization: str = Header(default="")) -> str:
             token = authorization.removeprefix("Bearer ")
-            name = next((n for t, n in settings.tokens.items() if hmac.compare_digest(t, token)), None)
+            # Compared as bytes: a header with other than ASCII in it is refused, not a TypeError and a 500 (CRM-32 review).
+            name = next((n for t, n in settings.tokens.items() if hmac.compare_digest(t.encode(), token.encode())), None)
             if name is None:
                 log.warning("refused a request without a known caller token")
                 raise Refused(401, "unknown_caller", "This request is for Caller Whale's own services.")
@@ -163,7 +164,7 @@ def create_app(settings: Settings, store, now: Callable[[], datetime] = lambda: 
             event = json.loads(body)
         except ValueError as error:
             raise Refused(400, "bad_request", "The body is not JSON.") from error
-        new, org = store.record_webhook("paddle", event)
+        new, org = store.record_webhook("paddle", event, now())
         if org:
             notify(settings, org, store.standing(UUID(org), now()))
         return {"ok": True, "duplicate": not new}
