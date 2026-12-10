@@ -321,12 +321,13 @@ func (s *server) attendance(q *req) error {
 	startDay, _ := time.ParseInLocation(time.DateOnly, from, zone)
 	endDay, _ := time.ParseInLocation(time.DateOnly, to, zone)
 	end := endDay.AddDate(0, 0, 1)
-	// Each person's changes in the range, and the one in force when it began.
+	// Each person's changes in the range, and the one in force when it began; a day more on each side, as a shift's own day, in
+	// its own time zone, can reach past the workspace's days.
 	rows, err := tx.Query(ctx, `
 		(SELECT DISTINCT ON (user_id) user_id::text, status, at FROM agent_status_log WHERE user_id = ANY($1::uuid[]) AND at < $2 ORDER BY user_id, at DESC)
 		UNION ALL
 		(SELECT user_id::text, status, at FROM agent_status_log WHERE user_id = ANY($1::uuid[]) AND at >= $2 AND at < $3)
-		ORDER BY 1, 3`, ids, startDay, end)
+		ORDER BY 1, 3`, ids, startDay.AddDate(0, 0, -1), end.AddDate(0, 0, 1))
 	if err != nil {
 		return err
 	}
@@ -375,6 +376,8 @@ func (s *server) attendance(q *req) error {
 	days := []attendanceDay{}
 	for _, id := range ids {
 		worked, breaks, meetings, first := map[string]time.Duration{}, map[string]time.Duration{}, map[string]time.Duration{}, map[string]time.Time{}
+		type stretch struct{ from, to time.Time }
+		var available []stretch // when the person was available, for lateness on their shift's own day
 		list := changes[id]
 		for i, c := range list {
 			stop := now
@@ -383,6 +386,9 @@ func (s *server) attendance(q *req) error {
 			}
 			if stop.Sub(c.at) > maxStretch {
 				stop = c.at.Add(maxStretch)
+			}
+			if c.status == "available" && stop.After(c.at) {
+				available = append(available, stretch{c.at, stop})
 			}
 			begin := c.at
 			if begin.Before(startDay) {
@@ -432,12 +438,29 @@ func (s *server) attendance(q *req) error {
 			if hasShift && shiftZone != nil {
 				if hours, ok := sh.Days[weekdays[d.Weekday()]]; ok {
 					row.ShiftStart, row.ShiftEnd = hours[0], hours[1]
+					// Late and absent are judged on the shift's own day, in its time zone, which need not be the workspace's: the
+					// first time the person was available that day, against the start and its grace.
 					start, _ := time.ParseInLocation("2006-01-02 15:04", name+" "+hours[0], shiftZone)
-					if f, ok := first[name]; ok {
-						if late := f.Sub(start.Add(time.Duration(sh.GraceMinutes) * time.Minute)); late > 0 {
+					dayStart, _ := time.ParseInLocation(time.DateOnly, name, shiftZone)
+					dayEnd := dayStart.AddDate(0, 0, 1)
+					var firstOnShiftDay time.Time
+					for _, a := range available {
+						if a.to.After(dayStart) && a.from.Before(dayEnd) {
+							from := a.from
+							if from.Before(dayStart) {
+								from = dayStart
+							}
+							if firstOnShiftDay.IsZero() || from.Before(firstOnShiftDay) {
+								firstOnShiftDay = from
+							}
+						}
+					}
+					due := start.Add(time.Duration(sh.GraceMinutes) * time.Minute)
+					if !firstOnShiftDay.IsZero() {
+						if late := firstOnShiftDay.Sub(due); late > 0 {
 							row.LateMinutes = int(late.Minutes())
 						}
-					} else if start.Before(now) {
+					} else if due.Before(now) {
 						row.Absent = true
 					}
 				}
