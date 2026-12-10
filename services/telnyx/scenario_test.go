@@ -102,6 +102,13 @@ func (e *env) dial(lead string, sc scenario) *callRow {
 		}
 	case "transfer":
 		stepUntil(func(c *callRow) bool { return c.AnsweredAt != nil })
+		// TEL-16 review: a transfer goes only where a call may: not to a premium-rate or blocked country's number, nor to a sip:
+		// address outside the workspace.
+		for _, to := range []string{"+19005550100", "+18765550100", "+447700900123", "sip:someone@example.com", "sip:stranger@sip.telnyx.com"} {
+			if status, out := e.call("POST", "/api/v1/calls/"+id+"/transfer", map[string]any{"to": to}); status != 400 && status != 409 {
+				e.t.Fatalf("transfer to %s: %d %v", to, status, out)
+			}
+		}
 		if status, out := e.call("POST", "/api/v1/calls/"+id+"/transfer", map[string]any{"to": "+15550109999"}); status != 200 {
 			e.t.Fatalf("transfer: %d %v", status, out)
 		}

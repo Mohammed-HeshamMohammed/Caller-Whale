@@ -485,9 +485,25 @@ func (s *server) transferCall(ctx context.Context, sc scope, id, to string) (*ca
 	if err != nil {
 		return nil, err
 	}
+	// The agency pays for the transferred leg: a number passes the same country and premium-rate check as a call it places, and a
+	// sip: address is the browser phone of someone in the workspace, never one elsewhere.
 	target := e164(to)
 	if strings.HasPrefix(to, "sip:") {
-		target = to
+		target = ""
+		if login, ok := strings.CutSuffix(strings.TrimPrefix(to, "sip:"), "@sip.telnyx.com"); ok && login != "" {
+			var user string
+			_ = s.st.db.QueryRow(ctx, `SELECT user_id::text FROM agent_credentials WHERE sip_username = $1`, login).Scan(&user)
+			if user != "" {
+				if g, err := s.rules.grant(ctx, user, sc.orgID, false); err == nil && g.Allowed {
+					target = to
+				}
+			}
+		}
+		if target == "" {
+			return nil, bad("Transfer to the browser phone of someone in this workspace (sip:login@sip.telnyx.com) or to a phone number.")
+		}
+	} else if target != "" && !numberAllowed(target, s.cfg.allowedPrefixes) {
+		return nil, conflictErr("Calls to this number are switched off: transfers go to the same places calls may.")
 	}
 	if target == "" {
 		return nil, bad("Transfer to a phone number or a sip: address.")
