@@ -1528,19 +1528,24 @@ people: a lead, a call, a deal, a file. A client who wants to approve lists firs
 ### For managers
 
 - **Live board:** who is available, on a call or on a break, today's numbers, and live calls to join. Built, to review; it needs the
-  phone's address. Decided, not built: who has started their shift and who is in a Meeting
+  phone's address. Who has started their shift and who is in a Meeting is built on the server (D406), not yet on the board
   ([dialing style](../../2-work/plans/in-depth/calls-and-texts/02-dialing-style.md#3-shift-break-and-meeting-d406)).
 - **Goals:** a number to reach per day, week or month, for the agency, a team or one person: calls, people reached, qualified,
   callbacks, tasks done, leads worked. A person's goal beats the team's, which beats the agency's. The owner and admins set any;
-  team leads set their teams' and their people's. Built, to review.
+  team leads set their teams' and their people's. Someone in two teams gets the goal of the first one. Each person sees only the
+  goals for them, their teams, the agency and the people they follow. Built, to review.
 - **Call reviews:** team leads score a call against the agency's checklist (1 to 5 per item) and leave a comment.
 - **QA scorecards:** a second, newer way to score: a scorecard with points, the recent calls of the people someone manages (30 days,
-  with the recording), 30-day averages, and the caller marks each review as seen. Nobody reviews themselves. Built, to review.
+  with the recording), 30-day averages, and the caller marks each review as seen. Nobody reviews themselves. A call is scored with
+  the agency's scorecards or its caller's team's, and a review keeps the items it was scored against. Built, to review.
   Older recordings may not play: the carrier's links can expire.
 - **Shifts, attendance and timesheets:** worked and break minutes per day from each person's status, start time against their shift,
   late minutes, absences; a manager corrects a day with a reason and approves it; CSV download. Built, to review; time only counts once
-  people set their status in the phone panel. Today a status left on counts 12 hours at most. Decided, not built: a shift indicator,
-  Meeting counted as work, and a shift left on ends at the last activity after 30 minutes with the app closed, marked for the manager.
+  people set their status in the phone panel. Today a status left on counts 12 hours at most. The shift indicator (D406) is built on
+  the server: each person starts and ends their shift; Meeting is a status that counts as work, shown apart, against a daily limit a
+  manager may set; a shift left on ends at the last activity after 30 minutes with the app closed, marked for the manager; managers
+  see who is on shift, late or missing, and each shift's calls, talk time, results, Break, Meeting and idle time. Not yet: the app's
+  screens, Meeting from the calendar, and the phone refusing calls when the shift is off.
 - **Scripts:** one per client, with a team's own version if it wants one. Callers read them; they don't change them.
 - **Weekly or monthly reports** by email: calls, reached, appointments, deals won. Never a lead's details.
 - **Training material** assigned to people, with a due date and progress.
@@ -1672,8 +1677,20 @@ every few seconds, so a missed message is only a short delay.
 ### Email from Caller Whale itself
 
 Sign-in codes, invitations, address confirmations and scheduled reports are sent by the notification service
-(`services/notifications`), the only part of Caller Whale that holds a mail login. **In progress.** Texts, push and in-app notifications
-from that service are planned.
+(`services/notifications`), the only part of Caller Whale that holds a mail login. **In progress.**
+
+### Notifications outside the app
+
+The same service tells people about their notifications outside the list. **Built (CRM-39); the settings screen is still to come.**
+Each person chooses, for each category (work, personal, account and security):
+
+- **Browser notifications** (on by default): only the kind of notification, never lead details;
+- **Email at once** (on for account and security only): the notice's text and a link to the app;
+- **A daily email digest** (on for work and personal): what is still unread, once a day in the morning;
+- **Texts** (off by default): a short generic text to a number the person confirms with a code.
+
+Any of them can be switched off, and a category switched off in the app reaches nobody anywhere. An open app also shows a new notice
+at once (live updates through the live server).
 
 ---
 

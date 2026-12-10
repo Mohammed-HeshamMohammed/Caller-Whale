@@ -12,10 +12,12 @@ pie showData
     "Built, to review" : 0
 ```
 
-| Area | Not built | Built, to review | At a glance | In depth |
-| --- | --- | --- | --- | --- |
-| **Company and business** | 16 | 0 | [page](at-a-glance/business.md), [PDF](../../../pdf-library/tasks/company/at-a-glance/business.pdf) | [page](in-depth/business.md), [PDF](../../../pdf-library/tasks/company/in-depth/business.pdf) |
-| **Legal and compliance** | 24 | 0 | [page](at-a-glance/legal.md), [PDF](../../../pdf-library/tasks/company/at-a-glance/legal.pdf) | [page](in-depth/legal.md), [PDF](../../../pdf-library/tasks/company/in-depth/legal.pdf) |
+**AI reviewed** counts tasks whose code an AI has gone through for bugs, fixed what it found with tests and recorded in the task; **Human reviewed** counts tasks a person has reviewed. A task is done only after a person's review.
+
+| Area | Not built | Built, to review | AI reviewed | Human reviewed | At a glance | In depth |
+| --- | --- | --- | --- | --- | --- | --- |
+| **Company and business** | 16 | 0 | 0 | 0 | [page](at-a-glance/business.md), [PDF](../../../pdf-library/tasks/company/at-a-glance/business.pdf) | [page](in-depth/business.md), [PDF](../../../pdf-library/tasks/company/in-depth/business.pdf) |
+| **Legal and compliance** | 24 | 0 | 0 | 0 | [page](at-a-glance/legal.md), [PDF](../../../pdf-library/tasks/company/at-a-glance/legal.pdf) | [page](in-depth/legal.md), [PDF](../../../pdf-library/tasks/company/in-depth/legal.pdf) |
 
 All of this field in one: at a glance ([page](at-a-glance/all-in-one.md), [PDF](../../../pdf-library/tasks/company/at-a-glance/company-tasks-at-a-glance.pdf)), in depth ([page](in-depth/all-in-one.md), [PDF](../../../pdf-library/tasks/company/in-depth/company-tasks-in-depth.pdf)).
 
