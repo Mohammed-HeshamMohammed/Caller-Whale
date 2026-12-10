@@ -1,5 +1,5 @@
 /** One update operation at a time, shared by the sign-in and workspace title bars. */
-export function createUpdater({ check, restart, prepareInstall = async () => {} }) {
+export function createUpdater({ check, restart, prepareInstall = async () => {}, cancelInstall = async () => {} }) {
   let state = { status: "idle", version: "", progress: null, error: "" };
   let pending = null;
   let downloaded = false;
@@ -46,6 +46,7 @@ export function createUpdater({ check, restart, prepareInstall = async () => {} 
     async install(beforeInstall = async () => {}) {
       if (busy || !pending) return;
       busy = true;
+      let prepared = false;
       try {
         await beforeInstall();
         if (!downloaded) {
@@ -64,10 +65,13 @@ export function createUpdater({ check, restart, prepareInstall = async () => {} 
         // Calls or edits may have started during the download. Check and flush again before Windows exits.
         await beforeInstall();
         publish({ status: "installing", error: "" });
+        prepared = true;
         await prepareInstall();
         await pending.install();
         await restart();
       } catch (error) {
+        // The engine was held stopped for the installer; the update did not happen, so let it start again.
+        if (prepared) await cancelInstall().catch(() => {});
         publish({
           status: "error",
           error: error?.message || "The update could not be installed. Try again.",
@@ -83,4 +87,5 @@ export const desktopUpdater = createUpdater({
   check: async options => (await import("@tauri-apps/plugin-updater")).check(options),
   restart: async () => (await import("@tauri-apps/plugin-process")).relaunch(),
   prepareInstall: async () => (await import("@tauri-apps/api/core")).invoke("prepare_update"),
+  cancelInstall: async () => (await import("@tauri-apps/api/core")).invoke("resume_engine"),
 });

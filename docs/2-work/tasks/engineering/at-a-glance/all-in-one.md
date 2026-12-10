@@ -662,7 +662,7 @@ Every task with its details and who has it: [Web screens](../in-depth/web-fronte
 
 **9 not built, 4 built and waiting for work and review.** **Nothing built is finished yet.** A built task is in the code and tested, but still needs work and review before it is done.
 
-**Reviewed:** 3 of 13 by AI, 0 by a person. A task's reviews are in its list's **AI review** and **Human review** columns.
+**Reviewed:** 4 of 13 by AI, 0 by a person. A task's reviews are in its list's **AI review** and **Human review** columns.
 
 ### Where the tasks stand
 
@@ -695,7 +695,7 @@ mindmap
     DAT-08 The import path
     DAT-09 Skip tracing on the computer
     DAT-10 The learning store learning
-    DAT-07 Package the skip engine for the desktop app as a sidecar
+    DAT-07 Package the skip engine for the desktop app as a sidecar. Reviewed 2026-12-10
 ```
 
 ### Who owns what is left
