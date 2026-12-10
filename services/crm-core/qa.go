@@ -201,6 +201,9 @@ func (s *server) callsToReview(q *req) error {
 		return err
 	}
 	defer tx.Rollback(ctx)
+	// Only calls on leads this person may read: managing a caller is no way into the leads of a team they do not run.
+	args := []any{ids, q.sc.userID, q.r.URL.Query().Get("reached"), q.r.URL.Query().Get("unreviewed")}
+	seen, args := leadSeen(q.sc, "l", args)
 	calls, err := queryJSON(ctx, tx, `
 		SELECT jsonb_build_object('id', c.id, 'lead_id', c.lead_id, 'lead_name', l.name, 'agent_id', c.agent_id, 'outcome', c.outcome, 'meaning', c.meaning,
 			'occurred_at', c.occurred_at, 'recording_url', coalesce(c.details->>'recording_url', ''), 'talk_seconds', c.details->'talk_seconds',
@@ -208,8 +211,8 @@ func (s *server) callsToReview(q *req) error {
 		FROM call_events c JOIN leads l ON l.id = c.lead_id
 		WHERE c.org_id = cw_org() AND c.agent_id = ANY($1::uuid[]) AND c.import_job_id IS NULL
 		  AND ($3 = '' OR c.meaning = 'reached') AND ($4 = '' OR NOT EXISTS (SELECT 1 FROM qa_reviews r WHERE r.call_id = c.id))
-		  AND c.occurred_at > now() - interval '30 days'
-		ORDER BY c.occurred_at DESC LIMIT 100`, ids, q.sc.userID, q.r.URL.Query().Get("reached"), q.r.URL.Query().Get("unreviewed"))
+		  AND c.occurred_at > now() - interval '30 days' AND `+seen+`
+		ORDER BY c.occurred_at DESC LIMIT 100`, args...)
 	if err != nil {
 		return err
 	}
@@ -246,7 +249,11 @@ func (s *server) addReview(q *req) error {
 	}
 	defer tx.Rollback(ctx)
 	var agent string
-	err = tx.QueryRow(ctx, `SELECT coalesce(agent_id::text, '') FROM call_events WHERE id = $1 AND import_job_id IS NULL`, body.CallID).Scan(&agent)
+	var readable bool
+	seen, args := leadSeen(q.sc, "l", []any{body.CallID})
+	// The lead is held until the review is saved, so a change of who may read it waits for the review, or the review sees it.
+	err = tx.QueryRow(ctx, `SELECT coalesce(c.agent_id::text, ''), coalesce(`+seen+`, false) FROM call_events c JOIN leads l ON l.id = c.lead_id
+		WHERE c.id = $1 AND c.import_job_id IS NULL FOR SHARE OF l`, args...).Scan(&agent, &readable)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return notFound("That call is not here.")
 	}
@@ -255,6 +262,9 @@ func (s *server) addReview(q *req) error {
 	}
 	if !slices.Contains(ids, agent) {
 		return forbidden("You review the calls of the people you manage.")
+	}
+	if !readable { // a call on a lead this person may not read, as callsToReview never lists it
+		return notFound("That call is not here.")
 	}
 	var raw []byte
 	var cardTeam string
@@ -312,11 +322,17 @@ func (s *server) listReviews(q *req) error {
 		return err
 	}
 	ids = append(ids, q.sc.userID)
-	if agent := q.r.URL.Query().Get("agent"); agent != "" {
-		if !slices.Contains(ids, agent) {
-			return forbidden("You see your own reviews and those of the people you manage.")
+	// Besides those reviews, everyone sees the reviews they wrote, also of someone they no longer manage.
+	agent := q.r.URL.Query().Get("agent")
+	if agent != "" {
+		if !validID(agent) {
+			return bad("Choose a person.")
 		}
-		ids = []string{agent}
+		if slices.Contains(ids, agent) {
+			ids = []string{agent}
+		} else {
+			ids = []string{} // only the reviews this person wrote of them, if any
+		}
 	}
 	ctx := q.r.Context()
 	tx, err := s.st.begin(ctx, q.sc)
@@ -324,14 +340,29 @@ func (s *server) listReviews(q *req) error {
 		return err
 	}
 	defer tx.Rollback(ctx)
+	if agent != "" && len(ids) == 0 {
+		var wrote bool
+		if err := tx.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM qa_reviews WHERE agent_id = $1 AND reviewer_id = $2)`, agent, q.sc.userID).Scan(&wrote); err != nil {
+			return err
+		}
+		if !wrote {
+			return forbidden("You see your own reviews, those of the people you manage and those you wrote.")
+		}
+	}
+	// The lead's name and the recording are shown to whoever may read the lead, and to the caller and the reviewer of that call, who
+	// heard it; another manager of the caller sees the score and the comment of a call on a lead they may not read, not the lead.
+	seen, args := leadSeen(q.sc, "l", []any{ids, q.sc.userID, agent})
+	open := `(coalesce(` + seen + `, false) OR r.agent_id = $2::uuid OR r.reviewer_id = $2::uuid)`
 	reviews, err := queryJSON(ctx, tx, `
 		SELECT jsonb_build_object('id', r.id, 'call_id', r.call_id, 'agent_id', r.agent_id, 'reviewer_id', r.reviewer_id, 'reviewer_name', coalesce(p.name, ''), 'agent_name', coalesce(a.name, ''),
 			'scorecard_id', r.scorecard_id, 'scorecard_name', s.name, 'items', coalesce(r.items, s.items), 'answers', r.answers, 'score', r.score, 'max_score', r.max_score,
-			'comment', r.comment, 'created_at', r.created_at, 'seen_at', r.seen_at, 'lead_id', c.lead_id, 'lead_name', l.name, 'outcome', c.outcome,
-			'occurred_at', c.occurred_at, 'recording_url', coalesce(c.details->>'recording_url', ''))
+			'comment', r.comment, 'created_at', r.created_at, 'seen_at', r.seen_at, 'outcome', c.outcome, 'occurred_at', c.occurred_at,
+			'lead_id', CASE WHEN `+open+` THEN c.lead_id END, 'lead_name', CASE WHEN `+open+` THEN l.name ELSE '' END,
+			'recording_url', CASE WHEN `+open+` THEN coalesce(c.details->>'recording_url', '') ELSE '' END)
 		FROM qa_reviews r JOIN qa_scorecards s ON s.id = r.scorecard_id JOIN call_events c ON c.id = r.call_id JOIN leads l ON l.id = c.lead_id
 		LEFT JOIN people p ON p.user_id = r.reviewer_id LEFT JOIN people a ON a.user_id = r.agent_id
-		WHERE r.agent_id = ANY($1::uuid[]) ORDER BY r.created_at DESC LIMIT 200`, ids)
+		WHERE (r.agent_id = ANY($1::uuid[]) OR r.reviewer_id = $2::uuid) AND ($3 = '' OR r.agent_id::text = $3)
+		ORDER BY r.created_at DESC LIMIT 200`, args...)
 	if err != nil {
 		return err
 	}
