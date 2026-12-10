@@ -129,4 +129,20 @@ func TestStaffAccessEndsOnItsDate(t *testing.T) {
 	if w.count("SELECT count(*) FROM access_ends WHERE user_id=$1 AND ends_at > $2", late, now()+6*86400) != 1 {
 		t.Fatal("accepting an invitation for access they already have cleared its end")
 	}
+	// But an invitation with days of its own still starts them where no end is set: an earlier try gave the access and then failed.
+	retryToken := w.confirmed("retry@example.com").access()
+	retry := w.idOf("retry@example.com")
+	timed := w.call("POST", "/v1/admin/invitations", map[string]any{"email": "retry@example.com", "role": "tester", "access_days": 5}, owner)
+	if timed.status != 201 {
+		t.Fatalf("invite for five days: %d %v", timed.status, timed.body)
+	}
+	fake.mu.Lock()
+	fake.platform[retry] = "tester"
+	fake.mu.Unlock()
+	if a := w.call("POST", "/v1/me/invitations/"+timed.str("id")+"/accept", nil, retryToken); a.status != 200 {
+		t.Fatalf("accept the retried invitation: %d %v", a.status, a.body)
+	}
+	if w.count("SELECT count(*) FROM access_ends WHERE user_id=$1 AND ends_at BETWEEN $2 AND $3", retry, now()+4*86400, now()+6*86400) != 1 {
+		t.Fatal("a retried acceptance left the access without the invitation's end")
+	}
 }

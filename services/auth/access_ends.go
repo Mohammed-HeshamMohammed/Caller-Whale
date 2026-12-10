@@ -168,12 +168,19 @@ func (s *server) logAccessEnd(ctx context.Context, scope, org, actor, user strin
 	s.logAccess(ctx, scope, org, actor, user, "", "access.end_set", map[string]any{"ends_at": at})
 }
 
-// startInvitedAccessEnd starts the end an accepted invitation carries, as the person who sent it. The access it gives is new, so an
+// startInvitedAccessEnd starts the end an accepted invitation carries, as the person who sent it. When the access it gives is new, an
 // end left from an earlier place there (removed outside this service, then invited back) is replaced, or cleared when it has none.
-func (s *server) startInvitedAccessEnd(ctx context.Context, item invitation, user string) {
+// When they held the access already (held), an end set on it stays as it is: the invitation only adds its own where there is none.
+func (s *server) startInvitedAccessEnd(ctx context.Context, item invitation, user string, held bool) {
 	var days int
 	if err := s.db.QueryRow(ctx, `SELECT access_days FROM access_invitations WHERE id=$1`, item.ID).Scan(&days); err != nil {
 		return
+	}
+	if held {
+		var set bool
+		if err := s.db.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM access_ends WHERE scope=$1 AND org_id=$2 AND user_id=$3 AND ended_at IS NULL)`, item.Scope, item.OrgID, user).Scan(&set); err != nil || set || days <= 0 {
+			return
+		}
 	}
 	if days <= 0 {
 		if err := s.setAccessEnd(ctx, item.Scope, item.OrgID, user, 0, item.InvitedBy); err != nil {
