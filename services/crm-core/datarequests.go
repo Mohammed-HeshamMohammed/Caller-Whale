@@ -397,6 +397,13 @@ func (s *server) deleteDataRequest(q *req) error {
 		return err
 	}
 	defer tx.Rollback(ctx)
+	// A legal hold keeps everything: the database refuses to delete a held agency's leads, notes and files, but a request that finds
+	// no lead would still delete the person's form sends and import rows and ask the dialer to erase its calls and texts.
+	if onHold, err := held(ctx, tx, q.sc.orgID); err != nil {
+		return err
+	} else if onHold {
+		return &apiError{http.StatusConflict, "legal_hold", "This agency is under a legal hold: nothing of it is deleted until Caller Whale lifts it. The request stays open."}
+	}
 	// The request is locked while it is carried out, so a close at the same moment waits and then finds it deleted.
 	if _, err := tx.Exec(ctx, `SELECT 1 FROM data_requests WHERE id = $1 FOR UPDATE`, nullID(q.r.PathValue("id"))); err != nil {
 		return err

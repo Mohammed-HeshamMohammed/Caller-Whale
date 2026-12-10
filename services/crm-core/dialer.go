@@ -131,7 +131,7 @@ func (s *server) dialerLead(w http.ResponseWriter, r *http.Request, ask dialerAs
 		reply["may_call"], reply["reason"], reply["waiting_approval"] = false, "This list is waiting for its client's approval.", true
 	}
 	// What Caller Whale's staff stopped or capped for this agency.
-	if err := limitLead(ctx, tx, sc.orgID, asString(lead["id"]), reply); err != nil {
+	if err := limitLead(ctx, tx, sc.orgID, asString(lead["id"]), asString(lead["phone"]), reply); err != nil {
 		return err
 	}
 	// The calling rules of the number's area code.

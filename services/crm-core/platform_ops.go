@@ -186,8 +186,9 @@ func (s *server) staffSetLimits(q *req) error {
 }
 
 // limitLead adds the staff's limits to what the dialer is told about a lead: stops and caps refuse here, so the dialer needs no copy of
-// them. calls_at_once is the dialer's own to count.
-func limitLead(ctx context.Context, tx pgx.Tx, org, lead string, reply map[string]any) error {
+// them. calls_at_once is the dialer's own to count. The cap on one lead counts the calls to the lead and to its number, so a second
+// record of the same person is not a way around it.
+func limitLead(ctx context.Context, tx pgx.Tx, org, lead, phone string, reply map[string]any) error {
 	l, err := limitsOf(ctx, tx, org)
 	if err != nil {
 		return err
@@ -208,7 +209,8 @@ func limitLead(ctx context.Context, tx pgx.Tx, org, lead string, reply map[strin
 	}
 	if l.CallsPerLead > 0 || l.CallsPerDay > 0 {
 		var toLead, all int
-		if err := tx.QueryRow(ctx, `SELECT count(*) FILTER (WHERE lead_id = $1), count(*) FROM call_events WHERE org_id = cw_org() AND occurred_at > now() - interval '24 hours'`, lead).Scan(&toLead, &all); err != nil {
+		if err := tx.QueryRow(ctx, `SELECT count(*) FILTER (WHERE lead_id = $1 OR ($2 <> '' AND crm.phone_key(phone) = crm.phone_key($2))), count(*)
+			FROM call_events WHERE org_id = cw_org() AND occurred_at > now() - interval '24 hours'`, lead, phone).Scan(&toLead, &all); err != nil {
 			return err
 		}
 		if l.CallsPerLead > 0 && toLead >= l.CallsPerLead {
