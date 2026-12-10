@@ -24,6 +24,7 @@ import (
 	"time"
 
 	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
@@ -138,16 +139,28 @@ func (q *queue) migrate(ctx context.Context) error {
 
 // add saves one email and wakes the sender.
 func (q *queue) add(ctx context.Context, caller, template string, m Message) error {
-	_, err := q.db.Exec(ctx, `INSERT INTO mail_queue (caller, template, message, expires_at) VALUES ($1, $2, $3, now() + make_interval(secs => $4))`,
-		caller, template, m, keepFor(template).Seconds())
-	if err != nil {
+	if err := addMail(ctx, q.db, caller, template, m); err != nil {
 		return err
 	}
+	q.nudge()
+	return nil
+}
+
+// addMail queues an email in the caller's transaction (or the pool); the caller nudges the queue once it is committed.
+func addMail(ctx context.Context, db interface {
+	Exec(context.Context, string, ...any) (pgconn.CommandTag, error)
+}, caller, template string, m Message) error {
+	_, err := db.Exec(ctx, `INSERT INTO mail_queue (caller, template, message, expires_at) VALUES ($1, $2, $3, now() + make_interval(secs => $4))`,
+		caller, template, m, keepFor(template).Seconds())
+	return err
+}
+
+// nudge starts a sending pass at once.
+func (q *queue) nudge() {
 	select {
 	case q.wake <- struct{}{}:
 	default: // a pass is already due
 	}
-	return nil
 }
 
 // run sends the queue for the life of the service: at once when an email is added, and every few seconds for retries.

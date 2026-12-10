@@ -17,6 +17,7 @@ import (
 	"context"
 	"crypto/rand"
 	"crypto/sha256"
+	"crypto/subtle"
 	"encoding/hex"
 	"encoding/json"
 	"errors"
@@ -39,14 +40,15 @@ var (
 )
 
 const (
-	deliveryTries   = 6
-	deliveryMaxAge  = 24 * time.Hour
-	maxPushDevices  = 10
-	codesPerDay     = 5
-	codeTries       = 5
-	codeLife        = 10 * time.Minute
-	digestHourUTC   = 13 // 8 or 9 in the morning across the United States
-	digestSpacing   = 20 * time.Hour
+	deliveryTries  = 6
+	deliveryMaxAge = 24 * time.Hour
+	maxPushDevices = 10
+	codesPerDay    = 5
+	codeTries      = 5
+	codeLife       = 10 * time.Minute
+	digestHourUTC  = 13 // 8 or 9 in the morning across the United States
+	digestSpacing  = 20 * time.Hour
+
 	digestLines     = 20
 	liveChannel     = "chat:user#" // the person's own live channel, shared with the messaging service
 	livePartitions  = 4            // the "notifications" consumer's num_partitions in services/live/config.json
@@ -317,7 +319,7 @@ func (s *Server) channelBody(ctx context.Context, user string) (map[string]any, 
 	var phone any
 	var number string
 	var confirmed bool
-	err = s.queue.db.QueryRow(ctx, `SELECT phone, confirmed_at IS NOT NULL FROM sms_phones WHERE user_id = $1`, user).Scan(&number, &confirmed)
+	err = s.queue.db.QueryRow(ctx, `SELECT phone, confirmed_at IS NOT NULL FROM sms_phones WHERE user_id = $1 AND phone <> ''`, user).Scan(&number, &confirmed)
 	if err == nil {
 		phone = map[string]any{"number": maskPhone(number), "confirmed": confirmed}
 	} else if !errors.Is(err, pgx.ErrNoRows) {
@@ -499,6 +501,7 @@ func (s *Server) askPhoneCode(w http.ResponseWriter, r *http.Request) {
 	}
 	code := fmt.Sprintf("%06d", n.Int64())
 	ctx := r.Context()
+	// Past the day's codes the number on file, confirmed or not, stays as it was.
 	var sent int
 	err = s.queue.db.QueryRow(ctx, `INSERT INTO sms_phones AS p (user_id, phone, code_hash, code_expires_at, codes_sent, codes_since)
 			VALUES ($1, $2, $3, now() + make_interval(secs => $4), 1, now())
@@ -506,8 +509,11 @@ func (s *Server) askPhoneCode(w http.ResponseWriter, r *http.Request) {
 			code_expires_at = EXCLUDED.code_expires_at,
 			codes_sent = CASE WHEN p.codes_since < now() - interval '1 day' THEN 1 ELSE p.codes_sent + 1 END,
 			codes_since = CASE WHEN p.codes_since < now() - interval '1 day' THEN now() ELSE p.codes_since END
-		RETURNING codes_sent`, p.id, phone, codeHash(p.id, code), codeLife.Seconds()).Scan(&sent)
-	if err != nil {
+		WHERE p.codes_since < now() - interval '1 day' OR p.codes_sent < $5
+		RETURNING codes_sent`, p.id, phone, codeHash(p.id, code), codeLife.Seconds(), codesPerDay).Scan(&sent)
+	if errors.Is(err, pgx.ErrNoRows) {
+		sent = codesPerDay + 1 // the day's codes are used up
+	} else if err != nil {
 		s.failed(w, err)
 		return
 	}
@@ -538,11 +544,10 @@ func (s *Server) confirmPhone(w http.ResponseWriter, r *http.Request) {
 	}
 	ctx := r.Context()
 	var hash, phone string
-	var tries int
-	var live bool
-	err := s.queue.db.QueryRow(ctx, `SELECT code_hash, phone, tries, coalesce(code_expires_at > now(), false) FROM sms_phones WHERE user_id = $1`, p.id).
-		Scan(&hash, &phone, &tries, &live)
-	if errors.Is(err, pgx.ErrNoRows) || (err == nil && (hash == "" || !live || tries >= codeTries)) {
+	err := s.queue.db.QueryRow(ctx, `UPDATE sms_phones SET tries = tries + 1
+		WHERE user_id = $1 AND code_hash <> '' AND code_expires_at > now() AND tries < $2 RETURNING code_hash, phone`, p.id, codeTries).
+		Scan(&hash, &phone)
+	if errors.Is(err, pgx.ErrNoRows) {
 		writeJSON(w, http.StatusBadRequest, map[string]any{"error": "Ask for a new code.", "code": "code_expired"})
 		return
 	}
@@ -550,13 +555,18 @@ func (s *Server) confirmPhone(w http.ResponseWriter, r *http.Request) {
 		s.failed(w, err)
 		return
 	}
-	if codeHash(p.id, strings.TrimSpace(body.Code)) != hash {
-		_, _ = s.queue.db.Exec(ctx, `UPDATE sms_phones SET tries = tries + 1 WHERE user_id = $1`, p.id)
+	if subtle.ConstantTimeCompare([]byte(codeHash(p.id, strings.TrimSpace(body.Code))), []byte(hash)) != 1 {
 		writeJSON(w, http.StatusBadRequest, map[string]any{"error": "That code is not right.", "code": "wrong_code"})
 		return
 	}
-	if _, err := s.queue.db.Exec(ctx, `UPDATE sms_phones SET confirmed_at = now(), code_hash = '', tries = 0, code_expires_at = NULL WHERE user_id = $1`, p.id); err != nil {
+	tag, err := s.queue.db.Exec(ctx, `UPDATE sms_phones SET confirmed_at = now(), code_hash = '', tries = 0, code_expires_at = NULL
+		WHERE user_id = $1 AND code_hash = $2`, p.id, hash)
+	if err != nil {
 		s.failed(w, err)
+		return
+	}
+	if tag.RowsAffected() == 0 { // a new code was asked for in the meantime
+		writeJSON(w, http.StatusBadRequest, map[string]any{"error": "Ask for a new code.", "code": "code_expired"})
 		return
 	}
 	writeJSON(w, http.StatusOK, map[string]any{"ok": true, "phone": maskPhone(phone), "confirmed": true})
@@ -568,7 +578,10 @@ func (s *Server) removePhone(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	if _, err := s.queue.db.Exec(r.Context(), `DELETE FROM sms_phones WHERE user_id = $1`, p.id); err != nil {
+	// The day's count of codes is kept: removing the number and adding it again does not give five more codes.
+	if _, err := s.queue.db.Exec(r.Context(), `WITH gone AS (DELETE FROM sms_phones WHERE user_id = $1 AND codes_since < now() - interval '1 day')
+		UPDATE sms_phones SET phone = '', confirmed_at = NULL, code_hash = '', code_expires_at = NULL, tries = 0
+		WHERE user_id = $1 AND codes_since >= now() - interval '1 day'`, p.id); err != nil {
 		s.failed(w, err)
 		return
 	}
@@ -747,29 +760,76 @@ func (s *Server) sendDigests(ctx context.Context) (int, error) {
 	if s.out.contact == nil || !s.configured || s.queue == nil {
 		return 0, nil
 	}
-	rows, err := s.queue.db.Query(ctx, `SELECT DISTINCT n.user_id FROM notices n LEFT JOIN digests g ON g.user_id = n.user_id
-		WHERE n.read_at IS NULL AND n.created_at > coalesce(g.sent_at, now() - interval '1 day')
-			AND coalesce(g.sent_at, 'epoch') < now() - make_interval(secs => $1)
-		LIMIT 1000`, digestSpacing.Seconds())
+	// Only one copy of the service sends the digests at a time: two would each email the same people.
+	lock, err := s.queue.db.Begin(ctx)
 	if err != nil {
 		return 0, err
 	}
+	defer func() { _ = lock.Rollback(context.Background()) }()
+	var mine bool
+	if err := lock.QueryRow(ctx, `SELECT pg_try_advisory_xact_lock(hashtextextended('notifications:digests', 0))`).Scan(&mine); err != nil {
+		return 0, err
+	}
+	if !mine {
+		return 0, nil
+	}
+	sent, after := 0, ""
+	for {
+		people, err := s.digestPeople(ctx, after)
+		if err != nil {
+			return sent, err
+		}
+		if len(people) == 0 {
+			return sent, nil
+		}
+		after = people[len(people)-1]
+		n, err := s.sendDigestsTo(ctx, people)
+		sent += n
+		if err != nil {
+			return sent, err
+		}
+	}
+}
+
+// digestPage is how many people a digest run reads at a time.
+var digestPage = 1000
+
+// digestPeople are up to a page of people, after the one given, whose digest is due and who have something for it: unread notices
+// since their last digest in a category their digest is on.
+func (s *Server) digestPeople(ctx context.Context, after string) ([]string, error) {
+	rows, err := s.queue.db.Query(ctx, `SELECT DISTINCT n.user_id FROM notices n LEFT JOIN digests g ON g.user_id = n.user_id
+		WHERE n.user_id > $2 AND n.read_at IS NULL AND n.updated_at > coalesce(g.sent_at, now() - interval '1 day')
+			AND coalesce(g.sent_at, 'epoch') < now() - make_interval(secs => $1)
+			AND NOT EXISTS (SELECT 1 FROM notice_settings ns WHERE ns.user_id = n.user_id AND n.category = ANY (ns.off))
+			AND coalesce((SELECT cs.is_on FROM channel_settings cs WHERE cs.user_id = n.user_id AND cs.channel = 'digest' AND cs.category = n.category),
+				channel_default('digest', n.category))
+		ORDER BY n.user_id LIMIT $3`, digestSpacing.Seconds(), after, digestPage)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
 	var people []string
 	for rows.Next() {
 		var u string
 		if err := rows.Scan(&u); err != nil {
-			rows.Close()
-			return 0, err
+			return nil, err
 		}
 		people = append(people, u)
 	}
-	rows.Close()
-	if err := rows.Err(); err != nil {
-		return 0, err
-	}
+	return people, rows.Err()
+}
+
+// sendDigestsTo emails each of these people their digest, and answers how many went.
+func (s *Server) sendDigestsTo(ctx context.Context, people []string) (int, error) {
 	sent := 0
 	for _, u := range people {
-		lines, err := s.digestLines(ctx, u)
+		// What is in this digest is what changed up to this moment; the next one starts from it, so nothing that changes while it is
+		// sent is missed.
+		var cutoff time.Time
+		if err := s.queue.db.QueryRow(ctx, `SELECT clock_timestamp()`).Scan(&cutoff); err != nil {
+			return sent, err
+		}
+		lines, err := s.digestLines(ctx, u, cutoff)
 		if err != nil {
 			return sent, err
 		}
@@ -792,25 +852,37 @@ func (s *Server) sendDigests(ctx context.Context) (int, error) {
 		if err != nil {
 			return sent, err
 		}
-		if err := s.queue.add(ctx, "notifications", "digest", msg); err != nil {
+		// The email and the mark that it went are saved together: a stop between them would send it again.
+		tx, err := s.queue.db.Begin(ctx)
+		if err != nil {
 			return sent, err
 		}
-		if _, err := s.queue.db.Exec(ctx, `INSERT INTO digests (user_id, sent_at) VALUES ($1, now()) ON CONFLICT (user_id) DO UPDATE SET sent_at = now()`, u); err != nil {
+		err = addMail(ctx, tx, "notifications", "digest", msg)
+		if err == nil {
+			_, err = tx.Exec(ctx, `INSERT INTO digests (user_id, sent_at) VALUES ($1, $2) ON CONFLICT (user_id) DO UPDATE SET sent_at = $2`, u, cutoff)
+		}
+		if err == nil {
+			err = tx.Commit(ctx)
+		}
+		if err != nil {
+			_ = tx.Rollback(ctx)
 			return sent, err
 		}
+		s.queue.nudge()
 		sent++
 	}
 	return sent, nil
 }
 
 // digestLines are a person's unread notices since their last digest, in the categories their digest is on, newest first.
-func (s *Server) digestLines(ctx context.Context, user string) ([]any, error) {
+func (s *Server) digestLines(ctx context.Context, user string, cutoff time.Time) ([]any, error) {
 	rows, err := s.queue.db.Query(ctx, `SELECT text_one, text_many, count FROM notices n
-		WHERE n.user_id = $1 AND n.read_at IS NULL AND n.created_at > coalesce((SELECT sent_at FROM digests WHERE user_id = $1), now() - interval '1 day')
+		WHERE n.user_id = $1 AND n.read_at IS NULL AND n.updated_at <= $3
+			AND n.updated_at > coalesce((SELECT sent_at FROM digests WHERE user_id = $1), now() - interval '1 day')
 			AND NOT EXISTS (SELECT 1 FROM notice_settings ns WHERE ns.user_id = $1 AND n.category = ANY (ns.off))
 			AND coalesce((SELECT cs.is_on FROM channel_settings cs WHERE cs.user_id = $1 AND cs.channel = 'digest' AND cs.category = n.category),
 				channel_default('digest', n.category))
-		ORDER BY n.updated_at DESC, n.id DESC LIMIT $2`, user, digestLines+1)
+		ORDER BY n.updated_at DESC, n.id DESC LIMIT $2`, user, digestLines+1, cutoff)
 	if err != nil {
 		return nil, err
 	}
