@@ -112,7 +112,7 @@ func TestDataRequestFindsExportsAndDeletes(t *testing.T) {
 	}
 	// Nothing about Pat is left beside the leads either: the import's row, the stored operations, the history (CRM-30 review).
 	var traces int
-	_ = e.admin.QueryRow(ctx, `SELECT (SELECT count(*) FROM importing.rows WHERE job_id = $1 AND name IN ('Pat Private', 'P. Private'))
+	_ = e.admin.QueryRow(ctx, `SELECT (SELECT count(*) FROM importing.rows WHERE job_id = $1 AND row_no IN (1, 3))
 		+ (SELECT count(*) FROM importing.jobs WHERE id = $1 AND columns::text LIKE '%Pat Private%')
 		+ (SELECT count(*) FROM crm.operations WHERE org_id = $2 AND (payload::text ILIKE '%Pat Private%' OR coalesce(result::text, '') ILIKE '%pat@example%'))
 		+ (SELECT count(*) FROM crm.audit_events WHERE org_id = $2 AND (coalesce(before::text, '') || coalesce(after::text, '')) ILIKE '%Pat Private%')`, job, orgA).Scan(&traces)
