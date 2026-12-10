@@ -258,6 +258,28 @@ class StoreTest(unittest.TestCase):
         self.assertEqual(budgets.raise_requests(self.store, org), [], "raising the budget answers the request")
         use(other)
 
+    def test_a_call_that_ran_past_a_budget_is_still_charged_in_full(self):
+        from callerwhale_billing import budgets
+        org, team, agent = uuid4(), uuid4(), uuid4()
+        self.assertTrue(self.store.start_trial(org, "trial", 14, NOW))  # 100 minutes
+        budgets.set_budget(self.store, org, "team", team, "minutes", 10, None)
+        budgets.use(self.store, org, "minutes", 1, uuid4(), team, agent, None, NOW, True)  # checked before it starts
+        call = uuid4()
+        # The call ran 120 minutes: past the team's 10 and the plan's 100. It already happened, so all of it is recorded.
+        budgets.use(self.store, org, "minutes", 120, call, team, agent, None, NOW, False, already_used=True)
+        self.assertTrue(budgets.use(self.store, org, "minutes", 120, call, team, agent, None, NOW, False, already_used=True)["duplicate"])
+        listed = {(b["scope"], b["subject_id"]): b["used"] for b in budgets.budgets(self.store, org, NOW)}
+        self.assertEqual(listed[("team", str(team))], 120)
+        with self.pool.connection() as conn:
+            used = conn.execute("SELECT coalesce(sum(amount), 0) FROM billing.ledger WHERE account_id = %s AND kind = 'minutes'", (org,)).fetchone()[0]
+        self.assertEqual(used, 120, "the plan's minutes count the whole call")
+        with self.assertRaises(Refused) as refused:
+            budgets.use(self.store, org, "minutes", 1, uuid4(), team, agent, None, NOW, True)
+        self.assertEqual(refused.exception.code, "budget_reached", "the next call is stopped")
+        # Without already_used the same charge is refused, as before: the assistant charges before it answers.
+        with self.assertRaises(Refused):
+            budgets.use(self.store, org, "minutes", 5, uuid4(), team, agent, None, NOW, False)
+
     def test_skip_tracing_is_charged_to_the_client_and_team_within_the_plans_credits(self):
         from callerwhale_billing import budgets
         org, team, lead_of_team, acme, best = uuid4(), uuid4(), uuid4(), uuid4(), uuid4()

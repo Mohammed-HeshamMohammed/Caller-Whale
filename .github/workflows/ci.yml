@@ -189,6 +189,7 @@ jobs:
         --- PASS: TestADeliveryReportDuringTheSendIsNotLost
         --- PASS: TestAWaitingDeliveryReportIsAppliedLater
         --- PASS: TestAnOptOutReachesTheCRMAfterAnOutage
+        --- PASS: TestAChargeIsNeverLost
 
   auth:
     needs: changes
@@ -358,6 +359,7 @@ jobs:
         ^test_the_ready_made_plans_are_there_and_a_membership_keeps_only_the_limits_that_differ .* \.\.\. ok$
         ^test_skip_tracing_is_charged_to_the_client_and_team_within_the_plans_credits .* \.\.\. ok$
         ^test_paddle_events_out_of_order_never_undo_a_later_one .* \.\.\. ok$
+        ^test_a_call_that_ran_past_a_budget_is_still_charged_in_full .* \.\.\. ok$
 
   exports:
     needs: changes

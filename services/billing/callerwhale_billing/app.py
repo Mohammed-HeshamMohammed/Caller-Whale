@@ -40,6 +40,7 @@ class UsageBody(BaseModel):
     user_id: UUID | None = None
     client_id: UUID | None = None
     check_only: bool = False
+    already_used: bool = False  # a call that ended or a text that went: recorded whatever is left
 
 
 class BudgetBody(BaseModel):
@@ -176,7 +177,7 @@ def create_app(settings: Settings, store, now: Callable[[], datetime] = lambda: 
     # Budgets: the dialer checks, then charges, each call's minutes and each text.
     @app.post("/v1/usage")
     def usage(body: UsageBody, _: str = caller("usage")):
-        return budgets.use(store, body.org_id, body.kind, body.amount, body.request_id, body.team_id, body.user_id, body.client_id, now(), body.check_only)
+        return budgets.use(store, body.org_id, body.kind, body.amount, body.request_id, body.team_id, body.user_id, body.client_id, now(), body.check_only, body.already_used)
 
     @app.put("/v1/orgs/{org_id}/budgets")
     def put_budget(org_id: UUID, body: BudgetBody, _: str = caller("budgets")):

@@ -317,6 +317,9 @@ func (s *server) sendDuePeriodically(ctx context.Context) {
 			if err := s.sendBlocks(ctx, "", ""); err != nil {
 				log.Printf("WARN opt-outs waiting for the CRM: %v", err)
 			}
+			if err := s.sendCharges(ctx); err != nil {
+				log.Printf("WARN charges waiting for billing: %v", err)
+			}
 		}
 	}
 }
