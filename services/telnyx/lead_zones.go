@@ -1,6 +1,6 @@
 package telnyx
 
-// A lead's own time zone, from their number's area code (US and its territories), for the calling and texting hours: the law counts
+// A lead's own time zone, from their number's area code (the US and its territories, and Canada), for the calling and texting hours: the law counts
 // 8:00 to 21:00 in the called person's time, not the agency's. An area code that spans two zones gives both, and the call must fit
 // the hours in each. A number outside these (another country, a code not listed) falls back to the agency's zone.
 
@@ -21,7 +21,7 @@ var zoneAreaCodes = map[string]string{
 		"708 712 713 715 726 730 731 737 763 769 773 779 806 815 816 817 830 832 847 861 870 872 901 903 913 918 920 936 938 940 945 952 956 " +
 		"972 975 979 985",
 	"America/Denver":      "303 307 385 406 435 505 575 719 720 801 915 970 983",
-	"America/Phoenix":     "480 520 602 623 928",
+	"America/Phoenix":     "480 520 602 623 928x",
 	"America/Los_Angeles": "206 209 213 253 279 310 323 341 350 360 369 408 415 424 425 442 503 509 510 530 559 562 564 619 626 628 650 657 661 669 702 707 714 725 747 760 775 805 818 820 831 840 858 909 916 925 949 951 971",
 	"America/Anchorage":   "907",
 	"Pacific/Honolulu":    "808",
@@ -29,6 +29,14 @@ var zoneAreaCodes = map[string]string{
 	"Pacific/Guam":        "671",
 	"Pacific/Pago_Pago":   "684",
 	"Pacific/Saipan":      "670",
+	// Canada, also called by default (TELNYX_ALLOWED_PREFIXES is +1); its codes that span two zones are below.
+	"America/Toronto": "416 647 437 942 905 289 365 742 613 343 753 705 249 683 519 226 548 382 " +
+		"514 438 263 450 579 354 819 873 468",
+	"America/Halifax":   "902 782 506 428",
+	"America/Winnipeg":  "204 431 584",
+	"America/Regina":    "306 639 474",
+	"America/Edmonton":  "403 587 780 825 368",
+	"America/Vancouver": "604",
 }
 
 // Area codes whose people live in two zones: the call must fit the hours in both.
@@ -42,6 +50,17 @@ var splitAreaCodes = map[string][]string{
 	"850": {"America/New_York", "America/Chicago"}, "906": {"America/New_York", "America/Chicago"},
 	"931": {"America/Chicago", "America/New_York"}, "423": {"America/New_York", "America/Chicago"},
 	"574": {"America/New_York", "America/Chicago"}, "915": {"America/Denver", "America/Chicago"},
+	// The Navajo Nation, in 928, keeps daylight time; the rest of Arizona does not.
+	"928": {"America/Phoenix", "America/Denver"},
+	// Canada: eastern Quebec keeps Atlantic time; Labrador; north-western Ontario; British Columbia's east and north-east; the
+	// northern territories.
+	"418": {"America/Toronto", "America/Halifax"}, "581": {"America/Toronto", "America/Halifax"}, "367": {"America/Toronto", "America/Halifax"},
+	"709": {"America/St_Johns", "America/Halifax"}, "879": {"America/St_Johns", "America/Halifax"},
+	"807": {"America/Toronto", "America/Winnipeg"},
+	"250": {"America/Vancouver", "America/Edmonton", "America/Dawson_Creek"}, "257": {"America/Vancouver", "America/Edmonton", "America/Dawson_Creek"},
+	"778": {"America/Vancouver", "America/Edmonton", "America/Dawson_Creek"}, "236": {"America/Vancouver", "America/Edmonton", "America/Dawson_Creek"},
+	"672": {"America/Vancouver", "America/Edmonton", "America/Dawson_Creek"},
+	"867": {"America/Whitehorse", "America/Yellowknife", "America/Winnipeg", "America/Toronto"},
 }
 
 var areaZones = func() map[string][]*time.Location {
