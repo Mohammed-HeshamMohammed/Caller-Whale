@@ -262,6 +262,9 @@ func (s *server) toolAddLeads(w http.ResponseWriter, r *http.Request, k toolKey,
 		return 0, 0, err
 	}
 	defer tx.Rollback(ctx)
+	if err := liveList(ctx, tx, &k.project); err != nil {
+		return 0, 0, err
+	}
 	ids := []string{}
 	for i, l := range body.Leads {
 		name, phone, email := strings.TrimSpace(l.Name), strings.TrimSpace(l.Phone), strings.TrimSpace(l.Email)

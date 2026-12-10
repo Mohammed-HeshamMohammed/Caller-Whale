@@ -91,6 +91,7 @@ jobs:
         --- PASS: TestWholeWorkspaceDownload
         --- PASS: TestADeletionTakesBackWorkspaceDownloads
         --- PASS: TestListBinAndARestoreTheOwnerAsksFor
+        --- PASS: TestAListInTheBinTakesNoNewLeads
         --- PASS: TestGoalsPerAgencyTeamAndPerson
         --- PASS: TestQAScorecardsAndReviews
         --- PASS: TestAttendanceShiftsAndTimesheets
