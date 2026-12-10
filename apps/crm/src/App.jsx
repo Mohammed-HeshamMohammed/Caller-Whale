@@ -11,7 +11,7 @@ import { SyncEngine } from "./remote/engine.ts";
 import { Messaging, messagingBase } from "./remote/messaging.ts";
 import { MemoryVault, Vault } from "./remote/vault.ts";
 import { dropWork, heldCount, holdWork, screenBusy, takeWork } from "./remote/held-work.ts";
-import { LOCAL_ONLY, remoteReducer, syncAction } from "./remote/session.ts";
+import { LOCAL_ONLY, remoteReducer, sendCheck, syncAction } from "./remote/session.ts";
 import { applyIdentity, labelFor, operationFor } from "./remote/translate.ts";
 import { importPath, importStatusMessage, needsImportAction } from "./remote/source-list-imports.js";
 import { saveWorkspaceChoice } from "./remote/workspace-choice.ts";
@@ -25,6 +25,8 @@ import { WindowStrip, windowDrag } from "./WindowStrip.jsx";
 import { CallerWhaleMenu } from "./CallerWhaleMenu.jsx";
 import { PersonalMenu, PersonalPage } from "./Personal.jsx";
 import { PageSkeleton } from "./Skeleton.jsx";
+import { TeamSwitch } from "./TeamSwitch.jsx";
+import { rememberTeam, rememberedTeam } from "./team-switch.ts";
 
 // Pages load on demand, so the first screen only carries what it shows; the rest are fetched quietly once the app is idle.
 const lazyPage = (load, name) => lazy(() => load().then(module => ({ default: module[name] })));
@@ -342,7 +344,15 @@ export function App() {
         sync.setOnline(action.online);
         return apply(action);
       }
+      if (action.type === "CHECK") {
+        // A real check's verdicts go to the server, one per lead, and the check shows as saved once they are queued (DAT-09).
+        return void sendCheck(action, latest.current, operation => sync.enqueue(operation)).then(
+          saved => saved && apply(action),
+          error => notify("The check's verdicts could not be saved on this device: " + error.message),
+        );
+      }
       if (LOCAL_ONLY.has(action.type)) {
+        if (action.type === "SET_TEAM" && latest.current.remote?.user.id) rememberTeam(latest.current.remote.user.id, latest.current.remote.organizationId, action.team || "");
         if (action.type === "PERSONAL" && latest.current.remote?.user.id) {
           const current = personalProfile(latest.current);
           savePersonalPreferences(latest.current.remote.user.id, { ...current, ...action.profile });
@@ -372,7 +382,10 @@ export function App() {
     const organization = selectedWorkspace?.name || "";
     // `people`: the workspace's members from the server, with how each signs in.
     const preferences = loadPersonalPreferences(me.user.id);
-    apply({ type: "REMOTE_START", role, preferences, remote: { user: me.user, capabilities: me.capabilities, organization, organizationId: me.organization_id, organizations: me.organizations, roles: me.roles, people: directory, assignTargets: targets?.targets || [], timezone: selectedWorkspace?.timezone || "UTC" } });
+    // The teams the person is in or leads, for the team switch (team-switch.ts); it opens on the last one they used here.
+    const teamIds = [...new Set([...(me.team_ids || []), ...(me.managed_team_ids || [])])];
+    const teamList = (Array.isArray(teams) ? teams : []).map(team => ({ id: team.id, name: team.name }));
+    apply({ type: "REMOTE_START", role, preferences, team: rememberedTeam(me.user.id, me.organization_id), remote: { user: me.user, capabilities: me.capabilities, organization, organizationId: me.organization_id, organizations: me.organizations, roles: me.roles, people: directory, assignTargets: targets?.targets || [], timezone: selectedWorkspace?.timezone || "UTC", teamIds, teams: teamList } });
     setSidebarCollapsed(preferences.sidebarCollapsed);
     if (!openedWithRoute) {
       const preferred = START_PAGES.find(page => page.id === preferences.startPage && ROLES[role].pages.includes(page.id));
@@ -652,6 +665,7 @@ export function App() {
                 <small>{state.role === "client" ? "Partner workspace" : state.role === "solo" ? "Personal workspace" : "Acquisitions workspace"}</small>
               </div>
             </div>
+            <TeamSwitch />
           </div>
           <nav className="top-nav" aria-label="Main sections">
             {topSections.map(item => (

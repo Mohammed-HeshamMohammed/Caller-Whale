@@ -119,6 +119,26 @@ test("a signature/download failure never installs or restarts and can be retried
   assert.equal(restarted, true);
 });
 
+test("an install that fails after the engine was stopped lets the engine start again", async () => {
+  const events = [];
+  const updater = createUpdater({
+    check: async () => ({
+      version: "0.1.5",
+      download: async () => {},
+      install: async () => {
+        throw new Error("The installer could not start");
+      },
+    }),
+    restart: async () => events.push("restart"),
+    prepareInstall: async () => events.push("stop engine"),
+    cancelInstall: async () => events.push("resume engine"),
+  });
+  await updater.check();
+  await updater.install();
+  assert.deepEqual(events, ["stop engine", "resume engine"]);
+  assert.equal(updater.getSnapshot().status, "error");
+});
+
 test("the feed identifies a signed, versioned Windows installer with escaped filenames", () => {
   const args = {
     version: "0.1.4",

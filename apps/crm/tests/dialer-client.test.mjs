@@ -16,6 +16,9 @@ test("outcomes the dialer does not take are left to the carrier", () => {
   assert.equal(toDialerOutcome("Callback"), "Callback");
   assert.equal(toDialerOutcome("Do not call"), "Do not call");
   assert.equal(toDialerOutcome("Transfer"), "Transfer");
+  // TEL-15 review: every outcome both sides offer goes as chosen; "Wrong person" used to be logged as Reached.
+  assert.equal(toDialerOutcome("Wrong person"), "Wrong person");
+  assert.equal(toDialerOutcome("Reached"), "Reached");
   assert.equal(toDialerOutcome("Voicemail"), "auto");
   assert.equal(toDialerOutcome("Not available"), "auto");
 });

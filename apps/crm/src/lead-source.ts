@@ -5,12 +5,12 @@
 // at once while the page asks again quietly (stale-while-revalidate), so nothing blinks back to a loading state and only the difference
 // is fetched. The leads themselves still live in one place, the store the engine fills; this holds only which ids answered which ask.
 
-export type LeadAsk = { term?: string; stage?: string; project?: string; callable?: boolean; sort?: string; offset?: number; limit?: number; count?: boolean };
+export type LeadAsk = { term?: string; stage?: string; team?: string; project?: string; callable?: boolean; sort?: string; offset?: number; limit?: number; count?: boolean };
 export type LeadPage = { ids: string[]; total: number | null };
 type Ask = (_ask: LeadAsk) => Promise<LeadPage | undefined | null> | LeadPage | undefined | null;
 
 const MAX_ENTRIES = 300;
-const filterKey = (ask: LeadAsk) => [ask.term || "", ask.stage || "", ask.project || "", ask.callable ? "callable" : "", ask.sort || ""].join("|");
+const filterKey = (ask: LeadAsk) => [ask.term || "", ask.stage || "", ask.team || "", ask.project || "", ask.callable ? "callable" : "", ask.sort || ""].join("|");
 const pageKey = (ask: LeadAsk) => filterKey(ask) + "|" + (ask.offset || 0) + "|" + (ask.limit || 0);
 
 export function createLeadSource() {

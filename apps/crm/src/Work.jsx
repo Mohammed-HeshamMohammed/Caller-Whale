@@ -39,6 +39,7 @@ import { clearCallOutcome, endDemoCall, getCallSession, setCallSession, useCallS
 import { calling } from "./calling.ts";
 import { SkeletonRows } from "./Skeleton.jsx";
 import { leadSource } from "./lead-source.ts";
+import { activeTeam } from "./team-switch.ts";
 import {
   Badge,
   BoardColumn,
@@ -137,13 +138,13 @@ export function Calls({ target }) {
   const activeList = lists.some(item => item.id === listId) ? listId : "";
   const serverCallable = bigWorkspace ? (activeList ? (state.projectCallable[activeList] ?? 0) : Object.values(state.projectCallable).reduce((sum, n) => sum + n, 0)) : 0;
   const [pulled, setPulled] = useState({ key: "", next: 0, done: false, busy: false });
-  const pullKey = activeList + "|" + (bigWorkspace ? "big" : "");
+  const pullKey = activeList + "|" + (bigWorkspace ? "big" : "") + "|" + activeTeam(state);
   const pullMore = () => {
     if (!bigWorkspace || pulled.busy || (pulled.key === pullKey && pulled.done)) return;
     const offset = pulled.key === pullKey ? pulled.next : 0;
     setPulled({ key: pullKey, next: offset, done: false, busy: true });
     leadSource
-      .load({ project: activeList, callable: true, offset, limit: 100, count: false }, ask => dispatch({ type: "BROWSE_LEADS", term: "", stage: "", ...ask }))
+      .load({ project: activeList, callable: true, team: activeTeam(state), offset, limit: 100, count: false }, ask => dispatch({ type: "BROWSE_LEADS", term: "", stage: "", ...ask }))
       .then(found => setPulled({ key: pullKey, next: offset + 100, done: !found || found.ids.length < 100, busy: false }))
       .catch(() => setPulled({ key: pullKey, next: offset, done: true, busy: false }));
   };

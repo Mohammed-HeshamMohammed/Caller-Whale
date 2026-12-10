@@ -61,3 +61,6 @@ env/*
 !env/container-notes.json
 !env/container-variable-inventory.json
 !env/*.example
+
+# Go build output (go build in a service folder)
+/services/auth/auth

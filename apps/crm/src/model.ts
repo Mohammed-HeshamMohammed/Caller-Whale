@@ -1,4 +1,5 @@
 import { CALL_OUTCOMES, PEOPLE, ROLES, today, seedState } from "./data.ts";
+import { activeTeam } from "./team-switch.ts";
 
 /** The workspace's people by name: the real members when connected (clients left out), the sample team otherwise. */
 export function teamNames(state): string[] {
@@ -57,8 +58,11 @@ export function scopedLeads(state) {
 }
 
 function computeScopedLeads(state) {
-  // Server records arrive already scoped to the person.
-  if (state.remote) return state.leads;
+  // Server records arrive already scoped to the person; the team switch narrows them to one of their teams (team-switch.ts).
+  if (state.remote) {
+    const team = activeTeam(state);
+    return team ? state.leads.filter(lead => lead.teamId === team) : state.leads;
+  }
   const role = ROLES[state.role];
   if (state.role === "admin") return [];
   if (state.role === "client") return state.leads.filter(lead => lead.shared);
@@ -723,7 +727,8 @@ export function reducer(state, action) {
                 : item,
             )
           : state.leads,
-        activities: [event(state, null, (verdicts ? "Checked " : "Saved a demo check of ") + original.name, "Research"), ...state.activities],
+        // A queued verdict replayed after a sync (DAT-09) is one lead's, not a new check: it adds no activity.
+        activities: action.quiet ? state.activities : [event(state, null, (verdicts ? "Checked " : "Saved a demo check of ") + original.name, "Research"), ...state.activities],
       };
     }
     case "NEW_LEAD": {

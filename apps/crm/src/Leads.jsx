@@ -12,6 +12,7 @@ import { useCrm } from "./context.jsx";
 import { SkeletonRows } from "./Skeleton.jsx";
 import { useLeadDetails, useLeadPage } from "./useLeadPage.js";
 import { leadSource } from "./lead-source.ts";
+import { activeTeam, hasTeamSwitch } from "./team-switch.ts";
 import { STEP_TYPES, nextStepOf } from "./next-step.ts";
 import { api } from "./remote/api.ts";
 import { phoneHistory } from "./phone-history.ts";
@@ -71,7 +72,10 @@ export function Leads() {
   // One shared source answers (and remembers) each page, so coming back here, or opening it from another screen, is instant.
   // The server filters by the person's id ("unassigned" for nobody's leads) and only within what this person may see.
   const assigneeId = assignee === "All people" ? "" : assignee === "Unassigned" ? "unassigned" : (state.remote?.people || []).find(person => person.name === assignee)?.id || "";
-  const found = useLeadPage({ term, stage: stage === "All stages" ? "" : stage, assignee: assigneeId, sort: "newest", offset: page * size, limit: size }, serverMode);
+  // The team switch (team-switch.ts): one of the person's teams, or "" for all of them; "All my teams" marks each lead with its team.
+  const team = activeTeam(state);
+  const markTeams = hasTeamSwitch(state) && !team;
+  const found = useLeadPage({ term, stage: stage === "All stages" ? "" : stage, assignee: assigneeId, team, sort: "newest", offset: page * size, limit: size }, serverMode);
   const served = { ids: found.ids, total: found.total ?? 0 };
   const waiting = found.waiting; // the server has not answered for this page yet: not "no leads"
   useEffect(() => {
@@ -81,7 +85,7 @@ export function Leads() {
     const timer = setTimeout(() => setTerm(search.trim().length >= 2 ? search.trim() : ""), 350);
     return () => clearTimeout(timer);
   }, [search]);
-  useEffect(() => setPage(0), [term, stage, assigneeId, size]);
+  useEffect(() => setPage(0), [term, stage, assigneeId, team, size]);
   const byId = useMemo(() => new Map(state.leads.map(lead => [lead.id, lead])), [state.leads]);
   const archivedCount = archivedLeads(state).length;
   const windowLeads = (showArchived && archivedCount ? archivedLeads(state) : visibleLeads(state)).filter(
@@ -327,6 +331,7 @@ export function Leads() {
                 cell: lead => (
                   <button className="lead-link" title={lead.source ? "From " + lead.source : undefined} onClick={event => { event.currentTarget.querySelector("strong").dataset.shared = "lead-title"; navigate("work/leads/" + lead.id); }}>
                     <strong>{tidyCase(lead.name)}</strong>
+                    {markTeams && lead.team && <span className="lead-team-mark">{lead.team}</span>}
                     {!sameSource && lead.source && <small>{lead.source}</small>}
                   </button>
                 ),
@@ -459,7 +464,12 @@ export function LeadDetail({ id }) {
   // A big workspace sends this device a window of its leads: the details of one outside it come when it is opened. A lead that is not on
   // this device at all (a fresh snapshot dropped it while its page was open) is asked for again before anything says it is out of view.
   // Connected, the details are always asked for once (they are kept): they also name the lead's co-owners.
-  const fetching = useLeadDetails(id, Boolean(state.remote), !lead);
+  // The team switch is a filter, not a lock (D44): opening another of the person's teams' leads (from an alert, a search) switches to its team.
+  const otherTeam = !lead && state.remote ? state.leads.find(item => item.id === id)?.teamId || "" : "";
+  useEffect(() => {
+    if (otherTeam && activeTeam(state) && (state.remote?.teamIds || []).includes(otherTeam)) dispatch({ type: "SET_TEAM", team: otherTeam });
+  }, [otherTeam, state, dispatch]);
+  const fetching = useLeadDetails(id, Boolean(state.remote), !lead && !otherTeam);
   const [askedOnce, setAskedOnce] = useState(false);
   useEffect(() => {
     if (fetching) setAskedOnce(true);

@@ -1,9 +1,9 @@
 // Connected mode for the prototype: state built from the server's records with the person's pending changes replayed
 // on top, and the actions that become API operations.
 
-import { reducer } from "../model.ts";
+import { reducer, visibleLeads } from "../model.ts";
 import { seedState } from "../data.ts";
-import { collectionsFromStore } from "./translate.ts";
+import { checkOperations, collectionsFromStore, labelFor } from "./translate.ts";
 import { mergeAuthProfile } from "./profile.ts";
 
 /** The prototype reducer, plus the actions that bring server state in. */
@@ -14,6 +14,7 @@ export function remoteReducer(state, action) {
         ...state,
         role: action.role,
         remote: action.remote,
+        teamFilter: action.team || "",
         personal: { ...state.personal, [action.remote.user.id]: action.preferences || {} },
         online: true,
         settings: { ...state.settings, workspace: action.remote.organization || state.settings.workspace, timezone: action.remote.timezone || state.settings.timezone },
@@ -36,6 +37,9 @@ export function remoteReducer(state, action) {
       for (const pending of action.pending) next = reducer(next, pending);
       return { ...next, queue: action.queue, remoteStatus: action.status, remoteError: action.error };
     }
+    case "SET_TEAM":
+      // The team switch (team-switch.ts): which of the person's teams the screens show, "" for all of them. Kept on the device only.
+      return state.remote ? { ...state, teamFilter: action.team || "" } : state;
     case "CHAT_THREADS":
       // Team chats and groups from the messaging service (remote/messaging.ts); kept apart from the synced records, which each sync replaces.
       return state.remote ? { ...state, chat: action.threads, chatOn: true } : state;
@@ -79,13 +83,13 @@ export function syncAction(snapshot, person) {
   };
 }
 
-/** Actions that only change this device's view and never reach the server. */
+/** Actions that only change this device's view and never reach the server. (CHECK is sent per lead: App.jsx, checkOperations.) */
 export const LOCAL_ONLY = new Set([
+  "SET_TEAM",
   "LOCATE",
   "PERSONAL",
   "MARK_READ",
   "SOURCE_MAPPING",
-  "CHECK",
   "IMPORT",
   "SETTINGS",
   "INTEGRATION",
@@ -94,3 +98,15 @@ export const LOCAL_ONLY = new Set([
   "RULE",
   "NEW_THREAD",
 ]);
+
+/**
+ * Saves a check (CHECK) in a session backed by the CRM server (DAT-09): only when this person may save it (the reducer accepts it),
+ * each changed verdict is queued for the server, and only once they are all queued is the check shown as saved. Answers whether it
+ * was saved; a check that could not be queued is not applied, so nothing is shown as saved that would be lost.
+ */
+export async function sendCheck(action, before, enqueue) {
+  if (reducer(before, action) === before) return false;
+  const visible = new Set(visibleLeads(before).map(item => item.id));
+  for (const operation of checkOperations(action, before, visible)) await enqueue({ ...operation, label: labelFor(operation, before) });
+  return true;
+}

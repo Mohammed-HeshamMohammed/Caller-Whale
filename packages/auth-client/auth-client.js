@@ -25,9 +25,49 @@ const EARLY_MS = 60_000;
 const ME_MS = 60_000;
 /** The name of the lock every tab of this browser takes to refresh, so they take turns (the Web Locks API). */
 const LOCK_NAME = "callerwhale.auth.refresh";
+/** When the person last touched the app in any tab of this browser (milliseconds), sent as idle_seconds with each refresh (D244). */
+const ACTIVE_KEY = "callerwhale.auth.active";
+/** Touches are written down at most this often. */
+const ACTIVE_WRITE_MS = 15_000;
+const ACTIVITY_EVENTS = ["pointerdown", "keydown", "wheel", "touchstart", "scroll"];
 
-export function createAuth({ base, storage = globalThis.localStorage, tabStorage = globalThis.sessionStorage, fetchImpl = (...args) => fetch(...args), now = () => Date.now(), onChange = () => {}, locks = globalThis.navigator?.locks, wait = ms => new Promise(resolve => setTimeout(resolve, ms)) }) {
+export function createAuth({ base, storage = globalThis.localStorage, tabStorage = globalThis.sessionStorage, fetchImpl = (...args) => fetch(...args), now = () => Date.now(), onChange = () => {}, locks = globalThis.navigator?.locks, wait = ms => new Promise(resolve => setTimeout(resolve, ms)), onCall = () => false, activity = globalThis.window, every = (fn, ms) => globalThis.setInterval?.(fn, ms)?.unref?.() }) {
   base = String(base || "").replace(/\/$/, "");
+  // Idle time (D244): the server ends a session past the agencies' idle limit, never during a call. Opening the app counts as a touch.
+  let touchedAt = now();
+  let writtenAt = 0;
+  const touch = () => {
+    touchedAt = now();
+    if (touchedAt - writtenAt < ACTIVE_WRITE_MS) return;
+    writtenAt = touchedAt;
+    try {
+      storage?.setItem(ACTIVE_KEY, String(touchedAt));
+    } catch {
+      /* Only this tab's touches count. */
+    }
+  };
+  for (const name of ACTIVITY_EVENTS) activity?.addEventListener?.(name, touch, { passive: true, capture: true });
+  const idleSeconds = () => {
+    let latest = touchedAt;
+    try {
+      latest = Math.max(latest, Number(storage?.getItem(ACTIVE_KEY)) || 0);
+    } catch {
+      /* this tab's own */
+    }
+    return Math.max(0, Math.floor((now() - latest) / 1000));
+  };
+  const inCall = () => {
+    try {
+      return Boolean(onCall());
+    } catch {
+      return false;
+    }
+  };
+  // A call counts as being there: nobody touches the app while talking, and the refresh may come from another tab, which cannot
+  // see this tab's call. So the call keeps the shared touch time fresh, and the idle time starts when the call ends.
+  every(() => {
+    if (inCall()) touch();
+  }, ACTIVE_WRITE_MS);
   let access = null;
   let refreshing = null;
   let known = null; // the last /v1/me request and when it was made
@@ -134,7 +174,7 @@ export function createAuth({ base, storage = globalThis.localStorage, tabStorage
       const token = readRefresh();
       if (!token) return null;
       try {
-        return keep(await call("POST", "/v1/sessions/refresh", { refresh_token: token }));
+        return keep(await call("POST", "/v1/sessions/refresh", { refresh_token: token, idle_seconds: idleSeconds(), on_call: inCall() }));
       } catch (reason) {
         // Another tab swapped it a moment ago without taking turns (a page from before the lock): the session is fine, and the
         // newest token is in storage, or will be once that tab has its answer.
@@ -174,6 +214,8 @@ export function createAuth({ base, storage = globalThis.localStorage, tabStorage
     signedIn: () => Boolean(access || readRefresh()),
     accessToken,
     refresh,
+    /** Counts as the person touching the app, for input the page's own listeners do not see (a desktop window's shortcuts). */
+    touch,
     /** `birth_date` is YYYY-MM-DD: the age check. Refused (403) under 18. */
     signUp: (name, email, password, kind = "browser", human_token = "", birth_date = "", terms_version = "", invitation = null) => call("POST", "/v1/accounts", { name, email, password, kind, birth_date, terms_version, ...(human_token ? { human_token } : {}), ...(invitation ? { invitation_id: invitation.id, invitation_key: invitation.key } : {}) }).then(keep),
     /** Before a sign-in with Google or Apple: whether this is a shared device, so the session that comes back is kept only in this tab. */
