@@ -510,6 +510,13 @@ func TestPhoneCodesAndDigestsKeepTheirLimits(t *testing.T) {
 		t.Fatal("a refused code changed the confirmed phone")
 	}
 
+	// Removing the number and adding it again does not give the day's codes back.
+	e.as(200, ann, "", "DELETE", "/api/v1/notifications/phone", nil)
+	if out := e.as(200, ann, "", "GET", "/api/v1/notifications/channels", nil); out["phone"] != nil {
+		t.Fatalf("a removed phone is still shown: %v", out["phone"])
+	}
+	e.as(429, ann, "", "POST", "/api/v1/notifications/phone", map[string]string{"phone": "(555) 010-9999"})
+
 	// Twenty wrong guesses at once: five are judged, the rest are told to ask for a new code.
 	if _, err := e.q.db.Exec(ctx, `UPDATE sms_phones SET codes_sent = 0 WHERE user_id = $1`, ann); err != nil {
 		t.Fatal(err)
@@ -569,5 +576,28 @@ func TestPhoneCodesAndDigestsKeepTheirLimits(t *testing.T) {
 	}
 	if n := count(t, e, `SELECT count(*) FROM mail_queue WHERE template = 'digest' AND message->>'To' = 'user-zoe@example.com'`); n != 1 {
 		t.Fatalf("Zoe's digests: %d", n)
+	}
+
+	// A day later Zoe's notice was counted up (the same notice, changed after her digest): her next digest has it.
+	e.tell(202, map[string]any{"user_ids": []string{"user-zoe"}, "category": "work", "org_id": "org-a", "kind": "lead.assigned", "text": "Kim Park was assigned to you", "text_many": "{n} leads were assigned to you", "link": "leads/1"})
+	if _, err := e.q.db.Exec(ctx, `UPDATE notices SET text_many = '{n} leads were assigned to you', count = 3, updated_at = now() WHERE user_id = 'user-zoe';
+		UPDATE digests SET sent_at = now() - interval '21 hours' WHERE user_id = 'user-zoe';
+		UPDATE notices SET created_at = now() - interval '22 hours' WHERE user_id = 'user-zoe'`); err != nil {
+		t.Fatal(err)
+	}
+	// Read in pages of two, with more people on later pages: every one of them gets a digest.
+	digestPage = 2
+	defer func() { digestPage = 1000 }()
+	if _, err := e.q.db.Exec(ctx, `INSERT INTO notices (user_id, category, org_id, kind, text_one, caller)
+		SELECT 'user-page-' || i, 'work', 'org-a', 'lead.assigned', 'A lead for page ' || i, 'test' FROM generate_series(1, 4) AS i`); err != nil {
+		t.Fatal(err)
+	}
+	if n, err := e.s.sendDigests(ctx); err != nil || n != 5 {
+		t.Fatalf("digests on later pages: %d %v", n, err)
+	}
+	var zoe string
+	if err := e.q.db.QueryRow(ctx, `SELECT message->>'Text' FROM mail_queue WHERE template = 'digest' AND message->>'To' = 'user-zoe@example.com' ORDER BY id DESC LIMIT 1`).Scan(&zoe); err != nil ||
+		!strings.Contains(zoe, "leads were assigned to you") {
+		t.Fatalf("Zoe's second digest: %q %v", zoe, err)
 	}
 }
