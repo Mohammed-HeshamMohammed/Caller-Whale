@@ -19,6 +19,8 @@ EXPORT = (
     "'=Sum Owner,(512) 555-0102,,Contacted,,,,,,false,2026-12-01T00:00:00Z,,false\n"
     "No Calls,(512) 555-0103,,New,,9 Elm St,Austin,TX,78702,true,2026-12-01T00:00:00Z,,false\n"
     "Blocked Number,(512) 555-0104,,New,,,,,,false,2026-12-01T00:00:00Z,,true\n"
+    "\"'\tTab Owner\",(512) 555-0105,,New,,,,,,false,2026-12-01T00:00:00Z,,false\n"
+    "' =Spaced Owner,(512) 555-0106,,New,,,,,,false,2026-12-01T00:00:00Z,,false\n"
 )
 
 
@@ -27,6 +29,7 @@ class FakeCRM(BaseHTTPRequestHandler):
 
     asked: list = []
     refuse = False
+    cut = ""
 
     def do_GET(self) -> None:  # noqa: N802
         path, _, query = self.path.partition("?")
@@ -42,6 +45,8 @@ class FakeCRM(BaseHTTPRequestHandler):
         else:
             body, status, kind = b"{}", 404, "application/json"
         self.send_response(status)
+        if FakeCRM.cut and path == "/api/v1/leads/export":
+            self.send_header("x-export-cut-at", FakeCRM.cut)
         self.send_header("content-type", kind)
         self.send_header("content-length", str(len(body)))
         self.end_headers()
@@ -77,7 +82,7 @@ class ServerTest(unittest.TestCase):
         cls.crm.shutdown()
 
     def setUp(self) -> None:
-        FakeCRM.asked, FakeCRM.refuse = [], False
+        FakeCRM.asked, FakeCRM.refuse, FakeCRM.cut = [], False, ""
 
     def get(self, path: str, token: str = "Bearer abc", origin: str = ""):
         headers = {"x-callerwhale-org": "org-1"}
@@ -115,7 +120,24 @@ class ServerTest(unittest.TestCase):
         self.assertEqual(status, 200)
         lines = body.decode().splitlines()
         self.assertEqual(lines[0], "name,phone,stage,next_action")
-        self.assertEqual(lines[1:], ["Pat Seller,(512) 555-0101,New,Call back Friday", "'=Sum Owner,(512) 555-0102,Contacted,"])
+        self.assertEqual(lines[1:], ["Pat Seller,(512) 555-0101,New,Call back Friday", "'=Sum Owner,(512) 555-0102,Contacted,",
+                                     "'\tTab Owner,(512) 555-0105,New,", "' =Spaced Owner,(512) 555-0106,New,"])
+
+    def test_a_cut_export_says_so_and_cells_come_back_as_they_were(self) -> None:
+        # CRM-35 review: crm-core's mark on a cell starting with a tab, or with spaces before a formula, is taken off as for = + - @
+        # (one ' only in the CSV this service writes, none in the PDF), and a cut export's header is passed on.
+        _, headers, body = self.get("/api/v1/files/call-list", origin="https://app.callerwhale.com")
+        text = text_of(body)
+        self.assertIn("Tab Owner", text)
+        self.assertNotIn("'", text.split("Tab Owner")[0][-3:])
+        self.assertNotIn("x-export-cut-at", {k.lower() for k in headers.keys()})
+        FakeCRM.cut = "200000"
+        _, headers, body = self.get("/api/v1/files/call-list", origin="https://app.callerwhale.com")
+        self.assertEqual(headers["X-Export-Cut-At"], "200000")
+        self.assertIn("x-export-cut-at", headers["Access-Control-Expose-Headers"])
+        self.assertIn("the first 200,000 leads of the agency only", text_of(body))
+        _, headers, _ = self.get("/api/v1/files/mail-list?format=csv")
+        self.assertEqual(headers["X-Export-Cut-At"], "200000")
 
     def test_mail_list_has_the_leads_with_an_address(self) -> None:
         _, _, body = self.get("/api/v1/files/mail-list?format=csv")

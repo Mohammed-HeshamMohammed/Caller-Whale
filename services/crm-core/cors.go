@@ -33,6 +33,8 @@ func withCORS(origins map[string]bool, next http.Handler) http.Handler {
 			h := w.Header()
 			h.Set("Access-Control-Allow-Origin", origin)
 			h.Add("Vary", "Origin")
+			// A page may read a download's file name and whether an export was cut (CRM-35 review).
+			h.Set("Access-Control-Expose-Headers", "Content-Disposition, X-Export-Cut-At")
 			if r.Method == http.MethodOptions {
 				h.Set("Access-Control-Allow-Methods", "GET, POST, PUT, PATCH, DELETE, OPTIONS")
 				h.Set("Access-Control-Allow-Headers", "authorization, content-type, x-callerwhale-org, x-chunk-sha256")
