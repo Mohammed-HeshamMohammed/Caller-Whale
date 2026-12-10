@@ -2,6 +2,7 @@ package telnyx
 
 import (
 	"context"
+	"strings"
 	"testing"
 )
 
@@ -125,5 +126,65 @@ func TestOptOutRepliesAndConsent(t *testing.T) {
 	e.call("POST", "/api/v1/sms/consent", map[string]any{"lead_id": old, "source": "call"})
 	if status, _ := text(old); status != 200 {
 		t.Fatalf("texting after confirming again: %d", status)
+	}
+}
+
+// TEL-23 review: an opt-out reply that comes while the CRM is down still reaches it, and a START after it is not sent first.
+// The block used to be sent once after the reply was saved; a failure was only logged, and the carrier's resend was a repeat.
+func TestAnOptOutReachesTheCRMAfterAnOutage(t *testing.T) {
+	e := newEnv(t)
+	const phone = "+15125557002"
+	e.addLead(phone)
+	reply := func(body string) {
+		e.simCall("/sim/inbound-sms", map[string]any{"from": phone, "to": e.number, "text": body})
+		e.sim.drain()
+	}
+	blocked := func() map[string]any {
+		e.crm.mu.Lock()
+		defer e.crm.mu.Unlock()
+		return e.crm.blocks[phone]
+	}
+	e.crm.mu.Lock()
+	e.crm.blocksDown = true
+	e.crm.mu.Unlock()
+	reply("stop calling me")
+	if blocked() != nil {
+		t.Fatal("the CRM took a block while down")
+	}
+	e.crm.mu.Lock()
+	e.crm.blocksDown = false
+	e.crm.mu.Unlock()
+	if err := e.s.sendBlocks(context.Background(), "", ""); err != nil {
+		t.Fatal(err)
+	}
+	if b := blocked(); b == nil || b["calls"] != true {
+		t.Fatalf("the opt-out never reached the CRM: %v", b)
+	}
+
+	// While the CRM is down again, the lead texts STOP and then START: both wait, and are sent in that order.
+	e.crm.mu.Lock()
+	e.crm.blocksDown = true
+	e.crm.mu.Unlock()
+	reply("STOP")
+	reply("START")
+	e.crm.mu.Lock()
+	e.crm.blocksDown = false
+	e.crm.blockLog = nil
+	e.crm.mu.Unlock()
+	if err := e.s.sendBlocks(context.Background(), "", ""); err != nil {
+		t.Fatal(err)
+	}
+	if b := blocked(); b != nil {
+		t.Fatalf("START was sent before the STOP it lifts: %v", b)
+	}
+	e.crm.mu.Lock()
+	sent := strings.Join(e.crm.blockLog, ",")
+	e.crm.mu.Unlock()
+	if sent != "block,lift" {
+		t.Fatalf("the CRM got %q, not the STOP and then the START", sent)
+	}
+	var waiting int
+	if err := e.s.st.db.QueryRow(context.Background(), `SELECT count(*) FROM crm_blocks`).Scan(&waiting); err != nil || waiting != 0 {
+		t.Fatalf("blocks still waiting: %d %v", waiting, err)
 	}
 }

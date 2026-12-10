@@ -226,7 +226,7 @@ Every task with its details and who has it: [CRM backend](../in-depth/crm-backen
 
 **29 not built, 15 built and waiting for work and review.** **Nothing built is finished yet.** A built task is in the code and tested, but still needs work and review before it is done.
 
-**Reviewed:** 1 of 44 by AI, 0 by a person. A task's reviews are in its list's **AI review** and **Human review** columns.
+**Reviewed:** 2 of 44 by AI, 0 by a person. A task's reviews are in its list's **AI review** and **Human review** columns.
 
 ### Where the tasks stand
 
@@ -263,7 +263,7 @@ mindmap
     TEL-20 Texts
     TEL-21 Consent to text, contact hours, carrier registration and texting standing
     TEL-22 Budgets: every call and text checked with billing before it goes and charged after
-    TEL-23 Opt-outs by word rules: stop texts, stop calls, both, or wait for a person; START lifts
+    TEL-23 Opt-outs by word rules
     TEL-24 The built-in Telnyx simulator, with the scenario tests every call plays
     TEL-07 Each lead's own time zone for calling hours and scheduled texts
     TEL-15 Wire the CRM's Calls screen to the dialer, so a click calls through it

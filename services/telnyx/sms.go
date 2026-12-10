@@ -409,6 +409,7 @@ func (s *server) textReceived(ctx context.Context, ev event, raw []byte) error {
 	// An opt-out reply blocks at once; a reply that only mentions one waits for the agent's choice (D207, D208).
 	word := plainWords(text)
 	reading := readOptOut(text)
+	var blockID int64
 	started := slices.Contains(startWords, word)
 	switch {
 	case reading.clear:
@@ -418,10 +419,16 @@ func (s *server) textReceived(ctx context.Context, ev event, raw []byte) error {
 		if err == nil {
 			_, err = tx.Exec(ctx, `UPDATE sms_messages SET opt_out_question = 'opt_out', opt_out_at = now() WHERE id = $1`, id)
 		}
+		if err == nil {
+			blockID, err = queueBlock(ctx, tx, org, user, from, map[string]any{"calls": reading.calls, "texts": reading.texts, "note": "Replied: " + truncate(text, 200)})
+		}
 	case reading.unclear:
 		_, err = tx.Exec(ctx, `UPDATE sms_messages SET opt_out_question = 'waiting' WHERE id = $1`, id)
 	case started:
 		_, err = tx.Exec(ctx, `DELETE FROM sms_opt_outs WHERE org_id = $1 AND phone_number = $2`, org, from)
+		if err == nil {
+			_, err = queueBlock(ctx, tx, org, user, from, map[string]any{"lift": true})
+		}
 	}
 	if err != nil {
 		return err
@@ -432,18 +439,13 @@ func (s *server) textReceived(ctx context.Context, ev event, raw []byte) error {
 	// Which lead wrote: the thread is theirs. Done after the text is safe, so a CRM outage loses nothing.
 	lead, err := s.crm.findLead(ctx, org, user, from)
 	// The agency's block list in the CRM: an opt-out blocks the number there (calls too when asked), START lifts what a reply made.
-	switch {
-	case reading.clear:
-		leadID := ""
-		if err == nil && lead.Found {
-			leadID = lead.LeadID
+	// It was queued with the reply; sent now, and again by the scheduled-texts loop until the CRM takes it.
+	if reading.clear || started {
+		if err == nil && lead.Found && blockID != 0 {
+			_, _ = s.st.db.Exec(ctx, `UPDATE crm_blocks SET lead_id = $2 WHERE id = $1 AND lead_id = ''`, blockID, lead.LeadID)
 		}
-		if berr := s.crm.block(ctx, org, user, from, leadID, map[string]any{"calls": reading.calls, "texts": reading.texts, "note": "Replied: " + truncate(text, 200)}); berr != nil {
-			log.Printf("WARN the CRM did not take an opt-out from %s: %v", maskNumber(from), berr)
-		}
-	case started:
-		if berr := s.crm.block(ctx, org, user, from, "", map[string]any{"lift": true}); berr != nil {
-			log.Printf("WARN the CRM did not take START from %s: %v", maskNumber(from), berr)
+		if berr := s.sendBlocks(ctx, org, from); berr != nil {
+			log.Printf("WARN the CRM did not take the reply from %s yet: %v", maskNumber(from), berr)
 		}
 	}
 	if err == nil && lead.Found {

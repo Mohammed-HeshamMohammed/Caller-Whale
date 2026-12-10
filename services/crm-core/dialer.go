@@ -26,7 +26,7 @@ func (s *server) dialerRoutes(mux *http.ServeMux) {
 	mux.Handle("POST /internal/v1/dialer/find-lead", s.dialerOnly(s.dialerFindLead))
 	mux.Handle("POST /internal/v1/dialer/calls", s.dialerOnly(s.dialerOp("call.record")))
 	mux.Handle("POST /internal/v1/dialer/recording", s.dialerOnly(s.dialerOp("call.recording")))
-	mux.Handle("POST /internal/v1/dialer/block", s.dialerOnly(s.dialerBlock))
+	mux.Handle("POST /internal/v1/dialer/block", s.dialerForAgency(s.dialerBlock))
 	mux.Handle("POST /internal/v1/dialer/status", s.dialerOnly(s.dialerStatus))
 }
 
@@ -59,6 +59,35 @@ func (s *server) dialerOnly(h func(http.ResponseWriter, *http.Request, dialerAsk
 			err = h(w, r, ask, sc)
 		}
 		if err != nil {
+			writeError(w, err)
+		}
+	})
+}
+
+// dialerForAgency is dialerOnly for what a lead's own reply asks of the whole agency (an opt-out, or START lifting it): it holds
+// whoever owns the number the lead texted, even one since removed or suspended, and reaches every lead with that number, not
+// only the ones the number's owner may see (TEL-23 review).
+func (s *server) dialerForAgency(h func(http.ResponseWriter, *http.Request, dialerAsk, scope) error) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if subtle.ConstantTimeCompare([]byte(bearer(r)), []byte(s.cfg.dialerToken)) != 1 {
+			writeError(w, &apiError{http.StatusUnauthorized, "unauthorized", "Only the dialer service may call this."})
+			return
+		}
+		var ask dialerAsk
+		if err := readJSON(w, r, &ask); err != nil {
+			writeError(w, err)
+			return
+		}
+		if !validID(ask.OrgID) {
+			writeError(w, bad("org_id is required."))
+			return
+		}
+		user := ""
+		if validID(ask.UserID) {
+			user = ask.UserID
+		}
+		sc := scope{userID: user, orgID: ask.OrgID, label: "The lead's reply", scopes: []string{"organization"}}
+		if err := h(w, r, ask, sc); err != nil {
 			writeError(w, err)
 		}
 	})

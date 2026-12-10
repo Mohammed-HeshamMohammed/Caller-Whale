@@ -16,6 +16,15 @@ func TestErasureRemovesANumbersCallsAndTexts(t *testing.T) {
 		e.simCall("/sim/inbound-sms", map[string]any{"from": from, "to": e.number, "text": "Hello from " + from})
 	}
 	e.sim.drain()
+	// A STOP from the number the CRM has not taken yet: it holds what the person wrote, so the erasure removes it too.
+	e.crm.mu.Lock()
+	e.crm.blocksDown = true
+	e.crm.mu.Unlock()
+	e.simCall("/sim/inbound-sms", map[string]any{"from": "+15125557701", "to": e.number, "text": "STOP"})
+	e.sim.drain()
+	e.crm.mu.Lock()
+	e.crm.blocksDown = false
+	e.crm.mu.Unlock()
 	if status, out := e.call("POST", "/api/v1/calls", map[string]any{"lead_id": gone}); status != 200 {
 		t.Fatalf("call: %d %v", status, out)
 	}
@@ -27,7 +36,10 @@ func TestErasureRemovesANumbersCallsAndTexts(t *testing.T) {
 		}
 		return n
 	}
-	if count(`SELECT count(*) FROM sms_messages WHERE org_id = $1 AND from_number = '+15125557701'`) != 1 || count(`SELECT count(*) FROM calls WHERE org_id = $1 AND to_number = '+15125557701'`) != 1 {
+	if count(`SELECT count(*) FROM crm_blocks WHERE org_id = $1`) != 1 {
+		t.Fatal("the setup did not leave a block waiting")
+	}
+	if count(`SELECT count(*) FROM sms_messages WHERE org_id = $1 AND from_number = '+15125557701'`) != 2 || count(`SELECT count(*) FROM calls WHERE org_id = $1 AND to_number = '+15125557701'`) != 1 {
 		t.Fatal("the setup did not make the text and the call")
 	}
 	e.crm.mu.Lock()
@@ -40,6 +52,9 @@ func TestErasureRemovesANumbersCallsAndTexts(t *testing.T) {
 	}
 	if n := count(`SELECT count(*) FROM calls WHERE org_id = $1 AND (to_number = '+15125557701' OR from_number = '+15125557701')`); n != 0 {
 		t.Fatalf("calls left: %d", n)
+	}
+	if n := count(`SELECT count(*) FROM crm_blocks WHERE org_id = $1`); n != 0 {
+		t.Fatalf("blocks waiting with what the person wrote: %d", n)
 	}
 	if n := count(`SELECT count(*) FROM sms_messages WHERE org_id = $1 AND from_number = '+15125557702'`); n != 1 {
 		t.Fatalf("another person's text was removed: %d", n)
