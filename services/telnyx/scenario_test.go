@@ -425,3 +425,30 @@ func TestAnUnsureAnswerIsPutThroughToTheCaller(t *testing.T) {
 		t.Fatalf("the lead was not put through to the caller: %q", bridged)
 	}
 }
+
+// TEL-24 review: the text scenarios pass only on what they claim. A reply that never reached the lead's thread used to pass as
+// "received", and a text refused for any reason (no consent, the hours) as refused for the STOP.
+func TestTheTextScenariosCheckWhatTheyClaim(t *testing.T) {
+	e := newEnv(t)
+	e.s.now, e.sim.now = time.Now, time.Now
+	e.s.cfg.anyHours = true
+	e.s.cfg.noTimers = false
+	e.sim.speed = 50
+	lead := e.addLead("+15125557777")
+	token := e.fx.Sign("k1", "EdDSA", func(m map[string]any) { m["sub"] = e.user })
+	run := func(only, number string) int {
+		return runScenarios([]string{"-dialer", e.ts.URL, "-token", token, "-org", e.org, "-lead", lead, "-phone", "+15125557777",
+			"-sim-key", "sim-key", "-only", only, "-number", number})
+	}
+	// A number that is not the workspace's: the lead's texts never reach its thread, so neither scenario may pass.
+	for _, only := range []string{"sms_inbound_reply", "sms_stop"} {
+		if code := run(only, "+15550001234"); code == 0 {
+			t.Fatalf("%s passed though nothing reached the lead's thread", only)
+		}
+	}
+	for _, only := range []string{"sms_inbound_reply", "sms_stop"} {
+		if code := run(only, e.number); code != 0 {
+			t.Fatalf("%s failed against the workspace's number", only)
+		}
+	}
+}
