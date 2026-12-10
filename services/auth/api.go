@@ -324,7 +324,7 @@ func (s *server) signUp(w http.ResponseWriter, r *http.Request) error {
 	if invited != nil && invited.email == "" {
 		// An open link: the new account claims it. It does not prove the address, so the confirmation email still goes out, and
 		// the access is given once the address is confirmed.
-		if err := s.claimOpenLink(ctx, body.InvitationID, u.id, u.email); err != nil {
+		if err := s.claimOpenLink(ctx, invited.id, u.id, u.email); err != nil {
 			log.Printf("WARN open invitation %s was not claimed at sign-up: %v", body.InvitationID, err)
 		}
 	} else if invited != nil {
