@@ -43,7 +43,7 @@ xychart-beta
 
 | Person | Role | Owns | Not built | Built, to review | Done | AI reviewed | Human reviewed |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| [Mohammed](mohammed.md) | Founder · CEO | All Go code, architecture, production approval; the company, EIN and bank; legal and compliance, with the lawyer; carriers, the Telnyx account, 10DLC, numbers and SIP setup | 70 | 72 | 1 | 53 | 0 |
+| [Mohammed](mohammed.md) | Founder · CEO | All Go code, architecture, production approval; the company, EIN and bank; legal and compliance, with the lawyer; carriers, the Telnyx account, 10DLC, numbers and SIP setup | 70 | 72 | 1 | 54 | 0 |
 | [Ahmed](ahmed.md) | Co-lead with Mohammed · strongest in AI, agentic, CNN | Directs the engineers and builds with them; the customer demo; the dialer security review; checks Reem's pull requests; AI and agentic work, AI prompts; specs and the API contract | 18 | 5 | 0 | 0 | 0 |
 | [Magdy](magdy.md) | Co-founder · COO | Leads engineering day to day; merges pull requests; the servers | 19 | 7 | 0 | 0 | 0 |
 | [Reem](reem.md) | Lead developer · eager to learn | The CRM and website front ends; learning Go; data quality, pre-merge checks, second reviewer on Go pull requests, browser tests | 43 | 14 | 0 | 2 | 0 |
@@ -51,7 +51,7 @@ xychart-beta
 | [JooJoo](joojoo.md) | CRO | Sales, demos, first-line support | 6 | 0 | 0 | 0 | 0 |
 | [Geeha](geeha.md) | Mobile | The mobile app | 3 | 0 | 0 | 0 | 0 |
 | [Joe](joe.md) | Security | Security: reviews, hardening and the security task list | 12 | 3 | 0 | 0 | 0 |
-| **In all** | | | **173** | **101** | **1** | **55** | **0** |
+| **In all** | | | **173** | **101** | **1** | **56** | **0** |
 
 Outside the team: the lawyer (terms, privacy, calling and texting law), the phone company (Telnyx) and the pilot agency.
 
