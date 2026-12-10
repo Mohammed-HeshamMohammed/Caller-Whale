@@ -433,6 +433,9 @@ func (s *server) deleteDataRequest(q *req) error {
 	if _, err := tx.Exec(ctx, `UPDATE data_requests SET status = 'deleted', name = '', found = $2, deleted_by = $3, deleted_at = now() WHERE id = $1`, d.ID, raw, q.sc.userID); err != nil {
 		return err
 	}
+	if err := withdrawWorkspaceExports(ctx, tx, q.sc.orgID); err != nil {
+		return err
+	}
 	if d.PhoneKey != "" {
 		if _, err := tx.Exec(ctx, `INSERT INTO dialer_erasures (request_id, org_id, phone_key) VALUES ($1, cw_org(), $2) ON CONFLICT DO NOTHING`, d.ID, d.PhoneKey); err != nil {
 			return err

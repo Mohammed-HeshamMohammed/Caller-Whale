@@ -101,6 +101,8 @@ type server struct {
 	scanner        fileScanner
 	storageLimits  sync.Map
 	storageLimitFn func(context.Context, string) (int64, error)
+	// A test's stand-in for a deletion carried out while a workspace download is being built: run after the build has read everything.
+	workspaceBuilt func()
 }
 
 // shareOrgName tells authz the agency's name once per name, so invitations can name the agency. A failure is logged and tried

@@ -126,22 +126,33 @@ func (s *server) downloadWorkspaceExport(q *req) error {
 	}
 	ctx := q.r.Context()
 	id := q.r.PathValue("id")
+	// One snapshot: a deletion that takes the download back while it is sent leaves this one whole, and one that took it back already
+	// leaves nothing to send. Before, the pieces were read after the download was counted, and could be gone by then: the answer was a
+	// 200 with the old length and no body (CRM-37 review).
+	tx, err := s.st.beginTx(ctx, scope{orgID: q.sc.orgID}, pgx.TxOptions{IsoLevel: pgx.RepeatableRead, AccessMode: pgx.ReadOnly})
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback(ctx)
 	var size int64
 	var readyAt time.Time
-	err := s.st.db.QueryRow(ctx, `UPDATE workspace_exports SET downloads = downloads + 1, last_download_at = now(), last_download_by = $3
-		WHERE id = $1 AND org_id = $2 AND status = 'ready' AND expires_at > now() RETURNING size_bytes, ready_at`,
-		nullID(id), q.sc.orgID, q.sc.userID).Scan(&size, &readyAt)
-	if errors.Is(err, pgx.ErrNoRows) {
+	var pieces int64
+	err = tx.QueryRow(ctx, `SELECT size_bytes, ready_at, (SELECT count(*) FROM workspace_export_chunks c WHERE c.export_id = x.id AND c.part = 'zip')
+		FROM workspace_exports x WHERE id = $1 AND org_id = $2 AND status = 'ready' AND expires_at > now()`, nullID(id), q.sc.orgID).Scan(&size, &readyAt, &pieces)
+	if errors.Is(err, pgx.ErrNoRows) || err == nil && pieces != (size+workspaceChunk-1)/workspaceChunk {
 		return notFound("No download is ready with that id; it may have expired.")
 	}
 	if err != nil {
 		return err
 	}
-	tx, err := s.st.begin(ctx, scope{orgID: q.sc.orgID})
+	tag, err := s.st.db.Exec(ctx, `UPDATE workspace_exports SET downloads = downloads + 1, last_download_at = now(), last_download_by = $3
+		WHERE id = $1 AND org_id = $2 AND status = 'ready'`, id, q.sc.orgID, q.sc.userID)
 	if err != nil {
 		return err
 	}
-	defer tx.Rollback(ctx)
+	if tag.RowsAffected() == 0 {
+		return notFound("No download is ready with that id; it may have expired.")
+	}
 	rows, err := tx.Query(ctx, `SELECT data FROM workspace_export_chunks WHERE export_id = $1 AND part = 'zip' ORDER BY n`, id)
 	if err != nil {
 		return err
@@ -176,8 +187,8 @@ func (s *server) dialerWorkspaceExports(w http.ResponseWriter, r *http.Request) 
 	if !s.fromDialer(w, r) {
 		return
 	}
-	rows, err := s.st.db.Query(r.Context(), `SELECT jsonb_build_object('id', id, 'org_id', org_id) FROM workspace_exports
-		WHERE status = 'waiting' AND dialer = 'waiting' ORDER BY asked_at LIMIT 20`)
+	rows, err := s.st.db.Query(r.Context(), `SELECT jsonb_build_object('id', id, 'org_id', org_id) FROM workspace_exports x
+		WHERE status = 'waiting' AND dialer = 'waiting' AND `+noErasureWaiting+` ORDER BY asked_at LIMIT 20`)
 	if err != nil {
 		writeError(w, err)
 		return
@@ -190,10 +201,14 @@ func (s *server) dialerWorkspaceExports(w http.ResponseWriter, r *http.Request) 
 	writeJSON(w, http.StatusOK, map[string]any{"exports": list})
 }
 
-// waitingForDialer is the agency of a request still waiting for the dialer, or a refusal.
-func (s *server) waitingForDialer(ctx context.Context, id string) (string, error) {
+// waitingForDialer is the agency of a request still waiting for the dialer, or a refusal; q is the pool or, under the workspace lock,
+// the upload's own transaction. A request whose agency has a deletion the dialer has not yet carried out is not waiting (CRM-37 review).
+func waitingForDialer(ctx context.Context, q interface {
+	QueryRow(context.Context, string, ...any) pgx.Row
+}, id string) (string, error) {
 	var org string
-	err := s.st.db.QueryRow(ctx, `SELECT org_id::text FROM workspace_exports WHERE id = $1 AND status = 'waiting' AND dialer = 'waiting'`, nullID(id)).Scan(&org)
+	err := q.QueryRow(ctx, `SELECT org_id::text FROM workspace_exports x WHERE id = $1 AND status = 'waiting' AND dialer = 'waiting' AND `+noErasureWaiting,
+		nullID(id)).Scan(&org)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return "", &apiError{http.StatusConflict, "not_waiting", "That download no longer waits for the dialer."}
 	}
@@ -212,7 +227,7 @@ func (s *server) dialerWorkspaceTable(w http.ResponseWriter, r *http.Request) {
 		writeError(w, bad("A table name is lowercase letters and underscores."))
 		return
 	}
-	org, err := s.waitingForDialer(ctx, id)
+	org, err := waitingForDialer(ctx, s.st.db, id)
 	if err != nil {
 		writeError(w, err)
 		return
@@ -224,6 +239,11 @@ func (s *server) dialerWorkspaceTable(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	defer tx.Rollback(ctx)
+	before, err := deletionsCarriedOut(ctx, tx, org)
+	if err != nil {
+		writeError(w, err)
+		return
+	}
 	part := "dialer/" + table
 	if _, err := tx.Exec(ctx, `DELETE FROM workspace_export_chunks WHERE export_id = $1 AND part = $2`, id, part); err != nil {
 		writeError(w, err)
@@ -233,6 +253,19 @@ func (s *server) dialerWorkspaceTable(w http.ResponseWriter, r *http.Request) {
 	n, err := io.Copy(cw, http.MaxBytesReader(w, r.Body, 16<<30))
 	if err == nil {
 		err = cw.flush()
+	}
+	// A deletion carried out while the table was coming in took the request back: what the dialer read may name the person.
+	if err == nil {
+		err = lockWorkspace(ctx, tx, org)
+	}
+	if err == nil {
+		_, err = waitingForDialer(ctx, tx, id)
+	}
+	if err == nil {
+		var now int
+		if now, err = deletionsCarriedOut(ctx, tx, org); err == nil && now != before {
+			err = &apiError{http.StatusConflict, "not_waiting", "A person's data was deleted while the table came in: send it again."}
+		}
 	}
 	if err == nil {
 		err = tx.Commit(ctx)
@@ -249,14 +282,35 @@ func (s *server) dialerWorkspaceDone(w http.ResponseWriter, r *http.Request) {
 	if !s.fromDialer(w, r) {
 		return
 	}
-	tag, err := s.st.db.Exec(r.Context(), `UPDATE workspace_exports SET dialer = 'included' WHERE id = $1 AND status = 'waiting' AND dialer = 'waiting'`,
-		nullID(r.PathValue("id")))
+	ctx := r.Context()
+	id := r.PathValue("id")
+	org, err := waitingForDialer(ctx, s.st.db, id)
 	if err != nil {
 		writeError(w, err)
 		return
 	}
-	if tag.RowsAffected() == 0 {
-		writeError(w, &apiError{http.StatusConflict, "not_waiting", "That download no longer waits for the dialer."})
+	// Only with the tables it sent, read under the agency's row security and the workspace lock: a deletion in between removed them,
+	// and then the request waits for them again (CRM-37 review).
+	tx, err := s.st.begin(ctx, scope{orgID: org})
+	if err != nil {
+		writeError(w, err)
+		return
+	}
+	defer tx.Rollback(ctx)
+	if err := lockWorkspace(ctx, tx, org); err != nil {
+		writeError(w, err)
+		return
+	}
+	tag, err := tx.Exec(ctx, `UPDATE workspace_exports x SET dialer = 'included' WHERE id = $1 AND status = 'waiting' AND dialer = 'waiting'
+		AND `+noErasureWaiting+` AND EXISTS (SELECT 1 FROM workspace_export_chunks c WHERE c.export_id = x.id AND c.part LIKE 'dialer/%')`, nullID(id))
+	if err == nil && tag.RowsAffected() == 0 {
+		err = &apiError{http.StatusConflict, "not_waiting", "That download no longer waits for the dialer."}
+	}
+	if err == nil {
+		err = tx.Commit(ctx)
+	}
+	if err != nil {
+		writeError(w, err)
 		return
 	}
 	writeJSON(w, http.StatusOK, map[string]any{"status": "included"})
@@ -337,10 +391,34 @@ func (c *chunkReader) Read(p []byte) (int, error) {
 type workspaceJob struct {
 	id, org, askedBy, askedLabel, dialer string
 	askedAt                              time.Time
+	build                                string // this build's id: a build only finishes the request it started (CRM-37 review)
 }
 
-// buildWorkspaceExports is the queue's minute task: expired downloads go, a build that stopped half way is tried again, and every
-// request that is due is built, one after another.
+// errWorkspaceStale is a build or a dialer upload that overlapped a deletion carried out on request: what it read may name the person,
+// so it is thrown away (CRM-37 review).
+var errWorkspaceStale = errors.New("a person's data was deleted on request while this was being made")
+
+// lockWorkspace serialises, for one agency, a deletion carried out on request with the last step of a build and of a dialer upload
+// (CRM-37 review). Each of those counts the agency's deletions when it starts and again under this lock; a deletion takes the lock
+// before it takes back the downloads, so either it sees what was committed before, or the build or upload sees the deletion.
+func lockWorkspace(ctx context.Context, tx pgx.Tx, org string) error {
+	_, err := tx.Exec(ctx, `SELECT pg_advisory_xact_lock(hashtextextended('workspace:' || $1, 0))`, org)
+	return err
+}
+
+// deletionsCarriedOut is the number of the agency's deletions carried out on request, as tx sees them.
+func deletionsCarriedOut(ctx context.Context, tx pgx.Tx, org string) (int, error) {
+	var n int
+	err := tx.QueryRow(ctx, `SELECT count(*) FROM data_requests WHERE org_id = $1 AND status = 'deleted'`, org).Scan(&n)
+	return n, err
+}
+
+// noErasureWaiting is SQL true when the dialer has carried out every deletion of the agency (x.org_id): until then its tables may still
+// name the person, so it is not asked for them and they are refused (CRM-37 review).
+const noErasureWaiting = `NOT EXISTS (SELECT 1 FROM dialer_erasures e WHERE e.org_id = x.org_id)`
+
+// buildWorkspaceExports is the queue's minute task: expired downloads go, a build that stopped half way is tried again, and the
+// oldest request that is due is built.
 func (s *server) buildWorkspaceExports(ctx context.Context) error {
 	if err := s.expireWorkspaceExports(ctx); err != nil {
 		return err
@@ -350,28 +428,36 @@ func (s *server) buildWorkspaceExports(ctx context.Context) error {
 		WHERE status = 'building' AND building_since < now() - interval '40 minutes'`, workspaceAttempts); err != nil {
 		return err
 	}
-	for ctx.Err() == nil {
-		var j workspaceJob
-		err := s.st.db.QueryRow(ctx, `UPDATE workspace_exports SET status = 'building', building_since = now(), attempts = attempts + 1,
-				dialer = CASE WHEN dialer = 'waiting' THEN 'missing' ELSE dialer END
-			WHERE id = (SELECT id FROM workspace_exports WHERE status = 'waiting' AND (dialer <> 'waiting' OR asked_at < now() - make_interval(mins => $1))
-				ORDER BY asked_at LIMIT 1 FOR UPDATE SKIP LOCKED)
-			RETURNING id::text, org_id::text, asked_by::text, asked_label, dialer, asked_at`, int(workspaceDialerWait/time.Minute)).
-			Scan(&j.id, &j.org, &j.askedBy, &j.askedLabel, &j.dialer, &j.askedAt)
-		if errors.Is(err, pgx.ErrNoRows) {
-			return nil
+	// One build a run: a second one started late in the run's 25 minutes was cut off and used up one of its tries for nothing
+	// (CRM-37 review). The next run, a minute later, takes the next request.
+	var j workspaceJob
+	err := s.st.db.QueryRow(ctx, `UPDATE workspace_exports SET status = 'building', building_since = now(), attempts = attempts + 1, build_id = gen_random_uuid(),
+			dialer = CASE WHEN dialer = 'waiting' THEN 'missing' ELSE dialer END
+		WHERE id = (SELECT id FROM workspace_exports WHERE status = 'waiting' AND (dialer <> 'waiting' OR asked_at < now() - make_interval(mins => $1))
+			ORDER BY asked_at LIMIT 1 FOR UPDATE SKIP LOCKED)
+		RETURNING id::text, org_id::text, asked_by::text, asked_label, dialer, asked_at, build_id::text`, int(workspaceDialerWait/time.Minute)).
+		Scan(&j.id, &j.org, &j.askedBy, &j.askedLabel, &j.dialer, &j.askedAt, &j.build)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return nil
+	}
+	if err != nil {
+		return err
+	}
+	if err := s.buildWorkspace(ctx, j); errors.Is(err, errWorkspaceStale) {
+		// Made again from after the deletion, and the try is not counted. A request the deletion took back is already waiting; one
+		// asked for while it was carried out is still this build's.
+		log.Printf("INFO workspace download %s is made again: %v", j.id, err)
+		if _, uerr := s.st.db.Exec(context.WithoutCancel(ctx), `UPDATE workspace_exports SET status = 'waiting', build_id = NULL, building_since = NULL,
+				attempts = greatest(attempts - 1, 0) WHERE id = $1 AND status = 'building' AND build_id = $2`, j.id, j.build); uerr != nil {
+			return uerr
 		}
-		if err != nil {
-			return err
-		}
-		if err := s.buildWorkspace(ctx, j); err != nil {
-			log.Printf("WARN building workspace download %s: %v", j.id, err)
-			if _, uerr := s.st.db.Exec(context.WithoutCancel(ctx), `UPDATE workspace_exports SET
-					status = CASE WHEN attempts >= $2 THEN 'failed' ELSE 'waiting' END,
-					error = CASE WHEN attempts >= $2 THEN 'The download could not be made. Ask for it again.' ELSE error END
-				WHERE id = $1 AND status = 'building'`, j.id, workspaceAttempts); uerr != nil {
-				return uerr
-			}
+	} else if err != nil {
+		log.Printf("WARN building workspace download %s: %v", j.id, err)
+		if _, uerr := s.st.db.Exec(context.WithoutCancel(ctx), `UPDATE workspace_exports SET
+				status = CASE WHEN attempts >= $2 THEN 'failed' ELSE 'waiting' END,
+				error = CASE WHEN attempts >= $2 THEN 'The download could not be made. Ask for it again.' ELSE error END
+			WHERE id = $1 AND status = 'building' AND build_id = $3`, j.id, workspaceAttempts, j.build); uerr != nil {
+			return uerr
 		}
 	}
 	return nil
@@ -424,6 +510,10 @@ func (s *server) buildWorkspace(ctx context.Context, j workspaceJob) error {
 		return err
 	}
 	defer read.Rollback(ctx)
+	before, err := deletionsCarriedOut(ctx, read, j.org) // the first read: it fixes the snapshot every table is read from
+	if err != nil {
+		return err
+	}
 	write, err := s.st.begin(ctx, scope{orgID: j.org})
 	if err != nil {
 		return err
@@ -511,9 +601,21 @@ func (s *server) buildWorkspace(ctx context.Context, j workspaceJob) error {
 	if _, err := write.Exec(ctx, `DELETE FROM workspace_export_chunks WHERE export_id = $1 AND part <> 'zip'`, j.id); err != nil {
 		return err
 	}
+	if s.workspaceBuilt != nil {
+		s.workspaceBuilt()
+	}
+	if err := lockWorkspace(ctx, write, j.org); err != nil {
+		return err
+	}
+	if now, err := deletionsCarriedOut(ctx, write, j.org); err != nil {
+		return err
+	} else if now != before {
+		return errWorkspaceStale
+	}
 	rawCounts, _ := json.Marshal(counts)
 	tag, err := write.Exec(ctx, `UPDATE workspace_exports SET status = 'ready', ready_at = now(), expires_at = now() + make_interval(days => $2),
-		size_bytes = $3, tables = $4, error = '' WHERE id = $1 AND status = 'building'`, j.id, int(workspaceKeep/(24*time.Hour)), out.size, string(rawCounts))
+		size_bytes = $3, tables = $4, error = '' WHERE id = $1 AND status = 'building' AND build_id = $5`,
+		j.id, int(workspaceKeep/(24*time.Hour)), out.size, string(rawCounts), j.build)
 	if err != nil {
 		return err
 	}
@@ -523,7 +625,38 @@ func (s *server) buildWorkspace(ctx context.Context, j workspaceJob) error {
 	if err := write.Commit(ctx); err != nil {
 		return err
 	}
-	s.tellWorkspaceReady(context.WithoutCancel(ctx), j)
+	// A deletion may have taken it back the moment the lock was let go: then there is nothing to tell (CRM-37 review).
+	var ready bool
+	if err := s.st.db.QueryRow(ctx, `SELECT status = 'ready' FROM workspace_exports WHERE id = $1 AND build_id = $2`, j.id, j.build).Scan(&ready); err == nil && ready {
+		s.tellWorkspaceReady(context.WithoutCancel(ctx), j)
+	}
+	return nil
+}
+
+// withdrawWorkspaceExports is called, in its transaction, when a person's data is deleted on request: a whole workspace download made
+// before it still held them for up to 7 days (CRM-37 review). Under the agency's workspace lock, so a build or a dialer upload that
+// read before the deletion either finished before this (and is taken back here) or is thrown away after it:
+//   - a ready download is taken back and the reason recorded;
+//   - one waiting or being built starts again, without the dialer's tables it already had, and the try is not counted;
+//   - every stored piece of the agency's downloads goes, a failed one's too.
+// The dialer is asked for its tables again only once it has carried out its own part of the deletion (noErasureWaiting).
+func withdrawWorkspaceExports(ctx context.Context, tx pgx.Tx, org string) error {
+	if err := lockWorkspace(ctx, tx, org); err != nil {
+		return err
+	}
+	if _, err := tx.Exec(ctx, `UPDATE workspace_exports SET build_id = NULL,
+			status = CASE WHEN status = 'ready' THEN 'expired' ELSE 'waiting' END,
+			expires_at = CASE WHEN status = 'ready' THEN now() ELSE expires_at END,
+			error = CASE WHEN status = 'ready' THEN 'Taken back: a person''s data was deleted on request after it was made. Ask for a new download.' ELSE error END,
+			building_since = CASE WHEN status = 'ready' THEN building_since END,
+			attempts = CASE WHEN status = 'building' THEN greatest(attempts - 1, 0) ELSE attempts END,
+			dialer = CASE WHEN status <> 'ready' AND dialer = 'included' THEN 'waiting' ELSE dialer END
+		WHERE org_id = $1 AND status IN ('waiting', 'building', 'ready')`, org); err != nil {
+		return fmt.Errorf("workspace downloads: %w", err)
+	}
+	if _, err := tx.Exec(ctx, `DELETE FROM workspace_export_chunks WHERE org_id = $1`, org); err != nil {
+		return fmt.Errorf("workspace downloads: %w", err)
+	}
 	return nil
 }
 
@@ -731,7 +864,7 @@ func workspaceReadme(agency string, j workspaceJob, made time.Time, counts map[s
 		b.WriteString("dialer/  Not included: no dialer is connected.\r\n")
 	}
 	b.WriteString("\r\nLeft out on purpose: sign-in keys, webhook signing secrets, the addresses of shared-file and email links, and calendar tokens.\r\n")
-	b.WriteString("In the CSV files a text cell that starts with = + - or @ begins with ' so a spreadsheet does not run it.\r\n\r\nRows in each file:\r\n")
+	b.WriteString("In the CSV files a text cell that a spreadsheet could run (one that starts with = + - @, a tab or a return) begins with ' so it is kept as text.\r\n\r\nRows in each file:\r\n")
 	names := make([]string, 0, len(counts))
 	for k := range counts {
 		names = append(names, k)
