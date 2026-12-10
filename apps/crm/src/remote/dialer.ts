@@ -32,7 +32,7 @@ export type DialerCall = {
 type Send = (method: string, path: string, body?: unknown, options?: { base?: string }) => Promise<any>;
 
 // What the person may choose after a call (dispositions in services/telnyx/outcome.go) that the CRM also offers.
-const DIALER_OUTCOMES = new Set(["Not interested", "Callback", "Transfer", "Language barrier", "Wrong number", "Do not call", "Dead call"]);
+const DIALER_OUTCOMES = new Set(["Reached", "Not interested", "Callback", "Transfer", "Language barrier", "Wrong person", "Wrong number", "Do not call", "Dead call"]);
 
 /** The CRM's outcome as the dialer takes it. Voicemail and Not available are what the carrier saw: "auto". */
 export function toDialerOutcome(label: string): string {
