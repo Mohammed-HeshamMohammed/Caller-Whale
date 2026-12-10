@@ -18,7 +18,7 @@ pie showData
 | Area | Not built | Built, to review | Done | AI reviewed | Human reviewed | At a glance | In depth |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | **CRM backend** | 2 | 46 | 1 | 47 | 0 | [page](at-a-glance/crm-backend.md), [PDF](../../../pdf-library/tasks/engineering/at-a-glance/crm-backend.pdf) | [page](in-depth/crm-backend.md), [PDF](../../../pdf-library/tasks/engineering/in-depth/crm-backend.pdf) |
-| **Calls and texts** | 29 | 15 | 0 | 4 | 0 | [page](at-a-glance/calls-and-texts.md), [PDF](../../../pdf-library/tasks/engineering/at-a-glance/calls-and-texts.pdf) | [page](in-depth/calls-and-texts.md), [PDF](../../../pdf-library/tasks/engineering/in-depth/calls-and-texts.pdf) |
+| **Calls and texts** | 29 | 15 | 0 | 5 | 0 | [page](at-a-glance/calls-and-texts.md), [PDF](../../../pdf-library/tasks/engineering/at-a-glance/calls-and-texts.pdf) | [page](in-depth/calls-and-texts.md), [PDF](../../../pdf-library/tasks/engineering/in-depth/calls-and-texts.pdf) |
 | **Web screens** | 27 | 10 | 0 | 0 | 0 | [page](at-a-glance/web-frontend.md), [PDF](../../../pdf-library/tasks/engineering/at-a-glance/web-frontend.pdf) | [page](in-depth/web-frontend.md), [PDF](../../../pdf-library/tasks/engineering/in-depth/web-frontend.pdf) |
 | **Data and imports** | 9 | 4 | 0 | 4 | 0 | [page](at-a-glance/data.md), [PDF](../../../pdf-library/tasks/engineering/at-a-glance/data.pdf) | [page](in-depth/data.md), [PDF](../../../pdf-library/tasks/engineering/in-depth/data.pdf) |
 | **AI and connections** | 10 | 6 | 0 | 0 | 0 | [page](at-a-glance/ai-and-connections.md), [PDF](../../../pdf-library/tasks/engineering/at-a-glance/ai-and-connections.pdf) | [page](in-depth/ai-and-connections.md), [PDF](../../../pdf-library/tasks/engineering/in-depth/ai-and-connections.pdf) |
@@ -27,7 +27,7 @@ pie showData
 | **Mobile and desktop** | 7 | 1 | 0 | 0 | 0 | [page](at-a-glance/mobile-and-desktop.md), [PDF](../../../pdf-library/tasks/engineering/at-a-glance/mobile-and-desktop.pdf) | [page](in-depth/mobile-and-desktop.md), [PDF](../../../pdf-library/tasks/engineering/in-depth/mobile-and-desktop.pdf) |
 | **Testing** | 7 | 0 | 0 | 0 | 0 | [page](at-a-glance/testing.md), [PDF](../../../pdf-library/tasks/engineering/at-a-glance/testing.pdf) | [page](in-depth/testing.md), [PDF](../../../pdf-library/tasks/engineering/in-depth/testing.pdf) |
 | **Tech research** | 2 | 0 | 0 | 0 | 0 | [page](at-a-glance/tech-research.md), [PDF](../../../pdf-library/tasks/engineering/at-a-glance/tech-research.pdf) | [page](in-depth/tech-research.md), [PDF](../../../pdf-library/tasks/engineering/in-depth/tech-research.pdf) |
-| **In all** | **124** | **94** | **1** | **55** | **0** | | |
+| **In all** | **124** | **94** | **1** | **56** | **0** | | |
 
 All of this field in one: at a glance ([page](at-a-glance/all-in-one.md), [PDF](../../../pdf-library/tasks/engineering/at-a-glance/engineering-tasks-at-a-glance.pdf)), in depth ([page](in-depth/all-in-one.md), [PDF](../../../pdf-library/tasks/engineering/in-depth/engineering-tasks-in-depth.pdf)).
 

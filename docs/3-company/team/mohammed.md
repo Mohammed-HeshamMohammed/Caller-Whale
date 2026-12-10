@@ -1,6 +1,6 @@
 # Mohammed
 
-**Founder · CEO.** 143 tasks: 70 not built, 72 built and waiting for work and review, 1 done; 53 reviewed by AI, 0 by a person.
+**Founder · CEO.** 143 tasks: 70 not built, 72 built and waiting for work and review, 1 done; 54 reviewed by AI, 0 by a person.
 
 **Nothing is finished yet.** Caller Whale is still being built: no part of it, the apps and the website included, is finished or launched.
 
