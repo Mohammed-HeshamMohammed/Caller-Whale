@@ -13,7 +13,10 @@ package telnyx
 
 import (
 	"context"
+	"log"
 	"regexp"
+
+	"github.com/jackc/pgx/v5"
 	"slices"
 	"strings"
 )
@@ -75,15 +78,89 @@ func readOptOut(text string) optOutReading {
 }
 
 // optedOut blocks a number after a clear opt-out or the agent's choice: texts here at once, and the agency's block in the CRM (which
-// stops calls too when asked). The CRM's part is retried by nothing: a failure is logged, and the texts block holds meanwhile.
+// stops calls too when asked). The CRM's part is queued with it and sent until the CRM takes it (sendBlocks).
 func (s *server) optedOut(ctx context.Context, org, user, lead, phone string, calls, texts bool, said string) error {
+	tx, err := s.st.db.Begin(ctx)
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback(ctx)
 	if texts {
-		if _, err := s.st.db.Exec(ctx, `INSERT INTO sms_opt_outs (org_id, phone_number, keyword) VALUES ($1, $2, $3)
+		if _, err := tx.Exec(ctx, `INSERT INTO sms_opt_outs (org_id, phone_number, keyword) VALUES ($1, $2, $3)
 			ON CONFLICT (org_id, phone_number) DO UPDATE SET keyword = EXCLUDED.keyword, at = now()`, org, phone, truncate(said, 100)); err != nil {
 			return err
 		}
 	}
-	return s.crm.block(ctx, org, user, phone, lead, map[string]any{"calls": calls, "texts": texts, "note": "Replied: " + truncate(said, 200)})
+	if err := queueBlock(ctx, tx, org, user, phone, map[string]any{"calls": calls, "texts": texts, "note": "Replied: " + truncate(said, 200)}); err != nil {
+		return err
+	}
+	if lead != "" {
+		if _, err := tx.Exec(ctx, `UPDATE crm_blocks SET lead_id = $3 WHERE org_id = $1 AND phone_number = $2 AND lead_id = '' AND NOT (payload ? 'lift')`, org, phone, lead); err != nil {
+			return err
+		}
+	}
+	if err := tx.Commit(ctx); err != nil {
+		return err
+	}
+	// Kept until the CRM takes it: the scheduled-texts loop sends it again if the CRM is down now.
+	if err := s.sendBlocks(ctx, org, phone); err != nil {
+		log.Printf("WARN the CRM did not take the opt-out for %s yet: %v", maskNumber(phone), err)
+	}
+	return nil
+}
+
+// queueBlock saves a block (or a lift) for the CRM in the reply's own transaction.
+func queueBlock(ctx context.Context, tx pgx.Tx, org, user, phone string, payload map[string]any) error {
+	var u *string
+	if validID(user) {
+		u = &user
+	}
+	_, err := tx.Exec(ctx, `INSERT INTO crm_blocks (org_id, user_id, phone_number, payload) VALUES ($1, $2, $3, $4)`, org, u, phone, payload)
+	return err
+}
+
+// sendBlocks hands waiting blocks to the CRM, oldest first, and removes each it takes. A number whose block the CRM did not take
+// keeps its later ones waiting too, so a START never overtakes the STOP before it. With org and phone empty it sends every
+// number's; it answers the first failure.
+func (s *server) sendBlocks(ctx context.Context, org, phone string) error {
+	rows, err := s.st.db.Query(ctx, `SELECT id, org_id::text, coalesce(user_id::text, ''), phone_number, lead_id, payload FROM crm_blocks
+		WHERE ($1 = '' OR (org_id::text = $1 AND phone_number = $2)) ORDER BY id LIMIT 500`, org, phone)
+	if err != nil {
+		return err
+	}
+	type block struct {
+		id                     int64
+		org, user, phone, lead string
+		payload                map[string]any
+	}
+	list, err := pgx.CollectRows(rows, func(r pgx.CollectableRow) (block, error) {
+		var b block
+		err := r.Scan(&b.id, &b.org, &b.user, &b.phone, &b.lead, &b.payload)
+		return b, err
+	})
+	if err != nil {
+		return err
+	}
+	held := map[string]bool{}
+	var first error
+	for _, b := range list {
+		key := b.org + "|" + b.phone
+		if held[key] {
+			continue
+		}
+		if err := s.crm.block(ctx, b.org, b.user, b.phone, b.lead, b.payload); err != nil {
+			held[key] = true
+			if first == nil {
+				first = err
+			}
+			_, _ = s.st.db.Exec(ctx, `UPDATE crm_blocks SET tries = tries + 1, error = $2 WHERE id = $1`, b.id, truncate(err.Error(), 300))
+			continue
+		}
+		if _, err := s.st.db.Exec(ctx, `DELETE FROM crm_blocks WHERE id = $1`, b.id); err != nil {
+			return err
+		}
+	}
+	return first
 }
 
 func truncate(s string, n int) string {

@@ -7,6 +7,7 @@ import (
 	"crypto/ed25519"
 	"crypto/rand"
 	"encoding/json"
+	"errors"
 	"io"
 	"net/http"
 	"net/http/httptest"
@@ -48,6 +49,7 @@ type fakeCRM struct {
 	wsDone     []string
 	clearedAt  *time.Time
 	aiCosts    []aiUsage // what each AI answer cost, told to the CRM (CRM-48)
+	blocksDown bool      // the CRM does not take blocks (TEL-23 review)
 }
 
 func (f *fakeCRM) aiCost(_ context.Context, _, _ string, used aiUsage) error {
@@ -122,6 +124,9 @@ func (f *fakeCRM) carrier(_ context.Context, org string, standing map[string]any
 func (f *fakeCRM) block(_ context.Context, _, _, phone, lead string, payload map[string]any) error {
 	f.mu.Lock()
 	defer f.mu.Unlock()
+	if f.blocksDown {
+		return errors.New("the CRM is down")
+	}
 	if f.blocks == nil {
 		f.blocks = map[string]map[string]any{}
 	}

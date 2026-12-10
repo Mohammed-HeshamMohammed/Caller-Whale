@@ -188,6 +188,7 @@ jobs:
         --- PASS: TestTheAssistantSummarisesACall
         --- PASS: TestADeliveryReportDuringTheSendIsNotLost
         --- PASS: TestAWaitingDeliveryReportIsAppliedLater
+        --- PASS: TestAnOptOutReachesTheCRMAfterAnOutage
 
   auth:
     needs: changes

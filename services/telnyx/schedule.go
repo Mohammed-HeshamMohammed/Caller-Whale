@@ -298,6 +298,9 @@ func (s *server) sendDuePeriodically(ctx context.Context) {
 			if err := s.relinkTextReports(ctx); err != nil {
 				log.Printf("WARN delivery reports: %v", err)
 			}
+			if err := s.sendBlocks(ctx, "", ""); err != nil {
+				log.Printf("WARN opt-outs waiting for the CRM: %v", err)
+			}
 		}
 	}
 }
