@@ -1,9 +1,9 @@
 // Connected mode for the prototype: state built from the server's records with the person's pending changes replayed
 // on top, and the actions that become API operations.
 
-import { reducer } from "../model.ts";
+import { reducer, visibleLeads } from "../model.ts";
 import { seedState } from "../data.ts";
-import { collectionsFromStore } from "./translate.ts";
+import { checkOperations, collectionsFromStore, labelFor } from "./translate.ts";
 import { mergeAuthProfile } from "./profile.ts";
 
 /** The prototype reducer, plus the actions that bring server state in. */
@@ -98,3 +98,15 @@ export const LOCAL_ONLY = new Set([
   "RULE",
   "NEW_THREAD",
 ]);
+
+/**
+ * Saves a check (CHECK) in a session backed by the CRM server (DAT-09): only when this person may save it (the reducer accepts it),
+ * each changed verdict is queued for the server, and only once they are all queued is the check shown as saved. Answers whether it
+ * was saved; a check that could not be queued is not applied, so nothing is shown as saved that would be lost.
+ */
+export async function sendCheck(action, before, enqueue) {
+  if (reducer(before, action) === before) return false;
+  const visible = new Set(visibleLeads(before).map(item => item.id));
+  for (const operation of checkOperations(action, before, visible)) await enqueue({ ...operation, label: labelFor(operation, before) });
+  return true;
+}

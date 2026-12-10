@@ -727,7 +727,8 @@ export function reducer(state, action) {
                 : item,
             )
           : state.leads,
-        activities: [event(state, null, (verdicts ? "Checked " : "Saved a demo check of ") + original.name, "Research"), ...state.activities],
+        // A queued verdict replayed after a sync (DAT-09) is one lead's, not a new check: it adds no activity.
+        activities: action.quiet ? state.activities : [event(state, null, (verdicts ? "Checked " : "Saved a demo check of ") + original.name, "Research"), ...state.activities],
       };
     }
     case "NEW_LEAD": {
