@@ -108,4 +108,25 @@ func TestStaffAccessEndsOnItsDate(t *testing.T) {
 	if w.count("SELECT count(*) FROM access_ends WHERE user_id=$1", back) != 0 {
 		t.Fatal("an earlier end would take the new access away")
 	}
+
+	// An invitation that gives nothing new leaves the end set on the access they have (CRM-45 review): it was sent before they got
+	// the role another way, and accepting it is not a way for whoever sent it to clear an end they could not clear.
+	lateToken := w.confirmed("late@example.com").access()
+	late := w.idOf("late@example.com")
+	early := w.call("POST", "/v1/admin/invitations", map[string]any{"email": "late@example.com", "role": "tester"}, owner)
+	if early.status != 201 {
+		t.Fatalf("invite: %d %v", early.status, early.body)
+	}
+	fake.mu.Lock()
+	fake.platform[late] = "tester"
+	fake.mu.Unlock()
+	if a := w.call("PUT", "/v1/admin/access-ends/"+late, map[string]any{"days": 7}, owner); a.status != 200 {
+		t.Fatalf("set an end: %d %v", a.status, a.body)
+	}
+	if a := w.call("POST", "/v1/me/invitations/"+early.str("id")+"/accept", nil, lateToken); a.status != 200 {
+		t.Fatalf("accept: %d %v", a.status, a.body)
+	}
+	if w.count("SELECT count(*) FROM access_ends WHERE user_id=$1 AND ends_at > $2", late, now()+6*86400) != 1 {
+		t.Fatal("accepting an invitation for access they already have cleared its end")
+	}
 }

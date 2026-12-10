@@ -954,7 +954,9 @@ func (s *server) acceptInvitation(w http.ResponseWriter, r *http.Request) error 
 	notLed := s.leadTeamsOnAccept(r, item, c.Sub)
 	s.linkClientColleague(r, item, c.Sub)
 	s.logInvitation(r.Context(), item, c.Sub, c.Sub, "invitation.accepted", nil)
-	if item.Scope == "workspace" || item.Role != "" {
+	// Only access this invitation gave starts its end: one accepted for access they already have leaves any end on it as it was
+	// set, so it is no way for whoever sent it to clear or set an end they could not otherwise.
+	if !alreadyApplied && (item.Scope == "workspace" || item.Role != "") {
 		s.startInvitedAccessEnd(r.Context(), item, c.Sub)
 	}
 	// org_id lets the app open the agency just joined rather than the one used last (problem 17).
