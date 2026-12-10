@@ -121,6 +121,52 @@ const importRowsOf = `r.job_id IN (SELECT id FROM importing.jobs WHERE org_id = 
 	AND (r.match_lead = ANY($3::uuid[]) OR ($1 <> '' AND crm.phone_key(r.phone) = $1) OR ($2 <> '' AND lower(r.email) = $2)
 		OR EXISTS (SELECT 1 FROM unnest(r.cells) c WHERE ($1 <> '' AND crm.phone_key(c) = $1) OR ($2 <> '' AND lower(trim(c)) = $2)))`
 
+// eraseLeads deletes everything about the person kept on their leads, the leads themselves, and their traces beside them. r records
+// each lead's deletion for the devices; a restore, after which every device starts over, passes none.
+func eraseLeads(ctx context.Context, tx pgx.Tx, d *dataRequest, leads []string, r *run) error {
+	tables, err := leadTables(ctx, tx)
+	if err != nil {
+		return err
+	}
+	if err := scrubTraces(ctx, tx, d, leads); err != nil {
+		return err
+	}
+	// The rows that do not go with the lead by themselves, then the leads (the rest follows them), then their unused properties.
+	for _, t := range tables {
+		if _, err := tx.Exec(ctx, `DELETE FROM crm.`+pgx.Identifier{t}.Sanitize()+` WHERE lead_id = ANY($1::uuid[])`, leads); err != nil {
+			return fmt.Errorf("deleting from %s: %w", t, err)
+		}
+	}
+	if _, err := tx.Exec(ctx, `DELETE FROM form_submissions WHERE $1 <> '' AND phone_key = $1`, d.PhoneKey); err != nil {
+		return err
+	}
+	var properties []string
+	if err := tx.QueryRow(ctx, `SELECT coalesce(array_agg(property_id::text), '{}') FROM leads WHERE id = ANY($1::uuid[]) AND property_id IS NOT NULL`, leads).Scan(&properties); err != nil {
+		return err
+	}
+	for _, id := range leads {
+		if _, err := tx.Exec(ctx, `DELETE FROM leads WHERE id = $1`, id); err != nil {
+			return err
+		}
+		if r == nil {
+			continue
+		}
+		if err := r.record(change{entity: "lead", kind: "lead.deleted", id: id, leadID: id, deleted: true}); err != nil {
+			return err
+		}
+	}
+	if _, err := tx.Exec(ctx, `DELETE FROM properties p WHERE p.id = ANY($1::uuid[]) AND NOT EXISTS (SELECT 1 FROM leads l WHERE l.property_id = p.id)
+		AND NOT EXISTS (SELECT 1 FROM deals x WHERE x.property_id = p.id)`, properties); err != nil {
+		return err
+	}
+	// A lead sent to or from another agency keeps the referral's dates, without the person.
+	if _, err := tx.Exec(ctx, `UPDATE lead_referrals SET name = '', phone = '', email = '', address = '', note = ''
+		WHERE (from_org = cw_org() AND from_lead_id = ANY($1::uuid[])) OR (to_org = cw_org() AND to_lead_id = ANY($1::uuid[]))`, leads); err != nil {
+		return err
+	}
+	return nil
+}
+
 // scrubTraces removes the person from the records kept beside their leads: an import's source rows, the stored payload and answer
 // of every operation that named one of their leads, and the before and after of the history about them. The operation ids and the
 // history's who, what and when stay (CRM-30 review).
@@ -371,41 +417,7 @@ func (s *server) deleteDataRequest(q *req) error {
 		return err
 	}
 	r := &run{s: s, ctx: ctx, sc: q.sc, tx: tx, op: op{ID: newUUIDString()}}
-	tables, err := leadTables(ctx, tx)
-	if err != nil {
-		return err
-	}
-	if err := scrubTraces(ctx, tx, d, leads); err != nil {
-		return err
-	}
-	// The rows that do not go with the lead by themselves, then the leads (the rest follows them), then their unused properties.
-	for _, t := range tables {
-		if _, err := tx.Exec(ctx, `DELETE FROM crm.`+pgx.Identifier{t}.Sanitize()+` WHERE lead_id = ANY($1::uuid[])`, leads); err != nil {
-			return fmt.Errorf("deleting from %s: %w", t, err)
-		}
-	}
-	if _, err := tx.Exec(ctx, `DELETE FROM form_submissions WHERE $1 <> '' AND phone_key = $1`, d.PhoneKey); err != nil {
-		return err
-	}
-	var properties []string
-	if err := tx.QueryRow(ctx, `SELECT coalesce(array_agg(property_id::text), '{}') FROM leads WHERE id = ANY($1::uuid[]) AND property_id IS NOT NULL`, leads).Scan(&properties); err != nil {
-		return err
-	}
-	for _, id := range leads {
-		if _, err := tx.Exec(ctx, `DELETE FROM leads WHERE id = $1`, id); err != nil {
-			return err
-		}
-		if err := r.record(change{entity: "lead", kind: "lead.deleted", id: id, leadID: id, deleted: true}); err != nil {
-			return err
-		}
-	}
-	if _, err := tx.Exec(ctx, `DELETE FROM properties p WHERE p.id = ANY($1::uuid[]) AND NOT EXISTS (SELECT 1 FROM leads l WHERE l.property_id = p.id)
-		AND NOT EXISTS (SELECT 1 FROM deals x WHERE x.property_id = p.id)`, properties); err != nil {
-		return err
-	}
-	// A lead sent to or from another agency keeps the referral's dates, without the person.
-	if _, err := tx.Exec(ctx, `UPDATE lead_referrals SET name = '', phone = '', email = '', address = '', note = ''
-		WHERE (from_org = cw_org() AND from_lead_id = ANY($1::uuid[])) OR (to_org = cw_org() AND to_lead_id = ANY($1::uuid[]))`, leads); err != nil {
+	if err := eraseLeads(ctx, tx, d, leads, r); err != nil {
 		return err
 	}
 	// Never contacted again: the number blocked for calls and texts, the email unsubscribed.

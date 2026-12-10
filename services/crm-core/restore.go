@@ -6,7 +6,7 @@ package crm
 // staff ask here; the agency's owner confirms with their second step; staff run it. The run brings the copy up to this version
 // (the same migrations), and in one transaction replaces the agency's rows in every agency table with the copy's. Row security
 // keeps both sides to that one agency. What never goes backwards: the agency's block list (numbers blocked since the backup stay
-// blocked), and leads deleted on a person's request (deleted again). Every device of the agency starts over afterwards.
+// blocked), its email unsubscribes, its data requests, and the people deleted on request (deleted again). Every device of the agency starts over afterwards.
 
 import (
 	"context"
@@ -309,14 +309,21 @@ func (s *server) restoreAgency(ctx context.Context, org, restoreID string) (map[
 		return nil, err
 	}
 	defer live.Rollback(ctx)
+	// Nothing may change what never goes backwards between reading it here and putting it back: a block, unsubscribe or data request
+	// written meanwhile would be lost (CRM-31 review). The lock holds until the restore commits; a restore is rare and short.
+	if _, err := live.Exec(ctx, `LOCK TABLE crm.number_blocks, crm.email_unsubscribes, crm.data_requests IN SHARE ROW EXCLUSIVE MODE`); err != nil {
+		return nil, err
+	}
 	tables, err := agencyTables(ctx, live)
 	if err != nil {
 		return nil, err
 	}
-	// The block list never goes backwards: today's blocks are kept to put back.
-	keptBlocks, err := queryJSON(ctx, live, `SELECT to_jsonb(b) FROM number_blocks b`)
-	if err != nil {
-		return nil, err
+	// What never goes backwards is kept to put back: today's blocks, unsubscribes and data requests.
+	kept := map[string][]json.RawMessage{}
+	for _, t := range restoreKeep {
+		if kept[t], err = queryJSON(ctx, live, `SELECT to_jsonb(x) FROM crm.`+pgx.Identifier{t}.Sanitize()+` x`); err != nil {
+			return nil, err
+		}
 	}
 	for i := len(tables) - 1; i >= 0; i-- {
 		if _, err := live.Exec(ctx, `DELETE FROM crm.`+pgx.Identifier{tables[i]}.Sanitize()); err != nil {
@@ -335,24 +342,47 @@ func (s *server) restoreAgency(ctx context.Context, org, restoreID string) (map[
 		}
 		report[t] = n
 	}
-	// Blocks made since the backup come back, and leads of numbers deleted on a person's request go again (D370).
-	if len(keptBlocks) > 0 {
-		cols, err := insertableColumns(ctx, live, "number_blocks")
-		if err != nil {
-			return nil, err
-		}
-		names := quoteAll(cols)
-		raw, _ := json.Marshal(keptBlocks)
-		if _, err := live.Exec(ctx, `INSERT INTO crm.number_blocks (`+names+`) SELECT `+names+` FROM jsonb_populate_recordset(NULL::crm.number_blocks, $1)
-			ON CONFLICT DO NOTHING`, string(raw)); err != nil {
-			return nil, fmt.Errorf("keeping the block list: %w", err)
+	// Blocks, unsubscribes and data requests made since the backup come back (a request as it is today), and the people deleted on
+	// request go again: the leads of numbers blocked as deleted on request, and everything every carried-out request found (D370, CRM-31
+	// review).
+	for _, t := range restoreKeep {
+		if err := putBack(ctx, live, t, kept[t]); err != nil {
+			return nil, fmt.Errorf("keeping %s: %w", t, err)
 		}
 	}
-	tag, err := live.Exec(ctx, `DELETE FROM leads l WHERE EXISTS (SELECT 1 FROM number_blocks b WHERE b.reason = 'deleted_on_request' AND b.phone_key = crm.phone_key(l.phone))`)
+	// Every carried-out request, and every number blocked as deleted on request that no such request names, goes again with the deletion's
+	// own steps, so the history and operations that came back with the backup are emptied as well (CRM-31 review).
+	rows, err := live.Query(ctx, `SELECT id::text, kind, name, phone_key, email, status FROM data_requests WHERE status = 'deleted'
+		UNION ALL SELECT DISTINCT '', 'delete', '', b.phone_key, '', 'deleted' FROM number_blocks b WHERE b.reason = 'deleted_on_request'
+			AND b.phone_key <> '' AND NOT EXISTS (SELECT 1 FROM data_requests d WHERE d.status = 'deleted' AND d.phone_key = b.phone_key)`)
 	if err != nil {
 		return nil, err
 	}
-	report["deleted_again_on_request"] = tag.RowsAffected()
+	var deleted []dataRequest
+	for rows.Next() {
+		var d dataRequest
+		if err := rows.Scan(&d.ID, &d.Kind, &d.Name, &d.PhoneKey, &d.Email, &d.Status); err != nil {
+			rows.Close()
+			return nil, err
+		}
+		deleted = append(deleted, d)
+	}
+	rows.Close()
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	var again int64
+	for i := range deleted {
+		leads, err := matchingLeads(ctx, live, deleted[i].PhoneKey, deleted[i].Email)
+		if err != nil {
+			return nil, err
+		}
+		if err := eraseLeads(ctx, live, &deleted[i], leads, nil); err != nil {
+			return nil, fmt.Errorf("deleting again on request: %w", err)
+		}
+		again += int64(len(leads))
+	}
+	report["deleted_again_on_request"] = again
 	// Every device starts over.
 	var seq int64
 	if err := live.QueryRow(ctx, `INSERT INTO change_log (org_id, entity, entity_id, op) VALUES (cw_org(), 'restore', $1, 'upsert') RETURNING seq`, restoreID).Scan(&seq); err != nil {
@@ -364,7 +394,41 @@ func (s *server) restoreAgency(ctx context.Context, org, restoreID string) (map[
 	if err := live.Commit(ctx); err != nil {
 		return nil, err
 	}
+	// The learning store may have learned them again since (CRM-31 review): it is asked to forget each of them once more, best effort.
+	for _, d := range deleted {
+		s.eraseLearnedPerson(ctx, org, d.PhoneKey, d.Email)
+	}
 	return report, nil
+}
+
+// restoreKeep are the tables whose rows today are put back over the backup's: a number blocked, an address unsubscribed or a person's
+// data request since the backup is not undone by it.
+var restoreKeep = []string{"number_blocks", "email_unsubscribes", "data_requests"}
+
+// putBack puts today's rows of a kept table back. A block or unsubscribe the backup has too stays; a data request takes today's state.
+func putBack(ctx context.Context, live pgx.Tx, table string, rows []json.RawMessage) error {
+	if len(rows) == 0 {
+		return nil
+	}
+	cols, err := insertableColumns(ctx, live, table)
+	if err != nil {
+		return err
+	}
+	name, names := `crm.`+pgx.Identifier{table}.Sanitize(), quoteAll(cols)
+	conflict := `ON CONFLICT DO NOTHING`
+	if table == "data_requests" {
+		set := make([]string, 0, len(cols))
+		for _, c := range cols {
+			if c != "id" {
+				q := pgx.Identifier{c}.Sanitize()
+				set = append(set, q+` = EXCLUDED.`+q)
+			}
+		}
+		conflict = `ON CONFLICT (id) DO UPDATE SET ` + strings.Join(set, ", ")
+	}
+	raw, _ := json.Marshal(rows)
+	_, err = live.Exec(ctx, `INSERT INTO `+name+` (`+names+`) SELECT `+names+` FROM jsonb_populate_recordset(NULL::`+name+`, $1) `+conflict, string(raw))
+	return err
 }
 
 func insertableColumns(ctx context.Context, tx pgx.Tx, table string) ([]string, error) {
