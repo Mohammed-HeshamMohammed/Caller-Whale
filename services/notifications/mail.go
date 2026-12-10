@@ -9,14 +9,18 @@ import (
 	"errors"
 	"fmt"
 	"html"
+	"io"
 	"mime"
 	"mime/multipart"
+	"mime/quotedprintable"
 	"net"
 	"net/mail"
 	"net/smtp"
 	"net/textproto"
+	"net/url"
 	"strings"
 	"time"
+	"unicode/utf8"
 )
 
 // Message is one email, ready to send.
@@ -58,7 +62,8 @@ func (s SMTP) Send(m Message) error {
 	}
 	body, err := build(from, to, m)
 	if err != nil {
-		return err
+		// A message that cannot be written never can be: trying it again for a day changes nothing (CRM-33 review).
+		return fmt.Errorf("%w: %w", errPermanent, err)
 	}
 	addr := net.JoinHostPort(s.Host, s.Port)
 	dialer := &net.Dialer{Timeout: 20 * time.Second}
@@ -125,39 +130,80 @@ func build(from, to *mail.Address, m Message) ([]byte, error) {
 	}
 	var out bytes.Buffer
 	header := func(k, v string) { fmt.Fprintf(&out, "%s: %s\r\n", k, v) }
-	header("From", from.String())
-	header("To", to.String())
+	header("From", address(from))
+	header("To", address(to))
 	if m.ReplyTo != "" {
 		reply, err := mail.ParseAddress(m.ReplyTo)
 		if err != nil {
 			return nil, errors.New("the reply address is not an address")
 		}
-		header("Reply-To", reply.String())
+		header("Reply-To", address(reply))
 	}
 	header("Subject", mime.QEncoding.Encode("utf-8", m.Subject))
 	header("Date", time.Now().UTC().Format(time.RFC1123Z))
 	header("MIME-Version", "1.0")
+	// Each part is quoted-printable: a line of the message may be longer than a mail server takes (998 characters; a contact message
+	// or a one-line HTML page often is), and quoted-printable wraps it without changing what the reader sees (CRM-33 review). It also
+	// writes every line break as CRLF and encodes a lone CR or LF, so nothing in the text can end the message early.
 	if m.HTML == "" {
 		header("Content-Type", "text/plain; charset=utf-8")
-		header("Content-Transfer-Encoding", "8bit")
+		header("Content-Transfer-Encoding", "quoted-printable")
 		out.WriteString("\r\n")
-		out.WriteString(strings.ReplaceAll(m.Text, "\n", "\r\n"))
+		if err := writeQuoted(&out, m.Text); err != nil {
+			return nil, err
+		}
 		return out.Bytes(), nil
 	}
 	mp := multipart.NewWriter(&out)
 	header("Content-Type", "multipart/alternative; boundary="+mp.Boundary())
 	out.WriteString("\r\n")
 	for _, part := range []struct{ kind, body string }{{"text/plain", m.Text}, {"text/html", m.HTML}} {
-		w, err := mp.CreatePart(textproto.MIMEHeader{"Content-Type": {part.kind + "; charset=utf-8"}, "Content-Transfer-Encoding": {"8bit"}})
+		w, err := mp.CreatePart(textproto.MIMEHeader{"Content-Type": {part.kind + "; charset=utf-8"}, "Content-Transfer-Encoding": {"quoted-printable"}})
 		if err != nil {
 			return nil, err
 		}
-		_, _ = w.Write([]byte(strings.ReplaceAll(part.body, "\n", "\r\n")))
+		if err := writeQuoted(w, part.body); err != nil {
+			return nil, err
+		}
 	}
 	if err := mp.Close(); err != nil {
 		return nil, err
 	}
 	return out.Bytes(), nil
+}
+
+// webLink says whether a link is a web address, the only kind an email's button may open (not javascript: or data:; CRM-33 review).
+func webLink(link string) bool {
+	u, err := url.Parse(link)
+	return err == nil && u.Host != "" && (strings.EqualFold(u.Scheme, "https") || strings.EqualFold(u.Scheme, "http"))
+}
+
+// oneLine says whether each value is one short line: a name or role that goes into a subject or a sentence (CRM-33 review).
+func oneLine(values ...string) bool {
+	for _, v := range values {
+		if utf8.RuneCountInString(v) > 200 || strings.ContainsAny(v, "\r\n") {
+			return false
+		}
+	}
+	return true
+}
+
+// address writes an address for a header, with its name when the line stays well within what a mail server takes (998 characters);
+// a very long name is left out, the address alone always fits (CRM-33 review).
+func address(a *mail.Address) string {
+	if s := a.String(); len(s) <= 900 {
+		return s
+	}
+	return (&mail.Address{Address: a.Address}).String()
+}
+
+// writeQuoted writes text as quoted-printable, its line breaks (\n or \r\n) as CRLF.
+func writeQuoted(w io.Writer, text string) error {
+	q := quotedprintable.NewWriter(w)
+	if _, err := q.Write([]byte(strings.ReplaceAll(text, "\r\n", "\n"))); err != nil {
+		return err
+	}
+	return q.Close()
 }
 
 // Render turns a template name and its data into a message for one recipient. Templates live here and nowhere else.
@@ -196,7 +242,7 @@ func Render(template, to string, data map[string]any) (Message, error) {
 		return Message{To: to, Subject: "Confirm your Caller Whale email", Text: text, HTML: page}, nil
 	case "invitation":
 		inviter, link := str("inviter"), str("link")
-		if inviter == "" || link == "" {
+		if inviter == "" || !webLink(link) || !oneLine(inviter, str("name")) {
 			return Message{}, errors.New("invitation needs inviter and link")
 		}
 		credits, _ := data["monthly_credits"].(float64)
@@ -224,7 +270,7 @@ func Render(template, to string, data map[string]any) (Message, error) {
 		return Message{To: to, Subject: inviter + " invited you to Caller Whale", Text: text, HTML: page}, nil
 	case "team_invitation":
 		inviter, role, link := str("inviter"), str("role"), str("link")
-		if inviter == "" || role == "" || link == "" {
+		if inviter == "" || role == "" || !webLink(link) || !oneLine(inviter, role, str("role_name"), str("expires")) {
 			return Message{}, errors.New("team invitation needs inviter, role and link")
 		}
 		// role_name is the role in words ("Team manager"); expires says how long the invitation works ("72 hours").
