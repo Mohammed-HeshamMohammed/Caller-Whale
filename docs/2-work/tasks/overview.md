@@ -2,7 +2,7 @@
 
 **173 not built, 101 built and waiting for work and review.** **Nothing built is finished yet.** A built task is in the code and tested, but still needs work and review before it is done.
 
-**Reviewed:** 47 of 275 by AI, 0 by a person.
+**Reviewed:** 48 of 275 by AI, 0 by a person.
 
 ## Where the tasks stand
 
@@ -66,7 +66,7 @@ Who owns each kind of work is on the [roles page](../plans/project-management/ro
 
 | Person | Not built | Built, to review | AI reviewed | Human reviewed |
 | --- | --- | --- | --- | --- |
-| Mohammed | 70 | 72 | 47 | 0 |
+| Mohammed | 70 | 72 | 48 | 0 |
 | Ahmed | 18 | 5 | 0 | 0 |
 | Magdy | 19 | 7 | 0 | 0 |
 | Reem | 43 | 14 | 0 | 0 |
@@ -84,7 +84,7 @@ Who owns each kind of work is on the [roles page](../plans/project-management/ro
 | [Engineering](engineering/README.md) | CRM backend | 2 | 46 | 47 | 0 | [at a glance](engineering/at-a-glance/crm-backend.md) | [in depth](engineering/in-depth/crm-backend.md) |
 | [Engineering](engineering/README.md) | Calls and texts | 29 | 15 | 0 | 0 | [at a glance](engineering/at-a-glance/calls-and-texts.md) | [in depth](engineering/in-depth/calls-and-texts.md) |
 | [Engineering](engineering/README.md) | Web screens | 27 | 10 | 0 | 0 | [at a glance](engineering/at-a-glance/web-frontend.md) | [in depth](engineering/in-depth/web-frontend.md) |
-| [Engineering](engineering/README.md) | Data and imports | 9 | 4 | 0 | 0 | [at a glance](engineering/at-a-glance/data.md) | [in depth](engineering/in-depth/data.md) |
+| [Engineering](engineering/README.md) | Data and imports | 9 | 4 | 1 | 0 | [at a glance](engineering/at-a-glance/data.md) | [in depth](engineering/in-depth/data.md) |
 | [Engineering](engineering/README.md) | AI and connections | 10 | 6 | 0 | 0 | [at a glance](engineering/at-a-glance/ai-and-connections.md) | [in depth](engineering/in-depth/ai-and-connections.md) |
 | [Engineering](engineering/README.md) | Security | 13 | 3 | 0 | 0 | [at a glance](engineering/at-a-glance/security.md) | [in depth](engineering/in-depth/security.md) |
 | [Engineering](engineering/README.md) | Infrastructure | 18 | 9 | 0 | 0 | [at a glance](engineering/at-a-glance/infrastructure.md) | [in depth](engineering/in-depth/infrastructure.md) |
