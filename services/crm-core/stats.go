@@ -158,11 +158,11 @@ func (s *server) memberStats(q *req) error {
 				WHERE e.org_id = cw_org() AND e.actor_id = ANY($1::uuid[]) AND e.entity = 'lead' AND e.at >= bounds.a AND e.at < bounds.b
 				  AND e.after->>'stage' = 'Qualified' AND coalesce(e.before->>'stage', '') <> 'Qualified'
 				  AND NOT (e.action = 'lead.assigned' AND EXISTS (SELECT 1 FROM handoffs h
-					WHERE h.lead_id = e.entity_id AND h.status = 'Accepted' AND h.decided_at = e.at))
+					WHERE h.lead_id IN (SELECT cw_lead_family(e.entity_id)) AND h.status = 'Accepted' AND h.decided_at = e.at))
 				UNION ALL
 				SELECT h.from_user, h.lead_id FROM handoffs h, bounds
 				WHERE h.org_id = cw_org() AND h.from_user = ANY($1::uuid[]) AND h.status = 'Accepted' AND h.decided_at >= bounds.a AND h.decided_at < bounds.b
-				  AND EXISTS (SELECT 1 FROM audit_events e WHERE e.org_id = cw_org() AND e.entity = 'lead' AND e.entity_id = h.lead_id
+				  AND EXISTS (SELECT 1 FROM audit_events e WHERE e.org_id = cw_org() AND e.entity = 'lead' AND e.entity_id IN (SELECT cw_lead_family(h.lead_id))
 					AND e.action = 'lead.assigned' AND e.at = h.decided_at
 					AND e.after->>'stage' = 'Qualified' AND coalesce(e.before->>'stage', '') <> 'Qualified')) q
 			GROUP BY q.u),

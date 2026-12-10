@@ -91,6 +91,11 @@ func TestGoalsPerAgencyTeamAndPerson(t *testing.T) {
 	}
 	handoff := e.want(e.op(bob, orgA, "handoff.request", map[string]any{"lead_id": lead, "to_user": frank, "note": "Ready for a closer"}), "applied")
 	e.want(e.op(frank, orgA, "handoff.decide", map[string]any{"id": handoff["id"], "decision": "accept"}), "applied")
+	// The lead is then merged into another copy of the person: the handoff moves to the kept lead and its history stays on this one,
+	// and the credit still goes to Bob.
+	kept := newID(t)
+	e.want(e.opWith(alice, orgA, "lead.create", map[string]any{"id": kept, "name": "Goal lead (copy)", "phone": "555-0302"}, newID(t)), "applied")
+	e.want(e.op(alice, orgA, "lead.merge", map[string]any{"keep_id": kept, "merge_id": lead}), "applied")
 	_, statsOut := e.call(alice, orgA, "GET", "/api/v1/stats/members", nil)
 	qualifiedOn := map[string]float64{}
 	for _, raw := range statsOut["totals"].([]any) {
