@@ -64,7 +64,7 @@ xychart-beta
 
 | Person | Role | Owns | Not built | Built, to review | Done | AI reviewed | Human reviewed |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| [Mohammed](mohammed.md) | Founder · CEO | All Go code, architecture, production approval; the company, EIN and bank; legal and compliance, with the lawyer; carriers, the Telnyx account, 10DLC, numbers and SIP setup | 70 | 72 | 1 | 48 | 0 |
+| [Mohammed](mohammed.md) | Founder · CEO | All Go code, architecture, production approval; the company, EIN and bank; legal and compliance, with the lawyer; carriers, the Telnyx account, 10DLC, numbers and SIP setup | 70 | 72 | 1 | 49 | 0 |
 | [Ahmed](ahmed.md) | Co-lead with Mohammed · strongest in AI, agentic, CNN | Directs the engineers and builds with them; the customer demo; the dialer security review; checks Reem's pull requests; AI and agentic work, AI prompts; specs and the API contract | 18 | 5 | 0 | 0 | 0 |
 | [Magdy](magdy.md) | Co-founder · COO | Leads engineering day to day; merges pull requests; the servers | 19 | 7 | 0 | 0 | 0 |
 | [Reem](reem.md) | Lead developer · eager to learn | The CRM and website front ends; learning Go; data quality, pre-merge checks, second reviewer on Go pull requests, browser tests | 43 | 14 | 0 | 1 | 0 |
@@ -72,7 +72,7 @@ xychart-beta
 | [JooJoo](joojoo.md) | CRO | Sales, demos, first-line support | 6 | 0 | 0 | 0 | 0 |
 | [Geeha](geeha.md) | Mobile | The mobile app | 3 | 0 | 0 | 0 | 0 |
 | [Joe](joe.md) | Security | Security: reviews, hardening and the security task list | 12 | 3 | 0 | 0 | 0 |
-| **In all** | | | **173** | **101** | **1** | **49** | **0** |
+| **In all** | | | **173** | **101** | **1** | **50** | **0** |
 
 Outside the team: the lawyer (terms, privacy, calling and texting law), the phone company (Telnyx) and the pilot agency.
 
@@ -88,7 +88,7 @@ The people pages and the numbers here are made by `tools/docs-tasks.py` from the
 
 ## Mohammed
 
-**Founder · CEO.** 143 tasks: 70 not built, 72 built and waiting for work and review, 1 done; 48 reviewed by AI, 0 by a person.
+**Founder · CEO.** 143 tasks: 70 not built, 72 built and waiting for work and review, 1 done; 49 reviewed by AI, 0 by a person.
 
 **Nothing is finished yet.** Caller Whale is still being built: no part of it, the apps and the website included, is finished or launched.
 
@@ -257,7 +257,7 @@ R does the work, A answers for it, C is asked first, I is told. The whole chart 
 | CRM-46 | Staff roles Support and Viewer, and a second founder's approval for dangerous actions and powerful invitations | [CRM backend](../../2-work/tasks/engineering/in-depth/crm-backend.md) | [1 Finish the server](../../2-work/tasks/by-phase.md#1-finish-the-server) | Built, to review | AI |
 | CRM-47 | The staff dashboard's server: agencies, people, staff work, customer health, usage, surveys, help articles, heartbeats, emails to the founders | [CRM backend](../../2-work/tasks/engineering/in-depth/crm-backend.md) | [1 Finish the server](../../2-work/tasks/by-phase.md#1-finish-the-server) | Built, to review | AI |
 | DAT-08 | The import path: upload in pieces, column mapping, tidying, repeats, merge into leads (importing-lists, importing-worker, crm-core). Reviewed (2026-12-10): starting an upload made the new list in the CRM before checking the chosen team, so an import refused for its team left an empty list behind each time; the list is now made last, after the checks and after the job and its folder are ready, and the job is only saved once the list is made, so a refused or failed import leaves no list. Tested in TeamChoiceTest (importing-lists). Noted, not changed: if the CRM makes the list but its answer is lost, or saving the job fails in the instant after, an empty list is still left (the person uploading cannot always delete a list: that is the owner's and admins'); two uploads started at the same instant can pass the three-at-a-time limit together; a piece sent again after the upload is complete can still replace one the worker is about to read (only the uploader's own file, and its fingerprint is checked again) | [Data and imports](../../2-work/tasks/engineering/in-depth/data.md) | [1 Finish the server](../../2-work/tasks/by-phase.md#1-finish-the-server) | Built, to review | AI |
-| DAT-10 | The learning store (learning): keyed hashes and shapes only, off by default | [Data and imports](../../2-work/tasks/engineering/in-depth/data.md) | [1 Finish the server](../../2-work/tasks/by-phase.md#1-finish-the-server) | Built, to review | — |
+| DAT-10 | The learning store (learning): keyed hashes and shapes only, off by default. Reviewed (2026-12-10): an opt-out, a list deletion or a person's removal that arrived while an import was being written missed that import's rows (the import checked first and wrote afterwards, so a workspace that had just opted out, or a person who had just asked to be removed everywhere, was kept until the rows expired). An import now checks and writes in one transaction under shared locks, and each erasure takes the matching lock alone, so it waits for an import already writing and then removes its rows too. Also: the column titles of a list are kept for good and are not erased with anyone's rows, and a list whose first row was read as its titles kept that person's name, phone or email there; a title with an @, a run of seven digits or more, or over 60 characters is no longer kept (tested in TestAnErasureDuringAnImportMissesNothing). A person erased in one workspace, or a deleted list, is now remembered (a keyed hash of the person with the workspace's own key; the list's id), so a copy of their rows that arrives later (a retry, or a batch already on its way) is not taken in again; a title with seven digits in all ('512 555 0100'), not only in a row, or over 60 characters as written is refused, and titles kept before the check that it would refuse are dropped when the store starts. Noted, not changed: a title that is only a name ('Pat Owner') cannot be told from a real title and is still kept. | [Data and imports](../../2-work/tasks/engineering/in-depth/data.md) | [1 Finish the server](../../2-work/tasks/by-phase.md#1-finish-the-server) | Built, to review | AI |
 | DOC-01 | The at-a-glance product pages, pictures first, with a PDF each and all in one | [Docs](../../2-work/tasks/product/in-depth/docs.md) | [0 Start and decisions](../../2-work/tasks/by-phase.md#0-start-and-decisions) | Built, to review | — |
 | DOC-02 | The in-depth product pages, every rule and its state, pictures first, with a PDF each and all in one | [Docs](../../2-work/tasks/product/in-depth/docs.md) | [0 Start and decisions](../../2-work/tasks/by-phase.md#0-start-and-decisions) | Built, to review | — |
 | DOC-03 | Flow charts, at a glance and in depth, each with a PDF and all in one | [Docs](../../2-work/tasks/product/in-depth/docs.md) | [0 Start and decisions](../../2-work/tasks/by-phase.md#0-start-and-decisions) | Built, to review | — |

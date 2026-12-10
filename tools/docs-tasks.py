@@ -422,7 +422,7 @@ print("team", {p: per[p] for p in TEAM})
 # The counts on the tasks page, between its markers, so the hand-written page never shows old numbers.
 TOTAL = len(kept(allrows.values()))
 dropped = len(allrows) - TOTAL
-counts_md = [f"In all: **{TOTAL} tasks**" + (f" ({dropped} more dropped, not counted)" if dropped else "") + ". **{tl}** are not built yet (open, taken or in review), and **{td}** are built but need work and review; **{tdone}** {'is' if tdone == 1 else 'are'} done. "
+counts_md = [f"In all: **{TOTAL} tasks**" + (f" ({dropped} more dropped, not counted)" if dropped else "") + f". **{tl}** are not built yet (open, taken or in review), and **{td}** are built but need work and review; **{tdone}** {'is' if tdone == 1 else 'are'} done. "
              f"**{tai}** have had an AI review and **{thu}** a person's review.", "", REVIEWS_NOTE, "",
              "| Field | Area | Not built | Built, to review | Done | AI reviewed | Human reviewed | Owners |", "| --- | --- | --- | --- | --- | --- | --- | --- |"]
 for file, title, left, done in pages:

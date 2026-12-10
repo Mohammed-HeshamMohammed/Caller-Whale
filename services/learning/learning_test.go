@@ -67,7 +67,7 @@ func TestTheStoreHoldsHashesAndShapesAndHonoursErasure(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer st.db.Close()
-	if _, err = st.db.Exec(ctx, `TRUNCATE learning.leads, learning.workspaces, learning.mappings, learning.audit`); err != nil {
+	if _, err = st.db.Exec(ctx, `TRUNCATE learning.leads, learning.workspaces, learning.mappings, learning.audit, learning.suppressed, learning.erased_lists`); err != nil {
 		t.Fatal(err)
 	}
 	s := &server{st: st, token: strings.Repeat("t", 32), enabled: true}
@@ -182,7 +182,7 @@ func TestStatsStatusAndErasingAPersonEverywhere(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer st.db.Close()
-	if _, err = st.db.Exec(ctx, `TRUNCATE learning.leads, learning.workspaces, learning.mappings, learning.audit`); err != nil {
+	if _, err = st.db.Exec(ctx, `TRUNCATE learning.leads, learning.workspaces, learning.mappings, learning.audit, learning.suppressed, learning.erased_lists`); err != nil {
 		t.Fatal(err)
 	}
 	s := &server{st: st, token: strings.Repeat("t", 32), enabled: true}
@@ -243,19 +243,19 @@ func TestAPersonWhoAskedToBeRemovedIsNotTakenInAgain(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer st.db.Close()
-	if _, err = st.db.Exec(ctx, `TRUNCATE learning.leads, learning.workspaces, learning.mappings, learning.audit, learning.suppressed`); err != nil {
+	if _, err = st.db.Exec(ctx, `TRUNCATE learning.leads, learning.workspaces, learning.mappings, learning.audit, learning.suppressed, learning.erased_lists`); err != nil {
 		t.Fatal(err)
 	}
 	org, job := "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa", "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb"
 	batch := ingest{OrgID: org, JobID: job, Rows: []row{{RowNo: 1, Phone: "(512) 555-0100"}, {RowNo: 2, Phone: "512-555-0222"}}}
-	if n, err := st.add(ctx, batch); err != nil || n != 2 {
+	if n, _, err := st.add(ctx, batch); err != nil || n != 2 {
 		t.Fatalf("first: %d %v", n, err)
 	}
 	if n, err := st.eraseEverywhere(ctx, "+1 512 555 0100", ""); err != nil || n != 1 {
 		t.Fatalf("erase: %d %v", n, err)
 	}
 	later := ingest{OrgID: org, JobID: "dddddddd-dddd-4ddd-8ddd-dddddddddddd", Rows: []row{{RowNo: 1, Phone: "5125550100"}, {RowNo: 2, Phone: "512-555-0333"}}}
-	if n, err := st.add(ctx, later); err != nil || n != 1 {
+	if n, _, err := st.add(ctx, later); err != nil || n != 1 {
 		t.Fatalf("a later list must skip the person who asked to be removed: %d %v", n, err)
 	}
 }
@@ -271,12 +271,12 @@ func TestDeletingAListErasesWhatWasLearnedFromIt(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer st.db.Close()
-	if _, err = st.db.Exec(ctx, `TRUNCATE learning.leads, learning.workspaces, learning.mappings, learning.audit, learning.suppressed`); err != nil {
+	if _, err = st.db.Exec(ctx, `TRUNCATE learning.leads, learning.workspaces, learning.mappings, learning.audit, learning.suppressed, learning.erased_lists`); err != nil {
 		t.Fatal(err)
 	}
 	org, listA, listB := "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa", "eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee", "ffffffff-ffff-4fff-8fff-ffffffffffff"
 	for i, list := range []string{listA, listB} {
-		if _, err := st.add(ctx, ingest{OrgID: org, JobID: fmt.Sprintf("bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbb0%d", i), ProjectID: list, Rows: []row{{RowNo: 1, Phone: fmt.Sprintf("512-555-010%d", i)}}}); err != nil {
+		if _, _, err := st.add(ctx, ingest{OrgID: org, JobID: fmt.Sprintf("bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbb0%d", i), ProjectID: list, Rows: []row{{RowNo: 1, Phone: fmt.Sprintf("512-555-010%d", i)}}}); err != nil {
 			t.Fatal(err)
 		}
 	}
@@ -287,5 +287,142 @@ func TestDeletingAListErasesWhatWasLearnedFromIt(t *testing.T) {
 	_ = st.db.QueryRow(ctx, `SELECT count(*) FROM learning.leads`).Scan(&left)
 	if left != 1 {
 		t.Fatalf("the other list must stay: %d rows left", left)
+	}
+}
+
+// DAT-10 review: an erasure that arrives while an import is being written must still remove that import's rows, and a list whose first row
+// was read as its column titles must not leave that person's details in the kept titles.
+func TestAnErasureDuringAnImportMissesNothing(t *testing.T) {
+	url := os.Getenv("LEARNING_TEST_URL")
+	if url == "" {
+		t.Skip("set LEARNING_TEST_URL to run the database test")
+	}
+	ctx := context.Background()
+	st, err := openStore(ctx, url, hasher{key: bytes.Repeat([]byte{9}, 32)}, 24*time.Hour)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer st.db.Close()
+	if _, err = st.db.Exec(ctx, `TRUNCATE learning.leads, learning.workspaces, learning.mappings, learning.audit, learning.suppressed, learning.erased_lists`); err != nil {
+		t.Fatal(err)
+	}
+	org := "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa"
+	count := func(where string, args ...any) int {
+		var n int
+		if err := st.db.QueryRow(ctx, `SELECT count(*) FROM learning.leads WHERE `+where, args...).Scan(&n); err != nil {
+			t.Fatal(err)
+		}
+		return n
+	}
+	// While the import is between its checks and its writing, the erasure runs. It must wait for the import and then remove its rows.
+	during := func(erase func() error) {
+		done := make(chan error, 1)
+		st.checked = func() {
+			st.checked = nil
+			go func() { done <- erase() }()
+			// Go on only once the erasure is waiting for the import's lock; if it finished instead, it did not wait.
+			for deadline := time.Now().Add(5 * time.Second); time.Now().Before(deadline); time.Sleep(10 * time.Millisecond) {
+				select {
+				case err := <-done:
+					done <- err
+					return
+				default:
+				}
+				var waiting int
+				if err := st.db.QueryRow(ctx, `SELECT count(*) FROM pg_locks WHERE locktype = 'advisory' AND NOT granted`).Scan(&waiting); err != nil {
+					t.Error(err)
+					return
+				}
+				if waiting > 0 {
+					return
+				}
+			}
+			t.Error("the erasure neither waited for the import nor finished")
+		}
+		job := fmt.Sprintf("bbbbbbbb-bbbb-4bbb-8bbb-%012d", time.Now().UnixNano()%1e12)
+		if _, _, err := st.add(ctx, ingest{OrgID: org, JobID: job, Rows: []row{{RowNo: 1, Phone: "512-555-0100"}, {RowNo: 2, Phone: "512-555-0101"}}}); err != nil {
+			t.Fatal(err)
+		}
+		if err := <-done; err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	during(func() error { _, err := st.eraseEverywhere(ctx, "512-555-0100", ""); return err })
+	if n := count(`org_id = $1 AND phone_hash = $2`, org, st.h.forOrg(org).phone("5125550100")); n != 0 {
+		t.Fatalf("a person removed everywhere while a list was imported is still kept: %d rows", n)
+	}
+	if n := count(`org_id = $1`, org); n != 1 {
+		t.Fatalf("the other person of the list should stay: %d rows", n)
+	}
+
+	during(func() error { _, err := st.setOptOut(ctx, org, true); return err })
+	if n := count(`org_id = $1`, org); n != 0 {
+		t.Fatalf("a workspace that opted out while a list was imported still has %d rows", n)
+	}
+	if _, blocked, err := st.add(ctx, ingest{OrgID: org, JobID: "cccccccc-cccc-4ccc-8ccc-cccccccccccc", Rows: []row{{RowNo: 1, Phone: "512-555-0102"}}}); err != nil || !blocked {
+		t.Fatalf("an opted-out workspace must take nothing: blocked=%v %v", blocked, err)
+	}
+
+	// A person erased in one workspace, or a deleted list, is not taken in again by a copy that arrives later (a retry).
+	if _, err = st.setOptOut(ctx, org, false); err != nil {
+		t.Fatal(err)
+	}
+	list := "eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee"
+	if _, err = st.erasePerson(ctx, org, "512-555-0104", ""); err != nil {
+		t.Fatal(err)
+	}
+	if _, err = st.eraseProject(ctx, org, list); err != nil {
+		t.Fatal(err)
+	}
+	late := []row{{RowNo: 1, Phone: "512-555-0104"}, {RowNo: 2, Phone: "512-555-0105"}}
+	if n, _, err := st.add(ctx, ingest{OrgID: org, JobID: "abababab-abab-4bab-8bab-abababababab", Rows: late}); err != nil || n != 1 {
+		t.Fatalf("a person erased in this workspace must not come back: stored %d %v", n, err)
+	}
+	if n, refused, err := st.add(ctx, ingest{OrgID: org, JobID: "acacacac-acac-4cac-8cac-acacacacacac", ProjectID: list, Rows: late}); err != nil || n != 0 || !refused {
+		t.Fatalf("a deleted list must not come back: stored %d refused=%v %v", n, refused, err)
+	}
+
+	// Titles: a first row read as titles is not kept; real titles are.
+	if _, err = st.setOptOut(ctx, org, false); err != nil {
+		t.Fatal(err)
+	}
+	in := ingest{OrgID: org, JobID: "dddddddd-dddd-4ddd-8ddd-dddddddddddd", Rows: []row{{RowNo: 1, Phone: "512-555-0103"}}}
+	for _, m := range [][2]string{{"Pat Owner 5125550100", "phone"}, {"512 555 0100", "phone"}, {"pat@example.com", "email"}, {strings.Repeat("Owner ", 20), "name"}, {"Owner" + strings.Repeat("!", 60), "name"}, {"Owner 1 First Name", "first_name"}} {
+		in.Mapping = append(in.Mapping, struct {
+			Header string `json:"header"`
+			Field  string `json:"field"`
+		}{m[0], m[1]})
+	}
+	if _, _, err = st.add(ctx, in); err != nil {
+		t.Fatal(err)
+	}
+	var keys []string
+	rows, err := st.db.Query(ctx, `SELECT header_key FROM learning.mappings ORDER BY 1`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for rows.Next() {
+		var k string
+		_ = rows.Scan(&k)
+		keys = append(keys, k)
+	}
+	rows.Close()
+	if strings.Join(keys, ",") != "owner_1_first_name" {
+		t.Fatalf("only a real column title may be kept, got %q", keys)
+	}
+	// Titles kept before the check are dropped when the store starts.
+	if _, err = st.db.Exec(ctx, `INSERT INTO learning.mappings (header_key, field) VALUES ('pat_owner_512_555_0100', 'phone'), ('pat_example_com', 'email')`); err != nil {
+		t.Fatal(err)
+	}
+	again, err := openStore(ctx, url, hasher{key: bytes.Repeat([]byte{9}, 32)}, 24*time.Hour)
+	if err != nil {
+		t.Fatal(err)
+	}
+	again.db.Close()
+	var left int
+	_ = st.db.QueryRow(ctx, `SELECT count(*) FROM learning.mappings`).Scan(&left)
+	if left != 1 {
+		t.Fatalf("old titles holding a person's details must be dropped at start: %d left", left)
 	}
 }
