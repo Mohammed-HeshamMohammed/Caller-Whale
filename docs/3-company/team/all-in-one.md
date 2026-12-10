@@ -64,7 +64,7 @@ xychart-beta
 
 | Person | Role | Owns | Not built | Built, to review | Done | AI reviewed | Human reviewed |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| [Mohammed](mohammed.md) | Founder · CEO | All Go code, architecture, production approval; the company, EIN and bank; legal and compliance, with the lawyer; carriers, the Telnyx account, 10DLC, numbers and SIP setup | 70 | 72 | 1 | 55 | 0 |
+| [Mohammed](mohammed.md) | Founder · CEO | All Go code, architecture, production approval; the company, EIN and bank; legal and compliance, with the lawyer; carriers, the Telnyx account, 10DLC, numbers and SIP setup | 70 | 72 | 1 | 56 | 0 |
 | [Ahmed](ahmed.md) | Co-lead with Mohammed · strongest in AI, agentic, CNN | Directs the engineers and builds with them; the customer demo; the dialer security review; checks Reem's pull requests; AI and agentic work, AI prompts; specs and the API contract | 18 | 5 | 0 | 0 | 0 |
 | [Magdy](magdy.md) | Co-founder · COO | Leads engineering day to day; merges pull requests; the servers | 19 | 7 | 0 | 0 | 0 |
 | [Reem](reem.md) | Lead developer · eager to learn | The CRM and website front ends; learning Go; data quality, pre-merge checks, second reviewer on Go pull requests, browser tests | 43 | 14 | 0 | 2 | 0 |
@@ -72,7 +72,7 @@ xychart-beta
 | [JooJoo](joojoo.md) | CRO | Sales, demos, first-line support | 6 | 0 | 0 | 0 | 0 |
 | [Geeha](geeha.md) | Mobile | The mobile app | 3 | 0 | 0 | 0 | 0 |
 | [Joe](joe.md) | Security | Security: reviews, hardening and the security task list | 12 | 3 | 0 | 0 | 0 |
-| **In all** | | | **173** | **101** | **1** | **57** | **0** |
+| **In all** | | | **173** | **101** | **1** | **58** | **0** |
 
 Outside the team: the lawyer (terms, privacy, calling and texting law), the phone company (Telnyx) and the pilot agency.
 
@@ -88,7 +88,7 @@ The people pages and the numbers here are made by `tools/docs-tasks.py` from the
 
 ## Mohammed
 
-**Founder · CEO.** 143 tasks: 70 not built, 72 built and waiting for work and review, 1 done; 55 reviewed by AI, 0 by a person.
+**Founder · CEO.** 143 tasks: 70 not built, 72 built and waiting for work and review, 1 done; 56 reviewed by AI, 0 by a person.
 
 **Nothing is finished yet.** Caller Whale is still being built: no part of it, the apps and the website included, is finished or launched.
 
@@ -269,7 +269,7 @@ R does the work, A answers for it, C is asked first, I is told. The whole chart 
 | INF-19 | The engine in engines/skip-engine, scaffolds in scaffolds/, env/, contracts/, tools/, deploy/ and docs/ at the root | [Infrastructure](../../2-work/tasks/engineering/in-depth/infrastructure.md) | [1 Finish the server](../../2-work/tasks/by-phase.md#1-finish-the-server) | Built, to review | — |
 | TEL-07 | Each lead's own time zone for calling hours and scheduled texts | [Calls and texts](../../2-work/tasks/engineering/in-depth/calls-and-texts.md) | [1 Finish the server](../../2-work/tasks/by-phase.md#1-finish-the-server) | Built, to review | — |
 | TEL-16 | Click to call and auto dialing of one lead with the queue in the browser, tried with the simulator (the standard, D407 to D410, is not built) Reviewed (2026-12-10): a call in progress could be transferred to any number or sip: address, without the country and premium-rate check a call it places has, and the agency pays for that leg: a +1-900 or foreign number, or a SIP address outside Caller Whale. A transferred number now passes the same check (numberAllowed), and a sip: address must be the browser phone of someone in the workspace. Tested in TestEveryCallScenarioLogsTheRightOutcomeOnceWhateverTheWebhookOrder. Noted, not changed: the agency's limit on calls at once is counted before the call is saved, so two calls started at the same instant can both pass it. | [Calls and texts](../../2-work/tasks/engineering/in-depth/calls-and-texts.md) | [1 Finish the server](../../2-work/tasks/by-phase.md#1-finish-the-server) | Built, to review | AI |
-| TEL-17 | Machine detection, voicemail drops and recording with its spoken notice | [Calls and texts](../../2-work/tasks/engineering/in-depth/calls-and-texts.md) | [1 Finish the server](../../2-work/tasks/by-phase.md#1-finish-the-server) | Built, to review | — |
+| TEL-17 | Machine detection, voicemail drops and recording with its spoken notice Reviewed (2026-12-10): with machine detection on, a call was put through to the caller only when detection said 'human'. When it was not sure (not_sure), nothing happened: a person who answered heard nothing until they hung up, a dropped call for them and a lost one for the agent. An unsure answer is now put through, as a person's is. Tested in TestAnUnsureAnswerIsPutThroughToTheCaller, with a new simulator scenario (unsure_answer, numbers ending 0014). Noted, not changed: recording starts with the spoken notice, not after it, so the notice itself is on the recording. | [Calls and texts](../../2-work/tasks/engineering/in-depth/calls-and-texts.md) | [1 Finish the server](../../2-work/tasks/by-phase.md#1-finish-the-server) | Built, to review | AI |
 | TEL-18 | Listen, whisper, take over and transfer Reviewed (2026-12-10): joining a live call checked only that the joiner was at least a deputy of the lead's team, not that they ranked above the person on the call (D119 says by rank, as D76). A deputy could listen in on, whisper into or take over their team lead's call, and a team lead the owner's. The joiner must now rank above the person on the call. Tested in TestOnlySomeoneAboveTheCallerJoinsTheCall. Transfers are TEL-16's fix (#652). | [Calls and texts](../../2-work/tasks/engineering/in-depth/calls-and-texts.md) | [1 Finish the server](../../2-work/tasks/by-phase.md#1-finish-the-server) | Built, to review | AI |
 | TEL-19 | Incoming calls ring one person (the lead's agent if free, else a free agent, else a team lead), else voicemail; the standard order is TEL-33 | [Calls and texts](../../2-work/tasks/engineering/in-depth/calls-and-texts.md) | [1 Finish the server](../../2-work/tasks/by-phase.md#1-finish-the-server) | Built, to review | — |
 | TEL-20 | Texts: one thread per lead, takeovers, notes, templates, scheduled and bulk texts, the unanswered-text alert | [Calls and texts](../../2-work/tasks/engineering/in-depth/calls-and-texts.md) | [1 Finish the server](../../2-work/tasks/by-phase.md#1-finish-the-server) | Built, to review | — |

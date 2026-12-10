@@ -449,9 +449,11 @@ func (s *server) react(ctx context.Context, ev event, c *callRow) {
 		s.reportRecording(ctx, c)
 	}
 	// A person answered a call the caller placed: connect the caller's browser phone to them. With machine detection on, that waits
-	// for its answer, so a machine is never put through to the caller.
+	// for its answer, so a machine is never put through to the caller. An answer it is not sure of goes to the caller too: it may be a
+	// person, who would otherwise hear nothing until they hung up.
 	if c.Direction == "outgoing" && leg == "" && live && c.TransferTo == "" &&
-		((ev.EventType == "call.answered" && c.AMDMode == "") || (strings.HasSuffix(ev.EventType, "detection.ended") && c.AMDResult == "human")) {
+		((ev.EventType == "call.answered" && c.AMDMode == "") ||
+			(strings.HasSuffix(ev.EventType, "detection.ended") && (c.AMDResult == "human" || c.AMDResult == "not_sure"))) {
 		var username string
 		_ = s.st.db.QueryRow(ctx, `SELECT sip_username FROM agent_credentials WHERE user_id = $1`, c.UserID).Scan(&username)
 		if username == "" {
