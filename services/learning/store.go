@@ -80,6 +80,25 @@ type store struct {
 	db        *pgxpool.Pool
 	h         hasher
 	retention time.Duration
+	checked   func() // tests only: runs inside add, after the workspace and the people were checked and before the rows are written
+}
+
+// The locks that keep an erasure and an import apart. An import holds both shared while it checks and writes; an erasure of one workspace
+// (opting out, deleting a list, removing a person there) holds the workspace's lock alone, and a removal from every workspace holds the
+// global one alone. So an erasure waits for an import already writing and then removes its rows too, and an import that starts during
+// an erasure waits for it and then sees it.
+const (
+	lockEverywhere = 727302 // one bigint key: removals from every workspace
+	lockWorkspace  = 727303 // with hashtext(org) as the second int key: one workspace
+)
+
+func lockOrg(ctx context.Context, tx pgx.Tx, org string, shared bool) error {
+	fn := "pg_advisory_xact_lock"
+	if shared {
+		fn += "_shared"
+	}
+	_, err := tx.Exec(ctx, `SELECT `+fn+`($1, hashtext($2))`, lockWorkspace, org)
+	return err
 }
 
 func openStore(ctx context.Context, url string, h hasher, retention time.Duration) (*store, error) {
@@ -144,22 +163,58 @@ func completeness(r row) int {
 	return n
 }
 
+type querier interface {
+	QueryRow(ctx context.Context, sql string, args ...any) pgx.Row
+	Query(ctx context.Context, sql string, args ...any) (pgx.Rows, error)
+}
+
 // blocked says whether a workspace has opted out or asked for erasure.
 func (s *store) blocked(ctx context.Context, org string) (bool, error) {
+	return blockedIn(ctx, s.db, org)
+}
+
+func blockedIn(ctx context.Context, q querier, org string) (bool, error) {
 	var out bool
-	err := s.db.QueryRow(ctx, `SELECT coalesce((SELECT opted_out OR erased_at IS NOT NULL FROM learning.workspaces WHERE org_id = $1), false)`, org).Scan(&out)
+	err := q.QueryRow(ctx, `SELECT coalesce((SELECT opted_out OR erased_at IS NOT NULL FROM learning.workspaces WHERE org_id = $1), false)`, org).Scan(&out)
 	return out, err
 }
 
-// add stores a batch. A batch sent twice (a retry) stores nothing the second time. Returns how many were stored.
-func (s *store) add(ctx context.Context, in ingest) (int64, error) {
+// add stores a batch. A batch sent twice (a retry) stores nothing the second time. Returns how many were stored, and whether the workspace
+// has opted out (then nothing is stored). The check and the writing are one transaction under the import locks, so an erasure running at
+// the same time cannot miss these rows.
+func (s *store) add(ctx context.Context, in ingest) (int64, bool, error) {
+	tx, err := s.db.Begin(ctx)
+	if err != nil {
+		return 0, false, err
+	}
+	defer tx.Rollback(ctx)
+	if _, err = tx.Exec(ctx, `SELECT pg_advisory_xact_lock_shared($1)`, int64(lockEverywhere)); err != nil {
+		return 0, false, err
+	}
+	if err = lockOrg(ctx, tx, in.OrgID, true); err != nil {
+		return 0, false, err
+	}
+	if out, err := blockedIn(ctx, tx, in.OrgID); err != nil || out {
+		return 0, out, err
+	}
+	blocked, err := s.suppressedAmong(ctx, tx, in.Rows)
+	if err != nil {
+		return 0, false, err
+	}
+	if s.checked != nil {
+		s.checked()
+	}
+	stored, err := s.write(ctx, tx, in, blocked)
+	if err != nil {
+		return 0, false, err
+	}
+	return stored, false, tx.Commit(ctx)
+}
+
+func (s *store) write(ctx context.Context, tx pgx.Tx, in ingest, blocked []bool) (int64, error) {
 	expires := time.Now().Add(s.retention)
 	h := s.h.forOrg(in.OrgID)
 	batch := &pgx.Batch{}
-	blocked, err := s.suppressedAmong(ctx, in.Rows)
-	if err != nil {
-		return 0, err
-	}
 	for i, r := range in.Rows {
 		if blocked[i] {
 			continue
@@ -172,11 +227,11 @@ func (s *store) add(ctx context.Context, in ingest) (int64, error) {
 			strings.TrimSpace(r.Address) != "", strings.TrimSpace(r.Unit) != "", r.HasGeo, completeness(r), jsonOf(cleanDetails(r.Details)), jsonOf(cleanFlags(r.Flags)), expires)
 	}
 	for _, m := range in.Mapping {
-		if key, field := headerKey(m.Header), short(m.Field, 40); key != "" && field != "" {
+		if key, field := mappingKey(m.Header), short(m.Field, 40); key != "" && field != "" {
 			batch.Queue(`INSERT INTO learning.mappings (header_key, field) VALUES ($1, $2) ON CONFLICT (header_key, field) DO UPDATE SET times = learning.mappings.times + 1`, key, field)
 		}
 	}
-	results := s.db.SendBatch(ctx, batch)
+	results := tx.SendBatch(ctx, batch)
 	defer results.Close()
 	var stored int64
 	for i := range in.Rows {
@@ -189,7 +244,7 @@ func (s *store) add(ctx context.Context, in ingest) (int64, error) {
 		}
 		stored += tag.RowsAffected()
 	}
-	return stored, nil
+	return stored, results.Close()
 }
 
 func jsonOf(m map[string]string) []byte {
@@ -200,6 +255,19 @@ func jsonOf(m map[string]string) []byte {
 // headerKey is a column title reduced to lower-case words: "Owner 1 First Name" and "owner_1_first_name" are one.
 func headerKey(header string) string {
 	return strings.Join(strings.FieldsFunc(strings.ToLower(header), func(r rune) bool { return !(r >= 'a' && r <= 'z' || r >= '0' && r <= '9') }), "_")
+}
+
+// mappingKey is the key a column title is counted under, or "" when the title does not look like a title. Titles are kept for good and are
+// not erased with anyone's rows, so one that holds a person's details must never be kept: a list whose first row was read as its titles
+// gives "pat_owner_5125550100" or "pat_example_com". So no title with an @, a run of seven digits or more, or over 60 characters.
+func mappingKey(header string) string {
+	if strings.Contains(header, "@") || longDigits(header) {
+		return ""
+	}
+	if key := headerKey(header); len(key) <= 60 {
+		return key
+	}
+	return ""
 }
 
 // flag adds what people decided about a lead (matched by its phone or email hash). Returns how many rows it reached.
@@ -216,12 +284,24 @@ func (s *store) flag(ctx context.Context, org, phone, email string, flags map[st
 
 // erasePerson removes the rows of one person (by phone or email) in one workspace.
 func (s *store) erasePerson(ctx context.Context, org, phone, email string) (int64, error) {
-	tag, err := s.db.Exec(ctx, `DELETE FROM learning.leads WHERE org_id = $1 AND (($2::bytea IS NOT NULL AND phone_hash = $2) OR ($3::bytea IS NOT NULL AND email_hash = $3))`,
-		org, s.h.forOrg(org).phone(phone), s.h.forOrg(org).email(email))
-	if err == nil {
-		s.audit(ctx, "erase_person", org, tag.RowsAffected())
+	tx, err := s.db.Begin(ctx)
+	if err != nil {
+		return 0, err
 	}
-	return tag.RowsAffected(), err
+	defer tx.Rollback(ctx)
+	if err = lockOrg(ctx, tx, org, false); err != nil {
+		return 0, err
+	}
+	tag, err := tx.Exec(ctx, `DELETE FROM learning.leads WHERE org_id = $1 AND (($2::bytea IS NOT NULL AND phone_hash = $2) OR ($3::bytea IS NOT NULL AND email_hash = $3))`,
+		org, s.h.forOrg(org).phone(phone), s.h.forOrg(org).email(email))
+	if err != nil {
+		return 0, err
+	}
+	if err = tx.Commit(ctx); err != nil {
+		return 0, err
+	}
+	s.audit(ctx, "erase_person", org, tag.RowsAffected())
+	return tag.RowsAffected(), nil
 }
 
 // suppressHashes are the keyed hashes (one key for every workspace) a removal request is remembered by.
@@ -237,7 +317,7 @@ func (s *store) suppressHashes(phone, email string) [][]byte {
 }
 
 // suppressedAmong says which of the rows are people who asked to be removed.
-func (s *store) suppressedAmong(ctx context.Context, rows []row) ([]bool, error) {
+func (s *store) suppressedAmong(ctx context.Context, q querier, rows []row) ([]bool, error) {
 	blocked := make([]bool, len(rows))
 	var all [][]byte
 	owner := map[string][]int{}
@@ -250,7 +330,7 @@ func (s *store) suppressedAmong(ctx context.Context, rows []row) ([]bool, error)
 	if len(all) == 0 {
 		return blocked, nil
 	}
-	found, err := s.db.Query(ctx, `SELECT hash FROM learning.suppressed WHERE hash = ANY($1)`, all)
+	found, err := q.Query(ctx, `SELECT hash FROM learning.suppressed WHERE hash = ANY($1)`, all)
 	if err != nil {
 		return nil, err
 	}
@@ -270,12 +350,20 @@ func (s *store) suppressedAmong(ctx context.Context, rows []row) ([]bool, error)
 // eraseEverywhere removes one person from every workspace, and remembers the request so they are not taken in again. The hashes differ per
 // workspace, so each workspace is tried with its own.
 func (s *store) eraseEverywhere(ctx context.Context, phone, email string) (int64, error) {
+	tx, err := s.db.Begin(ctx)
+	if err != nil {
+		return 0, err
+	}
+	defer tx.Rollback(ctx)
+	if _, err = tx.Exec(ctx, `SELECT pg_advisory_xact_lock($1)`, int64(lockEverywhere)); err != nil {
+		return 0, err
+	}
 	for _, h := range s.suppressHashes(phone, email) {
-		if _, err := s.db.Exec(ctx, `INSERT INTO learning.suppressed (hash) VALUES ($1) ON CONFLICT DO NOTHING`, h); err != nil {
+		if _, err := tx.Exec(ctx, `INSERT INTO learning.suppressed (hash) VALUES ($1) ON CONFLICT DO NOTHING`, h); err != nil {
 			return 0, err
 		}
 	}
-	rows, err := s.db.Query(ctx, `SELECT DISTINCT org_id::text FROM learning.leads`)
+	rows, err := tx.Query(ctx, `SELECT DISTINCT org_id::text FROM learning.leads`)
 	if err != nil {
 		return 0, err
 	}
@@ -292,11 +380,14 @@ func (s *store) eraseEverywhere(ctx context.Context, phone, email string) (int64
 	var total int64
 	for _, org := range orgs {
 		h := s.h.forOrg(org)
-		tag, err := s.db.Exec(ctx, `DELETE FROM learning.leads WHERE org_id = $1 AND (($2::bytea IS NOT NULL AND phone_hash = $2) OR ($3::bytea IS NOT NULL AND email_hash = $3))`, org, h.phone(phone), h.email(email))
+		tag, err := tx.Exec(ctx, `DELETE FROM learning.leads WHERE org_id = $1 AND (($2::bytea IS NOT NULL AND phone_hash = $2) OR ($3::bytea IS NOT NULL AND email_hash = $3))`, org, h.phone(phone), h.email(email))
 		if err != nil {
-			return total, err
+			return 0, err
 		}
 		total += tag.RowsAffected()
+	}
+	if err = tx.Commit(ctx); err != nil {
+		return 0, err
 	}
 	s.audit(ctx, "erase_person_everywhere", "", total)
 	return total, nil
@@ -304,11 +395,23 @@ func (s *store) eraseEverywhere(ctx context.Context, phone, email string) (int64
 
 // eraseProject removes the learning copy of one list (the customer deleted the list).
 func (s *store) eraseProject(ctx context.Context, org, project string) (int64, error) {
-	tag, err := s.db.Exec(ctx, `DELETE FROM learning.leads WHERE org_id = $1 AND project_id = $2`, org, project)
-	if err == nil {
-		s.audit(ctx, "erase_list", org, tag.RowsAffected())
+	tx, err := s.db.Begin(ctx)
+	if err != nil {
+		return 0, err
 	}
-	return tag.RowsAffected(), err
+	defer tx.Rollback(ctx)
+	if err = lockOrg(ctx, tx, org, false); err != nil {
+		return 0, err
+	}
+	tag, err := tx.Exec(ctx, `DELETE FROM learning.leads WHERE org_id = $1 AND project_id = $2`, org, project)
+	if err != nil {
+		return 0, err
+	}
+	if err = tx.Commit(ctx); err != nil {
+		return 0, err
+	}
+	s.audit(ctx, "erase_list", org, tag.RowsAffected())
+	return tag.RowsAffected(), nil
 }
 
 // eraseWorkspace removes everything taken from a workspace and stops any more being taken.
@@ -318,6 +421,9 @@ func (s *store) eraseWorkspace(ctx context.Context, org string) (int64, error) {
 		return 0, err
 	}
 	defer tx.Rollback(ctx)
+	if err = lockOrg(ctx, tx, org, false); err != nil {
+		return 0, err
+	}
 	tag, err := tx.Exec(ctx, `DELETE FROM learning.leads WHERE org_id = $1`, org)
 	if err != nil {
 		return 0, err

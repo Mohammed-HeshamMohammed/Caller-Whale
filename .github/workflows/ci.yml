@@ -260,7 +260,9 @@ jobs:
         psql -h localhost -U postgres -c "CREATE ROLE learning_ci LOGIN PASSWORD 'apppass' NOSUPERUSER NOBYPASSRLS"
         psql -h localhost -U postgres -c "CREATE DATABASE learning_test OWNER learning_ci"
       env: LEARNING_TEST_URL=postgres://learning_ci:apppass@localhost:5432/learning_test?sslmode=disable
-      must_pass: "--- PASS: TestTheStoreHoldsHashesAndShapesAndHonoursErasure"
+      must_pass: |
+        --- PASS: TestTheStoreHoldsHashesAndShapesAndHonoursErasure
+        --- PASS: TestAnErasureDuringAnImportMissesNothing
 
   notifications:
     needs: changes

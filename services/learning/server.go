@@ -150,18 +150,13 @@ func (s *server) ingest(w http.ResponseWriter, r *http.Request) {
 		fail(w, 400, "the batch needs a workspace, an import, and 1 to 2000 rows")
 		return
 	}
-	blocked, err := s.st.blocked(r.Context(), in.OrgID)
+	stored, blocked, err := s.st.add(r.Context(), in)
 	if err != nil {
 		s.problem(w, err)
 		return
 	}
 	if blocked {
 		reply(w, 200, map[string]any{"stored": 0, "skipped": "workspace opted out"})
-		return
-	}
-	stored, err := s.st.add(r.Context(), in)
-	if err != nil {
-		s.problem(w, err)
 		return
 	}
 	reply(w, 200, map[string]any{"stored": stored})

@@ -34,7 +34,7 @@ mindmap
   root((Built, to review))
     DAT-08 The import path
     DAT-09 Skip tracing on the computer
-    DAT-10 The learning store learning: keyed hashes and shapes only, off by default
+    DAT-10 The learning store learning
     DAT-07 Package the skip engine for the desktop app as a sidecar
 ```
 
