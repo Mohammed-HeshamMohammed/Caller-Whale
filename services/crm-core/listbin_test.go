@@ -1,8 +1,11 @@
 package crm
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
+	"errors"
+	"net/http/httptest"
 	"testing"
 	"time"
 )
@@ -163,5 +166,67 @@ func TestListBinAndARestoreTheOwnerAsksFor(t *testing.T) {
 	}
 	if !found {
 		t.Fatalf("staff do not see the owner's request: %v", staff)
+	}
+}
+
+// CRM-38 review: a list in the bin still took new leads (added in the app, through an API key bound to it, or by an import batch that
+// waited for the deletion). They stayed in sight in a deleted list, did not come back with it, and went for good with it 30 days later.
+func TestAListInTheBinTakesNoNewLeads(t *testing.T) {
+	e := newEnv(t)
+	e.seed()
+	ctx := context.Background()
+	code, p := e.call(alice, orgA, "POST", "/api/v1/projects", map[string]any{"name": "Binned list"})
+	if code != 200 {
+		t.Fatalf("new list: %d %v", code, p)
+	}
+	list := p["id"].(string)
+	const teamT = "aaaaaaaa-0000-4000-8000-000000003801"
+	e.rules.mu.Lock()
+	g := e.rules.grants[alice+"|"+orgA]
+	g.Roles = []string{"owner"}
+	e.rules.grants[alice+"|"+orgA] = g
+	e.rules.teamList = map[string][]authzTeam{orgA: {{TeamID: teamT, Name: "T"}}}
+	e.rules.mu.Unlock()
+	e.call(alice, orgA, "GET", "/api/v1/admin/teams", nil) // makes the team in the CRM
+	code, made := e.call(alice, orgA, "POST", "/api/v1/keys", map[string]any{"name": "Site form", "scopes": []string{"leads:add"}, "team_id": teamT, "project_id": list})
+	if code != 200 {
+		t.Fatalf("key: %d %v", code, made)
+	}
+	addWithKey := func() int {
+		b, _ := json.Marshal(map[string]any{"leads": []map[string]any{{"name": "Key Lead", "phone": "512-555-3801"}}})
+		req := httptest.NewRequest("POST", "/api/v1/tools/leads", bytes.NewReader(b))
+		req.Header.Set("Authorization", "Bearer "+made["key"].(string))
+		rec := httptest.NewRecorder()
+		e.s.handler().ServeHTTP(rec, req)
+		return rec.Code
+	}
+	if code := addWithKey(); code != 200 {
+		t.Fatalf("a key adds to a live list: %d", code)
+	}
+	if code, out := e.call(alice, orgA, "DELETE", "/api/v1/projects/"+list, nil); code != 200 || out["in_bin"] != true {
+		t.Fatalf("delete: %d %v", code, out)
+	}
+
+	if out := e.op(alice, orgA, "lead.create", map[string]any{"id": newID(t), "name": "Late Lead", "project_id": list}); out["status"] == "applied" {
+		t.Fatalf("a lead was added to a list in the bin: %v", out)
+	}
+	if code := addWithKey(); code != 409 {
+		t.Fatalf("a key bound to a list in the bin: %d", code)
+	}
+	if _, err := e.s.mergeBatch(ctx, scope{userID: alice, orgID: orgA, scopes: []string{"organization"}}, newID(t), &list, nil); !errors.Is(err, errListInBin) {
+		t.Fatalf("an import batch into a list in the bin: %v", err)
+	}
+	var live int
+	if err := e.admin.QueryRow(ctx, `SELECT count(*) FROM crm.leads WHERE project_id = $1 AND deleted_at IS NULL`, list).Scan(&live); err != nil || live != 0 {
+		t.Fatalf("live leads in a list in the bin: %d %v", live, err)
+	}
+
+	// Put back, it takes leads again, and the lead that went with it is back.
+	if code, out := e.call(alice, orgA, "POST", "/api/v1/projects/"+list+"/restore", nil); code != 200 || out["leads"] != float64(1) {
+		t.Fatalf("restore: %d %v", code, out)
+	}
+	e.want(e.op(alice, orgA, "lead.create", map[string]any{"id": newID(t), "name": "Back Lead", "project_id": list}), "applied")
+	if code := addWithKey(); code != 200 {
+		t.Fatalf("a key after the list came back: %d", code)
 	}
 }

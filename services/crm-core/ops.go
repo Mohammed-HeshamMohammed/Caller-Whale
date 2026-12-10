@@ -626,6 +626,9 @@ func (r *run) leadCreate(p map[string]any) (any, error) {
 	if err != nil {
 		return nil, err
 	}
+	if err := liveList(r.ctx, r.tx, project); err != nil {
+		return nil, err
+	}
 	stage := "New"
 	if s, ok := p["stage"].(string); ok {
 		stage = s
