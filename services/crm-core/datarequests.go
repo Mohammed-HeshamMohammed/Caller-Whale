@@ -11,6 +11,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"log"
 	"net/http"
 	"strings"
 	"time"
@@ -117,12 +118,18 @@ func gather(ctx context.Context, tx pgx.Tx, d *dataRequest, leads []string) (map
 // importRowsOf picks a finished import's kept source rows about the person ($1 phone key, $2 email, $3 their leads): importing has
 // no row security, so the agency is named here (CRM-30 review).
 const importRowsOf = `r.job_id IN (SELECT id FROM importing.jobs WHERE org_id = crm.cw_org())
-	AND (r.match_lead = ANY($3::uuid[]) OR ($1 <> '' AND crm.phone_key(r.phone) = $1) OR ($2 <> '' AND lower(r.email) = $2))`
+	AND (r.match_lead = ANY($3::uuid[]) OR ($1 <> '' AND crm.phone_key(r.phone) = $1) OR ($2 <> '' AND lower(r.email) = $2)
+		OR EXISTS (SELECT 1 FROM unnest(r.cells) c WHERE ($1 <> '' AND crm.phone_key(c) = $1) OR ($2 <> '' AND lower(trim(c)) = $2)))`
 
 // scrubTraces removes the person from the records kept beside their leads: an import's source rows, the stored payload and answer
 // of every operation that named one of their leads, and the before and after of the history about them. The operation ids and the
 // history's who, what and when stay (CRM-30 review).
 func scrubTraces(ctx context.Context, tx pgx.Tx, d *dataRequest, leads []string) error {
+	// The column examples a list showed when it was mapped come from its first rows: a list that had the person loses them.
+	if _, err := tx.Exec(ctx, `UPDATE importing.jobs j SET columns = (SELECT coalesce(jsonb_agg(c - 'samples'), '[]') FROM jsonb_array_elements(j.columns) c)
+		WHERE jsonb_typeof(j.columns) = 'array' AND j.id IN (SELECT r.job_id FROM importing.rows r WHERE `+importRowsOf+`)`, d.PhoneKey, d.Email, leads); err != nil {
+		return fmt.Errorf("import columns: %w", err)
+	}
 	if _, err := tx.Exec(ctx, `DELETE FROM importing.rows r WHERE `+importRowsOf, d.PhoneKey, d.Email, leads); err != nil {
 		return fmt.Errorf("import rows: %w", err)
 	}
@@ -344,6 +351,10 @@ func (s *server) deleteDataRequest(q *req) error {
 		return err
 	}
 	defer tx.Rollback(ctx)
+	// The request is locked while it is carried out, so a close at the same moment waits and then finds it deleted.
+	if _, err := tx.Exec(ctx, `SELECT 1 FROM data_requests WHERE id = $1 FOR UPDATE`, nullID(q.r.PathValue("id"))); err != nil {
+		return err
+	}
 	d, err := loadDataRequest(ctx, tx, q.r.PathValue("id"))
 	if err != nil {
 		return err
@@ -418,6 +429,7 @@ func (s *server) deleteDataRequest(q *req) error {
 	if err := tx.Commit(ctx); err != nil {
 		return err
 	}
+	s.eraseLearnedPerson(ctx, q.sc.orgID, d.PhoneKey, d.Email)
 	writeJSON(q.w, http.StatusOK, map[string]any{"id": d.ID, "status": "deleted", "deleted": counts(found)})
 	return nil
 }
@@ -510,4 +522,17 @@ func (s *server) inScope(ctx context.Context, org string, fn func(pgx.Tx) error)
 		return err
 	}
 	return tx.Commit(ctx)
+}
+
+// eraseLearnedPerson asks the learning store to forget the person in this workspace (CRM-30 review). Like a deleted list's erasure it
+// never stops the deletion: a failure is logged, and the store's own expiry is the backstop.
+func (s *server) eraseLearnedPerson(ctx context.Context, org, phone, email string) {
+	if s.cfg.learningURL == "" {
+		return
+	}
+	ctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 10*time.Second)
+	defer cancel()
+	if err := s.sendLearning(ctx, "/v1/erase-person", map[string]any{"org_id": org, "phone": phone, "email": email}); err != nil && !errors.Is(err, errLearningOff) {
+		log.Printf("WARN the learning store could not forget a deleted person now: %v", err)
+	}
 }
