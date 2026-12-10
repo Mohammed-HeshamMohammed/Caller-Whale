@@ -106,6 +106,17 @@ func TestTeamNumbersHoursStatusAndInboundRinging(t *testing.T) {
 	if ring() != agent {
 		t.Fatal("the lead's own agent first")
 	}
+	// TEL-19: an available person who has since left the workspace, or lost the right to call, is passed over.
+	rules.grants[agent+"|"+e.org] = grantReply{Code: "not_member", Reason: "You are not in this workspace."}
+	if got := ring(); got != other {
+		t.Fatalf("a removed agent is rung: %q", got)
+	}
+	rules.grants[other+"|"+e.org] = grantReply{Allowed: true, Scopes: []string{"team"}, Capabilities: []string{"message"}}
+	if got := ring(); got != teamLead {
+		t.Fatalf("someone who may not call is rung: %q", got)
+	}
+	rules.grants[agent+"|"+e.org] = grantReply{Allowed: true, Scopes: []string{"team"}, Capabilities: []string{"call", "message"}}
+	rules.grants[other+"|"+e.org] = rules.grants[agent+"|"+e.org]
 	_, statuses := e.call("GET", "/api/v1/status", nil)
 	if len(statuses["people"].([]any)) != 3 {
 		t.Fatalf("the owner sees everyone's status: %v", statuses)
