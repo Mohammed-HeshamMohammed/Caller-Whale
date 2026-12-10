@@ -159,9 +159,11 @@ func eraseLeads(ctx context.Context, tx pgx.Tx, d *dataRequest, leads []string, 
 		AND NOT EXISTS (SELECT 1 FROM deals x WHERE x.property_id = p.id)`, properties); err != nil {
 		return err
 	}
-	// A lead sent to or from another agency keeps the referral's dates, without the person.
-	if _, err := tx.Exec(ctx, `UPDATE lead_referrals SET name = '', phone = '', email = '', address = '', note = ''
-		WHERE (from_org = cw_org() AND from_lead_id = ANY($1::uuid[])) OR (to_org = cw_org() AND to_lead_id = ANY($1::uuid[]))`, leads); err != nil {
+	// A lead sent to or from another agency keeps the referral's dates, without the person, unless that agency is under a legal hold:
+	// the referral is its record too, so it keeps it whole.
+	if _, err := tx.Exec(ctx, `UPDATE lead_referrals r SET name = '', phone = '', email = '', address = '', note = ''
+		WHERE ((r.from_org = cw_org() AND r.from_lead_id = ANY($1::uuid[])) OR (r.to_org = cw_org() AND r.to_lead_id = ANY($1::uuid[])))
+		AND NOT EXISTS (SELECT 1 FROM agency_limits h WHERE h.legal_hold AND h.org_id = CASE WHEN r.from_org = cw_org() THEN r.to_org ELSE r.from_org END)`, leads); err != nil {
 		return err
 	}
 	return nil
@@ -399,6 +401,9 @@ func (s *server) deleteDataRequest(q *req) error {
 	defer tx.Rollback(ctx)
 	// A legal hold keeps everything: the database refuses to delete a held agency's leads, notes and files, but a request that finds
 	// no lead would still delete the person's form sends and import rows and ask the dialer to erase its calls and texts.
+	if err := holdLock(ctx, tx, q.sc.orgID); err != nil {
+		return err
+	}
 	if onHold, err := held(ctx, tx, q.sc.orgID); err != nil {
 		return err
 	} else if onHold {

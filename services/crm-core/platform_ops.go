@@ -148,6 +148,10 @@ func (s *server) staffSetLimits(q *req) error {
 		return err
 	}
 	defer tx.Rollback(ctx)
+	// A hold waits for a deletion that has already looked for one, and a deletion that starts now sees the hold (holdLock).
+	if _, err := tx.Exec(ctx, `SELECT pg_advisory_xact_lock(hashtextextended('hold:' || $1, 0))`, org); err != nil {
+		return err
+	}
 	var known bool
 	if err := tx.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM orgs WHERE id = $1)`, org).Scan(&known); err != nil {
 		return err
@@ -209,7 +213,8 @@ func limitLead(ctx context.Context, tx pgx.Tx, org, lead, phone string, reply ma
 	}
 	if l.CallsPerLead > 0 || l.CallsPerDay > 0 {
 		var toLead, all int
-		if err := tx.QueryRow(ctx, `SELECT count(*) FILTER (WHERE lead_id = $1 OR ($2 <> '' AND crm.phone_key(phone) = crm.phone_key($2))), count(*)
+		if err := tx.QueryRow(ctx, `SELECT count(*) FILTER (WHERE lead_id = $1 OR ($2 <> '' AND (crm.phone_key(phone) = crm.phone_key($2)
+				OR lead_id IN (SELECT id FROM leads WHERE org_id = cw_org() AND crm.phone_key(phone) = crm.phone_key($2))))), count(*)
 			FROM call_events WHERE org_id = cw_org() AND occurred_at > now() - interval '24 hours'`, lead, phone).Scan(&toLead, &all); err != nil {
 			return err
 		}
@@ -225,6 +230,13 @@ func limitLead(ctx context.Context, tx pgx.Tx, org, lead, phone string, reply ma
 }
 
 // held is whether an agency's data is under a legal hold: nothing of it is deleted until staff lift it.
+// holdLock keeps staff from putting the agency under a legal hold until the caller's transaction ends, so a deletion that found no hold
+// finishes before one begins.
+func holdLock(ctx context.Context, tx pgx.Tx, org string) error {
+	_, err := tx.Exec(ctx, `SELECT pg_advisory_xact_lock_shared(hashtextextended('hold:' || $1, 0))`, org)
+	return err
+}
+
 func held(ctx context.Context, db interface {
 	QueryRow(context.Context, string, ...any) pgx.Row
 }, org string) (bool, error) {
