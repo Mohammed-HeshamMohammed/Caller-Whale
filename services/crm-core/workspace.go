@@ -337,10 +337,11 @@ func (c *chunkReader) Read(p []byte) (int, error) {
 type workspaceJob struct {
 	id, org, askedBy, askedLabel, dialer string
 	askedAt                              time.Time
+	since                                time.Time // when this build started: a build only finishes its own request (CRM-37 review)
 }
 
-// buildWorkspaceExports is the queue's minute task: expired downloads go, a build that stopped half way is tried again, and every
-// request that is due is built, one after another.
+// buildWorkspaceExports is the queue's minute task: expired downloads go, a build that stopped half way is tried again, and the
+// oldest request that is due is built.
 func (s *server) buildWorkspaceExports(ctx context.Context) error {
 	if err := s.expireWorkspaceExports(ctx); err != nil {
 		return err
@@ -350,28 +351,28 @@ func (s *server) buildWorkspaceExports(ctx context.Context) error {
 		WHERE status = 'building' AND building_since < now() - interval '40 minutes'`, workspaceAttempts); err != nil {
 		return err
 	}
-	for ctx.Err() == nil {
-		var j workspaceJob
-		err := s.st.db.QueryRow(ctx, `UPDATE workspace_exports SET status = 'building', building_since = now(), attempts = attempts + 1,
-				dialer = CASE WHEN dialer = 'waiting' THEN 'missing' ELSE dialer END
-			WHERE id = (SELECT id FROM workspace_exports WHERE status = 'waiting' AND (dialer <> 'waiting' OR asked_at < now() - make_interval(mins => $1))
-				ORDER BY asked_at LIMIT 1 FOR UPDATE SKIP LOCKED)
-			RETURNING id::text, org_id::text, asked_by::text, asked_label, dialer, asked_at`, int(workspaceDialerWait/time.Minute)).
-			Scan(&j.id, &j.org, &j.askedBy, &j.askedLabel, &j.dialer, &j.askedAt)
-		if errors.Is(err, pgx.ErrNoRows) {
-			return nil
-		}
-		if err != nil {
-			return err
-		}
-		if err := s.buildWorkspace(ctx, j); err != nil {
-			log.Printf("WARN building workspace download %s: %v", j.id, err)
-			if _, uerr := s.st.db.Exec(context.WithoutCancel(ctx), `UPDATE workspace_exports SET
-					status = CASE WHEN attempts >= $2 THEN 'failed' ELSE 'waiting' END,
-					error = CASE WHEN attempts >= $2 THEN 'The download could not be made. Ask for it again.' ELSE error END
-				WHERE id = $1 AND status = 'building'`, j.id, workspaceAttempts); uerr != nil {
-				return uerr
-			}
+	// One build a run: a second one started late in the run's 25 minutes was cut off and used up one of its tries for nothing
+	// (CRM-37 review). The next run, a minute later, takes the next request.
+	var j workspaceJob
+	err := s.st.db.QueryRow(ctx, `UPDATE workspace_exports SET status = 'building', building_since = now(), attempts = attempts + 1,
+			dialer = CASE WHEN dialer = 'waiting' THEN 'missing' ELSE dialer END
+		WHERE id = (SELECT id FROM workspace_exports WHERE status = 'waiting' AND (dialer <> 'waiting' OR asked_at < now() - make_interval(mins => $1))
+			ORDER BY asked_at LIMIT 1 FOR UPDATE SKIP LOCKED)
+		RETURNING id::text, org_id::text, asked_by::text, asked_label, dialer, asked_at, building_since`, int(workspaceDialerWait/time.Minute)).
+		Scan(&j.id, &j.org, &j.askedBy, &j.askedLabel, &j.dialer, &j.askedAt, &j.since)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return nil
+	}
+	if err != nil {
+		return err
+	}
+	if err := s.buildWorkspace(ctx, j); err != nil {
+		log.Printf("WARN building workspace download %s: %v", j.id, err)
+		if _, uerr := s.st.db.Exec(context.WithoutCancel(ctx), `UPDATE workspace_exports SET
+				status = CASE WHEN attempts >= $2 THEN 'failed' ELSE 'waiting' END,
+				error = CASE WHEN attempts >= $2 THEN 'The download could not be made. Ask for it again.' ELSE error END
+			WHERE id = $1 AND status = 'building' AND building_since = $3`, j.id, workspaceAttempts, j.since); uerr != nil {
+			return uerr
 		}
 	}
 	return nil
@@ -513,7 +514,8 @@ func (s *server) buildWorkspace(ctx context.Context, j workspaceJob) error {
 	}
 	rawCounts, _ := json.Marshal(counts)
 	tag, err := write.Exec(ctx, `UPDATE workspace_exports SET status = 'ready', ready_at = now(), expires_at = now() + make_interval(days => $2),
-		size_bytes = $3, tables = $4, error = '' WHERE id = $1 AND status = 'building'`, j.id, int(workspaceKeep/(24*time.Hour)), out.size, string(rawCounts))
+		size_bytes = $3, tables = $4, error = '' WHERE id = $1 AND status = 'building' AND building_since = $5`,
+		j.id, int(workspaceKeep/(24*time.Hour)), out.size, string(rawCounts), j.since)
 	if err != nil {
 		return err
 	}
@@ -524,6 +526,29 @@ func (s *server) buildWorkspace(ctx context.Context, j workspaceJob) error {
 		return err
 	}
 	s.tellWorkspaceReady(context.WithoutCancel(ctx), j)
+	return nil
+}
+
+// withdrawWorkspaceExports is called, in its transaction, when a person's data is deleted on request: a whole workspace download made
+// before it still held them for up to 7 days (CRM-37 review). A ready one is taken back, its bytes removed and the reason recorded; one
+// waiting or being built starts again, without the dialer's tables it already had (the dialer sends them again, from after its own
+// deletion), and the try is not counted against it. A build in progress then finds its request changed and keeps nothing.
+func withdrawWorkspaceExports(ctx context.Context, tx pgx.Tx) error {
+	if _, err := tx.Exec(ctx, `DELETE FROM workspace_export_chunks WHERE export_id IN (SELECT id FROM workspace_exports
+		WHERE org_id = cw_org() AND status IN ('waiting', 'building', 'ready'))`); err != nil {
+		return fmt.Errorf("workspace downloads: %w", err)
+	}
+	if _, err := tx.Exec(ctx, `UPDATE workspace_exports SET status = 'expired', expires_at = now(),
+			error = 'Taken back: a person''s data was deleted on request after it was made. Ask for a new download.'
+		WHERE org_id = cw_org() AND status = 'ready'`); err != nil {
+		return fmt.Errorf("workspace downloads: %w", err)
+	}
+	if _, err := tx.Exec(ctx, `UPDATE workspace_exports SET status = 'waiting', building_since = NULL,
+			attempts = CASE WHEN status = 'building' THEN greatest(attempts - 1, 0) ELSE attempts END,
+			dialer = CASE WHEN dialer = 'included' THEN 'waiting' ELSE dialer END
+		WHERE org_id = cw_org() AND status IN ('waiting', 'building')`); err != nil {
+		return fmt.Errorf("workspace downloads: %w", err)
+	}
 	return nil
 }
 
@@ -731,7 +756,7 @@ func workspaceReadme(agency string, j workspaceJob, made time.Time, counts map[s
 		b.WriteString("dialer/  Not included: no dialer is connected.\r\n")
 	}
 	b.WriteString("\r\nLeft out on purpose: sign-in keys, webhook signing secrets, the addresses of shared-file and email links, and calendar tokens.\r\n")
-	b.WriteString("In the CSV files a text cell that starts with = + - or @ begins with ' so a spreadsheet does not run it.\r\n\r\nRows in each file:\r\n")
+	b.WriteString("In the CSV files a text cell that a spreadsheet could run (one that starts with = + - @, a tab or a return) begins with ' so it is kept as text.\r\n\r\nRows in each file:\r\n")
 	names := make([]string, 0, len(counts))
 	for k := range counts {
 		names = append(names, k)
