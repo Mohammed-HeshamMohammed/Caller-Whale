@@ -2,7 +2,7 @@
 
 **29 not built, 15 built and waiting for work and review.** **Nothing built is finished yet.** A built task is in the code and tested, but still needs work and review before it is done.
 
-**Reviewed:** 5 of 44 by AI, 0 by a person. A task's reviews are in its list's **AI review** and **Human review** columns.
+**Reviewed:** 6 of 44 by AI, 0 by a person. A task's reviews are in its list's **AI review** and **Human review** columns.
 
 ## Where the tasks stand
 
@@ -34,7 +34,7 @@ mindmap
   root((Built, to review))
     TEL-16 Click to call and auto dialing of one lead with the queue in the browser
     TEL-17 Machine detection, voicemail drops and recording with its spoken notice
-    TEL-18 Listen, whisper, take over and transfer
+    TEL-18 Listen, whisper, take over and transfer Reviewed 2026-12-10
     TEL-19 Incoming calls ring one person
     TEL-20 Texts
     TEL-21 Consent to text, contact hours, carrier registration and texting standing Reviewed
