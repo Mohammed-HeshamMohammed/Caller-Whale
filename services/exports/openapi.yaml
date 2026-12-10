@@ -39,7 +39,7 @@ paths:
       parameters:
         - { name: team_id, in: query, schema: { type: string } }
         - { name: format, in: query, schema: { type: string, enum: [pdf, csv], default: pdf } }
-      responses: { "200": { description: "The PDF or CSV, as an attachment" }, "401": { description: Not signed in }, "403": { description: "Refused by crm-core (as it answered)" } }
+      responses: { "200": { description: "The PDF or CSV, as an attachment" }, "401": { description: Not signed in }, "403": { description: "Refused by crm-core (as it answered)" }, "502": { description: "crm-core sent an answer the file could not be made from", content: { application/json: { schema: { type: object, required: [error], properties: { error: { type: string } } } } } } }
   /api/v1/files/mail-list:
     get:
       summary: "Name and mailing address of each lead with one; the PDF is address labels (30 to a Letter sheet). Checked and recorded by crm-core (kind mail_list)"
@@ -47,7 +47,7 @@ paths:
       parameters:
         - { name: team_id, in: query, schema: { type: string } }
         - { name: format, in: query, schema: { type: string, enum: [pdf, csv], default: pdf } }
-      responses: { "200": { description: "The PDF or CSV, as an attachment" }, "401": { description: Not signed in }, "403": { description: "Refused by crm-core (as it answered)" } }
+      responses: { "200": { description: "The PDF or CSV, as an attachment" }, "401": { description: Not signed in }, "403": { description: "Refused by crm-core (as it answered)" }, "502": { description: "crm-core sent an answer the file could not be made from", content: { application/json: { schema: { type: object, required: [error], properties: { error: { type: string } } } } } } }
   /api/v1/files/report:
     get:
       summary: "The last full week's or month's results (totals only) as a PDF page, from crm-core's GET /api/v1/reports/totals"
@@ -56,7 +56,7 @@ paths:
         - { name: period, in: query, required: true, schema: { type: string, enum: [week, month] } }
         - { name: team_id, in: query, schema: { type: string } }
         - { name: client_id, in: query, schema: { type: string } }
-      responses: { "200": { description: The PDF, as an attachment }, "400": { description: A bad period }, "401": { description: Not signed in }, "403": { description: "Refused by crm-core (as it answered)" } }
+      responses: { "200": { description: The PDF, as an attachment }, "400": { description: A bad period }, "401": { description: Not signed in }, "403": { description: "Refused by crm-core (as it answered)" }, "502": { description: "crm-core sent an answer the file could not be made from", content: { application/json: { schema: { type: object, required: [error], properties: { error: { type: string } } } } } } }
 components:
   securitySchemes:
     bearer: { type: http, scheme: bearer }

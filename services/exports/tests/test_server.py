@@ -1,4 +1,7 @@
+import contextlib
+import io
 import json
+import re
 import os
 import sys
 import threading
@@ -30,6 +33,7 @@ class FakeCRM(BaseHTTPRequestHandler):
     asked: list = []
     refuse = False
     cut = ""
+    totals = None  # bytes to answer for the totals instead of the usual
 
     def do_GET(self) -> None:  # noqa: N802
         path, _, query = self.path.partition("?")
@@ -38,6 +42,8 @@ class FakeCRM(BaseHTTPRequestHandler):
             body, status, kind = json.dumps({"error": "The owner has not allowed team leads to export."}).encode(), 403, "application/json"
         elif path == "/api/v1/leads/export":
             body, status, kind = EXPORT.encode(), 200, "text/csv"
+        elif path == "/api/v1/reports/totals" and FakeCRM.totals is not None:
+            body, status, kind = FakeCRM.totals, 200, "application/json"
         elif path == "/api/v1/reports/totals":
             body = json.dumps({"agency": "Blue Door Homes", "team": "North", "client": "", "period": "Week of 30 November 2026", "time_zone": "America/Chicago",
                                "totals": {"calls": 1234, "reached": 300, "appointments": 12, "deals_won": 3, "deals_value": 45000.5}}).encode()
@@ -82,7 +88,7 @@ class ServerTest(unittest.TestCase):
         cls.crm.shutdown()
 
     def setUp(self) -> None:
-        FakeCRM.asked, FakeCRM.refuse, FakeCRM.cut = [], False, ""
+        FakeCRM.asked, FakeCRM.refuse, FakeCRM.cut, FakeCRM.totals = [], False, "", None
 
     def get(self, path: str, token: str = "Bearer abc", origin: str = ""):
         headers = {"x-callerwhale-org": "org-1"}
@@ -135,7 +141,7 @@ class ServerTest(unittest.TestCase):
         _, headers, body = self.get("/api/v1/files/call-list", origin="https://app.callerwhale.com")
         self.assertEqual(headers["X-Export-Cut-At"], "200000")
         self.assertIn("x-export-cut-at", headers["Access-Control-Expose-Headers"])
-        self.assertIn("the first 200,000 leads of the agency only", text_of(body))
+        self.assertIn("first 200,000 leads were exported", text_of(body))
         _, headers, _ = self.get("/api/v1/files/mail-list?format=csv")
         self.assertEqual(headers["X-Export-Cut-At"], "200000")
 
@@ -165,6 +171,52 @@ class ServerTest(unittest.TestCase):
         self.assertEqual(self.get("/api/v1/files/call-list", token="")[0], 401)
         self.assertEqual(self.get("/api/v1/files/call-list?format=xlsx")[0], 400)
         self.assertEqual(FakeCRM.asked, [])
+
+    def test_every_cut_is_said_and_an_odd_crm_answer_gets_a_reply(self) -> None:
+        # CRM-36 review: a mail-list PDF past its most labels was cut without a word, a call list cut both ways said one cut only,
+        # a total crm-core left empty failed the report, and any answer the service could not read left the person with no reply.
+        rows, server.PDF_ROWS = server.PDF_ROWS, 1
+        try:
+            FakeCRM.cut = "200000"
+            _, _, body = self.get("/api/v1/files/mail-list")
+            self.assertIn("These labels are the first 1 of 2 addresses; the CSV has them all.", text_of(body))
+            self.assertIn("first 200,000 leads were exported", text_of(body))
+            self.assertIn("1 Oak St", text_of(body))
+            self.assertNotIn("9 Elm St", text_of(body))  # the label past the cut is left out, not only said to be
+            _, _, body = self.get("/api/v1/files/call-list")
+            text = text_of(body)
+            self.assertIn("The first 1 of 4 leads", text)
+            self.assertIn("Pat Seller", text)
+            self.assertNotIn("Sum Owner", text)
+            # Both cuts and the do-not-call line are on the page: the note wraps instead of running off its right edge.
+            lines = re.findall(r"\(((?:[^()\\]|\\.)*)\) Tj", text)
+            said = " ".join(lines)
+            self.assertIn("first 200,000 leads were exported. Do-not-call and blocked numbers are left out.", said)
+            for line in lines:
+                self.assertLessEqual(len(line), 113, line)  # 532 points of 9-point Helvetica
+        finally:
+            server.PDF_ROWS = rows
+        FakeCRM.totals = json.dumps({"agency": "Blue Door Homes", "period": "Week of 30 November 2026", "totals": {"calls": None, "deals_value": None}}).encode()
+        status, _, body = self.get("/api/v1/files/report?period=week")
+        self.assertEqual(status, 200)
+        self.assertIn("$0.00", text_of(body))
+        self.assertRegex(text_of(body), r"\(Calls\) Tj ET\s*BT [^()]*\(0\) Tj")
+        # A figure that is there but is not a number is no 0: the file is not made from it (CRM-36 review).
+        for odd in ({"calls": "lots"}, {"deals_value": "n/a"}):
+            FakeCRM.totals = json.dumps({"totals": odd}).encode()
+            with contextlib.redirect_stdout(io.StringIO()):
+                self.assertEqual(self.get("/api/v1/files/report?period=week")[0], 502)
+        FakeCRM.totals, FakeCRM.cut = None, "soon"
+        try:
+            with contextlib.redirect_stdout(io.StringIO()):
+                self.assertEqual(self.get("/api/v1/files/call-list")[0], 502)
+        finally:
+            FakeCRM.cut = ""
+        FakeCRM.totals = b"not json"
+        with contextlib.redirect_stdout(io.StringIO()) as logged:
+            status, _, body = self.get("/api/v1/files/report?period=week")
+        self.assertEqual((status, "could not be made" in json.loads(body)["error"]), (502, True))
+        self.assertIn("JSONDecodeError", logged.getvalue())
 
     def test_a_long_list_runs_over_pages(self) -> None:
         body = pdf.table("Call list", "x", [("Name", 200)], [[f"Lead {i}"] for i in range(120)])
