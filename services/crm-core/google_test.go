@@ -32,6 +32,9 @@ func (f *fakeCalendar) busy(_ context.Context, refresh string, _, _ time.Time) (
 func (f *fakeCalendar) makeCalendar(_ context.Context, refresh string) (string, error) {
 	return "cal-" + refresh, nil
 }
+func (f *fakeCalendar) hasCalendar(_ context.Context, refresh, calendar string) (bool, error) {
+	return calendar == "cal-"+refresh, nil // a calendar is its own account's only
+}
 func (f *fakeCalendar) createEvent(_ context.Context, _, calendar string, start, end time.Time, summary, link string) (string, error) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
@@ -223,6 +226,69 @@ func TestGoogleCalendar(t *testing.T) {
 	e.rules.mu.Lock()
 	e.rules.roster[orgA] = saved
 	e.rules.mu.Unlock()
+
+	// CRM-34 review: connecting again with the same Google account keeps the calendar and its events; with another account the old
+	// account's events come off its calendar, its access is revoked, and a new calendar is made, where the account can reach it.
+	connectWith := func(user, code string) {
+		_, out := e.call(user, "", "POST", "/api/v1/me/google/connect", nil)
+		u, _ := url.Parse(out["url"].(string))
+		rec := httptest.NewRecorder()
+		e.s.handler().ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/api/v1/google/callback?state="+u.Query().Get("state")+"&code="+code, nil))
+		if !strings.HasSuffix(rec.Header().Get("Location"), "?google=connected") {
+			t.Fatalf("connect again: %s", rec.Header().Get("Location"))
+		}
+	}
+	calendarOf := func(user string) (c string) {
+		if err := e.admin.QueryRow(ctx, `SELECT calendar_id FROM crm.google_accounts WHERE user_id = $1`, user).Scan(&c); err != nil {
+			t.Fatal(err)
+		}
+		return c
+	}
+	connectWith(carl, carl[:4])
+	if calendarOf(carl) != "cal-refresh-"+carl[:4] || len(cal.on("cal-refresh-"+carl[:4])) != 2 {
+		t.Fatalf("the same account again: %s %v", calendarOf(carl), cal.on("cal-refresh-"+carl[:4]))
+	}
+	connectWith(carl, "other")
+	if calendarOf(carl) != "cal-refresh-other" || len(cal.on("cal-refresh-"+carl[:4])) != 0 || len(cal.revoked) != 1 || cal.revoked[0] != "refresh-"+carl[:4] {
+		t.Fatalf("another account: calendar %s, left on the old one %v, revoked %v", calendarOf(carl), cal.on("cal-refresh-"+carl[:4]), cal.revoked)
+	}
+	cal.revoked = nil
+
+	// CRM-34 review: an appointment that goes with its lead (a lead deleted, also on a person's request), or is cancelled without the
+	// calendar hearing of it, leaves no event behind: the sweep takes it off. A held one keeps its event.
+	lead2 := newID(t)
+	e.want(e.op(alice, orgA, "lead.create", map[string]any{"id": lead2, "name": "Sam Spare", "phone": "512-555-0702"}), "applied")
+	var appts [3]string
+	for i := range appts {
+		s0 := time.Now().Add(time.Duration(48+i) * time.Hour).Truncate(time.Hour)
+		if err := e.admin.QueryRow(ctx, `INSERT INTO crm.appointments (org_id, lead_id, closer_id, booked_by, starts_at, ends_at) VALUES ($1, $2, $3, $4, $5, $6) RETURNING id::text`,
+			orgA, map[bool]string{true: lead, false: lead2}[i == 0], carl, bob, s0, s0.Add(30*time.Minute)).Scan(&appts[i]); err != nil {
+			t.Fatal(err)
+		}
+		e.s.addEvent(ctx, orgA, appts[i], carl, lead, s0, s0.Add(30*time.Minute))
+	}
+	if len(cal.on("cal-refresh-other")) != 3 {
+		t.Fatalf("three events: %v", cal.on("cal-refresh-other"))
+	}
+	if _, err := e.admin.Exec(ctx, `UPDATE crm.appointments SET status = 'done' WHERE id = $1`, appts[2]); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := e.admin.Exec(ctx, `UPDATE crm.appointments SET status = 'cancelled' WHERE id = $1`, appts[1]); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := e.admin.Exec(ctx, `DELETE FROM crm.leads WHERE id = $1`, lead); err != nil {
+		t.Fatal(err)
+	}
+	if err := e.s.removeLeaversEvents(ctx); err != nil {
+		t.Fatal(err)
+	}
+	if left := cal.on("cal-refresh-other"); len(left) != 1 {
+		t.Fatalf("events of a deleted lead's or a cancelled appointment stayed on the calendar: %v", left)
+	}
+	var held int
+	if err := e.admin.QueryRow(ctx, `SELECT count(*) FROM crm.google_events WHERE appointment_id = $1`, appts[2]).Scan(&held); err != nil || held != 1 {
+		t.Fatalf("a held appointment's event went: %d %v", held, err)
+	}
 
 	// Disconnecting removes the events and revokes access.
 	e.call(dana, "", "DELETE", "/api/v1/me/google", nil)
