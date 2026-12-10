@@ -83,14 +83,13 @@ export function syncAction(snapshot, person) {
   };
 }
 
-/** Actions that only change this device's view and never reach the server. */
+/** Actions that only change this device's view and never reach the server. (CHECK is sent per lead: App.jsx, checkOperations.) */
 export const LOCAL_ONLY = new Set([
   "SET_TEAM",
   "LOCATE",
   "PERSONAL",
   "MARK_READ",
   "SOURCE_MAPPING",
-  "CHECK",
   "IMPORT",
   "SETTINGS",
   "INTEGRATION",

@@ -12,7 +12,7 @@ import { Messaging, messagingBase } from "./remote/messaging.ts";
 import { MemoryVault, Vault } from "./remote/vault.ts";
 import { dropWork, heldCount, holdWork, screenBusy, takeWork } from "./remote/held-work.ts";
 import { LOCAL_ONLY, remoteReducer, syncAction } from "./remote/session.ts";
-import { applyIdentity, labelFor, operationFor } from "./remote/translate.ts";
+import { applyIdentity, checkOperations, labelFor, operationFor } from "./remote/translate.ts";
 import { importPath, importStatusMessage, needsImportAction } from "./remote/source-list-imports.js";
 import { saveWorkspaceChoice } from "./remote/workspace-choice.ts";
 import { CrmContext } from "./context.jsx";
@@ -342,6 +342,14 @@ export function App() {
       if (["CONFLICT", "ROLE", "RESET"].includes(action.type)) return;
       if (action.type === "CONNECT") {
         sync.setOnline(action.online);
+        return apply(action);
+      }
+      if (action.type === "CHECK") {
+        // A real check's verdicts go to the server, one lead change each; a demo check stays on this device (DAT-09).
+        const before = latest.current;
+        const visible = new Set(visibleLeads(before).map(item => item.id));
+        for (const { action: one, ...operation } of checkOperations(action, before, visible))
+          void sync.enqueue({ ...operation, action: one, label: "Skip Tracing verdict" + labelFor(operation, before).replace(/^Lead change/, "") });
         return apply(action);
       }
       if (LOCAL_ONLY.has(action.type)) {

@@ -471,6 +471,42 @@ export function operationFor(action, before, store) {
 }
 
 /** A short label for a queued operation, for the Sync page. */
+/**
+ * A real Skip Tracing check, saved in a session backed by the CRM server: each verdict it changes becomes a lead change, so it
+ * reaches every device, and a "Do not call" also marks the lead do-not-call on the server, which then refuses to dial it (DAT-09).
+ * As the CHECK reducer does, leads outside `visible`, of another list, or already do-not-call are left as they are.
+ */
+export function checkOperations(action, before, visible) {
+  const verdicts = action.verdicts && typeof action.verdicts === "object" ? action.verdicts : null;
+  if (!verdicts) return [];
+  return before.leads
+    .filter(
+      lead =>
+        lead.datasetId === action.id &&
+        visible.has(lead.id) &&
+        typeof verdicts[lead.id] === "string" &&
+        lead.verdict !== "Do not call" &&
+        verdicts[lead.id] !== lead.verdict,
+    )
+    .map(lead => {
+      const verdict = verdicts[lead.id];
+      const changes: Record<string, any> = { verdict };
+      const base: Record<string, any> = { verdict: lead.verdict };
+      if (verdict === "Do not call") {
+        changes.do_not_call = true;
+        base.do_not_call = false;
+      }
+      return {
+        id: uuid(),
+        claimed_at: new Date().toISOString(),
+        queued_offline: !before.online,
+        kind: "lead.update",
+        payload: { id: lead.id, changes, base },
+        action: { type: "CHECK", id: action.id, verdicts: { [lead.id]: verdict } },
+      };
+    });
+}
+
 export function labelFor(op, before) {
   const lead = before.leads.find(item => item.id === (op.payload.lead_id || op.payload.id || op.payload.ids?.[0]));
   const name = lead ? " · " + lead.name : "";

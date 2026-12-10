@@ -1,8 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { seedState } from "../src/data.ts";
-import { applyChanges, collectionsFromStore, isoFromLocal, labelFor, localParts, operationFor, roleKey, storeFromSnapshot } from "../src/remote/translate.ts";
-import { remoteReducer, syncAction } from "../src/remote/session.ts";
+import { applyChanges, checkOperations, collectionsFromStore, isoFromLocal, labelFor, localParts, operationFor, roleKey, storeFromSnapshot } from "../src/remote/translate.ts";
+import { LOCAL_ONLY, remoteReducer, syncAction } from "../src/remote/session.ts";
 import { SyncEngine } from "../src/remote/engine.ts";
 import { MemoryVault } from "../src/remote/vault.ts";
 import { mergeAuthProfile } from "../src/remote/profile.ts";
@@ -407,4 +407,27 @@ test("the overview counts every lead of a big workspace from the server's counts
   assert.equal(counts.unassigned, 500);
   // With the whole workspace on this device, the leads at hand are counted.
   assert.equal(leadCounts({ ...state, leadsTotal: held }).partial, false);
+});
+
+test("a real Skip Tracing check's verdicts reach the server, and Do not call marks the lead do-not-call there (DAT-09)", () => {
+  const store = storeFromSnapshot(snapshot, { directory });
+  const before = { ...seedState(), online: true, ...collectionsFromStore(store), threads: [] };
+  // Before, CHECK only changed this device: the server, and so the dialer, never learned a lead was do-not-call.
+  assert.equal(LOCAL_ONLY.has("CHECK"), false);
+  const visible = new Set(["lead-1"]);
+  const [op, ...more] = checkOperations({ type: "CHECK", id: "p1", verdicts: { "lead-1": "Do not call" } }, before, visible);
+  assert.equal(more.length, 0);
+  assert.equal(op.kind, "lead.update");
+  assert.deepEqual(op.payload, { id: "lead-1", changes: { verdict: "Do not call", do_not_call: true }, base: { verdict: "Unverified", do_not_call: false } });
+  assert.deepEqual(op.action, { type: "CHECK", id: "p1", verdicts: { "lead-1": "Do not call" } });
+  const ready = checkOperations({ type: "CHECK", id: "p1", verdicts: { "lead-1": "Ready to call" } }, before, visible);
+  assert.deepEqual(ready[0].payload.changes, { verdict: "Ready to call" });
+  // Nothing for a demo check, an unchanged verdict, a lead out of view or of another list.
+  assert.deepEqual(checkOperations({ type: "CHECK", id: "p1", verdicts: null }, before, visible), []);
+  assert.deepEqual(checkOperations({ type: "CHECK", id: "p1", verdicts: { "lead-1": "Unverified" } }, before, visible), []);
+  assert.deepEqual(checkOperations({ type: "CHECK", id: "p1", verdicts: { "lead-1": "Do not call" } }, before, new Set()), []);
+  assert.deepEqual(checkOperations({ type: "CHECK", id: "p2", verdicts: { "lead-1": "Do not call" } }, before, visible), []);
+  // A lead already do-not-call keeps it, whatever the check says.
+  const blocked = { ...before, leads: before.leads.map(lead => ({ ...lead, verdict: "Do not call" })) };
+  assert.deepEqual(checkOperations({ type: "CHECK", id: "p1", verdicts: { "lead-1": "Ready to call" } }, blocked, visible), []);
 });
