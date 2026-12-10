@@ -33,7 +33,7 @@ export function HelpEditor({ request, canAct }: { request: (path: string, method
   const [written, setWritten] = useState<WrittenArticle[] | null>(null);
   const [form, setForm] = useState<(WrittenArticle & { fresh: boolean }) | null>(null);
   const [message, setMessage] = useState("");
-  const load = () => request("/v1/help-articles").then(result => setWritten(result.articles || []), reason => { setWritten([]); setMessage(errorText(reason, "The articles could not be loaded.")); });
+  const load = () => request("/v1/admin/help-articles").catch(() => request("/v1/help-articles")).then(result => setWritten(result.articles || []), reason => { setWritten([]); setMessage(errorText(reason, "The articles could not be loaded.")); });
   useEffect(() => { void load(); }, [request]);
   if (!written) return <p className="muted" role="status">Loading…</p>;
   const own = new Map(written.map(article => [article.slug, article]));
