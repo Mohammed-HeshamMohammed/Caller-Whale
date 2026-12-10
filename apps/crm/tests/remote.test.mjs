@@ -1,12 +1,12 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { seedState } from "../src/data.ts";
-import { applyChanges, collectionsFromStore, isoFromLocal, labelFor, localParts, operationFor, roleKey, storeFromSnapshot } from "../src/remote/translate.ts";
-import { remoteReducer, syncAction } from "../src/remote/session.ts";
+import { applyChanges, checkOperations, collectionsFromStore, isoFromLocal, labelFor, localParts, operationFor, roleKey, storeFromSnapshot } from "../src/remote/translate.ts";
+import { LOCAL_ONLY, remoteReducer, sendCheck, syncAction } from "../src/remote/session.ts";
 import { SyncEngine } from "../src/remote/engine.ts";
 import { MemoryVault } from "../src/remote/vault.ts";
 import { mergeAuthProfile } from "../src/remote/profile.ts";
-import { personalProfile } from "../src/model.ts";
+import { personalProfile, reducer } from "../src/model.ts";
 import { loadPersonalPreferences, savePersonalPreferences } from "../src/personal-preferences.ts";
 
 const directory = [
@@ -407,4 +407,40 @@ test("the overview counts every lead of a big workspace from the server's counts
   assert.equal(counts.unassigned, 500);
   // With the whole workspace on this device, the leads at hand are counted.
   assert.equal(leadCounts({ ...state, leadsTotal: held }).partial, false);
+});
+
+test("a real Skip Tracing check's verdicts reach the server, and Do not call marks the lead do-not-call there (DAT-09)", async () => {
+  const store = storeFromSnapshot(snapshot, { directory });
+  const before = { ...seedState(), online: true, ...collectionsFromStore(store), threads: [] };
+  const owner = { ...before, role: "owner" };
+  // Before, CHECK only changed this device: the server, and so the dialer, never learned a lead was do-not-call.
+  assert.equal(LOCAL_ONLY.has("CHECK"), false);
+  const visible = new Set(["lead-1"]);
+  const [op, ...more] = checkOperations({ type: "CHECK", id: "p1", verdicts: { "lead-1": "Do not call" } }, before, visible);
+  assert.equal(more.length, 0);
+  assert.equal(op.kind, "lead.verdict");
+  assert.deepEqual(op.payload, { id: "lead-1", verdict: "Do not call", base: "Unverified" });
+  assert.deepEqual(op.action, { type: "CHECK", id: "p1", verdicts: { "lead-1": "Do not call" }, quiet: true });
+  // Nothing for a demo check, an unchanged verdict, a lead out of view or of another list.
+  assert.deepEqual(checkOperations({ type: "CHECK", id: "p1", verdicts: null }, before, visible), []);
+  assert.deepEqual(checkOperations({ type: "CHECK", id: "p1", verdicts: { "lead-1": "Unverified" } }, before, visible), []);
+  assert.deepEqual(checkOperations({ type: "CHECK", id: "p1", verdicts: { "lead-1": "Do not call" } }, before, new Set()), []);
+  assert.deepEqual(checkOperations({ type: "CHECK", id: "p2", verdicts: { "lead-1": "Do not call" } }, before, visible), []);
+  // A lead already do-not-call keeps it, whatever the check says.
+  const blocked = { ...before, leads: before.leads.map(lead => ({ ...lead, verdict: "Do not call" })) };
+  assert.deepEqual(checkOperations({ type: "CHECK", id: "p1", verdicts: { "lead-1": "Ready to call" } }, blocked, visible), []);
+
+  // Saving goes through the queue: each verdict is queued, and only for someone allowed to check lists.
+  const queued = [];
+  const check = { type: "CHECK", id: "p1", verdicts: { "lead-1": "Ready to call" } };
+  const withList = state => ({ ...state, datasets: [...state.datasets, { id: "p1", name: "Owners", status: "New" }] });
+  assert.equal(await sendCheck(check, withList(owner), async item => queued.push(item)), true);
+  assert.deepEqual(queued.map(item => [item.kind, item.payload.verdict, item.label]), [["lead.verdict", "Ready to call", "Skip Tracing verdict · Sarah Johnson"]]);
+  queued.length = 0;
+  assert.equal(await sendCheck(check, withList({ ...before, role: "caller" }), async item => queued.push(item)), false);
+  assert.equal(queued.length, 0, "a role that may not check lists queues nothing");
+  await assert.rejects(sendCheck(check, withList(owner), async () => { throw new Error("storage full"); }), /storage full/);
+  // A verdict replayed after a sync adds no activity of its own.
+  const once = reducer(withList(owner), check);
+  assert.equal(reducer(once, { ...check, quiet: true }).activities.length, once.activities.length);
 });

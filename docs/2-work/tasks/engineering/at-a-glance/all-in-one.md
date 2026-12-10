@@ -662,7 +662,7 @@ Every task with its details and who has it: [Web screens](../in-depth/web-fronte
 
 **9 not built, 4 built and waiting for work and review.** **Nothing built is finished yet.** A built task is in the code and tested, but still needs work and review before it is done.
 
-**Reviewed:** 1 of 13 by AI, 0 by a person. A task's reviews are in its list's **AI review** and **Human review** columns.
+**Reviewed:** 2 of 13 by AI, 0 by a person. A task's reviews are in its list's **AI review** and **Human review** columns.
 
 ### Where the tasks stand
 

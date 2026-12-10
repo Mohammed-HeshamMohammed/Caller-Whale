@@ -43,7 +43,7 @@ FILE_A = [
     ["Ana", "Lopez", "(713) 555-3142", "(713) 555-4455", "77009", "TX", "Not yet reached"],
     ["Ben", "Ortiz", "(245) 749-3151", "", "77018", "TX", "Not yet reached"],
     ["Cy", "Young", "(713) 555-6677", "", "77019", "TX", "DNC: wrong number"],
-    ["Di", "Park", "(713) 555-8899", "", "77020", "TX", "DNC until 12/01/2026:Not interested"],
+    ["Di", "Park", "(713) 555-8899", "", "77020", "TX", "DNC until 12/01/2099:Not interested"],  # far ahead, so the mark is still in force whenever the tests run
     ["Ed", "Shaw", "(713) 555-2211", "", "77021", "TX", "Interested"],
 ]
 FILE_B = [

@@ -187,6 +187,8 @@ func (r *run) dispatch() (any, error) {
 		return r.leadCreate(p)
 	case "lead.update":
 		return r.leadUpdate(p)
+	case "lead.verdict":
+		return r.leadVerdict(p)
 	case "lead.assign":
 		return r.leadAssign(p)
 	case "lead.claim":
@@ -756,6 +758,64 @@ func (r *run) leadUpdate(p map[string]any) (any, error) {
 		kind = "lead.stage_changed"
 	}
 	if err = r.record(change{entity: "lead", kind: kind, id: id, leadID: id, before: before, after: after}); err != nil {
+		return nil, err
+	}
+	return redactLead(after, r.sc), nil
+}
+
+// checkVerdicts are the verdicts a Skip Tracing check gives a lead (apps/crm/src/engine.ts).
+var checkVerdicts = []string{"Ready to call", "Needs review", "Unverified", "Wrong number", "Possible duplicate", "Do not call", "No phone", "Not a lead"}
+
+// leadVerdict is a Skip Tracing check's verdict for one lead (DAT-09): whoever may check lists (import or review) saves it, as may
+// whoever may edit the lead. It only sets the verdict and, for Do not call, marks the lead do-not-call; it never lifts one, and a lead
+// already do-not-call keeps its verdict.
+func (r *run) leadVerdict(p map[string]any) (any, error) {
+	id, err := uuidField(p, "id")
+	if err != nil {
+		return nil, err
+	}
+	verdict := str(p, "verdict")
+	if !slices.Contains(checkVerdicts, verdict) {
+		return nil, reject("%s is not a check verdict", verdict)
+	}
+	checker := r.sc.can("import") || r.sc.can("review")
+	if !checker && !r.sc.can("edit") {
+		return nil, reject("Your role does not allow this (review)")
+	}
+	before, err := r.visibleLead(id, true)
+	if err != nil {
+		return nil, err
+	}
+	if !checker && !canEditLead(r.sc, before) {
+		return nil, reject("You can only edit leads assigned to you")
+	}
+	if before["do_not_call"] == true {
+		return redactLead(before, r.sc), nil
+	}
+	changes := map[string]any{"verdict": verdict}
+	if verdict == "Do not call" {
+		changes["do_not_call"] = true
+	}
+	if base, ok := p["base"].(string); ok {
+		if err = checkBase(before, map[string]any{"verdict": verdict}, map[string]any{"verdict": base}); err != nil {
+			return nil, err
+		}
+	}
+	if err = r.exec(`UPDATE leads SET verdict = $2, do_not_call = do_not_call OR $3, version = version + 1, updated_at = now() WHERE id = $1`,
+		id, verdict, verdict == "Do not call"); err != nil {
+		return nil, err
+	}
+	// Marking a lead do-not-call blocks its number for the whole agency (D139), as a change in the lead record does.
+	if verdict == "Do not call" {
+		if err = block(r.ctx, r.tx, r.sc, blockAsk{Phone: asString(before["phone"]), Calls: true, Texts: true, Source: "lead", LeadID: id}); err != nil {
+			return nil, err
+		}
+	}
+	after, err := r.visibleLead(id, false)
+	if err != nil {
+		return nil, err
+	}
+	if err = r.record(change{entity: "lead", kind: "lead.updated", id: id, leadID: id, before: before, after: after}); err != nil {
 		return nil, err
 	}
 	return redactLead(after, r.sc), nil
