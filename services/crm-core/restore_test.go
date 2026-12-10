@@ -12,7 +12,7 @@ import (
 )
 
 // Step 41: staff ask to restore one agency from a backup; its owner confirms with the second step; the run replaces that agency's rows
-// with the copy's and nothing of another agency; blocks made since the backup stay; leads deleted on request go again; devices start
+// with the copy's and nothing of another agency; blocks, unsubscribes and data requests made since the backup stay; leads deleted on request go again; devices start
 // over (D297, D370).
 func TestRestoreOneAgencyFromACopy(t *testing.T) {
 	e := newEnv(t)
@@ -63,6 +63,14 @@ func TestRestoreOneAgencyFromACopy(t *testing.T) {
 	if _, err := copyAdmin.Exec(ctx, `INSERT INTO crm.notes (org_id, lead_id, body) VALUES ($1, $2, 'From the backup')`, orgA, kept); err != nil {
 		t.Fatal(err)
 	}
+	// The backup also has a person who later asked by email alone to be deleted, with their history, and no unsubscribes yet.
+	const byEmail = "aaaaaaaa-0000-4000-8000-000000004105"
+	if _, err := copyAdmin.Exec(ctx, `INSERT INTO crm.leads (id, org_id, name, phone, email) VALUES ($1, $2, 'Erin Email', '512-555-4105', 'erin@example.com')`, byEmail, orgA); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := copyAdmin.Exec(ctx, `INSERT INTO crm.audit_events (org_id, entity, entity_id, action, after) VALUES ($1, 'lead', $2, 'create', '{"name": "Erin Email", "email": "erin@example.com"}')`, orgA, byEmail); err != nil {
+		t.Fatal(err)
+	}
 	// Today: the lead renamed, a new lead, one deleted on request, a new block, and another agency's lead.
 	e.want(e.op(alice, orgA, "lead.create", map[string]any{"id": kept, "name": "Pat After", "phone": "512-555-4101"}), "applied")
 	e.want(e.op(alice, orgA, "lead.create", map[string]any{"id": gone, "name": "Since The Backup", "phone": "512-555-4102"}), "applied")
@@ -70,6 +78,14 @@ func TestRestoreOneAgencyFromACopy(t *testing.T) {
 		t.Fatal(err)
 	}
 	e.call(alice, orgA, "POST", "/api/v1/blocks", map[string]any{"phone": "512-555-4199"})
+	// Since the backup: an address unsubscribed, and the email-only deletion carried out (CRM-31 review).
+	if _, err := e.admin.Exec(ctx, `INSERT INTO crm.email_unsubscribes (org_id, address) VALUES ($1, 'left@example.com')`, orgA); err != nil {
+		t.Fatal(err)
+	}
+	var request string
+	if err := e.admin.QueryRow(ctx, `INSERT INTO crm.data_requests (org_id, kind, email, received_on, status, entered_by, deleted_at) VALUES ($1, 'delete', 'erin@example.com', '2026-11-20', 'deleted', $2, now()) RETURNING id::text`, orgA, alice).Scan(&request); err != nil {
+		t.Fatal(err)
+	}
 	e.rules.grants[carol+"|"+orgB] = owner()
 	e.want(e.op(carol, orgB, "lead.create", map[string]any{"id": other, "name": "Other Agency", "phone": "512-555-4104"}), "applied")
 
@@ -117,6 +133,15 @@ func TestRestoreOneAgencyFromACopy(t *testing.T) {
 	_ = e.admin.QueryRow(ctx, `SELECT count(*) FROM crm.number_blocks WHERE org_id = $1 AND lifted_at IS NULL`, orgA).Scan(&blocks)
 	if notes != 1 || blocks != 2 {
 		t.Fatalf("notes %d, blocks %d", notes, blocks)
+	}
+	var erin, erinHistory, unsubscribed int
+	var requestStatus string
+	_ = e.admin.QueryRow(ctx, `SELECT count(*) FROM crm.leads WHERE email = 'erin@example.com'`).Scan(&erin)
+	_ = e.admin.QueryRow(ctx, `SELECT count(*) FROM crm.audit_events WHERE coalesce(before::text, '') || coalesce(after::text, '') LIKE '%erin@example.com%'`).Scan(&erinHistory)
+	_ = e.admin.QueryRow(ctx, `SELECT count(*) FROM crm.email_unsubscribes WHERE org_id = $1 AND address = 'left@example.com'`, orgA).Scan(&unsubscribed)
+	_ = e.admin.QueryRow(ctx, `SELECT coalesce((SELECT status FROM crm.data_requests WHERE id = $1), 'missing')`, request).Scan(&requestStatus)
+	if erin != 0 || erinHistory != 0 || unsubscribed != 1 || requestStatus != "deleted" {
+		t.Fatalf("after the restore: the deleted person's leads %d, history %d; the unsubscribe %d; the request %s", erin, erinHistory, unsubscribed, requestStatus)
 	}
 	// A device that synced before the restore starts over.
 	if _, pulled := e.call(alice, orgA, "GET", "/sync/pull?cursor=1&access_revision="+strings.TrimSpace(revisionOf(e, alice, orgA)), nil); pulled["reset"] != true {
