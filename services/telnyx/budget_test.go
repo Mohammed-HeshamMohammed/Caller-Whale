@@ -16,11 +16,15 @@ type fakeBudgets struct {
 	charged  map[string]int // request id -> amount
 	requests []raiseAsk
 	plan     []map[string]any // the plan's allowance: kind, allowed, used
+	down     bool             // billing does not answer (TEL-22 review)
 }
 
 func (f *fakeBudgets) use(_ context.Context, a usageAsk) error {
 	f.mu.Lock()
 	defer f.mu.Unlock()
+	if f.down {
+		return &apiError{http.StatusServiceUnavailable, "billing_unavailable", "Budgets cannot be checked right now. Try again in a moment."}
+	}
 	if _, done := f.charged[a.RequestID]; done && !a.CheckOnly {
 		return nil
 	}
@@ -32,7 +36,7 @@ func (f *fakeBudgets) use(_ context.Context, a usageAsk) error {
 		keys = append(keys, "person|"+*a.UserID+"|"+a.Kind)
 	}
 	for _, k := range keys {
-		if limit, ok := f.monthly[k]; ok && f.used[k]+a.Amount > limit {
+		if limit, ok := f.monthly[k]; ok && f.used[k]+a.Amount > limit && !a.AlreadyUsed {
 			return &apiError{http.StatusPaymentRequired, "budget_reached", "The budget for this month is used up. Ask your team lead or the owner to raise it."}
 		}
 	}
@@ -132,5 +136,48 @@ func TestBudgetsStopPaidUseAndChargeTheLeadsTeam(t *testing.T) {
 	defer fake.mu.Unlock()
 	if fake.charged[call["id"].(string)] < 1 || fake.used["team|"+team+"|minutes"] != fake.charged[call["id"].(string)] {
 		t.Fatalf("the call's minutes: %v %v", fake.charged, fake.used)
+	}
+}
+
+// TEL-22 review: a call that ran past its budget is charged in full, and a charge billing did not take (it was down) is kept and
+// sent again once it answers.
+func TestAChargeIsNeverLost(t *testing.T) {
+	e := newEnv(t)
+	ctx := context.Background()
+	fake := &fakeBudgets{monthly: map[string]int{}, used: map[string]int{}, charged: map[string]int{}}
+	e.s.budget = fake
+	team := newUUID()
+	fake.monthly["team|"+team+"|minutes"] = 10
+	lead := leadInfo{TeamID: team}
+
+	e.s.charge(ctx, e.org, e.user, lead, "minutes", 30, "call-1") // a 30-minute call with 10 left
+	fake.down = true
+	e.s.charge(ctx, e.org, e.user, lead, "minutes", 5, "call-2") // billing is down when this one ends
+	waiting := func() int {
+		var n int
+		if err := e.s.st.db.QueryRow(ctx, `SELECT count(*) FROM waiting_charges`).Scan(&n); err != nil {
+			t.Fatal(err)
+		}
+		return n
+	}
+	if waiting() != 1 {
+		t.Fatalf("charges kept: %d", waiting())
+	}
+	if err := e.s.sendCharges(ctx); err == nil {
+		t.Fatal("sent while billing is down")
+	}
+	fake.mu.Lock()
+	fake.down = false
+	fake.mu.Unlock()
+	if err := e.s.sendCharges(ctx); err != nil {
+		t.Fatal(err)
+	}
+	fake.mu.Lock()
+	defer fake.mu.Unlock()
+	if fake.charged["call-1"] != 30 || fake.charged["call-2"] != 5 || fake.used["team|"+team+"|minutes"] != 35 {
+		t.Fatalf("charged %v, the team used %d", fake.charged, fake.used["team|"+team+"|minutes"])
+	}
+	if waiting() != 0 {
+		t.Fatalf("charges still waiting: %d", waiting())
 	}
 }

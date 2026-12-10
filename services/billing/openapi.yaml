@@ -1096,6 +1096,11 @@
             "type": "boolean",
             "title": "Check Only",
             "default": false
+          },
+          "already_used": {
+            "type": "boolean",
+            "title": "Already Used",
+            "default": false
           }
         },
         "type": "object",

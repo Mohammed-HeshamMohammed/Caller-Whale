@@ -463,8 +463,10 @@ class Store:
         return None
 
 
-def take_allowance(cur, kind: str, account_id: UUID, amount: int, request_id: UUID, detail: str, now: datetime, write: bool) -> Reservation:
-    """Reserve's work inside the caller's transaction; with write false it only checks that the amount is left."""
+def take_allowance(cur, kind: str, account_id: UUID, amount: int, request_id: UUID, detail: str, now: datetime, write: bool,
+                   enforce: bool = True) -> Reservation:
+    """Reserve's work inside the caller's transaction; with write false it only checks that the amount is left. With enforce false
+    it records a use that already happened, even past the allowance or after the plan lapsed."""
     if kind in ("minutes", "skiptrace"):
         cur.execute(
             "SELECT s.status, s.period_start, s.period_end, s.plan_key FROM billing.subscriptions s WHERE s.org_id = %s FOR UPDATE OF s",
@@ -473,7 +475,7 @@ def take_allowance(cur, kind: str, account_id: UUID, amount: int, request_id: UU
         row = cur.fetchone()
         if row is None:
             return Reservation(limited=False)  # a workspace without a plan here has no limit (self-hosted)
-        if row["status"] not in GOOD_STANDING or row["period_end"] <= now:
+        if enforce and (row["status"] not in GOOD_STANDING or row["period_end"] <= now):
             work = "calls" if kind == "minutes" else "skip tracing"
             raise Refused(402, "payment_required", f"This workspace's plan needs paying before {work} can start.")
         allowed = effective_limits(cur.connection, account_id, row["plan_key"])[0].get("monthly_minutes" if kind == "minutes" else "skiptrace_credits")
@@ -497,7 +499,7 @@ def take_allowance(cur, kind: str, account_id: UUID, amount: int, request_id: UU
         if earlier["amount"] != amount:
             raise Refused(409, "conflict", "That request id was already used for a different amount.")
         return Reservation(limited=True, duplicate=True, used=used, allowed=allowed)
-    if used + amount > allowed:
+    if used + amount > allowed and enforce:
         left = max(0, allowed - used)
         raise Refused(402, "limit_reached", f"Not enough {kind} left this period: {left:,} left, and this needs {amount:,}.")
     if not write:

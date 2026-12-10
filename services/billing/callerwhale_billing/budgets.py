@@ -2,7 +2,9 @@
 
 A use (call minutes, texts, assistant uses, skip traces) is checked against every budget it falls under (the lead's team, the person who
 made it, the lead's client) and, for minutes and skip traces, against the plan's allowance; then charged once per request id. A budget that would be passed refuses it with
-402 budget_reached, naming which one, and the person can ask for it to be raised."""
+402 budget_reached, naming which one, and the person can ask for it to be raised. A use that already happened (already_used: a call that
+ended, a text the carrier took) is recorded whatever is left, past a budget or the plan's allowance, so it is never lost; it is checked
+before it starts."""
 
 from datetime import datetime
 from uuid import UUID, uuid4
@@ -22,7 +24,7 @@ WHOSE = {"team": "Your team's", "person": "Your own", "client": "This client's"}
 
 
 def use(store: Store, org: UUID, kind: str, amount: int, request_id: UUID, team: UUID | None, user: UUID | None, client: UUID | None,
-        now: datetime, check_only: bool) -> dict:
+        now: datetime, check_only: bool, already_used: bool = False) -> dict:
     if kind not in KINDS:
         raise Refused(400, "bad_request", "kind is minutes, texts, ai or skiptrace")
     if not 1 <= amount <= 100_000:
@@ -34,7 +36,7 @@ def use(store: Store, org: UUID, kind: str, amount: int, request_id: UUID, team:
         earlier = cur.fetchone()
         if earlier is not None and not check_only:
             return {"ok": True, "duplicate": True}
-        if kind == "ai" and user is not None:
+        if kind == "ai" and user is not None and not already_used:
             day = now.replace(hour=0, minute=0, second=0, microsecond=0)
             cur.execute("SELECT coalesce(sum(amount), 0)::bigint AS used FROM billing.usage WHERE org_id = %s AND kind = 'ai' AND user_id = %s AND at >= %s",
                         (org, user, day))
@@ -54,14 +56,14 @@ def use(store: Store, org: UUID, kind: str, amount: int, request_id: UUID, team:
                 (org, kind, subjects[budget["scope"]], start, end),
             )
             used = cur.fetchone()["used"]
-            if used + amount > budget["monthly"]:
+            if used + amount > budget["monthly"] and not already_used:
                 left = max(0, budget["monthly"] - used)
                 raise Refused(402, "budget_reached",
                               f"{WHOSE[budget['scope']]} {kind} budget for this month is used up ({left:,} left). Ask your team lead or the owner to raise it.")
         if kind in FROM_ALLOWANCE:
             # The agency's own allowance: the plan's minutes or skip tracing credits. With no client budget, this is what pays (D218).
             # Taken in this transaction, so the budgets stay locked until the use is written and a check sees the plan's limit too.
-            take_allowance(cur, kind, org, amount, request_id, FROM_ALLOWANCE[kind], now, write=not check_only)
+            take_allowance(cur, kind, org, amount, request_id, FROM_ALLOWANCE[kind], now, write=not check_only, enforce=not already_used)
         if check_only:
             return {"ok": True, "duplicate": False}
         cur.execute(
