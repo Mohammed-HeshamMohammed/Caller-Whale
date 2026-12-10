@@ -105,11 +105,17 @@ def table(title: str, subtitle: str, columns: list[tuple[str, float]], rows: lis
 LABEL_W, LABEL_H, LABEL_LEFT, LABEL_TOP, LABEL_GAP = 189, 72, 13.5, 36, 9
 
 
-def labels(addresses: list[list[str]]) -> bytes:
-    """Each address (its lines) on a label."""
+def labels(addresses: list[list[str]], notes: list[str] | None = None) -> bytes:
+    """Each address (its lines) on a label; notes, when there are any, on a page of their own before the labels."""
     doc = Document()
+    if notes:
+        doc.page()
+        for i, note in enumerate(notes):
+            doc.text(40, 60 + 16 * i, note, 11)
     if not addresses:
-        doc.text(40, 60, "No lead has a mailing address.", 10)
+        if not doc.pages:
+            doc.page()
+        doc.text(40, 60 + 16 * len(notes or []), "No lead has a mailing address.", 10)
     for i, lines in enumerate(addresses):
         if i % 30 == 0:
             doc.page()

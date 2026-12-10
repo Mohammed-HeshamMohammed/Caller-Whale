@@ -115,12 +115,14 @@ def call_list(query: dict, headers: dict) -> tuple[str, str, bytes, dict]:
     header = ["name", "phone", "stage", "next_action"]
     if query.get("format") == "csv":
         return "call-list.csv", "text/csv; charset=utf-8", as_csv(header, rows), extra
-    note = f"{len(rows)} leads, {today()}. Do-not-call and blocked numbers are left out."
-    if extra:
-        note = f"{len(rows)} leads, {today()}: the first {int(extra['x-export-cut-at']):,} leads of the agency only. Do-not-call and blocked numbers are left out."
+    # Each cut is said, both when crm-core's export and this PDF are cut (CRM-36 review).
+    note = f"{len(rows)} leads, {today()}."
     if len(rows) > PDF_ROWS:
-        note = f"The first {PDF_ROWS:,} of {len(rows):,} leads, {today()}; the CSV has them all. Do-not-call and blocked numbers are left out."
+        note = f"The first {PDF_ROWS:,} of {len(rows):,} leads, {today()}; the CSV has them all."
         rows = rows[:PDF_ROWS]
+    if extra:
+        note += f" Only the agency's first {cut_at(extra):,} leads were exported."
+    note += " Do-not-call and blocked numbers are left out."
     body = pdf.table("Call list", note, [("Name", 170), ("Phone", 110), ("Stage", 90), ("Next action", 162)], rows)
     return "call-list.pdf", "application/pdf", body, extra
 
@@ -131,11 +133,35 @@ def mail_list(query: dict, headers: dict) -> tuple[str, str, bytes, dict]:
     if query.get("format") == "csv":
         return "mail-list.csv", "text/csv; charset=utf-8", as_csv(["name", "address", "city", "region", "zip"], rows), extra
     addresses = [[name, address, ", ".join(p for p in [city, f"{region} {zip_}".strip()] if p)] for name, address, city, region, zip_ in rows[:PDF_ROWS]]
-    return "mail-list.pdf", "application/pdf", pdf.labels(addresses), extra
+    # A sheet of labels has no room for a note, so a cut list starts with a page saying so; it was cut without a word (CRM-36 review).
+    notes = []
+    if len(rows) > PDF_ROWS:
+        notes.append(f"These labels are the first {PDF_ROWS:,} of {len(rows):,} addresses; the CSV has them all.")
+    if extra:
+        notes.append(f"Only the agency's first {cut_at(extra):,} leads were exported.")
+    return "mail-list.pdf", "application/pdf", pdf.labels(addresses, notes), extra
+
+
+def cut_at(extra: dict) -> int:
+    try:
+        return int(extra.get("x-export-cut-at", "0"))
+    except ValueError:
+        return 0
+
+
+def number(value) -> int:
+    """A count from crm-core's totals; a missing or empty one is 0 (int(None) failed the whole report)."""
+    try:
+        return int(value or 0)
+    except (TypeError, ValueError):
+        return 0
 
 
 def money(value) -> str:
-    return f"${float(value or 0):,.2f}"
+    try:
+        return f"${float(value or 0):,.2f}"
+    except (TypeError, ValueError):
+        return "$0.00"
 
 
 def report(query: dict, headers: dict) -> tuple[str, str, bytes, dict]:
@@ -149,8 +175,8 @@ def report(query: dict, headers: dict) -> tuple[str, str, bytes, dict]:
     if data.get("client"):
         covers.append("Client: " + data["client"])
     covers.append("Times in " + data.get("time_zone", "UTC"))
-    figures = [("Calls", f"{int(t.get('calls', 0)):,}"), ("Reached", f"{int(t.get('reached', 0)):,}"),
-               ("Appointments set", f"{int(t.get('appointments', 0)):,}"), ("Deals won", f"{int(t.get('deals_won', 0)):,}"),
+    figures = [("Calls", f"{number(t.get('calls')):,}"), ("Reached", f"{number(t.get('reached')):,}"),
+               ("Appointments set", f"{number(t.get('appointments')):,}"), ("Deals won", f"{number(t.get('deals_won')):,}"),
                ("Value of deals won", money(t.get("deals_value")))]
     return "report.pdf", "application/pdf", pdf.report("Results", covers, figures), {}
 
@@ -175,6 +201,9 @@ def route(method: str, path: str, query: dict, headers: dict) -> tuple[int, str,
         name, content_type, body, extra = make(query, headers)
     except Refused as r:
         return r.status, r.content_type, r.body, {}
+    except Exception as e:  # noqa: BLE001: an answer crm-core should not have sent; without this the person got no reply at all
+        print(json.dumps({"level": "WARN", "message": f"exports {path}: {type(e).__name__}: {e}"}), flush=True)
+        return 502, "application/json", json.dumps({"error": "The file could not be made from what the CRM sent. Try again, or tell support."}).encode(), {}
     return 200, content_type, body, {"content-disposition": f'attachment; filename="{name}"', **extra}
 
 
