@@ -151,11 +151,16 @@ func (s *server) memberStats(q *req) error {
 			WHERE c.org_id = cw_org() AND c.agent_id = ANY($1::uuid[]) AND c.import_job_id IS NULL AND c.occurred_at >= bounds.a AND c.occurred_at < bounds.b
 			GROUP BY c.agent_id),
 		qualified AS (
-			SELECT e.actor_id AS u, count(DISTINCT e.entity_id) AS qualified
-			FROM audit_events e, bounds
-			WHERE e.org_id = cw_org() AND e.actor_id = ANY($1::uuid[]) AND e.entity = 'lead' AND e.at >= bounds.a AND e.at < bounds.b
-			  AND e.after->>'stage' = 'Qualified' AND coalesce(e.before->>'stage', '') <> 'Qualified'
-			GROUP BY e.actor_id),
+			SELECT q.u, count(DISTINCT q.lead) AS qualified FROM (
+				-- A lead qualified by a handoff counts for whoever handed it off, not for the closer who accepted it (CRM-40 review).
+				SELECT coalesce(h.from_user, e.actor_id) AS u, e.entity_id AS lead
+				FROM audit_events e CROSS JOIN bounds
+				LEFT JOIN handoffs h ON e.action = 'lead.assigned' AND h.lead_id = e.entity_id AND h.status = 'Accepted' AND h.decided_at = e.at
+				WHERE e.org_id = cw_org() AND (e.actor_id = ANY($1::uuid[]) OR e.action = 'lead.assigned') AND e.entity = 'lead'
+				  AND e.at >= bounds.a AND e.at < bounds.b
+				  AND e.after->>'stage' = 'Qualified' AND coalesce(e.before->>'stage', '') <> 'Qualified') q
+			WHERE q.u = ANY($1::uuid[])
+			GROUP BY q.u),
 		done AS (
 			SELECT t.assignee_id AS u, count(*) AS tasks_done
 			FROM tasks t, bounds
