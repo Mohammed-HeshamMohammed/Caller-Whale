@@ -2,10 +2,15 @@ package crm
 
 import (
 	"context"
+	"encoding/json"
+	"net/http"
+	"net/http/httptest"
 	"net/url"
 	"os"
+	"sort"
 	"strconv"
 	"strings"
+	"sync"
 	"testing"
 
 	"github.com/jackc/pgx/v5"
@@ -68,7 +73,8 @@ func TestRestoreOneAgencyFromACopy(t *testing.T) {
 	if _, err := copyAdmin.Exec(ctx, `INSERT INTO crm.leads (id, org_id, name, phone, email) VALUES ($1, $2, 'Erin Email', '512-555-4105', 'erin@example.com')`, byEmail, orgA); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := copyAdmin.Exec(ctx, `INSERT INTO crm.audit_events (org_id, entity, entity_id, action, after) VALUES ($1, 'lead', $2, 'create', '{"name": "Erin Email", "email": "erin@example.com"}')`, orgA, byEmail); err != nil {
+	if _, err := copyAdmin.Exec(ctx, `INSERT INTO crm.audit_events (org_id, entity, entity_id, action, after) VALUES ($1, 'lead', $2, 'create', '{"name": "Erin Email", "email": "erin@example.com"}'),
+		($1, 'lead', $3, 'create', '{"name": "Asked To Go", "phone": "512-555-4103"}')`, orgA, byEmail, forgotten); err != nil {
 		t.Fatal(err)
 	}
 	// Today: the lead renamed, a new lead, one deleted on request, a new block, and another agency's lead.
@@ -112,6 +118,19 @@ func TestRestoreOneAgencyFromACopy(t *testing.T) {
 	if code, _ := e.call(alice, orgA, "POST", "/api/v1/restores/"+id+"/confirm", nil); code != 200 {
 		t.Fatalf("confirm: %d", code)
 	}
+	// The learning store is asked to forget both people again.
+	var forgot []string
+	var mu sync.Mutex
+	learning := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		var body map[string]string
+		_ = json.NewDecoder(r.Body).Decode(&body)
+		mu.Lock()
+		forgot = append(forgot, r.URL.Path+" "+body["phone"]+" "+body["email"])
+		mu.Unlock()
+		w.Write([]byte(`{"erased": 1}`))
+	}))
+	defer learning.Close()
+	e.s.cfg.learningURL, e.s.cfg.learningToken = learning.URL, strings.Repeat("t", 32)
 	code, ran := e.call(boss, "", "POST", "/api/v1/platform/restores/"+id+"/run", nil)
 	if code != 200 || ran["status"] != "done" {
 		t.Fatalf("run: %d %v", code, ran)
@@ -137,12 +156,18 @@ func TestRestoreOneAgencyFromACopy(t *testing.T) {
 	var erin, erinHistory, unsubscribed int
 	var requestStatus string
 	_ = e.admin.QueryRow(ctx, `SELECT count(*) FROM crm.leads WHERE email = 'erin@example.com'`).Scan(&erin)
-	_ = e.admin.QueryRow(ctx, `SELECT count(*) FROM crm.audit_events WHERE coalesce(before::text, '') || coalesce(after::text, '') LIKE '%erin@example.com%'`).Scan(&erinHistory)
+	_ = e.admin.QueryRow(ctx, `SELECT count(*) FROM crm.audit_events WHERE coalesce(before::text, '') || coalesce(after::text, '') ~ 'erin@example.com|Asked To Go'`).Scan(&erinHistory)
 	_ = e.admin.QueryRow(ctx, `SELECT count(*) FROM crm.email_unsubscribes WHERE org_id = $1 AND address = 'left@example.com'`, orgA).Scan(&unsubscribed)
 	_ = e.admin.QueryRow(ctx, `SELECT coalesce((SELECT status FROM crm.data_requests WHERE id = $1), 'missing')`, request).Scan(&requestStatus)
 	if erin != 0 || erinHistory != 0 || unsubscribed != 1 || requestStatus != "deleted" {
-		t.Fatalf("after the restore: the deleted person's leads %d, history %d; the unsubscribe %d; the request %s", erin, erinHistory, unsubscribed, requestStatus)
+		t.Fatalf("after the restore: the deleted person's leads %d, the deleted people's history %d; the unsubscribe %d; the request %s", erin, erinHistory, unsubscribed, requestStatus)
 	}
+	mu.Lock()
+	sort.Strings(forgot)
+	if strings.Join(forgot, "|") != "/v1/erase-person  erin@example.com|/v1/erase-person 5125554103 " {
+		t.Fatalf("the learning store was asked to forget: %q", forgot)
+	}
+	mu.Unlock()
 	// A device that synced before the restore starts over.
 	if _, pulled := e.call(alice, orgA, "GET", "/sync/pull?cursor=1&access_revision="+strings.TrimSpace(revisionOf(e, alice, orgA)), nil); pulled["reset"] != true {
 		t.Fatalf("a device after the restore: %v", pulled)

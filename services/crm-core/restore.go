@@ -309,6 +309,11 @@ func (s *server) restoreAgency(ctx context.Context, org, restoreID string) (map[
 		return nil, err
 	}
 	defer live.Rollback(ctx)
+	// Nothing may change what never goes backwards between reading it here and putting it back: a block, unsubscribe or data request
+	// written meanwhile would be lost (CRM-31 review). The lock holds until the restore commits; a restore is rare and short.
+	if _, err := live.Exec(ctx, `LOCK TABLE crm.number_blocks, crm.email_unsubscribes, crm.data_requests IN SHARE ROW EXCLUSIVE MODE`); err != nil {
+		return nil, err
+	}
 	tables, err := agencyTables(ctx, live)
 	if err != nil {
 		return nil, err
@@ -345,12 +350,11 @@ func (s *server) restoreAgency(ctx context.Context, org, restoreID string) (map[
 			return nil, fmt.Errorf("keeping %s: %w", t, err)
 		}
 	}
-	tag, err := live.Exec(ctx, `DELETE FROM leads l WHERE EXISTS (SELECT 1 FROM number_blocks b WHERE b.reason = 'deleted_on_request' AND b.phone_key = crm.phone_key(l.phone))`)
-	if err != nil {
-		return nil, err
-	}
-	again := tag.RowsAffected()
-	rows, err := live.Query(ctx, `SELECT id::text, kind, name, phone_key, email, status FROM data_requests WHERE status = 'deleted'`)
+	// Every carried-out request, and every number blocked as deleted on request that no such request names, goes again with the deletion's
+	// own steps, so the history and operations that came back with the backup are emptied as well (CRM-31 review).
+	rows, err := live.Query(ctx, `SELECT id::text, kind, name, phone_key, email, status FROM data_requests WHERE status = 'deleted'
+		UNION ALL SELECT DISTINCT '', 'delete', '', b.phone_key, '', 'deleted' FROM number_blocks b WHERE b.reason = 'deleted_on_request'
+			AND b.phone_key <> '' AND NOT EXISTS (SELECT 1 FROM data_requests d WHERE d.status = 'deleted' AND d.phone_key = b.phone_key)`)
 	if err != nil {
 		return nil, err
 	}
@@ -364,6 +368,10 @@ func (s *server) restoreAgency(ctx context.Context, org, restoreID string) (map[
 		deleted = append(deleted, d)
 	}
 	rows.Close()
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	var again int64
 	for i := range deleted {
 		leads, err := matchingLeads(ctx, live, deleted[i].PhoneKey, deleted[i].Email)
 		if err != nil {
@@ -385,6 +393,10 @@ func (s *server) restoreAgency(ctx context.Context, org, restoreID string) (map[
 	}
 	if err := live.Commit(ctx); err != nil {
 		return nil, err
+	}
+	// The learning store may have learned them again since (CRM-31 review): it is asked to forget each of them once more, best effort.
+	for _, d := range deleted {
+		s.eraseLearnedPerson(ctx, org, d.PhoneKey, d.Email)
 	}
 	return report, nil
 }
