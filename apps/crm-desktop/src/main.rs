@@ -14,7 +14,7 @@ fn prepare_update(window: tauri::WebviewWindow, bridge: tauri::State<'_, sidecar
         return Err("Updates can only be installed from the main window".into());
     }
     if let Some(mut process) = bridge.process.lock().map_err(|_| "The engine is busy")?.take() {
-        process.kill();
+        process.stop();
     }
     Ok(())
 }
@@ -40,7 +40,7 @@ fn main() {
             if let RunEvent::Exit = event {
                 if let Ok(mut guard) = app.state::<sidecar::ServiceBridge>().process.lock() {
                     if let Some(mut process) = guard.take() {
-                        process.kill();
+                        process.stop();
                     }
                 }
             }

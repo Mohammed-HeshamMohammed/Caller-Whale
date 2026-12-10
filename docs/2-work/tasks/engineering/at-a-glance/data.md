@@ -35,7 +35,7 @@ mindmap
     DAT-08 The import path
     DAT-09 Skip tracing on the computer
     DAT-10 The learning store learning
-    DAT-07 Package the skip engine for the desktop app as a sidecar
+    DAT-07 Package the skip engine for the desktop app as a sidecar. Reviewed 2026-12-10
 ```
 
 ## Who owns what is left
