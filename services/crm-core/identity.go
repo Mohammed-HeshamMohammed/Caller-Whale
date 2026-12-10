@@ -416,7 +416,7 @@ func (s *server) deleteProject(q *req) error {
 	if _, err = tx.Exec(ctx, `SET LOCAL lock_timeout = '10s'`); err != nil {
 		return err
 	}
-	if _, err = tx.Exec(ctx, `UPDATE importing.jobs SET cancel_requested = true, status = 'cancelled', updated_at = now() WHERE project_id = $1 AND status NOT IN ('failed', 'cancelled', 'done')`, id); err != nil {
+	if _, err = tx.Exec(ctx, `UPDATE importing.jobs SET cancel_requested = true, status = 'cancelled', error = 'The list was deleted while it was being imported.', updated_at = now() WHERE project_id = $1 AND status NOT IN ('failed', 'cancelled', 'done')`, id); err != nil {
 		return busyOrErr(err)
 	}
 	var binned int64
@@ -449,7 +449,7 @@ func purgeList(ctx context.Context, tx pgx.Tx, id string) (int64, error) {
 	if _, err := tx.Exec(ctx, `SET LOCAL lock_timeout = '10s'`); err != nil {
 		return 0, err
 	}
-	if _, err := tx.Exec(ctx, `UPDATE importing.jobs SET cancel_requested = true, status = 'cancelled', updated_at = now() WHERE project_id = $1 AND status NOT IN ('failed', 'cancelled', 'done')`, id); err != nil {
+	if _, err := tx.Exec(ctx, `UPDATE importing.jobs SET cancel_requested = true, status = 'cancelled', error = 'The list was deleted while it was being imported.', updated_at = now() WHERE project_id = $1 AND status NOT IN ('failed', 'cancelled', 'done')`, id); err != nil {
 		return 0, busyOrErr(err)
 	}
 	if _, err := tx.Exec(ctx, `CREATE TEMP TABLE _project_leads ON COMMIT DROP AS SELECT id, property_id FROM leads WHERE project_id = $1`, id); err != nil {

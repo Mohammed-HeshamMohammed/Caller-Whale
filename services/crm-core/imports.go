@@ -636,7 +636,15 @@ func (s *server) mergeBatch(ctx context.Context, sc scope, id string, project, t
 
 // mergeBatchIn does the work of mergeBatch inside a transaction the caller owns and commits.
 func mergeBatchIn(ctx context.Context, tx pgx.Tx, sc scope, id string, project, team *string) (int64, error) {
-	// A batch that waited for the list's deletion would otherwise add its leads to the list in the bin (CRM-38 review).
+	// A batch that waited for the list's deletion would otherwise add its leads to the list in the bin (CRM-38 review). With no row
+	// left to add or fold there is nothing to refuse, so a choice that only skips rows still goes through.
+	var pending bool
+	if err := tx.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM importing.rows WHERE job_id = $1 AND state IN ('clean', 'import', 'merge'))`, id).Scan(&pending); err != nil {
+		return 0, err
+	}
+	if !pending {
+		return 0, nil
+	}
 	if err := liveList(ctx, tx, project); err != nil {
 		return 0, err
 	}

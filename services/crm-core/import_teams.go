@@ -62,6 +62,15 @@ func (s *server) decideOtherTeam(q *req) error {
 	}
 	defer tx.Rollback(ctx)
 	var project, team *string
+	// The list is held before the job and its rows, in the order a list's deletion takes them, so the two cannot wait on each other.
+	if err := tx.QueryRow(ctx, `SELECT project_id::text FROM importing.jobs WHERE id = $1 AND org_id = cw_org()`, id).Scan(&project); err != nil {
+		return err
+	}
+	if body.Action != "keep_theirs" {
+		if err := liveList(ctx, tx, project); err != nil {
+			return err
+		}
+	}
 	if err := tx.QueryRow(ctx, `SELECT project_id::text, team_id::text FROM importing.jobs WHERE id = $1 AND org_id = cw_org() FOR UPDATE`, id).Scan(&project, &team); err != nil {
 		return err
 	}
