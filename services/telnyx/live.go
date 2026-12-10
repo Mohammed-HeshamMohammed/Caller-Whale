@@ -49,6 +49,15 @@ func (s *server) joinCall(ctx context.Context, sc scope, id, mode string) (map[s
 	if c.UserID == sc.userID || rankOrder[lead.Rank] < rankOrder["deputy"] {
 		return nil, forbidden("Only a lead of the call's team, its deputy, an admin or the owner joins an agent's call.")
 	}
+	// By rank, as a takeover in a conversation (D76): only someone above the person on the call joins it, so a deputy never listens
+	// in on their team's lead, nor a lead on the owner.
+	callerRank := "agent"
+	if caller, err := s.crm.lead(ctx, sc.orgID, c.UserID, *c.LeadID); err == nil && caller.Rank != "" {
+		callerRank = caller.Rank
+	}
+	if rankOrder[lead.Rank] <= rankOrder[callerRank] {
+		return nil, forbidden("Only someone above the person on the call joins it.")
+	}
 	var login string
 	_ = s.st.db.QueryRow(ctx, `SELECT sip_username FROM agent_credentials WHERE user_id = $1`, sc.userID).Scan(&login)
 	if login == "" {
