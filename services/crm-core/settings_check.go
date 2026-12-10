@@ -12,6 +12,7 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"sync"
 	"time"
 )
 
@@ -58,16 +59,32 @@ func (s *server) settingsCheck(w http.ResponseWriter, r *http.Request) {
 		writeError(w, &apiError{http.StatusUnauthorized, "unauthorized", "Only the sign-in service may ask this."})
 		return
 	}
-	out := []serviceSettings{{Service: "crm-core", Settings: settingsOf(s.cfg)}}
-	for _, src := range []struct{ name, url, token string }{
+	sources := []struct{ name, url, token string }{
 		{"assistant", s.cfg.assistantURL + "/v1/settings-check", s.cfg.assistantToken},
 		{"learning", s.cfg.learningURL + "/v1/settings-check", s.cfg.learningToken},
 		{"dialer", s.cfg.dialerURL + "/internal/v1/settings-check", s.cfg.dialerToken},
-	} {
+	}
+	// Asked at once, not one after another: the sign-in service waits 8 seconds for all of this, and two that each take their 5 would
+	// have lost crm-core's own list with theirs (CRM-48).
+	asked := make([]*serviceSettings, len(sources))
+	var wg sync.WaitGroup
+	for i, src := range sources {
 		if src.url == "/v1/settings-check" || src.url == "/internal/v1/settings-check" || src.token == "" {
 			continue // its address or token is missing, which crm-core's own list already says
 		}
-		out = append(out, askSettings(r.Context(), src.name, src.url, src.token))
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			got := askSettings(r.Context(), src.name, src.url, src.token)
+			asked[i] = &got
+		}()
+	}
+	wg.Wait()
+	out := []serviceSettings{{Service: "crm-core", Settings: settingsOf(s.cfg)}}
+	for _, one := range asked {
+		if one != nil {
+			out = append(out, *one)
+		}
 	}
 	writeJSON(w, http.StatusOK, map[string]any{"services": out})
 }

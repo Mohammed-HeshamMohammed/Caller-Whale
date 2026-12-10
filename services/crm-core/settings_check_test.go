@@ -6,6 +6,7 @@ import (
 	"net/http/httptest"
 	"strings"
 	"testing"
+	"time"
 )
 
 // The settings check gives crm-core's own list and the lists of the services only it reaches; one that does not answer is named
@@ -52,6 +53,37 @@ func TestTheSettingsCheckGathersThePrivateServices(t *testing.T) {
 	}
 	if _, asked := by["learning"]; asked {
 		t.Error("learning has no address here, so it is not asked (crm-core's own list says so)")
+	}
+	// The services are asked at once: three that each take a while answer in the time of one, so the sign-in service's 8 seconds
+	// are not used up by a few slow ones (CRM-48).
+	slow := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		time.Sleep(600 * time.Millisecond)
+		_, _ = w.Write([]byte(`{"settings":[]}`))
+	}))
+	t.Cleanup(slow.Close)
+	s.cfg.assistantURL, s.cfg.learningURL, s.cfg.learningToken, s.cfg.dialerURL = slow.URL, slow.URL, "learning-token", slow.URL
+	started := time.Now()
+	slowRec := ask(strings.Repeat("a", 32))
+	if took := time.Since(started); took > 1500*time.Millisecond {
+		t.Errorf("three slow services were asked one after another: %v", took)
+	}
+	var slowGot struct {
+		Services []serviceSettings `json:"services"`
+	}
+	if slowRec.Code != http.StatusOK || json.Unmarshal(slowRec.Body.Bytes(), &slowGot) != nil {
+		t.Fatalf("three slow services: %d %s", slowRec.Code, slowRec.Body.String())
+	}
+	names := []string{}
+	for _, one := range slowGot.Services {
+		names = append(names, one.Service)
+	}
+	if strings.Join(names, ",") != "crm-core,assistant,learning,dialer" {
+		t.Errorf("each service once, in order: %v", names)
+	}
+	for _, body := range []string{rec.Body.String(), slowRec.Body.String()} {
+		if strings.Contains(body, "client-secret-value") || strings.Contains(body, "assistant-token") || strings.Contains(body, "learning-token") {
+			t.Errorf("a value was given away: %s", body)
+		}
 	}
 	if strings.Contains(rec.Body.String(), "client-secret-value") || strings.Contains(rec.Body.String(), "assistant-token") {
 		t.Errorf("a value was given away: %s", rec.Body.String())
