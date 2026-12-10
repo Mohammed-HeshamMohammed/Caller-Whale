@@ -26,6 +26,17 @@ func TestDataRequestFindsExportsAndDeletes(t *testing.T) {
 		t.Fatal(err)
 	}
 	e.raw(alice, orgA, "POST", "/api/v1/leads/"+pat+"/files?name=deed.pdf", []byte("%PDF-1.7 deed"), http.Header{"Content-Type": {"application/pdf"}})
+	// A finished import keeps its source rows: Pat's row, and another person's.
+	job := newID(t)
+	if _, err := e.admin.Exec(ctx, `INSERT INTO importing.jobs (id, org_id, user_id, name, filename, size, chunk_size, total_chunks, status)
+		VALUES ($1, $2, $3, 'Spring list', 'spring.csv', 100, 100, 1, 'done')`, job, orgA, alice); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := e.admin.Exec(ctx, `INSERT INTO importing.rows (job_id, row_no, fp, cells, name, phone, email, state) VALUES
+		($1, 1, '\x01', '{"Pat Private","512 555 4401"}', 'Pat Private', '512 555 4401', 'PAT@example.test', 'import'),
+		($1, 2, '\x02', '{"Someone Else","512-555-4402"}', 'Someone Else', '512-555-4402', '', 'import')`, job); err != nil {
+		t.Fatal(err)
+	}
 
 	if code, _ := e.call(bob, orgA, "POST", "/api/v1/data-requests", map[string]any{"kind": "access", "phone": "512-555-4401", "received_on": "2026-11-17"}); code != 403 {
 		t.Fatalf("a caller enters a request: %d", code)
@@ -36,7 +47,8 @@ func TestDataRequestFindsExportsAndDeletes(t *testing.T) {
 		t.Fatalf("access request: %d %v", code, asked)
 	}
 	status, raw := e.raw(alice, orgA, "GET", "/api/v1/data-requests/"+asked["id"].(string)+"/export", nil, nil)
-	if status != 200 || !bytes.Contains(raw, []byte("Wants to sell in spring")) || !bytes.Contains(raw, []byte("deed.pdf")) || bytes.Contains(raw, []byte("Someone Else")) || bytes.Contains(raw, []byte("%PDF")) {
+	if status != 200 || !bytes.Contains(raw, []byte("Wants to sell in spring")) || !bytes.Contains(raw, []byte("deed.pdf")) || !bytes.Contains(raw, []byte("512 555 4401")) ||
+		bytes.Contains(raw, []byte("Someone Else")) || bytes.Contains(raw, []byte("%PDF")) {
 		t.Fatalf("export: %d %.400s", status, raw)
 	}
 
@@ -46,6 +58,12 @@ func TestDataRequestFindsExportsAndDeletes(t *testing.T) {
 		t.Fatalf("delete request: %d %v", code, del)
 	}
 	id := del["id"].(string)
+	// A request the owner closed is not carried out.
+	_, withdrawn := e.call(alice, orgA, "POST", "/api/v1/data-requests", map[string]any{"kind": "delete", "phone": "512-555-4402", "received_on": "2026-11-18"})
+	e.call(alice, orgA, "POST", "/api/v1/data-requests/"+withdrawn["id"].(string)+"/close", nil)
+	if code, _ := e.call(alice, orgA, "POST", "/api/v1/data-requests/"+withdrawn["id"].(string)+"/delete", map[string]any{"confirm": true}); code != 409 {
+		t.Fatalf("a closed request was carried out: %d", code)
+	}
 	if code, _ := e.call(alice, orgA, "POST", "/api/v1/data-requests/"+id+"/delete", map[string]any{}); code != 400 {
 		t.Fatalf("deleted without confirming: %d", code)
 	}
@@ -76,6 +94,19 @@ func TestDataRequestFindsExportsAndDeletes(t *testing.T) {
 	_ = e.admin.QueryRow(ctx, `SELECT count(*) FROM crm.lead_files WHERE lead_id = $1`, pat).Scan(&files)
 	if leads+notes+files != 0 {
 		t.Fatalf("left behind: leads %d notes %d files %d", leads, notes, files)
+	}
+	// Nothing about Pat is left beside the leads either: the import's row, the stored operations, the history (CRM-30 review).
+	var traces int
+	_ = e.admin.QueryRow(ctx, `SELECT (SELECT count(*) FROM importing.rows WHERE job_id = $1 AND name = 'Pat Private')
+		+ (SELECT count(*) FROM crm.operations WHERE org_id = $2 AND (payload::text ILIKE '%Pat Private%' OR coalesce(result::text, '') ILIKE '%pat@example%'))
+		+ (SELECT count(*) FROM crm.audit_events WHERE org_id = $2 AND (coalesce(before::text, '') || coalesce(after::text, '')) ILIKE '%Pat Private%')`, job, orgA).Scan(&traces)
+	if traces != 0 {
+		t.Fatalf("%d records still name Pat", traces)
+	}
+	var otherRow int
+	_ = e.admin.QueryRow(ctx, `SELECT count(*) FROM importing.rows WHERE job_id = $1 AND name = 'Someone Else'`, job).Scan(&otherRow)
+	if otherRow != 1 {
+		t.Fatal("another person's import row was deleted")
 	}
 	var others int
 	_ = e.admin.QueryRow(ctx, `SELECT count(*) FROM crm.leads WHERE id = $1`, other).Scan(&others)

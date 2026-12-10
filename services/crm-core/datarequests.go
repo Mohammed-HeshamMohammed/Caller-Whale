@@ -108,7 +108,41 @@ func gather(ctx context.Context, tx pgx.Tx, d *dataRequest, leads []string) (map
 	if err := add("email_unsubscribes", `SELECT to_jsonb(u) FROM email_unsubscribes u WHERE $1 <> '' AND u.address = $1`, d.Email); err != nil {
 		return nil, err
 	}
+	if err := add("import_rows", `SELECT to_jsonb(r) - 'fp' FROM importing.rows r WHERE `+importRowsOf, d.PhoneKey, d.Email, leads); err != nil {
+		return nil, err
+	}
 	return out, nil
+}
+
+// importRowsOf picks a finished import's kept source rows about the person ($1 phone key, $2 email, $3 their leads): importing has
+// no row security, so the agency is named here (CRM-30 review).
+const importRowsOf = `r.job_id IN (SELECT id FROM importing.jobs WHERE org_id = crm.cw_org())
+	AND (r.match_lead = ANY($3::uuid[]) OR ($1 <> '' AND crm.phone_key(r.phone) = $1) OR ($2 <> '' AND lower(r.email) = $2))`
+
+// scrubTraces removes the person from the records kept beside their leads: an import's source rows, the stored payload and answer
+// of every operation that named one of their leads, and the before and after of the history about them. The operation ids and the
+// history's who, what and when stay (CRM-30 review).
+func scrubTraces(ctx context.Context, tx pgx.Tx, d *dataRequest, leads []string) error {
+	if _, err := tx.Exec(ctx, `DELETE FROM importing.rows r WHERE `+importRowsOf, d.PhoneKey, d.Email, leads); err != nil {
+		return fmt.Errorf("import rows: %w", err)
+	}
+	if len(leads) == 0 {
+		return nil
+	}
+	named := make([]string, len(leads))
+	for i, id := range leads {
+		named[i] = `%"` + id + `"%`
+	}
+	if _, err := tx.Exec(ctx, `UPDATE operations SET payload = '{}', result = NULL
+		WHERE payload::text LIKE ANY($1) OR coalesce(result::text, '') LIKE ANY($1)`, named); err != nil {
+		return fmt.Errorf("operations: %w", err)
+	}
+	if _, err := tx.Exec(ctx, `UPDATE audit_events SET before = NULL, after = NULL
+		WHERE (before IS NOT NULL OR after IS NOT NULL)
+			AND (entity_id = ANY($1::uuid[]) OR coalesce(before::text, '') LIKE ANY($2) OR coalesce(after::text, '') LIKE ANY($2))`, leads, named); err != nil {
+		return fmt.Errorf("history: %w", err)
+	}
+	return nil
 }
 
 func counts(found map[string][]json.RawMessage) map[string]int {
@@ -314,7 +348,7 @@ func (s *server) deleteDataRequest(q *req) error {
 	if err != nil {
 		return err
 	}
-	if d.Kind != "delete" || d.Status == "deleted" {
+	if d.Kind != "delete" || d.Status == "deleted" || d.Status == "closed" {
 		return conflictErr("Only an open request to delete is carried out.")
 	}
 	leads, err := matchingLeads(ctx, tx, d.PhoneKey, d.Email)
@@ -328,6 +362,9 @@ func (s *server) deleteDataRequest(q *req) error {
 	r := &run{s: s, ctx: ctx, sc: q.sc, tx: tx, op: op{ID: newUUIDString()}}
 	tables, err := leadTables(ctx, tx)
 	if err != nil {
+		return err
+	}
+	if err := scrubTraces(ctx, tx, d, leads); err != nil {
 		return err
 	}
 	// The rows that do not go with the lead by themselves, then the leads (the rest follows them), then their unused properties.
