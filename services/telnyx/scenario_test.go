@@ -290,7 +290,7 @@ func TestTheScenariosCommandPassesAgainstARunningDialer(t *testing.T) {
 	if code != 0 {
 		t.Fatalf("scenarios exited %d", code)
 	}
-	if len(e.crm.logged) != 14 { // 13 dialled calls and the inbound one
+	if len(e.crm.logged) != 15 { // 14 dialled calls and the inbound one
 		t.Fatalf("logged %d calls", len(e.crm.logged))
 	}
 }
@@ -380,5 +380,41 @@ func TestAWaitingDeliveryReportIsAppliedLater(t *testing.T) {
 	}
 	if status != "delivered" {
 		t.Fatalf("the waiting report was never applied: the text is %q", status)
+	}
+}
+
+// TEL-17 review: when machine detection is not sure who answered, the caller is put through, as for a person: the lead never hears
+// nothing until they hang up.
+func TestAnUnsureAnswerIsPutThroughToTheCaller(t *testing.T) {
+	e := newEnv(t)
+	ctx := context.Background()
+	if _, err := e.s.st.db.Exec(ctx, `INSERT INTO agent_credentials (user_id, credential_id, sip_username) VALUES ($1, 'cred-1', 'caller1')`, e.user); err != nil {
+		t.Fatal(err)
+	}
+	lead := e.addLead("+15125550014")
+	status, out := e.call("POST", "/api/v1/calls", map[string]any{"lead_id": lead, "scenario": "unsure_answer"})
+	if status != 200 {
+		t.Fatalf("dial: %d %v", status, out)
+	}
+	id := out["id"].(string)
+	for c := e.loadCall(id); c.AMDResult == ""; c = e.loadCall(id) {
+		if !e.sim.step() {
+			t.Fatal("the simulator ran out of steps before machine detection answered")
+		}
+	}
+	e.sim.drain()
+	if c := e.loadCall(id); c.AMDResult != "not_sure" {
+		t.Fatalf("machine detection: %q", c.AMDResult)
+	}
+	e.sim.mu.Lock()
+	defer e.sim.mu.Unlock()
+	var bridged string
+	for _, c := range e.sim.calls {
+		if c.parent != nil && strings.HasPrefix(c.to, "sip:") {
+			bridged = c.to
+		}
+	}
+	if bridged != "sip:caller1@sip.telnyx.com" {
+		t.Fatalf("the lead was not put through to the caller: %q", bridged)
 	}
 }
