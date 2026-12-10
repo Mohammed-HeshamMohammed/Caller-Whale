@@ -9,6 +9,7 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"log"
@@ -17,6 +18,8 @@ import (
 	"net/url"
 	"slices"
 	"time"
+
+	"github.com/jackc/pgx/v5"
 )
 
 // budgets is what the dialer asks billing about usage and budgets.
@@ -36,6 +39,9 @@ type usageAsk struct {
 	UserID    *string `json:"user_id"`
 	ClientID  *string `json:"client_id"`
 	CheckOnly bool    `json:"check_only"`
+	// AlreadyUsed: the call ended or the text went. Billing records it whatever is left, past a budget or the plan's allowance; it
+	// was checked before it started.
+	AlreadyUsed bool `json:"already_used"`
 }
 
 type budgetSet struct {
@@ -128,14 +134,66 @@ func (s *server) mayUse(ctx context.Context, org, user string, lead leadInfo, ki
 	return s.budget.use(ctx, usageAsk{OrgID: org, Kind: kind, Amount: 1, RequestID: newUUID(), TeamID: optional(lead.TeamID), UserID: optional(user), ClientID: optional(lead.ClientID), CheckOnly: true})
 }
 
-// charge records a use once (the request id is the call's or the text's own). A failure is logged: the call or text already happened.
+// charge records a use once (the request id is the call's or the text's own). It already happened, so billing records all of it;
+// one billing did not take is kept and sent again (sendCharges) until it does.
 func (s *server) charge(ctx context.Context, org, user string, lead leadInfo, kind string, amount int, request string) {
 	if s.budget == nil || amount <= 0 {
 		return
 	}
-	if err := s.budget.use(ctx, usageAsk{OrgID: org, Kind: kind, Amount: amount, RequestID: request, TeamID: optional(lead.TeamID), UserID: optional(user), ClientID: optional(lead.ClientID)}); err != nil {
-		log.Printf("WARN charging %s %s %d: %v", kind, request, amount, err)
+	ask := usageAsk{OrgID: org, Kind: kind, Amount: amount, RequestID: request, TeamID: optional(lead.TeamID), UserID: optional(user), ClientID: optional(lead.ClientID), AlreadyUsed: true}
+	if err := s.budget.use(ctx, ask); err != nil {
+		log.Printf("WARN charging %s %s %d, kept to send again: %v", kind, request, amount, err)
+		if _, err := s.st.db.Exec(ctx, `INSERT INTO waiting_charges (request_id, org_id, ask, error, tried_at) VALUES ($1, $2, $3, $4, now())
+			ON CONFLICT (request_id) DO NOTHING`, request, org, ask, truncate(err.Error(), 300)); err != nil {
+			log.Printf("WARN keeping the charge %s: %v", request, err)
+		}
 	}
+}
+
+// sendCharges sends the charges billing did not take, those tried longest ago first. One billing refuses as wrong (a 4xx answer
+// other than 429) is dropped after a day of tries, with what it said logged.
+func (s *server) sendCharges(ctx context.Context) error {
+	if s.budget == nil {
+		return nil
+	}
+	rows, err := s.st.db.Query(ctx, `SELECT request_id, ask, created_at FROM waiting_charges ORDER BY tried_at NULLS FIRST LIMIT 200`)
+	if err != nil {
+		return err
+	}
+	type waiting struct {
+		id      string
+		ask     usageAsk
+		created time.Time
+	}
+	list, err := pgx.CollectRows(rows, func(r pgx.CollectableRow) (waiting, error) {
+		var w waiting
+		err := r.Scan(&w.id, &w.ask, &w.created)
+		return w, err
+	})
+	if err != nil {
+		return err
+	}
+	var first error
+	for _, w := range list {
+		err := s.budget.use(ctx, w.ask)
+		var refused *apiError
+		if err == nil || errors.As(err, &refused) && refused.status >= 400 && refused.status < 500 && refused.status != 429 && s.now().Sub(w.created) > 24*time.Hour {
+			if err != nil {
+				log.Printf("WARN billing refused the charge %s, dropped: %v", w.id, err)
+			}
+			if _, err := s.st.db.Exec(ctx, `DELETE FROM waiting_charges WHERE request_id = $1`, w.id); err != nil {
+				return err
+			}
+			continue
+		}
+		if first == nil {
+			first = err
+		}
+		if _, err := s.st.db.Exec(ctx, `UPDATE waiting_charges SET tries = tries + 1, error = $2, tried_at = now() WHERE request_id = $1`, w.id, truncate(err.Error(), 300)); err != nil {
+			return err
+		}
+	}
+	return first
 }
 
 // chargeCall charges a finished call's talk time, rounded up to the minute, to the lead's team and the person who called.
@@ -201,5 +259,3 @@ func (s *server) askForMore(ctx context.Context, sc scope, r raiseAsk) (string, 
 	r.AskedBy = sc.userID
 	return s.budget.askRaise(ctx, sc.orgID, r)
 }
-
-var _ = time.Second

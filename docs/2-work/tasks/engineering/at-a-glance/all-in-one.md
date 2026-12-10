@@ -262,7 +262,7 @@ mindmap
     TEL-19 Incoming calls ring one person
     TEL-20 Texts
     TEL-21 Consent to text, contact hours, carrier registration and texting standing Reviewed
-    TEL-22 Budgets: every call and text checked with billing before it goes and charged after
+    TEL-22 Budgets
     TEL-23 Opt-outs by word rules
     TEL-24 The built-in Telnyx simulator, with the scenario tests every call plays
     TEL-07 Each lead's own time zone for calling hours and scheduled texts
