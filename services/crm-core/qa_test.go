@@ -108,4 +108,48 @@ func TestQAScorecardsAndReviews(t *testing.T) {
 	if status, _ := e.call(erin, orgA, "GET", "/api/v1/qa/reviews?agent="+bob, nil); status != 403 {
 		t.Fatalf("another caller reads bob's reviews: %d", status)
 	}
+
+	// Bob also calls a lead of team U, which Dave does not run (CRM-41 review): Dave neither lists nor scores that call, and when the
+	// owner scores it, Dave sees the score and the comment but not the lead or the recording; Bob, who made the call, sees them.
+	other := newID(t)
+	e.want(e.opWith(alice, orgA, "lead.create", map[string]any{"id": other, "name": "Team U lead", "phone": "555-0402"}, newID(t)), "applied")
+	if _, err := e.admin.Exec(context.Background(), `UPDATE crm.leads SET assignee_id = $1, team_id = $2 WHERE id = $3`, bob, teamU, other); err != nil {
+		t.Fatal(err)
+	}
+	e.want(e.op(bob, orgA, "call.record", map[string]any{"lead_id": other, "outcome": "Reached"}), "applied")
+	var otherCall string
+	if err := e.admin.QueryRow(context.Background(), `SELECT id::text FROM crm.call_events WHERE lead_id = $1`, other).Scan(&otherCall); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := e.admin.Exec(context.Background(), `UPDATE crm.call_events SET details = details || '{"recording_url": "https://rec.example/u.mp3"}' WHERE id = $1`, otherCall); err != nil {
+		t.Fatal(err)
+	}
+	_, listed = e.call(dave, orgA, "GET", "/api/v1/qa/calls", nil)
+	for _, c := range listed["calls"].([]any) {
+		if c.(map[string]any)["id"] == otherCall {
+			t.Fatalf("dave lists a call on a lead of a team he does not run: %v", c)
+		}
+	}
+	if status, _ := e.call(dave, orgA, "POST", "/api/v1/qa/reviews", map[string]any{"call_id": otherCall, "scorecard_id": cardID, "answers": map[string]bool{"i1": true}}); status != 404 {
+		t.Fatalf("dave scores a call on a lead of a team he does not run: %d", status)
+	}
+	if status, _ := e.call(alice, orgA, "POST", "/api/v1/qa/reviews", map[string]any{"call_id": otherCall, "scorecard_id": cardID, "answers": map[string]bool{"i1": true}, "comment": "Good."}); status != 200 {
+		t.Fatalf("the owner scores the team U call: %d", status)
+	}
+	detailsOf := func(who string) map[string]any {
+		_, out := e.call(who, orgA, "GET", "/api/v1/qa/reviews?agent="+bob, nil)
+		for _, r := range out["reviews"].([]any) {
+			if m := r.(map[string]any); m["call_id"] == otherCall {
+				return m
+			}
+		}
+		t.Fatalf("%s does not see the review of the team U call", who)
+		return nil
+	}
+	if d := detailsOf(dave); d["lead_name"] != "" || d["recording_url"] != "" || d["lead_id"] != nil || d["comment"] != "Good." {
+		t.Fatalf("dave's view of the team U call's review: %v", d)
+	}
+	if d := detailsOf(bob); d["lead_name"] != "Team U lead" || d["recording_url"] != "https://rec.example/u.mp3" {
+		t.Fatalf("bob's view of his own call's review: %v", d)
+	}
 }
