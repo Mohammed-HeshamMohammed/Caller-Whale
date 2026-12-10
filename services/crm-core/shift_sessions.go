@@ -230,6 +230,11 @@ func (s *server) endIdleShift(ctx context.Context, org, user string) error {
 		return err
 	}
 	defer tx.Rollback(ctx)
+	// The open shift is held while it is judged, so activity at that moment (a ping, a status) either lands first and keeps it, or
+	// waits for it to end.
+	if _, err := tx.Exec(ctx, `SELECT 1 FROM shift_sessions WHERE user_id = $1 AND ended_at IS NULL FOR UPDATE`, user); err != nil {
+		return err
+	}
 	sh, err := openShift(ctx, tx, user)
 	if err != nil {
 		return err

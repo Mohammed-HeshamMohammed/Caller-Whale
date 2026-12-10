@@ -114,4 +114,60 @@ func TestAttendanceShiftsAndTimesheets(t *testing.T) {
 	if status, _ := e.call(alice, orgA, "PUT", "/api/v1/workforce/shifts/"+stranger, map[string]any{"time_zone": "UTC", "days": map[string]any{weekday: []string{"09:00", "17:00"}}}); status != 403 {
 		t.Fatalf("a shift for a stranger: %d", status)
 	}
+
+	// Bob works from Manila for a workspace in New York (CRM-42 review): his 09:00 shift, in Manila, began at 01:00 UTC, which is the
+	// evening before in New York. He was available at 09:20 Manila time: ten minutes late on his shift's own day, not hours late.
+	if _, err := e.admin.Exec(ctx, `UPDATE crm.orgs SET timezone = 'America/New_York' WHERE id = $1`, orgA); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := e.admin.Exec(ctx, `DELETE FROM crm.agent_status_log`); err != nil {
+		t.Fatal(err)
+	}
+	for _, c := range []struct {
+		status string
+		at     time.Time
+	}{{"available", at(1, 20)}, {"off", at(9, 0)}, {"available", at(-48+16, 5)}, {"off", at(-48+16, 30)}} {
+		if _, err := e.admin.Exec(ctx, `INSERT INTO crm.agent_status_log (org_id, user_id, status, at) VALUES ($1, $2, $3, $4)`, orgA, bob, c.status, c.at); err != nil {
+			t.Fatal(err)
+		}
+	}
+	shiftDays := map[string]any{weekday: []string{"09:00", "17:00"}}
+	// Two days before, a 23:58 shift whose 10 minutes of grace run past midnight: he came at 00:05, within it.
+	before := y.AddDate(0, 0, -2)
+	shiftDays[weekdays[before.Weekday()]] = []string{"23:58", "23:59"}
+	// And today, a shift that began two minutes ago: within its grace, not absent yet.
+	now := time.Now().UTC()
+	today := weekdays[now.In(time.FixedZone("Manila", 8*3600)).Weekday()]
+	nowManila := now.In(time.FixedZone("Manila", 8*3600))
+	checkGrace := today != weekday && nowManila.Hour() >= 1 && nowManila.Hour() < 22
+	if checkGrace {
+		begun := nowManila.Add(-2 * time.Minute)
+		shiftDays[today] = []string{begun.Format("15:04"), "23:30"}
+	}
+	if status, out := e.call(alice, orgA, "PUT", "/api/v1/workforce/shifts/"+bob, map[string]any{"time_zone": "Asia/Manila", "days": shiftDays, "grace_minutes": 10}); status != 200 {
+		t.Fatalf("bob's Manila shift: %d %v", status, out)
+	}
+	rowOf := func(name string) *attendanceDay {
+		_, out := e.call(alice, orgA, "GET", "/api/v1/workforce/attendance?from="+name+"&to="+name, nil)
+		raw, _ := json.Marshal(out["days"])
+		var list []attendanceDay
+		_ = json.Unmarshal(raw, &list)
+		for i := range list {
+			if list[i].UserID == bob && list[i].Day == name {
+				return &list[i]
+			}
+		}
+		return nil
+	}
+	if d := rowOf(day); d == nil || d.LateMinutes != 10 || d.Absent {
+		t.Fatalf("bob's Manila day: %+v", d)
+	}
+	if d := rowOf(before.Format(time.DateOnly)); d == nil || d.LateMinutes != 0 || d.Absent {
+		t.Fatalf("bob arriving within a grace that runs past midnight: %+v", d)
+	}
+	if checkGrace {
+		if d := rowOf(nowManila.Format(time.DateOnly)); d == nil || d.Absent {
+			t.Fatalf("bob two minutes into his shift, within its grace: %+v", d)
+		}
+	}
 }
