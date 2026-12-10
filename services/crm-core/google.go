@@ -149,7 +149,7 @@ func (g *googleAPI) call(ctx context.Context, refresh, method, path string, body
 	}
 	defer res.Body.Close()
 	data, _ := io.ReadAll(io.LimitReader(res.Body, 1<<20))
-	if res.StatusCode == http.StatusGone || (method == http.MethodDelete && res.StatusCode == http.StatusNotFound) {
+	if method == http.MethodDelete && (res.StatusCode == http.StatusGone || res.StatusCode == http.StatusNotFound) {
 		return nil // already gone
 	}
 	if res.StatusCode >= 300 {
@@ -200,7 +200,9 @@ func (e *googleStatus) Error() string { return fmt.Sprintf("%s: status %d", e.wh
 func (g *googleAPI) hasCalendar(ctx context.Context, refresh, calendar string) (bool, error) {
 	err := g.call(ctx, refresh, http.MethodGet, "/calendars/"+url.PathEscape(calendar), nil, nil)
 	var status *googleStatus
-	if errors.As(err, &status) && (status.code == http.StatusNotFound || status.code == http.StatusForbidden) {
+	// Only "not found" or "gone" says the calendar is not this account's: Google answers a calendar of another account with 404. Any
+	// other failure, a 403 for too many requests too, is an error, so a passing problem never replaces a calendar that works.
+	if errors.As(err, &status) && (status.code == http.StatusNotFound || status.code == http.StatusGone) {
 		return false, nil
 	}
 	return err == nil, err
@@ -231,6 +233,10 @@ func (g *googleAPI) revoke(ctx context.Context, refresh string) error {
 		return err
 	}
 	res.Body.Close()
+	// 400 is Google's answer for a token that is no longer valid: already revoked, or never good, so nothing is left to revoke.
+	if res.StatusCode >= 300 && res.StatusCode != http.StatusBadRequest {
+		return &googleStatus{"google revoke", res.StatusCode}
+	}
 	return nil
 }
 
@@ -351,12 +357,16 @@ func (s *server) googleCallback(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	// Connecting again keeps the Caller Whale calendar when this Google account can still use it. Another Google account (or a
-	// calendar the person deleted) gets a new one, and the old account's events come off its calendar and its access is revoked
-	// first, so nothing is left behind there and no event goes to a calendar this account cannot reach (CRM-34 review).
+	// calendar the person deleted) gets a new one: the old account's events come off its calendar, its access is revoked, and the
+	// appointments that were on it go onto the new one. Each step stops the connecting on a failure while the old account is still
+	// stored, so connecting once more picks up where it stopped (CRM-34 review).
 	var cal string
+	var carried []carriedEvent
 	old, err := s.googleAccount(ctx, user)
 	if err != nil {
-		log.Printf("WARN google connect, the account before: %v", err) // a token that cannot be read: connect as new
+		log.Printf("WARN google connect, the account before: %v", err)
+		back("failed")
+		return
 	}
 	if old != nil {
 		same, err := s.calendar.hasCalendar(ctx, refresh, old.calendar)
@@ -368,17 +378,26 @@ func (s *server) googleCallback(w http.ResponseWriter, r *http.Request) {
 		if same {
 			cal = old.calendar
 		} else {
-			if err := s.removeEvents(ctx, `user_id = $1`, user); err != nil {
-				log.Printf("WARN google connect, the old account's events: %v", err)
+			if carried, err = s.eventsOf(ctx, user); err == nil {
+				err = s.removeEvents(ctx, `user_id = $1`, user)
 			}
-			if old.refresh != refresh {
-				_ = s.calendar.revoke(ctx, old.refresh)
+			if err != nil {
+				log.Printf("WARN google connect, the old account's events: %v", err)
+				back("failed")
+				return
 			}
 		}
 	}
 	if cal == "" {
 		if cal, err = s.calendar.makeCalendar(ctx, refresh); err != nil {
 			log.Printf("WARN google calendar: %v", err)
+			back("failed")
+			return
+		}
+	}
+	if old != nil && old.refresh != refresh && cal != old.calendar {
+		if err := s.calendar.revoke(ctx, old.refresh); err != nil {
+			log.Printf("WARN google connect, revoking the account before: %v", err)
 			back("failed")
 			return
 		}
@@ -393,6 +412,7 @@ func (s *server) googleCallback(w http.ResponseWriter, r *http.Request) {
 		back("failed")
 		return
 	}
+	s.putBackEvents(ctx, user, carried)
 	back("connected")
 }
 
@@ -448,36 +468,97 @@ func (s *server) googleBusy(ctx context.Context, closers []string, from, to time
 	return out
 }
 
-// removeEvents takes events off the calendars they are on and forgets them: those of a person, or of some appointments.
+// removeEvents takes events off the calendars they are on and forgets them: those of a person, or of some appointments. An event is
+// forgotten once Google has taken it off (or the person has no Google account any more); one Google could not take off is kept, so the
+// next sweep tries again, and the error is returned (CRM-34 review).
 func (s *server) removeEvents(ctx context.Context, where string, args ...any) error {
 	if s.calendar == nil {
 		return nil
 	}
-	rows, err := s.st.db.Query(ctx, `DELETE FROM google_events WHERE `+where+` RETURNING user_id::text, event_id`, args...)
+	rows, err := s.st.db.Query(ctx, `SELECT appointment_id::text, user_id::text, event_id FROM google_events WHERE `+where, args...)
 	if err != nil {
 		return err
 	}
-	type ev struct{ user, event string }
+	type ev struct{ appointment, user, event string }
 	var evs []ev
 	for rows.Next() {
 		var e ev
-		if err := rows.Scan(&e.user, &e.event); err != nil {
+		if err := rows.Scan(&e.appointment, &e.user, &e.event); err != nil {
 			rows.Close()
 			return err
 		}
 		evs = append(evs, e)
 	}
 	rows.Close()
+	if err := rows.Err(); err != nil {
+		return err
+	}
+	var failed error
 	for _, e := range evs {
 		acct, err := s.googleAccount(ctx, e.user)
-		if err != nil || acct == nil {
+		if err != nil {
+			failed = err
 			continue
 		}
-		if err := s.calendar.deleteEvent(ctx, acct.refresh, acct.calendar, e.event); err != nil {
-			log.Printf("WARN google event %s: %v", e.event, err)
+		if acct != nil {
+			if err := s.calendar.deleteEvent(ctx, acct.refresh, acct.calendar, e.event); err != nil {
+				log.Printf("WARN google event %s: %v", e.event, err)
+				failed = err
+				continue
+			}
+		}
+		if _, err := s.st.db.Exec(ctx, `DELETE FROM google_events WHERE appointment_id = $1 AND event_id = $2`, e.appointment, e.event); err != nil {
+			failed = err
 		}
 	}
-	return nil
+	return failed
+}
+
+// carriedEvent is an appointment whose event was on a calendar the person is leaving, to go onto their new one.
+type carriedEvent struct{ org, appointment string }
+
+func (s *server) eventsOf(ctx context.Context, user string) ([]carriedEvent, error) {
+	rows, err := s.st.db.Query(ctx, `SELECT org_id::text, appointment_id::text FROM google_events WHERE user_id = $1`, user)
+	if err != nil {
+		return nil, err
+	}
+	return pgx.CollectRows(rows, func(r pgx.CollectableRow) (carriedEvent, error) {
+		var c carriedEvent
+		return c, r.Scan(&c.org, &c.appointment)
+	})
+}
+
+// putBackEvents puts on the person's new calendar the appointments that were on their old one and are still theirs, booked and to
+// come. Each agency's appointments are read inside it, under its row security.
+func (s *server) putBackEvents(ctx context.Context, user string, carried []carriedEvent) {
+	byOrg := map[string][]string{}
+	for _, c := range carried {
+		byOrg[c.org] = append(byOrg[c.org], c.appointment)
+	}
+	for org, ids := range byOrg {
+		tx, err := s.st.begin(ctx, scope{orgID: org})
+		if err != nil {
+			log.Printf("WARN google events back in %s: %v", org, err)
+			continue
+		}
+		rows, err := tx.Query(ctx, `SELECT id::text, lead_id::text, starts_at, ends_at FROM appointments
+			WHERE id = ANY($1::uuid[]) AND closer_id = $2 AND status = 'booked' AND ends_at > now()`, ids, user)
+		var back []movedAppointment
+		if err == nil {
+			back, err = pgx.CollectRows(rows, func(r pgx.CollectableRow) (movedAppointment, error) {
+				m := movedAppointment{closer: user}
+				return m, r.Scan(&m.id, &m.lead, &m.start, &m.end)
+			})
+		}
+		tx.Rollback(ctx)
+		if err != nil {
+			log.Printf("WARN google events back in %s: %v", org, err)
+			continue
+		}
+		for _, m := range back {
+			s.addEvent(ctx, org, m.id, m.closer, m.lead, m.start, m.end)
+		}
+	}
 }
 
 // addEvent puts an appointment on its closer's Caller Whale calendar: the time and a link to the lead in the agency, nothing more (D159).
@@ -542,7 +623,7 @@ func (s *server) removeLeaversEvents(ctx context.Context) error {
 		for _, user := range users {
 			if !in[user] {
 				if err := s.removeEvents(ctx, `org_id = $1 AND user_id = $2`, org, user); err != nil {
-					return err
+					log.Printf("WARN google events of someone who left %s: %v", org, err) // kept, and tried again next time
 				}
 			}
 		}

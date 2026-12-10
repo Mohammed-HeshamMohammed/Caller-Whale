@@ -2,6 +2,7 @@ package crm
 
 import (
 	"context"
+	"errors"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
@@ -18,6 +19,7 @@ type fakeCalendar struct {
 	events  map[string]map[string]string // calendar -> event id -> description
 	revoked []string
 	n       int
+	failing bool // Google does not answer a delete
 }
 
 func (f *fakeCalendar) authURL(state string) string { return "https://google.test/auth?state=" + state }
@@ -49,6 +51,9 @@ func (f *fakeCalendar) createEvent(_ context.Context, _, calendar string, start,
 func (f *fakeCalendar) deleteEvent(_ context.Context, _, calendar, event string) error {
 	f.mu.Lock()
 	defer f.mu.Unlock()
+	if f.failing {
+		return errors.New("google is not answering")
+	}
 	delete(f.events[calendar], event)
 	return nil
 }
@@ -252,6 +257,9 @@ func TestGoogleCalendar(t *testing.T) {
 	if calendarOf(carl) != "cal-refresh-other" || len(cal.on("cal-refresh-"+carl[:4])) != 0 || len(cal.revoked) != 1 || cal.revoked[0] != "refresh-"+carl[:4] {
 		t.Fatalf("another account: calendar %s, left on the old one %v, revoked %v", calendarOf(carl), cal.on("cal-refresh-"+carl[:4]), cal.revoked)
 	}
+	if len(cal.on("cal-refresh-other")) != 2 {
+		t.Fatalf("carl's two coming appointments should be on his new calendar: %v", cal.on("cal-refresh-other"))
+	}
 	cal.revoked = nil
 
 	// CRM-34 review: an appointment that goes with its lead (a lead deleted, also on a person's request), or is cancelled without the
@@ -267,8 +275,8 @@ func TestGoogleCalendar(t *testing.T) {
 		}
 		e.s.addEvent(ctx, orgA, appts[i], carl, lead, s0, s0.Add(30*time.Minute))
 	}
-	if len(cal.on("cal-refresh-other")) != 3 {
-		t.Fatalf("three events: %v", cal.on("cal-refresh-other"))
+	if len(cal.on("cal-refresh-other")) != 5 {
+		t.Fatalf("five events: %v", cal.on("cal-refresh-other"))
 	}
 	if _, err := e.admin.Exec(ctx, `UPDATE crm.appointments SET status = 'done' WHERE id = $1`, appts[2]); err != nil {
 		t.Fatal(err)
@@ -279,6 +287,20 @@ func TestGoogleCalendar(t *testing.T) {
 	if _, err := e.admin.Exec(ctx, `DELETE FROM crm.leads WHERE id = $1`, lead); err != nil {
 		t.Fatal(err)
 	}
+	// While Google does not answer, nothing is forgotten; the next sweep takes the events off.
+	cal.mu.Lock()
+	cal.failing = true
+	cal.mu.Unlock()
+	if err := e.s.removeLeaversEvents(ctx); err != nil {
+		t.Fatal(err)
+	}
+	var rows int
+	if err := e.admin.QueryRow(ctx, `SELECT count(*) FROM crm.google_events WHERE user_id = $1`, carl).Scan(&rows); err != nil || rows != 5 {
+		t.Fatalf("events Google did not take off were forgotten: %d %v", rows, err)
+	}
+	cal.mu.Lock()
+	cal.failing = false
+	cal.mu.Unlock()
 	if err := e.s.removeLeaversEvents(ctx); err != nil {
 		t.Fatal(err)
 	}
@@ -316,6 +338,18 @@ func TestGoogleClientRequests(t *testing.T) {
 			writeJSON(w, 200, map[string]any{"id": "cw-cal"})
 		case strings.HasSuffix(r.URL.Path, "/events"):
 			writeJSON(w, 200, map[string]any{"id": "ev-1"})
+		case r.URL.Path == "/calendars/cw-cal":
+			writeJSON(w, 200, map[string]any{"id": "cw-cal"})
+		case r.URL.Path == "/calendars/theirs":
+			w.WriteHeader(http.StatusNotFound)
+		case r.URL.Path == "/calendars/deleted":
+			w.WriteHeader(http.StatusGone)
+		case r.URL.Path == "/calendars/busy":
+			w.WriteHeader(http.StatusForbidden) // too many requests, for a moment
+		case r.URL.Path == "/revoke" && r.Form.Get("token") == "already":
+			w.WriteHeader(http.StatusBadRequest)
+		case r.URL.Path == "/revoke" && r.Form.Get("token") == "down":
+			w.WriteHeader(http.StatusServiceUnavailable)
 		default:
 			w.WriteHeader(http.StatusNoContent)
 		}
@@ -344,6 +378,22 @@ func TestGoogleClientRequests(t *testing.T) {
 	}
 	if err := g.deleteEvent(ctx, refresh, "cw-cal", "ev-1"); err != nil {
 		t.Fatal(err)
+	}
+	// CRM-34 review: only "not found" or "gone" says a calendar is not the account's; a passing refusal is an error. A token Google no
+	// longer knows counts as revoked; a revoke Google did not do is an error.
+	for cal, want := range map[string]bool{"cw-cal": true, "theirs": false, "deleted": false} {
+		if has, err := g.hasCalendar(ctx, refresh, cal); err != nil || has != want {
+			t.Fatalf("has calendar %s: %v %v", cal, has, err)
+		}
+	}
+	if _, err := g.hasCalendar(ctx, refresh, "busy"); err == nil {
+		t.Fatal("a passing 403 read as the calendar not being the account's")
+	}
+	if err := g.revoke(ctx, "already"); err != nil {
+		t.Fatalf("an already revoked token: %v", err)
+	}
+	if err := g.revoke(ctx, "down"); err == nil {
+		t.Fatal("a revoke Google did not do counted as done")
 	}
 	if !strings.Contains(strings.Join(seen, "\n"), "POST /freeBusy Bearer at-1") {
 		t.Fatalf("requests: %v", seen)
