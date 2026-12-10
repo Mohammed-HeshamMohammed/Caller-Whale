@@ -46,27 +46,32 @@ the server (business, legal, setup) cannot be seen in the code and stay open unt
 
 ## On GitHub
 
-Every task that is not done also has an [issue on GitHub](https://github.com/Mohammed-HeshamMohammed/Caller-Whale/issues), so the work can be
-followed on a board. **The task lists here stay the source of truth**: change a task in its list, and its issue follows. An issue's title
-starts with the task's ID (`CRM-03: ...`), and its body has the task, its phase, owner, status and reviews, with a link back to its row.
+Every task also has an [issue on GitHub](https://github.com/Mohammed-HeshamMohammed/Caller-Whale/issues?q=is%3Aissue+label%3Atask), labelled `task`,
+so the work can be followed on a board. **The task lists here stay the source of truth**: change a task in its list, merge it, then run
+`python tools/github-tasks.py --apply` on the merged main. It makes the issues of new tasks, brings every issue's title, text, labels and
+milestone in step with its row, and closes the issue of a done or dropped task (taking its status label off). Without `--apply` it only
+shows what it would change. An issue's title starts with the task's ID (`CRM-03: ...`); its text is the task, its phase, owner, status
+and reviews, with a link back to its row.
 
 | On GitHub | What it holds |
 | --- | --- |
 | [Milestones](https://github.com/Mohammed-HeshamMohammed/Caller-Whale/milestones) | One per phase of the [project plan](../plans/project-management/phases.md), `Phase 0: Start and decisions` to `Phase 6: After launch`: each issue is in its task's phase |
-| [Labels](https://github.com/Mohammed-HeshamMohammed/Caller-Whale/labels) | `area: ...` (the task's list), `owner: ...` (its owner), `status: not built`, `status: being worked on`, `status: in review` or `status: built`, and `AI reviewed` or `human reviewed` once it has had that review |
-| [Projects](https://github.com/Mohammed-HeshamMohammed/Caller-Whale/projects) | The board of every task. Made in the browser (GitHub lets a project be made only there or through its GraphQL API): **New project**, then add the issues with the filter `is:issue is:open` in **Add item** |
+| [Labels](https://github.com/Mohammed-HeshamMohammed/Caller-Whale/labels) | `task` on every task's issue; `area: ...` (the task's list); `owner: ...` (its owner); `status: not built`, `status: being worked on`, `status: in review` or `status: built` while it is open; `AI reviewed` or `human reviewed` once it has had that review. Other labels a person adds are kept |
+| [Projects](https://github.com/Mohammed-HeshamMohammed/Caller-Whale/projects) | The board of every task. Made in the browser (GitHub lets a project be made only there or through its GraphQL API): **New project**, then in its **Workflows** turn on **Auto-add to project** with the filter `is:issue label:task`, so every task's issue, now and later, is on it, and nothing else. Issues already there are added once with **Add item** and the same filter |
 
-The board's views, each made with **New view** on the project:
+The board's views, each made with **New view** on the project. A label cannot be a column or a group on its own (GitHub groups by all of an
+issue's labels at once), so the views by status, area and owner are filters:
 
 | View | Layout | Set up |
 | --- | --- | --- |
-| By status | Board | Column by the `status:` label (or a Status field filled from it) |
 | By phase | Table | Group by **Milestone** |
-| By area | Table | Group by **Labels**, filtered to `label:"area: ..."` as needed |
-| By owner | Board | Column by **Labels** `owner: ...`, or by **Assignees** once each person's GitHub account is added |
-| Roadmap | Roadmap | Dates from the milestones |
+| Not built | Table | Filter `label:"status: not built"`, group by **Milestone** |
+| Being worked on, in review | Table | Filter `label:"status: being worked on","status: in review"` |
+| Built, to review | Table | Filter `label:"status: built"`, group by **Milestone** |
+| One per area or owner, as needed | Table | Filter `label:"area: CRM backend"` or `label:"owner: Reem"` |
 
-When a task's status changes in its list, change its `status:` label on the issue too; when it is done or dropped, close the issue.
+A roadmap needs dates: the phases have none yet. Once a phase has a date, set it as its milestone's **due date**, and a **Roadmap** view
+can then show the milestones.
 
 **Every task has an owner**, from the team's roles (the [roles page](../plans/project-management/roles.md) of the project plan):
 the person who answers for that kind of work. Magdy, who leads engineering day to day, hands tasks out; the person who takes one
