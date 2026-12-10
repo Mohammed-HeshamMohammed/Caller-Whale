@@ -336,8 +336,22 @@ func TestEveryLineOfAnEmailFitsAndTheTextComesBackTheSame(t *testing.T) {
 	}
 	text, _ := io.ReadAll(part)
 	lines := strings.NewReplacer("\r\n", "\n", "\r", "\n") // a lone CR reads as a line break, and is written as one
-	if !strings.Contains(lines.Replace(string(text)), lines.Replace(strings.TrimSpace(message))) {
+	if lines.Replace(string(text)) != lines.Replace(m.Text) {
 		t.Fatalf("the reader sees something else: %q", text)
+	}
+	// A very long name in an address is left out of its header; the address stays.
+	long := &mail.Address{Name: strings.Repeat("Name ", 300), Address: "long@example.com"}
+	raw, err = build(&mail.Address{Address: "from@example.com"}, long, Message{Subject: "s", Text: "hi", ReplyTo: long.String()})
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, line := range strings.Split(string(raw), "\r\n") {
+		if len(line) > 998 {
+			t.Fatalf("a header line of %d characters", len(line))
+		}
+	}
+	if parsed, err = mail.ReadMessage(bytes.NewReader(raw)); err != nil || !strings.Contains(parsed.Header.Get("To"), "long@example.com") {
+		t.Fatalf("the address left the header: %v", err)
 	}
 	bad := Message{To: "x@example.com", Subject: "two\nlines", Text: "hi"}
 	if err := (SMTP{Host: "mail.invalid", Port: "587", From: "from@example.com"}).Send(bad); !errors.Is(err, errPermanent) {
@@ -360,7 +374,17 @@ func TestAnInvitationWithAnOddLinkOrNameIsRefused(t *testing.T) {
 			t.Errorf("%s %v was taken", c.tpl, c.data)
 		}
 	}
-	if _, err := Render("team_invitation", "x@example.com", map[string]any{"inviter": "Dana", "role": "caller", "link": "https://app.example.com/i"}); err != nil {
-		t.Fatalf("a good invitation: %v", err)
+	// A link with its scheme in capitals and a name of 200 letters that take more than 200 bytes are good.
+	for _, data := range []map[string]any{
+		{"inviter": "Dana", "role": "caller", "link": "https://app.example.com/i"},
+		{"inviter": "Dana", "role": "caller", "link": "HTTPS://app.example.com/i"},
+		{"inviter": strings.Repeat("é", 200), "role": "caller", "link": "https://app.example.com/i"},
+	} {
+		if _, err := Render("team_invitation", "x@example.com", data); err != nil {
+			t.Fatalf("a good invitation %v: %v", data, err)
+		}
+	}
+	if _, err := Render("team_invitation", "x@example.com", map[string]any{"inviter": "Dana", "role": "caller", "link": "https://"}); err == nil {
+		t.Fatal("a link with no host was taken")
 	}
 }

@@ -17,8 +17,10 @@ import (
 	"net/mail"
 	"net/smtp"
 	"net/textproto"
+	"net/url"
 	"strings"
 	"time"
+	"unicode/utf8"
 )
 
 // Message is one email, ready to send.
@@ -128,14 +130,14 @@ func build(from, to *mail.Address, m Message) ([]byte, error) {
 	}
 	var out bytes.Buffer
 	header := func(k, v string) { fmt.Fprintf(&out, "%s: %s\r\n", k, v) }
-	header("From", from.String())
-	header("To", to.String())
+	header("From", address(from))
+	header("To", address(to))
 	if m.ReplyTo != "" {
 		reply, err := mail.ParseAddress(m.ReplyTo)
 		if err != nil {
 			return nil, errors.New("the reply address is not an address")
 		}
-		header("Reply-To", reply.String())
+		header("Reply-To", address(reply))
 	}
 	header("Subject", mime.QEncoding.Encode("utf-8", m.Subject))
 	header("Date", time.Now().UTC().Format(time.RFC1123Z))
@@ -172,17 +174,27 @@ func build(from, to *mail.Address, m Message) ([]byte, error) {
 
 // webLink says whether a link is a web address, the only kind an email's button may open (not javascript: or data:; CRM-33 review).
 func webLink(link string) bool {
-	return strings.HasPrefix(link, "https://") || strings.HasPrefix(link, "http://")
+	u, err := url.Parse(link)
+	return err == nil && u.Host != "" && (strings.EqualFold(u.Scheme, "https") || strings.EqualFold(u.Scheme, "http"))
 }
 
 // oneLine says whether each value is one short line: a name or role that goes into a subject or a sentence (CRM-33 review).
 func oneLine(values ...string) bool {
 	for _, v := range values {
-		if len(v) > 200 || strings.ContainsAny(v, "\r\n") {
+		if utf8.RuneCountInString(v) > 200 || strings.ContainsAny(v, "\r\n") {
 			return false
 		}
 	}
 	return true
+}
+
+// address writes an address for a header, with its name when the line stays well within what a mail server takes (998 characters);
+// a very long name is left out, the address alone always fits (CRM-33 review).
+func address(a *mail.Address) string {
+	if s := a.String(); len(s) <= 900 {
+		return s
+	}
+	return (&mail.Address{Address: a.Address}).String()
 }
 
 // writeQuoted writes text as quoted-printable, its line breaks (\n or \r\n) as CRLF.
