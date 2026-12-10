@@ -18,11 +18,10 @@ mindmap
 ## Where the tasks stand
 
 ```mermaid
-%%{init: {'themeVariables': {'pie1': '#2563EB', 'pie2': '#0D9488'}}}%%
+%%{init: {'themeVariables': {'pie1': '#2563EB'}}}%%
 pie showData
     title JooJoo's tasks
     "Not built" : 6
-    "Built, to review" : 0
 ```
 
 ## In the RACI chart
