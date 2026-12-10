@@ -186,6 +186,7 @@ jobs:
         --- PASS: TestOverviewCardShowsLowBudgetsAndNumberHealth
         --- PASS: TestWorkspaceDownloadSendsTheAgencysCallsAndTexts
         --- PASS: TestTheAssistantSummarisesACall
+        --- PASS: TestADeliveryReportDuringTheSendIsNotLost
 
   auth:
     needs: changes
