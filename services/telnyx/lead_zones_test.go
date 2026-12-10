@@ -53,3 +53,32 @@ func TestALeadsHoursAreTheirOwn(t *testing.T) {
 		t.Fatalf("the next moment for a two-zone number: %v", next)
 	}
 }
+
+// TEL-07 review: Canadian numbers are called by default, so their hours are their own too, not the agency's. 8:00 in New York
+// is 5:00 in Vancouver.
+func TestACanadianLeadsHoursAreTheirOwn(t *testing.T) {
+	at := time.Date(2026, 12, 1, 13, 30, 0, 0, time.UTC) // 8:30 in Toronto and New York
+	for phone, inside := range map[string]bool{
+		"+14165550100": true,  // Toronto
+		"+16045550100": false, // Vancouver: 5:30
+		"+14035550100": false, // Calgary: 6:30
+		"+13065550100": false, // Regina: 7:30
+		"+19025550100": true,  // Halifax: 9:30
+		"+17785550100": false, // British Columbia
+		"+18675550100": false, // the territories: Whitehorse is 6:30
+	} {
+		zones := leadZones(phone)
+		if len(zones) == 0 {
+			t.Errorf("%s has no zone of its own", phone)
+			continue
+		}
+		if insideHours(at, zones, 8, 21) != inside {
+			t.Errorf("%s at 8:30 in Toronto: inside the hours is %v", phone, !inside)
+		}
+	}
+	// The Navajo Nation keeps daylight time: on a summer evening at 20:30 in Phoenix it is 21:30 there.
+	summer := time.Date(2026, 7, 1, 3, 30, 0, 0, time.UTC)
+	if insideHours(summer, leadZones("+19285550100"), 8, 21) || !insideHours(summer, leadZones("+16025550100"), 8, 21) {
+		t.Error("a 928 number on a summer evening")
+	}
+}
