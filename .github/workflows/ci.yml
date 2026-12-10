@@ -190,6 +190,7 @@ jobs:
         --- PASS: TestAWaitingDeliveryReportIsAppliedLater
         --- PASS: TestAnOptOutReachesTheCRMAfterAnOutage
         --- PASS: TestAStatusChangeReachesTheCRMAfterAnOutage
+        --- PASS: TestACanadianLeadsHoursAreTheirOwn
         --- PASS: TestTheTextScenariosCheckWhatTheyClaim
         --- PASS: TestEveryWaitingTextIsChecked
         --- PASS: TestTeamNumbersHoursStatusAndInboundRinging

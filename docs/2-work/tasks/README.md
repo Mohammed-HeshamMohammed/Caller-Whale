@@ -8,14 +8,14 @@ task is in the code and tested, but it still needs work and review before it cou
 [where each part stands](../../1-product/what-it-is/in-depth/status.md).
 
 <!-- counts: written by tools/docs-tasks.py -->
-In all: **275 tasks**. **173** are not built yet (open, taken or in review), and **101** are built but need work and review; **1** is done. **62** have had an AI review and **0** a person's review.
+In all: **275 tasks**. **173** are not built yet (open, taken or in review), and **101** are built but need work and review; **1** is done. **63** have had an AI review and **0** a person's review.
 
 **Not built**, **Built, to review** and **Done** add up to every task of the area. **AI reviewed** counts tasks whose code an AI has gone through for bugs, fixed what it found with tests and recorded in the task; a task still open whose built part was reviewed counts too, so it can be more than the built ones. **Human reviewed** counts tasks a person has reviewed. A built task is done only after a person's review.
 
 | Field | Area | Not built | Built, to review | Done | AI reviewed | Human reviewed | Owners |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | [Engineering](engineering/README.md) | [CRM backend](engineering/in-depth/crm-backend.md) ([at a glance](engineering/at-a-glance/crm-backend.md)) | 2 | 46 | 1 | 47 | 0 | [Mohammed](../../3-company/team/mohammed.md) |
-| [Engineering](engineering/README.md) | [Calls and texts](engineering/in-depth/calls-and-texts.md) ([at a glance](engineering/at-a-glance/calls-and-texts.md)) | 29 | 15 | 0 | 11 | 0 | [Mohammed](../../3-company/team/mohammed.md), [Reem](../../3-company/team/reem.md), [Ahmed](../../3-company/team/ahmed.md) |
+| [Engineering](engineering/README.md) | [Calls and texts](engineering/in-depth/calls-and-texts.md) ([at a glance](engineering/at-a-glance/calls-and-texts.md)) | 29 | 15 | 0 | 12 | 0 | [Mohammed](../../3-company/team/mohammed.md), [Reem](../../3-company/team/reem.md), [Ahmed](../../3-company/team/ahmed.md) |
 | [Engineering](engineering/README.md) | [Web screens](engineering/in-depth/web-frontend.md) ([at a glance](engineering/at-a-glance/web-frontend.md)) | 27 | 10 | 0 | 0 | 0 | [Reem](../../3-company/team/reem.md) |
 | [Engineering](engineering/README.md) | [Data and imports](engineering/in-depth/data.md) ([at a glance](engineering/at-a-glance/data.md)) | 9 | 4 | 0 | 4 | 0 | [Mohammed](../../3-company/team/mohammed.md), [Reem](../../3-company/team/reem.md) |
 | [Engineering](engineering/README.md) | [AI and connections](engineering/in-depth/ai-and-connections.md) ([at a glance](engineering/at-a-glance/ai-and-connections.md)) | 10 | 6 | 0 | 0 | 0 | [Ahmed](../../3-company/team/ahmed.md), [Mohammed](../../3-company/team/mohammed.md) |
@@ -28,7 +28,7 @@ In all: **275 tasks**. **173** are not built yet (open, taken or in review), and
 | [Product](product/README.md) | [Docs](product/in-depth/docs.md) ([at a glance](product/at-a-glance/docs.md)) | 3 | 7 | 0 | 0 | 0 | [Mohammed](../../3-company/team/mohammed.md) |
 | [Company](company/README.md) | [Company and business](company/in-depth/business.md) ([at a glance](company/at-a-glance/business.md)) | 16 | 0 | 0 | 0 | 0 | [Mohammed](../../3-company/team/mohammed.md), [JooJoo](../../3-company/team/joojoo.md), [Magdy](../../3-company/team/magdy.md) |
 | [Company](company/README.md) | [Legal and compliance](company/in-depth/legal.md) ([at a glance](company/at-a-glance/legal.md)) | 24 | 0 | 0 | 0 | 0 | [Mohammed](../../3-company/team/mohammed.md) |
-| **In all** | | **173** | **101** | **1** | **62** | **0** | |
+| **In all** | | **173** | **101** | **1** | **63** | **0** | |
 <!-- /counts -->
 
 ## Ways in
