@@ -102,22 +102,50 @@ func TestGoogleCalendar(t *testing.T) {
 	e.rules.mu.Unlock()
 	e.call(alice, orgA, "GET", "/api/v1/admin/teams", nil)
 
-	connect := func(user string) string {
+	// Google sends the browser back with a code; the app, signed in, finishes with the one-use token the browser was given (CRM-34).
+	begin := func(user string) string {
 		_, out := e.call(user, "", "POST", "/api/v1/me/google/connect", nil)
 		u, _ := url.Parse(out["url"].(string))
-		state := u.Query().Get("state")
+		return u.Query().Get("state")
+	}
+	googleBack := func(state, code string) string {
 		rec := httptest.NewRecorder()
-		e.s.handler().ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/api/v1/google/callback?state="+state+"&code="+user[:4], nil))
-		if rec.Code != http.StatusFound || !strings.HasSuffix(rec.Header().Get("Location"), "?google=connected") {
+		e.s.handler().ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/api/v1/google/callback?state="+state+"&code="+code, nil))
+		loc, _ := url.Parse(rec.Header().Get("Location"))
+		if rec.Code != http.StatusFound || loc == nil {
 			t.Fatalf("callback: %d %s", rec.Code, rec.Header().Get("Location"))
+		}
+		if loc.Query().Get("google") != "finish" {
+			return loc.Query().Get("google")
+		}
+		return loc.Query().Get("token")
+	}
+	connectWith := func(user, code string) string {
+		state := begin(user)
+		if status, out := e.call(user, "", "POST", "/api/v1/me/google/finish", map[string]any{"token": googleBack(state, code)}); status != 200 || out["connected"] != true {
+			t.Fatalf("finish: %d %v", status, out)
 		}
 		return state
 	}
+	connect := func(user string) string { return connectWith(user, user[:4]) }
+
+	// A consent link carl made, opened and agreed to by dana: Google's answer is held for carl's state, but dana (signed in, with the
+	// token) is not the one who started it, and carl never sees the token. Nobody's account is tied to the other's.
+	token := googleBack(begin(carl), "dana-google")
+	if status, _ := e.call(dana, "", "POST", "/api/v1/me/google/finish", map[string]any{"token": token}); status != 404 {
+		t.Fatalf("dana finished carl's connecting: %d", status)
+	}
+	if status, _ := e.call(carl, "", "POST", "/api/v1/me/google/finish", map[string]any{"token": "guess"}); status != 404 {
+		t.Fatalf("carl finished without the token: %d", status)
+	}
+	var linked int
+	if err := e.admin.QueryRow(ctx, `SELECT count(*) FROM crm.google_accounts`).Scan(&linked); err != nil || linked != 0 {
+		t.Fatalf("an account was linked: %d %v", linked, err)
+	}
+
 	state := connect(carl)
-	rec := httptest.NewRecorder()
-	e.s.handler().ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/api/v1/google/callback?state="+state+"&code=again", nil))
-	if !strings.HasSuffix(rec.Header().Get("Location"), "?google=refused") {
-		t.Fatalf("a state used twice: %s", rec.Header().Get("Location"))
+	if got := googleBack(state, "again"); got != "refused" {
+		t.Fatalf("a state used twice: %s", got)
 	}
 	var sealed []byte
 	if err := e.admin.QueryRow(ctx, `SELECT refresh_token FROM crm.google_accounts WHERE user_id = $1`, carl).Scan(&sealed); err != nil || strings.Contains(string(sealed), "refresh-") {
@@ -234,15 +262,6 @@ func TestGoogleCalendar(t *testing.T) {
 
 	// CRM-34 review: connecting again with the same Google account keeps the calendar and its events; with another account the old
 	// account's events come off its calendar, its access is revoked, and a new calendar is made, where the account can reach it.
-	connectWith := func(user, code string) {
-		_, out := e.call(user, "", "POST", "/api/v1/me/google/connect", nil)
-		u, _ := url.Parse(out["url"].(string))
-		rec := httptest.NewRecorder()
-		e.s.handler().ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/api/v1/google/callback?state="+u.Query().Get("state")+"&code="+code, nil))
-		if !strings.HasSuffix(rec.Header().Get("Location"), "?google=connected") {
-			t.Fatalf("connect again: %s", rec.Header().Get("Location"))
-		}
-	}
 	calendarOf := func(user string) (c string) {
 		if err := e.admin.QueryRow(ctx, `SELECT calendar_id FROM crm.google_accounts WHERE user_id = $1`, user).Scan(&c); err != nil {
 			t.Fatal(err)
@@ -310,6 +329,35 @@ func TestGoogleCalendar(t *testing.T) {
 	var held int
 	if err := e.admin.QueryRow(ctx, `SELECT count(*) FROM crm.google_events WHERE appointment_id = $1`, appts[2]).Scan(&held); err != nil || held != 1 {
 		t.Fatalf("a held appointment's event went: %d %v", held, err)
+	}
+
+	// CRM-34 review: while carl's account is being connected (the lock held), no event is put on his calendar; it waits.
+	lockConn := e.admin
+	if _, err := lockConn.Exec(ctx, `SELECT pg_advisory_lock(hashtextextended('google:' || $1::text, 0))`, carl); err != nil {
+		t.Fatal(err)
+	}
+	waitAt := time.Now().Add(72 * time.Hour).Truncate(time.Hour)
+	var waiting string
+	if err := e.admin.QueryRow(ctx, `INSERT INTO crm.appointments (org_id, lead_id, closer_id, booked_by, starts_at, ends_at) VALUES ($1, $2, $3, $4, $5, $6) RETURNING id::text`,
+		orgA, lead2, carl, bob, waitAt, waitAt.Add(30*time.Minute)).Scan(&waiting); err != nil {
+		t.Fatal(err)
+	}
+	added := make(chan struct{})
+	go func() {
+		e.s.addEvent(ctx, orgA, waiting, carl, lead2, waitAt, waitAt.Add(30*time.Minute))
+		close(added)
+	}()
+	select {
+	case <-added:
+		t.Fatal("an event was put on the calendar while the account was being connected")
+	case <-time.After(300 * time.Millisecond):
+	}
+	if _, err := lockConn.Exec(ctx, `SELECT pg_advisory_unlock(hashtextextended('google:' || $1::text, 0))`, carl); err != nil {
+		t.Fatal(err)
+	}
+	<-added
+	if len(cal.on("cal-refresh-other")) != 2 {
+		t.Fatalf("the waiting event: %v", cal.on("cal-refresh-other"))
 	}
 
 	// Disconnecting removes the events and revokes access.

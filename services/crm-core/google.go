@@ -12,6 +12,7 @@ import (
 	"crypto/aes"
 	"crypto/cipher"
 	"crypto/rand"
+	"crypto/sha256"
 	"encoding/base64"
 	"encoding/hex"
 	"encoding/json"
@@ -313,6 +314,7 @@ func (s *server) googleRoutes(mux *http.ServeMux) {
 	mux.Handle("POST /api/v1/me/google/connect", s.user(s.googleConnect))
 	mux.Handle("GET /api/v1/me/google", s.user(s.googleStatus))
 	mux.Handle("DELETE /api/v1/me/google", s.user(s.googleDisconnect))
+	mux.Handle("POST /api/v1/me/google/finish", s.user(s.googleFinish))
 	mux.HandleFunc("GET /api/v1/google/callback", s.googleCallback)
 }
 
@@ -335,71 +337,114 @@ func (s *server) googleConnect(q *req) error {
 	return nil
 }
 
-// googleCallback is where Google sends the person back. The state, made for them a moment ago and usable once, says who they are; the
-// page then returns to the CRM.
+// googleCallback is where Google sends the person back. The state, made a moment ago and usable once, says whose connecting it is;
+// Google's answer is kept with it, and the browser goes on to the app with a one-use token. The connecting is finished there, by the
+// person signed in, with that token (googleFinish): so a consent link made for one CRM account and opened by someone else is never
+// finished for either of them (CRM-34 review).
 func (s *server) googleCallback(w http.ResponseWriter, r *http.Request) {
-	back := func(result string) { http.Redirect(w, r, s.cfg.appURL+"/?google="+result, http.StatusFound) }
+	back := func(query string) { http.Redirect(w, r, s.cfg.appURL+"/?"+query, http.StatusFound) }
 	if s.calendar == nil {
-		back("off")
+		back("google=off")
 		return
 	}
-	ctx := r.Context()
-	var user string
-	err := s.st.db.QueryRow(ctx, `DELETE FROM google_states WHERE state = $1 AND expires_at > now() RETURNING user_id::text`, r.URL.Query().Get("state")).Scan(&user)
-	if err != nil || r.URL.Query().Get("code") == "" {
-		back("refused")
+	code := r.URL.Query().Get("code")
+	sealed, err := sealToken(s.cfg.googleKey, code)
+	if code == "" || err != nil {
+		back("google=refused")
 		return
 	}
-	refresh, err := s.calendar.exchange(ctx, r.URL.Query().Get("code"))
+	b := make([]byte, 24)
+	_, _ = rand.Read(b)
+	token := hex.EncodeToString(b)
+	hash := sha256.Sum256([]byte(token))
+	tag, err := s.st.db.Exec(r.Context(), `UPDATE google_states SET code = $2, finish_hash = $3, expires_at = now() + interval '10 minutes'
+		WHERE state = $1 AND code IS NULL AND expires_at > now()`, r.URL.Query().Get("state"), sealed, hash[:])
+	if err != nil || tag.RowsAffected() != 1 {
+		back("google=refused")
+		return
+	}
+	back("google=finish&token=" + token)
+}
+
+// googleFinish is POST /api/v1/me/google/finish {token}: the app, signed in as the person, finishes the connecting Google sent their
+// browser back from. Only the person who started it can, and only with the token their browser was given.
+func (s *server) googleFinish(q *req) error {
+	if s.calendar == nil {
+		return s.googleOff()
+	}
+	var body struct {
+		Token string `json:"token"`
+	}
+	if err := readJSON(q.w, q.r, &body); err != nil {
+		return err
+	}
+	ctx := q.r.Context()
+	hash := sha256.Sum256([]byte(body.Token))
+	var sealed []byte
+	err := s.st.db.QueryRow(ctx, `DELETE FROM google_states WHERE finish_hash = $1 AND user_id = $2 AND expires_at > now() RETURNING code`,
+		hash[:], q.c.Sub).Scan(&sealed)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return &apiError{http.StatusNotFound, "google_not_yours", "This Google connection was not started from your account, or it has expired. Connect again from your settings."}
+	}
+	if err != nil {
+		return err
+	}
+	code, err := openToken(s.cfg.googleKey, sealed)
+	if err != nil {
+		return err
+	}
+	refresh, err := s.calendar.exchange(ctx, code)
 	if err != nil {
 		log.Printf("WARN google connect: %v", err)
-		back("failed")
-		return
+		return &apiError{http.StatusBadGateway, "google_failed", "Google did not finish the connection. Try again."}
 	}
+	if err := s.connectGoogle(ctx, q.c.Sub, refresh); err != nil {
+		log.Printf("WARN google connect: %v", err)
+		return &apiError{http.StatusBadGateway, "google_failed", "Google did not finish the connection. Try again."}
+	}
+	s.putBackEvents(ctx, q.c.Sub)
+	writeJSON(q.w, 200, map[string]any{"connected": true})
+	return nil
+}
+
+// connectGoogle stores the person's Google account. While it runs, no event is put on their calendar (googleLock), so none goes to
+// an account that is being replaced.
+func (s *server) connectGoogle(ctx context.Context, user, refresh string) error {
+	unlock, err := s.googleLock(ctx, user)
+	if err != nil {
+		return err
+	}
+	defer unlock()
 	// Connecting again keeps the Caller Whale calendar when this Google account can still use it. Another Google account (or a
 	// calendar the person deleted) gets a new one: the old account's events come off its calendar, its access is revoked, and the
 	// appointments that were on it go onto the new one. Each step stops the connecting on a failure while the old account is still
 	// stored, so connecting once more picks up where it stopped (CRM-34 review).
 	var cal string
-	var carried []carriedEvent
 	old, err := s.googleAccount(ctx, user)
 	if err != nil {
-		log.Printf("WARN google connect, the account before: %v", err)
-		back("failed")
-		return
+		return fmt.Errorf("the account before: %w", err)
 	}
 	if old != nil {
 		same, err := s.calendar.hasCalendar(ctx, refresh, old.calendar)
 		if err != nil {
-			log.Printf("WARN google calendar: %v", err)
-			back("failed")
-			return
+			return fmt.Errorf("google calendar: %w", err)
 		}
 		if same {
 			cal = old.calendar
 		} else {
-			if carried, err = s.eventsOf(ctx, user); err == nil {
-				err = s.removeEvents(ctx, `user_id = $1`, user)
-			}
-			if err != nil {
-				log.Printf("WARN google connect, the old account's events: %v", err)
-				back("failed")
-				return
+			if err := s.removeEvents(ctx, `user_id = $1`, user); err != nil {
+				return fmt.Errorf("the old account's events: %w", err)
 			}
 		}
 	}
 	if cal == "" {
 		if cal, err = s.calendar.makeCalendar(ctx, refresh); err != nil {
-			log.Printf("WARN google calendar: %v", err)
-			back("failed")
-			return
+			return fmt.Errorf("google calendar: %w", err)
 		}
 	}
 	if old != nil && old.refresh != refresh && cal != old.calendar {
 		if err := s.calendar.revoke(ctx, old.refresh); err != nil {
-			log.Printf("WARN google connect, revoking the account before: %v", err)
-			back("failed")
-			return
+			return fmt.Errorf("revoking the account before: %w", err)
 		}
 	}
 	sealed, err := sealToken(s.cfg.googleKey, refresh)
@@ -408,12 +453,29 @@ func (s *server) googleCallback(w http.ResponseWriter, r *http.Request) {
 			ON CONFLICT (user_id) DO UPDATE SET refresh_token = EXCLUDED.refresh_token, calendar_id = EXCLUDED.calendar_id, connected_at = now()`, user, sealed, cal)
 	}
 	if err != nil {
-		log.Printf("WARN google store: %v", err)
-		back("failed")
-		return
+		return fmt.Errorf("google store: %w", err)
 	}
-	s.putBackEvents(ctx, user, carried)
-	back("connected")
+	return nil
+}
+
+// googleLock holds, until the returned func is called, a lock on the person's Google account: putting an event on their calendar
+// and connecting another account take it, so an event read for the old account is never saved after that account's events were
+// removed (CRM-34 review).
+func (s *server) googleLock(ctx context.Context, user string) (func(), error) {
+	conn, err := s.st.db.Acquire(ctx)
+	if err != nil {
+		return nil, err
+	}
+	if _, err := conn.Exec(ctx, `SELECT pg_advisory_lock(hashtextextended('google:' || $1::text, 0))`, user); err != nil {
+		conn.Release()
+		return nil, err
+	}
+	return func() {
+		if _, err := conn.Exec(context.Background(), `SELECT pg_advisory_unlock(hashtextextended('google:' || $1::text, 0))`, user); err != nil {
+			conn.Conn().Close(context.Background()) // a lock that cannot be let go goes with its connection
+		}
+		conn.Release()
+	}, nil
 }
 
 func (s *server) googleStatus(q *req) error {
@@ -514,35 +576,26 @@ func (s *server) removeEvents(ctx context.Context, where string, args ...any) er
 	return failed
 }
 
-// carriedEvent is an appointment whose event was on a calendar the person is leaving, to go onto their new one.
-type carriedEvent struct{ org, appointment string }
-
-func (s *server) eventsOf(ctx context.Context, user string) ([]carriedEvent, error) {
-	rows, err := s.st.db.Query(ctx, `SELECT org_id::text, appointment_id::text FROM google_events WHERE user_id = $1`, user)
+// putBackEvents puts on the person's calendar their coming booked appointments that have no event yet: after connecting (again, or
+// another account), whatever was booked before is on it. Each agency's appointments are read inside it, under its row security.
+func (s *server) putBackEvents(ctx context.Context, user string) {
+	if s.rules == nil {
+		return
+	}
+	ppl, err := s.rules.people(ctx, user)
 	if err != nil {
-		return nil, err
+		log.Printf("WARN google events back for %s: %v", user, err)
+		return
 	}
-	return pgx.CollectRows(rows, func(r pgx.CollectableRow) (carriedEvent, error) {
-		var c carriedEvent
-		return c, r.Scan(&c.org, &c.appointment)
-	})
-}
-
-// putBackEvents puts on the person's new calendar the appointments that were on their old one and are still theirs, booked and to
-// come. Each agency's appointments are read inside it, under its row security.
-func (s *server) putBackEvents(ctx context.Context, user string, carried []carriedEvent) {
-	byOrg := map[string][]string{}
-	for _, c := range carried {
-		byOrg[c.org] = append(byOrg[c.org], c.appointment)
-	}
-	for org, ids := range byOrg {
-		tx, err := s.st.begin(ctx, scope{orgID: org})
+	for _, w := range ppl.Workspaces {
+		tx, err := s.st.begin(ctx, scope{orgID: w.OrgID})
 		if err != nil {
-			log.Printf("WARN google events back in %s: %v", org, err)
+			log.Printf("WARN google events back in %s: %v", w.OrgID, err)
 			continue
 		}
-		rows, err := tx.Query(ctx, `SELECT id::text, lead_id::text, starts_at, ends_at FROM appointments
-			WHERE id = ANY($1::uuid[]) AND closer_id = $2 AND status = 'booked' AND ends_at > now()`, ids, user)
+		rows, err := tx.Query(ctx, `SELECT a.id::text, a.lead_id::text, a.starts_at, a.ends_at FROM appointments a
+			WHERE a.closer_id = $1 AND a.status = 'booked' AND a.ends_at > now()
+			AND NOT EXISTS (SELECT 1 FROM google_events g WHERE g.appointment_id = a.id)`, user)
 		var back []movedAppointment
 		if err == nil {
 			back, err = pgx.CollectRows(rows, func(r pgx.CollectableRow) (movedAppointment, error) {
@@ -552,17 +605,26 @@ func (s *server) putBackEvents(ctx context.Context, user string, carried []carri
 		}
 		tx.Rollback(ctx)
 		if err != nil {
-			log.Printf("WARN google events back in %s: %v", org, err)
+			log.Printf("WARN google events back in %s: %v", w.OrgID, err)
 			continue
 		}
 		for _, m := range back {
-			s.addEvent(ctx, org, m.id, m.closer, m.lead, m.start, m.end)
+			s.addEvent(ctx, w.OrgID, m.id, m.closer, m.lead, m.start, m.end)
 		}
 	}
 }
 
 // addEvent puts an appointment on its closer's Caller Whale calendar: the time and a link to the lead in the agency, nothing more (D159).
 func (s *server) addEvent(ctx context.Context, org, appointment, closer, lead string, start, end time.Time) {
+	if s.calendar == nil {
+		return
+	}
+	unlock, err := s.googleLock(ctx, closer)
+	if err != nil {
+		log.Printf("WARN google event for appointment %s: %v", appointment, err)
+		return
+	}
+	defer unlock()
 	acct, err := s.googleAccount(ctx, closer)
 	if err != nil || acct == nil {
 		return
