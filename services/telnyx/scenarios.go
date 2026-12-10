@@ -198,6 +198,15 @@ func (r *runner) runInbound() (string, string) {
 }
 
 func (r *runner) runText(sc scenario) (string, string) {
+	thread := func() []smsRow {
+		var t struct{ Messages []smsRow }
+		_, _ = r.do("GET", r.dialer+"/api/v1/sms?lead_id="+r.lead, nil, &t, "")
+		return t.Messages
+	}
+	before := map[string]bool{}
+	for _, m := range thread() {
+		before[m.ID] = true
+	}
 	inbound := func(text string) error {
 		if r.phone == "" || r.number == "" {
 			return fmt.Errorf("needs -phone and a workspace number")
@@ -224,10 +233,23 @@ func (r *runner) runText(sc scenario) (string, string) {
 		}
 		return "no delivery report"
 	}
+	// inThread: a new text from the lead with this body is in the lead's thread, so it reached the dialer and was linked to the lead.
+	inThread := func(body string) bool {
+		for _, m := range thread() {
+			if m.Direction == "incoming" && m.Body == body && !before[m.ID] {
+				return true
+			}
+		}
+		return false
+	}
 	switch sc.Name {
 	case "sms_inbound_reply":
-		if err := inbound("Hi, yes I might sell. Call me."); err != nil {
+		const reply = "Hi, yes I might sell. Call me."
+		if err := inbound(reply); err != nil {
 			return "", err.Error()
+		}
+		if !inThread(reply) {
+			return "missing", "the reply is not in the lead's thread (is -number one of the workspace's, and -phone the lead's?)"
 		}
 		return "received", "the reply is in the lead's thread (GET /api/v1/sms?lead_id=)"
 	case "sms_delivered", "sms_failed":
@@ -238,8 +260,15 @@ func (r *runner) runText(sc scenario) (string, string) {
 		got := waitText(m.ID)
 		return strings.Fields(got + " ")[0], got
 	case "sms_stop":
+		// A text goes through first, so a refusal after the STOP is the STOP's, not the hours', consent's or the carrier's.
+		if _, status, err := send("sms_delivered"); err != nil {
+			return fmt.Sprintf("refused before the STOP (%d)", status), err.Error()
+		}
 		if err := inbound("STOP"); err != nil {
 			return "", err.Error()
+		}
+		if !inThread("STOP") {
+			return "missing", "the STOP is not in the lead's thread (is -number one of the workspace's, and -phone the lead's?)"
 		}
 		_, status, err := send("sms_delivered")
 		result := "sent anyway"

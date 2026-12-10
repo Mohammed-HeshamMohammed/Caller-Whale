@@ -17,6 +17,7 @@ import (
 	"time"
 
 	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgconn"
 )
 
 var rankOrder = map[string]int{"agent": 1, "deputy": 2, "lead": 3, "owner": 4}
@@ -87,6 +88,33 @@ func (s *server) leadThread(ctx context.Context, sc scope, lead string) (leadInf
 		RETURNING assignee_id::text, team_leads::text[], team_deputies::text[], holder_id::text, holder_rank, taken_at, back_asked_at, waiting_since, alerted_at`,
 		sc.orgID, lead, info.AssigneeID, info.TeamID, nonNilList(info.TeamLeads), nonNilList(info.TeamDeputies)).
 		Scan(&t.AssigneeID, &t.TeamLeads, &t.TeamDeputies, &t.HolderID, &t.HolderRank, &t.TakenAt, &t.BackAskedAt, &t.WaitingSince, &t.AlertedAt)
+	if err != nil || t.HolderID == nil {
+		return info, t, err
+	}
+	// Whoever took the conversation over keeps it only while they still rank above the agent on this lead: someone who left the
+	// team or the workspace would otherwise hold it, and nobody under the owner could take it back or answer the lead.
+	rank, err := info.Rank, error(nil)
+	if *t.HolderID != sc.userID {
+		var held leadInfo
+		held, err = s.crm.lead(ctx, sc.orgID, *t.HolderID, lead)
+		rank = held.Rank
+		if errors.As(err, &refused) {
+			rank, err = "", nil
+		}
+	}
+	if err != nil {
+		return info, t, nil // the CRM could not say: the conversation stays as it is
+	}
+	if rankOrder[rank] < rankOrder["deputy"] {
+		if _, err := s.st.db.Exec(ctx, `UPDATE sms_threads SET holder_id = NULL, holder_rank = '', taken_at = NULL, back_asked_at = NULL
+			WHERE org_id = $1 AND lead_id = $2 AND holder_id = $3`, sc.orgID, lead, *t.HolderID); err != nil {
+			return info, t, err
+		}
+		t.HolderID, t.HolderRank, t.TakenAt, t.BackAskedAt = nil, "", nil, nil
+	} else if rank != t.HolderRank {
+		t.HolderRank = rank
+		_, err = s.st.db.Exec(ctx, `UPDATE sms_threads SET holder_rank = $4 WHERE org_id = $1 AND lead_id = $2 AND holder_id = $3`, sc.orgID, lead, *t.HolderID, rank)
+	}
 	return info, t, err
 }
 
@@ -156,8 +184,13 @@ func (s *server) threadAction(ctx context.Context, sc scope, lead, action, note 
 		if !t.mayTakeOver(info.Rank, sc.userID) {
 			return nil, forbidden("Only someone above whoever answers it now can take this conversation over.")
 		}
-		_, err = s.st.db.Exec(ctx, `UPDATE sms_threads SET holder_id = $3, holder_rank = $4, taken_at = $5, back_asked_at = NULL WHERE org_id = $1 AND lead_id = $2`,
-			sc.orgID, lead, sc.userID, info.Rank, s.now())
+		// Only from whoever held it when checked: two people taking over at once, the second does not overwrite the first.
+		var tag pgconn.CommandTag
+		tag, err = s.st.db.Exec(ctx, `UPDATE sms_threads SET holder_id = $3, holder_rank = $4, taken_at = $5, back_asked_at = NULL
+			WHERE org_id = $1 AND lead_id = $2 AND holder_id IS NOT DISTINCT FROM $6::uuid`, sc.orgID, lead, sc.userID, info.Rank, s.now(), t.HolderID)
+		if err == nil && tag.RowsAffected() == 0 {
+			return nil, conflictErr("Someone else just took this conversation over.")
+		}
 	case "handback":
 		if t.HolderID == nil || *t.HolderID != sc.userID {
 			return nil, forbidden("Only whoever took the conversation over hands it back.")
@@ -200,13 +233,30 @@ func (s *server) textWaiting(ctx context.Context, org, lead string) error {
 // checkWaiting tells about the texts that waited longer than their agency's wait (D21, D48), and returns a taken-over conversation to
 // its agent when its holder did not answer in time, telling both (D77). Run every minute.
 func (s *server) checkWaiting(ctx context.Context) error {
+	// In pages, in a fixed order: a wait still inside its team's closed hours stays due and is passed over, so a page that only
+	// started again from the top would keep finding the same ones and never reach the rest.
+	afterOrg, afterLead := nilTeam, nilTeam
+	for {
+		n, lastOrg, lastLead, err := s.checkWaitingPage(ctx, afterOrg, afterLead)
+		if err != nil || n < waitingBatch {
+			return err
+		}
+		afterOrg, afterLead = lastOrg, lastLead
+	}
+}
+
+// waitingBatch is how many waiting threads checkWaiting reads at a time.
+var waitingBatch = 500
+
+func (s *server) checkWaitingPage(ctx context.Context, afterOrg, afterLead string) (int, string, string, error) {
 	rows, err := s.st.db.Query(ctx, `SELECT t.org_id::text, t.lead_id::text, t.assignee_id::text, t.holder_id::text, t.team_leads::text[], t.team_deputies::text[],
 			t.team_id::text, t.waiting_since, coalesce(c.wait_minutes, 15)
 		FROM sms_threads t LEFT JOIN sms_settings c ON c.org_id = t.org_id
 		WHERE t.waiting_since IS NOT NULL AND t.alerted_at IS NULL AND t.waiting_since <= $1::timestamptz - make_interval(mins => coalesce(c.wait_minutes, 15))
-		LIMIT 500`, s.now())
+			AND (t.org_id, t.lead_id) > ($2::uuid, $3::uuid)
+		ORDER BY t.org_id, t.lead_id LIMIT $4`, s.now(), afterOrg, afterLead, waitingBatch)
 	if err != nil {
-		return err
+		return 0, "", "", err
 	}
 	type due struct {
 		org, lead       string
@@ -221,19 +271,23 @@ func (s *server) checkWaiting(ctx context.Context) error {
 		var d due
 		if err := rows.Scan(&d.org, &d.lead, &d.agent, &d.holder, &d.leads, &d.deputies, &d.team, &d.since, &d.wait); err != nil {
 			rows.Close()
-			return err
+			return 0, "", "", err
 		}
 		list = append(list, d)
 	}
 	rows.Close()
 	if err := rows.Err(); err != nil {
-		return err
+		return 0, "", "", err
 	}
+	if len(list) == 0 {
+		return 0, "", "", nil
+	}
+	last := list[len(list)-1]
 	for _, d := range list {
 		// The wait counts only while the lead's team (or the agency) is working (D79).
 		hours, err := s.hoursFor(ctx, d.org, d.team)
 		if err != nil {
-			return err
+			return 0, "", "", err
 		}
 		if hours.deadline(d.since, time.Duration(d.wait)*time.Minute).After(s.now()) {
 			continue
@@ -246,10 +300,10 @@ func (s *server) checkWaiting(ctx context.Context) error {
 			}
 			if _, err := s.st.db.Exec(ctx, `UPDATE sms_threads SET holder_id = NULL, holder_rank = '', taken_at = NULL, back_asked_at = NULL, waiting_since = $3
 				WHERE org_id = $1 AND lead_id = $2`, d.org, d.lead, s.now()); err != nil {
-				return err
+				return 0, "", "", err
 			}
 			if err := s.alert(ctx, d.org, d.lead, "returned", told); err != nil {
-				return err
+				return 0, "", "", err
 			}
 			continue
 		}
@@ -260,15 +314,15 @@ func (s *server) checkWaiting(ctx context.Context) error {
 			}
 		}
 		if _, err := s.st.db.Exec(ctx, `UPDATE sms_threads SET alerted_at = $3 WHERE org_id = $1 AND lead_id = $2`, d.org, d.lead, s.now()); err != nil {
-			return err
+			return 0, "", "", err
 		}
 		if len(told) > 0 {
 			if err := s.alert(ctx, d.org, d.lead, "unanswered", told); err != nil {
-				return err
+				return 0, "", "", err
 			}
 		}
 	}
-	return nil
+	return len(list), last.org, last.lead, nil
 }
 
 func (s *server) alert(ctx context.Context, org, lead, kind string, to []string) error {
