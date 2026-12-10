@@ -6,6 +6,7 @@ use std::io::{BufRead, BufReader, Write};
 use std::path::{Path, PathBuf};
 use std::process::{Child, ChildStdin, Command, Stdio};
 use std::sync::mpsc::{self, Receiver, RecvTimeoutError};
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Mutex;
 use std::time::{Duration, Instant};
 
@@ -41,6 +42,9 @@ pub struct Sidecar {
     stdin: Option<ChildStdin>,
     lines: Receiver<std::io::Result<String>>,
     next_id: u64,
+    /// Set when a request got no answer in time: a hung engine is still inside that request, so it is killed at once rather than
+    /// given EXIT_WITHIN, in which it could still finish work the caller was told had failed (and would retry).
+    hung: bool,
 }
 
 impl Sidecar {
@@ -58,6 +62,24 @@ impl Sidecar {
                 Err(_) => break,
             }
         }
+        self.kill();
+    }
+
+    /// Kills the engine and every process it started: the one-file executable's unpacked second process outlives a kill of the
+    /// first alone, and keeps the executable and its folder in use.
+    pub fn kill(&mut self) {
+        let pid = self.child.id().to_string();
+        #[cfg(windows)]
+        {
+            use std::os::windows::process::CommandExt;
+            const CREATE_NO_WINDOW: u32 = 0x0800_0000;
+            let _ = Command::new("taskkill").args(["/PID", &pid, "/T", "/F"]).creation_flags(CREATE_NO_WINDOW).status();
+        }
+        #[cfg(unix)]
+        {
+            // The engine leads its own process group (see spawn), so the group's id is its own.
+            let _ = Command::new("kill").args(["-KILL", "--", &format!("-{pid}")]).status();
+        }
         let _ = self.child.kill();
         let _ = self.child.wait();
     }
@@ -68,6 +90,23 @@ pub struct ServiceBridge {
     pub process: Mutex<Option<Sidecar>>,
     /// Bundled resource directory in packaged builds; `None` in development.
     pub resources: Mutex<Option<PathBuf>>,
+    /// Set while an update installs: the engine stays stopped, so the installer can replace its executable.
+    pub updating: AtomicBool,
+}
+
+impl ServiceBridge {
+    /// Stops the engine for an update and keeps it stopped until `resume` (the update failed) or the app restarts.
+    pub fn hold_for_update(&self) -> Result<(), String> {
+        self.updating.store(true, Ordering::SeqCst);
+        if let Some(mut process) = self.process.lock().map_err(|_| "The engine is busy")?.take() {
+            process.stop();
+        }
+        Ok(())
+    }
+
+    pub fn resume(&self) {
+        self.updating.store(false, Ordering::SeqCst);
+    }
 }
 
 /// The service folder in development: `CALLERWHALE_SERVICE_ROOT`, else `engines/skip-engine`.
@@ -81,18 +120,23 @@ fn service_executable(resources: &Path) -> PathBuf {
     resources.join("service").join(if cfg!(windows) { "callerwhale-service.exe" } else { "callerwhale-service" })
 }
 
+const MISSING: &str = "The Skip Tracing engine is missing from this installation. Reinstall Caller Whale.";
+
 pub fn spawn(resources: Option<&Path>) -> Result<Sidecar, String> {
     let mut command = match resources {
         // A packaged app runs only its bundled engine: never a source checkout or a Python named by the environment.
         Some(resources) => {
             let executable = service_executable(resources);
             if !executable.is_file() {
-                return Err("The Skip Tracing engine is missing from this installation. Reinstall Caller Whale.".into());
+                return Err(MISSING.into());
             }
             let mut command = Command::new(executable);
             command.arg("--resources").arg(resources).current_dir(resources);
             command
         }
+        // Only a development build runs the engine from a source checkout. A release build without its bundled engine (or whose
+        // bundle could not be found) reports it missing.
+        None if !cfg!(debug_assertions) => return Err(MISSING.into()),
         None => {
             let root = service_root().canonicalize().map_err(|e| format!("Caller Whale's Skip Tracing service was not found: {e}"))?;
             let python = std::env::var("CALLERWHALE_PYTHON").unwrap_or_else(|_| "python".into());
@@ -108,6 +152,11 @@ pub fn spawn(resources: Option<&Path>) -> Result<Sidecar, String> {
         const CREATE_NO_WINDOW: u32 = 0x0800_0000;
         command.creation_flags(CREATE_NO_WINDOW);
     }
+    #[cfg(unix)]
+    {
+        use std::os::unix::process::CommandExt;
+        command.process_group(0);
+    }
     let mut child = command.spawn().map_err(|e| format!("Could not start the Skip Tracing engine: {e}. Install Python 3.11+ or set CALLERWHALE_PYTHON."))?;
     let stdin = child.stdin.take().ok_or("service stdin unavailable")?;
     let stdout = BufReader::new(child.stdout.take().ok_or("service stdout unavailable")?);
@@ -119,8 +168,10 @@ pub fn spawn(resources: Option<&Path>) -> Result<Sidecar, String> {
             }
         }
     });
-    Ok(Sidecar { child, stdin: Some(stdin), lines, next_id: 0 })
+    Ok(Sidecar { child, stdin: Some(stdin), lines, next_id: 0, hung: false })
 }
+
+const UPDATING: &str = "Caller Whale is installing an update. Skip Tracing is back once it restarts.";
 
 pub fn is_allowed(command: &str) -> bool {
     ALLOWED.contains(&command)
@@ -134,7 +185,10 @@ fn roundtrip(sidecar: &mut Sidecar, command: &str, payload: &Value) -> Result<Va
     stdin.flush().map_err(|e| e.to_string())?;
     let line = match sidecar.lines.recv_timeout(ANSWER_WITHIN) {
         Ok(line) => line.map_err(|e| e.to_string())?,
-        Err(RecvTimeoutError::Timeout) => return Err("The Skip Tracing engine did not answer in time, so it was restarted. Try again.".into()),
+        Err(RecvTimeoutError::Timeout) => {
+            sidecar.hung = true;
+            return Err("The Skip Tracing engine did not answer in time, so it was restarted. Try again.".into());
+        }
         Err(RecvTimeoutError::Disconnected) => return Err("The Skip Tracing engine stopped unexpectedly".into()),
     };
     let response: Value = serde_json::from_str(&line).map_err(|e| format!("Invalid service response: {e}"))?;
@@ -153,6 +207,10 @@ pub fn call(bridge: &ServiceBridge, command: &str, payload: Value) -> Result<Val
     }
     let resources = bridge.resources.lock().map_err(|_| "service bridge poisoned")?.clone();
     let mut guard = bridge.process.lock().map_err(|_| "service bridge poisoned")?;
+    // Checked under the lock, so a call that was waiting while an update stopped the engine does not start it again.
+    if bridge.updating.load(Ordering::SeqCst) {
+        return Err(UPDATING.into());
+    }
     if guard.is_none() {
         *guard = Some(spawn(resources.as_deref())?);
     }
@@ -160,7 +218,11 @@ pub fn call(bridge: &ServiceBridge, command: &str, payload: Value) -> Result<Val
     if result.is_err() {
         // Drop a broken process; the next call restarts it and durable job state is recovered from SQLite.
         if let Some(mut dead) = guard.take() {
-            dead.stop();
+            if dead.hung {
+                dead.kill();
+            } else {
+                dead.stop();
+            }
         }
     }
     result
@@ -197,6 +259,46 @@ mod tests {
         let status = sidecar.child.try_wait().expect("status").expect("exited");
         assert!(status.success(), "the engine should end by itself when its input closes, not be killed: {status:?}");
         assert!(started.elapsed() < EXIT_WITHIN, "it should not have needed the kill");
+    }
+
+    /// DAT-07 review: once an update has stopped the engine, no call starts it again until the update is given up.
+    #[test]
+    fn an_update_keeps_the_engine_stopped() {
+        let bridge = ServiceBridge::default();
+        call(&bridge, "health.check", json!({})).expect("python service starts");
+        bridge.hold_for_update().unwrap();
+        assert!(bridge.process.lock().unwrap().is_none());
+        let error = call(&bridge, "health.check", json!({})).err().expect("refused while updating");
+        assert!(error.contains("installing an update"), "{error}");
+        assert!(bridge.process.lock().unwrap().is_none(), "the engine must not be started again");
+        bridge.resume();
+        call(&bridge, "health.check", json!({})).expect("back after the update is given up");
+        bridge.process.lock().unwrap().take().unwrap().stop();
+    }
+
+    /// DAT-07 review: a kill ends the processes the engine started too, not only the engine.
+    #[cfg(unix)]
+    #[test]
+    fn killing_the_engine_ends_what_it_started() {
+        let bridge = ServiceBridge::default();
+        call(&bridge, "health.check", json!({})).expect("python service starts");
+        let mut sidecar = bridge.process.lock().unwrap().take().expect("running");
+        let pid = sidecar.child.id();
+        // A process in the engine's group that ignores its input, as the one-file executable's second process does.
+        let worker = Command::new("python3")
+            .args(["-c", "import os,sys,time; os.setpgid(0, int(sys.argv[1])); print(os.getpid(), flush=True); time.sleep(30)", &pid.to_string()])
+            .stdout(Stdio::piped())
+            .spawn()
+            .expect("worker");
+        let mut out = String::new();
+        BufReader::new(worker.stdout.unwrap()).read_line(&mut out).unwrap();
+        let worker_pid = out.trim().to_string();
+        assert!(!worker_pid.is_empty(), "the worker could not join the engine's process group: the engine must lead its own");
+        sidecar.kill();
+        std::thread::sleep(Duration::from_millis(200));
+        let alive = Command::new("kill").args(["-0", &worker_pid]).status().unwrap().success();
+        let state = std::fs::read_to_string(format!("/proc/{worker_pid}/stat")).unwrap_or_default();
+        assert!(!alive || state.contains(") Z"), "a process in the engine's group outlived the kill");
     }
 
     #[test]

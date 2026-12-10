@@ -13,9 +13,16 @@ fn prepare_update(window: tauri::WebviewWindow, bridge: tauri::State<'_, sidecar
     if window.label() != "main" {
         return Err("Updates can only be installed from the main window".into());
     }
-    if let Some(mut process) = bridge.process.lock().map_err(|_| "The engine is busy")?.take() {
-        process.stop();
+    bridge.hold_for_update()
+}
+
+/// The update did not install: let the engine start again.
+#[tauri::command]
+fn resume_engine(window: tauri::WebviewWindow, bridge: tauri::State<'_, sidecar::ServiceBridge>) -> Result<(), String> {
+    if window.label() != "main" {
+        return Err("Updates can only be installed from the main window".into());
     }
+    bridge.resume();
     Ok(())
 }
 
@@ -33,16 +40,13 @@ fn main() {
             }
             Ok(())
         })
-        .invoke_handler(tauri::generate_handler![sidecar::service_call, signin::google_sign_in_listen, signin::open_in_browser, downloads::save_download, prepare_update])
+        .invoke_handler(tauri::generate_handler![sidecar::service_call, signin::google_sign_in_listen, signin::open_in_browser, downloads::save_download, prepare_update, resume_engine])
         .build(tauri::generate_context!())
         .expect("error while building Caller Whale")
         .run(|app, event| {
             if let RunEvent::Exit = event {
-                if let Ok(mut guard) = app.state::<sidecar::ServiceBridge>().process.lock() {
-                    if let Some(mut process) = guard.take() {
-                        process.stop();
-                    }
-                }
+                // Held like an update: nothing starts the engine again while the app closes.
+                let _ = app.state::<sidecar::ServiceBridge>().hold_for_update();
             }
         });
 }
