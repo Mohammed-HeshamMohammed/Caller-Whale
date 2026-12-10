@@ -6,6 +6,7 @@ from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from uuid import UUID, uuid4
 
+import psycopg.errors
 from psycopg.rows import dict_row
 from psycopg_pool import ConnectionPool
 
@@ -368,9 +369,25 @@ class Store:
             conn.execute("UPDATE billing.webhook_events SET processed_at = now() WHERE provider = %s AND event_id = %s", (provider, event_id))
             return True, org
 
+    @staticmethod
+    def _write_subscription(conn, event_type: str, org: str, sql: str, params: tuple) -> str | None:
+        """Writes a subscription event; one that names a subscription another workspace took at the same moment is kept, not applied,
+        rather than an error Paddle sends again and again (CRM-32 review)."""
+        try:
+            with conn.transaction():
+                conn.execute(sql, params)
+        except psycopg.errors.UniqueViolation:
+            log.warning("subscription event %s names a subscription another workspace has: kept, not applied", event_type)
+            return None
+        return org
+
     def _apply(self, conn, provider: str, event_type: str, data: dict, occurred: datetime | None, now: datetime) -> str | None:
-        org = _uuid_or_none((data.get("custom_data") or {}).get("org_id"))
+        named = (data.get("custom_data") or {}).get("org_id")
+        org = _uuid_or_none(named)
         payer = _uuid_or_none((data.get("custom_data") or {}).get("payer_id"))
+        if named and org is None:
+            log.warning("event %s names a workspace that is no id: kept, not applied", event_type)
+            return None
         if event_type.startswith("subscription."):
             status = STATUSES.get(str(data.get("status")))
             period = data.get("current_billing_period") or {}
@@ -379,10 +396,16 @@ class Store:
             if not org or status is None:
                 log.warning("subscription event %s without a workspace or a known status: kept, not applied", event_type)
                 return None
+            if occurred is None:
+                # Paddle always says when an event happened; without it the event cannot be put in order (CRM-32 review).
+                log.warning("subscription event %s without a time it happened: kept, not applied", event_type)
+                return None
             plan = conn.execute("SELECT key FROM billing.plans WHERE provider_price_id = %s", (price,)).fetchone()
             if plan is None:
                 log.warning("subscription event %s names a price that is no plan here: kept, not applied", event_type)
                 return None
+            # One event about a workspace at a time, also before it has a subscription row to lock (CRM-32 review).
+            conn.execute("SELECT pg_advisory_xact_lock(hashtextextended('billing.subscription:' || %s, 0))", (org,))
             # Paddle does not deliver in order (CRM-32 review). An event that happened before the one applied last is kept, not applied;
             # and one about another subscription than the workspace's own (an old one, or none: a membership staff gave) does not end
             # a subscription that is in use.
@@ -392,7 +415,7 @@ class Store:
             ).fetchone()
             if current is not None:
                 was, was_end, was_id, was_at = current
-                if occurred is not None and was_at is not None and occurred < was_at:
+                if was_at is not None and occurred < was_at:
                     log.warning("subscription event %s happened before the last one applied: kept, not applied", event_type)
                     return None
                 if was_id != data.get("id") and was in GOOD_STANDING and was_end > now and status not in GOOD_STANDING:
@@ -406,22 +429,24 @@ class Store:
                 return None
             starts, ends = period.get("starts_at"), period.get("ends_at")
             if not starts or not ends:
-                # A canceled or paused subscription can have no current period: keep the old one and change the status only.
-                conn.execute(
+                # A canceled or paused subscription can have no current period: keep the old one and change the status only. With no
+                # subscription here yet, the event that creates it has not arrived: Paddle is asked to send this one again later, so a
+                # cancel is never lost to an earlier event that comes after it (CRM-32 review).
+                if current is None:
+                    raise Refused(503, "try_later", "This workspace has no subscription here yet; send this event again later.")
+                return self._write_subscription(conn, event_type, org,
                     "UPDATE billing.subscriptions SET status = %s, provider = %s, provider_subscription_id = %s, payer_id = coalesce(%s, payer_id), "
-                    "provider_event_at = coalesce(%s, provider_event_at), updated_at = now() WHERE org_id = %s",
+                    "provider_event_at = %s, updated_at = now() WHERE org_id = %s",
                     (status, provider, data.get("id"), payer, occurred, org),
                 )
-                return org
-            conn.execute(
+            return self._write_subscription(conn, event_type, org,
                 "INSERT INTO billing.subscriptions (org_id, plan_key, status, period_start, period_end, provider, provider_subscription_id, payer_id, provider_event_at) "
                 "VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s) ON CONFLICT (org_id) DO UPDATE SET plan_key = excluded.plan_key, status = excluded.status, "
                 "period_start = excluded.period_start, period_end = excluded.period_end, provider = excluded.provider, "
                 "provider_subscription_id = excluded.provider_subscription_id, payer_id = coalesce(excluded.payer_id, billing.subscriptions.payer_id), "
-                "provider_event_at = coalesce(excluded.provider_event_at, billing.subscriptions.provider_event_at), updated_at = now()",
+                "provider_event_at = excluded.provider_event_at, updated_at = now()",
                 (org, plan[0], status, starts, ends, provider, data.get("id"), payer, occurred),
             )
-            return org
         if event_type == "transaction.completed":
             totals = (data.get("details") or {}).get("totals") or {}
             currency = str(data.get("currency_code") or "").upper()

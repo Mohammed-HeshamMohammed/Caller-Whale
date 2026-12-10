@@ -135,7 +135,7 @@ class StoreTest(unittest.TestCase):
     def test_paddle_events_apply_once(self):
         org = str(uuid4())
         event = {
-            "event_id": "evt_" + org, "event_type": "subscription.activated",
+            "event_id": "evt_" + org, "event_type": "subscription.activated", "occurred_at": "2026-11-01T00:00:00Z",
             "data": {"id": "sub_" + org, "status": "active", "custom_data": {"org_id": org}, "items": [{"price": {"id": "pri_starter"}}],
                      "current_billing_period": {"starts_at": "2026-11-01T00:00:00Z", "ends_at": "2026-12-01T00:00:00Z"}},
         }
@@ -182,14 +182,35 @@ class StoreTest(unittest.TestCase):
             "subscription event subscription.updated ends another subscription than the workspace's own",
             "subscription event subscription.updated happened before the last one applied",
             "subscription event subscription.updated names a subscription another workspace has",
-            "subscription event subscription.updated without a workspace or a known status",
+            "event subscription.updated names a workspace that is no id",
         ])
+        # A cancel with no period, for a workspace whose subscription has not arrived yet, is sent again later rather than lost.
+        early = event(11, "canceled", "2026-11-05T00:00:00Z", sub="sub_early", workspace=str(uuid4()))
+        early["data"]["current_billing_period"] = None
+        with self.assertRaises(Refused) as later:
+            self.store.record_webhook("paddle", early, NOW)
+        self.assertEqual(later.exception.status, 503)
+        with self.pool.connection() as conn:
+            self.assertIsNone(conn.execute("SELECT 1 FROM billing.webhook_events WHERE event_id = %s", (early["event_id"],)).fetchone(), "kept to be sent again")
+        # An event that does not say when it happened cannot be put in order: kept, not applied.
+        untimed = event(12, "past_due", "", sub="sub_" + third, workspace=third)
+        del untimed["occurred_at"]
+        with self.assertLogs("billing", "WARNING"):
+            self.assertEqual(self.store.record_webhook("paddle", untimed, NOW), (True, None))
+        self.assertEqual(self.store.standing(UUID(third), NOW)["status"], "active")
+        # A payment naming a workspace that is no id is kept, not recorded as nobody's.
+        paid = {"event_id": "evt_paid_" + org, "event_type": "transaction.completed", "occurred_at": "2026-11-05T00:00:00Z",
+                "data": {"id": "txn_" + org, "currency_code": "USD", "details": {"totals": {"grand_total": "4900"}}, "custom_data": {"org_id": "nope"}}}
+        with self.assertLogs("billing", "WARNING"):
+            self.store.record_webhook("paddle", paid, NOW)
+        with self.pool.connection() as conn:
+            self.assertIsNone(conn.execute("SELECT 1 FROM billing.payments WHERE provider_payment_id = %s", ("txn_" + org,)).fetchone())
 
     def test_the_payer_comes_from_the_checkout_and_stays_until_another_pays(self):
         org, payer, new_owner = str(uuid4()), str(uuid4()), str(uuid4())
         period = {"starts_at": "2026-11-01T00:00:00Z", "ends_at": "2026-12-01T00:00:00Z"}
         def event(n, custom):
-            return {"event_id": f"evt_{n}_{org}", "event_type": "subscription.updated",
+            return {"event_id": f"evt_{n}_{org}", "event_type": "subscription.updated", "occurred_at": f"2026-11-01T00:00:0{n}Z",
                     "data": {"id": "sub_" + org, "status": "active", "custom_data": {"org_id": org, **custom}, "items": [{"price": {"id": "pri_starter"}}], "current_billing_period": period}}
         self.store.record_webhook("paddle", event(1, {"payer_id": payer}))
         self.store.record_webhook("paddle", event(2, {}))
