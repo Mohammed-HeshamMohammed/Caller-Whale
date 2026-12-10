@@ -6,6 +6,7 @@ import (
 	"net/http/httptest"
 	"strings"
 	"testing"
+	"time"
 )
 
 // The settings check gives crm-core's own list and the lists of the services only it reaches; one that does not answer is named
@@ -52,6 +53,21 @@ func TestTheSettingsCheckGathersThePrivateServices(t *testing.T) {
 	}
 	if _, asked := by["learning"]; asked {
 		t.Error("learning has no address here, so it is not asked (crm-core's own list says so)")
+	}
+	// The services are asked at once: three that each take a while answer in the time of one, so the sign-in service's 8 seconds
+	// are not used up by a few slow ones (CRM-48).
+	slow := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		time.Sleep(600 * time.Millisecond)
+		_, _ = w.Write([]byte(`{"settings":[]}`))
+	}))
+	t.Cleanup(slow.Close)
+	s.cfg.assistantURL, s.cfg.learningURL, s.cfg.learningToken, s.cfg.dialerURL = slow.URL, slow.URL, "learning-token", slow.URL
+	started := time.Now()
+	if rec := ask(strings.Repeat("a", 32)); rec.Code != http.StatusOK || strings.Count(rec.Body.String(), `"service"`) != 4 {
+		t.Errorf("three slow services: %d %s", rec.Code, rec.Body.String())
+	}
+	if took := time.Since(started); took > 1500*time.Millisecond {
+		t.Errorf("three slow services were asked one after another: %v", took)
 	}
 	if strings.Contains(rec.Body.String(), "client-secret-value") || strings.Contains(rec.Body.String(), "assistant-token") {
 		t.Errorf("a value was given away: %s", rec.Body.String())
