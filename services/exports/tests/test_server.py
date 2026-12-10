@@ -1,6 +1,7 @@
 import contextlib
 import io
 import json
+import re
 import os
 import sys
 import threading
@@ -180,15 +181,37 @@ class ServerTest(unittest.TestCase):
             _, _, body = self.get("/api/v1/files/mail-list")
             self.assertIn("These labels are the first 1 of 2 addresses; the CSV has them all.", text_of(body))
             self.assertIn("first 200,000 leads were exported", text_of(body))
+            self.assertIn("1 Oak St", text_of(body))
+            self.assertNotIn("9 Elm St", text_of(body))  # the label past the cut is left out, not only said to be
             _, _, body = self.get("/api/v1/files/call-list")
-            self.assertIn("The first 1 of 4 leads", text_of(body))
-            self.assertIn("first 200,000 leads were exported", text_of(body))
+            text = text_of(body)
+            self.assertIn("The first 1 of 4 leads", text)
+            self.assertIn("Pat Seller", text)
+            self.assertNotIn("Sum Owner", text)
+            # Both cuts and the do-not-call line are on the page: the note wraps instead of running off its right edge.
+            lines = re.findall(r"\(((?:[^()\\]|\\.)*)\) Tj", text)
+            said = " ".join(lines)
+            self.assertIn("first 200,000 leads were exported. Do-not-call and blocked numbers are left out.", said)
+            for line in lines:
+                self.assertLessEqual(len(line), 113, line)  # 532 points of 9-point Helvetica
         finally:
             server.PDF_ROWS = rows
         FakeCRM.totals = json.dumps({"agency": "Blue Door Homes", "period": "Week of 30 November 2026", "totals": {"calls": None, "deals_value": None}}).encode()
         status, _, body = self.get("/api/v1/files/report?period=week")
         self.assertEqual(status, 200)
         self.assertIn("$0.00", text_of(body))
+        self.assertRegex(text_of(body), r"\(Calls\) Tj ET\s*BT [^()]*\(0\) Tj")
+        # A figure that is there but is not a number is no 0: the file is not made from it (CRM-36 review).
+        for odd in ({"calls": "lots"}, {"deals_value": "n/a"}):
+            FakeCRM.totals = json.dumps({"totals": odd}).encode()
+            with contextlib.redirect_stdout(io.StringIO()):
+                self.assertEqual(self.get("/api/v1/files/report?period=week")[0], 502)
+        FakeCRM.totals, FakeCRM.cut = None, "soon"
+        try:
+            with contextlib.redirect_stdout(io.StringIO()):
+                self.assertEqual(self.get("/api/v1/files/call-list")[0], 502)
+        finally:
+            FakeCRM.cut = ""
         FakeCRM.totals = b"not json"
         with contextlib.redirect_stdout(io.StringIO()) as logged:
             status, _, body = self.get("/api/v1/files/report?period=week")

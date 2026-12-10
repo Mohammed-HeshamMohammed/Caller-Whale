@@ -143,25 +143,17 @@ def mail_list(query: dict, headers: dict) -> tuple[str, str, bytes, dict]:
 
 
 def cut_at(extra: dict) -> int:
-    try:
-        return int(extra.get("x-export-cut-at", "0"))
-    except ValueError:
-        return 0
+    return number(extra.get("x-export-cut-at"))
 
 
+# A missing or empty figure from crm-core is 0 (int(None) failed the whole report); one that is there but is not a number
+# raises, so the person gets the 502 rather than a file with a false figure in it (CRM-36 review).
 def number(value) -> int:
-    """A count from crm-core's totals; a missing or empty one is 0 (int(None) failed the whole report)."""
-    try:
-        return int(value or 0)
-    except (TypeError, ValueError):
-        return 0
+    return 0 if value is None or value == "" else int(value)
 
 
 def money(value) -> str:
-    try:
-        return f"${float(value or 0):,.2f}"
-    except (TypeError, ValueError):
-        return "$0.00"
+    return f"${(0.0 if value is None or value == '' else float(value)):,.2f}"
 
 
 def report(query: dict, headers: dict) -> tuple[str, str, bytes, dict]:
