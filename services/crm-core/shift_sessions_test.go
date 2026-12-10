@@ -79,6 +79,29 @@ func TestShiftIndicatorMeetingAndIdleEnd(t *testing.T) {
 		t.Fatalf("meeting from the phone service: %v %v", err, res)
 	}
 	res.Body.Close()
+	// TEL-28 review: a change the phone service could not tell at once comes later with when it was made, and is kept at that time.
+	tell := func(payload map[string]any) int {
+		b, _ := json.Marshal(map[string]any{"org_id": orgA, "user_id": bob, "payload": payload})
+		req, _ := http.NewRequest("POST", door.URL+"/internal/v1/dialer/status", bytes.NewReader(b))
+		req.Header.Set("Authorization", "Bearer "+token)
+		res, err := http.DefaultClient.Do(req)
+		if err != nil {
+			t.Fatal(err)
+		}
+		res.Body.Close()
+		return res.StatusCode
+	}
+	earlier := time.Now().UTC().Add(-20 * time.Minute).Truncate(time.Second)
+	if status := tell(map[string]any{"status": "break", "at": earlier.Format(time.RFC3339)}); status != 200 {
+		t.Fatalf("a late status change: %d", status)
+	}
+	var lateAt time.Time
+	if err := e.admin.QueryRow(ctx, `SELECT at FROM crm.agent_status_log WHERE user_id = $1 AND status = 'break'`, bob).Scan(&lateAt); err != nil || !lateAt.Equal(earlier) {
+		t.Fatalf("a late status change is kept at %v, want %v (%v)", lateAt, earlier, err)
+	}
+	if status := tell(map[string]any{"status": "off", "at": time.Now().Add(time.Hour).Format(time.RFC3339)}); status != 400 {
+		t.Fatalf("a status change in the future: %d", status)
+	}
 
 	// The app was closed: started an hour ago, available from 50 minutes ago, last seen 40 minutes ago, one call 45 minutes ago.
 	base := time.Now().UTC().Truncate(time.Second)

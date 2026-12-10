@@ -189,6 +189,7 @@ jobs:
         --- PASS: TestADeliveryReportDuringTheSendIsNotLost
         --- PASS: TestAWaitingDeliveryReportIsAppliedLater
         --- PASS: TestAnOptOutReachesTheCRMAfterAnOutage
+        --- PASS: TestAStatusChangeReachesTheCRMAfterAnOutage
         --- PASS: TestTheTextScenariosCheckWhatTheyClaim
         --- PASS: TestEveryWaitingTextIsChecked
         --- PASS: TestTeamNumbersHoursStatusAndInboundRinging
