@@ -362,6 +362,7 @@ jobs:
         ^test_call_list_pdf_leaves_out_do_not_call_and_blocked_numbers .* \.\.\. ok$
         ^test_crm_refusals_come_back_and_nobody_unsigned_is_answered .* \.\.\. ok$
         ^test_a_cut_export_says_so_and_cells_come_back_as_they_were .* \.\.\. ok$
+        ^test_every_cut_is_said_and_an_odd_crm_answer_gets_a_reply .* \.\.\. ok$
 
   importing-lists:
     needs: changes

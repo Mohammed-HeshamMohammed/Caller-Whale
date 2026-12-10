@@ -65,6 +65,18 @@ class Document:
         return bytes(out)
 
 
+def wrap(value: str, width: float, size: float) -> list[str]:
+    """The text in lines that roughly fit a width, broken between words (the same estimate as fit)."""
+    most = max(1, int(width / (size * 0.52)))
+    lines: list[str] = []
+    for word in str(value).split():
+        if lines and len(lines[-1]) + 1 + len(word) <= most:
+            lines[-1] += " " + word
+        else:
+            lines.append(word)
+    return lines or [""]
+
+
 def table(title: str, subtitle: str, columns: list[tuple[str, float]], rows: list[list[str]]) -> bytes:
     """A list as a table over as many pages as it needs: columns are (heading, width in points)."""
     doc = Document()
@@ -76,8 +88,11 @@ def table(title: str, subtitle: str, columns: list[tuple[str, float]], rows: lis
         y = top
         if first:
             doc.text(left, y, title, 16, "bold")
-            doc.text(left, y + 18, subtitle, 9)
-            y += 44
+            # The subtitle can carry several notes of a cut list, so it wraps rather than running off the page (CRM-36 review).
+            for line in wrap(subtitle, PAGE_W - 2 * left, 9):
+                doc.text(left, y + 18, line, 9)
+                y += 12
+            y += 32
         x = left
         for heading, width in columns:
             doc.text(x, y, fit(heading, width - 6, size), size, "bold")
@@ -105,11 +120,17 @@ def table(title: str, subtitle: str, columns: list[tuple[str, float]], rows: lis
 LABEL_W, LABEL_H, LABEL_LEFT, LABEL_TOP, LABEL_GAP = 189, 72, 13.5, 36, 9
 
 
-def labels(addresses: list[list[str]]) -> bytes:
-    """Each address (its lines) on a label."""
+def labels(addresses: list[list[str]], notes: list[str] | None = None) -> bytes:
+    """Each address (its lines) on a label; notes, when there are any, on a page of their own before the labels."""
     doc = Document()
+    if notes:
+        doc.page()
+        for i, note in enumerate(notes):
+            doc.text(40, 60 + 16 * i, note, 11)
     if not addresses:
-        doc.text(40, 60, "No lead has a mailing address.", 10)
+        if not doc.pages:
+            doc.page()
+        doc.text(40, 60 + 16 * len(notes or []), "No lead has a mailing address.", 10)
     for i, lines in enumerate(addresses):
         if i % 30 == 0:
             doc.page()
