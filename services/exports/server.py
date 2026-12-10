@@ -30,6 +30,7 @@ VERSION = "1.0.0"
 CRM_TIMEOUT = 60  # seconds: a big agency's export takes a while, but a stuck crm-core must not hold this service
 PDF_ROWS = 10_000  # a PDF stops here and says so; the CSV has every row
 FORMULA = tuple("=+-@")
+LEADING = tuple("\t\r")  # a tab or a carriage return first is a formula too, as crm-core reads it (CRM-35 review)
 
 
 class Refused(Exception):
@@ -52,6 +53,11 @@ def origins() -> set[str]:
 
 def ask_crm(path: str, query: dict, headers: dict) -> bytes:
     """crm-core's answer for the person asking (their sign-in and agency passed on); a refusal is raised as it came."""
+    return ask_crm_with_headers(path, query, headers)[0]
+
+
+def ask_crm_with_headers(path: str, query: dict, headers: dict) -> tuple[bytes, dict]:
+    """ask_crm's answer, with the headers crm-core sent with it."""
     base = crm_url()
     if not base:
         raise refuse(503, "Exports are not set up on this server yet.")
@@ -60,26 +66,33 @@ def ask_crm(path: str, query: dict, headers: dict) -> bytes:
     req = urllib.request.Request(url, headers={k: v for k, v in headers.items() if v})
     try:
         with urllib.request.urlopen(req, timeout=CRM_TIMEOUT) as res:
-            return res.read()
+            return res.read(), {k.lower(): v for k, v in res.headers.items()}
     except urllib.error.HTTPError as e:
         raise Refused(e.code, e.read(), e.headers.get("content-type", "application/json; charset=utf-8")) from None
     except (urllib.error.URLError, TimeoutError, OSError):
         raise refuse(503, "The CRM cannot be reached right now. Try again in a moment.") from None
 
 
+def formula_like(cell: str) -> bool:
+    """Whether a spreadsheet may read a cell as a formula: = + - @ first (after any spaces), or a tab or a carriage return first."""
+    return cell.startswith(LEADING) or cell.lstrip(" ").startswith(FORMULA)
+
+
 def plain(cell: str) -> str:
     """A cell as it was: crm-core starts a formula-like cell with ' so a spreadsheet keeps it as text."""
-    return cell[1:] if len(cell) > 1 and cell[0] == "'" and cell[1] in FORMULA else cell
+    return cell[1:] if cell.startswith("'") and formula_like(cell[1:]) else cell
 
 
 def safe(cell: str) -> str:
     """A cell for a CSV this service writes: one that starts like a formula is kept as text."""
-    return "'" + cell if cell.startswith(FORMULA) else cell
+    return "'" + cell if formula_like(cell) else cell
 
 
-def leads(query: dict, headers: dict, kind: str) -> list[dict]:
-    raw = ask_crm("/api/v1/leads/export", {"team_id": query.get("team_id", ""), "kind": kind}, headers)
-    return [{k: plain(v or "") for k, v in row.items()} for row in csv.DictReader(io.StringIO(raw.decode("utf-8")))]
+def leads(query: dict, headers: dict, kind: str) -> tuple[list[dict], dict]:
+    """The leads crm-core lets the person take out, and the headers to pass on: a cut export says so (CRM-35 review)."""
+    raw, answer = ask_crm_with_headers("/api/v1/leads/export", {"team_id": query.get("team_id", ""), "kind": kind}, headers)
+    extra = {"x-export-cut-at": answer["x-export-cut-at"]} if answer.get("x-export-cut-at") else {}
+    return [{k: plain(v or "") for k, v in row.items()} for row in csv.DictReader(io.StringIO(raw.decode("utf-8")))], extra
 
 
 def as_csv(header: list[str], rows: list[list[str]]) -> bytes:
@@ -95,33 +108,37 @@ def today() -> str:
     return datetime.now(timezone.utc).strftime("%d %B %Y").lstrip("0")
 
 
-def call_list(query: dict, headers: dict) -> tuple[str, str, bytes]:
-    rows = [[r["name"], r["phone"], r["stage"], r.get("next_action", "")] for r in leads(query, headers, "call_list")
+def call_list(query: dict, headers: dict) -> tuple[str, str, bytes, dict]:
+    found, extra = leads(query, headers, "call_list")
+    rows = [[r["name"], r["phone"], r["stage"], r.get("next_action", "")] for r in found
             if r.get("do_not_call") != "true" and r.get("calls_blocked") != "true" and r.get("phone")]
     header = ["name", "phone", "stage", "next_action"]
     if query.get("format") == "csv":
-        return "call-list.csv", "text/csv; charset=utf-8", as_csv(header, rows)
+        return "call-list.csv", "text/csv; charset=utf-8", as_csv(header, rows), extra
     note = f"{len(rows)} leads, {today()}. Do-not-call and blocked numbers are left out."
+    if extra:
+        note = f"{len(rows)} leads, {today()}: the first {int(extra['x-export-cut-at']):,} leads of the agency only. Do-not-call and blocked numbers are left out."
     if len(rows) > PDF_ROWS:
         note = f"The first {PDF_ROWS:,} of {len(rows):,} leads, {today()}; the CSV has them all. Do-not-call and blocked numbers are left out."
         rows = rows[:PDF_ROWS]
     body = pdf.table("Call list", note, [("Name", 170), ("Phone", 110), ("Stage", 90), ("Next action", 162)], rows)
-    return "call-list.pdf", "application/pdf", body
+    return "call-list.pdf", "application/pdf", body, extra
 
 
-def mail_list(query: dict, headers: dict) -> tuple[str, str, bytes]:
-    rows = [[r["name"], r["address"], r["city"], r["region"], r["zip"]] for r in leads(query, headers, "mail_list") if r.get("address")]
+def mail_list(query: dict, headers: dict) -> tuple[str, str, bytes, dict]:
+    found, extra = leads(query, headers, "mail_list")
+    rows = [[r["name"], r["address"], r["city"], r["region"], r["zip"]] for r in found if r.get("address")]
     if query.get("format") == "csv":
-        return "mail-list.csv", "text/csv; charset=utf-8", as_csv(["name", "address", "city", "region", "zip"], rows)
+        return "mail-list.csv", "text/csv; charset=utf-8", as_csv(["name", "address", "city", "region", "zip"], rows), extra
     addresses = [[name, address, ", ".join(p for p in [city, f"{region} {zip_}".strip()] if p)] for name, address, city, region, zip_ in rows[:PDF_ROWS]]
-    return "mail-list.pdf", "application/pdf", pdf.labels(addresses)
+    return "mail-list.pdf", "application/pdf", pdf.labels(addresses), extra
 
 
 def money(value) -> str:
     return f"${float(value or 0):,.2f}"
 
 
-def report(query: dict, headers: dict) -> tuple[str, str, bytes]:
+def report(query: dict, headers: dict) -> tuple[str, str, bytes, dict]:
     if query.get("period") not in ("week", "month"):
         raise refuse(400, "period is week or month.")
     data = json.loads(ask_crm("/api/v1/reports/totals", {k: query.get(k, "") for k in ("period", "team_id", "client_id")}, headers))
@@ -135,7 +152,7 @@ def report(query: dict, headers: dict) -> tuple[str, str, bytes]:
     figures = [("Calls", f"{int(t.get('calls', 0)):,}"), ("Reached", f"{int(t.get('reached', 0)):,}"),
                ("Appointments set", f"{int(t.get('appointments', 0)):,}"), ("Deals won", f"{int(t.get('deals_won', 0)):,}"),
                ("Value of deals won", money(t.get("deals_value")))]
-    return "report.pdf", "application/pdf", pdf.report("Results", covers, figures)
+    return "report.pdf", "application/pdf", pdf.report("Results", covers, figures), {}
 
 
 FILES = {"/api/v1/files/call-list": call_list, "/api/v1/files/mail-list": mail_list, "/api/v1/files/report": report}
@@ -155,10 +172,10 @@ def route(method: str, path: str, query: dict, headers: dict) -> tuple[int, str,
     if query.get("format", "pdf") not in ("pdf", "csv"):
         return 400, "application/json", json.dumps({"error": "format is pdf or csv."}).encode(), {}
     try:
-        name, content_type, body = make(query, headers)
+        name, content_type, body, extra = make(query, headers)
     except Refused as r:
         return r.status, r.content_type, r.body, {}
-    return 200, content_type, body, {"content-disposition": f'attachment; filename="{name}"'}
+    return 200, content_type, body, {"content-disposition": f'attachment; filename="{name}"', **extra}
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -167,7 +184,7 @@ class Handler(BaseHTTPRequestHandler):
         if origin and origin in origins():
             self.send_header("access-control-allow-origin", origin)
             self.send_header("vary", "Origin")
-            self.send_header("access-control-expose-headers", "content-disposition")
+            self.send_header("access-control-expose-headers", "content-disposition, x-export-cut-at")
 
     def do_OPTIONS(self) -> None:  # noqa: N802 (the name the standard library calls)
         self._cw_started = time.perf_counter()

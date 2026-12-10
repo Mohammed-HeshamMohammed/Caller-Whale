@@ -111,6 +111,10 @@ func TestOnlyListedPagesMayCallFromABrowser(t *testing.T) {
 	if got := ask(http.MethodOptions, "https://app.callerwhale.com", "/api/v1/projects/123"); !strings.Contains(got.Header().Get("Access-Control-Allow-Methods"), "DELETE") {
 		t.Fatalf("source-list deletion must be allowed by browser preflight: %v", got.Header())
 	}
+	// CRM-35 review: the app reads a download's file name and whether an export was cut.
+	if got := ask(http.MethodGet, "https://app.callerwhale.com", "/api/v1/leads/export"); !strings.Contains(got.Header().Get("Access-Control-Expose-Headers"), "X-Export-Cut-At") {
+		t.Fatalf("an export's headers are not shown to the app: %v", got.Header())
+	}
 	if got := ask(http.MethodGet, "https://evil.example", "/sync/snapshot"); got.Header().Get("Access-Control-Allow-Origin") != "" || got.Code != http.StatusTeapot {
 		t.Fatalf("a page that is not listed gets no permission: %v", got.Header())
 	}

@@ -200,6 +200,19 @@ func (s *server) protection(q *req) error {
 
 // ---- exports (D162) ----
 
+// formulaLike is whether a spreadsheet may read a cell as a formula: = + - @ first, also after spaces (some spreadsheets skip them),
+// or a tab or a carriage return first (CRM-35 review). The workspace export (csvCell) and the exports service read cells the same way.
+func formulaLike(c string) bool {
+	if c == "" {
+		return false
+	}
+	if c[0] == '\t' || c[0] == '\r' {
+		return true
+	}
+	t := strings.TrimLeft(c, " ")
+	return t != "" && strings.ContainsRune("=+-@", rune(t[0]))
+}
+
 // exportMax is the most leads one export holds.
 var exportMax = 200000
 
@@ -268,9 +281,8 @@ func (s *server) exportLeads(q *req) error {
 		// "phone" with anything a typed number does not have (a public web form takes any text with ten digits) is a formula too
 		// (CRM-29 review).
 		cells := []string{name, phone, email, stage, verdict, addr, city, region, zip, fmt.Sprint(dnc), created.UTC().Format(time.RFC3339), next, fmt.Sprint(blocked)}
-		// A tab or a carriage return first is a formula too, as in the workspace export (csvCell; CRM-35 review).
 		for i, c := range cells {
-			if c != "" && strings.ContainsRune("=+-@\t\r", rune(c[0])) && (i != 1 || strings.ContainsFunc(c, isNotPhone)) {
+			if formulaLike(c) && (i != 1 || strings.ContainsFunc(c, isNotPhone)) {
 				cells[i] = "'" + c
 			}
 		}

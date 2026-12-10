@@ -608,7 +608,7 @@ func csvCell(raw json.RawMessage) string {
 		if err := json.Unmarshal(raw, &s); err != nil {
 			return string(raw)
 		}
-		if s != "" && strings.ContainsRune("=+-@\t\r", rune(s[0])) {
+		if formulaLike(s) {
 			return "'" + s
 		}
 		return s

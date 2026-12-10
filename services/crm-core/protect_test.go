@@ -198,10 +198,11 @@ func TestProtectingLeads(t *testing.T) {
 
 	// CRM-35 review: a cell starting with a tab or a carriage return is kept as text too; an export cut at its most says so in its
 	// record, never quietly.
-	if _, err := e.admin.Exec(ctx, `UPDATE crm.leads SET name = E'\t=1+1', email = E'\r=2+2' WHERE id = $1`, plus); err != nil {
+	if _, err := e.admin.Exec(ctx, `UPDATE crm.leads SET name = E'\t=1+1', email = E'\r=2+2', next_action = '  =3+3' WHERE id = $1`, plus); err != nil {
 		t.Fatal(err)
 	}
-	if status, out := e.raw(alice, orgA, "GET", "/api/v1/leads/export", nil, nil); status != 200 || !strings.Contains(string(out), "\n'\t=1+1,") || !strings.Contains(string(out), "\"'\r=2+2\"") {
+	if status, out := e.raw(alice, orgA, "GET", "/api/v1/leads/export", nil, nil); status != 200 || !strings.Contains(string(out), "\n'\t=1+1,") || !strings.Contains(string(out), "\"'\r=2+2\"") ||
+		!strings.Contains(string(out), ",'  =3+3,") {
 		t.Fatalf("a tab or a carriage return first: %d %q", status, out)
 	}
 	most := exportMax
