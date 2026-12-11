@@ -120,6 +120,25 @@ func (s *server) connectorRequest(w http.ResponseWriter, r *http.Request) error 
 		}
 	}
 	idOK := func(v string) bool { _, err := uuid.Parse(v); return err == nil }
+	// The person confirms from the summary alone, so it names everything the change touches: the workspace, the team, the invitation.
+	teamNames, err := s.teamNames(r, body.Org)
+	if err != nil {
+		return err
+	}
+	teamsLabel := func(ids []string) (string, error) {
+		if len(ids) == 0 {
+			return "", nil
+		}
+		names := []string{}
+		for _, id := range ids {
+			name, ok := teamNames[id]
+			if !ok {
+				return "", bad("A team named in the change is not in this workspace.")
+			}
+			names = append(names, name)
+		}
+		return ", in " + strings.Join(names, ", "), nil
+	}
 	var method, path, summary string
 	var payload any
 	switch kind {
@@ -128,7 +147,11 @@ func (s *server) connectorRequest(w http.ResponseWriter, r *http.Request) error 
 			return bad("Inviting needs an email and roles.")
 		}
 		method, path, payload = http.MethodPost, "/v1/orgs/"+body.Org+"/invitations", map[string]any{"email": args.Email, "roles": args.Roles, "team_ids": nonNilStrings(args.TeamIDs)}
-		summary = fmt.Sprintf("Invite %s as %s", args.Email, strings.Join(args.Roles, ", "))
+		in, err := teamsLabel(args.TeamIDs)
+		if err != nil {
+			return err
+		}
+		summary = fmt.Sprintf("Invite %s as %s%s", args.Email, strings.Join(args.Roles, ", "), in)
 	case "remove":
 		if !idOK(args.UserID) {
 			return bad("Removing needs the person's user_id.")
@@ -140,22 +163,42 @@ func (s *server) connectorRequest(w http.ResponseWriter, r *http.Request) error 
 			return bad("Changing roles needs the person's user_id and their roles.")
 		}
 		method, path, payload = http.MethodPut, "/v1/orgs/"+body.Org+"/members/"+args.UserID, map[string]any{"roles": args.Roles, "team_ids": nonNilStrings(args.TeamIDs)}
-		summary = fmt.Sprintf("Make %s %s", s.nameOf(r, args.UserID), strings.Join(args.Roles, ", "))
+		in, err := teamsLabel(args.TeamIDs)
+		if err != nil {
+			return err
+		}
+		if in == "" {
+			in = ", in no team"
+		}
+		summary = fmt.Sprintf("Make %s %s%s", s.nameOf(r, args.UserID), strings.Join(args.Roles, ", "), in)
 	case "delete_team":
 		if !idOK(args.TeamID) {
 			return bad("Deleting a team needs its team_id.")
 		}
+		name, ok := teamNames[args.TeamID]
+		if !ok {
+			return bad("That team is not in this workspace.")
+		}
 		method, path = http.MethodDelete, "/v1/orgs/"+body.Org+"/teams/"+args.TeamID
-		summary = "Delete a team"
+		summary = "Delete the team " + name
 	case "cancel_invitation":
 		if !idOK(args.InvitationID) {
 			return bad("Cancelling needs the invitation_id.")
 		}
+		var email, org string
+		if err := s.db.QueryRow(r.Context(), "SELECT email, org_id FROM access_invitations WHERE id = $1", args.InvitationID).Scan(&email, &org); err != nil || org != body.Org {
+			return bad("That invitation is not in this workspace.")
+		}
 		method, path = http.MethodDelete, "/v1/invitations/"+args.InvitationID
-		summary = "Cancel an invitation"
+		summary = "Cancel the invitation to " + email
 	default:
 		return bad("An AI can ask to invite, remove, change_roles, delete_team or cancel_invitation.")
 	}
+	workspace, err := s.agencyName(r, body.Org)
+	if err != nil {
+		return err
+	}
+	summary += " (" + workspace + ")"
 	raw := ""
 	if payload != nil {
 		b, _ := json.Marshal(payload)
@@ -170,6 +213,24 @@ func (s *server) connectorRequest(w http.ResponseWriter, r *http.Request) error 
 	writeJSON(w, http.StatusOK, map[string]any{"id": id, "status": "waiting", "summary": summary,
 		"message": "Waiting for you to confirm it in Caller Whale (Dashboard). Nothing changes until you do."})
 	return nil
+}
+
+// teamNames is a workspace's teams by id, as authz keeps them.
+func (s *server) teamNames(r *http.Request, org string) (map[string]string, error) {
+	var listed struct {
+		Teams []team `json:"teams"`
+	}
+	if _, err := s.authzCall(r, http.MethodGet, "/v1/orgs/"+org+"/members", nil, &listed); err != nil {
+		return nil, err
+	}
+	names := map[string]string{}
+	for _, t := range listed.Teams {
+		names[t.TeamID] = strings.TrimSpace(t.Name)
+		if names[t.TeamID] == "" {
+			names[t.TeamID] = "(unnamed team)"
+		}
+	}
+	return names, nil
 }
 
 func (s *server) nameOf(r *http.Request, user string) string {

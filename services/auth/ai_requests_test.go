@@ -1,6 +1,7 @@
 package main
 
 import (
+	"context"
 	"crypto/sha256"
 	"encoding/base64"
 	"encoding/json"
@@ -74,7 +75,7 @@ func TestAnAIAsksAndThePersonConfirms(t *testing.T) {
 		t.Fatal("the invitation was sent before the person confirmed")
 	}
 	waiting := w.call("GET", "/v1/me/ai-requests", nil, boss)
-	if list := waiting.body["requests"].([]any); len(list) != 1 || list[0].(map[string]any)["summary"] != "Invite new@example.com as caller" {
+	if list := waiting.body["requests"].([]any); len(list) != 1 || list[0].(map[string]any)["summary"] != "Invite new@example.com as caller, in Night shift (Blue Door Homes)" {
 		t.Fatalf("the person sees the request: %v", waiting.body)
 	}
 	done := w.call("POST", "/v1/me/ai-requests/"+asked.str("id")+"/approve", nil, boss)
@@ -86,6 +87,32 @@ func TestAnAIAsksAndThePersonConfirms(t *testing.T) {
 	}
 	if a := w.call("POST", "/v1/me/ai-requests/"+asked.str("id")+"/approve", nil, boss); a.status != 404 {
 		t.Fatalf("approving twice: %d", a.status)
+	}
+	// The person confirms from the summary alone, so it names what the change touches; a team or an invitation of another
+	// workspace is refused.
+	var invitation string
+	if err := w.s.db.QueryRow(context.Background(), "SELECT id::text FROM access_invitations WHERE email = 'new@example.com'").Scan(&invitation); err != nil {
+		t.Fatal(err)
+	}
+	for _, c := range []struct {
+		kind, want string
+		args       map[string]any
+	}{
+		{"delete_team", "Delete the team Night shift (Blue Door Homes)", map[string]any{"team_id": flowTeam}},
+		{"cancel_invitation", "Cancel the invitation to new@example.com (Blue Door Homes)", map[string]any{"invitation_id": invitation}},
+	} {
+		if a := w.call("POST", "/v1/connectors/requests", map[string]any{"token": ai, "org": flowOrg, "kind": c.kind, "args": c.args}, mcp); a.status != 200 || a.str("summary") != c.want {
+			t.Fatalf("%s: %d %v", c.kind, a.status, a.body)
+		}
+	}
+	for _, args := range []map[string]any{{"team_id": "88888888-8888-4888-8888-888888888888"}, {"invitation_id": "88888888-8888-4888-8888-888888888888"}} {
+		kind := "delete_team"
+		if _, ok := args["invitation_id"]; ok {
+			kind = "cancel_invitation"
+		}
+		if a := w.call("POST", "/v1/connectors/requests", map[string]any{"token": ai, "org": flowOrg, "kind": kind, "args": args}, mcp); a.status != 400 {
+			t.Fatalf("%s outside the workspace: %d %v", kind, a.status, a.body)
+		}
 	}
 	// Rejected: nothing changes.
 	again := w.call("POST", "/v1/connectors/requests", map[string]any{"token": ai, "org": flowOrg, "kind": "invite", "args": map[string]any{"email": "no@example.com", "roles": []string{"caller"}, "team_ids": []string{flowTeam}}}, mcp)
