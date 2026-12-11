@@ -114,67 +114,197 @@ func TestOnlyTheDialersUnexpiredAddressesOpen(t *testing.T) {
 func TestEachSideIsHeardThenFinishedAndTranslatedForTheDialer(t *testing.T) {
 	now := time.Unix(1797000000, 0)
 	e, d, s := newEngine(t, now)
-	tick := now
-	e.Now = func() time.Time { tick = tick.Add(time.Second); return tick }
+	e.Now = ticking(now)
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()
-	ws, _, err := websocket.Dial(ctx, strings.Replace(address(s.URL, "call-1", "es", "en", now.Unix()+600, token), "http", "ws", 1), nil)
-	if err != nil {
-		t.Fatal(err)
-	}
+	ws, send := dial(t, ctx, s.URL, now)
 	// A second call past the limit is refused while this one is open.
 	if res, _ := http.Get(address(s.URL, "call-2", "es", "en", now.Unix()+600, token)); res.StatusCode != 503 {
 		t.Fatalf("a call past the limit: %d", res.StatusCode)
 	}
-	send := func(v any) {
+	send(map[string]any{"event": "start", "start": map[string]any{"media_format": map[string]any{"encoding": "PCMU", "sample_rate": 8000}}})
+	for _, track := range []string{"inbound", "outbound", "inbound"} {
+		send(media(track))
+	}
+	send(media("nobody"))
+	send(map[string]any{"event": "stop"})
+	d.wait(t, func(l []Line) bool { return finals(l) == 2 })
+	ws.CloseNow()
+	d.mu.Lock()
+	defer d.mu.Unlock()
+	for i, l := range d.lines {
+		if d.auth[i] != "Bearer "+token || l.CallID != "call-1" {
+			t.Fatalf("line %d: %+v %q", i, l, d.auth[i])
+		}
+	}
+	// Each side's lines come in its own order: live words, newer each time, then its finished line, translated. Live words that
+	// newer words or the finished line already replaced may be skipped.
+	for _, track := range []string{"inbound", "outbound"} {
+		var got []string
+		heard := 0
+		for _, l := range d.lines {
+			if l.Track != track {
+				continue
+			}
+			got = append(got, fmt.Sprintf("%v|%s|%s", l.Final, l.Text, l.Translation))
+			var n int
+			if _, err := fmt.Sscanf(l.Text, "heard %d", &n); err == nil {
+				if n <= heard {
+					t.Fatalf("%s: older words after newer ones: %v", track, got)
+				}
+				heard = n
+			}
+		}
+		if n := len(got); n == 0 || got[n-1] != "true|Hola, llámame mañana.|EN: Hola, llámame mañana." {
+			t.Fatalf("%s: %v", track, got)
+		}
+	}
+}
+
+// ticking is a clock that moves a second each time it is read, so every live line passes the 250 ms spacing.
+func ticking(now time.Time) func() time.Time {
+	var mu sync.Mutex
+	return func() time.Time {
+		mu.Lock()
+		defer mu.Unlock()
+		now = now.Add(time.Second)
+		return now
+	}
+}
+
+func dial(t *testing.T, ctx context.Context, base string, now time.Time) (*websocket.Conn, func(any)) {
+	ws, _, err := websocket.Dial(ctx, strings.Replace(address(base, "call-1", "es", "en", now.Unix()+600, token), "http", "ws", 1), nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return ws, func(v any) {
 		b, _ := json.Marshal(v)
 		if err := ws.Write(ctx, websocket.MessageText, b); err != nil {
 			t.Fatal(err)
 		}
 	}
-	send(map[string]any{"event": "start", "start": map[string]any{"media_format": map[string]any{"encoding": "PCMU", "sample_rate": 8000}}})
-	tone := make([]byte, 800) // 0.1 s
+}
+
+// media is 0.1 s of phone audio from one side.
+func media(track string) map[string]any {
+	tone := make([]byte, 800)
 	for i := range tone {
 		tone[i] = byte(i)
 	}
-	for _, track := range []string{"inbound", "outbound", "inbound"} {
-		send(map[string]any{"event": "media", "media": map[string]any{"track": track, "payload": base64.StdEncoding.EncodeToString(tone)}})
+	return map[string]any{"event": "media", "media": map[string]any{"track": track, "payload": base64.StdEncoding.EncodeToString(tone)}}
+}
+
+func finals(lines []Line) int {
+	n := 0
+	for _, l := range lines {
+		if l.Final {
+			n++
+		}
 	}
-	send(map[string]any{"event": "media", "media": map[string]any{"track": "nobody", "payload": base64.StdEncoding.EncodeToString(tone)}})
-	send(map[string]any{"event": "stop"})
-	for i := 0; i < 100; i++ {
+	return n
+}
+
+// wait waits up to 5 s for the dialer's lines to meet ok.
+func (d *fakeDialer) wait(t *testing.T, ok func([]Line) bool) {
+	t.Helper()
+	for i := 0; i < 250; i++ {
 		d.mu.Lock()
-		n := len(d.lines)
+		done := ok(d.lines)
 		d.mu.Unlock()
-		if n >= 5 {
-			break
+		if done {
+			return
 		}
 		time.Sleep(20 * time.Millisecond)
 	}
-	ws.CloseNow()
 	d.mu.Lock()
 	defer d.mu.Unlock()
-	var got []string
-	for i, l := range d.lines {
-		if d.auth[i] != "Bearer "+token || l.CallID != "call-1" {
-			t.Fatalf("line %d: %+v %q", i, l, d.auth[i])
+	t.Fatalf("the dialer has %+v", d.lines)
+}
+
+// gatedListener is the first side's listener: it stops hearing until the gate opens, as a long accurate pass does.
+type gatedListener struct {
+	fakeListener
+	gate chan struct{}
+}
+
+func (g *gatedListener) Hear(s []float32) []hear.Heard {
+	<-g.gate
+	return g.fakeListener.Hear(s)
+}
+
+// TestOneSideBeingHeardDoesNotHoldUpTheOther: while the lead's line is still being heard, the agent's words keep reaching the
+// dialer.
+func TestOneSideBeingHeardDoesNotHoldUpTheOther(t *testing.T) {
+	now := time.Unix(1797000000, 0)
+	e, d, s := newEngine(t, now)
+	e.Now = ticking(now)
+	gate := make(chan struct{})
+	var mu sync.Mutex
+	made := 0
+	e.Languages["es"] = func(int) Listener {
+		mu.Lock()
+		defer mu.Unlock()
+		made++
+		if made == 1 {
+			return &gatedListener{gate: gate}
 		}
-		got = append(got, fmt.Sprintf("%s|%v|%s|%s", l.Track, l.Final, l.Text, l.Translation))
+		return &fakeListener{}
 	}
-	want := []string{"inbound|false|heard 800|", "outbound|false|heard 800|", "inbound|false|heard 1600|",
-		"inbound|true|Hola, llámame mañana.|EN: Hola, llámame mañana.", "outbound|true|Hola, llámame mañana.|EN: Hola, llámame mañana."}
-	if len(got) != len(want) {
-		t.Fatalf("lines: %v\nwant %v", got, want)
+	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer cancel()
+	ws, send := dial(t, ctx, s.URL, now)
+	defer ws.CloseNow()
+	send(media("inbound"))
+	send(media("outbound"))
+	send(media("outbound"))
+	d.wait(t, func(l []Line) bool {
+		return len(l) > 0 && l[len(l)-1].Track == "outbound" && l[len(l)-1].Text == "heard 1600"
+	})
+	close(gate)
+	send(map[string]any{"event": "stop"})
+	d.wait(t, func(l []Line) bool { return finals(l) == 2 })
+}
+
+// slowDialer holds its first answer until released, as a dialer under load does.
+type slowDialer struct {
+	fakeDialer
+	release chan struct{}
+	once    sync.Once
+}
+
+func (d *slowDialer) ServeHTTP(w http.ResponseWriter, r *http.Request) {
+	d.once.Do(func() { <-d.release })
+	d.fakeDialer.ServeHTTP(w, r)
+}
+
+// TestABehindDialerGetsTheNewestWordsAndEveryFinishedLine: live words that newer words or the finished line replaced while the
+// dialer was slow are skipped; the finished line still arrives.
+func TestABehindDialerGetsTheNewestWordsAndEveryFinishedLine(t *testing.T) {
+	now := time.Unix(1797000000, 0)
+	e, _, s := newEngine(t, now)
+	e.Now = ticking(now)
+	d := &slowDialer{release: make(chan struct{})}
+	ds := httptest.NewServer(d)
+	defer ds.Close()
+	e.DialerURL, e.Client = ds.URL, ds.Client()
+	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer cancel()
+	ws, send := dial(t, ctx, s.URL, now)
+	defer ws.CloseNow()
+	for i := 0; i < 20; i++ {
+		send(media("inbound"))
 	}
-	// The two sides' finished lines may come in either order; each side's own lines stay in order.
-	for _, w := range want {
-		found := false
-		for _, g := range got {
-			found = found || g == w
-		}
-		if !found {
-			t.Fatalf("lines: %v\nwant %v", got, want)
-		}
+	time.Sleep(200 * time.Millisecond) // every piece heard while the first line waits at the dialer
+	close(d.release)
+	send(map[string]any{"event": "stop"})
+	d.wait(t, func(l []Line) bool { return finals(l) == 1 })
+	d.mu.Lock()
+	defer d.mu.Unlock()
+	n := len(d.lines)
+	// The line the dialer held, perhaps the newest live words, then the finished line: the live lines that came while it waited
+	// were replaced by newer ones.
+	if n > 3 || !d.lines[n-1].Final {
+		t.Fatalf("%d lines sent: %+v", n, d.lines)
 	}
 }
 

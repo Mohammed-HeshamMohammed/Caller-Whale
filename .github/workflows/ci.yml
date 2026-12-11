@@ -419,6 +419,8 @@ jobs:
         --- PASS: TestEachSideIsHeardThenFinishedAndTranslatedForTheDialer
         --- PASS: TestARealModelHearsPhoneAudio
         --- PASS: TestAWordSaidAcrossARefreshIsShownOnce
+        --- PASS: TestOneSideBeingHeardDoesNotHoldUpTheOther
+        --- PASS: TestABehindDialerGetsTheNewestWordsAndEveryFinishedLine
 
   importing-lists:
     needs: changes

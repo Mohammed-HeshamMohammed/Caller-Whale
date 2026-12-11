@@ -22,6 +22,7 @@ import (
 	"net/http"
 	"strconv"
 	"strings"
+	"sync"
 	"sync/atomic"
 	"time"
 
@@ -145,7 +146,8 @@ type Line struct {
 	At          time.Time `json:"at"`
 }
 
-// call is one call's stream: the carrier's messages in, lines out in order.
+// call is one call's stream: the carrier's messages in, lines out. Each side of the call is heard by its own worker, so the
+// accurate pass over one side's line never holds up the other side's words, and reading the carrier's audio never waits on a model.
 type call struct {
 	e           *Engine
 	st          stream
@@ -153,20 +155,27 @@ type call struct {
 	out         chan Line
 	encoding    string
 	rate        int
-	listeners   map[string]Listener
+	sides       map[string]*side
 	pending     map[string][]float32
-	lastPartial map[string]time.Time
+	working     sync.WaitGroup
 }
+
+// side is one side of the call: its audio in order, heard by one worker.
+type side struct {
+	audio       chan []float32
+	lastPartial time.Time
+}
+
+// sideQueue is how much of one side's audio may wait for its worker (in 0.1 s pieces: a minute) before reading waits too.
+const sideQueue = 600
 
 func (e *Engine) serveCall(ctx context.Context, ws *websocket.Conn, st stream, newListener func(int) Listener) {
 	c := &call{e: e, st: st, newListener: newListener, out: make(chan Line, 256), encoding: "PCMU", rate: 8000,
-		listeners: map[string]Listener{}, pending: map[string][]float32{}, lastPartial: map[string]time.Time{}}
+		sides: map[string]*side{}, pending: map[string][]float32{}}
 	sent := make(chan struct{})
 	go func() {
 		defer close(sent)
-		for l := range c.out {
-			e.send(c.translate(l))
-		}
+		c.deliver()
 	}()
 	for {
 		_, raw, err := ws.Read(ctx)
@@ -225,7 +234,8 @@ func (c *call) message(raw []byte) bool {
 		}
 		c.pending[track] = append(c.pending[track], Samples(payload, c.encoding)...)
 		if len(c.pending[track]) >= int(float64(c.rate)*hearEvery) {
-			c.hear(track, false)
+			c.side(track).audio <- c.pending[track]
+			c.pending[track] = nil
 		}
 	case "stop":
 		return false
@@ -233,46 +243,98 @@ func (c *call) message(raw []byte) bool {
 	return true
 }
 
-func (c *call) hear(track string, final bool) {
-	l := c.listeners[track]
-	if l == nil {
-		l = c.newListener(c.rate)
-		c.listeners[track] = l
+// side gives the side's worker, starting it on the side's first audio.
+func (c *call) side(track string) *side {
+	sd := c.sides[track]
+	if sd != nil {
+		return sd
 	}
-	var heard []hear.Heard
-	if chunk := c.pending[track]; len(chunk) > 0 {
-		heard = l.Hear(chunk)
-		c.pending[track] = nil
-	}
-	if final {
-		heard = append(heard, l.Finish()...)
-	}
-	for _, h := range heard {
-		c.say(track, h)
-	}
+	sd = &side{audio: make(chan []float32, sideQueue)}
+	c.sides[track] = sd
+	l := c.newListener(c.rate)
+	c.working.Add(1)
+	go func() {
+		defer c.working.Done()
+		for chunk := range sd.audio {
+			for _, h := range l.Hear(chunk) {
+				c.say(track, sd, h)
+			}
+		}
+		for _, h := range l.Finish() {
+			c.say(track, sd, h)
+		}
+		l.Close()
+	}()
+	return sd
 }
 
-func (c *call) say(track string, h hear.Heard) {
+func (c *call) say(track string, sd *side, h hear.Heard) {
 	now := c.e.Now()
 	if !h.Final {
-		if now.Sub(c.lastPartial[track]) < partialEvery {
+		if now.Sub(sd.lastPartial) < partialEvery {
 			return
 		}
-		c.lastPartial[track] = now
+		sd.lastPartial = now
 	}
 	c.out <- Line{CallID: c.st.call, Track: track, Text: h.Text, Final: h.Final, Confidence: h.Confidence, At: now.UTC()}
 }
 
+// finish gives each side its last audio, lets each finish its line, and waits for them.
 func (c *call) finish() {
-	for track := range c.pending {
-		if c.listeners[track] == nil {
-			c.hear(track, false)
+	for track, chunk := range c.pending {
+		if len(chunk) > 0 {
+			c.side(track).audio <- chunk
 		}
 	}
-	for track, l := range c.listeners {
-		c.hear(track, true)
-		l.Close()
+	for _, sd := range c.sides {
+		close(sd.audio)
 	}
+	c.working.Wait()
+}
+
+// deliver sends the call's lines to the dialer in order. When the dialer is slow, live words that newer words of the same side
+// have already replaced are skipped, so the agent sees what is being said now; finished lines are always sent.
+func (c *call) deliver() {
+	var queue []Line
+	open := true
+	for open || len(queue) > 0 {
+		if len(queue) == 0 {
+			l, ok := <-c.out
+			if !ok {
+				return
+			}
+			queue = append(queue, l)
+		}
+	take:
+		for open {
+			select {
+			case l, ok := <-c.out:
+				if !ok {
+					open = false
+					break take
+				}
+				queue = append(queue, l)
+			default:
+				break take
+			}
+		}
+		l := queue[0]
+		queue = queue[1:]
+		if !l.Final && replaced(l, queue) {
+			continue
+		}
+		c.e.send(c.translate(l))
+	}
+}
+
+// replaced says whether a newer line of the same side is already waiting.
+func replaced(l Line, queue []Line) bool {
+	for _, q := range queue {
+		if q.Track == l.Track {
+			return true
+		}
+	}
+	return false
 }
 
 // translate adds a finished line's translation, when the dialer asked for one and this engine has the pair. A line that cannot be
