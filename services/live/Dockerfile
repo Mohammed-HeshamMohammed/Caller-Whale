@@ -5,7 +5,7 @@ FROM golang:1 AS runtime-log-build
 COPY packages/go/runtimelog /src
 RUN cd /src && CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /runtime-log ./cmd/callerwhale-log
 
-FROM centrifugo/centrifugo:v6.10.4
+FROM centrifugo/centrifugo:v6.10.5
 COPY --from=runtime-log-build /runtime-log /usr/local/bin/callerwhale-log
 ENV CALLERWHALE_LOG_SERVICE="Live server"
 COPY services/live/config.json /centrifugo/config.json
