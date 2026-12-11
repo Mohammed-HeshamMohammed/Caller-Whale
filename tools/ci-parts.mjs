@@ -30,6 +30,7 @@ export const PARTS = {
   billing: [S + "billing/"],
   exports: [S + "exports/"],
   captions: [S + "captions/"],
+  translate: [S + "translate/"],
   // Their database tests build crm-core's tables from its scripts.
   "importing-lists": [S + "importing-lists/", S + "crm-core/migrations/"],
   "importing-worker": [S + "importing-worker/", S + "crm-core/migrations/"],

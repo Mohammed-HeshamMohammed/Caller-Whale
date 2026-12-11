@@ -305,6 +305,19 @@ func (s *server) handler() http.Handler {
 		}
 		return err
 	}))
+	mux.Handle("PUT /api/v1/calls/captions-translation", s.member(func(q *req) error {
+		var ask struct {
+			To string `json:"to"`
+		}
+		if err := readJSON(q.w, q.r, &ask); err != nil {
+			return err
+		}
+		err := s.putCaptionsTranslation(q.r.Context(), q.sc, ask.To)
+		if err == nil {
+			writeJSON(q.w, http.StatusOK, map[string]any{"to": ask.To})
+		}
+		return err
+	}))
 	mux.Handle("PUT /api/v1/calls/captions-language", s.member(func(q *req) error {
 		var ask struct {
 			Language string `json:"language"`

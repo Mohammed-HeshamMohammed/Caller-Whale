@@ -1,6 +1,6 @@
 # AI and connections at a glance
 
-**13 not built, 6 built and waiting for work and review.** **Nothing built is finished yet.** A built task is in the code and tested, but still needs work and review before it is done.
+**12 not built, 7 built and waiting for work and review.** **Nothing built is finished yet.** A built task is in the code and tested, but still needs work and review before it is done.
 
 **Reviewed:** 6 of 19 by AI, 0 by a person. A task's reviews are in its list's **AI review** and **Human review** columns.
 
@@ -10,8 +10,8 @@
 %%{init: {'themeVariables': {'pie1': '#2563EB', 'pie2': '#0D9488'}}}%%
 pie showData
     title AI and connections
-    "Not built" : 13
-    "Built, to review" : 6
+    "Not built" : 12
+    "Built, to review" : 7
 ```
 
 ## Not built, by phase
@@ -22,7 +22,7 @@ xychart-beta
     title "Not built, by phase"
     x-axis ["0", "1", "2", "3", "4", "5", "6"]
     y-axis "Tasks" 0 --> 6
-    bar [1, 4, 2, 0, 2, 0, 4]
+    bar [1, 4, 2, 0, 1, 0, 4]
 ```
 
 The phases of the [project plan](../../../plans/project-management/phases.md): **0** Start and decisions · **1** Finish the server · **2** Outside setup and legal · **3** Screens and web rebuild · **4** Testing and pilot · **5** Launch · **6** After launch. Every task by phase: [by phase](../../by-phase.md).
@@ -38,6 +38,7 @@ mindmap
     AI-14 AI assistants connect at mcp.callerwhale.com
     AI-02 Connector skeleton
     AI-16 Drafted replies in support conversations, never sent by themselves Reviewed 2026-12-11
+    AI-19 Translated captions, on our own server
 ```
 
 ## Who owns what is left
@@ -46,7 +47,7 @@ mindmap
 %%{init: {'themeVariables': {'pie1': '#0D9488', 'pie2': '#2563EB'}}}%%
 pie showData
     title Left, by owner
-    "Ahmed" : 12
+    "Ahmed" : 11
     "Mohammed" : 1
 ```
 
@@ -75,7 +76,6 @@ mindmap
   root((Left))
     Ahmed
       AI-18 More accurate captions, all on our own server
-      AI-19 Translated captions, on our own server
     Mohammed
       AI-06 The AI's price, and the shared-learning discount's final size
 ```
@@ -128,7 +128,7 @@ flowchart LR
     classDef good fill:#DCFCE7,stroke:#16A34A,color:#14532D
     classDef wait fill:#FEF3C7,stroke:#D97706,color:#78350F
     classDef built fill:#CCFBF1,stroke:#0D9488,color:#134E4A
-    class AI_11 built
+    class AI_11,AI_19 built
 ```
 
 ```mermaid

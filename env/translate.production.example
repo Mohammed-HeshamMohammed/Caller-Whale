@@ -1,0 +1,11 @@
+# Translate on Coolify (application "translate", port 8131, network alias translate): our own translation server (AI-19).
+# Private: no gateway route. The dialer reaches it at http://translate:8131 (its TRANSLATE_URL), with the same TRANSLATE_TOKEN.
+# Paste into Environment Variables -> Developer View. TRANSLATE_TOKEN is a secret.
+# HTTP port; default 8131. Match Coolify's container port. No public address.
+PORT=8131
+# Secret: 32+ characters, the same as the dialer's TRANSLATE_TOKEN. Each request must carry it.
+TRANSLATE_TOKEN=<openssl rand -hex 32, the same on the dialer>
+# The folder of language pairs in the image (en-es, es-en); default /models.
+TRANSLATE_MODELS=/models
+# Threads translating; default 2. About one per CPU core. A line takes about a fifth of a second on one core.
+TRANSLATE_THREADS=2

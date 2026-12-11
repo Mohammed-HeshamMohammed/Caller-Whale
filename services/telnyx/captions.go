@@ -259,12 +259,21 @@ func (s *server) captionHeard(ctx context.Context, c *callRow, line captionLine)
 	if v := line.confidence; v != nil && *v >= 0 && *v <= 1 {
 		confidence = v
 	}
-	if _, err := s.st.db.Exec(ctx, `INSERT INTO call_captions (call_id, org_id, at, speaker, text, confidence) VALUES ($1, $2, $3, $4, $5, $6)`,
-		c.ID, c.OrgID, at, speaker, text, confidence); err != nil {
+	var id int64
+	if err := s.st.db.QueryRow(ctx, `INSERT INTO call_captions (call_id, org_id, at, speaker, text, confidence) VALUES ($1, $2, $3, $4, $5, $6) RETURNING id`,
+		c.ID, c.OrgID, at, speaker, text, confidence).Scan(&id); err != nil {
 		return err
 	}
+	if speaker != "lead" {
+		return nil
+	}
+	lang := s.captionsLanguage(ctx, c.OrgID)
+	// The lead's line, also in the language the agency picked, when it is another one (AI-19).
+	if to := s.captionsTranslateTo(ctx, c.OrgID); s.cfg.translateURL != "" && to != "" && to != lang {
+		go s.translateLine(id, text, lang, to)
+	}
 	// Signals are what the lead says, read by English word rules.
-	if speaker != "lead" || s.captionsLanguage(ctx, c.OrgID) != "en" {
+	if lang != "en" {
 		return nil
 	}
 	// The lead's own number: the time they name is theirs, and so are the hours that count.
@@ -337,7 +346,7 @@ func (s *server) callCaptions(ctx context.Context, sc scope, id, after string) (
 			return nil, bad("after is the id of the last caption line you have.")
 		}
 	}
-	lines, err := s.st.db.Query(ctx, `SELECT jsonb_build_object('id', id, 'at', at, 'speaker', speaker, 'text', text, 'confidence', confidence)
+	lines, err := s.st.db.Query(ctx, `SELECT jsonb_build_object('id', id, 'at', at, 'speaker', speaker, 'text', text, 'confidence', confidence, 'translation', translation)
 		FROM call_captions WHERE call_id = $1 AND id > $2 ORDER BY id`, c.ID, from)
 	if err != nil {
 		return nil, err
@@ -357,11 +366,22 @@ func (s *server) callCaptions(ctx context.Context, sc scope, id, after string) (
 			return nil, err
 		}
 	}
+	// A translation follows its line by a moment (AI-19), so the app, asking only for the lines after the last one it has, also gets
+	// the call's last few translations each time.
+	rows, err := s.st.db.Query(ctx, `SELECT jsonb_build_object('id', id, 'translation', translation) FROM (
+		SELECT id, translation FROM call_captions WHERE call_id = $1 AND translation IS NOT NULL ORDER BY id DESC LIMIT 10) t ORDER BY id`, c.ID)
+	if err != nil {
+		return nil, err
+	}
+	translations, err := pgx.CollectRows(rows, pgx.RowTo[map[string]any])
+	if err != nil {
+		return nil, err
+	}
 	signals, err := s.signalsWhere(ctx, `call_id = $1`, `ORDER BY created_at`, c.ID)
 	if err != nil {
 		return nil, err
 	}
-	return map[string]any{"call_id": c.ID, "captions": captions, "speaking": speaking, "language": s.captionsLanguage(ctx, c.OrgID), "signals": signals, "suggested_outcome": c.SuggestedOutcome,
+	return map[string]any{"call_id": c.ID, "captions": captions, "translations": translations, "speaking": speaking, "language": s.captionsLanguage(ctx, c.OrgID), "translate_to": s.captionsTranslateTo(ctx, c.OrgID), "signals": signals, "suggested_outcome": c.SuggestedOutcome,
 		"suggestions": c.Suggestions, "captions_on": c.Captions, "captions_paused": c.CaptionsPaused}, nil
 }
 

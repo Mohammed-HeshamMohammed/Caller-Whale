@@ -4849,6 +4849,14 @@ textarea {
 .caption-line.owner b {
   color: #9fd3f2;
 }
+.caption-translation {
+  display: block;
+  font-size: 0.85em;
+  color: #c8c8c8;
+  border-left: 2px solid var(--accent);
+  padding-left: 8px;
+  margin-top: 2px;
+}
 .caption-line.is-unsure span {
   font-style: italic;
   opacity: 0.75;

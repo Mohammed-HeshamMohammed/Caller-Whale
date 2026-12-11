@@ -7,7 +7,16 @@ import type { CallCaptions, CaptionLine } from "./remote/dialer.ts";
 /** Below this, the carrier was unsure of what it heard, and the line says so. */
 export const UNSURE_BELOW = 0.6;
 
-export type ShownLine = { turn: string; who: string; side: "agent" | "owner"; text: string; live: boolean; unsure?: boolean };
+export type ShownLine = {
+  turn: string;
+  who: string;
+  side: "agent" | "owner";
+  text: string;
+  live: boolean;
+  unsure?: boolean;
+  translation?: string;
+  translatedInto?: string;
+};
 
 /** Who said a line, as the caption bar names them: "You" for the agent, the lead's first name for the lead. */
 export function speakerName(speaker: string, leadName: string): string {
@@ -33,7 +42,17 @@ export function shownLine(line: CaptionLine, leadName: string): ShownLine {
     text: line.text,
     live: false,
     unsure: line.confidence !== null && line.confidence !== undefined && line.confidence < UNSURE_BELOW,
+    ...(line.translation ? { translation: line.translation } : {}),
   };
+}
+
+/** The finished lines with the translations an answer brought: a translation follows its line by a moment (AI-19). */
+export function withTranslations(finished: ShownLine[], answer: CallCaptions): ShownLine[] {
+  const byTurn = new Map((answer?.translations || []).map(t => ["c" + t.id, t.translation]));
+  const into = answer?.translate_to || undefined;
+  return finished.map(line =>
+    byTurn.has(line.turn) && line.translation !== byTurn.get(line.turn) ? { ...line, translation: byTurn.get(line.turn), translatedInto: into } : line,
+  );
 }
 
 /** The caption bar's lines: the last finished ones, then what each side is still saying, at most `keep` in all. */

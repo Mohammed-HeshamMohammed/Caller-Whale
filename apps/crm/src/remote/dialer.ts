@@ -30,13 +30,16 @@ export type DialerCall = {
 };
 
 /** A call's captions (callCaptions in services/telnyx/captions.go). */
-export type CaptionLine = { id: number; at: string; speaker: "lead" | "agent"; text: string; confidence: number | null };
+export type CaptionLine = { id: number; at: string; speaker: "lead" | "agent"; text: string; confidence: number | null; translation?: string | null };
 export type CallCaptions = {
   captions: CaptionLine[];
   speaking: { at: string; speaker: "lead" | "agent"; text: string }[];
   captions_on: boolean;
   captions_paused: boolean;
   language: string;
+  /** The language the lead's lines are also shown in ("" for none), and the call's last few translations (AI-19). */
+  translate_to?: string;
+  translations?: { id: number; translation: string }[];
 };
 
 type Send = (method: string, path: string, body?: unknown, options?: { base?: string }) => Promise<any>;

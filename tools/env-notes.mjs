@@ -20,6 +20,7 @@ const examples = {
   'assistant.production.example': 'assistant',
   'exports.production.example': 'exports',
   'captions.production.example': 'captions',
+  'translate.production.example': 'translate',
   'learning.production.example': 'learning',
   'importing-lists.production.example': 'importing-lists',
   'importing-worker.production.example': 'importing-worker',

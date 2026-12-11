@@ -50,6 +50,7 @@ updates:
       - "/services/importing-lists"
       - "/services/importing-worker"
       - "/services/captions"
+      - "/services/translate"
       - "/engines/skip-engine"
     schedule: { interval: monthly, time: "06:00", timezone: "Etc/UTC" }
     open-pull-requests-limit: 5
@@ -92,6 +93,7 @@ updates:
       - "/services/alert-relay"
       - "/services/exports"
       - "/services/captions"
+      - "/services/translate"
       - "/services/importing-lists"
       - "/services/importing-worker"
       - "/scaffolds/leads-map"
