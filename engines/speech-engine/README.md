@@ -34,6 +34,14 @@ On 25 call-like lines in synthetic voices as noisy 8 kHz phone audio (`tools/eva
 | + refresh once a second (the engine) | 7.4% | 7.4% | 25 of 25 | 0.56 s |
 | Punctuation model only | 26.3% | 26.3% | 20 of 25 | 0.07 s |
 
+Tried and left out: cleaning each line's audio with sherpa-onnx's GTCRN speech denoiser before the accurate pass made it worse on
+phone audio (14.8% words wrong against 7.4%, and more work), so the engine has no noise removal.
+
+Each side of a call is heard by its own worker, so the accurate pass over one side's line never holds up the other side's words.
+With both sides talking over each other on a real-time test call, the longest wait between the agent's live updates fell from 1.9 s
+to 1.2 s and the agent's finished line came 0.8 s sooner. When the dialer falls behind, live words that newer words of the same
+side have already replaced are skipped; finished lines are always sent.
+
 The work is per second of someone talking, and the two sides of a call seldom talk at once, so a 4-core server keeps up with about
 seven calls; past what it can do, the refresh waits and the live words stay the streaming model's until a slot is free. Translation takes 55 to 78 ms a line. The voices are synthetic: a
 set of recorded calls should replace them before these numbers are relied on.
