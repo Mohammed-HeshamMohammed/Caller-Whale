@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { barLines, captionsState, lastId, newLines, shownLine, speakerName } from "../src/callCaptions.ts";
+import { barLines, captionsState, lastId, newLines, shownLine, speakerName, withTranslations } from "../src/callCaptions.ts";
 import { dialerClient } from "../src/remote/dialer.ts";
 
 const answer = (captions, speaking = [], more = {}) => ({ captions, speaking, captions_on: true, captions_paused: false, language: "en", ...more });
@@ -59,4 +59,17 @@ test("a call says when its captions are off or paused", () => {
   assert.equal(captionsState(answer([])), "");
   assert.equal(captionsState(answer([], [], { captions_on: false })), "off");
   assert.equal(captionsState(answer([], [], { captions_paused: true })), "paused");
+});
+
+test("a lead's line shows its translation once the dialer has it, even after the line itself was shown", () => {
+  // The line came without a translation; the next answer has no new lines but brings it (AI-19).
+  let finished = [shownLine(line(7, "lead", "Llámame mañana"), "Sarah"), shownLine(line(8, "agent", "Claro"), "Sarah")];
+  assert.equal(finished[0].translation, undefined);
+  finished = withTranslations(finished, answer([], [], { translate_to: "en", translations: [{ id: 7, translation: "Call me tomorrow" }] }));
+  assert.equal(finished[0].translation, "Call me tomorrow");
+  assert.equal(finished[0].translatedInto, "en");
+  assert.equal(finished[1].translation, undefined, "the agent's own line is not translated");
+  // A line that came with its translation keeps it, and an answer without translations changes nothing.
+  assert.equal(shownLine({ ...line(9, "lead", "Sí"), translation: "Yes" }, "Sarah").translation, "Yes");
+  assert.deepEqual(withTranslations(finished, answer([])), finished);
 });

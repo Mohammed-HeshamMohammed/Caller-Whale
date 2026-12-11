@@ -4,7 +4,7 @@ import { ROLES } from "./data.ts";
 import { useCrm } from "./context.jsx";
 import { addTranscriptLine, getCallSession, setCallSession, useCallSession } from "./callSession.ts";
 import { speechSupported, startListening } from "./listen.ts";
-import { barLines, captionsState, lastId, newLines, shownLine } from "./callCaptions.ts";
+import { barLines, captionsState, lastId, newLines, shownLine, withTranslations } from "./callCaptions.ts";
 import { dialerClient, dialerBase } from "./remote/dialer.ts";
 import { phoneBase } from "./remote/phone.ts";
 import { CAPTIONS_CHANNEL, closeCaptionsWindow, inDesktopApp, openCaptionsWindow } from "./popout.ts";
@@ -91,6 +91,7 @@ export function useCaptionEngine() {
             finished = [...finished, shownAs].slice(-2);
             addTranscriptLine({ who: shownAs.who, side: shownAs.side, text: line.text });
           }
+          finished = withTranslations(finished, answer);
           setShown(barLines(finished, answer, lead.name));
           const state = captionsState(answer);
           if (getCallSession().captionsState !== state) setCallSession({ captionsState: state });
@@ -254,6 +255,11 @@ export function CaptionsPanel({ shown, active, large, source, micState, callStat
             <span>
               {line.text}
               {line.live && <em className="caret" aria-hidden="true" />}
+              {line.translation && (
+                <small className="caption-translation" lang={line.translatedInto} title="Translated on our own server">
+                  {line.translation}
+                </small>
+              )}
             </span>
           </p>
         ))}

@@ -22,7 +22,7 @@
     "@callerwhale/auth-client": "1.0.0",
     "@callerwhale/calendar": "1.0.0",
     "@callerwhale/error-report": "1.0.0",
-    "@fontsource-variable/schibsted-grotesk": "^5.3.0",
+    "@fontsource-variable/schibsted-grotesk": "^5.3.1",
     "@phosphor-icons/react": "^2.1.10",
     "@tauri-apps/api": "^2.13.0",
     "@tauri-apps/plugin-process": "^2.4.0",
@@ -45,17 +45,17 @@
     "@types/papaparse": "^5.5.2",
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
-    "@typescript-eslint/parser": "^8.74.0",
+    "@typescript-eslint/parser": "^8.75.0",
     "eslint": "^10.16.0",
     "eslint-plugin-react": "^7.37.5",
     "eslint-plugin-react-hooks": "^7.1.1",
-    "fake-indexeddb": "^6.2.8",
+    "fake-indexeddb": "^6.2.9",
     "globals": "^17.15.0",
     "postcss": "^8.5.34",
     "postcss-selector-parser": "^7.2.1",
     "prettier": "^3.10.2",
     "typescript": "5.9",
-    "typescript-eslint": "^8.74.0"
+    "typescript-eslint": "^8.75.0"
   },
   "overrides": {
     "minimatch": "^11.0.1"
