@@ -1,7 +1,7 @@
 package telnyx
 
 // A lead's own time zone, from their number's area code (the US and its territories, and Canada), for the calling and texting hours: the law counts
-// 8:00 to 21:00 in the called person's time, not the agency's. An area code that spans two zones gives both, and the call must fit
+// the called person's time, not the agency's, and each region's own hours (legalHours: the US 8:00 to 21:00, Canada its own). An area code that spans two zones gives both, and the call must fit
 // the hours in each. A number outside these (another country, a code not listed) falls back to the agency's zone.
 
 import (
@@ -100,11 +100,38 @@ func leadZones(phone string) []*time.Location {
 	return areaZones[n[2:5]]
 }
 
-// insideHours says whether t is within from:00 to until:00 in every one of the zones.
+// canadianZones are the zones above that are in Canada, where the CRTC's telemarketing rules set the hours: 9:00 to 21:30 on
+// weekdays, 10:00 to 18:00 on Saturdays and Sundays. Everywhere else the US federal hours count: 8:00 to 21:00 every day.
+var canadianZones = map[string]bool{"America/Toronto": true, "America/Halifax": true, "America/St_Johns": true, "America/Winnipeg": true,
+	"America/Regina": true, "America/Edmonton": true, "America/Vancouver": true, "America/Dawson_Creek": true, "America/Whitehorse": true,
+	"America/Yellowknife": true}
+
+// legalHours is the window the law of the zone's region allows on a day, in minutes after midnight, local time.
+func legalHours(zone *time.Location, day time.Weekday) (from, until int) {
+	if canadianZones[zone.String()] {
+		if day == time.Saturday || day == time.Sunday {
+			return 10 * 60, 18 * 60
+		}
+		return 9 * 60, 21*60 + 30
+	}
+	return 8 * 60, 21 * 60
+}
+
+// localWindow is the window that counts in one zone on t's day there: the region's legal hours, cut to the agency's from:00 to
+// until:00.
+func localWindow(t time.Time, zone *time.Location, from, until int) (lo, hi int) {
+	lo, hi = legalHours(zone, t.In(zone).Weekday())
+	return max(lo, from*60), min(hi, until*60)
+}
+
+// insideHours says whether t is within the hours in every one of the zones: the agency's from:00 to until:00, inside what the law of
+// each zone's region allows that day.
 func insideHours(t time.Time, zones []*time.Location, from, until int) bool {
 	for _, zone := range zones {
-		h := t.In(zone).Hour()
-		if h < from || h >= until {
+		local := t.In(zone)
+		m := local.Hour()*60 + local.Minute()
+		lo, hi := localWindow(t, zone, from, until)
+		if m < lo || m >= hi {
 			return false
 		}
 	}

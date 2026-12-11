@@ -192,6 +192,7 @@ jobs:
         --- PASS: TestNoCallingTokenWhileTheBrowserCouldDialOut
         --- PASS: TestAStatusChangeReachesTheCRMAfterAnOutage
         --- PASS: TestACanadianLeadsHoursAreTheirOwn
+        --- PASS: TestEachRegionKeepsItsOwnCallingHours
         --- PASS: TestTheTextScenariosCheckWhatTheyClaim
         --- PASS: TestEveryWaitingTextIsChecked
         --- PASS: TestTeamNumbersHoursStatusAndInboundRinging
