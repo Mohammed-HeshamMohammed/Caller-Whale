@@ -709,6 +709,14 @@ func (s *server) callingToken(q *req) error {
 		return conflictErr("Browser calling is not set up (TELNYX_SIP_CONNECTION_ID).")
 	}
 	ctx := q.r.Context()
+	// TEL-34 review: no token while a browser could dial out by itself.
+	if out, err := s.carrier.browserDialsOut(ctx); err != nil {
+		log.Printf("WARN checking the browser calling connection: %v", err)
+		return &apiError{502, "carrier", "The carrier could not be asked about browser calling. Try again in a moment."}
+	} else if out {
+		log.Printf("WARN TELNYX_SIP_CONNECTION_ID has an outbound voice profile: browser calling tokens are refused")
+		return conflictErr("Browser calling is off: the credential SIP connection can place calls on its own. Remove its outbound voice profile in the Telnyx portal.")
+	}
 	var credID string
 	err := s.st.db.QueryRow(ctx, `SELECT credential_id FROM agent_credentials WHERE user_id = $1`, q.sc.userID).Scan(&credID)
 	if err != nil {

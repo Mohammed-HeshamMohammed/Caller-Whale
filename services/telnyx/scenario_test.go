@@ -283,6 +283,24 @@ func TestTheBrowserGetsACallingTokenAndNeverTheAccountKey(t *testing.T) {
 	}
 }
 
+// TEL-34 review: no calling token while the browser's SIP connection could place calls by itself, past the dialer's checks.
+func TestNoCallingTokenWhileTheBrowserCouldDialOut(t *testing.T) {
+	e := newEnv(t)
+	e.s.carrier.(*telnyx).sipConnID = "sim-sip-connection"
+	e.sim.mu.Lock()
+	e.sim.OutboundProfile = true
+	e.sim.mu.Unlock()
+	if status, out := e.call("POST", "/api/v1/calls/token", map[string]any{}); status != 409 {
+		t.Fatalf("a token while the connection can dial out: %d %v", status, out)
+	}
+	e.sim.mu.Lock()
+	e.sim.OutboundProfile = false
+	e.sim.mu.Unlock()
+	if status, out := e.call("POST", "/api/v1/calls/token", map[string]any{}); status != 200 {
+		t.Fatalf("a token once it cannot: %d %v", status, out)
+	}
+}
+
 // The `scenarios` command, against a dialer whose simulator runs on its own clock (50 times real time) with the real timers:
 // what the owner runs to try everything.
 func TestTheScenariosCommandPassesAgainstARunningDialer(t *testing.T) {

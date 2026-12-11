@@ -41,8 +41,10 @@ type simulator struct {
 	seq         int64
 	Dupes       bool
 	Reorder     bool
-	journal     []simEntry
-	brands      map[string]string // 10DLC brands: id -> display name
+	// OutboundProfile: the credential SIP connection has an outbound voice profile (TEL-34), so browsers could dial out.
+	OutboundProfile bool
+	journal         []simEntry
+	brands          map[string]string // 10DLC brands: id -> display name
 }
 
 type simStep struct {
@@ -89,6 +91,16 @@ func (s *simulator) handler() http.Handler {
 	mux.HandleFunc("POST /v2/telephony_credentials/{id}/token", s.auth(func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "text/plain")
 		_, _ = w.Write([]byte("sim." + base64.RawURLEncoding.EncodeToString([]byte(r.PathValue("id"))) + ".token"))
+	}))
+	mux.HandleFunc("GET /v2/credential_connections/{id}", s.auth(func(w http.ResponseWriter, r *http.Request) {
+		s.mu.Lock()
+		var profile any
+		if s.OutboundProfile {
+			profile = "sim-outbound-profile"
+		}
+		s.mu.Unlock()
+		writeJSON(w, http.StatusOK, map[string]any{"data": map[string]any{"id": r.PathValue("id"), "record_type": "credential_connection",
+			"outbound": map[string]any{"outbound_voice_profile_id": profile}}})
 	}))
 	mux.HandleFunc("POST /v2/10dlc/brand", s.auth(s.brand))
 	mux.HandleFunc("GET /v2/10dlc/brand/{id}", s.auth(s.brand))
