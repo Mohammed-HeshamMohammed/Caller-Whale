@@ -224,8 +224,8 @@ func (s *server) scheduleText(ctx context.Context, sc scope, ask textAsk, at tim
 	if err != nil {
 		return nil, err
 	}
-	from0, until, zones := s.leadWindow(ctx, sc.orgID, to)
-	at = nextInsideHours(at, zones, from0, until)
+	from0, until, zones, state := s.leadWindow(ctx, sc.orgID, to)
+	at = nextInsideHours(at, zones, state, from0, until)
 	from, err := s.numberFor(ctx, sc, lead, ask.From, "texts")
 	if err != nil {
 		return nil, err
@@ -268,9 +268,9 @@ func (s *server) sendDue(ctx context.Context) error {
 	for _, d := range list {
 		// Its time was set inside the lead's hours, but it can come due outside them: the service was down overnight, or the agency
 		// shortened its hours since. It waits for the next time inside them, as a text sent now would be refused.
-		from, until, zones := s.leadWindow(ctx, d.org, d.to)
-		if now := s.now(); !insideHours(now, zones, from, until) {
-			if next := nextInsideHours(now, zones, from, until); insideHours(next, zones, from, until) {
+		from, until, zones, state := s.leadWindow(ctx, d.org, d.to)
+		if now := s.now(); !insideHours(now, zones, state, from, until) {
+			if next := nextInsideHours(now, zones, state, from, until); insideHours(next, zones, state, from, until) {
 				if _, err := s.st.db.Exec(ctx, `UPDATE sms_messages SET status = 'scheduled', send_at = $2, updated_at = now() WHERE id = $1`, d.id, next); err != nil {
 					return err
 				}
