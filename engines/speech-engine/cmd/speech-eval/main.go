@@ -20,11 +20,34 @@ import (
 	"callerwhale/speech-engine/hear"
 )
 
-var notWord = regexp.MustCompile(`[^a-z' ]`)
+var notWord = regexp.MustCompile(`[^\p{L}\p{N}' ]`)
+
+// spanishNumbers are left out of the Spanish score with digits: the models write numbers as words or digits, both right.
+var spanishNumbers = map[string]bool{}
+
+func init() {
+	for _, w := range strings.Fields("cero uno una dos tres cuatro cinco seis siete ocho nueve diez once doce trece catorce quince " +
+		"dieciséis diecisiete dieciocho diecinueve veinte treinta cuarenta cincuenta sesenta setenta ochenta noventa cien ciento " +
+		"doscientos trescientos cuatrocientos quinientos mil y media") {
+		spanishNumbers[w] = true
+	}
+}
+
+var lang = "en"
 
 func norm(t string) []string {
 	t = strings.ReplaceAll(strings.ToLower(t), "4127", "forty one twenty seven")
-	return strings.Fields(notWord.ReplaceAllString(strings.ReplaceAll(t, "-", " "), " "))
+	words := strings.Fields(notWord.ReplaceAllString(strings.NewReplacer("-", " ", ".", "", ",", " ").Replace(t), " "))
+	if lang != "es" {
+		return words
+	}
+	var out []string
+	for _, w := range words {
+		if !spanishNumbers[w] && strings.Trim(w, "0123456789") != "" {
+			out = append(out, w)
+		}
+	}
+	return out
 }
 
 func edits(a, b []string) int {
@@ -51,6 +74,8 @@ func main() {
 	live := flag.String("live", "", "the streaming model folder")
 	finish := flag.String("finish", "", "the accurate model folder")
 	punct := flag.String("punct", "", "the punctuation model folder")
+	vad := flag.String("vad", "", "Silero VAD's model file: hear without a streaming model (no -live), as Spanish is")
+	flag.StringVar(&lang, "lang", "en", "the set's language (es leaves numbers out of the score)")
 	refresh := flag.Float64("refresh", 0, "seconds between refreshes of the live words (0: none)")
 	flag.Parse()
 	var items []struct {
@@ -65,7 +90,11 @@ func main() {
 		panic(err)
 	}
 	m := &hear.Models{Work: make(chan struct{}, 1)}
-	if m.Live, err = hear.LoadLive(*live, 1); err != nil {
+	if *vad != "" {
+		if m.VAD, err = hear.LoadVAD(*vad); err != nil {
+			panic(err)
+		}
+	} else if m.Live, err = hear.LoadLive(*live, 1); err != nil {
 		panic(err)
 	}
 	if *finish != "" {
@@ -92,7 +121,16 @@ func main() {
 			x[i] = math.Float32frombits(binary.LittleEndian.Uint32(b[i*4:]))
 		}
 		seconds += float64(len(x)) / 8000
-		l := hear.NewListener(m, 8000, *refresh)
+		var l interface {
+			Hear([]float32) []hear.Heard
+			Finish() []hear.Heard
+			Close()
+		}
+		if m.VAD != nil {
+			l = hear.NewVADListener(m, 8000, *refresh)
+		} else {
+			l = hear.NewListener(m, 8000, *refresh)
+		}
 		var lastLive string
 		var finals []string
 		for k := 0; k < len(x); k += 800 {
