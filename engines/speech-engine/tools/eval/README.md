@@ -10,6 +10,9 @@ A small, repeatable way to compare ways of hearing calls before changing a model
    way: `now` (the streaming model alone), `beam`, `nemo-stream`, `2nd:whisper`, `2nd:moonshine`, `2nd:parakeet`. `SHOW=1` prints
    the lines it got wrong.
 
+For Spanish, `make.py <models folder> es` reads `lines_es.txt` in four open Spanish voices into `audio-es/` and `set-es.json`,
+`export.py <out folder> es` exports them, and `speech-eval -lang es` leaves numbers out of the score.
+
 4. `export.py <out folder>`: writes the same set as raw 8 kHz samples and `set.json` for the engine's own Go tool, which
    scores the engine's way of hearing (live words, refresh, second pass, punctuation) exactly as it runs:
    `go run ./cmd/speech-eval -set <out folder> -live <model> -finish <model> -punct <model> -refresh 1.0` from `engines/speech-engine`.

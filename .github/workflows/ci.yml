@@ -407,11 +407,13 @@ jobs:
         python3 -m zipfile -e "$D"/wheel/*.whl "$D/wheel/x"
         cp "$D"/wheel/x/ctranslate2.libs/* "$D/ct2lib/" && (cd "$D/ct2lib" && ln -s libctranslate2-*.so.* libctranslate2.so)
         curl -fsSL https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/sherpa-onnx-streaming-zipformer-en-20M-2023-02-17.tar.bz2 | tar xj -C "$D/model"
+        curl -fsSL -o "$D/silero_vad.onnx" https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/silero_vad.onnx
         {
           echo "CGO_CXXFLAGS=-I$D/ct2/include -I$D/spm/src"
           echo "CGO_LDFLAGS=-L$D/ct2lib -L$D/spm/build/src -Wl,-rpath,$D/ct2lib"
           echo "SPEECH_TEST_MODEL_EN=$D/model/sherpa-onnx-streaming-zipformer-en-20M-2023-02-17"
           echo "SPEECH_TEST_WANT=back"
+          echo "SPEECH_TEST_VAD=$D/silero_vad.onnx"
         } >> "$GITHUB_ENV"
       must_pass: |
         --- PASS: TestTheSignatureMatchesTheDialers
@@ -420,6 +422,7 @@ jobs:
         --- PASS: TestARealModelHearsPhoneAudio
         --- PASS: TestAWordSaidAcrossARefreshIsShownOnce
         --- PASS: TestOneSideBeingHeardDoesNotHoldUpTheOther
+        --- PASS: TestTheVoiceDetectorFindsWhereALineStartsAndEnds
         --- PASS: TestABehindDialerGetsTheNewestWordsAndEveryFinishedLine
 
   importing-lists:

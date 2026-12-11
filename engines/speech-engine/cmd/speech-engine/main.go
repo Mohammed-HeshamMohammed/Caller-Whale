@@ -64,8 +64,22 @@ func main() {
 	langs := map[string]func(int) server.Listener{}
 	var loaded []string
 	for lang := range server.Languages {
-		dir := filepath.Join(s.models, lang)
+		dir, final, vad := filepath.Join(s.models, lang), filepath.Join(s.models, lang+"-final"), filepath.Join(s.models, "vad", "silero_vad.onnx")
 		if !exists(dir) {
+			// A language with no streaming model is heard with the voice activity detector and its accurate model alone.
+			if !exists(final) || !exists(vad) {
+				continue
+			}
+			m := &hear.Models{Work: work}
+			if m.VAD, err = hear.LoadVAD(vad); err != nil {
+				log.Fatal(err)
+			}
+			if m.Finish, err = hear.LoadFinish(final, 1); err != nil {
+				log.Fatal(err)
+			}
+			refresh := s.refresh
+			langs[lang] = func(rate int) server.Listener { return hear.NewVADListener(m, rate, refresh) }
+			loaded = append(loaded, lang+" with the voice activity detector and the accurate model")
 			continue
 		}
 		m := &hear.Models{Work: work}
@@ -73,7 +87,7 @@ func main() {
 			log.Fatal(err)
 		}
 		about := lang
-		if d := filepath.Join(s.models, lang+"-final"); exists(d) {
+		if d := final; exists(d) {
 			if m.Finish, err = hear.LoadFinish(d, 1); err != nil {
 				log.Fatal(err)
 			}

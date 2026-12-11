@@ -36,6 +36,7 @@ type Models struct {
 	Finish *sherpa.OfflineRecognizer // the accurate pass; nil when the language has none
 	Punct  *sherpa.OnlinePunctuation // punctuation for lines the accurate pass did not write; nil when none
 	Work   chan struct{}             // limits how many model passes run at once, across all calls
+	VAD    *sherpa.VadModelConfig    // for a language heard without a streaming model (VADListener); nil otherwise
 	mu     sync.Mutex
 }
 
@@ -163,6 +164,9 @@ func (m *Models) work(f func()) {
 // accurate hears samples (at rate) with the accurate pass: its words and how sure it was, or "" when it heard nothing. With
 // onlyIfFree, it hears nothing (ok false) while every model pass is taken.
 func (m *Models) accurate(rate int, samples []float32, onlyIfFree bool) (text string, conf *float64, ok bool) {
+	if m.Finish == nil {
+		return "", nil, true
+	}
 	run := m.work
 	if onlyIfFree {
 		run = func(f func()) { ok = m.tryWork(f) }
