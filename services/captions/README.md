@@ -32,6 +32,7 @@ every second line with noise about 12 dB under the voice, each hearing on one co
 | --- | --- | --- | --- |
 | First pass alone (streaming zipformer, greedy) | 25.2% | 12 of 18 | 0.07 s |
 | First pass with beam search | 24.8% | 12 of 18 | 0.07 s |
+| First pass with beam search and the line's names as hotwords | 24.4% | 10 of 18 | 0.10 s |
 | NeMo streaming fast conformer instead | 15.2% | 9 of 18 | 0.44 s |
 | Second pass: Whisper tiny.en | 22.2% | 9 of 18 | 0.10 s |
 | Second pass: Moonshine tiny | 24.1% | 9 of 18 | 0.02 s |
