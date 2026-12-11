@@ -75,7 +75,9 @@ count because the models write them as words or digits, both right:
 | Silero VAD + Parakeet Ultra (the engine) | 5.9% | 6.9% | 25 of 25 | 0.50 s |
 
 The first live words come about 0.6 s into a line (the streaming English way shows them sooner). Parakeet writes numbers as
-digits ("210-555-0101"), which reads better in a CRM. For English, v2 stays: as the finished pass, v3 got 13.7% of English words wrong and Ultra 9.6%, against v2's 7.4%.
+digits ("210-555-0101"), which reads better in a CRM. For English, v2 stays: as the finished pass, v3 got 13.7% of English words wrong and Ultra 9.6%, against v2's 7.4%. NVIDIA's streaming
+Parakeet (parakeet-unified-en-0.6b, 560 ms chunks, NVIDIA Open Model License) was tried for the English live words and left
+out: 13.7% of live words wrong against the zipformer's 7.4%, at 7.1 s of work per second of call on a CPU.
 Parakeet Ultra adds about 640 MB to the image and as much memory; `--build-arg ES_FINAL_MODEL=` leaves Spanish out.
 
 ## Settings
