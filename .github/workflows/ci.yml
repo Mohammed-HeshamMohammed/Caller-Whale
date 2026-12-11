@@ -196,6 +196,7 @@ jobs:
         --- PASS: TestAStatesOwnCallingHoursCount
         --- PASS: TestReadingCaptionsForSignals
         --- PASS: TestLiveCaptionsHearBothSidesAsTheyAreSaid
+        --- PASS: TestOnlyOurCaptionsServerFeedsCaptions
         --- PASS: TestTheTextScenariosCheckWhatTheyClaim
         --- PASS: TestEveryWaitingTextIsChecked
         --- PASS: TestTeamNumbersHoursStatusAndInboundRinging
@@ -387,6 +388,24 @@ jobs:
         ^test_a_cut_export_says_so_and_cells_come_back_as_they_were .* \.\.\. ok$
         ^test_every_cut_is_said_and_an_odd_crm_answer_gets_a_reply .* \.\.\. ok$
 
+  captions:
+    needs: changes
+    if: contains(fromJSON(needs.changes.outputs.parts), 'captions')
+    uses: ./.github/workflows/service-check.yml
+    with:
+      dir: services/captions
+      language: python
+      # A small English model from sherpa-onnx's releases, so the tests hear real phone audio with our own recogniser.
+      setup: |
+        mkdir -p "$RUNNER_TEMP/model"
+        curl -fsSL https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/sherpa-onnx-streaming-zipformer-en-20M-2023-02-17.tar.bz2 | tar xj -C "$RUNNER_TEMP/model"
+        echo "CAPTIONS_TEST_MODEL_EN=$RUNNER_TEMP/model/sherpa-onnx-streaming-zipformer-en-20M-2023-02-17" >> "$GITHUB_ENV"
+      must_pass: |
+        ^test_the_signature_matches_the_dialers .* \.\.\. ok$
+        ^test_only_the_dialers_unexpired_addresses_open .* \.\.\. ok$
+        ^test_each_side_is_heard_as_it_is_said_then_as_a_finished_line .* \.\.\. ok$
+        ^test_lines_reach_the_dialer_with_the_token_and_strangers_are_refused .* \.\.\. ok$
+
   importing-lists:
     needs: changes
     if: contains(fromJSON(needs.changes.outputs.parts), 'importing-lists')
@@ -540,7 +559,7 @@ jobs:
     # The check `main` requires. Passing means every part that had to run passed.
     name: CI summary
     if: always()
-    needs: [changes, authverify, runtimelog, crm-core, messaging, telnyx, auth, authz, learning, notifications, mcp, assistant, gateway, grafana-proxy, alert-relay, billing, exports, importing-lists, importing-worker, tools, crm-app, website]
+    needs: [changes, authverify, runtimelog, crm-core, messaging, telnyx, auth, authz, learning, notifications, mcp, assistant, gateway, grafana-proxy, alert-relay, billing, exports, captions, importing-lists, importing-worker, tools, crm-app, website]
     runs-on: ubuntu-latest
     steps:
       - name: Every part that ran passed

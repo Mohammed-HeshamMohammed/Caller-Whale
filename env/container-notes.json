@@ -433,6 +433,8 @@
         "BILLING_TOKEN": "Secret: the value after dialer-sms= in billing's BILLING_TOKENS, 32+ characters.",
         "ASSISTANT_URL": "The assistant service's private address, like http://assistant:8109, for call summaries (step 26). Empty: no summaries.",
         "ASSISTANT_TOKEN": "Secret: the same value as the assistant's AGENT_TOKEN, 32+ characters.",
+        "CAPTIONS_STREAM_URL": "Our own captions server's public wss:// address, like wss://captions.callerwhale.com/media: Telnyx streams answered calls' audio there (AI-11). Empty: no captions.",
+        "CAPTIONS_TOKEN": "Secret: the same value as the captions server's CAPTIONS_TOKEN, 32+ characters. It signs each call's stream address and checks the lines that come back.",
         "CARRIER_CHECK": "Step 39: calls wait until the carriers verify the agency's brand and texts until its 10DLC campaign is provisioned. On unless set to off; off only for local work and tests."
       }
     },
@@ -509,6 +511,8 @@
         "BILLING_TOKEN": "Secret: the value after dialer-sms= in billing's BILLING_TOKENS, 32+ characters.",
         "ASSISTANT_URL": "The assistant service's private address, like http://assistant:8109, for call summaries (step 26). Empty: no summaries.",
         "ASSISTANT_TOKEN": "Secret: the same value as the assistant's AGENT_TOKEN, 32+ characters.",
+        "CAPTIONS_STREAM_URL": "Our own captions server's public wss:// address, like wss://captions.callerwhale.com/media: Telnyx streams answered calls' audio there (AI-11). Empty: no captions.",
+        "CAPTIONS_TOKEN": "Secret: the same value as the captions server's CAPTIONS_TOKEN, 32+ characters. It signs each call's stream address and checks the lines that come back.",
         "CARRIER_CHECK": "Step 39: calls wait until the carriers verify the agency's brand and texts until its 10DLC campaign is provisioned. On unless set to off; off only for local work and tests.",
         "TELNYX_SIM_PRIVATE_KEY": "Simulate mode: one base64 Ed25519 seed (32 bytes), the same on all six telnyx containers; it signs and checks the simulated webhooks. Make it once (openssl rand -base64 32). Not used in live mode."
       }
@@ -544,6 +548,8 @@
         "BILLING_TOKEN": "Secret: the value after dialer-sms= in billing's BILLING_TOKENS, 32+ characters.",
         "ASSISTANT_URL": "The assistant service's private address, like http://assistant:8109, for call summaries (step 26). Empty: no summaries.",
         "ASSISTANT_TOKEN": "Secret: the same value as the assistant's AGENT_TOKEN, 32+ characters.",
+        "CAPTIONS_STREAM_URL": "Our own captions server's public wss:// address, like wss://captions.callerwhale.com/media: Telnyx streams answered calls' audio there (AI-11). Empty: no captions.",
+        "CAPTIONS_TOKEN": "Secret: the same value as the captions server's CAPTIONS_TOKEN, 32+ characters. It signs each call's stream address and checks the lines that come back.",
         "CARRIER_CHECK": "Step 39: calls wait until the carriers verify the agency's brand and texts until its 10DLC campaign is provisioned. On unless set to off; off only for local work and tests.",
         "TELNYX_SIM_PRIVATE_KEY": "Simulate mode: one base64 Ed25519 seed (32 bytes), the same on all six telnyx containers; it signs and checks the simulated webhooks. Make it once (openssl rand -base64 32). Not used in live mode."
       }
@@ -579,6 +585,8 @@
         "BILLING_TOKEN": "Secret: the value after dialer-sms= in billing's BILLING_TOKENS, 32+ characters.",
         "ASSISTANT_URL": "The assistant service's private address, like http://assistant:8109, for call summaries (step 26). Empty: no summaries.",
         "ASSISTANT_TOKEN": "Secret: the same value as the assistant's AGENT_TOKEN, 32+ characters.",
+        "CAPTIONS_STREAM_URL": "Our own captions server's public wss:// address, like wss://captions.callerwhale.com/media: Telnyx streams answered calls' audio there (AI-11). Empty: no captions.",
+        "CAPTIONS_TOKEN": "Secret: the same value as the captions server's CAPTIONS_TOKEN, 32+ characters. It signs each call's stream address and checks the lines that come back.",
         "CARRIER_CHECK": "Step 39: calls wait until the carriers verify the agency's brand and texts until its 10DLC campaign is provisioned. On unless set to off; off only for local work and tests.",
         "TELNYX_SIM_PRIVATE_KEY": "Simulate mode: one base64 Ed25519 seed (32 bytes), the same on all six telnyx containers; it signs and checks the simulated webhooks. Make it once (openssl rand -base64 32). Not used in live mode."
       }
@@ -614,6 +622,8 @@
         "BILLING_TOKEN": "Secret: the value after dialer-sms= in billing's BILLING_TOKENS, 32+ characters.",
         "ASSISTANT_URL": "The assistant service's private address, like http://assistant:8109, for call summaries (step 26). Empty: no summaries.",
         "ASSISTANT_TOKEN": "Secret: the same value as the assistant's AGENT_TOKEN, 32+ characters.",
+        "CAPTIONS_STREAM_URL": "Our own captions server's public wss:// address, like wss://captions.callerwhale.com/media: Telnyx streams answered calls' audio there (AI-11). Empty: no captions.",
+        "CAPTIONS_TOKEN": "Secret: the same value as the captions server's CAPTIONS_TOKEN, 32+ characters. It signs each call's stream address and checks the lines that come back.",
         "CARRIER_CHECK": "Step 39: calls wait until the carriers verify the agency's brand and texts until its 10DLC campaign is provisioned. On unless set to off; off only for local work and tests.",
         "TELNYX_SIM_PRIVATE_KEY": "Simulate mode: one base64 Ed25519 seed (32 bytes), the same on all six telnyx containers; it signs and checks the simulated webhooks. Make it once (openssl rand -base64 32). Not used in live mode."
       }
@@ -649,6 +659,8 @@
         "BILLING_TOKEN": "Secret: the value after dialer-sms= in billing's BILLING_TOKENS, 32+ characters.",
         "ASSISTANT_URL": "The assistant service's private address, like http://assistant:8109, for call summaries (step 26). Empty: no summaries.",
         "ASSISTANT_TOKEN": "Secret: the same value as the assistant's AGENT_TOKEN, 32+ characters.",
+        "CAPTIONS_STREAM_URL": "Our own captions server's public wss:// address, like wss://captions.callerwhale.com/media: Telnyx streams answered calls' audio there (AI-11). Empty: no captions.",
+        "CAPTIONS_TOKEN": "Secret: the same value as the captions server's CAPTIONS_TOKEN, 32+ characters. It signs each call's stream address and checks the lines that come back.",
         "CARRIER_CHECK": "Step 39: calls wait until the carriers verify the agency's brand and texts until its 10DLC campaign is provisioned. On unless set to off; off only for local work and tests.",
         "TELNYX_SIM_PRIVATE_KEY": "Simulate mode: one base64 Ed25519 seed (32 bytes), the same on all six telnyx containers; it signs and checks the simulated webhooks. Make it once (openssl rand -base64 32). Not used in live mode."
       }
@@ -684,6 +696,8 @@
         "BILLING_TOKEN": "Secret: the value after dialer-sms= in billing's BILLING_TOKENS, 32+ characters.",
         "ASSISTANT_URL": "The assistant service's private address, like http://assistant:8109, for call summaries (step 26). Empty: no summaries.",
         "ASSISTANT_TOKEN": "Secret: the same value as the assistant's AGENT_TOKEN, 32+ characters.",
+        "CAPTIONS_STREAM_URL": "Our own captions server's public wss:// address, like wss://captions.callerwhale.com/media: Telnyx streams answered calls' audio there (AI-11). Empty: no captions.",
+        "CAPTIONS_TOKEN": "Secret: the same value as the captions server's CAPTIONS_TOKEN, 32+ characters. It signs each call's stream address and checks the lines that come back.",
         "CARRIER_CHECK": "Step 39: calls wait until the carriers verify the agency's brand and texts until its 10DLC campaign is provisioned. On unless set to off; off only for local work and tests.",
         "TELNYX_SIM_PRIVATE_KEY": "Simulate mode: one base64 Ed25519 seed (32 bytes), the same on all six telnyx containers; it signs and checks the simulated webhooks. Make it once (openssl rand -base64 32). Not used in live mode."
       }
@@ -697,6 +711,21 @@
         "PORT": "HTTP port; default 8117. Match Coolify's container port and the gateway's ROUTES.",
         "CRM_URL": "crm-core's private address on the shared Docker network, no trailing slash. Never a public address.",
         "CORS_ORIGINS": "Pages that may download files from a browser, comma-separated origins like https://app.callerwhale.com. Keep it the same as the gateway's CORS_ORIGINS."
+      }
+    },
+    "captions": {
+      "description": "Our own live captions (AI-11): Telnyx streams each answered call's audio here and the speech is heard on this server (sherpa-onnx, no outside transcription). Each line goes to the dialer. Keeps no audio and no text.",
+      "sources": [
+        "services/captions/callerwhale_captions/server.py"
+      ],
+      "variables": {
+        "PORT": "Websocket and health port; default 8130. Match Coolify's container port and the gateway's ROUTES.",
+        "CAPTIONS_TOKEN": "Secret: 32+ characters, the same as the dialer's CAPTIONS_TOKEN. Checks each stream's signed address and goes with each line to the dialer.",
+        "DIALER_URL": "The dialer's phone webhooks container on the shared Docker network, like http://telnyx-phone-webhooks:8122, no trailing slash. Never a public address.",
+        "CAPTIONS_MODEL_EN": "The English streaming model folder in the image; default /models/en.",
+        "CAPTIONS_MODEL_ES": "The Spanish streaming model folder, when the image has one, like /models/es. Empty: Spanish calls get no captions.",
+        "CAPTIONS_MAX_CALLS": "Calls captioned at once on this container; default 40. Each call takes about a tenth of a CPU core.",
+        "CAPTIONS_THREADS": "Threads hearing speech; default 2. About one per CPU core."
       }
     }
   }

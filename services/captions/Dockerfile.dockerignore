@@ -1,0 +1,16 @@
+# The build context is the repository root (step 50+51): send only this service and the shared Go modules.
+*
+!packages/go
+!services/captions
+**/node_modules
+**/__pycache__
+**/.env
+**/.env.*
+**/*.exe
+services/captions/.venv
+services/captions/tests
+services/captions/__pycache__
+services/captions/*.pyc
+services/captions/requirements-test.txt
+services/captions/Dockerfile
+services/captions/README.md

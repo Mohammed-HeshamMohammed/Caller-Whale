@@ -49,6 +49,7 @@ updates:
       - "/services/billing"
       - "/services/importing-lists"
       - "/services/importing-worker"
+      - "/services/captions"
       - "/engines/skip-engine"
     schedule: { interval: monthly, time: "06:00", timezone: "Etc/UTC" }
     open-pull-requests-limit: 5
@@ -90,6 +91,7 @@ updates:
       - "/services/mcp"
       - "/services/alert-relay"
       - "/services/exports"
+      - "/services/captions"
       - "/services/importing-lists"
       - "/services/importing-worker"
       - "/scaffolds/leads-map"

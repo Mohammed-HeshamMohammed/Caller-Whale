@@ -411,12 +411,6 @@ func (s *server) react(ctx context.Context, ev event, c *callRow) {
 	if ev.EventType == "call.answered" && leg == "" && live && c.Captions && !c.CaptionsPaused {
 		s.startCaptions(ctx, c)
 	}
-	if ev.EventType == "call.transcription" && leg == "" {
-		if err := s.captionHeard(ctx, ev, c); err != nil {
-			log.Printf("WARN call %s: caption: %v", c.ID, err)
-		}
-		return
-	}
 	switch {
 	case ev.EventType == "call.initiated" && c.Direction == "incoming" && leg == "" && live:
 		do("answer", map[string]any{"client_state": base64.StdEncoding.EncodeToString([]byte(c.ID))})

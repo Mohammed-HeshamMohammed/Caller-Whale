@@ -19,6 +19,7 @@ const examples = {
   'crm-outbox.production.example': 'crm-outbox',
   'assistant.production.example': 'assistant',
   'exports.production.example': 'exports',
+  'captions.production.example': 'captions',
   'learning.production.example': 'learning',
   'importing-lists.production.example': 'importing-lists',
   'importing-worker.production.example': 'importing-worker',

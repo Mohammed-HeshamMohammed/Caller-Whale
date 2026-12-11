@@ -29,6 +29,7 @@ export const PARTS = {
   grafana: ["deploy/monitoring/", S + "grafana-proxy/", S + "alert-relay/", GO],
   billing: [S + "billing/"],
   exports: [S + "exports/"],
+  captions: [S + "captions/"],
   // Their database tests build crm-core's tables from its scripts.
   "importing-lists": [S + "importing-lists/", S + "crm-core/migrations/"],
   "importing-worker": [S + "importing-worker/", S + "crm-core/migrations/"],
