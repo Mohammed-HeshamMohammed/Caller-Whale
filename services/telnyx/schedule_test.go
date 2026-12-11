@@ -116,10 +116,11 @@ func TestHoursTemplatesScheduledAndBulk(t *testing.T) {
 	}
 	var sendAt time.Time
 	_ = e.s.st.db.QueryRow(context.Background(), `SELECT send_at FROM sms_messages WHERE id = $1`, late["id"]).Scan(&sendAt)
-	if want := time.Date(2026, 11, 24, 8, 0, 0, 0, chicago); !sendAt.Equal(want) {
+	// The lead is in Austin: Texas calls and texts from 9:00 (stateHours), not the federal 8:00.
+	if want := time.Date(2026, 11, 24, 9, 0, 0, 0, chicago); !sendAt.Equal(want) {
 		t.Fatalf("waits until %v, not %v", sendAt.In(chicago), want)
 	}
-	e.setClock(time.Date(2026, 11, 24, 8, 1, 0, 0, chicago))
+	e.setClock(time.Date(2026, 11, 24, 9, 1, 0, 0, chicago))
 	due()
 	if s := statusOf(late["id"].(string)); s == "scheduled" || s == "cancelled" {
 		t.Fatalf("not sent in the morning: %s", s)

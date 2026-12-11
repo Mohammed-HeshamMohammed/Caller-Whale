@@ -47,27 +47,30 @@ func (s *server) mayContactNow(ctx context.Context, org, phone string) error {
 	if s.cfg.simulate && s.cfg.anyHours {
 		return nil
 	}
-	from, until, zones := s.leadWindow(ctx, org, phone)
-	if !insideHours(s.now(), zones, from, until) {
-		return &apiError{http.StatusConflict, "outside_hours", "It is " + s.now().In(zones[0]).Format("Monday 15:04") + " where this lead lives. On that day they may be called and texted only between " + windowLabel(s.now(), zones[0], from, until) + " their time."}
+	from, until, zones, state := s.leadWindow(ctx, org, phone)
+	if !insideHours(s.now(), zones, state, from, until) {
+		return &apiError{http.StatusConflict, "outside_hours", "It is " + s.now().In(zones[0]).Format("Monday 15:04") + " where this lead lives. On that day the law there lets them be called and texted only between " + windowLabel(s.now(), zones[0], state, from, until) + " their time."}
 	}
 	return nil
 }
 
 // leadWindow is the hours and the zones that count for one lead's number.
-func (s *server) leadWindow(ctx context.Context, org, phone string) (from, until int, zones []*time.Location) {
+func (s *server) leadWindow(ctx context.Context, org, phone string) (from, until int, zones []*time.Location, state string) {
 	from, until, zone := s.contactWindow(ctx, org)
 	if zones = leadZones(phone); len(zones) == 0 {
 		zones = []*time.Location{zone}
 	}
-	return from, until, zones
+	return from, until, zones, leadState(phone)
 }
 
 func hourLabel(h int) string { return time.Date(2000, 1, 1, h, 0, 0, 0, time.UTC).Format("15:04") }
 
 // windowLabel is the hours that count in a zone on t's day there, as "09:00 and 21:00".
-func windowLabel(t time.Time, zone *time.Location, from, until int) string {
-	lo, hi := localWindow(t, zone, from, until)
+func windowLabel(t time.Time, zone *time.Location, state string, from, until int) string {
+	lo, hi := localWindow(t, zone, state, from, until)
+	if lo >= hi {
+		return "no time at all"
+	}
 	clock := func(m int) string { return time.Date(2000, 1, 1, m/60, m%60, 0, 0, time.UTC).Format("15:04") }
 	return clock(lo) + " and " + clock(hi)
 }

@@ -106,8 +106,91 @@ var canadianZones = map[string]bool{"America/Toronto": true, "America/Halifax": 
 	"America/Regina": true, "America/Edmonton": true, "America/Vancouver": true, "America/Dawson_Creek": true, "America/Whitehorse": true,
 	"America/Yellowknife": true}
 
-// legalHours is the window the law of the zone's region allows on a day, in minutes after midnight, local time.
-func legalHours(zone *time.Location, day time.Weekday) (from, until int) {
+// weekHours is a state's calling hours for each day of the week, Sunday first, in minutes after midnight; {0, 0} is a day with no
+// calls.
+type weekHours [7][2]int
+
+func everyDay(from, until int) weekHours {
+	return weekHours{{from, until}, {from, until}, {from, until}, {from, until}, {from, until}, {from, until}, {from, until}}
+}
+
+func withSunday(w weekHours, from, until int) weekHours {
+	w[time.Sunday] = [2]int{from, until}
+	return w
+}
+
+func withSaturday(w weekHours, from, until int) weekHours {
+	w[time.Saturday] = [2]int{from, until}
+	return w
+}
+
+// stateHours are the US states whose telemarketing laws are stricter than the federal 8:00 to 21:00, as known on 2026-12-11. To be
+// checked by someone who knows the law before launch, and kept up to date. Not modelled: the states that also bar calls on their
+// public holidays (Alabama, Louisiana, Rhode Island, Utah).
+var stateHours = map[string]weekHours{
+	"AL": withSunday(everyDay(8*60, 20*60), 0, 0), // no Sundays
+	"CT": everyDay(9*60, 20*60),                   // 2023
+	"FL": everyDay(8*60, 20*60),                   // Florida Telephone Solicitation Act, 2021
+	"KS": everyDay(9*60, 20*60),
+	"KY": everyDay(10*60, 21*60),
+	"LA": withSunday(everyDay(8*60, 20*60), 0, 0), // no Sundays
+	"MA": everyDay(8*60, 20*60),
+	"MD": everyDay(8*60, 20*60), // Stop the Spam Calls Act, 2023
+	"MN": everyDay(9*60, 21*60),
+	"MS": withSunday(everyDay(8*60, 20*60), 0, 0),                             // no Sundays
+	"OK": everyDay(8*60, 20*60),                                               // Oklahoma Telephone Solicitation Act, 2022
+	"PA": withSunday(everyDay(8*60, 21*60), 13*60+30, 21*60),                  // Sundays from 13:30
+	"RI": withSunday(withSaturday(everyDay(9*60, 18*60), 10*60, 17*60), 0, 0), // Saturdays 10:00 to 17:00, no Sundays
+	"TX": withSunday(everyDay(9*60, 21*60), 12*60, 21*60),                     // Sundays from noon
+	"UT": withSunday(everyDay(8*60, 21*60), 0, 0),                             // no Sundays
+	"WA": everyDay(8*60, 20*60),
+}
+
+// stateAreaCodes are the area codes of the states in stateHours.
+var stateAreaCodes = map[string]string{
+	"AL": "205 251 256 334 659 938",
+	"CT": "203 475 860 959",
+	"FL": "239 305 321 352 386 407 448 561 656 689 727 754 772 786 813 850 863 904 941 954",
+	"KS": "316 620 785 913",
+	"KY": "270 364 502 606 859",
+	"LA": "225 318 337 504 985",
+	"MA": "339 351 413 508 617 774 781 857 978",
+	"MD": "227 240 301 410 443 667",
+	"MN": "218 320 507 612 651 763 952",
+	"MS": "228 601 662 769",
+	"OK": "405 539 572 580 918",
+	"PA": "215 223 267 272 412 445 484 570 582 610 717 724 814 835 878",
+	"RI": "401",
+	"TX": "210 214 254 281 325 346 361 409 430 432 469 512 682 713 726 737 806 817 830 832 903 915 936 940 945 956 972 979",
+	"UT": "385 435 801",
+	"WA": "206 253 360 425 509 564",
+}
+
+var areaState = func() map[string]string {
+	out := map[string]string{}
+	for state, codes := range stateAreaCodes {
+		for _, code := range strings.Fields(codes) {
+			out[code] = state
+		}
+	}
+	return out
+}()
+
+// leadState is the US state of a number in stateHours, or "".
+func leadState(phone string) string {
+	n := e164(phone)
+	if len(n) != 12 || !strings.HasPrefix(n, "+1") {
+		return ""
+	}
+	return areaState[n[2:5]]
+}
+
+// legalHours is the window the law of the lead's region allows on a day, in minutes after midnight, local time: their state's
+// when it is stricter, else Canada's or the US federal hours.
+func legalHours(zone *time.Location, state string, day time.Weekday) (from, until int) {
+	if w, ok := stateHours[state]; ok {
+		return w[day][0], w[day][1]
+	}
 	if canadianZones[zone.String()] {
 		if day == time.Saturday || day == time.Sunday {
 			return 10 * 60, 18 * 60
@@ -119,18 +202,18 @@ func legalHours(zone *time.Location, day time.Weekday) (from, until int) {
 
 // localWindow is the window that counts in one zone on t's day there: the region's legal hours, cut to the agency's from:00 to
 // until:00.
-func localWindow(t time.Time, zone *time.Location, from, until int) (lo, hi int) {
-	lo, hi = legalHours(zone, t.In(zone).Weekday())
+func localWindow(t time.Time, zone *time.Location, state string, from, until int) (lo, hi int) {
+	lo, hi = legalHours(zone, state, t.In(zone).Weekday())
 	return max(lo, from*60), min(hi, until*60)
 }
 
 // insideHours says whether t is within the hours in every one of the zones: the agency's from:00 to until:00, inside what the law of
 // each zone's region allows that day.
-func insideHours(t time.Time, zones []*time.Location, from, until int) bool {
+func insideHours(t time.Time, zones []*time.Location, state string, from, until int) bool {
 	for _, zone := range zones {
 		local := t.In(zone)
 		m := local.Hour()*60 + local.Minute()
-		lo, hi := localWindow(t, zone, from, until)
+		lo, hi := localWindow(t, zone, state, from, until)
 		if m < lo || m >= hi {
 			return false
 		}
@@ -138,17 +221,18 @@ func insideHours(t time.Time, zones []*time.Location, from, until int) bool {
 	return true
 }
 
-// nextInsideHours is the first moment at or after t that is within the hours in every zone (checked hour by hour, two days ahead).
-func nextInsideHours(t time.Time, zones []*time.Location, from, until int) time.Time {
-	if insideHours(t, zones, from, until) {
+// nextInsideHours is the first moment at or after t that is within the hours in every zone (checked half hour by half hour, four
+// days ahead, past a weekend with no calls).
+func nextInsideHours(t time.Time, zones []*time.Location, state string, from, until int) time.Time {
+	if insideHours(t, zones, state, from, until) {
 		return t
 	}
-	next := t.Truncate(time.Hour).Add(time.Hour)
-	for i := 0; i < 48; i++ {
-		if insideHours(next, zones, from, until) {
+	next := t.Truncate(30 * time.Minute).Add(30 * time.Minute)
+	for i := 0; i < 4*48; i++ {
+		if insideHours(next, zones, state, from, until) {
 			return next
 		}
-		next = next.Add(time.Hour)
+		next = next.Add(30 * time.Minute)
 	}
 	return t
 }

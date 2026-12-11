@@ -193,6 +193,7 @@ jobs:
         --- PASS: TestAStatusChangeReachesTheCRMAfterAnOutage
         --- PASS: TestACanadianLeadsHoursAreTheirOwn
         --- PASS: TestEachRegionKeepsItsOwnCallingHours
+        --- PASS: TestAStatesOwnCallingHoursCount
         --- PASS: TestTheTextScenariosCheckWhatTheyClaim
         --- PASS: TestEveryWaitingTextIsChecked
         --- PASS: TestTeamNumbersHoursStatusAndInboundRinging
