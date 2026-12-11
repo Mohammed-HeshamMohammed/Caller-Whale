@@ -161,3 +161,66 @@ func TestAStatusChangeReachesTheCRMAfterAnOutage(t *testing.T) {
 		t.Fatalf("%d status changes still waiting", left)
 	}
 }
+
+// Local presence: after the number a lead knows and its team's, a lead is called from the agency's number with its own area code,
+// else one in its time zone, else the default; the owner or an admin can switch it off.
+func TestALeadIsCalledFromTheAgencysNumberNearestThem(t *testing.T) {
+	e := newEnv(t)
+	ctx := context.Background()
+	rules := e.s.rules.(*fakeRules)
+	g := rules.grants[e.user+"|"+e.org]
+	g.Roles = []string{"owner"}
+	rules.grants[e.user+"|"+e.org] = g
+	agent := newUUID()
+	rules.grants[agent+"|"+e.org] = grantReply{Allowed: true, Scopes: []string{"team"}, Capabilities: []string{"call", "message"}}
+	for _, n := range []struct {
+		number string
+		body   map[string]any
+	}{
+		{"+15125550200", map[string]any{"user_id": e.user, "default": true}}, // Austin, Central time
+		{"+12125550300", map[string]any{"user_id": e.user}},                  // New York, Eastern time
+		{"+13105550400", map[string]any{"user_id": e.user}},                  // Los Angeles, Pacific time
+	} {
+		if status, out := e.call("PUT", "/api/v1/numbers/"+n.number, n.body); status != 200 {
+			t.Fatalf("number %s: %d %v", n.number, status, out)
+		}
+	}
+	sc := scope{userID: e.user, orgID: e.org}
+	from := func(phone string) string {
+		t.Helper()
+		got, err := e.s.numberFor(ctx, sc, leadInfo{Phone: phone}, "", "calls")
+		if err != nil {
+			t.Fatalf("numberFor %s: %v", phone, err)
+		}
+		return got
+	}
+	for phone, want := range map[string]string{
+		"+12125556666":  "+12125550300", // the same area code
+		"+13055556666":  "+12125550300", // Miami: Eastern time, like New York
+		"+14155556666":  "+13105550400", // San Francisco: Pacific time, like Los Angeles
+		"+16125556666":  "+15125550200", // Minneapolis: Central time; the default is there too
+		"+447700900123": "+15125550200", // abroad: the default
+	} {
+		if got := from(phone); got != want {
+			t.Fatalf("a lead on %s is called from %s, want %s", phone, got, want)
+		}
+	}
+	// A team's own number still comes before a nearer one.
+	team := newUUID()
+	if status, out := e.call("PUT", "/api/v1/numbers/+17025550500", map[string]any{"user_id": e.user, "team_id": team}); status != 200 {
+		t.Fatalf("team number: %d %v", status, out)
+	}
+	if got, _ := e.s.numberFor(ctx, sc, leadInfo{Phone: "+12125556666", TeamID: team}, "", "calls"); got != "+17025550500" {
+		t.Fatalf("a team's lead is called from the team's number: %s", got)
+	}
+	// Only the owner or an admin switches it off; then the default comes first again.
+	if status, _ := e.callAs(agent, "PUT", "/api/v1/sms/settings", map[string]any{"local_presence": false}); status != 403 {
+		t.Fatalf("an agent switches local presence off: %d", status)
+	}
+	if status, out := e.call("PUT", "/api/v1/sms/settings", map[string]any{"local_presence": false}); status != 200 {
+		t.Fatalf("switching local presence off: %d %v", status, out)
+	}
+	if got := from("+12125556666"); got != "+15125550200" {
+		t.Fatalf("with local presence off, a New York lead is called from %s, want the default", got)
+	}
+}

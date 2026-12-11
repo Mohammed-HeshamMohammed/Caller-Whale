@@ -15,16 +15,24 @@ import (
 )
 
 // numberFor is the number to call or text a lead from: the one asked for, if it is the agency's; the one the lead already knows,
-// so their replies still arrive after a move (D117); the lead's team's; the agency's default; then any of the agency's (D116).
+// so their replies still arrive after a move (D117); the lead's team's; with local presence on, the agency's number with the lead's
+// area code, then one in the lead's time zone, so more people answer; the agency's default; then any of the agency's (D116).
 func (s *server) numberFor(ctx context.Context, sc scope, lead leadInfo, asked, kind string) (string, error) {
 	to := e164(lead.Phone)
+	code, near := "", []string{}
+	if s.localPresence(ctx, sc.orgID) {
+		code, near = nearbyAreaCodes(to)
+	}
 	var from string
 	err := s.st.db.QueryRow(ctx, `SELECT n.phone_number FROM numbers n WHERE n.org_id = $1 AND n.`+kind+`
 		ORDER BY (n.phone_number = $3) DESC,
 			EXISTS (SELECT 1 FROM sms_messages m WHERE m.org_id = n.org_id AND ((m.from_number = n.phone_number AND m.to_number = $4) OR (m.to_number = n.phone_number AND m.from_number = $4)))
 			OR EXISTS (SELECT 1 FROM calls c WHERE c.org_id = n.org_id AND ((c.from_number = n.phone_number AND c.to_number = $4) OR (c.to_number = n.phone_number AND c.from_number = $4))) DESC,
-			(n.team_id IS NOT NULL AND n.team_id::text = $5) DESC, n.is_default DESC, (n.user_id = $2) DESC, n.created_at
-		LIMIT 1`, sc.orgID, sc.userID, e164(asked), to, lead.TeamID).Scan(&from)
+			(n.team_id IS NOT NULL AND n.team_id::text = $5) DESC,
+			(n.phone_number LIKE '+1%' AND substr(n.phone_number, 3, 3) = $6) DESC,
+			(n.phone_number LIKE '+1%' AND substr(n.phone_number, 3, 3) = ANY($7::text[])) DESC,
+			n.is_default DESC, (n.user_id = $2) DESC, n.created_at
+		LIMIT 1`, sc.orgID, sc.userID, e164(asked), to, lead.TeamID, code, near).Scan(&from)
 	if errors.Is(err, pgx.ErrNoRows) {
 		if s.cfg.fromNumber == "" {
 			return "", conflictErr("This workspace has no phone number yet.")
@@ -32,6 +40,23 @@ func (s *server) numberFor(ctx context.Context, sc scope, lead leadInfo, asked, 
 		return s.cfg.fromNumber, nil
 	}
 	return from, err
+}
+
+// localPresence says whether the agency calls each lead from its number nearest them (on unless switched off).
+func (s *server) localPresence(ctx context.Context, org string) bool {
+	on := true
+	_ = s.st.db.QueryRow(ctx, `SELECT local_presence FROM sms_settings WHERE org_id = $1`, org).Scan(&on)
+	return on
+}
+
+// putLocalPresence is part of PUT /api/v1/sms/settings: the owner or an admin switches local presence on or off.
+func (s *server) putLocalPresence(ctx context.Context, sc scope, on bool) error {
+	if !sc.can("admin") {
+		return forbidden("Only the owner or an admin changes this.")
+	}
+	_, err := s.st.db.Exec(ctx, `INSERT INTO sms_settings (org_id, local_presence) VALUES ($1, $2)
+		ON CONFLICT (org_id) DO UPDATE SET local_presence = EXCLUDED.local_presence`, sc.orgID, on)
+	return err
 }
 
 // contactWindow is the agency's hours for calling and texting leads (8:00 to 21:00 unless it chose shorter), in its time zone (D151).

@@ -484,9 +484,10 @@ func (s *server) handler() http.Handler {
 	}))
 	mux.Handle("PUT /api/v1/sms/settings", s.member(func(q *req) error {
 		var body struct {
-			WaitMinutes  int `json:"wait_minutes"`
-			ContactFrom  int `json:"contact_from"` // hours leads may be called and texted, inside 8 to 21
-			ContactUntil int `json:"contact_until"`
+			WaitMinutes   int   `json:"wait_minutes"`
+			ContactFrom   int   `json:"contact_from"` // hours leads may be called and texted, inside 8 to 21
+			ContactUntil  int   `json:"contact_until"`
+			LocalPresence *bool `json:"local_presence,omitempty"` // call each lead from the agency's number nearest them
 		}
 		if err := readJSON(q.w, q.r, &body); err != nil {
 			return err
@@ -497,6 +498,9 @@ func (s *server) handler() http.Handler {
 		}
 		if err == nil && (body.ContactFrom != 0 || body.ContactUntil != 0) {
 			err = s.putContactHours(q.r.Context(), q.sc, body.ContactFrom, body.ContactUntil)
+		}
+		if err == nil && body.LocalPresence != nil {
+			err = s.putLocalPresence(q.r.Context(), q.sc, *body.LocalPresence)
 		}
 		if err == nil {
 			writeJSON(q.w, http.StatusOK, body)

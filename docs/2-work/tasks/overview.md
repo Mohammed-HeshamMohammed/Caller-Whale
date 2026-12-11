@@ -1,8 +1,8 @@
 # All the tasks at a glance
 
-**175 not built, 102 built and waiting for work and review, 1 done.** **Nothing built is finished yet.** A built task is in the code and tested, but still needs work and review before it is done.
+**175 not built, 103 built and waiting for work and review, 1 done.** **Nothing built is finished yet.** A built task is in the code and tested, but still needs work and review before it is done.
 
-**Reviewed:** 72 of 278 by AI, 0 by a person.
+**Reviewed:** 72 of 279 by AI, 0 by a person.
 
 ## Where the tasks stand
 
@@ -11,7 +11,7 @@
 pie showData
     title Every task
     "Not built" : 175
-    "Built, to review" : 102
+    "Built, to review" : 103
     "Done" : 1
 ```
 
@@ -34,7 +34,7 @@ xychart-beta
     title "Built, to review"
     x-axis ["CRM", "Calls", "Web", "Data", "AI", "Security", "Infra", "Apps", "Testing", "Research", "Specs", "Docs", "Business", "Legal"]
     y-axis "Tasks" 0 --> 34
-    bar [46, 15, 10, 4, 7, 3, 9, 1, 0, 0, 0, 7, 0, 0]
+    bar [46, 16, 10, 4, 7, 3, 9, 1, 0, 0, 0, 7, 0, 0]
 ```
 
 ## Tasks not built, by phase
@@ -67,7 +67,7 @@ Who owns each kind of work is on the [roles page](../plans/project-management/ro
 
 | Person | Not built | Built, to review | Done | AI reviewed | Human reviewed |
 | --- | --- | --- | --- | --- | --- |
-| Mohammed | 70 | 72 | 1 | 64 | 0 |
+| Mohammed | 70 | 73 | 1 | 64 | 0 |
 | Ahmed | 20 | 6 | 0 | 5 | 0 |
 | Magdy | 19 | 7 | 0 | 0 | 0 |
 | Reem | 43 | 14 | 0 | 3 | 0 |
@@ -83,7 +83,7 @@ Who owns each kind of work is on the [roles page](../plans/project-management/ro
 | Field | Area | Not built | Built, to review | Done | AI reviewed | Human reviewed | At a glance | In depth |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | [Engineering](engineering/README.md) | CRM backend | 2 | 46 | 1 | 47 | 0 | [at a glance](engineering/at-a-glance/crm-backend.md) | [in depth](engineering/in-depth/crm-backend.md) |
-| [Engineering](engineering/README.md) | Calls and texts | 29 | 15 | 0 | 15 | 0 | [at a glance](engineering/at-a-glance/calls-and-texts.md) | [in depth](engineering/in-depth/calls-and-texts.md) |
+| [Engineering](engineering/README.md) | Calls and texts | 29 | 16 | 0 | 15 | 0 | [at a glance](engineering/at-a-glance/calls-and-texts.md) | [in depth](engineering/in-depth/calls-and-texts.md) |
 | [Engineering](engineering/README.md) | Web screens | 27 | 10 | 0 | 0 | 0 | [at a glance](engineering/at-a-glance/web-frontend.md) | [in depth](engineering/in-depth/web-frontend.md) |
 | [Engineering](engineering/README.md) | Data and imports | 9 | 4 | 0 | 4 | 0 | [at a glance](engineering/at-a-glance/data.md) | [in depth](engineering/in-depth/data.md) |
 | [Engineering](engineering/README.md) | AI and connections | 12 | 7 | 0 | 6 | 0 | [at a glance](engineering/at-a-glance/ai-and-connections.md) | [in depth](engineering/in-depth/ai-and-connections.md) |
@@ -96,6 +96,6 @@ Who owns each kind of work is on the [roles page](../plans/project-management/ro
 | [Product](product/README.md) | Docs | 3 | 7 | 0 | 0 | 0 | [at a glance](product/at-a-glance/docs.md) | [in depth](product/in-depth/docs.md) |
 | [Company](company/README.md) | Company and business | 16 | 0 | 0 | 0 | 0 | [at a glance](company/at-a-glance/business.md) | [in depth](company/in-depth/business.md) |
 | [Company](company/README.md) | Legal and compliance | 24 | 0 | 0 | 0 | 0 | [at a glance](company/at-a-glance/legal.md) | [in depth](company/in-depth/legal.md) |
-| **In all** | | **175** | **102** | **1** | **72** | **0** | | |
+| **In all** | | **175** | **103** | **1** | **72** | **0** | | |
 
 These pages are made from the in-depth lists by `tools/docs-tasks.py`: change a list, run `python tools/docs-tasks.py`, then `node tools/docs-pdf.mjs`.

@@ -5,6 +5,7 @@ package telnyx
 // the hours in each. A number outside these (another country, a code not listed) falls back to the agency's zone.
 
 import (
+	"slices"
 	"strings"
 	"time"
 	_ "time/tzdata" // the zones are inside the program, whatever the container has
@@ -98,6 +99,23 @@ func leadZones(phone string) []*time.Location {
 		return nil
 	}
 	return areaZones[n[2:5]]
+}
+
+// nearbyAreaCodes is a number's own area code and the other area codes wholly in its time zone (US and Canada), for local presence;
+// "" and none for a number they do not cover.
+func nearbyAreaCodes(phone string) (string, []string) {
+	zones := leadZones(phone)
+	if len(zones) == 0 {
+		return "", []string{}
+	}
+	code, near := e164(phone)[2:5], []string{}
+	for c, z := range areaZones {
+		if c != code && len(z) == 1 && z[0].String() == zones[0].String() {
+			near = append(near, c)
+		}
+	}
+	slices.Sort(near)
+	return code, near
 }
 
 // canadianZones are the zones above that are in Canada, where the CRTC's telemarketing rules set the hours: 9:00 to 21:30 on
