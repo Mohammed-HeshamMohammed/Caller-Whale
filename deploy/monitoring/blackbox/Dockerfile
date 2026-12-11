@@ -1,2 +1,2 @@
-FROM prom/blackbox-exporter:v0.29.1
+FROM prom/blackbox-exporter:v0.30.0
 COPY blackbox.yml /etc/blackbox_exporter/config.yml
