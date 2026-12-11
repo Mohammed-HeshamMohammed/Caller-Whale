@@ -228,6 +228,7 @@ jobs:
         --- PASS: TestANamedLinkCarriesItsName
         --- PASS: TestAnInvitationLinkHasItsOwnCard
         --- PASS: TestStaffAccessEndsOnItsDate
+        --- PASS: TestAnAIAsksAndThePersonConfirms
         --- PASS: TestTeamLeadsInvitationsWaitForTheOwner
         --- PASS: TestDangerousActionsWaitForAnotherFounder
         --- PASS: TestTheOwnerDoesNotWait

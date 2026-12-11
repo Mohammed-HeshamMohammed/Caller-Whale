@@ -78,7 +78,7 @@ func (f *fakeWorkspaceAuthz) serve(w http.ResponseWriter, r *http.Request) {
 			}
 			members = append(members, map[string]any{"user_id": user, "roles": roles, "team_ids": []string{flowTeam}})
 		}
-		_ = json.NewEncoder(w).Encode(map[string]any{"members": members, "teams": []any{}})
+		_ = json.NewEncoder(w).Encode(map[string]any{"members": members, "teams": []any{map[string]any{"team_id": flowTeam, "name": "Night shift"}}})
 	case r.Method == "PUT" && r.URL.Path == "/v1/orgs/"+flowOrg+"/owner/handover":
 		var body struct {
 			From     string   `json:"from"`
