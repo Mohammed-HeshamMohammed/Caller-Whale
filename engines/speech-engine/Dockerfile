@@ -5,7 +5,7 @@
 # bridge). Python only builds the translation models. Every model is open and baked into the image:
 #   - en: sherpa-onnx's streaming zipformer (Apache-2.0), the live words
 #   - en-final: NVIDIA's Parakeet TDT 0.6B v2 (CC-BY-4.0, its README kept beside it for the credit), the accurate pass and punctuation
-#   - es-final: Moondream's Parakeet Ultra, a post-training of NVIDIA's Parakeet TDT 0.6B v3 (CC-BY-4.0, multilingual, its README
+#   - es-final: Moondream's Parakeet Ultra at full size (about 2.4 GB), a post-training of NVIDIA's Parakeet TDT 0.6B v3 (CC-BY-4.0, multilingual, its README
 #     kept beside it for the credit; neither NVIDIA nor Moondream endorses Caller Whale), Spanish heard without a streaming model, with
 #   - vad/silero_vad.onnx: Silero VAD (MIT), which tells when someone starts and stops talking (ES_FINAL_MODEL= leaves Spanish out)
 #   - translate/en-es, translate/es-en: Mozilla's Firefox Translations models (MPL-2.0), converted to CTranslate2 int8 here
@@ -16,7 +16,9 @@ RUN cd /src && CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /runtime-log
 FROM python:3.13-slim AS models
 ARG EN_MODEL=sherpa-onnx-streaming-zipformer-en-2023-06-26
 ARG EN_FINAL_MODEL=sherpa-onnx-nemo-parakeet-tdt-0.6b-v2-int8
-ARG ES_FINAL_MODEL=sherpa-onnx-nemo-parakeet-tdt-0.6b-ultra-int8
+ARG ES_FINAL_MODEL=sherpa-onnx-nemo-parakeet-tdt-0.6b-ultra
+# Full-size models are published on Hugging Face only (their int8 versions, ending -int8, come from GitHub's releases).
+ARG HF=https://huggingface.co/csukuangfj
 ARG PUNCT_MODEL=sherpa-onnx-online-punct-en-2024-08-06
 ARG MODELS=https://github.com/k2-fsa/sherpa-onnx/releases/download
 RUN apt-get update && apt-get install -y --no-install-recommends curl bzip2 ca-certificates && rm -rf /var/lib/apt/lists/*
@@ -26,7 +28,12 @@ RUN mkdir -p /models && cd /models \
  && if [ -n "$EN_FINAL_MODEL" ]; then curl -fsSL "$MODELS/asr-models/$EN_FINAL_MODEL.tar.bz2" | tar xj && mv "$EN_FINAL_MODEL" en-final \
       && rm -rf en-final/test_wavs; else curl -fsSL "$MODELS/punctuation-models/$PUNCT_MODEL.tar.bz2" | tar xj && mv "$PUNCT_MODEL" punct-en \
       && rm -f punct-en/model.onnx; fi \
- && if [ -n "$ES_FINAL_MODEL" ]; then curl -fsSL "$MODELS/asr-models/$ES_FINAL_MODEL.tar.bz2" | tar xj && mv "$ES_FINAL_MODEL" es-final \
+ && if [ -n "$ES_FINAL_MODEL" ]; then \
+      case "$ES_FINAL_MODEL" in \
+        *-int8) curl -fsSL "$MODELS/asr-models/$ES_FINAL_MODEL.tar.bz2" | tar xj && mv "$ES_FINAL_MODEL" es-final ;; \
+        *) mkdir es-final && for f in README.md tokens.txt decoder.onnx joiner.onnx encoder.onnx encoder.weights; do \
+             curl -fsSL -o "es-final/$f" "$HF/$ES_FINAL_MODEL/resolve/main/$f" || exit 1; done ;; \
+      esac \
       && rm -rf es-final/test_wavs && mkdir -p vad && curl -fsSL -o vad/silero_vad.onnx "$MODELS/asr-models/silero_vad.onnx"; fi \
  && for d in en es; do [ -d "$d" ] || continue; rm -rf "$d/test_wavs" "$d"/*.sh; \
       for part in encoder joiner; do ls "$d/$part"*.int8.onnx >/dev/null 2>&1 && find "$d" -name "$part*.onnx" ! -name "*.int8.onnx" -delete; done; \
