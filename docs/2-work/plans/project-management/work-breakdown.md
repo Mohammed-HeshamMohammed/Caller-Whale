@@ -59,7 +59,7 @@ mindmap
 | Tech research | Rana | [Tech research](../../tasks/engineering/in-depth/tech-research.md) | 2 | 0 |
 | Screens and website | Reem | [Web screens](../../tasks/engineering/in-depth/web-frontend.md) | 27 | 10 |
 | Lists and skip tracing | Reem | [Data and imports](../../tasks/engineering/in-depth/data.md) | 9 | 4 |
-| AI | Ahmed | [AI and connections](../../tasks/engineering/in-depth/ai-and-connections.md) | 10 | 6 |
+| AI | Ahmed | [AI and connections](../../tasks/engineering/in-depth/ai-and-connections.md) | 13 | 6 |
 | Security | Joe | [Security](../../tasks/engineering/in-depth/security.md) | 13 | 3 |
 | Hosting and releases | Magdy | [Infrastructure](../../tasks/engineering/in-depth/infrastructure.md) | 18 | 9 |
 | Desktop app | Reem (screens), Geeha (mobile) | [Mobile and desktop](../../tasks/engineering/in-depth/mobile-and-desktop.md) | 7 | 1 |

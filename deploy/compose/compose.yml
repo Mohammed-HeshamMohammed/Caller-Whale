@@ -229,6 +229,17 @@ services:
     environment:
       PORT: "8126"
     restart: unless-stopped
+  # Our own live captions (AI-11): Telnyx streams each answered call's audio here, reached through the gateway's
+  # captions host. Lines go to the dialer's phone webhooks container. Keeps no audio and no text.
+  captions:
+    build:
+      context: ../..
+      dockerfile: services/captions/Dockerfile
+    environment:
+      PORT: "8130"
+      CAPTIONS_TOKEN: "${CAPTIONS_TOKEN:?set CAPTIONS_TOKEN in env/compose.env}"
+      DIALER_URL: "http://telnyx-phone-webhooks:8122"
+    restart: unless-stopped
 volumes:
   postgres-data:
   imports:

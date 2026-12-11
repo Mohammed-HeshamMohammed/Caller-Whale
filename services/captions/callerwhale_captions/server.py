@@ -24,7 +24,7 @@ from datetime import datetime, timezone
 from http import HTTPStatus
 
 from . import audio
-from .hear import Heard, Listener, load_recognizer
+from .hear import Heard, Listener, load_finisher, load_recognizer
 
 log = logging.getLogger("captions")
 
@@ -45,6 +45,7 @@ class Settings:
     port: int = 8130
     max_calls: int = 40
     threads: int = 2
+    finishers: dict = field(default_factory=dict)  # language -> the second pass's model folder
 
     @classmethod
     def from_env(cls, env=os.environ) -> "Settings":
@@ -55,7 +56,15 @@ class Settings:
         defaults = {"en": "/models/en"}
         models = {lang: (env.get(f"CAPTIONS_MODEL_{lang.upper()}", "") or defaults.get(lang, "")).strip() for lang in LANGUAGES}
         models = {lang: path for lang, path in models.items() if path}
-        return cls(token, dialer, models, int(env.get("PORT", "8130")), int(env.get("CAPTIONS_MAX_CALLS", "40")), int(env.get("CAPTIONS_THREADS", "2")))
+        # The second pass: set, it must be there; unset, the image's own is used when it has one.
+        finishers = {}
+        for lang in models:
+            path = env.get(f"CAPTIONS_FINAL_MODEL_{lang.upper()}", "").strip()
+            if path:
+                finishers[lang] = path
+            elif os.path.isdir(f"/models/{lang}-final"):
+                finishers[lang] = f"/models/{lang}-final"
+        return cls(token, dialer, models, int(env.get("PORT", "8130")), int(env.get("CAPTIONS_MAX_CALLS", "40")), int(env.get("CAPTIONS_THREADS", "2")), finishers)
 
 
 def signature(token: str, call: str, lang: str, expires: int) -> str:
@@ -114,6 +123,7 @@ class Session:
     recognizer: object
     out: "asyncio.Queue"
     pool: ThreadPoolExecutor
+    finisher: object = None
     encoding: str = "PCMU"
     sample_rate: int = 8000
     listeners: dict = field(default_factory=dict)
@@ -159,7 +169,7 @@ class Session:
         chunk = b"".join(self.pending.pop(track, []))
         listener = self.listeners.get(track)
         if listener is None:
-            listener = self.listeners[track] = Listener(self.recognizer, self.sample_rate)
+            listener = self.listeners[track] = Listener(self.recognizer, self.sample_rate, self.finisher)
 
         def work():
             heard = listener.hear(audio.samples(chunk, self.encoding)) if chunk else []
@@ -186,9 +196,12 @@ class Session:
 
 
 class Server:
-    def __init__(self, settings: Settings, recognizers: dict | None = None, dialer: Dialer | None = None):
+    def __init__(self, settings: Settings, recognizers: dict | None = None, dialer: Dialer | None = None, finishers: dict | None = None):
         self.settings = settings
         self.recognizers = recognizers if recognizers is not None else {lang: load_recognizer(path, 1) for lang, path in settings.models.items()}
+        if finishers is None:
+            finishers = {lang: load_finisher(path, 1) for lang, path in settings.finishers.items()} if recognizers is None else {}
+        self.finishers = finishers
         self.dialer = dialer or Dialer(settings.dialer_url, settings.token)
         self.pool = ThreadPoolExecutor(max_workers=max(1, settings.threads))
         self.calls = 0
@@ -210,7 +223,7 @@ class Server:
         call, lang = open_stream(self.settings.token, ws.request.path)
         self.calls += 1
         out: asyncio.Queue = asyncio.Queue()
-        session = Session(call, self.recognizers[lang], out, self.pool)
+        session = Session(call, self.recognizers[lang], out, self.pool, self.finishers.get(lang))
 
         async def send():
             while True:
@@ -252,7 +265,7 @@ def main():
     logging.basicConfig(level=logging.INFO, format="%(levelname)s %(message)s")
     settings = Settings.from_env()
     server = Server(settings)
-    log.info("captions on :%d, languages %s", settings.port, ", ".join(sorted(server.recognizers)))
+    log.info("captions on :%d, languages %s, second pass for %s", settings.port, ", ".join(sorted(server.recognizers)), ", ".join(sorted(server.finishers)) or "none")
     asyncio.run(server.serve())
 
 

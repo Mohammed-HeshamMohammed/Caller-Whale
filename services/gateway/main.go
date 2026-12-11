@@ -50,6 +50,7 @@ type config struct {
 	authHost       string         // the ROUTES host of the auth service: only its real routes are answered
 	mcpHost        string         // the ROUTES host of the MCP service (AI assistants): only its few routes are answered, with limits of its own
 	liveHost       string         // the ROUTES host of the live server: only its socket address is answered (never its API, metrics or health)
+	captionsHost   string         // the ROUTES host of the captions server: only its audio socket is answered (never its health)
 	mcpIPPerMinute int            // per address on the MCP host: assistants call from a few shared addresses, so it is higher than for people
 	scanLimit      int            // requests for things that are not there, from one address, before it is paused
 	scanWindow     time.Duration
@@ -132,6 +133,9 @@ func loadConfig(getenv func(string) string) (config, error) {
 	}
 	if c.liveHost = strings.ToLower(strings.TrimSpace(getenv("LIVE_HOST"))); c.liveHost != "" && c.routes[c.liveHost] == nil {
 		return c, errors.New("LIVE_HOST is not one of the ROUTES hosts")
+	}
+	if c.captionsHost = strings.ToLower(strings.TrimSpace(getenv("CAPTIONS_HOST"))); c.captionsHost != "" && c.routes[c.captionsHost] == nil {
+		return c, errors.New("CAPTIONS_HOST is not one of the ROUTES hosts")
 	}
 	if c.human, err = loadHuman(getenv, c.routes); err != nil {
 		return c, err
@@ -383,6 +387,12 @@ func (g *gateway) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	}
 	// The live server answers only the socket address; its API (the messaging service reaches it privately), metrics and health look like nothing.
 	if g.cfg.liveHost != "" && rt.host == g.cfg.liveHost && !liveAllowed(r.Method, r.URL.Path) {
+		g.scans.miss(caller, g.now())
+		notFound(w)
+		return
+	}
+	// The captions server answers only the audio socket Telnyx opens for a call (its signed address is checked there); its health looks like nothing.
+	if g.cfg.captionsHost != "" && rt.host == g.cfg.captionsHost && !captionsAllowed(r.Method, r.URL.Path, r.Header.Get("Upgrade")) {
 		g.scans.miss(caller, g.now())
 		notFound(w)
 		return

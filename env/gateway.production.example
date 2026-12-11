@@ -2,7 +2,7 @@
 # Gateway HTTP listen port; default 8100. Match Coolify's upstream container port.
 PORT=8100
 # Comma-separated public-host=http(s)://private-upstream mappings. Changing this changes traffic destinations; do not expose internal-only services as public routes.
-ROUTES=gate.callerwhale.com=http://notifications:8102,auth.callerwhale.com=http://auth:8101,mcp.callerwhale.com=http://mcp:8106,chat.callerwhale.com=http://messaging:8108,live.callerwhale.com=http://centrifugo:8000,dialer.callerwhale.com=http://dialer-sms:8113
+ROUTES=gate.callerwhale.com=http://notifications:8102,auth.callerwhale.com=http://auth:8101,mcp.callerwhale.com=http://mcp:8106,chat.callerwhale.com=http://messaging:8108,live.callerwhale.com=http://centrifugo:8000,dialer.callerwhale.com=http://dialer-sms:8113,captions.callerwhale.com=http://captions:8130
 # Hostname in ROUTES that receives core-API access policy and private monitoring routing. Must match a configured route exactly.
 CORE_HOST=gate.callerwhale.com
 # Internal worker origin for /api/v1/imports upload start, chunks, resume and completion. Defaults to this value.
@@ -76,6 +76,9 @@ MCP_IP_PER_MINUTE=6000
 # ---- The live server (team chat) ----
 # The ROUTES host that is the live server (live.callerwhale.com). Only its socket address is answered; its API, metrics and health stay private. Must be one of the ROUTES hosts.
 LIVE_HOST=live.callerwhale.com
+# ---- Live captions (AI-11) ----
+# The ROUTES host that is our own captions server (captions.callerwhale.com). Only the audio socket Telnyx opens for a call (GET /media, a websocket) is answered; its health stays private. Must be one of the ROUTES hosts.
+CAPTIONS_HOST=captions.callerwhale.com
 
 # ---- Place limits (step 35) ----
 # The authorization service's private address, like http://authz:8104, for each agency's allowed countries and networks (step 35). Empty: no place limits.

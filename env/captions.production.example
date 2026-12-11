@@ -10,9 +10,11 @@ CAPTIONS_TOKEN=<openssl rand -hex 32, the same on the dialer>
 DIALER_URL=http://telnyx-phone-webhooks:8122
 # The English streaming model folder in the image; default /models/en.
 CAPTIONS_MODEL_EN=/models/en
+# The second, more accurate pass over each finished English line (AI-18). Empty: the image's own (/models/en-final) when it has one.
+CAPTIONS_FINAL_MODEL_EN=
 # The Spanish streaming model folder, when the image has one, like /models/es. Empty: Spanish calls get no captions.
 CAPTIONS_MODEL_ES=
-# Calls captioned at once on this container; default 40. Each call takes about a tenth of a CPU core.
+# Calls captioned at once on this container; default 40. Each call takes about a quarter of a CPU core with the second pass (a tenth without).
 CAPTIONS_MAX_CALLS=40
 # Threads hearing speech; default 2. About one per CPU core.
 CAPTIONS_THREADS=2

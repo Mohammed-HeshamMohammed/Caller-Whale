@@ -10,7 +10,7 @@ xychart-beta
     title "Share of tasks built, waiting for review, %"
     x-axis ["CRM", "Calls", "Screens", "Lists", "AI", "Security", "Hosting", "Desktop", "Checks", "Legal", "Business"]
     y-axis "Built, %" 0 --> 100
-    bar [94, 34, 27, 31, 38, 19, 33, 12, 0, 0, 0]
+    bar [94, 34, 27, 31, 32, 19, 33, 12, 0, 0, 0]
 ```
 
 ```mermaid
@@ -27,7 +27,7 @@ pie showData
 | Calls and texts | 15 | 44 | Amber | Built against the pretend phone company, calling screens included; registration not started |
 | Screens and website | 10 | 37 | Red | Calling, manager and staff screens built and not reviewed; many CRM screens still to come |
 | Lists and skip tracing | 4 | 13 | Amber | Skip tracing not in budgets |
-| AI | 6 | 16 | Amber | The connector is built but needs work and review; the rest is after launch |
+| AI | 6 | 19 | Amber | The connector is built but needs work and review; the rest is after launch |
 | Security | 3 | 16 | Amber | Review not started |
 | Hosting and releases | 9 | 27 | Amber | Repository moves built and to review; backups, alerts and the billing restart left |
 | Desktop app | 1 | 8 | Amber | Signing and licence check left |

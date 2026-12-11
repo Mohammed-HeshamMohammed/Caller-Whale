@@ -786,9 +786,9 @@ Every task with its details and who has it: [Data and imports](../in-depth/data.
 
 ## AI and connections at a glance
 
-**10 not built, 6 built and waiting for work and review.** **Nothing built is finished yet.** A built task is in the code and tested, but still needs work and review before it is done.
+**13 not built, 6 built and waiting for work and review.** **Nothing built is finished yet.** A built task is in the code and tested, but still needs work and review before it is done.
 
-**Reviewed:** 6 of 16 by AI, 0 by a person. A task's reviews are in its list's **AI review** and **Human review** columns.
+**Reviewed:** 6 of 19 by AI, 0 by a person. A task's reviews are in its list's **AI review** and **Human review** columns.
 
 ### Where the tasks stand
 
@@ -796,7 +796,7 @@ Every task with its details and who has it: [Data and imports](../in-depth/data.
 %%{init: {'themeVariables': {'pie1': '#2563EB', 'pie2': '#0D9488'}}}%%
 pie showData
     title AI and connections
-    "Not built" : 10
+    "Not built" : 13
     "Built, to review" : 6
 ```
 
@@ -808,7 +808,7 @@ xychart-beta
     title "Not built, by phase"
     x-axis ["0", "1", "2", "3", "4", "5", "6"]
     y-axis "Tasks" 0 --> 6
-    bar [1, 2, 2, 0, 1, 0, 4]
+    bar [1, 4, 2, 0, 2, 0, 4]
 ```
 
 The phases of the [project plan](../../../plans/project-management/phases.md): **0** Start and decisions · **1** Finish the server · **2** Outside setup and legal · **3** Screens and web rebuild · **4** Testing and pilot · **5** Launch · **6** After launch. Every task by phase: [by phase](../../by-phase.md).
@@ -832,11 +832,11 @@ mindmap
 %%{init: {'themeVariables': {'pie1': '#0D9488', 'pie2': '#2563EB'}}}%%
 pie showData
     title Left, by owner
-    "Ahmed" : 9
+    "Ahmed" : 12
     "Mohammed" : 1
 ```
 
-### Left
+### Left (1 of 2)
 
 ```mermaid
 mindmap
@@ -851,6 +851,17 @@ mindmap
       AI-09 The MCP tools' names, descriptions and inputs, written so an AI picks the right one
       AI-10 The cost of each assistant answer
       AI-15 AI campaigns: a message per lead, sent in steps, replies read scaffolds/ai-campaigns
+      AI-17 Our captions server runs in production
+```
+
+### Left (2 of 2)
+
+```mermaid
+mindmap
+  root((Left))
+    Ahmed
+      AI-18 More accurate captions, all on our own server
+      AI-19 Translated captions, on our own server
     Mohammed
       AI-06 The AI's price, and the shared-learning discount's final size
 ```
@@ -887,6 +898,23 @@ flowchart LR
     classDef wait fill:#FEF3C7,stroke:#D97706,color:#78350F
     classDef built fill:#CCFBF1,stroke:#0D9488,color:#134E4A
     class AI_02 built
+```
+
+```mermaid
+flowchart LR
+    AI_11["AI-11<br/>Live captions and..."]
+    AI_17["AI-17<br/>Our captions server runs..."]
+    AI_18["AI-18<br/>More accurate captions"]
+    AI_19["AI-19<br/>Translated captions"]
+    AI_11 --> AI_17
+    AI_11 --> AI_18
+    AI_11 --> AI_19
+    AI_18 --> AI_19
+    classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
+    classDef good fill:#DCFCE7,stroke:#16A34A,color:#14532D
+    classDef wait fill:#FEF3C7,stroke:#D97706,color:#78350F
+    classDef built fill:#CCFBF1,stroke:#0D9488,color:#134E4A
+    class AI_11 built
 ```
 
 ```mermaid

@@ -224,3 +224,8 @@ func mcpAllowed(method, path string) bool {
 func liveAllowed(method, path string) bool {
 	return (method == http.MethodGet || method == http.MethodOptions) && path == "/connection/websocket"
 }
+
+// captionsAllowed is the only thing the captions server answers in public: a websocket opened on /media.
+func captionsAllowed(method, path, upgrade string) bool {
+	return method == http.MethodGet && path == "/media" && strings.EqualFold(upgrade, "websocket")
+}
