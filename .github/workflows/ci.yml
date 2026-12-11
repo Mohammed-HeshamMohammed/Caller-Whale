@@ -195,6 +195,7 @@ jobs:
         --- PASS: TestEachRegionKeepsItsOwnCallingHours
         --- PASS: TestAStatesOwnCallingHoursCount
         --- PASS: TestReadingCaptionsForSignals
+        --- PASS: TestLiveCaptionsHearBothSidesAsTheyAreSaid
         --- PASS: TestTheTextScenariosCheckWhatTheyClaim
         --- PASS: TestEveryWaitingTextIsChecked
         --- PASS: TestTeamNumbersHoursStatusAndInboundRinging

@@ -4849,6 +4849,10 @@ textarea {
 .caption-line.owner b {
   color: #9fd3f2;
 }
+.caption-line.is-unsure span {
+  font-style: italic;
+  opacity: 0.75;
+}
 .captions.is-large .caption-line {
   font-size: 21px;
 }

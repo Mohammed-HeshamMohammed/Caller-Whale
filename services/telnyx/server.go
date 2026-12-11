@@ -271,7 +271,7 @@ func (s *server) handler() http.Handler {
 
 	// Captions and their signals.
 	mux.Handle("GET /api/v1/calls/{id}/captions", s.member(func(q *req) error {
-		out, err := s.callCaptions(q.r.Context(), q.sc, q.r.PathValue("id"))
+		out, err := s.callCaptions(q.r.Context(), q.sc, q.r.PathValue("id"), q.r.URL.Query().Get("after"))
 		if err == nil {
 			writeJSON(q.w, http.StatusOK, out)
 		}
@@ -301,6 +301,19 @@ func (s *server) handler() http.Handler {
 		out, err := s.leadSignals(q.r.Context(), q.sc, q.r.PathValue("id"))
 		if err == nil {
 			writeJSON(q.w, http.StatusOK, map[string]any{"signals": out})
+		}
+		return err
+	}))
+	mux.Handle("PUT /api/v1/calls/captions-language", s.member(func(q *req) error {
+		var ask struct {
+			Language string `json:"language"`
+		}
+		if err := readJSON(q.w, q.r, &ask); err != nil {
+			return err
+		}
+		err := s.putCaptionsLanguage(q.r.Context(), q.sc, ask.Language)
+		if err == nil {
+			writeJSON(q.w, http.StatusOK, map[string]any{"language": ask.Language})
 		}
 		return err
 	}))

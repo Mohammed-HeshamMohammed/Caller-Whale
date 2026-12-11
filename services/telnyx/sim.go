@@ -68,6 +68,8 @@ type simCall struct {
 	timeout                                                           int
 	t, start                                                          time.Time
 	answered, ended, recording, captioning                            bool
+	captionTracks                                                     string // what transcription_start asked for: inbound (the default), outbound or both
+	captionInterim                                                    bool   // words as they are said (interim_results)
 	recStart                                                          time.Time
 	transferred                                                       *simCall
 	parent                                                            *simCall
@@ -562,6 +564,15 @@ func (s *simulator) action(w http.ResponseWriter, r *http.Request) {
 	case "transcription_start", "transcription_stop":
 		s.mu.Lock()
 		c.captioning = r.PathValue("action") == "transcription_start"
+		if c.captioning {
+			// As Telnyx: the lead's side unless asked for both, finished lines only unless asked for interim results.
+			c.captionTracks, _ = body["transcription_tracks"].(string)
+			if c.captionTracks == "" {
+				c.captionTracks = "inbound"
+			}
+			config, _ := body["transcription_engine_config"].(map[string]any)
+			c.captionInterim, _ = config["interim_results"].(bool)
+		}
 		s.actions = append(s.actions, c.ccid+"|"+r.PathValue("action"))
 		s.mu.Unlock()
 	case "speak", "record_stop", "playback_stop", "bridge", "record_pause", "record_resume":
@@ -648,21 +659,40 @@ var scenarioLines = map[string]string{
 	"do_not_call":    "Please stop calling me.",
 }
 
-// speakLine sends one finished caption line of the lead, when the dialer asked for captions.
+// speakLine sends what the lead says, when the dialer asked for captions: the words so far as it is said (interim results, the first
+// half of the line), then the finished line.
 func (s *simulator) speakLine(c *simCall, text string) {
-	s.mu.Lock()
-	on := c.captioning && !c.ended
-	s.mu.Unlock()
-	if on {
-		s.callEvents(c, ev("call.transcription", map[string]any{"transcription_data": map[string]any{"transcript": text, "is_final": true, "confidence": 0.93}}))
-	}
+	s.speak(c, "inbound", text)
 }
 
-// say is the lead saying a line on a live call: {"call_control_id", "text"}.
+// speak sends a line said on one track of the call: inbound is the lead, outbound the agent.
+func (s *simulator) speak(c *simCall, track, text string) {
+	s.mu.Lock()
+	on := c.captioning && !c.ended && (c.captionTracks == "both" || c.captionTracks == track)
+	interim := c.captionInterim
+	s.mu.Unlock()
+	if !on {
+		return
+	}
+	if words := strings.Fields(text); interim && len(words) > 1 {
+		s.callEvents(c, ev("call.transcription", map[string]any{"transcription_data": map[string]any{"transcript": strings.Join(words[:len(words)/2], " "),
+			"is_final": false, "transcription_track": track}}))
+	}
+	// The finished line a moment later.
+	s.after(c, time.Second, func() {
+		if !s.isEnded(c) {
+			s.callEvents(c, ev("call.transcription", map[string]any{"transcription_data": map[string]any{"transcript": text, "is_final": true,
+				"confidence": 0.93, "transcription_track": track}}))
+		}
+	})
+}
+
+// say is the lead, or the agent with "agent": true, saying a line on a live call: {"call_control_id", "text", "agent"}.
 func (s *simulator) say(w http.ResponseWriter, r *http.Request) {
 	var ask struct {
 		CallControlID string `json:"call_control_id"`
 		Text          string `json:"text"`
+		Agent         bool   `json:"agent"` // said by the agent, not the lead
 	}
 	_ = json.NewDecoder(r.Body).Decode(&ask)
 	s.mu.Lock()
@@ -672,7 +702,11 @@ func (s *simulator) say(w http.ResponseWriter, r *http.Request) {
 		telnyxError(w, http.StatusNotFound, "10005", "Resource not found", "No live call with that call_control_id")
 		return
 	}
-	s.after(c, 0, func() { s.speakLine(c, ask.Text) })
+	track := "inbound"
+	if ask.Agent {
+		track = "outbound"
+	}
+	s.after(c, 0, func() { s.speak(c, track, ask.Text) })
 	writeJSON(w, http.StatusOK, map[string]any{"ok": true})
 }
 

@@ -3,9 +3,11 @@ package telnyx
 // Captions during a call and what they tell the agent (migrations/0007_captions_signals.sql).
 //
 //   - When a call is answered and the agency requires captions, or the AI's suggestions are on for the caller (the CRM says which, D148),
-//     the carrier transcribes the lead's side (Telnyx transcription_start, English, D285). Finished lines are kept; captions pause with
-//     the recording (D277).
-//   - Each line is read for practical signals with a clear action (D362): a callback asked for, with the time filled in inside calling
+//     the carrier transcribes both sides, the lead's and the agent's, in the agency's language: English, or Spanish (Telnyx
+//     transcription_start, D285). Finished lines are kept with how sure the carrier was of them; the line still being spoken is kept
+//     only until it is finished, so the app can show words as they are said. Captions pause with the recording (D277).
+//   - The app asks for the lines after the last one it has (GET /api/v1/calls/{id}/captions?after=), about once a second.
+//   - Each of the lead's English lines is read for practical signals with a clear action (D362): a callback asked for, with the time filled in inside calling
 //     hours (D359); agreeing to meet, which opens booking (D360, with step 28); an opt-out, for this agency or for anyone, which the agent
 //     confirms and which never blocks on its own (D352, D351); asked about price, wants to sell soon, mentioned another buyer. Nobody is
 //     scored on mood.
@@ -174,35 +176,84 @@ func suggestOutcome(kinds []string) string {
 	return ""
 }
 
-// startCaptions asks the carrier to transcribe the lead's side of an answered call.
+// captionLanguages are the languages captions can be heard in (D285).
+var captionLanguages = map[string]bool{"en": true, "es": true}
+
+// captionsLanguage is the language the agency hears captions in: English unless it picked another.
+func (s *server) captionsLanguage(ctx context.Context, org string) string {
+	lang := "en"
+	err := s.st.db.QueryRow(ctx, `SELECT captions_language FROM sms_settings WHERE org_id = $1`, org).Scan(&lang)
+	if err != nil && !errors.Is(err, pgx.ErrNoRows) {
+		log.Printf("WARN captions language for %s: %v", org, err)
+	}
+	return lang
+}
+
+// startCaptions asks the carrier to transcribe both sides of an answered call, with the words as they are said (interim results).
+// The call's own leg is the lead's: what comes in on it (inbound) is the lead, what goes out to it (outbound) is the agent.
 func (s *server) startCaptions(ctx context.Context, c *callRow) {
 	if c.CallControlID == nil {
 		return
 	}
-	if err := s.carrier.action(ctx, *c.CallControlID, "transcription_start", map[string]any{"language": "en", "transcription_engine": "B",
-		"transcription_tracks": "inbound", "client_state": base64.StdEncoding.EncodeToString([]byte(c.ID))}); err != nil {
+	lang := s.captionsLanguage(ctx, c.OrgID)
+	if err := s.carrier.action(ctx, *c.CallControlID, "transcription_start", map[string]any{"transcription_engine": "Google",
+		"transcription_engine_config": map[string]any{"transcription_engine": "Google", "language": lang, "interim_results": true},
+		"transcription_tracks":        "both", "client_state": base64.StdEncoding.EncodeToString([]byte(c.ID))}); err != nil {
 		log.Printf("WARN call %s: transcription_start: %v", c.ID, err)
 	}
 }
 
-// captionHeard keeps a finished caption line and reads it for signals.
+// captionSpeaker is who said a caption line: the lead on the call's inbound track, the agent on its outbound one.
+func captionSpeaker(data map[string]any) string {
+	if track, _ := data["transcription_track"].(string); track == "outbound" {
+		return "agent"
+	}
+	return "lead"
+}
+
+// captionHeard keeps a caption line: a line still being spoken replaces that side's earlier one, a finished line is kept and the
+// lead's English ones are read for signals.
 func (s *server) captionHeard(ctx context.Context, ev event, c *callRow) error {
 	data, _ := ev.Payload["transcription_data"].(map[string]any)
 	text, _ := data["transcript"].(string)
 	final, _ := data["is_final"].(bool)
 	text = strings.TrimSpace(text)
-	if !final || text == "" || !c.Captions || c.CaptionsPaused {
+	if !c.Captions || c.CaptionsPaused {
 		return nil
 	}
-	if len(text) > 2000 {
-		text = text[:2000]
-	}
+	text = truncate(text, 2000)
+	speaker := captionSpeaker(data)
 	at := ev.OccurredAt
 	if at.IsZero() {
 		at = s.now()
 	}
-	if _, err := s.st.db.Exec(ctx, `INSERT INTO call_captions (call_id, org_id, at, speaker, text) VALUES ($1, $2, $3, 'lead', $4)`, c.ID, c.OrgID, at, text); err != nil {
+	if !final {
+		// Words as they are said, while the call lasts. A line that arrives after a newer one, or after its finished line, is left alone.
+		if text == "" || c.EndedAt != nil {
+			return nil
+		}
+		_, err := s.st.db.Exec(ctx, `INSERT INTO call_caption_live (call_id, speaker, org_id, at, text) VALUES ($1, $2, $3, $4, $5)
+			ON CONFLICT (call_id, speaker) DO UPDATE SET at = EXCLUDED.at, text = EXCLUDED.text WHERE call_caption_live.at <= EXCLUDED.at`,
+			c.ID, speaker, c.OrgID, at, text)
 		return err
+	}
+	if _, err := s.st.db.Exec(ctx, `DELETE FROM call_caption_live WHERE call_id = $1 AND speaker = $2 AND at <= $3`, c.ID, speaker, at); err != nil {
+		return err
+	}
+	if text == "" {
+		return nil
+	}
+	var confidence *float64
+	if v, ok := data["confidence"].(float64); ok && v >= 0 && v <= 1 {
+		confidence = &v
+	}
+	if _, err := s.st.db.Exec(ctx, `INSERT INTO call_captions (call_id, org_id, at, speaker, text, confidence) VALUES ($1, $2, $3, $4, $5, $6)`,
+		c.ID, c.OrgID, at, speaker, text, confidence); err != nil {
+		return err
+	}
+	// Signals are what the lead says, read by English word rules.
+	if speaker != "lead" || s.captionsLanguage(ctx, c.OrgID) != "en" {
+		return nil
 	}
 	// The lead's own number: the time they name is theirs, and so are the hours that count.
 	phone := c.ToNumber
@@ -261,13 +312,21 @@ func (s *server) mayReadCall(ctx context.Context, sc scope, id string) (*callRow
 	return nil, notFound("No such call.")
 }
 
-// callCaptions is GET /api/v1/calls/{id}/captions: the lines, the signals and the pre-selected outcome.
-func (s *server) callCaptions(ctx context.Context, sc scope, id string) (map[string]any, error) {
+// callCaptions is GET /api/v1/calls/{id}/captions[?after=]: the finished lines (after the given line's id, when the app already has
+// the earlier ones), the line each side is still saying while the call is live, the signals and the pre-selected outcome.
+func (s *server) callCaptions(ctx context.Context, sc scope, id, after string) (map[string]any, error) {
 	c, err := s.mayReadCall(ctx, sc, id)
 	if err != nil {
 		return nil, err
 	}
-	lines, err := s.st.db.Query(ctx, `SELECT jsonb_build_object('at', at, 'speaker', speaker, 'text', text) FROM call_captions WHERE call_id = $1 ORDER BY id`, c.ID)
+	var from int64
+	if after != "" {
+		if from, err = strconv.ParseInt(after, 10, 64); err != nil || from < 0 {
+			return nil, bad("after is the id of the last caption line you have.")
+		}
+	}
+	lines, err := s.st.db.Query(ctx, `SELECT jsonb_build_object('id', id, 'at', at, 'speaker', speaker, 'text', text, 'confidence', confidence)
+		FROM call_captions WHERE call_id = $1 AND id > $2 ORDER BY id`, c.ID, from)
 	if err != nil {
 		return nil, err
 	}
@@ -275,11 +334,22 @@ func (s *server) callCaptions(ctx context.Context, sc scope, id string) (map[str
 	if err != nil {
 		return nil, err
 	}
+	speaking := []map[string]any{}
+	if c.EndedAt == nil && !c.CaptionsPaused {
+		rows, err := s.st.db.Query(ctx, `SELECT jsonb_build_object('at', at, 'speaker', speaker, 'text', text) FROM call_caption_live
+			WHERE call_id = $1 ORDER BY at`, c.ID)
+		if err != nil {
+			return nil, err
+		}
+		if speaking, err = pgx.CollectRows(rows, pgx.RowTo[map[string]any]); err != nil {
+			return nil, err
+		}
+	}
 	signals, err := s.signalsWhere(ctx, `call_id = $1`, `ORDER BY created_at`, c.ID)
 	if err != nil {
 		return nil, err
 	}
-	return map[string]any{"call_id": c.ID, "captions": captions, "signals": signals, "suggested_outcome": c.SuggestedOutcome,
+	return map[string]any{"call_id": c.ID, "captions": captions, "speaking": speaking, "language": s.captionsLanguage(ctx, c.OrgID), "signals": signals, "suggested_outcome": c.SuggestedOutcome,
 		"suggestions": c.Suggestions, "captions_on": c.Captions, "captions_paused": c.CaptionsPaused}, nil
 }
 
@@ -376,5 +446,18 @@ func (s *server) putCallKeep(ctx context.Context, sc scope, days *int) error {
 		return bad("Keep recordings and captions from 7 days to 10 years.")
 	}
 	_, err := s.st.db.Exec(ctx, `INSERT INTO sms_settings (org_id, call_keep_days) VALUES ($1, $2) ON CONFLICT (org_id) DO UPDATE SET call_keep_days = EXCLUDED.call_keep_days`, sc.orgID, days)
+	return err
+}
+
+// putCaptionsLanguage is PUT /api/v1/calls/captions-language {language}: the owner or an admin picks the language captions are heard
+// in, from the next answered call on (D285).
+func (s *server) putCaptionsLanguage(ctx context.Context, sc scope, lang string) error {
+	if !sc.can("admin") {
+		return forbidden("The owner or an admin picks the language of captions.")
+	}
+	if !captionLanguages[lang] {
+		return bad("Captions are heard in English (en) or Spanish (es).")
+	}
+	_, err := s.st.db.Exec(ctx, `INSERT INTO sms_settings (org_id, captions_language) VALUES ($1, $2) ON CONFLICT (org_id) DO UPDATE SET captions_language = EXCLUDED.captions_language`, sc.orgID, lang)
 	return err
 }

@@ -3,6 +3,7 @@ package telnyx
 import (
 	"context"
 	"encoding/json"
+	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"slices"
@@ -118,7 +119,8 @@ func TestCaptionsSignalsAndTheirOutcome(t *testing.T) {
 	// The lead says more: an opt-out from anyone, which the agent confirms.
 	cc := *e.loadCall(id).CallControlID
 	e.simCall("/sim/say", map[string]any{"call_control_id": cc, "text": "Actually, stop all these companies calling me"})
-	e.sim.step()
+	e.sim.step() // the words as they are said
+	e.sim.step() // the finished line
 	_, seen = e.call("GET", "/api/v1/calls/"+id+"/captions", nil)
 	if seen["suggested_outcome"] != "Do not call" {
 		t.Fatalf("an opt-out comes first: %v", seen)
@@ -217,5 +219,110 @@ func TestTheAssistantSummarisesACall(t *testing.T) {
 	e.crm.mu.Unlock()
 	if len(costs) != 1 || costs[0] != (aiUsage{PromptTokens: 900, CompletionTokens: 40, CostMicros: 350}) {
 		t.Errorf("the cost told to the CRM: %+v", costs)
+	}
+}
+
+// TestLiveCaptionsHearBothSidesAsTheyAreSaid: captions are heard on both sides of the call, the words still being said show before the
+// line is finished, each finished line says who said it and how sure the carrier was, the app can ask for only the lines it lacks, and
+// only the lead's English lines are read for signals. The agency can hear captions in Spanish.
+func TestLiveCaptionsHearBothSidesAsTheyAreSaid(t *testing.T) {
+	e := newEnv(t)
+	lead := e.addLead("+15125557111")
+	e.crm.mu.Lock()
+	e.crm.leads[lead].AISuggestions = true
+	e.crm.mu.Unlock()
+	status, out := e.call("POST", "/api/v1/calls", map[string]any{"lead_id": lead, "scenario": "human_answered"})
+	if status != 200 || out["captions"] != true {
+		t.Fatalf("call: %d %v", status, out)
+	}
+	id := out["id"].(string)
+	var cc string
+	for i := 0; i < 50 && cc == ""; i++ {
+		if c := e.loadCall(id); c.CallControlID != nil && c.AnsweredAt != nil {
+			cc = *c.CallControlID
+		} else if !e.sim.step() {
+			break
+		}
+	}
+	if cc == "" {
+		t.Fatal("the call was not answered")
+	}
+	e.sim.mu.Lock()
+	sc := e.sim.calls[cc]
+	tracks, interim := sc.captionTracks, sc.captionInterim
+	e.sim.mu.Unlock()
+	if tracks != "both" || !interim {
+		t.Fatalf("captions were asked for tracks %q, interim results %v; want both sides, with words as they are said", tracks, interim)
+	}
+
+	// The agent speaks: its words show while it is said, then as the agent's finished line.
+	e.simCall("/sim/say", map[string]any{"call_control_id": cc, "text": "Hi, could you call me back tomorrow at 5 about it?", "agent": true})
+	e.sim.step()
+	_, seen := e.call("GET", "/api/v1/calls/"+id+"/captions", nil)
+	speaking, _ := seen["speaking"].([]any)
+	if len(speaking) != 1 || speaking[0].(map[string]any)["speaker"] != "agent" || speaking[0].(map[string]any)["text"] != "Hi, could you call me" {
+		t.Fatalf("the words still being said: %v", seen["speaking"])
+	}
+	for i := 0; i < 10; i++ {
+		if _, seen = e.call("GET", "/api/v1/calls/"+id+"/captions", nil); len(seen["speaking"].([]any)) == 0 || !e.sim.step() {
+			break
+		}
+	}
+	_, seen = e.call("GET", "/api/v1/calls/"+id+"/captions", nil)
+	var agentLine map[string]any
+	for _, l := range seen["captions"].([]any) {
+		if l := l.(map[string]any); l["speaker"] == "agent" {
+			agentLine = l
+		}
+	}
+	if agentLine == nil || agentLine["text"] != "Hi, could you call me back tomorrow at 5 about it?" || agentLine["confidence"] == nil || len(seen["speaking"].([]any)) != 0 {
+		t.Fatalf("the agent's finished line: %v", seen)
+	}
+	// What the agent says is not the lead asking for a callback.
+	for _, s := range seen["signals"].([]any) {
+		if s.(map[string]any)["kind"] == "callback" {
+			t.Fatalf("the agent's own words read as the lead's signal: %v", seen["signals"])
+		}
+	}
+
+	// The app asks only for the lines after the last one it has.
+	last := fmt.Sprint(agentLine["id"])
+	e.simCall("/sim/say", map[string]any{"call_control_id": cc, "text": "Sure, call me back tomorrow at 5"})
+	e.sim.step()
+	e.sim.step()
+	_, newer := e.call("GET", "/api/v1/calls/"+id+"/captions?after="+last, nil)
+	lines := newer["captions"].([]any)
+	if len(lines) != 1 || lines[0].(map[string]any)["speaker"] != "lead" {
+		t.Fatalf("the lines after %s: %v", last, lines)
+	}
+	if status, _ := e.call("GET", "/api/v1/calls/"+id+"/captions?after=x", nil); status != 400 {
+		t.Fatalf("after=x: %d", status)
+	}
+	callback := false
+	for _, s := range newer["signals"].([]any) {
+		callback = callback || s.(map[string]any)["kind"] == "callback"
+	}
+	if !callback {
+		t.Fatalf("the lead's callback ask: %v", newer["signals"])
+	}
+
+	// Spanish captions: an admin picks them, they are asked for from the carrier, and no English word rule reads them.
+	if status, _ := e.call("PUT", "/api/v1/calls/captions-language", map[string]any{"language": "fr"}); status != 400 {
+		t.Fatalf("French: %d", status)
+	}
+	if status, _ := e.call("PUT", "/api/v1/calls/captions-language", map[string]any{"language": "es"}); status != 200 {
+		t.Fatalf("Spanish: %d", status)
+	}
+	if got := e.s.captionsLanguage(context.Background(), e.loadCall(id).OrgID); got != "es" {
+		t.Fatalf("the agency's captions language: %q", got)
+	}
+	e.simCall("/sim/say", map[string]any{"call_control_id": cc, "text": "Please stop calling me"})
+	e.sim.step()
+	e.sim.step()
+	_, seen = e.call("GET", "/api/v1/calls/"+id+"/captions", nil)
+	for _, s := range seen["signals"].([]any) {
+		if k := s.(map[string]any)["kind"]; k == "opt_out" || k == "opt_out_anyone" {
+			t.Fatalf("a Spanish-captioned call read by English rules: %v", seen["signals"])
+		}
 	}
 }
