@@ -5,8 +5,8 @@ deployed, handed over or reviewed on its own.
 
 | | |
 | --- | --- |
-| Made from | `HEAD` at `896ff09` (2026-12-11) |
-| Content id | `14524ce223437f37947ecbbb46b893aae1d51b3b` (the branch changes only when this does) |
+| Made from | `HEAD` at `1b6e0cc` (2026-12-11) |
+| Content id | `283b7bf427bdd84d9ace1318ceb13e7208c95cd7` (the branch changes only when this does) |
 | Holds | `.` (100 files) |
 | Settings | none of its own |
 | Build and test | pip install -r requirements.txt pytest && python -m pytest |
