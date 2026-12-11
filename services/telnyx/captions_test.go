@@ -16,7 +16,7 @@ func TestReadingCaptionsForSignals(t *testing.T) {
 	now := time.Date(2026, 11, 18, 14, 0, 0, 0, ny) // a Wednesday, 2 pm
 	kinds := func(text string) []string {
 		var out []string
-		for _, h := range readSignals(text, now, ny, 8, 21) {
+		for _, h := range readSignals(text, now, []*time.Location{ny}, "", 8, 21) {
 			out = append(out, h.kind)
 		}
 		slices.Sort(out)
@@ -37,7 +37,7 @@ func TestReadingCaptionsForSignals(t *testing.T) {
 		}
 	}
 	at := func(text string) time.Time {
-		for _, h := range readSignals(text, now, ny, 8, 21) {
+		for _, h := range readSignals(text, now, []*time.Location{ny}, "", 8, 21) {
 			if h.kind == "callback" {
 				return h.at.In(ny)
 			}
@@ -55,6 +55,26 @@ func TestReadingCaptionsForSignals(t *testing.T) {
 	} {
 		if got := at(text); !got.Equal(want) {
 			t.Errorf("%q: %v, want %v", text, got, want)
+		}
+	}
+	// "Tomorrow at 5" is the lead's 5, in their own zone, inside their region's hours: a Toronto lead's agency in Los Angeles calls
+	// back at 17:00 Toronto time, and "on saturday" waits for Canada's weekend 10:00.
+	toronto := leadZones("+14165550100")
+	la, _ := time.LoadLocation("America/Los_Angeles")
+	fromLA := time.Date(2026, 11, 18, 11, 0, 0, 0, la) // Wednesday, 14:00 in Toronto
+	for text, want := range map[string]time.Time{
+		"call me back tomorrow at 5": time.Date(2026, 11, 19, 17, 0, 0, 0, toronto[0]),
+		"call me tomorrow at 8 am":   time.Date(2026, 11, 19, 9, 0, 0, 0, toronto[0]),
+		"call me back on saturday":   time.Date(2026, 11, 21, 10, 0, 0, 0, toronto[0]),
+	} {
+		var got time.Time
+		for _, h := range readSignals(text, fromLA, toronto, leadState("+14165550100"), 8, 21) {
+			if h.kind == "callback" {
+				got = *h.at
+			}
+		}
+		if !got.Equal(want) {
+			t.Errorf("Toronto lead, %q: %v, want %v", text, got.In(toronto[0]), want)
 		}
 	}
 }

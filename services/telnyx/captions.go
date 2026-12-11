@@ -63,8 +63,9 @@ type signalHit struct {
 	at   *time.Time // a callback's time
 }
 
-// readSignals reads one finished caption line of the lead. now and zone place a callback's time; from and until are calling hours.
-func readSignals(text string, now time.Time, zone *time.Location, from, until int) []signalHit {
+// readSignals reads one finished caption line of the lead. now and the lead's zones place a callback's time, in the first zone; from
+// and until are the agency's calling hours, and state the lead's state for its own hours (lead_zones.go).
+func readSignals(text string, now time.Time, zones []*time.Location, state string, from, until int) []signalHit {
 	w := spoken(text)
 	var hits []signalHit
 	for _, kind := range []string{"opt_out_anyone", "opt_out", "meeting", "asked_price", "sell_soon", "other_buyer"} {
@@ -80,18 +81,20 @@ func readSignals(text string, now time.Time, zone *time.Location, from, until in
 		hits = append(hits, signalHit{kind: "opt_out"})
 	}
 	if callbackAsk.MatchString(w) || callbackLater.MatchString(w) {
-		at := callbackTime(w, now, zone, from, until)
+		at := callbackTime(w, now, zones, state, from, until)
 		hits = append(hits, signalHit{kind: "callback", at: &at})
 	}
 	return hits
 }
 
-// callbackTime turns "tomorrow at 5", "in an hour", "on friday" into a time inside calling hours, in the agency's time zone (the lead's
-// own once leads carry one).
-func callbackTime(w string, now time.Time, zone *time.Location, from, until int) time.Time {
-	if zone == nil {
-		zone = time.UTC
+// callbackTime turns "tomorrow at 5", "in an hour", "on friday" into a time inside calling hours. "5" is the lead's 5, in their own
+// time zone, and the time is moved into the hours that count for them (their region's law and the agency's hours).
+func callbackTime(w string, now time.Time, zones []*time.Location, state string, from, until int) time.Time {
+	if len(zones) == 0 {
+		zones = []*time.Location{time.UTC}
 	}
+	zone := zones[0]
+	inside := func(t time.Time) time.Time { return nextInsideHours(t, zones, state, from, until) }
 	local := now.In(zone)
 	if m := inSpan.FindStringSubmatch(w); m != nil {
 		n := map[string]int{"an": 1, "a": 1, "one": 1, "two": 2}[m[1]]
@@ -102,7 +105,7 @@ func callbackTime(w string, now time.Time, zone *time.Location, from, until int)
 		if strings.HasPrefix(m[2], "hour") {
 			unit = time.Hour
 		}
-		return textingWindowIn(local.Add(time.Duration(n)*unit), zone, from, until)
+		return inside(local.Add(time.Duration(n) * unit))
 	}
 	day, dayGiven := local, false
 	switch {
@@ -139,7 +142,7 @@ func callbackTime(w string, now time.Time, zone *time.Location, from, until int)
 	case strings.Contains(w, " tonight "):
 		hour = 18
 	case strings.Contains(w, " later ") && !dayGiven:
-		return textingWindowIn(local.Add(2*time.Hour), zone, from, until)
+		return inside(local.Add(2 * time.Hour))
 	default:
 		hour = 10
 	}
@@ -147,7 +150,7 @@ func callbackTime(w string, now time.Time, zone *time.Location, from, until int)
 	if !dayGiven && !at.After(local) {
 		at = at.AddDate(0, 0, 1)
 	}
-	return textingWindowIn(at, zone, from, until)
+	return inside(at)
 }
 
 // suggestOutcome is the wrap-up's pre-selected outcome from the call's signals (D361): an opt-out first, then a callback, then a meeting.
@@ -201,8 +204,13 @@ func (s *server) captionHeard(ctx context.Context, ev event, c *callRow) error {
 	if _, err := s.st.db.Exec(ctx, `INSERT INTO call_captions (call_id, org_id, at, speaker, text) VALUES ($1, $2, $3, 'lead', $4)`, c.ID, c.OrgID, at, text); err != nil {
 		return err
 	}
-	from, until, zone := s.contactWindow(ctx, c.OrgID)
-	hits := readSignals(text, s.now(), zone, from, until)
+	// The lead's own number: the time they name is theirs, and so are the hours that count.
+	phone := c.ToNumber
+	if c.Direction == "incoming" {
+		phone = c.FromNumber
+	}
+	from, until, zones, state := s.leadWindow(ctx, c.OrgID, phone)
+	hits := readSignals(text, s.now(), zones, state, from, until)
 	for _, h := range hits {
 		if _, err := s.st.db.Exec(ctx, `INSERT INTO call_signals (call_id, org_id, lead_id, kind, said, suggested_at) VALUES ($1, $2, $3, $4, $5, $6)
 			ON CONFLICT (call_id, kind) DO UPDATE SET said = EXCLUDED.said, suggested_at = coalesce(EXCLUDED.suggested_at, call_signals.suggested_at)
