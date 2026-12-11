@@ -788,7 +788,7 @@ Every task with its details and who has it: [Data and imports](../in-depth/data.
 
 **10 not built, 6 built and waiting for work and review.** **Nothing built is finished yet.** A built task is in the code and tested, but still needs work and review before it is done.
 
-**Reviewed:** 3 of 16 by AI, 0 by a person. A task's reviews are in its list's **AI review** and **Human review** columns.
+**Reviewed:** 6 of 16 by AI, 0 by a person. A task's reviews are in its list's **AI review** and **Human review** columns.
 
 ### Where the tasks stand
 
@@ -819,11 +819,11 @@ The phases of the [project plan](../../../plans/project-management/phases.md): *
 mindmap
   root((Built, to review))
     AI-11 Live captions and suggestions on calls, with signals that pre-select the wrap-up Reviewed
-    AI-12 Lead summaries, drafted texts and emails, and 'How do I...' assistant
-    AI-13 The website helper chat: a written script first, then an AI that never states a price
+    AI-12 Lead summaries, drafted texts and emails, and 'How do I...'
+    AI-13 The website helper chat
     AI-14 AI assistants connect at mcp.callerwhale.com
     AI-02 Connector skeleton
-    AI-16 Drafted replies in support conversations, never sent by themselves
+    AI-16 Drafted replies in support conversations, never sent by themselves Reviewed 2026-12-11
 ```
 
 ### Who owns what is left

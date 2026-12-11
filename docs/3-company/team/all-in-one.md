@@ -65,14 +65,14 @@ xychart-beta
 | Person | Role | Owns | Not built | Built, to review | Done | AI reviewed | Human reviewed |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | [Mohammed](mohammed.md) | Founder · CEO | All Go code, architecture, production approval; the company, EIN and bank; legal and compliance, with the lawyer; carriers, the Telnyx account, 10DLC, numbers and SIP setup | 70 | 72 | 1 | 64 | 0 |
-| [Ahmed](ahmed.md) | Co-lead with Mohammed · strongest in AI, agentic, CNN | Directs the engineers and builds with them; the customer demo; the dialer security review; checks Reem's pull requests; AI and agentic work, AI prompts; specs and the API contract | 18 | 5 | 0 | 2 | 0 |
+| [Ahmed](ahmed.md) | Co-lead with Mohammed · strongest in AI, agentic, CNN | Directs the engineers and builds with them; the customer demo; the dialer security review; checks Reem's pull requests; AI and agentic work, AI prompts; specs and the API contract | 18 | 5 | 0 | 5 | 0 |
 | [Magdy](magdy.md) | Co-founder · COO | Leads engineering day to day; merges pull requests; the servers | 19 | 7 | 0 | 0 | 0 |
 | [Reem](reem.md) | Lead developer · eager to learn | The CRM and website front ends; learning Go; data quality, pre-merge checks, second reviewer on Go pull requests, browser tests | 43 | 14 | 0 | 3 | 0 |
 | [Rana](rana.md) | Tech researcher | Research on the tech only: carriers, Telnyx, numbers and SIP, and the tools the product is built on. Nothing else: no legal, business or other work | 2 | 0 | 0 | 0 | 0 |
 | [JooJoo](joojoo.md) | CRO | Sales, demos, first-line support | 6 | 0 | 0 | 0 | 0 |
 | [Geeha](geeha.md) | Mobile | The mobile app | 3 | 0 | 0 | 0 | 0 |
 | [Joe](joe.md) | Security | Security: reviews, hardening and the security task list | 12 | 3 | 0 | 0 | 0 |
-| **In all** | | | **173** | **101** | **1** | **69** | **0** |
+| **In all** | | | **173** | **101** | **1** | **72** | **0** |
 
 Outside the team: the lawyer (terms, privacy, calling and texting law), the phone company (Telnyx) and the pilot agency.
 
@@ -289,7 +289,7 @@ This page is made by `tools/docs-tasks.py` from the roles page and the task list
 
 ## Ahmed
 
-**Co-lead with Mohammed · strongest in AI, agentic, CNN.** 23 tasks: 18 not built, 5 built and waiting for work and review; 2 reviewed by AI, 0 by a person.
+**Co-lead with Mohammed · strongest in AI, agentic, CNN.** 23 tasks: 18 not built, 5 built and waiting for work and review; 5 reviewed by AI, 0 by a person.
 
 **Nothing is finished yet.** Caller Whale is still being built: no part of it, the apps and the website included, is finished or launched.
 
@@ -356,10 +356,10 @@ R does the work, A answers for it, C is asked first, I is told. The whole chart 
 | TEL-09 | Captions on incoming calls; the agent's own words in captions; Spanish | [Calls and texts](../../2-work/tasks/engineering/in-depth/calls-and-texts.md) | [1 Finish the server](../../2-work/tasks/by-phase.md#1-finish-the-server) | Not built | — |
 | TEL-13 | The AI reading replies and captions for opt-outs (today: word rules) | [Calls and texts](../../2-work/tasks/engineering/in-depth/calls-and-texts.md) | [1 Finish the server](../../2-work/tasks/by-phase.md#1-finish-the-server) | Not built | — |
 | AI-11 | Live captions and suggestions on calls, with signals that pre-select the wrap-up Reviewed (2026-12-11): a callback the lead asked for on a call ('call me back tomorrow at 5') was read in the agency's time zone and hours, so a Toronto lead of an agency in Los Angeles got a callback at 20:00 their time. It is now the lead's own time, from their number, moved into the hours that count for them (their region's law and the agency's hours). Tested in TestReadingCaptionsForSignals. Noted, not changed: the signals are word rules, so a lead's 'don't call me until Tuesday' also suggests an opt-out; the agent confirms every one, and nothing blocks on its own. | [AI and connections](../../2-work/tasks/engineering/in-depth/ai-and-connections.md) | [1 Finish the server](../../2-work/tasks/by-phase.md#1-finish-the-server) | Built, to review | AI |
-| AI-12 | Lead summaries, drafted texts and emails, and 'How do I...' (assistant) | [AI and connections](../../2-work/tasks/engineering/in-depth/ai-and-connections.md) | [1 Finish the server](../../2-work/tasks/by-phase.md#1-finish-the-server) | Built, to review | — |
-| AI-13 | The website helper chat: a written script first, then an AI that never states a price | [AI and connections](../../2-work/tasks/engineering/in-depth/ai-and-connections.md) | [1 Finish the server](../../2-work/tasks/by-phase.md#1-finish-the-server) | Built, to review | — |
+| AI-12 | Lead summaries, drafted texts and emails, and 'How do I...' (assistant) Reviewed (2026-12-11): the link check its drafts share with the website helper kept an address that only started like the site's; fixed with AI-13. Noted, not changed: a drafted text's length (under 300 characters) is asked of the model, not enforced; the agent sees and edits every draft, and nothing is sent from the assistant. | [AI and connections](../../2-work/tasks/engineering/in-depth/ai-and-connections.md) | [1 Finish the server](../../2-work/tasks/by-phase.md#1-finish-the-server) | Built, to review | AI |
+| AI-13 | The website helper chat: a written script first, then an AI that never states a price Reviewed (2026-12-11): an AI reply was kept if it merely said it would not state a price: nothing checked, so a visitor who talked the model round got a price. An AI reply that states an amount of money is now replaced by a pointer to the pricing page. Also, a web address was kept when it only started like the site's, so https://callerwhale.com.evil.example reached the page; only the site's own scheme and host are kept now. Tested in TestTheWebsiteAIKeepsOnlyItsOwnLinksAndNeverAPrice. Noted, not changed: the visitor sends the whole conversation, the AI's earlier turns included, so they can put words in its mouth; the rules, the price check and the link check still hold. | [AI and connections](../../2-work/tasks/engineering/in-depth/ai-and-connections.md) | [1 Finish the server](../../2-work/tasks/by-phase.md#1-finish-the-server) | Built, to review | AI |
 | AI-14 | AI assistants connect at mcp.callerwhale.com; nothing they do can call, text or spend (mcp) Reviewed (2026-12-11): no bug found in the mcp service. Every tool checks the connection's scope, auth checks the token and the person's access on every call (a sign-in kept 20 seconds), and no tool reaches calls, texts or money. Noted, not changed: the per-connection rate limit's memory is never cleared, which grows only with the number of connections. | [AI and connections](../../2-work/tasks/engineering/in-depth/ai-and-connections.md) | [1 Finish the server](../../2-work/tasks/by-phase.md#1-finish-the-server) | Built, to review | AI |
-| AI-16 | Drafted replies in support conversations, never sent by themselves | [AI and connections](../../2-work/tasks/engineering/in-depth/ai-and-connections.md) | [1 Finish the server](../../2-work/tasks/by-phase.md#1-finish-the-server) | Built, to review | — |
+| AI-16 | Drafted replies in support conversations, never sent by themselves Reviewed (2026-12-11): no new bug; its drafting was reviewed with CRM-47 (#365), which made the newest message always reach the AI. Noted, not changed: the customer's words go to the AI as facts, so a customer can try to steer the draft; the member of staff reads and changes every draft before sending. | [AI and connections](../../2-work/tasks/engineering/in-depth/ai-and-connections.md) | [1 Finish the server](../../2-work/tasks/by-phase.md#1-finish-the-server) | Built, to review | AI |
 
 This page is made by `tools/docs-tasks.py` from the roles page and the task lists: change those, then run `python tools/docs-tasks.py`.
 
