@@ -41,8 +41,11 @@ building it in. Without it, a Spanish-captioned call gets no captions (the strea
 
 ## Settings
 
-See `env/captions.production.example`. Telnyx must reach this server from the internet: publish it through the gateway as
-`captions.callerwhale.com` and set the dialer's `CAPTIONS_STREAM_URL=wss://captions.callerwhale.com/media`.
+See `env/captions.production.example`. Telnyx must reach this server from the internet, through the gateway: its
+`ROUTES` has `captions.callerwhale.com=http://captions:8130` and `CAPTIONS_HOST=captions.callerwhale.com`, so only the
+audio socket (`GET /media`, a websocket) is answered there and the health address stays private. Then set the dialer's
+`CAPTIONS_STREAM_URL=wss://captions.callerwhale.com/media`. Running it in production, accuracy and translated captions are
+tasks AI-17, AI-18 and AI-19.
 
 ## Tests
 

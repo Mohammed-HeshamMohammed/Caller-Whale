@@ -10,16 +10,16 @@ xychart-beta
     title "Tasks not built, by phase"
     x-axis ["0", "1", "2", "3", "4", "5", "6"]
     y-axis "Tasks" 0 --> 54
-    bar [25, 24, 35, 49, 18, 6, 16]
+    bar [25, 26, 35, 49, 19, 6, 16]
 ```
 
 | Phase | Not built | Built, to review |
 | --- | --- | --- |
 | [0 Start and decisions](#0-start-and-decisions) | 25 | 7 |
-| [1 Finish the server](#1-finish-the-server) | 24 | 76 |
+| [1 Finish the server](#1-finish-the-server) | 26 | 76 |
 | [2 Outside setup and legal](#2-outside-setup-and-legal) | 35 | 0 |
 | [3 Screens and web rebuild](#3-screens-and-web-rebuild) | 49 | 14 |
-| [4 Testing and pilot](#4-testing-and-pilot) | 18 | 0 |
+| [4 Testing and pilot](#4-testing-and-pilot) | 19 | 0 |
 | [5 Launch](#5-launch) | 6 | 0 |
 | [6 After launch](#6-after-launch) | 16 | 4 |
 
@@ -66,6 +66,8 @@ xychart-beta
 | --- | --- | --- | --- | --- | --- |
 | AI-08 | The assistant's prompts kept in the repository, each change checked against AI-07 | [AI and connections](engineering/in-depth/ai-and-connections.md) | [Ahmed](../../3-company/team/ahmed.md) | Not built | — |
 | AI-09 | The MCP tools' names, descriptions and inputs, written so an AI picks the right one; checked with AI-07 | [AI and connections](engineering/in-depth/ai-and-connections.md) | [Ahmed](../../3-company/team/ahmed.md) | Not built | — |
+| AI-17 | Our captions server runs in production: the captions app on Coolify at captions.callerwhale.com, reached only through the gateway (CAPTIONS_HOST: only the audio socket Telnyx opens, GET /media), the shared CAPTIONS_TOKEN in it and in the dialer, the dialer's CAPTIONS_STREAM_URL, its health watched with the other services, then one real call checked end to end (Telnyx's audio-streaming messages were written without its documentation, which this environment cannot reach) | [AI and connections](engineering/in-depth/ai-and-connections.md) | [Ahmed](../../3-company/team/ahmed.md) | Not built | — |
+| AI-18 | More accurate captions, all on our own server: (1) each call's own hotwords (the lead's name, street and city, the agency's name and words like 'callback') given to the recogniser with beam search (sherpa-onnx create_stream(hotwords=…), modified_beam_search); (2) a second, more accurate pass over each finished line (sherpa-onnx's two-pass recipe: NVIDIA Parakeet TDT 0.6B int8 for English, CC-BY-4.0; Moonshine or Whisper tiny, MIT, if a core cannot keep up), with the streaming model kept for the words as they are said; (3) punctuation and capitals (sherpa-onnx's online English punctuation model); (4) noise removal for bad lines (sherpa-onnx's GTCRN speech enhancement), kept only if it measures better; (5) a word-error test set of recorded phone audio, run before any model change, with each change kept only if it lowers the error at the same speed | [AI and connections](engineering/in-depth/ai-and-connections.md) | [Ahmed](../../3-company/team/ahmed.md) | Not built | — |
 | DAT-02 | Turn on the CRM's import check (P-5) | [Data and imports](engineering/in-depth/data.md) | [Reem](../../3-company/team/reem.md) | Not built | — |
 | DAT-03 | US-only phone numbers at import | [Data and imports](engineering/in-depth/data.md) | [Reem](../../3-company/team/reem.md) | Not built | — |
 | DAT-04 | Skip tracing and its use counted in budgets | [Data and imports](engineering/in-depth/data.md) | [Mohammed](../../3-company/team/mohammed.md) | Not built | — |
@@ -279,6 +281,7 @@ xychart-beta
 | ID | Task | Area | Owner | Status | Reviewed by |
 | --- | --- | --- | --- | --- | --- |
 | AI-07 | A test set for the assistant: real questions with the answer each must give, run before every prompt or model change | [AI and connections](engineering/in-depth/ai-and-connections.md) | [Ahmed](../../3-company/team/ahmed.md) | Not built | — |
+| AI-19 | Translated captions, on our own server: the lead's finished lines shown in the agent's language too (first Spanish to English and English to Spanish), each translated line under the heard one and marked as a translation; the AI suggestions still read only the heard words. An open model run on CPU next to the captions server (candidates: Mozilla's Bergamot models from mozilla/firefox-translations-models, MPL-2.0, made for CPU; OPUS-MT through CTranslate2, CC-BY-4.0); each model's licence checked before it ships. Also: the Spanish speech model's licence (Banafo Kroko, on Hugging Face, not reachable here) checked, or a Spanish model with a known licence (NVIDIA Parakeet TDT 0.6B v3 or NeMo's multilingual fast conformer, both CC-BY-4.0) | [AI and connections](engineering/in-depth/ai-and-connections.md) | [Ahmed](../../3-company/team/ahmed.md) | Not built | — |
 | BIZ-09 | List of 30 real-estate agencies or wholesalers to approach first, with contact and why they fit | [Company and business](company/in-depth/business.md) | [JooJoo](../../3-company/team/joojoo.md) | Not built | — |
 | BIZ-10 | Beta programme: what beta agencies get (free months, price lock), what they give back (feedback calls) | [Company and business](company/in-depth/business.md) | [JooJoo](../../3-company/team/joojoo.md) | Not built | — |
 | BIZ-11 | Demo script and a demo agency with sample data | [Company and business](company/in-depth/business.md) | [JooJoo](../../3-company/team/joojoo.md) | Not built | — |

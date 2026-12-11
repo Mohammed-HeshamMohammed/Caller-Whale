@@ -1,6 +1,9 @@
 package main
 
 import (
+	"bufio"
+	"fmt"
+	"net"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -266,5 +269,66 @@ func TestLiveHostAnswersOnlyTheSocket(t *testing.T) {
 	}
 	if liveAllowed("POST", "/connection/websocket") {
 		t.Fatal("the socket is opened with GET")
+	}
+}
+
+func TestCaptionsHostAnswersOnlyTheAudioSocket(t *testing.T) {
+	var hits []string
+	upstream := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		hits = append(hits, r.URL.Path)
+		if r.Header.Get("Upgrade") == "" {
+			w.WriteHeader(http.StatusOK)
+			return
+		}
+		conn, buf, err := w.(http.Hijacker).Hijack()
+		if err != nil {
+			return
+		}
+		buf.WriteString("HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\n\r\n")
+		buf.Flush()
+		conn.Close()
+	}))
+	defer upstream.Close()
+	env := map[string]string{"ROUTES": "captions.example.com=" + upstream.URL, "CAPTIONS_HOST": "captions.example.com"}
+	cfg, err := loadConfig(func(name string) string { return env[name] })
+	if err != nil {
+		t.Fatal(err)
+	}
+	front := httptest.NewServer(newGateway(cfg))
+	defer front.Close()
+	ask := func(method, path string, upgrade bool) string {
+		conn, err := net.Dial("tcp", strings.TrimPrefix(front.URL, "http://"))
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer conn.Close()
+		req := method + " " + path + " HTTP/1.1\r\nHost: captions.example.com\r\n"
+		if upgrade {
+			req += "Upgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Version: 13\r\nSec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==\r\n"
+		}
+		fmt.Fprint(conn, req+"\r\n")
+		conn.SetReadDeadline(time.Now().Add(5 * time.Second))
+		line, _ := bufio.NewReader(conn).ReadString('\n')
+		return strings.TrimSpace(line)
+	}
+	if got := ask("GET", "/media?call=x&sig=y", true); !strings.Contains(got, "101") {
+		t.Fatalf("Telnyx's audio socket must reach the captions server: %q", got)
+	}
+	for _, c := range []struct {
+		method, path string
+		upgrade      bool
+	}{{"GET", "/status", false}, {"GET", "/media", false}, {"POST", "/media", true}, {"GET", "/", true}, {"GET", "/metrics", false}} {
+		if got := ask(c.method, c.path, c.upgrade); !strings.Contains(got, "404") {
+			t.Errorf("%s %s (upgrade %v) must look like nothing: %q", c.method, c.path, c.upgrade, got)
+		}
+	}
+	ask("GET", "/healthz", false) // the gateway answers its own health; the captions server's is never reached
+	if len(hits) != 1 || hits[0] != "/media" {
+		t.Fatalf("only the audio socket may reach the captions server: %v", hits)
+	}
+	if _, err := loadConfig(func(name string) string {
+		return map[string]string{"ROUTES": "a.example.com=http://a", "CAPTIONS_HOST": "captions.example.com"}[name]
+	}); err == nil {
+		t.Fatal("a CAPTIONS_HOST that is not routed must be refused")
 	}
 }
