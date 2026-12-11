@@ -3,8 +3,8 @@ package telnyx
 // Captions during a call and what they tell the agent (migrations/0007_captions_signals.sql).
 //
 //   - When a call is answered and the agency requires captions, or the AI's suggestions are on for the caller (the CRM says which, D148),
-//     the carrier transcribes both sides, the lead's and the agent's, in the agency's language: English, or Spanish (Telnyx
-//     transcription_start, D285). Finished lines are kept with how sure the carrier was of them; the line still being spoken is kept
+//     our own captions server hears both sides, the lead's and the agent's, in the agency's language: English, or Spanish (D285;
+//     the call's audio reaches it as captions_stream.go says). Finished lines are kept with how sure the carrier was of them; the line still being spoken is kept
 //     only until it is finished, so the app can show words as they are said. Captions pause with the recording (D277).
 //   - The app asks for the lines after the last one it has (GET /api/v1/calls/{id}/captions?after=), about once a second.
 //   - Each of the lead's English lines is read for practical signals with a clear action (D362): a callback asked for, with the time filled in inside calling
@@ -18,7 +18,6 @@ package telnyx
 
 import (
 	"context"
-	"encoding/base64"
 	"errors"
 	"log"
 	"regexp"
@@ -36,6 +35,10 @@ var (
 	atHour           = regexp.MustCompile(`\b(at|after|around) (\d{1,2})(?: (\d{2}))? ?(am|pm|a m|p m|in the morning|in the evening|in the afternoon)?\b`)
 	inSpan           = regexp.MustCompile(`\bin (an|a|one|two|\d+) (hour|hours|minute|minutes)\b`)
 	weekday          = regexp.MustCompile(`\b(monday|tuesday|wednesday|thursday|friday|saturday|sunday)\b`)
+	// "Don't call me until Tuesday", "not till 5", "I'm busy until tomorrow": a time to call back, not an opt-out.
+	notUntil = regexp.MustCompile(`\b(?:dont|do not|please dont|cant talk|cannot talk|not|busy|working|stop calling)\b[a-z0-9 ]{0,24}?\b(?:until|till|til|before) ` +
+		`(tomorrow|tonight|this evening|the evening|this afternoon|the afternoon|later today|next week|monday|tuesday|wednesday|thursday|friday|saturday|sunday|` +
+		`\d{1,2}(?: \d{2})?(?: ?(?:am|pm|a m|p m|in the morning|in the evening|in the afternoon))?)\b`)
 )
 
 var signalWords = map[string][]string{
@@ -70,9 +73,16 @@ type signalHit struct {
 func readSignals(text string, now time.Time, zones []*time.Location, state string, from, until int) []signalHit {
 	w := spoken(text)
 	var hits []signalHit
+	// "Don't call me until Tuesday" asks for a call on Tuesday: the words are read without that part for the other signals, so its
+	// "don't call me" is no opt-out (one said as well, like "actually, never call", still is).
+	words, later := w, ""
+	if m := notUntil.FindStringSubmatchIndex(w); m != nil {
+		later = w[m[2]:m[3]]
+		words = w[:m[0]] + " " + w[m[1]:]
+	}
 	for _, kind := range []string{"opt_out_anyone", "opt_out", "meeting", "asked_price", "sell_soon", "other_buyer"} {
 		for _, p := range signalWords[kind] {
-			if strings.Contains(w, " "+p+" ") {
+			if strings.Contains(words, " "+p+" ") {
 				hits = append(hits, signalHit{kind: kind})
 				break
 			}
@@ -82,11 +92,30 @@ func readSignals(text string, now time.Time, zones []*time.Location, state strin
 	if len(hits) > 0 && hits[0].kind == "opt_out_anyone" && (len(hits) < 2 || hits[1].kind != "opt_out") {
 		hits = append(hits, signalHit{kind: "opt_out"})
 	}
-	if callbackAsk.MatchString(w) || callbackLater.MatchString(w) {
+	switch {
+	case later != "":
+		at := callbackTime(untilPhrase(later), now, zones, state, from, until)
+		hits = append(hits, signalHit{kind: "callback", at: &at})
+	case callbackAsk.MatchString(w) || callbackLater.MatchString(w):
 		at := callbackTime(w, now, zones, state, from, until)
 		hits = append(hits, signalHit{kind: "callback", at: &at})
 	}
 	return hits
+}
+
+// untilPhrase turns the time in "until …" into words callbackTime reads: "5" is "at 5", the evening is tonight.
+func untilPhrase(t string) string {
+	switch {
+	case t[0] >= '0' && t[0] <= '9':
+		t = "at " + t
+	case strings.Contains(t, "evening"):
+		t = "tonight"
+	case strings.Contains(t, "afternoon"):
+		t = "at 2 pm"
+	case t == "later today":
+		t = "later"
+	}
+	return " " + t + " "
 }
 
 // callbackTime turns "tomorrow at 5", "in an hour", "on friday" into a time inside calling hours. "5" is the lead's 5, in their own
@@ -189,42 +218,25 @@ func (s *server) captionsLanguage(ctx context.Context, org string) string {
 	return lang
 }
 
-// startCaptions asks the carrier to transcribe both sides of an answered call, with the words as they are said (interim results).
-// The call's own leg is the lead's: what comes in on it (inbound) is the lead, what goes out to it (outbound) is the agent.
-func (s *server) startCaptions(ctx context.Context, c *callRow) {
-	if c.CallControlID == nil {
-		return
-	}
-	lang := s.captionsLanguage(ctx, c.OrgID)
-	if err := s.carrier.action(ctx, *c.CallControlID, "transcription_start", map[string]any{"transcription_engine": "Google",
-		"transcription_engine_config": map[string]any{"transcription_engine": "Google", "language": lang, "interim_results": true},
-		"transcription_tracks":        "both", "client_state": base64.StdEncoding.EncodeToString([]byte(c.ID))}); err != nil {
-		log.Printf("WARN call %s: transcription_start: %v", c.ID, err)
-	}
-}
-
-// captionSpeaker is who said a caption line: the lead on the call's inbound track, the agent on its outbound one.
-func captionSpeaker(data map[string]any) string {
-	if track, _ := data["transcription_track"].(string); track == "outbound" {
-		return "agent"
-	}
-	return "lead"
+// captionLine is one line from our captions server: who said it, the words, whether the line is finished, and how sure the server was.
+type captionLine struct {
+	speaker    string // lead or agent
+	text       string
+	final      bool
+	confidence *float64
+	at         time.Time
 }
 
 // captionHeard keeps a caption line: a line still being spoken replaces that side's earlier one, a finished line is kept and the
 // lead's English ones are read for signals.
-func (s *server) captionHeard(ctx context.Context, ev event, c *callRow) error {
-	data, _ := ev.Payload["transcription_data"].(map[string]any)
-	text, _ := data["transcript"].(string)
-	final, _ := data["is_final"].(bool)
-	text = strings.TrimSpace(text)
+func (s *server) captionHeard(ctx context.Context, c *callRow, line captionLine) error {
+	text := truncate(strings.TrimSpace(line.text), 2000)
+	final, speaker := line.final, line.speaker
 	if !c.Captions || c.CaptionsPaused {
 		return nil
 	}
-	text = truncate(text, 2000)
-	speaker := captionSpeaker(data)
-	at := ev.OccurredAt
-	if at.IsZero() {
+	at := line.at
+	if at.IsZero() || at.After(s.now().Add(time.Minute)) {
 		at = s.now()
 	}
 	if !final {
@@ -244,8 +256,8 @@ func (s *server) captionHeard(ctx context.Context, ev event, c *callRow) error {
 		return nil
 	}
 	var confidence *float64
-	if v, ok := data["confidence"].(float64); ok && v >= 0 && v <= 1 {
-		confidence = &v
+	if v := line.confidence; v != nil && *v >= 0 && *v <= 1 {
+		confidence = v
 	}
 	if _, err := s.st.db.Exec(ctx, `INSERT INTO call_captions (call_id, org_id, at, speaker, text, confidence) VALUES ($1, $2, $3, $4, $5, $6)`,
 		c.ID, c.OrgID, at, speaker, text, confidence); err != nil {

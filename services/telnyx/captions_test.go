@@ -32,6 +32,13 @@ func TestReadingCaptionsForSignals(t *testing.T) {
 		"I'm driving, can you call me back tomorrow at 5?":       {"callback"},
 		"It's a nice day":                                        nil,
 		"Let's stop at that price and talk about the roof later": nil,
+		// A time to call back, not an opt-out (the lead's words as captions write them).
+		"Don't call me until Tuesday":                        {"callback"},
+		"Please do not call me till 5":                       {"callback"},
+		"I'm busy until tomorrow, I can't talk":              {"callback"},
+		"Not until next week, I'm out of town":               {"callback"},
+		"Don't call me until Tuesday. Actually, never call.": {"callback", "opt_out"},
+		"Don't call me ever again":                           {"opt_out"},
 	} {
 		if got := kinds(text); !slices.Equal(got, want) {
 			t.Errorf("%q: %v, want %v", text, got, want)
@@ -47,12 +54,17 @@ func TestReadingCaptionsForSignals(t *testing.T) {
 		return time.Time{}
 	}
 	for text, want := range map[string]time.Time{
-		"call me back tomorrow at 5": time.Date(2026, 11, 19, 17, 0, 0, 0, ny),
-		"call me at 9 30 am":         time.Date(2026, 11, 19, 9, 30, 0, 0, ny), // 9:30 today has passed
-		"try me in an hour":          time.Date(2026, 11, 18, 15, 0, 0, 0, ny),
-		"call me back on friday":     time.Date(2026, 11, 20, 10, 0, 0, 0, ny),
-		"call me tomorrow at 11 pm":  time.Date(2026, 11, 20, 8, 0, 0, 0, ny), // past calling hours: the next morning
-		"can you call me back later": time.Date(2026, 11, 18, 16, 0, 0, 0, ny),
+		"call me back tomorrow at 5":  time.Date(2026, 11, 19, 17, 0, 0, 0, ny),
+		"call me at 9 30 am":          time.Date(2026, 11, 19, 9, 30, 0, 0, ny), // 9:30 today has passed
+		"try me in an hour":           time.Date(2026, 11, 18, 15, 0, 0, 0, ny),
+		"call me back on friday":      time.Date(2026, 11, 20, 10, 0, 0, 0, ny),
+		"call me tomorrow at 11 pm":   time.Date(2026, 11, 20, 8, 0, 0, 0, ny), // past calling hours: the next morning
+		"can you call me back later":  time.Date(2026, 11, 18, 16, 0, 0, 0, ny),
+		"don't call me until tuesday": time.Date(2026, 11, 24, 10, 0, 0, 0, ny),
+		"please don't call me till 5": time.Date(2026, 11, 18, 17, 0, 0, 0, ny),
+		"not until 9 30 tomorrow":     time.Date(2026, 11, 19, 9, 30, 0, 0, ny),
+		"I'm busy until this evening": time.Date(2026, 11, 18, 18, 0, 0, 0, ny),
+		"I'm working until tomorrow":  time.Date(2026, 11, 19, 10, 0, 0, 0, ny),
 	} {
 		if got := at(text); !got.Equal(want) {
 			t.Errorf("%q: %v, want %v", text, got, want)
@@ -87,7 +99,7 @@ func TestCaptionsSignalsAndTheirOutcome(t *testing.T) {
 	plain := e.addLead("+15125557101")
 	c := e.dial(plain, scenario{Name: "callback", Agent: "Reached"})
 	e.sim.mu.Lock()
-	asked := slices.ContainsFunc(e.sim.actions, func(a string) bool { return strings.HasSuffix(a, "|transcription_start") })
+	asked := slices.ContainsFunc(e.sim.actions, func(a string) bool { return strings.HasSuffix(a, "|streaming_start") })
 	e.sim.mu.Unlock()
 	if asked || c.Captions {
 		t.Fatal("captions ran with the AI and captions off")
@@ -247,12 +259,16 @@ func TestLiveCaptionsHearBothSidesAsTheyAreSaid(t *testing.T) {
 	if cc == "" {
 		t.Fatal("the call was not answered")
 	}
+	// The call's audio goes to our own captions server, both sides, at a signed address naming the call; never to the carrier's
+	// transcription.
 	e.sim.mu.Lock()
 	sc := e.sim.calls[cc]
-	tracks, interim := sc.captionTracks, sc.captionInterim
+	track, streamed := sc.streamTrack, sc.streamCall
+	transcribed := slices.ContainsFunc(e.sim.actions, func(a string) bool { return strings.Contains(a, "|transcription_") })
 	e.sim.mu.Unlock()
-	if tracks != "both" || !interim {
-		t.Fatalf("captions were asked for tracks %q, interim results %v; want both sides, with words as they are said", tracks, interim)
+	if track != "both_tracks" || streamed != id || transcribed {
+		t.Fatalf("captions: stream track %q, signed for call %q, the carrier's transcription asked for %v; want both tracks to our own server for %s",
+			track, streamed, transcribed, id)
 	}
 
 	// The agent speaks: its words show while it is said, then as the agent's finished line.
@@ -324,5 +340,72 @@ func TestLiveCaptionsHearBothSidesAsTheyAreSaid(t *testing.T) {
 		if k := s.(map[string]any)["kind"]; k == "opt_out" || k == "opt_out_anyone" {
 			t.Fatalf("a Spanish-captioned call read by English rules: %v", seen["signals"])
 		}
+	}
+}
+
+// TestOnlyOurCaptionsServerFeedsCaptions: a line needs the captions server's token, a stream address only works with the dialer's
+// signature and before it expires, and the captions settings come in pairs.
+func TestOnlyOurCaptionsServerFeedsCaptions(t *testing.T) {
+	e := newEnv(t)
+	send := func(token string, line map[string]any) int {
+		body, _ := json.Marshal(line)
+		req, _ := http.NewRequest("POST", e.ts.URL+"/internal/v1/captions", strings.NewReader(string(body)))
+		req.Header.Set("Content-Type", "application/json")
+		if token != "" {
+			req.Header.Set("Authorization", "Bearer "+token)
+		}
+		res, err := http.DefaultClient.Do(req)
+		if err != nil {
+			t.Fatal(err)
+		}
+		res.Body.Close()
+		return res.StatusCode
+	}
+	line := map[string]any{"call_id": newUUID(), "track": "inbound", "text": "hello", "final": true}
+	if got := send("", line); got != 401 {
+		t.Fatalf("no token: %d", got)
+	}
+	if got := send(strings.Repeat("x", 40), line); got != 401 {
+		t.Fatalf("a wrong token: %d", got)
+	}
+	if got := send(e.s.cfg.captionsToken, line); got != 404 {
+		t.Fatalf("an unknown call: %d", got)
+	}
+	if got := send(e.s.cfg.captionsToken, map[string]any{"call_id": line["call_id"], "track": "sideways", "text": "x"}); got != 400 {
+		t.Fatalf("an unknown track: %d", got)
+	}
+
+	// The same signature as the captions server makes (services/captions/tests: test_the_signature_matches_the_dialers).
+	if got := captionsSignature(strings.Repeat("k", 40), "11111111-2222-3333-4444-555555555555", "en", 1800000000); got != "a097c55f5cad3723832f35ff65e4c402185d941bbc8bb757322769170ea5fd25" {
+		t.Fatalf("the stream signature: %s", got)
+	}
+	call := newUUID()
+	address := e.s.captionsStreamURL(call, "en")
+	if !strings.HasPrefix(address, "wss://captions.test/media?") {
+		t.Fatalf("the stream address: %s", address)
+	}
+	if got, lang := e.sim.openStream(address); got != call || lang != "en" {
+		t.Fatalf("a signed address opens: %q %q", got, lang)
+	}
+	if got, _ := e.sim.openStream(strings.Replace(address, "lang=en", "lang=es", 1)); got != "" {
+		t.Fatal("an address changed after signing opened")
+	}
+	e.clock = e.clock.Add(captionsStreamLife + time.Minute)
+	if got, _ := e.sim.openStream(address); got != "" {
+		t.Fatal("an expired address opened")
+	}
+
+	for _, bad := range []config{
+		{captionsURL: "wss://captions.example/media"},
+		{captionsURL: "wss://captions.example/media", captionsToken: "short"},
+		{captionsURL: "https://captions.example/media", captionsToken: strings.Repeat("k", 40)},
+		{captionsURL: "ws://captions.example/media", captionsToken: strings.Repeat("k", 40)},
+	} {
+		if checkCaptions(bad) == nil {
+			t.Errorf("captions settings accepted: %+v", bad)
+		}
+	}
+	if err := checkCaptions(config{simulate: true, captionsURL: "ws://localhost:8125/media", captionsToken: strings.Repeat("k", 40)}); err != nil {
+		t.Errorf("a local captions server in simulate mode: %v", err)
 	}
 }

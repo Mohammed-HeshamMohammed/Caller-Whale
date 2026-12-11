@@ -12,6 +12,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"os"
+	"strings"
 	"sync"
 	"testing"
 	"time"
@@ -264,8 +265,10 @@ func newEnv(t *testing.T) *env {
 	e.ts = httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { h.ServeHTTP(w, r) }))
 	t.Cleanup(e.ts.Close)
 	_, key, _ := ed25519.GenerateKey(rand.Reader)
-	cfg := config{simulate: true, amdMode: "detect", ringSeconds: 30, settleDelay: 5 * time.Second, wrapup: 10 * time.Minute, noTimers: true, apiKey: "sim-key", fromNumber: e.number}
+	cfg := config{simulate: true, amdMode: "detect", ringSeconds: 30, settleDelay: 5 * time.Second, wrapup: 10 * time.Minute, noTimers: true, apiKey: "sim-key", fromNumber: e.number,
+		captionsURL: "wss://captions.test/media", captionsToken: strings.Repeat("k", 40)}
 	e.sim = newSimulator(key, "sim-key", e.ts.URL+"/webhooks/telnyx", 0)
+	e.sim.CaptionsToken = cfg.captionsToken
 	e.sim.now = e.now
 	e.s = &server{cfg: cfg, st: st, keys: authverifytest.ServeKeys(t, &jwks, nil), rules: rules, crm: e.crm, sim: e.sim, now: e.now,
 		webhookKey: key.Public().(ed25519.PublicKey),

@@ -38,6 +38,7 @@ type config struct {
 	crmURL, crmToken                                 string
 	billingURL, billingToken                         string // billing's budgets; without them nothing is limited
 	assistantURL, assistantToken                     string // the in-app assistant: the assistant service and its AGENT_TOKEN
+	captionsURL, captionsToken                       string // our own captions server (services/captions): where calls' audio goes, and the token both share
 
 	simulate        bool
 	apiURL, apiKey  string
@@ -82,6 +83,7 @@ func loadConfigFor(r role, getenv func(string) string) (config, error) {
 		authzToken: trim("AUTHZ_TOKEN"), grantTTL: 5 * time.Second, crmURL: trim("CRM_URL"), crmToken: trim("CRM_TOKEN"),
 		billingURL: strings.TrimSuffix(trim("BILLING_URL"), "/"), billingToken: trim("BILLING_TOKEN"),
 		assistantURL: strings.TrimSuffix(trim("ASSISTANT_URL"), "/"), assistantToken: trim("ASSISTANT_TOKEN"),
+		captionsURL: trim("CAPTIONS_STREAM_URL"), captionsToken: trim("CAPTIONS_TOKEN"),
 		apiURL: trim("TELNYX_API_URL"), apiKey: trim("TELNYX_API_KEY"), connectionID: trim("TELNYX_CONNECTION_ID"),
 		sipConnectionID: trim("TELNYX_SIP_CONNECTION_ID"), profileID: trim("TELNYX_MESSAGING_PROFILE_ID"),
 		publicKey: trim("TELNYX_PUBLIC_KEY"), webhookURL: trim("TELNYX_WEBHOOK_URL"), fromNumber: e164(getenv("TELNYX_FROM_NUMBER")),
@@ -169,6 +171,9 @@ func loadConfigFor(r role, getenv func(string) string) (config, error) {
 	if len(c.authzToken) < 32 || len(c.crmToken) < 32 {
 		return c, errors.New("AUTHZ_TOKEN (this service's token in authz, dialer-sms=...) and CRM_TOKEN (crm-core's DIALER_TOKEN) need at least 32 characters")
 	}
+	if err := checkCaptions(c); err != nil {
+		return c, err
+	}
 	if !c.simulate && (c.apiKey == "" || c.connectionID == "" || c.publicKey == "") {
 		return c, errors.New("TELNYX_MODE=live needs TELNYX_API_KEY, TELNYX_CONNECTION_ID and TELNYX_PUBLIC_KEY")
 	}
@@ -208,6 +213,8 @@ func newServer(cfg config, st *store, keys *authverify.Keyset, r rules, c crm) (
 			hook = cfg.simWebhookURL // split: the simulator's webhooks go to this side's webhooks container
 		}
 		s.sim = newSimulator(key, t.key, hook, cfg.simSpeed)
+		// Without a captions server of its own, the simulator stands in for it (sim.go, openStream).
+		s.sim.CaptionsToken = cfg.captionsToken
 		t.base, t.webhookURL = local+"/telnyx-sim/v2", ""
 		s.webhookKey = key.Public().(ed25519.PublicKey)
 	} else {

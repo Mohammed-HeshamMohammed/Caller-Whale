@@ -53,5 +53,9 @@ BILLING_TOKEN=<the dialer-sms token from billing's BILLING_TOKENS>
 ASSISTANT_URL=http://assistant:8109
 # Secret: the same value as the assistant's AGENT_TOKEN, 32+ characters.
 ASSISTANT_TOKEN=<the same value as the assistant's AGENT_TOKEN>
+# Our own captions server's public wss:// address, like wss://captions.callerwhale.com/media: Telnyx streams answered calls' audio there (AI-11). Empty: no captions.
+CAPTIONS_STREAM_URL=wss://captions.callerwhale.com/media
+# Secret: the same value as the captions server's CAPTIONS_TOKEN, 32+ characters. It signs each call's stream address and checks the lines that come back.
+CAPTIONS_TOKEN=<the same value as the captions server's CAPTIONS_TOKEN>
 # Simulate mode: one base64 Ed25519 seed (32 bytes), the same on all six telnyx containers; it signs and checks the simulated webhooks. Make it once (openssl rand -base64 32). Not used in live mode.
 TELNYX_SIM_PRIVATE_KEY=<the same seed on all six>

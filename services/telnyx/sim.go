@@ -13,12 +13,15 @@ package telnyx
 import (
 	"bytes"
 	"crypto/ed25519"
+	"crypto/hmac"
 	"encoding/base64"
 	"encoding/json"
 	"fmt"
 	"log"
 	"net/http"
+	"net/url"
 	"sort"
+	"strconv"
 	"strings"
 	"sync"
 	"time"
@@ -30,7 +33,10 @@ type simulator struct {
 	webhook string
 	client  *http.Client
 	speed   float64 // 0: manual (drain)
-	now     func() time.Time
+	// CaptionsToken stands in for our captions server (services/captions): with it, a streamed call's lines are sent to the dialer as
+	// that server would send them. Empty: streamed audio goes nowhere.
+	CaptionsToken string
+	now           func() time.Time
 
 	mu    sync.Mutex
 	calls map[string]*simCall
@@ -68,8 +74,8 @@ type simCall struct {
 	timeout                                                           int
 	t, start                                                          time.Time
 	answered, ended, recording, captioning                            bool
-	captionTracks                                                     string // what transcription_start asked for: inbound (the default), outbound or both
-	captionInterim                                                    bool   // words as they are said (interim_results)
+	streamTrack                                                       string // what streaming_start asked for: inbound_track, outbound_track or both_tracks
+	streamCall, streamLang                                            string // the call and language the stream's address named, once its signature checked out
 	recStart                                                          time.Time
 	transferred                                                       *simCall
 	parent                                                            *simCall
@@ -561,17 +567,17 @@ func (s *simulator) action(w http.ResponseWriter, r *http.Request) {
 			s.callEvents(c, ev("call.bridged", nil))
 			s.after(leg, 90*time.Second, func() { s.hangup(c, "normal_clearing", "callee", "200") })
 		})
-	case "transcription_start", "transcription_stop":
+	case "streaming_start", "streaming_stop":
 		s.mu.Lock()
-		c.captioning = r.PathValue("action") == "transcription_start"
+		c.captioning = r.PathValue("action") == "streaming_start"
 		if c.captioning {
-			// As Telnyx: the lead's side unless asked for both, finished lines only unless asked for interim results.
-			c.captionTracks, _ = body["transcription_tracks"].(string)
-			if c.captionTracks == "" {
-				c.captionTracks = "inbound"
+			// As Telnyx: the lead's side unless asked for both. Then as our captions server: the stream's address must be signed.
+			c.streamTrack, _ = body["stream_track"].(string)
+			if c.streamTrack == "" {
+				c.streamTrack = "inbound_track"
 			}
-			config, _ := body["transcription_engine_config"].(map[string]any)
-			c.captionInterim, _ = config["interim_results"].(bool)
+			address, _ := body["stream_url"].(string)
+			c.streamCall, c.streamLang = s.openStream(address)
 		}
 		s.actions = append(s.actions, c.ccid+"|"+r.PathValue("action"))
 		s.mu.Unlock()
@@ -668,23 +674,62 @@ func (s *simulator) speakLine(c *simCall, text string) {
 // speak sends a line said on one track of the call: inbound is the lead, outbound the agent.
 func (s *simulator) speak(c *simCall, track, text string) {
 	s.mu.Lock()
-	on := c.captioning && !c.ended && (c.captionTracks == "both" || c.captionTracks == track)
-	interim := c.captionInterim
+	on := c.captioning && !c.ended && c.streamCall != "" && (c.streamTrack == "both_tracks" || c.streamTrack == track+"_track")
+	call := c.streamCall
 	s.mu.Unlock()
 	if !on {
 		return
 	}
-	if words := strings.Fields(text); interim && len(words) > 1 {
-		s.callEvents(c, ev("call.transcription", map[string]any{"transcription_data": map[string]any{"transcript": strings.Join(words[:len(words)/2], " "),
-			"is_final": false, "transcription_track": track}}))
+	// The captions server hears the words as they are said (here, the first half of the line), then the finished line a moment later.
+	if words := strings.Fields(text); len(words) > 1 {
+		s.sendCaption(call, track, strings.Join(words[:len(words)/2], " "), false)
 	}
-	// The finished line a moment later.
 	s.after(c, time.Second, func() {
 		if !s.isEnded(c) {
-			s.callEvents(c, ev("call.transcription", map[string]any{"transcription_data": map[string]any{"transcript": text, "is_final": true,
-				"confidence": 0.93, "transcription_track": track}}))
+			s.sendCaption(call, track, text, true)
 		}
 	})
+}
+
+// openStream checks a stream address as our captions server does: signed with the shared token, not expired. It answers the call
+// and language it names, or "" when the server would refuse it.
+func (s *simulator) openStream(address string) (call, lang string) {
+	u, err := url.Parse(address)
+	if err != nil || s.CaptionsToken == "" {
+		return "", ""
+	}
+	q := u.Query()
+	expires, err := strconv.ParseInt(q.Get("exp"), 10, 64)
+	want := captionsSignature(s.CaptionsToken, q.Get("call"), q.Get("lang"), expires)
+	if err != nil || s.now().Unix() > expires || !hmac.Equal([]byte(want), []byte(q.Get("sig"))) {
+		log.Printf("WARN simulator: captions stream refused: %s", u.Redacted())
+		return "", ""
+	}
+	return q.Get("call"), q.Get("lang")
+}
+
+// sendCaption sends a line to the dialer as our captions server does.
+func (s *simulator) sendCaption(call, track, text string, final bool) {
+	line := map[string]any{"call_id": call, "track": track, "text": text, "final": final, "at": s.now()}
+	if final {
+		line["confidence"] = 0.93
+	}
+	body, _ := json.Marshal(line)
+	req, err := http.NewRequest(http.MethodPost, strings.TrimSuffix(s.webhook, "/webhooks/telnyx")+"/internal/v1/captions", bytes.NewReader(body))
+	if err != nil {
+		return
+	}
+	req.Header.Set("Content-Type", "application/json")
+	req.Header.Set("Authorization", "Bearer "+s.CaptionsToken)
+	res, err := s.client.Do(req)
+	if err != nil {
+		log.Printf("WARN simulator: caption not delivered: %v", err)
+		return
+	}
+	res.Body.Close()
+	if res.StatusCode >= 300 {
+		log.Printf("WARN simulator: caption refused: %d", res.StatusCode)
+	}
 }
 
 // say is the lead, or the agent with "agent": true, saying a line on a live call: {"call_control_id", "text", "agent"}.

@@ -160,9 +160,7 @@ func (s *server) pauseRecording(ctx context.Context, sc scope, id string, pause 
 	}
 	// Captions pause with the recording (D277).
 	if pause {
-		if aerr := s.carrier.action(ctx, *c.CallControlID, "transcription_stop", nil); aerr != nil {
-			log.Printf("WARN call %s: transcription_stop: %v", c.ID, aerr)
-		}
+		s.stopCaptions(ctx, c)
 	} else {
 		s.startCaptions(ctx, c)
 	}
