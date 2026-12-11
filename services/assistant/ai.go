@@ -13,6 +13,7 @@ import (
 	"io"
 	"math"
 	"net/http"
+	"net/url"
 	"regexp"
 	"strings"
 	"time"
@@ -53,12 +54,31 @@ FACTS
 
 var addressPattern = regexp.MustCompile(`(?i)\b(?:https?://|www\.)\S+`)
 
+// pricePattern is an amount of money in a reply: "$49", "49 dollars", "29/month", "12 per seat".
+var pricePattern = regexp.MustCompile(`(?i)[$€£]\s?\d|\b\d[\d,.]*\s?(?:usd|dollars?|bucks|eur|euros?|gbp|pounds?)\b|\b\d[\d,.]*\s?(?:/|per|a|an)\s?(?:mo|month|seat|user|year|yr|minute|min)\b`)
+
+// noPrice is said instead of an AI reply that states a price: prices are drafts and only the pricing page gives them (AI-13).
+const noPrice = "Prices are drafts and can change, so I don't quote them here: the pricing page (/pricing) builds your own total from the features you switch on."
+
+// sameSite says whether a web address in a reply is this site's own: the same scheme and host, not merely the same start
+// ("https://callerwhale.com.evil.example" and "https://callerwhale.com@evil.example" are not).
+func sameSite(found, site string) bool {
+	if site == "" {
+		return false
+	}
+	u, err := url.Parse(strings.TrimRight(found, ".,;:!?)"))
+	home, herr := url.Parse(site)
+	if err != nil || herr != nil || u.User != nil || home.Host == "" {
+		return false
+	}
+	return strings.EqualFold(u.Scheme, home.Scheme) && strings.EqualFold(u.Host, home.Host)
+}
+
 // clean keeps a reply short and removes every web address that is not this site's.
 func clean(reply, site string) string {
 	reply = strings.TrimSpace(reply)
 	reply = addressPattern.ReplaceAllStringFunc(reply, func(found string) string {
-		trimmed := strings.TrimRight(found, ".,;:!?)")
-		if site != "" && strings.HasPrefix(strings.ToLower(trimmed), strings.ToLower(site)) {
+		if sameSite(found, site) {
 			return found
 		}
 		return "[link removed]"
@@ -75,6 +95,10 @@ func (a *ai) ask(ctx context.Context, history []message, page string) (string, e
 	reply, _, err := a.complete(ctx, a.system(page), history, 350)
 	if err != nil {
 		return "", err
+	}
+	// The rules tell the model never to state a price; this makes sure, whatever the visitor wrote.
+	if pricePattern.MatchString(reply) {
+		return noPrice, nil
 	}
 	return clean(reply, a.site), nil
 }
