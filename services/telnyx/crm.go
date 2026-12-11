@@ -62,7 +62,7 @@ type crm interface {
 	// block puts a number on the agency's block list after the lead's own opt-out reply, or lifts that block on START.
 	block(ctx context.Context, org, user, phone, lead string, payload map[string]any) error
 	// status tells the CRM someone set their status, for attendance and timesheets.
-	status(ctx context.Context, org, user, status string) error
+	status(ctx context.Context, org, user, status string, at time.Time) error
 	// carrier tells the CRM an agency's carrier registration and texting standing; the answer carries a staff review.
 	carrier(ctx context.Context, org string, standing map[string]any) (carrierReply, error)
 	// erasures are numbers whose calls and texts must go after a person's data request; erasureDone says they went.
@@ -176,9 +176,10 @@ func (c *crmClient) addRecording(ctx context.Context, org, user, id string, payl
 	return out, err
 }
 
-func (c *crmClient) status(ctx context.Context, org, user, status string) error {
+func (c *crmClient) status(ctx context.Context, org, user, status string, at time.Time) error {
 	var out map[string]any
-	return c.post(ctx, "/internal/v1/dialer/status", map[string]any{"org_id": org, "user_id": user, "payload": map[string]any{"status": status}}, &out)
+	return c.post(ctx, "/internal/v1/dialer/status", map[string]any{"org_id": org, "user_id": user,
+		"payload": map[string]any{"status": status, "at": at.UTC().Format(time.RFC3339Nano)}}, &out)
 }
 
 func (c *crmClient) aiCost(ctx context.Context, org, user string, used aiUsage) error {

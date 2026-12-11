@@ -320,6 +320,9 @@ func (s *server) sendDuePeriodically(ctx context.Context) {
 			if err := s.sendCharges(ctx); err != nil {
 				log.Printf("WARN charges waiting for billing: %v", err)
 			}
+			if err := s.sendStatuses(ctx, "", ""); err != nil {
+				log.Printf("WARN status changes waiting for the CRM: %v", err)
+			}
 		}
 	}
 }
