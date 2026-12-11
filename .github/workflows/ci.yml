@@ -194,6 +194,7 @@ jobs:
         --- PASS: TestACanadianLeadsHoursAreTheirOwn
         --- PASS: TestEachRegionKeepsItsOwnCallingHours
         --- PASS: TestAStatesOwnCallingHoursCount
+        --- PASS: TestReadingCaptionsForSignals
         --- PASS: TestTheTextScenariosCheckWhatTheyClaim
         --- PASS: TestEveryWaitingTextIsChecked
         --- PASS: TestTeamNumbersHoursStatusAndInboundRinging
