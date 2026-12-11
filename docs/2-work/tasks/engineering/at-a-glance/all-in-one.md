@@ -224,9 +224,9 @@ Every task with its details and who has it: [CRM backend](../in-depth/crm-backen
 
 ## Calls and texts at a glance
 
-**29 not built, 15 built and waiting for work and review.** **Nothing built is finished yet.** A built task is in the code and tested, but still needs work and review before it is done.
+**29 not built, 16 built and waiting for work and review.** **Nothing built is finished yet.** A built task is in the code and tested, but still needs work and review before it is done.
 
-**Reviewed:** 15 of 44 by AI, 0 by a person. A task's reviews are in its list's **AI review** and **Human review** columns.
+**Reviewed:** 15 of 45 by AI, 0 by a person. A task's reviews are in its list's **AI review** and **Human review** columns.
 
 ### Where the tasks stand
 
@@ -235,7 +235,7 @@ Every task with its details and who has it: [CRM backend](../in-depth/crm-backen
 pie showData
     title Calls and texts
     "Not built" : 29
-    "Built, to review" : 15
+    "Built, to review" : 16
 ```
 
 ### Not built, by phase
@@ -256,6 +256,7 @@ The phases of the [project plan](../../../plans/project-management/phases.md): *
 ```mermaid
 mindmap
   root((Built, to review))
+    TEL-46 Local presence
     TEL-16 Click to call and auto dialing of one lead with the queue in the browser
     TEL-17 Machine detection, voicemail drops and recording with its spoken notice Reviewed
     TEL-18 Listen, whisper, take over and transfer Reviewed 2026-12-10

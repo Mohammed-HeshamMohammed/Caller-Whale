@@ -36,9 +36,9 @@ Every page in one, made by `tools/docs-pdf.mjs` from the pages themselves: chang
 ```mermaid
 %%{init: {'themeVariables': {'pie1': '#2563EB', 'pie2': '#0D9488', 'pie3': '#16A34A'}}}%%
 pie showData
-    title 278 tasks, 1 done
+    title 279 tasks, 1 done
     "Not built" : 175
-    "Built, to review" : 102
+    "Built, to review" : 103
     "Done" : 1
 ```
 
@@ -264,7 +264,7 @@ Each task's **Phase** column says which phase it belongs to: its scope.
 | Phase | Tasks not built | Built, to review |
 | --- | --- | --- |
 | [0 Start and decisions](../../tasks/by-phase.md#0-start-and-decisions) | 25 | 7 |
-| [1 Finish the server](../../tasks/by-phase.md#1-finish-the-server) | 26 | 76 |
+| [1 Finish the server](../../tasks/by-phase.md#1-finish-the-server) | 26 | 77 |
 | [2 Outside setup and legal](../../tasks/by-phase.md#2-outside-setup-and-legal) | 35 | 0 |
 | [3 Screens and web rebuild](../../tasks/by-phase.md#3-screens-and-web-rebuild) | 49 | 14 |
 | [4 Testing and pilot](../../tasks/by-phase.md#4-testing-and-pilot) | 18 | 1 |
@@ -483,7 +483,7 @@ mindmap
 | Work package | Owner | Task list | Not built | Built, to review |
 | --- | --- | --- | --- | --- |
 | CRM server | Mohammed | [CRM backend](../../tasks/engineering/in-depth/crm-backend.md) | 2 | 46 |
-| Calls and texts | Mohammed | [Calls and texts](../../tasks/engineering/in-depth/calls-and-texts.md) | 29 | 15 |
+| Calls and texts | Mohammed | [Calls and texts](../../tasks/engineering/in-depth/calls-and-texts.md) | 29 | 16 |
 | Tech research | Rana | [Tech research](../../tasks/engineering/in-depth/tech-research.md) | 2 | 0 |
 | Screens and website | Reem | [Web screens](../../tasks/engineering/in-depth/web-frontend.md) | 27 | 10 |
 | Lists and skip tracing | Reem | [Data and imports](../../tasks/engineering/in-depth/data.md) | 9 | 4 |
@@ -892,7 +892,7 @@ xychart-beta
     title "Share of tasks built, waiting for review, %"
     x-axis ["CRM", "Calls", "Screens", "Lists", "AI", "Security", "Hosting", "Desktop", "Checks", "Legal", "Business"]
     y-axis "Built, %" 0 --> 100
-    bar [94, 34, 27, 31, 37, 19, 33, 12, 0, 0, 0]
+    bar [94, 36, 27, 31, 37, 19, 33, 12, 0, 0, 0]
 ```
 
 ```mermaid
@@ -906,7 +906,7 @@ pie showData
 | Workstream | Built, to review | Of | Status | Why |
 | --- | --- | --- | --- | --- |
 | CRM server | 46 | 49 | Amber | Personal chats wait for the lawyer; what is built needs review |
-| Calls and texts | 15 | 44 | Amber | Built against the pretend phone company, calling screens included; registration not started |
+| Calls and texts | 16 | 45 | Amber | Built against the pretend phone company, calling screens included; registration not started |
 | Screens and website | 10 | 37 | Red | Calling, manager and staff screens built and not reviewed; many CRM screens still to come |
 | Lists and skip tracing | 4 | 13 | Amber | Skip tracing not in budgets |
 | AI | 7 | 19 | Amber | The connector is built but needs work and review; the rest is after launch |
