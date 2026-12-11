@@ -53,7 +53,7 @@ Put in the image by the Dockerfile's `models` stage, under `/models`:
 - `en`: sherpa-onnx streaming Zipformer, English (Apache 2.0).
 - `en-final`: NVIDIA Parakeet TDT 0.6B v2, int8 (CC-BY-4.0). Without it, `punct-en` (sherpa-onnx's online punctuation model) is used.
 - `translate/en-es`, `translate/es-en`: Mozilla's translation models (MPL-2.0), converted to CTranslate2 int8.
-- `es-final`: Moondream's Parakeet Ultra, int8, a post-training of NVIDIA Parakeet TDT 0.6B v3 (CC-BY-4.0, 25 languages), for
+- `es-final`: Moondream's Parakeet Ultra, full size (fp32, from Hugging Face), a post-training of NVIDIA Parakeet TDT 0.6B v3 (CC-BY-4.0, 25 languages), for
   Spanish. Its README stays beside it for the credit; neither NVIDIA nor Moondream endorses Caller Whale.
 - `vad/silero_vad.onnx`: Silero VAD (MIT), which tells when someone starts and stops talking.
 
@@ -72,13 +72,17 @@ count because the models write them as words or digits, both right:
 | Kroko streaming model alone (licence unchecked) | 13.7% | 10.3% | 9 of 25 | 0.05 s |
 | Kroko + Parakeet v3 (licence unchecked) | 7.8% | 8.8% | 25 of 25 | 0.58 s |
 | Silero VAD + Parakeet v3 | 8.3% | 7.8% | 25 of 25 | 0.49 s |
-| Silero VAD + Parakeet Ultra (the engine) | 5.9% | 6.9% | 25 of 25 | 0.50 s |
+| Silero VAD + Parakeet Ultra, int8 | 5.9% | 6.9% | 25 of 25 | 0.50 s |
+| Silero VAD + Parakeet Ultra, full size (the engine) | 3.4% | 3.9% | 25 of 25 | 0.64 s |
 
 The first live words come about 0.6 s into a line (the streaming English way shows them sooner). Parakeet writes numbers as
 digits ("210-555-0101"), which reads better in a CRM. For English, v2 stays: as the finished pass, v3 got 13.7% of English words wrong and Ultra 9.6%, against v2's 7.4%. NVIDIA's streaming
 Parakeet (parakeet-unified-en-0.6b, 560 ms chunks, NVIDIA Open Model License) was tried for the English live words and left
 out: 13.7% of live words wrong against the zipformer's 7.4%, at 7.1 s of work per second of call on a CPU.
-Parakeet Ultra adds about 640 MB to the image and as much memory; `--build-arg ES_FINAL_MODEL=` leaves Spanish out.
+Full-size Parakeet Ultra adds about 2.4 GB to the image and as much memory (`--build-arg
+ES_FINAL_MODEL=sherpa-onnx-nemo-parakeet-tdt-0.6b-ultra-int8` takes the 640 MB int8 one from GitHub instead;
+`--build-arg ES_FINAL_MODEL=` leaves Spanish out). The build fetches it from huggingface.co. For English the full-size v2 did
+worse than its int8 version (8.5% of finished words wrong against 7.4%), so English stays int8.
 
 ## Settings
 
