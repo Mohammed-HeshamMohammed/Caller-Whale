@@ -16,9 +16,11 @@ function read(key, fallback) {
 
 let session = {
   captions: read(CAPTIONS_KEY, "off") === "on",
-  // "demo" plays a sample conversation; "mic" captions what the microphone hears.
+  // "demo" plays a sample conversation; "mic" captions what the microphone hears. A real call always shows its own captions.
   source: read(SOURCE_KEY, "demo") === "mic" ? "mic" : "demo",
   micState: "idle",
+  // Why a real call shows no captions: "" (they are on), "off" for this call, or "paused" with the recording.
+  captionsState: "",
   // True while the captions float in their own desktop window instead of inside the app.
   popout: false,
   active: false,

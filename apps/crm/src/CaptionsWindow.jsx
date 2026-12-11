@@ -50,6 +50,7 @@ export function CaptionsWindow() {
         large={Boolean(frame?.large)}
         source={frame?.source || "demo"}
         micState={frame?.micState || "idle"}
+        callState={frame?.callState || ""}
         onSource={value => send("source", value)}
         onLarge={() => send("large")}
         onClose={() => send("close")}

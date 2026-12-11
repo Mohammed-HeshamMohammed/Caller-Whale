@@ -166,7 +166,11 @@ func (s *server) pauseRecording(ctx context.Context, sc scope, id string, pause 
 	} else {
 		s.startCaptions(ctx, c)
 	}
-	_, err = s.st.db.Exec(ctx, `UPDATE calls SET captions_paused = $2, updated_at = now() WHERE id = $1`, id, pause)
+	if _, err = s.st.db.Exec(ctx, `UPDATE calls SET captions_paused = $2, updated_at = now() WHERE id = $1`, id, pause); err != nil || !pause {
+		return err
+	}
+	// Words half-said when captions paused are not kept.
+	_, err = s.st.db.Exec(ctx, `DELETE FROM call_caption_live WHERE call_id = $1`, id)
 	return err
 }
 

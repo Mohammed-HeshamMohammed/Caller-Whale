@@ -29,6 +29,16 @@ export type DialerCall = {
   report_state: string;
 };
 
+/** A call's captions (callCaptions in services/telnyx/captions.go). */
+export type CaptionLine = { id: number; at: string; speaker: "lead" | "agent"; text: string; confidence: number | null };
+export type CallCaptions = {
+  captions: CaptionLine[];
+  speaking: { at: string; speaker: "lead" | "agent"; text: string }[];
+  captions_on: boolean;
+  captions_paused: boolean;
+  language: string;
+};
+
 type Send = (method: string, path: string, body?: unknown, options?: { base?: string }) => Promise<any>;
 
 // What the person may choose after a call (dispositions in services/telnyx/outcome.go) that the CRM also offers.
@@ -45,6 +55,8 @@ export function dialerClient(send: Send = request, base: () => string = dialerBa
     /** The server dials the lead's number from the CRM; the browser never sends a number. `scenario` works in simulate mode only. */
     place: (leadId: string, scenario = ""): Promise<DialerCall> => call("POST", "/api/v1/calls", { lead_id: leadId, ...(scenario ? { scenario } : {}) }),
     get: (id: string): Promise<DialerCall> => call("GET", `/api/v1/calls/${encodeURIComponent(id)}`),
+    /** The call's captions after line `after` (0: all of them), what each side is still saying, and the signals read from them. */
+    captions: (id: string, after = 0): Promise<CallCaptions> => call("GET", `/api/v1/calls/${encodeURIComponent(id)}/captions${after ? `?after=${after}` : ""}`),
     hangup: (id: string): Promise<DialerCall> => call("POST", `/api/v1/calls/${encodeURIComponent(id)}/hangup`, {}),
     wrapUp: (id: string, { outcome, callbackAt = "", notes = "" }: { outcome: string; callbackAt?: string; notes?: string }): Promise<DialerCall> =>
       call("POST", `/api/v1/calls/${encodeURIComponent(id)}/disposition`, {
