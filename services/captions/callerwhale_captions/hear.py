@@ -49,6 +49,21 @@ def load_recognizer(model_dir: str, threads: int = 1):
     )
 
 
+def load_finisher(model_dir: str, threads: int = 1):
+    """The second, more accurate pass over each finished line (sherpa-onnx's two-pass recipe): an offline NeMo transducer such as
+    NVIDIA's Parakeet TDT 0.6B (CC-BY-4.0). It hears the whole line at once, so it is not used for the words as they are said."""
+    import sherpa_onnx
+
+    return sherpa_onnx.OfflineRecognizer.from_transducer(
+        tokens=os.path.join(model_dir, "tokens.txt"),
+        encoder=_model_file(model_dir, "encoder", True),
+        decoder=_model_file(model_dir, "decoder", True),
+        joiner=_model_file(model_dir, "joiner", True),
+        model_type="nemo_transducer",
+        num_threads=threads,
+    )
+
+
 def tidy(text: str) -> str:
     """Models that write in capitals read as shouting: those lines are written in sentence case."""
     text = " ".join(text.split())
@@ -62,11 +77,29 @@ def tidy(text: str) -> str:
 class Listener:
     """One side of one call."""
 
-    def __init__(self, recognizer, sample_rate: int):
+    def __init__(self, recognizer, sample_rate: int, finisher=None):
         self.recognizer = recognizer
         self.sample_rate = sample_rate
+        self.finisher = finisher
         self.stream = recognizer.create_stream()
         self.said = ""
+        self.line = []  # the audio of the line being said, for the second pass
+
+    def _finished(self, text: str) -> str:
+        """A finished line: heard again as a whole by the second pass when there is one (its words replace the first pass's)."""
+        audio, self.line = self.line, []
+        if self.finisher is None or not audio:
+            return text
+        import numpy as np
+
+        try:
+            s = self.finisher.create_stream()
+            s.accept_waveform(self.sample_rate, np.concatenate(audio))
+            self.finisher.decode_stream(s)
+            better = tidy(s.result.text)
+        except Exception:  # the first pass's words are still a line
+            return text
+        return better or text
 
     def _confidence(self) -> float | None:
         try:
@@ -80,13 +113,18 @@ class Listener:
     def hear(self, samples) -> list[Heard]:
         """Takes more audio; answers the line still being said when its words changed, then a finished line when the speaker paused."""
         self.stream.accept_waveform(self.sample_rate, samples)
+        if self.finisher is not None:
+            self.line.append(samples)
         while self.recognizer.is_ready(self.stream):
             self.recognizer.decode_stream(self.stream)
         out = []
         text = tidy(self.recognizer.get_result(self.stream))
         if self.recognizer.is_endpoint(self.stream):
             if text:
-                out.append(Heard(text, True, self._confidence()))
+                confidence = self._confidence()
+                out.append(Heard(self._finished(text), True, confidence))
+            else:
+                self.line = []
             self.recognizer.reset(self.stream)
             self.said = ""
         elif text != self.said:
@@ -104,4 +142,8 @@ class Listener:
         while self.recognizer.is_ready(self.stream):
             self.recognizer.decode_stream(self.stream)
         text = tidy(self.recognizer.get_result(self.stream))
-        return [Heard(text, True, self._confidence())] if text else []
+        if not text:
+            self.line = []
+            return []
+        confidence = self._confidence()
+        return [Heard(self._finished(text), True, confidence)]

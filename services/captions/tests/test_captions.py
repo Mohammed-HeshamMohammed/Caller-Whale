@@ -75,6 +75,30 @@ class FakeRecognizer:
         return [-0.1, -0.2]
 
 
+class FakeFinisher:
+    """The second pass: hears a whole line at once, and writes it better than the first pass."""
+
+    def __init__(self, fail=False):
+        self.heard = []
+        self.fail = fail
+
+    class Stream:
+        def __init__(self, owner):
+            self.owner = owner
+            self.result = None
+
+        def accept_waveform(self, rate, samples):
+            self.owner.heard.append(len(samples) / rate)
+
+    def create_stream(self):
+        return self.Stream(self)
+
+    def decode_stream(self, s):
+        if self.fail:
+            raise RuntimeError("out of memory")
+        s.result = type("R", (), {"text": "Hello there, Margaret."})()
+
+
 class AudioTest(unittest.TestCase):
     def test_phone_audio_is_decoded(self):
         self.assertEqual(audio.ULAW[0xFF], 0)
@@ -118,6 +142,8 @@ class AddressTest(unittest.TestCase):
         self.assertEqual((s.dialer_url, s.models, s.port), ("http://dialer:8122", {"en": "/models/en"}, 8130))
         both = Settings.from_env({k: v for k, v in env.items() if k != "CAPTIONS_MODEL_EN"} | {"CAPTIONS_MODEL_ES": "/models/es"})
         self.assertEqual(both.models, {"en": "/models/en", "es": "/models/es"}, "English is in the image by default")
+        self.assertEqual(s.finishers, {}, "no second pass unless the image has one or it is set")
+        self.assertEqual(Settings.from_env(env | {"CAPTIONS_FINAL_MODEL_EN": "/m/parakeet"}).finishers, {"en": "/m/parakeet"})
         for missing in ("CAPTIONS_TOKEN", "DIALER_URL"):
             with self.assertRaises(SystemExit):
                 Settings.from_env({k: v for k, v in env.items() if k != missing})
@@ -149,6 +175,39 @@ class SessionTest(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(final["call_id"], CALL)
         self.assertAlmostEqual(final["confidence"], 0.861, places=3)
         self.assertNotIn("confidence", next(l for l in lines if not l["final"]))
+
+
+    async def lead_says(self, finisher, seconds=(1.2, 1.2)):
+        out = asyncio.Queue()
+        session = Session(CALL, FakeRecognizer(), out, ThreadPoolExecutor(1), finisher)
+        await session.message(json.dumps({"event": "start", "start": {"media_format": {"encoding": "PCMU", "sample_rate": 8000}}}))
+        for n, secs in enumerate(seconds):
+            if n:
+                for message in frames(ulaw_encode(np.zeros(4000)), "inbound"):  # half a second of quiet between the lines
+                    await session.message(message)
+            for message in frames(ulaw_encode(np.full(int(8000 * secs), 8000)), "inbound"):
+                await session.message(message)
+        await session.message(json.dumps({"event": "stop"}))
+        lines = []
+        while not out.empty():
+            lines.append(out.get_nowait())
+        return lines
+
+    async def test_a_second_pass_writes_each_finished_line(self):
+        finisher = FakeFinisher()
+        lines = await self.lead_says(finisher)
+        said = [(l["text"], l["final"]) for l in lines]
+        self.assertIn(("Hello", False), said, "the words as they are said still come from the fast first pass")
+        self.assertEqual([t for t, final in said if final], ["Hello there, Margaret."] * 2, "each finished line is the second pass's")
+        self.assertEqual(len(finisher.heard), 2, "the second pass hears each line once")
+        first, second = finisher.heard
+        self.assertAlmostEqual(first, 1.1, delta=0.15, msg="the first line's audio")
+        self.assertLess(second, 1.8, "the second line's audio (with the quiet before it), not the first line's again")
+        self.assertAlmostEqual(next(l for l in lines if l["final"])["confidence"], 0.861, places=3)
+
+    async def test_a_failing_second_pass_leaves_the_first_pass_line(self):
+        lines = await self.lead_says(FakeFinisher(fail=True), (1.2,))
+        self.assertEqual([l["text"] for l in lines if l["final"]], ["Hello there"])
 
 
 class FakeDialer(BaseHTTPRequestHandler):

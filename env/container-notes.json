@@ -725,7 +725,8 @@
         "DIALER_URL": "The dialer's phone webhooks container on the shared Docker network, like http://telnyx-phone-webhooks:8122, no trailing slash. Never a public address.",
         "CAPTIONS_MODEL_EN": "The English streaming model folder in the image; default /models/en.",
         "CAPTIONS_MODEL_ES": "The Spanish streaming model folder, when the image has one, like /models/es. Empty: Spanish calls get no captions.",
-        "CAPTIONS_MAX_CALLS": "Calls captioned at once on this container; default 40. Each call takes about a tenth of a CPU core.",
+        "CAPTIONS_FINAL_MODEL_EN": "The second, more accurate pass over each finished English line (AI-18). Empty: the image's own (/models/en-final) when it has one.",
+        "CAPTIONS_MAX_CALLS": "Calls captioned at once on this container; default 40. Each call takes about a quarter of a CPU core with the second pass (a tenth without).",
         "CAPTIONS_THREADS": "Threads hearing speech; default 2. About one per CPU core."
       }
     }

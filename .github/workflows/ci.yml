@@ -405,6 +405,8 @@ jobs:
         ^test_only_the_dialers_unexpired_addresses_open .* \.\.\. ok$
         ^test_each_side_is_heard_as_it_is_said_then_as_a_finished_line .* \.\.\. ok$
         ^test_lines_reach_the_dialer_with_the_token_and_strangers_are_refused .* \.\.\. ok$
+        ^test_a_second_pass_writes_each_finished_line .* \.\.\. ok$
+        ^test_a_failing_second_pass_leaves_the_first_pass_line .* \.\.\. ok$
 
   importing-lists:
     needs: changes
