@@ -5,8 +5,8 @@ deployed, handed over or reviewed on its own.
 
 | | |
 | --- | --- |
-| Made from | `HEAD` at `6af3053` (2026-12-11) |
-| Content id | `b32a25a55c01d098e46d4682541b9f67d20f54ce` (the branch changes only when this does) |
+| Made from | `HEAD` at `1b6e0cc` (2026-12-11) |
+| Content id | `aa7903de381fab80a1f9691f4e7b0935557f1b1b` (the branch changes only when this does) |
 | Holds | `deploy/monitoring (as deploy/grafana)`, `services/grafana-proxy`, `services/alert-relay`, `packages/go`, `env/grafana.production.example` (53 files) |
 | Settings | `.env.example` at the root (from `env/grafana.production.example` on `main`): paste into Coolify's Developer View; secrets stay in Coolify |
 | Build and test | go test ./... in services/grafana-proxy; in Coolify: a Docker Compose resource from this branch with deploy/grafana/compose.yml (deploy/grafana/README.md) |
