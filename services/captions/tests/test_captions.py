@@ -166,6 +166,9 @@ class FakeDialer(BaseHTTPRequestHandler):
 
 class ServerTest(unittest.IsolatedAsyncioTestCase):
     async def asyncSetUp(self):
+        # unittest runs this loop in debug mode, which prints a warning in the middle of
+        # the test's "... ok" line when a step is slow on a busy runner.
+        asyncio.get_running_loop().slow_callback_duration = 30
         FakeDialer.got = []
         self.dialer = ThreadingHTTPServer(("127.0.0.1", 0), FakeDialer)
         threading.Thread(target=self.dialer.serve_forever, daemon=True).start()
