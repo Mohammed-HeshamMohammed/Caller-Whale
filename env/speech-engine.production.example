@@ -1,0 +1,17 @@
+# Speech engine on Coolify (application "speech-engine", port 8130, network alias speech-engine): our own live captions, second
+# pass and translation (AI-11, AI-18, AI-19). Telnyx opens a websocket here with each answered call's audio, so it needs a public
+# address: add captions.callerwhale.com=http://speech-engine:8130 to the gateway's ROUTES (websockets pass through), with
+# CAPTIONS_HOST=captions.callerwhale.com, and set the dialer's CAPTIONS_STREAM_URL to wss://captions.callerwhale.com/media.
+# Paste into Environment Variables -> Developer View. CAPTIONS_TOKEN is a secret.
+# Websocket and health port; default 8130. Match Coolify's container port and the gateway's ROUTES.
+PORT=8130
+# Secret: 32+ characters, the same as the dialer's CAPTIONS_TOKEN. Checks each stream's signed address and goes with each line to the dialer.
+CAPTIONS_TOKEN=<openssl rand -hex 32, the same on the dialer>
+# The dialer's phone webhooks container on the shared Docker network, like http://telnyx-phone-webhooks:8122, no trailing slash. Never a public address.
+DIALER_URL=http://telnyx-phone-webhooks:8122
+# Calls captioned at once on this container; default 40.
+CAPTIONS_MAX_CALLS=40
+# Model passes run at once, across all calls; default 2. About one per CPU core.
+CAPTIONS_THREADS=2
+# Seconds between refreshes of the words shown while someone is still talking; default 1.0, 0 for none. Skipped on its own while the server is busy.
+CAPTIONS_REFRESH_SECONDS=1.0

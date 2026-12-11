@@ -1,6 +1,6 @@
 package telnyx
 
-// Captions are made on our own servers (services/captions), not by the carrier's transcription. When a captioned call is answered,
+// Captions are made on our own servers (engines/speech-engine), not by the carrier's transcription. When a captioned call is answered,
 // the dialer asks Telnyx to stream the call's audio, both sides, to the captions server (streaming_start); the captions server hears
 // it, and sends each line back here (POST /internal/v1/captions) as it is said and when it is finished.
 //
@@ -43,18 +43,20 @@ func checkCaptions(c config) error {
 	return nil
 }
 
-// captionsSignature signs a stream's call, language and expiry with the shared token.
-func captionsSignature(token, call, lang string, expires int64) string {
+// captionsSignature signs a stream's call, language, the language its finished lines are translated into ("" for none) and expiry
+// with the shared token (Signature in engines/speech-engine/server).
+func captionsSignature(token, call, lang, to string, expires int64) string {
 	mac := hmac.New(sha256.New, []byte(token))
-	mac.Write([]byte(call + "|" + lang + "|" + strconv.FormatInt(expires, 10)))
+	mac.Write([]byte(call + "|" + lang + "|" + to + "|" + strconv.FormatInt(expires, 10)))
 	return hex.EncodeToString(mac.Sum(nil))
 }
 
-// captionsStreamURL is where Telnyx sends a call's audio: the captions server, with the call, its language and the signature.
-func (s *server) captionsStreamURL(call, lang string) string {
+// captionsStreamURL is where Telnyx sends a call's audio: the speech engine, with the call, its language, the language its finished
+// lines are also translated into (AI-19) and the signature.
+func (s *server) captionsStreamURL(call, lang, to string) string {
 	expires := s.now().Add(captionsStreamLife).Unix()
-	q := url.Values{"call": {call}, "lang": {lang}, "exp": {strconv.FormatInt(expires, 10)},
-		"sig": {captionsSignature(s.cfg.captionsToken, call, lang, expires)}}
+	q := url.Values{"call": {call}, "lang": {lang}, "to": {to}, "exp": {strconv.FormatInt(expires, 10)},
+		"sig": {captionsSignature(s.cfg.captionsToken, call, lang, to, expires)}}
 	sep := "?"
 	if strings.Contains(s.cfg.captionsURL, "?") {
 		sep = "&"
@@ -72,7 +74,11 @@ func (s *server) startCaptions(ctx context.Context, c *callRow) {
 		return
 	}
 	lang := s.captionsLanguage(ctx, c.OrgID)
-	if err := s.carrier.action(ctx, *c.CallControlID, "streaming_start", map[string]any{"stream_url": s.captionsStreamURL(c.ID, lang),
+	to := s.captionsTranslateTo(ctx, c.OrgID)
+	if to == lang {
+		to = ""
+	}
+	if err := s.carrier.action(ctx, *c.CallControlID, "streaming_start", map[string]any{"stream_url": s.captionsStreamURL(c.ID, lang, to),
 		"stream_track": "both_tracks", "client_state": base64.StdEncoding.EncodeToString([]byte(c.ID))}); err != nil {
 		log.Printf("WARN call %s: streaming_start: %v", c.ID, err)
 	}
@@ -88,7 +94,7 @@ func (s *server) stopCaptions(ctx context.Context, c *callRow) {
 	}
 }
 
-// captionsLine answers POST /internal/v1/captions {call_id, track, text, final, confidence, at} from the captions server.
+// captionsLine answers POST /internal/v1/captions {call_id, track, text, final, confidence, translation, at} from the speech engine.
 func (s *server) captionsLine(w http.ResponseWriter, r *http.Request) {
 	token, _ := strings.CutPrefix(r.Header.Get("Authorization"), "Bearer ")
 	if s.cfg.captionsToken == "" || subtle.ConstantTimeCompare([]byte(token), []byte(s.cfg.captionsToken)) != 1 {
@@ -96,12 +102,13 @@ func (s *server) captionsLine(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	var ask struct {
-		CallID     string    `json:"call_id"`
-		Track      string    `json:"track"`
-		Text       string    `json:"text"`
-		Final      bool      `json:"final"`
-		Confidence *float64  `json:"confidence"`
-		At         time.Time `json:"at"`
+		CallID      string    `json:"call_id"`
+		Track       string    `json:"track"`
+		Text        string    `json:"text"`
+		Final       bool      `json:"final"`
+		Confidence  *float64  `json:"confidence"`
+		Translation string    `json:"translation"`
+		At          time.Time `json:"at"`
 	}
 	if err := readJSON(w, r, &ask); err != nil {
 		writeError(w, err)
@@ -121,7 +128,8 @@ func (s *server) captionsLine(w http.ResponseWriter, r *http.Request) {
 		if ask.Track == "outbound" {
 			speaker = "agent"
 		}
-		err = s.captionHeard(ctx, c, captionLine{speaker: speaker, text: ask.Text, final: ask.Final, confidence: ask.Confidence, at: ask.At})
+		err = s.captionHeard(ctx, c, captionLine{speaker: speaker, text: ask.Text, final: ask.Final, confidence: ask.Confidence, at: ask.At,
+			translation: ask.Translation})
 	}
 	if err != nil {
 		writeError(w, err)

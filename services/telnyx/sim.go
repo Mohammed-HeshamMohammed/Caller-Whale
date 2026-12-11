@@ -33,7 +33,7 @@ type simulator struct {
 	webhook string
 	client  *http.Client
 	speed   float64 // 0: manual (drain)
-	// CaptionsToken stands in for our captions server (services/captions): with it, a streamed call's lines are sent to the dialer as
+	// CaptionsToken stands in for our speech engine (engines/speech-engine): with it, a streamed call's lines are sent to the dialer as
 	// that server would send them. Empty: streamed audio goes nowhere.
 	CaptionsToken string
 	now           func() time.Time
@@ -75,7 +75,7 @@ type simCall struct {
 	t, start                                                          time.Time
 	answered, ended, recording, captioning                            bool
 	streamTrack                                                       string // what streaming_start asked for: inbound_track, outbound_track or both_tracks
-	streamCall, streamLang                                            string // the call and language the stream's address named, once its signature checked out
+	streamCall, streamLang, streamTo                                  string // the call, language and translation the stream's address named, once its signature checked out
 	recStart                                                          time.Time
 	transferred                                                       *simCall
 	parent                                                            *simCall
@@ -577,7 +577,7 @@ func (s *simulator) action(w http.ResponseWriter, r *http.Request) {
 				c.streamTrack = "inbound_track"
 			}
 			address, _ := body["stream_url"].(string)
-			c.streamCall, c.streamLang = s.openStream(address)
+			c.streamCall, c.streamLang, c.streamTo = s.openStream(address)
 		}
 		s.actions = append(s.actions, c.ccid+"|"+r.PathValue("action"))
 		s.mu.Unlock()
@@ -675,42 +675,50 @@ func (s *simulator) speakLine(c *simCall, text string) {
 func (s *simulator) speak(c *simCall, track, text string) {
 	s.mu.Lock()
 	on := c.captioning && !c.ended && c.streamCall != "" && (c.streamTrack == "both_tracks" || c.streamTrack == track+"_track")
-	call := c.streamCall
+	call, to := c.streamCall, c.streamTo
 	s.mu.Unlock()
 	if !on {
 		return
 	}
 	// The captions server hears the words as they are said (here, the first half of the line), then the finished line a moment later.
 	if words := strings.Fields(text); len(words) > 1 {
-		s.sendCaption(call, track, strings.Join(words[:len(words)/2], " "), false)
+		s.sendCaption(call, track, strings.Join(words[:len(words)/2], " "), false, "")
 	}
 	s.after(c, time.Second, func() {
 		if !s.isEnded(c) {
-			s.sendCaption(call, track, text, true)
+			// The speech engine translates each finished line when the address named a language (here, a stand-in translation).
+			translation := ""
+			if to != "" {
+				translation = "in " + to + ": " + text
+			}
+			s.sendCaption(call, track, text, true, translation)
 		}
 	})
 }
 
 // openStream checks a stream address as our captions server does: signed with the shared token, not expired. It answers the call
 // and language it names, or "" when the server would refuse it.
-func (s *simulator) openStream(address string) (call, lang string) {
+func (s *simulator) openStream(address string) (call, lang, to string) {
 	u, err := url.Parse(address)
 	if err != nil || s.CaptionsToken == "" {
-		return "", ""
+		return "", "", ""
 	}
 	q := u.Query()
 	expires, err := strconv.ParseInt(q.Get("exp"), 10, 64)
-	want := captionsSignature(s.CaptionsToken, q.Get("call"), q.Get("lang"), expires)
+	want := captionsSignature(s.CaptionsToken, q.Get("call"), q.Get("lang"), q.Get("to"), expires)
 	if err != nil || s.now().Unix() > expires || !hmac.Equal([]byte(want), []byte(q.Get("sig"))) {
 		log.Printf("WARN simulator: captions stream refused: %s", u.Redacted())
-		return "", ""
+		return "", "", ""
 	}
-	return q.Get("call"), q.Get("lang")
+	return q.Get("call"), q.Get("lang"), q.Get("to")
 }
 
 // sendCaption sends a line to the dialer as our captions server does.
-func (s *simulator) sendCaption(call, track, text string, final bool) {
+func (s *simulator) sendCaption(call, track, text string, final bool, translation string) {
 	line := map[string]any{"call_id": call, "track": track, "text": text, "final": final, "at": s.now()}
+	if translation != "" {
+		line["translation"] = translation
+	}
 	if final {
 		line["confidence"] = 0.93
 	}

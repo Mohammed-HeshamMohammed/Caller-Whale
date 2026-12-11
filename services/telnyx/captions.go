@@ -225,6 +225,8 @@ type captionLine struct {
 	final      bool
 	confidence *float64
 	at         time.Time
+	// The finished line in the agency's other language, made by the speech engine (AI-19); kept for the lead's lines.
+	translation string
 }
 
 // captionHeard keeps a caption line: a line still being spoken replaces that side's earlier one, a finished line is kept and the
@@ -259,19 +261,18 @@ func (s *server) captionHeard(ctx context.Context, c *callRow, line captionLine)
 	if v := line.confidence; v != nil && *v >= 0 && *v <= 1 {
 		confidence = v
 	}
-	var id int64
-	if err := s.st.db.QueryRow(ctx, `INSERT INTO call_captions (call_id, org_id, at, speaker, text, confidence) VALUES ($1, $2, $3, $4, $5, $6) RETURNING id`,
-		c.ID, c.OrgID, at, speaker, text, confidence).Scan(&id); err != nil {
+	var translation *string
+	if t := truncate(strings.TrimSpace(line.translation), 4000); t != "" && speaker == "lead" {
+		translation = &t
+	}
+	if _, err := s.st.db.Exec(ctx, `INSERT INTO call_captions (call_id, org_id, at, speaker, text, confidence, translation) VALUES ($1, $2, $3, $4, $5, $6, $7)`,
+		c.ID, c.OrgID, at, speaker, text, confidence, translation); err != nil {
 		return err
 	}
 	if speaker != "lead" {
 		return nil
 	}
 	lang := s.captionsLanguage(ctx, c.OrgID)
-	// The lead's line, also in the language the agency picked, when it is another one (AI-19).
-	if to := s.captionsTranslateTo(ctx, c.OrgID); s.cfg.translateURL != "" && to != "" && to != lang {
-		go s.translateLine(id, text, lang, to)
-	}
 	// Signals are what the lead says, read by English word rules.
 	if lang != "en" {
 		return nil

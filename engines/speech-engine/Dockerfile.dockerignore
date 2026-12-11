@@ -1,0 +1,13 @@
+# The build context is the repository root (step 50+51): send only this engine and the shared Go modules.
+*
+!packages/go
+!engines/speech-engine
+**/node_modules
+**/__pycache__
+**/.env
+**/.env.*
+**/*.exe
+engines/speech-engine/tools/eval/audio
+engines/speech-engine/tools/eval/set.json
+engines/speech-engine/Dockerfile
+engines/speech-engine/README.md

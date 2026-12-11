@@ -38,8 +38,7 @@ type config struct {
 	crmURL, crmToken                                 string
 	billingURL, billingToken                         string // billing's budgets; without them nothing is limited
 	assistantURL, assistantToken                     string // the in-app assistant: the assistant service and its AGENT_TOKEN
-	captionsURL, captionsToken                       string // our own captions server (services/captions): where calls' audio goes, and the token both share
-	translateURL, translateToken                     string // our own translation server (services/translate): the lead's lines in the agency's other language
+	captionsURL, captionsToken                       string // our own speech engine (engines/speech-engine): where calls' audio goes, and the token both share
 
 	simulate        bool
 	apiURL, apiKey  string
@@ -85,7 +84,6 @@ func loadConfigFor(r role, getenv func(string) string) (config, error) {
 		billingURL: strings.TrimSuffix(trim("BILLING_URL"), "/"), billingToken: trim("BILLING_TOKEN"),
 		assistantURL: strings.TrimSuffix(trim("ASSISTANT_URL"), "/"), assistantToken: trim("ASSISTANT_TOKEN"),
 		captionsURL: trim("CAPTIONS_STREAM_URL"), captionsToken: trim("CAPTIONS_TOKEN"),
-		translateURL: trim("TRANSLATE_URL"), translateToken: trim("TRANSLATE_TOKEN"),
 		apiURL: trim("TELNYX_API_URL"), apiKey: trim("TELNYX_API_KEY"), connectionID: trim("TELNYX_CONNECTION_ID"),
 		sipConnectionID: trim("TELNYX_SIP_CONNECTION_ID"), profileID: trim("TELNYX_MESSAGING_PROFILE_ID"),
 		publicKey: trim("TELNYX_PUBLIC_KEY"), webhookURL: trim("TELNYX_WEBHOOK_URL"), fromNumber: e164(getenv("TELNYX_FROM_NUMBER")),
@@ -174,9 +172,6 @@ func loadConfigFor(r role, getenv func(string) string) (config, error) {
 		return c, errors.New("AUTHZ_TOKEN (this service's token in authz, dialer-sms=...) and CRM_TOKEN (crm-core's DIALER_TOKEN) need at least 32 characters")
 	}
 	if err := checkCaptions(c); err != nil {
-		return c, err
-	}
-	if err := checkTranslate(c); err != nil {
 		return c, err
 	}
 	if !c.simulate && (c.apiKey == "" || c.connectionID == "" || c.publicKey == "") {
