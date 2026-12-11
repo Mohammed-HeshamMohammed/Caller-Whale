@@ -1,0 +1,69 @@
+# Speech engine
+
+Caller Whale's own live captions and translation (AI-11, AI-18, AI-19). Telnyx streams each answered call's audio here, and the
+engine sends the dialer each side's words as they are said, then each finished line with punctuation and, when the agency picked a
+second language, its translation. No call audio or text goes to an outside speech or translation company, and the engine keeps none.
+
+## How it is built
+
+One program, one container. Each part is written in the language that is best at it:
+
+| Part | Language | What it does |
+| --- | --- | --- |
+| The core (`server`, `hear`, `cmd/speech-engine`) | Go | Takes the call's audio socket, decodes phone audio, keeps each side's line, decides when to hear a line again, and sends lines to the dialer. |
+| Hearing (`hear`) | C++ through Go ([sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx), ONNX Runtime) | A small streaming model for the words as they are said; NVIDIA Parakeet TDT 0.6B for the finished line and to refresh the live words; a punctuation model when there is no Parakeet. |
+| Translation (`translate`) | C++ through a small C bridge ([CTranslate2](https://github.com/OpenNMT/CTranslate2), [SentencePiece](https://github.com/google/sentencepiece)) | Mozilla's English↔Spanish models, int8 on the CPU. |
+| Model building and the accuracy test (`tools`) | Python, at build time only | Converts Mozilla's models for CTranslate2 (`build_translate_models.py`) and makes and scores the test set (`tools/eval`). Nothing in Python runs on a call. |
+
+Everything a call needs runs in one process, so a finished line and its translation leave together, with no hop between services.
+
+## How a line is heard
+
+1. The streaming model shows words as they are said, every 250 ms.
+2. About once a second (`CAPTIONS_REFRESH_SECONDS`, 1.0) while a line is under 12 seconds, the accurate model hears the line so far
+   again, if a slot is free, and its words replace the streaming ones. New words after that point are added as they come.
+3. When the speaker stops, the accurate model hears the whole line once more: that is the finished line, punctuated and capitalised,
+   with its confidence. Then it is translated if the agency asked for it.
+
+On 25 call-like lines in synthetic voices as noisy 8 kHz phone audio (`tools/eval`, scored by `cmd/speech-eval`):
+
+| Way | Words wrong while speaking | Words wrong, finished line | Finished lines punctuated | Work per second of call |
+| --- | --- | --- | --- | --- |
+| Streaming model only (before) | 26.3% | 26.3% | 0 of 25 | 0.07 s |
+| + accurate finished line | 26.3% | 7.4% | 25 of 25 | 0.23 s |
+| + refresh once a second (the engine) | 7.4% | 7.4% | 25 of 25 | 0.56 s |
+| Punctuation model only | 26.3% | 26.3% | 20 of 25 | 0.07 s |
+
+The work is per second of someone talking, and the two sides of a call seldom talk at once, so a 4-core server keeps up with about
+seven calls; past what it can do, the refresh waits and the live words stay the streaming model's until a slot is free. Translation takes 55 to 78 ms a line. The voices are synthetic: a
+set of recorded calls should replace them before these numbers are relied on.
+
+## Models and licences
+
+Put in the image by the Dockerfile's `models` stage, under `/models`:
+
+- `en`: sherpa-onnx streaming Zipformer, English (Apache 2.0).
+- `en-final`: NVIDIA Parakeet TDT 0.6B v2, int8 (CC-BY-4.0). Without it, `punct-en` (sherpa-onnx's online punctuation model) is used.
+- `translate/en-es`, `translate/es-en`: Mozilla's translation models (MPL-2.0), converted to CTranslate2 int8.
+- `es` (Spanish captions) is left out until its model's licence is checked.
+
+## Settings
+
+| Variable | Default | Meaning |
+| --- | --- | --- |
+| `CAPTIONS_TOKEN` | (required, 32+ characters) | Shared with the dialer: checks the dialer's signed audio address and signs the lines sent back. |
+| `DIALER_URL` | (required) | Where lines are sent (`POST /internal/v1/captions`). |
+| `SPEECH_MODELS` | `/models` | The models folder. |
+| `PORT` | 8130 | |
+| `CAPTIONS_MAX_CALLS` | 40 | Calls at once; more are refused (503) and the call goes on without captions. |
+| `CAPTIONS_THREADS` | 2 | Threads for each model. |
+| `CAPTIONS_REFRESH_SECONDS` | 1.0 | How often the live words are heard again; 0 turns the refresh off. |
+
+Each audio address is signed by the dialer for one call, one language and one translation language, and expires after 10 minutes.
+`GET /healthz` lists the loaded languages and translations and the calls under way.
+
+## Tests
+
+`go test ./...` needs the C++ headers and libraries (see the `speech-engine` job in `.github/workflows/ci.yml`, which builds them as
+the Dockerfile does). With `SPEECH_TEST_MODEL_EN` it hears a real recording (`hear/testdata`); with `SPEECH_TEST_TRANSLATE` it
+translates with the real models.

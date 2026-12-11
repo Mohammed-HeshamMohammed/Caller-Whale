@@ -388,39 +388,37 @@ jobs:
         ^test_a_cut_export_says_so_and_cells_come_back_as_they_were .* \.\.\. ok$
         ^test_every_cut_is_said_and_an_odd_crm_answer_gets_a_reply .* \.\.\. ok$
 
-  captions:
+  speech-engine:
     needs: changes
-    if: contains(fromJSON(needs.changes.outputs.parts), 'captions')
+    if: contains(fromJSON(needs.changes.outputs.parts), 'speech-engine')
     uses: ./.github/workflows/service-check.yml
     with:
-      dir: services/captions
-      language: python
-      # A small English model from sherpa-onnx's releases, so the tests hear real phone audio with our own recogniser.
+      dir: engines/speech-engine
+      language: go
+      # The engine's C++ side, as its Dockerfile builds it: CTranslate2's headers and its released library, SentencePiece built as a
+      # static library. A small English model from sherpa-onnx's releases, so a test hears real phone audio with our own recogniser.
       setup: |
-        mkdir -p "$RUNNER_TEMP/model"
-        curl -fsSL https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/sherpa-onnx-streaming-zipformer-en-20M-2023-02-17.tar.bz2 | tar xj -C "$RUNNER_TEMP/model"
-        echo "CAPTIONS_TEST_MODEL_EN=$RUNNER_TEMP/model/sherpa-onnx-streaming-zipformer-en-20M-2023-02-17" >> "$GITHUB_ENV"
+        D="$RUNNER_TEMP/speech"; mkdir -p "$D/ct2lib" "$D/model"
+        git clone -q --depth 1 --branch v4.9.2 https://github.com/OpenNMT/CTranslate2 "$D/ct2"
+        git clone -q --depth 1 --branch v0.2.1 https://github.com/google/sentencepiece "$D/spm"
+        cmake -S "$D/spm" -B "$D/spm/build" -DSPM_ENABLE_SHARED=OFF -DCMAKE_BUILD_TYPE=Release -DCMAKE_POSITION_INDEPENDENT_CODE=ON > /dev/null
+        cmake --build "$D/spm/build" -j"$(nproc)" --target sentencepiece-static > /dev/null
+        python3 -m pip download -q --no-deps --only-binary=:all: --python-version 3.12 --platform manylinux_2_28_x86_64 ctranslate2==4.9.2 -d "$D/wheel"
+        python3 -m zipfile -e "$D"/wheel/*.whl "$D/wheel/x"
+        cp "$D"/wheel/x/ctranslate2.libs/* "$D/ct2lib/" && (cd "$D/ct2lib" && ln -s libctranslate2-*.so.* libctranslate2.so)
+        curl -fsSL https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/sherpa-onnx-streaming-zipformer-en-20M-2023-02-17.tar.bz2 | tar xj -C "$D/model"
+        {
+          echo "CGO_CXXFLAGS=-I$D/ct2/include -I$D/spm/src"
+          echo "CGO_LDFLAGS=-L$D/ct2lib -L$D/spm/build/src -Wl,-rpath,$D/ct2lib"
+          echo "SPEECH_TEST_MODEL_EN=$D/model/sherpa-onnx-streaming-zipformer-en-20M-2023-02-17"
+          echo "SPEECH_TEST_WANT=back"
+        } >> "$GITHUB_ENV"
       must_pass: |
-        ^test_the_signature_matches_the_dialers .* \.\.\. ok$
-        ^test_only_the_dialers_unexpired_addresses_open .* \.\.\. ok$
-        ^test_each_side_is_heard_as_it_is_said_then_as_a_finished_line .* \.\.\. ok$
-        ^test_lines_reach_the_dialer_with_the_token_and_strangers_are_refused .* \.\.\. ok$
-        ^test_a_second_pass_writes_each_finished_line .* \.\.\. ok$
-        ^test_a_failing_second_pass_leaves_the_first_pass_line .* \.\.\. ok$
-
-  translate:
-    needs: changes
-    if: contains(fromJSON(needs.changes.outputs.parts), 'translate')
-    uses: ./.github/workflows/service-check.yml
-    with:
-      dir: services/translate
-      language: python
-      # The real models (about 420 MB to download and convert) are checked when the image is built; here a stand-in translator
-      # checks the server's rules.
-      must_pass: |
-        ^test_only_pair_folders_with_a_model_are_loaded .* \.\.\. ok$
-        ^test_settings_need_a_long_token .* \.\.\. ok$
-        ^test_a_line_is_translated_only_for_the_dialer .* \.\.\. ok$
+        --- PASS: TestTheSignatureMatchesTheDialers
+        --- PASS: TestOnlyTheDialersUnexpiredAddressesOpen
+        --- PASS: TestEachSideIsHeardThenFinishedAndTranslatedForTheDialer
+        --- PASS: TestARealModelHearsPhoneAudio
+        --- PASS: TestAWordSaidAcrossARefreshIsShownOnce
 
   importing-lists:
     needs: changes
@@ -575,7 +573,7 @@ jobs:
     # The check `main` requires. Passing means every part that had to run passed.
     name: CI summary
     if: always()
-    needs: [changes, authverify, runtimelog, crm-core, messaging, telnyx, auth, authz, learning, notifications, mcp, assistant, gateway, grafana-proxy, alert-relay, billing, exports, captions, translate, importing-lists, importing-worker, tools, crm-app, website]
+    needs: [changes, authverify, runtimelog, crm-core, messaging, telnyx, auth, authz, learning, notifications, mcp, assistant, gateway, grafana-proxy, alert-relay, billing, exports, speech-engine, importing-lists, importing-worker, tools, crm-app, website]
     runs-on: ubuntu-latest
     steps:
       - name: Every part that ran passed

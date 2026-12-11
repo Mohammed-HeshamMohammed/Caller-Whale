@@ -42,6 +42,9 @@ export type CallCaptions = {
   translations?: { id: number; translation: string }[];
 };
 
+/** The agency's captions languages: heard in `language`, the lead's lines also shown in `translate_to` ("" for none). */
+export type CaptionsSettings = { language: string; translate_to: string; languages: string[]; can_change: boolean };
+
 type Send = (method: string, path: string, body?: unknown, options?: { base?: string }) => Promise<any>;
 
 // What the person may choose after a call (dispositions in services/telnyx/outcome.go) that the CRM also offers.
@@ -60,6 +63,10 @@ export function dialerClient(send: Send = request, base: () => string = dialerBa
     get: (id: string): Promise<DialerCall> => call("GET", `/api/v1/calls/${encodeURIComponent(id)}`),
     /** The call's captions after line `after` (0: all of them), what each side is still saying, and the signals read from them. */
     captions: (id: string, after = 0): Promise<CallCaptions> => call("GET", `/api/v1/calls/${encodeURIComponent(id)}/captions${after ? `?after=${after}` : ""}`),
+    /** The agency's captions languages (GET /api/v1/calls/captions-settings); the owner or an admin changes them. */
+    captionsSettings: (): Promise<CaptionsSettings> => call("GET", "/api/v1/calls/captions-settings"),
+    setCaptionsLanguage: (language: string): Promise<unknown> => call("PUT", "/api/v1/calls/captions-language", { language }),
+    setCaptionsTranslation: (to: string): Promise<unknown> => call("PUT", "/api/v1/calls/captions-translation", { to }),
     hangup: (id: string): Promise<DialerCall> => call("POST", `/api/v1/calls/${encodeURIComponent(id)}/hangup`, {}),
     wrapUp: (id: string, { outcome, callbackAt = "", notes = "" }: { outcome: string; callbackAt?: string; notes?: string }): Promise<DialerCall> =>
       call("POST", `/api/v1/calls/${encodeURIComponent(id)}/disposition`, {

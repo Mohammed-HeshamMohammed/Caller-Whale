@@ -17,6 +17,7 @@ import { ROLES } from "./data.ts";
 import { capability, leadCounts, visibleLeads, visibleTasks } from "./model.ts";
 import { useCrm } from "./context.jsx";
 import { LearningChoice } from "./LearningChoice.jsx";
+import { CaptionsChoice } from "./CaptionsChoice.jsx";
 import { Badge, Select, Button, Card, Empty, Field, Modal, PageHeader, Person, Segmented, DataTable, Status, count, downloadCsv, money, useTableView } from "./ui.jsx";
 
 export function Reports() {
@@ -388,6 +389,7 @@ export function Settings({ section = "workspace" }) {
         ))}
       </div>
       {section === "workspace" && state.remote && capability(state, "admin") && <LearningChoice notify={notify} />}
+      {section === "workspace" && state.remote && <CaptionsChoice notify={notify} />}
       {section === "workspace" && (
         <div className="two-columns">
           <Card title="Workspace details">

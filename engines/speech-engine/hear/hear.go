@@ -1,0 +1,375 @@
+// Package hear turns one side of a call into caption lines, on our own server: sherpa-onnx's C++ recognisers through its Go
+// binding.
+//
+//   - Live words: a streaming recogniser hears the audio as it comes and answers the words of the line still being said.
+//   - Refreshed live words: about once a second, the line so far is heard again by the accurate model (the second pass), and the
+//     shown words become its words plus whatever the streaming recogniser heard since. The words people read while someone is
+//     still talking are then nearly as good as the finished line, instead of about one word in four wrong.
+//   - Finished lines: when the speaker pauses, the whole line is heard again by the accurate model (NVIDIA's Parakeet TDT for
+//     English, which also writes punctuation and capitals). Without one, an English line gets punctuation from sherpa-onnx's
+//     punctuation model.
+package hear
+
+import (
+	"fmt"
+	"math"
+	"os"
+	"path/filepath"
+	"sort"
+	"strings"
+	"sync"
+	"unicode"
+
+	sherpa "github.com/k2-fsa/sherpa-onnx-go-linux"
+)
+
+// Heard is a line: the words still being said (Final false) or a finished line.
+type Heard struct {
+	Text       string
+	Final      bool
+	Confidence *float64
+}
+
+// Models are one language's recognisers, shared by every call in that language.
+type Models struct {
+	Live   *sherpa.OnlineRecognizer
+	Finish *sherpa.OfflineRecognizer // the accurate pass; nil when the language has none
+	Punct  *sherpa.OnlinePunctuation // punctuation for lines the accurate pass did not write; nil when none
+	Work   chan struct{}             // limits how many model passes run at once, across all calls
+	mu     sync.Mutex
+}
+
+func modelFile(dir, part string, preferInt8 bool) (string, error) {
+	found, _ := filepath.Glob(filepath.Join(dir, part+"*.onnx"))
+	sort.Strings(found)
+	var small, full []string
+	for _, f := range found {
+		if strings.HasSuffix(f, ".int8.onnx") {
+			small = append(small, f)
+		} else {
+			full = append(full, f)
+		}
+	}
+	switch {
+	case preferInt8 && len(small) > 0:
+		return small[0], nil
+	case len(full) > 0:
+		return full[0], nil
+	case len(small) > 0:
+		return small[0], nil
+	}
+	return "", fmt.Errorf("no %s*.onnx in %s", part, dir)
+}
+
+// LoadLive loads a streaming transducer folder (tokens.txt, encoder, decoder, joiner).
+func LoadLive(dir string, threads int) (*sherpa.OnlineRecognizer, error) {
+	enc, err := modelFile(dir, "encoder", true)
+	if err != nil {
+		return nil, err
+	}
+	dec, err := modelFile(dir, "decoder", false)
+	if err != nil {
+		return nil, err
+	}
+	join, err := modelFile(dir, "joiner", true)
+	if err != nil {
+		return nil, err
+	}
+	c := sherpa.OnlineRecognizerConfig{}
+	c.FeatConfig = sherpa.FeatureConfig{SampleRate: 16000, FeatureDim: 80}
+	c.ModelConfig.Transducer = sherpa.OnlineTransducerModelConfig{Encoder: enc, Decoder: dec, Joiner: join}
+	c.ModelConfig.Tokens = filepath.Join(dir, "tokens.txt")
+	c.ModelConfig.NumThreads = threads
+	c.ModelConfig.Provider = "cpu"
+	c.DecodingMethod = "greedy_search"
+	// A line ends after 0.8 s of quiet once something was said, 2 s of quiet before anything, or 20 s of speech.
+	c.EnableEndpoint = 1
+	c.Rule1MinTrailingSilence, c.Rule2MinTrailingSilence, c.Rule3MinUtteranceLength = 2.0, 0.8, 20.0
+	r := sherpa.NewOnlineRecognizer(&c)
+	if r == nil {
+		return nil, fmt.Errorf("could not load the live model in %s", dir)
+	}
+	return r, nil
+}
+
+// LoadFinish loads the accurate pass: an offline NeMo transducer folder such as Parakeet TDT 0.6B.
+func LoadFinish(dir string, threads int) (*sherpa.OfflineRecognizer, error) {
+	var files [3]string
+	for i, part := range []string{"encoder", "decoder", "joiner"} {
+		f, err := modelFile(dir, part, true)
+		if err != nil {
+			return nil, err
+		}
+		files[i] = f
+	}
+	c := sherpa.OfflineRecognizerConfig{}
+	c.FeatConfig = sherpa.FeatureConfig{SampleRate: 16000, FeatureDim: 80}
+	c.ModelConfig.Transducer = sherpa.OfflineTransducerModelConfig{Encoder: files[0], Decoder: files[1], Joiner: files[2]}
+	c.ModelConfig.Tokens = filepath.Join(dir, "tokens.txt")
+	c.ModelConfig.NumThreads = threads
+	c.ModelConfig.Provider = "cpu"
+	c.ModelConfig.ModelType = "nemo_transducer"
+	c.DecodingMethod = "greedy_search"
+	r := sherpa.NewOfflineRecognizer(&c)
+	if r == nil {
+		return nil, fmt.Errorf("could not load the accurate model in %s", dir)
+	}
+	return r, nil
+}
+
+// LoadPunct loads sherpa-onnx's online English punctuation model folder.
+func LoadPunct(dir string) (*sherpa.OnlinePunctuation, error) {
+	model, err := modelFile(dir, "model", true)
+	if err != nil {
+		return nil, err
+	}
+	c := sherpa.OnlinePunctuationConfig{}
+	c.Model = sherpa.OnlinePunctuationModelConfig{CnnBilstm: model, BpeVocab: filepath.Join(dir, "bpe.vocab"), NumThreads: 1, Provider: "cpu"}
+	if _, err := os.Stat(c.Model.BpeVocab); err != nil {
+		return nil, fmt.Errorf("no bpe.vocab in %s", dir)
+	}
+	p := sherpa.NewOnlinePunctuation(&c)
+	if p == nil {
+		return nil, fmt.Errorf("could not load the punctuation model in %s", dir)
+	}
+	return p, nil
+}
+
+// tryWork runs f only when a model pass is free now: the live words' refresh is a nicety, skipped while the server is busy so
+// finished lines never wait for it.
+func (m *Models) tryWork(f func()) bool {
+	if m.Work == nil {
+		f()
+		return true
+	}
+	select {
+	case m.Work <- struct{}{}:
+		defer func() { <-m.Work }()
+		f()
+		return true
+	default:
+		return false
+	}
+}
+
+func (m *Models) work(f func()) {
+	if m.Work != nil {
+		m.Work <- struct{}{}
+		defer func() { <-m.Work }()
+	}
+	f()
+}
+
+// accurate hears samples (at rate) with the accurate pass: its words and how sure it was, or "" when it heard nothing. With
+// onlyIfFree, it hears nothing (ok false) while every model pass is taken.
+func (m *Models) accurate(rate int, samples []float32, onlyIfFree bool) (text string, conf *float64, ok bool) {
+	run := m.work
+	if onlyIfFree {
+		run = func(f func()) { ok = m.tryWork(f) }
+	} else {
+		ok = true
+	}
+	run(func() {
+		s := sherpa.NewOfflineStream(m.Finish)
+		defer sherpa.DeleteOfflineStream(s)
+		s.AcceptWaveform(rate, samples)
+		m.Finish.Decode(s)
+		r := s.GetResult()
+		text = Tidy(r.Text)
+		if len(r.YsLogProbs) > 0 {
+			sum := 0.0
+			for _, p := range r.YsLogProbs {
+				sum += float64(p)
+			}
+			c := math.Round(math.Min(1, math.Max(0, math.Exp(sum/float64(len(r.YsLogProbs)))))*1000) / 1000
+			conf = &c
+		}
+	})
+	return text, conf, ok
+}
+
+func (m *Models) punctuate(text string) string {
+	if m.Punct == nil || text == "" {
+		return text
+	}
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	return m.Punct.AddPunct(strings.ToLower(text))
+}
+
+// Tidy writes a line in sentence case when a model wrote it in capitals (which reads as shouting), and trims its spaces.
+func Tidy(text string) string {
+	text = strings.Join(strings.Fields(text), " ")
+	if text == "" || text != strings.ToUpper(text) || !strings.ContainsFunc(text, unicode.IsLetter) {
+		return text
+	}
+	words := strings.Split(strings.ToLower(text), " ")
+	for i, w := range words {
+		if w == "i" || strings.HasPrefix(w, "i'") {
+			words[i] = "I" + w[1:]
+		}
+	}
+	out := strings.Join(words, " ")
+	r := []rune(out)
+	r[0] = unicode.ToUpper(r[0])
+	return string(r)
+}
+
+// maxRefreshSeconds: lines longer than this keep the live words without refreshes (rare: a line ends after 20 s of speech).
+const maxRefreshSeconds = 12
+
+// Listener is one side of one call. It is used by one goroutine at a time.
+type Listener struct {
+	m       *Models
+	rate    int
+	stream  *sherpa.OnlineStream
+	line    []float32 // the audio of the line being said
+	shown   string
+	refresh int     // samples of new speech between refreshes of the live words; 0: no refresh
+	upTo    int     // samples of the line the last refresh heard
+	better  string  // what the last refresh heard
+	betterS float32 // where the last refresh ended, in seconds into the line
+}
+
+// NewListener starts one side of a call. refreshSeconds is how often the live words are heard again by the accurate pass (0:
+// never).
+func NewListener(m *Models, rate int, refreshSeconds float64) *Listener {
+	l := &Listener{m: m, rate: rate, stream: sherpa.NewOnlineStream(m.Live)}
+	if m.Finish != nil && refreshSeconds > 0 {
+		l.refresh = int(refreshSeconds * float64(rate))
+	}
+	return l
+}
+
+// Close frees the listener's stream.
+func (l *Listener) Close() {
+	if l.stream != nil {
+		sherpa.DeleteOnlineStream(l.stream)
+		l.stream = nil
+	}
+}
+
+// liveWords is the streaming recogniser's words of the line, each with the second it started, from its tokens.
+func liveWords(r *sherpa.OnlineRecognizerResult) ([]string, []float32) {
+	var words []string
+	var starts []float32
+	for i, tok := range r.Tokens {
+		at := float32(0)
+		if i < len(r.Timestamps) {
+			at = r.Timestamps[i]
+		}
+		if strings.HasPrefix(tok, "▁") || len(words) == 0 {
+			words = append(words, strings.TrimPrefix(tok, "▁"))
+			starts = append(starts, at)
+		} else {
+			words[len(words)-1] += tok
+		}
+	}
+	return words, starts
+}
+
+// Hear takes more audio and answers the line still being said when its words changed, then a finished line when the speaker
+// paused.
+func (l *Listener) Hear(samples []float32) []Heard {
+	l.stream.AcceptWaveform(l.rate, samples)
+	l.line = append(l.line, samples...)
+	l.m.work(func() {
+		for l.m.Live.IsReady(l.stream) {
+			l.m.Live.Decode(l.stream)
+		}
+	})
+	r := l.m.Live.GetResult(l.stream)
+	if l.m.Live.IsEndpoint(l.stream) {
+		var out []Heard
+		if text := Tidy(r.Text); text != "" {
+			out = append(out, l.finished(text))
+		}
+		l.m.Live.Reset(l.stream)
+		l.restart()
+		return out
+	}
+	text := Tidy(r.Text)
+	if text == "" {
+		return nil
+	}
+	// A refresh hears the whole line so far, so it is skipped past maxRefreshSeconds (the work would grow with the line) and while
+	// the server is busy.
+	if l.refresh > 0 && len(l.line)-l.upTo >= l.refresh && len(l.line) <= maxRefreshSeconds*l.rate {
+		if better, _, ok := l.m.accurate(l.rate, l.line, true); ok {
+			l.upTo, l.better, l.betterS = len(l.line), better, float32(len(l.line))/float32(l.rate)
+		}
+	}
+	if l.better != "" {
+		// The accurate words for the line so far, then the live words heard after it (a word that began before the refresh
+		// ended is already in its words).
+		words, starts := liveWords(r)
+		tail := []string{}
+		for i, w := range words {
+			if starts[i] >= l.betterS-0.05 {
+				tail = append(tail, w)
+			}
+		}
+		text = strings.TrimSpace(strings.TrimRight(l.better, ".?!") + " " + strings.ToLower(strings.Join(overlap(l.better, tail), " ")))
+	}
+	if text == l.shown {
+		return nil
+	}
+	l.shown = text
+	return []Heard{{Text: text}}
+}
+
+func letters(s string) string {
+	return strings.Map(func(r rune) rune {
+		if unicode.IsLetter(r) || unicode.IsDigit(r) {
+			return unicode.ToLower(r)
+		}
+		return -1
+	}, s)
+}
+
+// overlap drops the first live words that repeat the refreshed words' last word: a word said across the refresh is in both,
+// sometimes split differently ("tomorrow" and "to morrow").
+func overlap(better string, tail []string) []string {
+	f := strings.Fields(better)
+	if len(f) == 0 {
+		return tail
+	}
+	last := letters(f[len(f)-1])
+	for k := min(3, len(tail)); k >= 1; k-- {
+		if joined := letters(strings.Join(tail[:k], "")); joined != "" && joined == last {
+			return tail[k:]
+		}
+	}
+	return tail
+}
+
+// finished is the line once the speaker paused: heard again by the accurate pass when there is one.
+func (l *Listener) finished(text string) Heard {
+	if l.m.Finish != nil && len(l.line) > 0 {
+		if better, conf, _ := l.m.accurate(l.rate, l.line, false); better != "" {
+			return Heard{Text: better, Final: true, Confidence: conf}
+		}
+	}
+	return Heard{Text: l.m.punctuate(text), Final: true}
+}
+
+func (l *Listener) restart() {
+	l.line, l.shown, l.upTo, l.better, l.betterS = l.line[:0], "", 0, "", 0
+}
+
+// Finish ends the side: whatever was still being said is a finished line.
+func (l *Listener) Finish() []Heard {
+	l.stream.AcceptWaveform(l.rate, make([]float32, l.rate/2))
+	l.stream.InputFinished()
+	l.m.work(func() {
+		for l.m.Live.IsReady(l.stream) {
+			l.m.Live.Decode(l.stream)
+		}
+	})
+	text := Tidy(l.m.Live.GetResult(l.stream).Text)
+	defer l.restart()
+	if text == "" {
+		return nil
+	}
+	return []Heard{l.finished(text)}
+}

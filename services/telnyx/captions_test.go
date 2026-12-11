@@ -8,7 +8,6 @@ import (
 	"net/http/httptest"
 	"slices"
 	"strings"
-	"sync"
 	"testing"
 	"time"
 )
@@ -343,64 +342,73 @@ func TestLiveCaptionsHearBothSidesAsTheyAreSaid(t *testing.T) {
 		}
 	}
 
-	// Translated captions (AI-19): an admin picks English, and the lead's Spanish lines are also shown in it, made on our own
-	// translation server. The agent's own lines are not translated.
-	var asked []map[string]string
-	var mu sync.Mutex
-	translator := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if r.URL.Path != "/v1/translate" || r.Header.Get("Authorization") != "Bearer "+strings.Repeat("t", 32) {
-			w.WriteHeader(http.StatusUnauthorized)
-			return
-		}
-		var ask map[string]string
-		_ = json.NewDecoder(r.Body).Decode(&ask)
-		mu.Lock()
-		asked = append(asked, ask)
-		mu.Unlock()
-		_ = json.NewEncoder(w).Encode(map[string]string{"text": "in English: " + ask["text"]})
-	}))
-	defer translator.Close()
-	e.s.cfg.translateURL, e.s.cfg.translateToken = translator.URL, strings.Repeat("t", 32)
+	// Translated captions (AI-19): an admin picks English, and the next call's stream address names it (signed with the rest), so
+	// the speech engine sends each finished line with its translation. The dialer keeps it for the lead's lines only.
 	if status, _ := e.call("PUT", "/api/v1/calls/captions-translation", map[string]any{"to": "fr"}); status != 400 {
 		t.Fatalf("translating into French: %d", status)
 	}
 	if status, _ := e.call("PUT", "/api/v1/calls/captions-translation", map[string]any{"to": "en"}); status != 200 {
 		t.Fatalf("translating into English: %d", status)
 	}
-	e.simCall("/sim/say", map[string]any{"call_control_id": cc, "text": "Llámame mañana"})
-	e.simCall("/sim/say", map[string]any{"call_control_id": cc, "text": "Claro que sí", "agent": true})
-	for i := 0; i < 6; i++ {
+	if status, got := e.call("GET", "/api/v1/calls/captions-settings", nil); status != 200 || got["language"] != "es" || got["translate_to"] != "en" || got["can_change"] != true {
+		t.Fatalf("the settings screen reads the captions settings: %d %v", status, got)
+	}
+	if status, _ := e.call("POST", "/api/v1/calls/"+id+"/hangup", nil); status != 200 {
+		t.Fatalf("hanging up: %d", status)
+	}
+	for e.sim.step() {
+	}
+	e.call("POST", "/api/v1/calls/"+id+"/disposition", map[string]any{"disposition": "Reached"})
+	lead2 := e.addLead("+15125557112")
+	e.crm.mu.Lock()
+	e.crm.leads[lead2].AISuggestions = true
+	e.crm.mu.Unlock()
+	_, out = e.call("POST", "/api/v1/calls", map[string]any{"lead_id": lead2, "scenario": "human_answered"})
+	id2 := out["id"].(string)
+	cc2 := ""
+	for i := 0; i < 50 && cc2 == ""; i++ {
+		if c := e.loadCall(id2); c.CallControlID != nil && c.AnsweredAt != nil {
+			cc2 = *c.CallControlID
+		} else if !e.sim.step() {
+			break
+		}
+	}
+	e.sim.mu.Lock()
+	to := e.sim.calls[cc2].streamTo
+	e.sim.mu.Unlock()
+	if cc2 == "" || to != "en" {
+		t.Fatalf("the second call's stream names translation into %q (answered %q)", to, cc2)
+	}
+	e.simCall("/sim/say", map[string]any{"call_control_id": cc2, "text": "Llámame mañana"})
+	e.simCall("/sim/say", map[string]any{"call_control_id": cc2, "text": "Claro que sí", "agent": true})
+	for i := 0; i < 8; i++ {
 		e.sim.step()
 	}
+	_, seen = e.call("GET", "/api/v1/calls/"+id2+"/captions", nil)
 	var translated map[string]any
-	for i := 0; i < 100 && translated == nil; i++ {
-		_, seen = e.call("GET", "/api/v1/calls/"+id+"/captions", nil)
-		for _, l := range seen["captions"].([]any) {
-			if l := l.(map[string]any); l["text"] == "Llámame mañana" && l["translation"] != nil {
-				translated = l
+	for _, l := range seen["captions"].([]any) {
+		l := l.(map[string]any)
+		switch l["text"] {
+		case "Llámame mañana":
+			translated = l
+		case "Claro que sí":
+			if l["translation"] != nil {
+				t.Fatalf("the agent's own line kept a translation: %v", l)
 			}
 		}
-		time.Sleep(20 * time.Millisecond)
 	}
-	if translated == nil || translated["translation"] != "in English: Llámame mañana" || seen["translate_to"] != "en" {
+	if translated == nil || translated["translation"] != "in en: Llámame mañana" || seen["translate_to"] != "en" {
 		t.Fatalf("the lead's line in English: %v", seen)
 	}
-	// The app, which already has the line, gets its translation with the next lines it asks for.
-	_, newer = e.call("GET", "/api/v1/calls/"+id+"/captions?after="+fmt.Sprint(translated["id"]), nil)
+	// The app gets the call's last translations with each answer, even after it has the line.
+	_, newer = e.call("GET", "/api/v1/calls/"+id2+"/captions?after="+fmt.Sprint(translated["id"]), nil)
 	found := false
 	for _, l := range newer["translations"].([]any) {
 		l := l.(map[string]any)
-		found = found || (fmt.Sprint(l["id"]) == fmt.Sprint(translated["id"]) && l["translation"] == "in English: Llámame mañana")
+		found = found || (fmt.Sprint(l["id"]) == fmt.Sprint(translated["id"]) && l["translation"] == "in en: Llámame mañana")
 	}
 	if !found {
 		t.Fatalf("the translations sent with the lines after it: %v", newer["translations"])
-	}
-	mu.Lock()
-	defer mu.Unlock()
-	for _, a := range asked {
-		if a["from"] != "es" || a["to"] != "en" || a["text"] == "Claro que sí" {
-			t.Fatalf("asked the translation server for %v; want only the lead's lines, Spanish to English", asked)
-		}
 	}
 }
 
@@ -436,23 +444,25 @@ func TestOnlyOurCaptionsServerFeedsCaptions(t *testing.T) {
 		t.Fatalf("an unknown track: %d", got)
 	}
 
-	// The same signature as the captions server makes (services/captions/tests: test_the_signature_matches_the_dialers).
-	if got := captionsSignature(strings.Repeat("k", 40), "11111111-2222-3333-4444-555555555555", "en", 1800000000); got != "a097c55f5cad3723832f35ff65e4c402185d941bbc8bb757322769170ea5fd25" {
+	// The same signature as the speech engine makes (engines/speech-engine/server: TestTheSignatureMatchesTheDialers).
+	if got := captionsSignature(strings.Repeat("k", 32), "call-1", "es", "en", 1797001800); got != "88dea9c0b833ac060d2e3f9c40c7e580e440e4ff0fa9d280673d2615e14e44fb" {
 		t.Fatalf("the stream signature: %s", got)
 	}
 	call := newUUID()
-	address := e.s.captionsStreamURL(call, "en")
+	address := e.s.captionsStreamURL(call, "en", "es")
 	if !strings.HasPrefix(address, "wss://captions.test/media?") {
 		t.Fatalf("the stream address: %s", address)
 	}
-	if got, lang := e.sim.openStream(address); got != call || lang != "en" {
-		t.Fatalf("a signed address opens: %q %q", got, lang)
+	if got, lang, to := e.sim.openStream(address); got != call || lang != "en" || to != "es" {
+		t.Fatalf("a signed address opens: %q %q %q", got, lang, to)
 	}
-	if got, _ := e.sim.openStream(strings.Replace(address, "lang=en", "lang=es", 1)); got != "" {
-		t.Fatal("an address changed after signing opened")
+	for _, changed := range []string{strings.Replace(address, "lang=en", "lang=es", 1), strings.Replace(address, "to=es", "to=en", 1)} {
+		if got, _, _ := e.sim.openStream(changed); got != "" {
+			t.Fatalf("an address changed after signing opened: %s", changed)
+		}
 	}
 	e.clock = e.clock.Add(captionsStreamLife + time.Minute)
-	if got, _ := e.sim.openStream(address); got != "" {
+	if got, _, _ := e.sim.openStream(address); got != "" {
 		t.Fatal("an expired address opened")
 	}
 

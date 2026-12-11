@@ -434,10 +434,8 @@
         "BILLING_TOKEN": "Secret: the value after dialer-sms= in billing's BILLING_TOKENS, 32+ characters.",
         "ASSISTANT_URL": "The assistant service's private address, like http://assistant:8109, for call summaries (step 26). Empty: no summaries.",
         "ASSISTANT_TOKEN": "Secret: the same value as the assistant's AGENT_TOKEN, 32+ characters.",
-        "CAPTIONS_STREAM_URL": "Our own captions server's public wss:// address, like wss://captions.callerwhale.com/media: Telnyx streams answered calls' audio there (AI-11). Empty: no captions.",
-        "CAPTIONS_TOKEN": "Secret: the same value as the captions server's CAPTIONS_TOKEN, 32+ characters. It signs each call's stream address and checks the lines that come back.",
-        "TRANSLATE_URL": "Optional. Our own translation server's private address, like http://translate:8131: the lead's finished caption lines are also shown in the language the agency picked (AI-19). Empty: no translated captions.",
-        "TRANSLATE_TOKEN": "Secret: the same value as the translation server's TRANSLATE_TOKEN, 32+ characters. Needed with TRANSLATE_URL.",
+        "CAPTIONS_STREAM_URL": "Our own speech engine's public wss:// address, like wss://captions.callerwhale.com/media: Telnyx streams answered calls' audio there (AI-11). Empty: no captions.",
+        "CAPTIONS_TOKEN": "Secret: the same value as the speech engine's CAPTIONS_TOKEN, 32+ characters. It signs each call's stream address and checks the lines that come back.",
         "CARRIER_CHECK": "Step 39: calls wait until the carriers verify the agency's brand and texts until its 10DLC campaign is provisioned. On unless set to off; off only for local work and tests."
       }
     },
@@ -514,10 +512,8 @@
         "BILLING_TOKEN": "Secret: the value after dialer-sms= in billing's BILLING_TOKENS, 32+ characters.",
         "ASSISTANT_URL": "The assistant service's private address, like http://assistant:8109, for call summaries (step 26). Empty: no summaries.",
         "ASSISTANT_TOKEN": "Secret: the same value as the assistant's AGENT_TOKEN, 32+ characters.",
-        "CAPTIONS_STREAM_URL": "Our own captions server's public wss:// address, like wss://captions.callerwhale.com/media: Telnyx streams answered calls' audio there (AI-11). Empty: no captions.",
-        "CAPTIONS_TOKEN": "Secret: the same value as the captions server's CAPTIONS_TOKEN, 32+ characters. It signs each call's stream address and checks the lines that come back.",
-        "TRANSLATE_URL": "Optional. Our own translation server's private address, like http://translate:8131: the lead's finished caption lines are also shown in the language the agency picked (AI-19). Empty: no translated captions.",
-        "TRANSLATE_TOKEN": "Secret: the same value as the translation server's TRANSLATE_TOKEN, 32+ characters. Needed with TRANSLATE_URL.",
+        "CAPTIONS_STREAM_URL": "Our own speech engine's public wss:// address, like wss://captions.callerwhale.com/media: Telnyx streams answered calls' audio there (AI-11). Empty: no captions.",
+        "CAPTIONS_TOKEN": "Secret: the same value as the speech engine's CAPTIONS_TOKEN, 32+ characters. It signs each call's stream address and checks the lines that come back.",
         "CARRIER_CHECK": "Step 39: calls wait until the carriers verify the agency's brand and texts until its 10DLC campaign is provisioned. On unless set to off; off only for local work and tests.",
         "TELNYX_SIM_PRIVATE_KEY": "Simulate mode: one base64 Ed25519 seed (32 bytes), the same on all six telnyx containers; it signs and checks the simulated webhooks. Make it once (openssl rand -base64 32). Not used in live mode."
       }
@@ -553,10 +549,8 @@
         "BILLING_TOKEN": "Secret: the value after dialer-sms= in billing's BILLING_TOKENS, 32+ characters.",
         "ASSISTANT_URL": "The assistant service's private address, like http://assistant:8109, for call summaries (step 26). Empty: no summaries.",
         "ASSISTANT_TOKEN": "Secret: the same value as the assistant's AGENT_TOKEN, 32+ characters.",
-        "CAPTIONS_STREAM_URL": "Our own captions server's public wss:// address, like wss://captions.callerwhale.com/media: Telnyx streams answered calls' audio there (AI-11). Empty: no captions.",
-        "CAPTIONS_TOKEN": "Secret: the same value as the captions server's CAPTIONS_TOKEN, 32+ characters. It signs each call's stream address and checks the lines that come back.",
-        "TRANSLATE_URL": "Optional. Our own translation server's private address, like http://translate:8131: the lead's finished caption lines are also shown in the language the agency picked (AI-19). Empty: no translated captions.",
-        "TRANSLATE_TOKEN": "Secret: the same value as the translation server's TRANSLATE_TOKEN, 32+ characters. Needed with TRANSLATE_URL.",
+        "CAPTIONS_STREAM_URL": "Our own speech engine's public wss:// address, like wss://captions.callerwhale.com/media: Telnyx streams answered calls' audio there (AI-11). Empty: no captions.",
+        "CAPTIONS_TOKEN": "Secret: the same value as the speech engine's CAPTIONS_TOKEN, 32+ characters. It signs each call's stream address and checks the lines that come back.",
         "CARRIER_CHECK": "Step 39: calls wait until the carriers verify the agency's brand and texts until its 10DLC campaign is provisioned. On unless set to off; off only for local work and tests.",
         "TELNYX_SIM_PRIVATE_KEY": "Simulate mode: one base64 Ed25519 seed (32 bytes), the same on all six telnyx containers; it signs and checks the simulated webhooks. Make it once (openssl rand -base64 32). Not used in live mode."
       }
@@ -592,10 +586,8 @@
         "BILLING_TOKEN": "Secret: the value after dialer-sms= in billing's BILLING_TOKENS, 32+ characters.",
         "ASSISTANT_URL": "The assistant service's private address, like http://assistant:8109, for call summaries (step 26). Empty: no summaries.",
         "ASSISTANT_TOKEN": "Secret: the same value as the assistant's AGENT_TOKEN, 32+ characters.",
-        "CAPTIONS_STREAM_URL": "Our own captions server's public wss:// address, like wss://captions.callerwhale.com/media: Telnyx streams answered calls' audio there (AI-11). Empty: no captions.",
-        "CAPTIONS_TOKEN": "Secret: the same value as the captions server's CAPTIONS_TOKEN, 32+ characters. It signs each call's stream address and checks the lines that come back.",
-        "TRANSLATE_URL": "Optional. Our own translation server's private address, like http://translate:8131: the lead's finished caption lines are also shown in the language the agency picked (AI-19). Empty: no translated captions.",
-        "TRANSLATE_TOKEN": "Secret: the same value as the translation server's TRANSLATE_TOKEN, 32+ characters. Needed with TRANSLATE_URL.",
+        "CAPTIONS_STREAM_URL": "Our own speech engine's public wss:// address, like wss://captions.callerwhale.com/media: Telnyx streams answered calls' audio there (AI-11). Empty: no captions.",
+        "CAPTIONS_TOKEN": "Secret: the same value as the speech engine's CAPTIONS_TOKEN, 32+ characters. It signs each call's stream address and checks the lines that come back.",
         "CARRIER_CHECK": "Step 39: calls wait until the carriers verify the agency's brand and texts until its 10DLC campaign is provisioned. On unless set to off; off only for local work and tests.",
         "TELNYX_SIM_PRIVATE_KEY": "Simulate mode: one base64 Ed25519 seed (32 bytes), the same on all six telnyx containers; it signs and checks the simulated webhooks. Make it once (openssl rand -base64 32). Not used in live mode."
       }
@@ -631,10 +623,8 @@
         "BILLING_TOKEN": "Secret: the value after dialer-sms= in billing's BILLING_TOKENS, 32+ characters.",
         "ASSISTANT_URL": "The assistant service's private address, like http://assistant:8109, for call summaries (step 26). Empty: no summaries.",
         "ASSISTANT_TOKEN": "Secret: the same value as the assistant's AGENT_TOKEN, 32+ characters.",
-        "CAPTIONS_STREAM_URL": "Our own captions server's public wss:// address, like wss://captions.callerwhale.com/media: Telnyx streams answered calls' audio there (AI-11). Empty: no captions.",
-        "CAPTIONS_TOKEN": "Secret: the same value as the captions server's CAPTIONS_TOKEN, 32+ characters. It signs each call's stream address and checks the lines that come back.",
-        "TRANSLATE_URL": "Optional. Our own translation server's private address, like http://translate:8131: the lead's finished caption lines are also shown in the language the agency picked (AI-19). Empty: no translated captions.",
-        "TRANSLATE_TOKEN": "Secret: the same value as the translation server's TRANSLATE_TOKEN, 32+ characters. Needed with TRANSLATE_URL.",
+        "CAPTIONS_STREAM_URL": "Our own speech engine's public wss:// address, like wss://captions.callerwhale.com/media: Telnyx streams answered calls' audio there (AI-11). Empty: no captions.",
+        "CAPTIONS_TOKEN": "Secret: the same value as the speech engine's CAPTIONS_TOKEN, 32+ characters. It signs each call's stream address and checks the lines that come back.",
         "CARRIER_CHECK": "Step 39: calls wait until the carriers verify the agency's brand and texts until its 10DLC campaign is provisioned. On unless set to off; off only for local work and tests.",
         "TELNYX_SIM_PRIVATE_KEY": "Simulate mode: one base64 Ed25519 seed (32 bytes), the same on all six telnyx containers; it signs and checks the simulated webhooks. Make it once (openssl rand -base64 32). Not used in live mode."
       }
@@ -670,10 +660,8 @@
         "BILLING_TOKEN": "Secret: the value after dialer-sms= in billing's BILLING_TOKENS, 32+ characters.",
         "ASSISTANT_URL": "The assistant service's private address, like http://assistant:8109, for call summaries (step 26). Empty: no summaries.",
         "ASSISTANT_TOKEN": "Secret: the same value as the assistant's AGENT_TOKEN, 32+ characters.",
-        "CAPTIONS_STREAM_URL": "Our own captions server's public wss:// address, like wss://captions.callerwhale.com/media: Telnyx streams answered calls' audio there (AI-11). Empty: no captions.",
-        "CAPTIONS_TOKEN": "Secret: the same value as the captions server's CAPTIONS_TOKEN, 32+ characters. It signs each call's stream address and checks the lines that come back.",
-        "TRANSLATE_URL": "Optional. Our own translation server's private address, like http://translate:8131: the lead's finished caption lines are also shown in the language the agency picked (AI-19). Empty: no translated captions.",
-        "TRANSLATE_TOKEN": "Secret: the same value as the translation server's TRANSLATE_TOKEN, 32+ characters. Needed with TRANSLATE_URL.",
+        "CAPTIONS_STREAM_URL": "Our own speech engine's public wss:// address, like wss://captions.callerwhale.com/media: Telnyx streams answered calls' audio there (AI-11). Empty: no captions.",
+        "CAPTIONS_TOKEN": "Secret: the same value as the speech engine's CAPTIONS_TOKEN, 32+ characters. It signs each call's stream address and checks the lines that come back.",
         "CARRIER_CHECK": "Step 39: calls wait until the carriers verify the agency's brand and texts until its 10DLC campaign is provisioned. On unless set to off; off only for local work and tests.",
         "TELNYX_SIM_PRIVATE_KEY": "Simulate mode: one base64 Ed25519 seed (32 bytes), the same on all six telnyx containers; it signs and checks the simulated webhooks. Make it once (openssl rand -base64 32). Not used in live mode."
       }
@@ -709,10 +697,8 @@
         "BILLING_TOKEN": "Secret: the value after dialer-sms= in billing's BILLING_TOKENS, 32+ characters.",
         "ASSISTANT_URL": "The assistant service's private address, like http://assistant:8109, for call summaries (step 26). Empty: no summaries.",
         "ASSISTANT_TOKEN": "Secret: the same value as the assistant's AGENT_TOKEN, 32+ characters.",
-        "CAPTIONS_STREAM_URL": "Our own captions server's public wss:// address, like wss://captions.callerwhale.com/media: Telnyx streams answered calls' audio there (AI-11). Empty: no captions.",
-        "CAPTIONS_TOKEN": "Secret: the same value as the captions server's CAPTIONS_TOKEN, 32+ characters. It signs each call's stream address and checks the lines that come back.",
-        "TRANSLATE_URL": "Optional. Our own translation server's private address, like http://translate:8131: the lead's finished caption lines are also shown in the language the agency picked (AI-19). Empty: no translated captions.",
-        "TRANSLATE_TOKEN": "Secret: the same value as the translation server's TRANSLATE_TOKEN, 32+ characters. Needed with TRANSLATE_URL.",
+        "CAPTIONS_STREAM_URL": "Our own speech engine's public wss:// address, like wss://captions.callerwhale.com/media: Telnyx streams answered calls' audio there (AI-11). Empty: no captions.",
+        "CAPTIONS_TOKEN": "Secret: the same value as the speech engine's CAPTIONS_TOKEN, 32+ characters. It signs each call's stream address and checks the lines that come back.",
         "CARRIER_CHECK": "Step 39: calls wait until the carriers verify the agency's brand and texts until its 10DLC campaign is provisioned. On unless set to off; off only for local work and tests.",
         "TELNYX_SIM_PRIVATE_KEY": "Simulate mode: one base64 Ed25519 seed (32 bytes), the same on all six telnyx containers; it signs and checks the simulated webhooks. Make it once (openssl rand -base64 32). Not used in live mode."
       }
@@ -728,32 +714,19 @@
         "CORS_ORIGINS": "Pages that may download files from a browser, comma-separated origins like https://app.callerwhale.com. Keep it the same as the gateway's CORS_ORIGINS."
       }
     },
-    "captions": {
-      "description": "Our own live captions (AI-11): Telnyx streams each answered call's audio here and the speech is heard on this server (sherpa-onnx, no outside transcription). Each line goes to the dialer. Keeps no audio and no text.",
+    "speech-engine": {
+      "description": "Our own speech engine (AI-11, AI-18, AI-19): Telnyx streams each answered call's audio here; both sides are heard as they are said (sherpa-onnx's streaming model), each finished line is heard again by NVIDIA's Parakeet (with punctuation) and translated by Mozilla's models (CTranslate2) when the agency picked another language. One Go program around C++ libraries; nothing goes to an outside service and nothing is kept.",
       "sources": [
-        "services/captions/callerwhale_captions/server.py"
+        "engines/speech-engine/cmd/speech-engine/main.go"
       ],
       "variables": {
         "PORT": "Websocket and health port; default 8130. Match Coolify's container port and the gateway's ROUTES.",
         "CAPTIONS_TOKEN": "Secret: 32+ characters, the same as the dialer's CAPTIONS_TOKEN. Checks each stream's signed address and goes with each line to the dialer.",
         "DIALER_URL": "The dialer's phone webhooks container on the shared Docker network, like http://telnyx-phone-webhooks:8122, no trailing slash. Never a public address.",
-        "CAPTIONS_MODEL_EN": "The English streaming model folder in the image; default /models/en.",
-        "CAPTIONS_MODEL_ES": "The Spanish streaming model folder, when the image has one, like /models/es. Empty: Spanish calls get no captions.",
-        "CAPTIONS_FINAL_MODEL_EN": "The second, more accurate pass over each finished English line (AI-18). Empty: the image's own (/models/en-final) when it has one.",
-        "CAPTIONS_MAX_CALLS": "Calls captioned at once on this container; default 40. Each call takes about a quarter of a CPU core with the second pass (a tenth without).",
-        "CAPTIONS_THREADS": "Threads hearing speech; default 2. About one per CPU core."
-      }
-    },
-    "translate": {
-      "description": "Our own translation server (AI-19): the lead's finished caption lines in the agency's other language, English or Spanish, with Mozilla's open translation models (MPL-2.0) run by CTranslate2 on this server. Nothing goes to an outside service; keeps no text. Private: only the dialer reaches it.",
-      "sources": [
-        "services/translate/callerwhale_translate/server.py"
-      ],
-      "variables": {
-        "PORT": "HTTP port; default 8131. Match Coolify's container port. No public address.",
-        "TRANSLATE_TOKEN": "Secret: 32+ characters, the same as the dialer's TRANSLATE_TOKEN. Each request must carry it.",
-        "TRANSLATE_MODELS": "The folder of language pairs in the image (en-es, es-en); default /models.",
-        "TRANSLATE_THREADS": "Threads translating; default 2. About one per CPU core. A line takes about a fifth of a second on one core."
+        "SPEECH_MODELS": "The models folder in the image; default /models (en, en-final, es, punct-en, translate/<pair>).",
+        "CAPTIONS_MAX_CALLS": "Calls captioned at once on this container; default 40.",
+        "CAPTIONS_THREADS": "Model passes run at once, across all calls; default 2. About one per CPU core.",
+        "CAPTIONS_REFRESH_SECONDS": "Seconds between refreshes of the words shown while someone is still talking; default 1.0, 0 for none. Skipped on its own while the server is busy."
       }
     }
   }

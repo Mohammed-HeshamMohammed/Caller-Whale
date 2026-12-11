@@ -305,6 +305,10 @@ func (s *server) handler() http.Handler {
 		}
 		return err
 	}))
+	mux.Handle("GET /api/v1/calls/captions-settings", s.member(func(q *req) error {
+		writeJSON(q.w, http.StatusOK, s.captionsSettings(q.r.Context(), q.sc))
+		return nil
+	}))
 	mux.Handle("PUT /api/v1/calls/captions-translation", s.member(func(q *req) error {
 		var ask struct {
 			To string `json:"to"`

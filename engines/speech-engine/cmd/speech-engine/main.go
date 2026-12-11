@@ -1,0 +1,114 @@
+// speech-engine is Caller Whale's own speech engine: live captions of both sides of a call, a more accurate second pass, and
+// translation, all on our own server (Go around sherpa-onnx's and CTranslate2's C++). See ../../README.md.
+package main
+
+import (
+	"errors"
+	"fmt"
+	"log"
+	"net/http"
+	"os"
+	"path/filepath"
+	"strconv"
+	"strings"
+	"time"
+
+	"callerwhale/speech-engine/hear"
+	"callerwhale/speech-engine/server"
+	"callerwhale/speech-engine/translate"
+)
+
+type settings struct {
+	token, dialer, models   string
+	port, maxCalls, threads int
+	refresh                 float64
+}
+
+func fromEnv(env func(string) string) (settings, error) {
+	s := settings{token: strings.TrimSpace(env("CAPTIONS_TOKEN")), dialer: strings.TrimRight(strings.TrimSpace(env("DIALER_URL")), "/"),
+		models: "/models", port: 8130, maxCalls: 40, threads: 2, refresh: 1.0}
+	if len(s.token) < 32 || s.dialer == "" {
+		return s, errors.New("set CAPTIONS_TOKEN (at least 32 characters, the dialer's too) and DIALER_URL (the dialer's phone webhooks address)")
+	}
+	if v := strings.TrimSpace(env("SPEECH_MODELS")); v != "" {
+		s.models = v
+	}
+	for name, p := range map[string]*int{"PORT": &s.port, "CAPTIONS_MAX_CALLS": &s.maxCalls, "CAPTIONS_THREADS": &s.threads} {
+		if v := strings.TrimSpace(env(name)); v != "" {
+			n, err := strconv.Atoi(v)
+			if err != nil || n < 1 {
+				return s, fmt.Errorf("%s is a whole number above 0", name)
+			}
+			*p = n
+		}
+	}
+	if v := strings.TrimSpace(env("CAPTIONS_REFRESH_SECONDS")); v != "" {
+		f, err := strconv.ParseFloat(v, 64)
+		if err != nil || f < 0 || f > 10 {
+			return s, errors.New("CAPTIONS_REFRESH_SECONDS is seconds from 0 (no refresh) to 10")
+		}
+		s.refresh = f
+	}
+	return s, nil
+}
+
+func exists(p string) bool { _, err := os.Stat(p); return err == nil }
+
+func main() {
+	log.SetFlags(0)
+	s, err := fromEnv(os.Getenv)
+	if err != nil {
+		log.Fatal(err)
+	}
+	work := make(chan struct{}, s.threads)
+	langs := map[string]func(int) server.Listener{}
+	var loaded []string
+	for lang := range server.Languages {
+		dir := filepath.Join(s.models, lang)
+		if !exists(dir) {
+			continue
+		}
+		m := &hear.Models{Work: work}
+		if m.Live, err = hear.LoadLive(dir, 1); err != nil {
+			log.Fatal(err)
+		}
+		about := lang
+		if d := filepath.Join(s.models, lang+"-final"); exists(d) {
+			if m.Finish, err = hear.LoadFinish(d, 1); err != nil {
+				log.Fatal(err)
+			}
+			about += " with the second pass"
+		} else if d := filepath.Join(s.models, "punct-"+lang); exists(d) {
+			if m.Punct, err = hear.LoadPunct(d); err != nil {
+				log.Fatal(err)
+			}
+			about += " with punctuation"
+		}
+		refresh := s.refresh
+		langs[lang] = func(rate int) server.Listener { return hear.NewListener(m, rate, refresh) }
+		loaded = append(loaded, about)
+	}
+	if len(langs) == 0 {
+		log.Fatalf("no language model under %s (en, es)", s.models)
+	}
+	pairs := map[string]server.Translator{}
+	if d := filepath.Join(s.models, "translate"); exists(d) {
+		found, err := translate.LoadPairs(d, 1)
+		if err != nil {
+			log.Fatal(err)
+		}
+		for p, t := range found {
+			pairs[p] = t
+		}
+	}
+	e := &server.Engine{Token: s.token, DialerURL: s.dialer, MaxCalls: s.maxCalls, Languages: langs, Translators: pairs,
+		Client: &http.Client{Timeout: 5 * time.Second}, Now: time.Now}
+	names := []string{}
+	for p := range pairs {
+		names = append(names, p)
+	}
+	log.Printf("speech engine on :%d: captions in %s; translations %s; live words refreshed every %.1f s", s.port,
+		strings.Join(loaded, ", "), strings.Join(append(names, "none")[:max(1, len(names))], ", "), s.refresh)
+	srv := &http.Server{Addr: ":" + strconv.Itoa(s.port), Handler: e, ReadHeaderTimeout: 10 * time.Second}
+	log.Fatal(srv.ListenAndServe())
+}

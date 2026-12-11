@@ -1,0 +1,86 @@
+import { useEffect, useState } from "react";
+import { dialer, dialerBase } from "./remote/dialer.ts";
+import { Badge, Card, Field, Select } from "./ui.jsx";
+
+const NAMES = { en: "English", es: "Spanish" };
+
+// The language calls are captioned in, and the language the lead's words are also shown in (AI-11, AI-19).
+// Both are heard and translated on Caller Whale's own speech engine: no call audio or text goes to an outside company.
+export function CaptionsChoice({ notify }) {
+  const [settings, setSettings] = useState(null);
+  const [busy, setBusy] = useState(false);
+  useEffect(() => {
+    if (!dialerBase()) return undefined;
+    let live = true;
+    dialer
+      .captionsSettings()
+      .then(value => live && setSettings(value))
+      .catch(() => live && setSettings(null));
+    return () => {
+      live = false;
+    };
+  }, []);
+  if (!settings) return null;
+  const save = async (change, next, said) => {
+    setBusy(true);
+    try {
+      await change();
+      setSettings(next);
+      notify(said);
+    } catch (error) {
+      notify("That could not be changed: " + (error?.message || "try again"));
+    }
+    setBusy(false);
+  };
+  const others = settings.languages.filter(code => code !== settings.language);
+  return (
+    <Card title="Live captions" subtitle="Heard and translated on Caller Whale's own servers. Nothing is sent to another company.">
+      <Field label="Calls are captioned in">
+        <Select
+          value={settings.language}
+          disabled={busy || !settings.can_change}
+          onChange={event => {
+            const language = event.target.value;
+            const translateTo = settings.translate_to === language ? "" : settings.translate_to;
+            save(
+              async () => {
+                await dialer.setCaptionsLanguage(language);
+                if (translateTo !== settings.translate_to) await dialer.setCaptionsTranslation(translateTo);
+              },
+              { ...settings, language, translate_to: translateTo },
+              "Calls are now captioned in " + NAMES[language],
+            );
+          }}
+        >
+          {settings.languages.map(code => (
+            <option key={code} value={code}>
+              {NAMES[code] || code}
+            </option>
+          ))}
+        </Select>
+      </Field>
+      <Field label="Also show the lead's words in">
+        <Select
+          value={settings.translate_to}
+          disabled={busy || !settings.can_change}
+          onChange={event => {
+            const to = event.target.value;
+            save(() => dialer.setCaptionsTranslation(to), { ...settings, translate_to: to }, to ? "The lead's words are also shown in " + NAMES[to] : "Translation turned off");
+          }}
+        >
+          <option value="">No translation</option>
+          {others.map(code => (
+            <option key={code} value={code}>
+              {NAMES[code] || code}
+            </option>
+          ))}
+        </Select>
+      </Field>
+      {!settings.can_change && (
+        <div className="row">
+          <Badge>Set by the owner or an admin</Badge>
+        </div>
+      )}
+    </Card>
+  );
+}
