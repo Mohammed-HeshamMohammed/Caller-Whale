@@ -35,11 +35,27 @@ func (s *server) workforceRoutes(mux *http.ServeMux) {
 	mux.Handle("GET /api/v1/workforce/shift-history", s.member(s.shiftHistory))
 }
 
-// dialerStatus answers POST /internal/v1/dialer/status {payload: {status}}: the phone service tells a status change.
+// dialerStatus answers POST /internal/v1/dialer/status {payload: {status, at}}: the phone service tells a status change, and when it
+// was made. A change it could not tell at once (this service down) comes later, kept in its place by at; without at it is now.
 func (s *server) dialerStatus(w http.ResponseWriter, r *http.Request, ask dialerAsk, sc scope) error {
 	status, _ := ask.Payload["status"].(string)
 	if !slices.Contains([]string{"available", "break", "meeting", "off"}, status) {
 		return bad("status is available, break, meeting or off.")
+	}
+	at := s.now()
+	if given, _ := ask.Payload["at"].(string); given != "" {
+		t, err := time.Parse(time.RFC3339Nano, given)
+		if err != nil {
+			return bad("at is an RFC 3339 time.")
+		}
+		switch {
+		case t.After(at.Add(time.Minute)):
+			return bad("at is in the future.")
+		case t.Before(at.Add(-7 * 24 * time.Hour)):
+			return bad("at is more than a week ago.")
+		case t.Before(at):
+			at = t
+		}
 	}
 	ctx := r.Context()
 	// A workspace that has not opened the CRM yet has no row here: make it, as any first request does.
@@ -59,7 +75,7 @@ func (s *server) dialerStatus(w http.ResponseWriter, r *http.Request, ask dialer
 	if err := touchShift(ctx, tx, sc.orgID, sc.userID); err != nil {
 		return err
 	}
-	if _, err := tx.Exec(ctx, `INSERT INTO agent_status_log (org_id, user_id, status) VALUES (cw_org(), $1, $2)`, sc.userID, status); err != nil {
+	if _, err := tx.Exec(ctx, `INSERT INTO agent_status_log (org_id, user_id, status, at) VALUES (cw_org(), $1, $2, $3)`, sc.userID, status, at); err != nil {
 		return err
 	}
 	if err := tx.Commit(ctx); err != nil {

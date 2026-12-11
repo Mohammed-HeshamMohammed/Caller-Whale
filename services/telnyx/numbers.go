@@ -106,11 +106,66 @@ func (s *server) setStatus(ctx context.Context, sc scope, status string) error {
 		ON CONFLICT (org_id, user_id) DO UPDATE SET status = EXCLUDED.status, updated_at = now()`, sc.orgID, sc.userID, status); err != nil {
 		return err
 	}
-	// The CRM keeps each change for attendance and timesheets; a failure there never stops the status.
-	if err := s.crm.status(ctx, sc.orgID, sc.userID, status); err != nil {
+	// The CRM keeps each change, with when it was made, for attendance and timesheets. A failure there never stops the status:
+	// the change waits and is sent again (sendStatuses) until the CRM takes it.
+	if _, err := s.st.db.Exec(ctx, `INSERT INTO waiting_statuses (org_id, user_id, status, at) VALUES ($1, $2, $3, $4)`,
+		sc.orgID, sc.userID, status, s.now()); err != nil {
+		return err
+	}
+	if err := s.sendStatuses(ctx, sc.orgID, sc.userID); err != nil {
 		log.Printf("WARN telling the CRM a status change: %v", err)
 	}
 	return nil
+}
+
+// sendStatuses hands waiting status changes to the CRM, each person's in the order they were made, and removes each it takes. A
+// person whose change the CRM did not take keeps their later ones waiting too, so the CRM never sees them out of order. One the
+// CRM refuses as wrong is dropped. With org and user empty it sends everyone's.
+func (s *server) sendStatuses(ctx context.Context, org, user string) error {
+	rows, err := s.st.db.Query(ctx, `SELECT id, org_id::text, user_id::text, status, at FROM waiting_statuses
+		WHERE ($1 = '' OR (org_id::text = $1 AND user_id::text = $2)) ORDER BY id LIMIT 500`, org, user)
+	if err != nil {
+		return err
+	}
+	type waiting struct {
+		id                int64
+		org, user, status string
+		at                time.Time
+	}
+	list, err := pgx.CollectRows(rows, func(r pgx.CollectableRow) (waiting, error) {
+		var w waiting
+		err := r.Scan(&w.id, &w.org, &w.user, &w.status, &w.at)
+		return w, err
+	})
+	if err != nil {
+		return err
+	}
+	stuck := map[string]bool{}
+	var first error
+	for _, w := range list {
+		if stuck[w.org+"|"+w.user] {
+			continue
+		}
+		err := s.crm.status(ctx, w.org, w.user, w.status, w.at)
+		var refused errCRMRefused
+		if err == nil || errors.As(err, &refused) {
+			if err != nil {
+				log.Printf("WARN the CRM refused a status change, dropped: %v", err)
+			}
+			if _, err := s.st.db.Exec(ctx, `DELETE FROM waiting_statuses WHERE id = $1`, w.id); err != nil {
+				return err
+			}
+			continue
+		}
+		stuck[w.org+"|"+w.user] = true
+		if first == nil {
+			first = err
+		}
+		if _, err := s.st.db.Exec(ctx, `UPDATE waiting_statuses SET tries = tries + 1, error = $2, tried_at = now() WHERE id = $1`, w.id, truncate(err.Error(), 300)); err != nil {
+			return err
+		}
+	}
+	return first
 }
 
 // teamStatus is GET /api/v1/status: everyone's status for the owner, admins and team leads (who see their team's at work, D152);

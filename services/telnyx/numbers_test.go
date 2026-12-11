@@ -2,6 +2,7 @@ package telnyx
 
 import (
 	"context"
+	"strings"
 	"testing"
 	"time"
 )
@@ -123,5 +124,40 @@ func TestTeamNumbersHoursStatusAndInboundRinging(t *testing.T) {
 	}
 	if _, mine := e.callAs(agent, "GET", "/api/v1/status", nil); len(mine["people"].([]any)) != 1 {
 		t.Fatalf("an agent sees their own: %v", mine)
+	}
+}
+
+// TEL-28 review: a status change made while the CRM is down reaches it later, in order and with the time it was made; it was
+// only logged and lost, and the CRM's attendance and timesheets are made of these changes.
+func TestAStatusChangeReachesTheCRMAfterAnOutage(t *testing.T) {
+	e := newEnv(t)
+	ctx := context.Background()
+	start := e.now()
+	e.crm.mu.Lock()
+	e.crm.statusDown = true
+	e.crm.mu.Unlock()
+	if status, _ := e.call("PUT", "/api/v1/status", map[string]any{"status": "available"}); status != 200 {
+		t.Fatalf("setting a status while the CRM is down: %d", status)
+	}
+	e.advance(10 * time.Minute)
+	e.call("PUT", "/api/v1/status", map[string]any{"status": "break"})
+	e.crm.mu.Lock()
+	e.crm.statusDown = false
+	e.crm.mu.Unlock()
+	e.advance(5 * time.Minute)
+	if err := e.s.sendStatuses(ctx, "", ""); err != nil {
+		t.Fatal(err)
+	}
+	e.crm.mu.Lock()
+	got := strings.Join(e.crm.statusLog, " ")
+	e.crm.mu.Unlock()
+	want := "available@" + start.UTC().Format("15:04") + " break@" + start.Add(10*time.Minute).UTC().Format("15:04")
+	if got != want {
+		t.Fatalf("the CRM was told %q, want %q", got, want)
+	}
+	var left int
+	_ = e.s.st.db.QueryRow(ctx, `SELECT count(*) FROM waiting_statuses`).Scan(&left)
+	if left != 0 {
+		t.Fatalf("%d status changes still waiting", left)
 	}
 }
