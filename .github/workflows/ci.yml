@@ -408,6 +408,20 @@ jobs:
         ^test_a_second_pass_writes_each_finished_line .* \.\.\. ok$
         ^test_a_failing_second_pass_leaves_the_first_pass_line .* \.\.\. ok$
 
+  translate:
+    needs: changes
+    if: contains(fromJSON(needs.changes.outputs.parts), 'translate')
+    uses: ./.github/workflows/service-check.yml
+    with:
+      dir: services/translate
+      language: python
+      # The real models (about 420 MB to download and convert) are checked when the image is built; here a stand-in translator
+      # checks the server's rules.
+      must_pass: |
+        ^test_only_pair_folders_with_a_model_are_loaded .* \.\.\. ok$
+        ^test_settings_need_a_long_token .* \.\.\. ok$
+        ^test_a_line_is_translated_only_for_the_dialer .* \.\.\. ok$
+
   importing-lists:
     needs: changes
     if: contains(fromJSON(needs.changes.outputs.parts), 'importing-lists')
@@ -561,7 +575,7 @@ jobs:
     # The check `main` requires. Passing means every part that had to run passed.
     name: CI summary
     if: always()
-    needs: [changes, authverify, runtimelog, crm-core, messaging, telnyx, auth, authz, learning, notifications, mcp, assistant, gateway, grafana-proxy, alert-relay, billing, exports, captions, importing-lists, importing-worker, tools, crm-app, website]
+    needs: [changes, authverify, runtimelog, crm-core, messaging, telnyx, auth, authz, learning, notifications, mcp, assistant, gateway, grafana-proxy, alert-relay, billing, exports, captions, translate, importing-lists, importing-worker, tools, crm-app, website]
     runs-on: ubuntu-latest
     steps:
       - name: Every part that ran passed

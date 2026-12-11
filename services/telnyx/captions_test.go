@@ -8,6 +8,7 @@ import (
 	"net/http/httptest"
 	"slices"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 )
@@ -339,6 +340,66 @@ func TestLiveCaptionsHearBothSidesAsTheyAreSaid(t *testing.T) {
 	for _, s := range seen["signals"].([]any) {
 		if k := s.(map[string]any)["kind"]; k == "opt_out" || k == "opt_out_anyone" {
 			t.Fatalf("a Spanish-captioned call read by English rules: %v", seen["signals"])
+		}
+	}
+
+	// Translated captions (AI-19): an admin picks English, and the lead's Spanish lines are also shown in it, made on our own
+	// translation server. The agent's own lines are not translated.
+	var asked []map[string]string
+	var mu sync.Mutex
+	translator := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path != "/v1/translate" || r.Header.Get("Authorization") != "Bearer "+strings.Repeat("t", 32) {
+			w.WriteHeader(http.StatusUnauthorized)
+			return
+		}
+		var ask map[string]string
+		_ = json.NewDecoder(r.Body).Decode(&ask)
+		mu.Lock()
+		asked = append(asked, ask)
+		mu.Unlock()
+		_ = json.NewEncoder(w).Encode(map[string]string{"text": "in English: " + ask["text"]})
+	}))
+	defer translator.Close()
+	e.s.cfg.translateURL, e.s.cfg.translateToken = translator.URL, strings.Repeat("t", 32)
+	if status, _ := e.call("PUT", "/api/v1/calls/captions-translation", map[string]any{"to": "fr"}); status != 400 {
+		t.Fatalf("translating into French: %d", status)
+	}
+	if status, _ := e.call("PUT", "/api/v1/calls/captions-translation", map[string]any{"to": "en"}); status != 200 {
+		t.Fatalf("translating into English: %d", status)
+	}
+	e.simCall("/sim/say", map[string]any{"call_control_id": cc, "text": "Llámame mañana"})
+	e.simCall("/sim/say", map[string]any{"call_control_id": cc, "text": "Claro que sí", "agent": true})
+	for i := 0; i < 6; i++ {
+		e.sim.step()
+	}
+	var translated map[string]any
+	for i := 0; i < 100 && translated == nil; i++ {
+		_, seen = e.call("GET", "/api/v1/calls/"+id+"/captions", nil)
+		for _, l := range seen["captions"].([]any) {
+			if l := l.(map[string]any); l["text"] == "Llámame mañana" && l["translation"] != nil {
+				translated = l
+			}
+		}
+		time.Sleep(20 * time.Millisecond)
+	}
+	if translated == nil || translated["translation"] != "in English: Llámame mañana" || seen["translate_to"] != "en" {
+		t.Fatalf("the lead's line in English: %v", seen)
+	}
+	// The app, which already has the line, gets its translation with the next lines it asks for.
+	_, newer = e.call("GET", "/api/v1/calls/"+id+"/captions?after="+fmt.Sprint(translated["id"]), nil)
+	found := false
+	for _, l := range newer["translations"].([]any) {
+		l := l.(map[string]any)
+		found = found || (fmt.Sprint(l["id"]) == fmt.Sprint(translated["id"]) && l["translation"] == "in English: Llámame mañana")
+	}
+	if !found {
+		t.Fatalf("the translations sent with the lines after it: %v", newer["translations"])
+	}
+	mu.Lock()
+	defer mu.Unlock()
+	for _, a := range asked {
+		if a["from"] != "es" || a["to"] != "en" || a["text"] == "Claro que sí" {
+			t.Fatalf("asked the translation server for %v; want only the lead's lines, Spanish to English", asked)
 		}
 	}
 }

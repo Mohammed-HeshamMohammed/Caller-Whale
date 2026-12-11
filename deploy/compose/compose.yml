@@ -240,6 +240,16 @@ services:
       CAPTIONS_TOKEN: "${CAPTIONS_TOKEN:?set CAPTIONS_TOKEN in env/compose.env}"
       DIALER_URL: "http://telnyx-phone-webhooks:8122"
     restart: unless-stopped
+  # Our own translation server (AI-19): the lead's finished caption lines in the agency's other language. Private: only the
+  # dialer reaches it. Keeps no text.
+  translate:
+    build:
+      context: ../..
+      dockerfile: services/translate/Dockerfile
+    environment:
+      PORT: "8131"
+      TRANSLATE_TOKEN: "${TRANSLATE_TOKEN:?set TRANSLATE_TOKEN in env/compose.env}"
+    restart: unless-stopped
 volumes:
   postgres-data:
   imports:

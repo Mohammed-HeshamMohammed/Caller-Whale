@@ -10,7 +10,7 @@ xychart-beta
     title "Tasks not built, by phase"
     x-axis ["0", "1", "2", "3", "4", "5", "6"]
     y-axis "Tasks" 0 --> 54
-    bar [25, 26, 35, 49, 19, 6, 16]
+    bar [25, 26, 35, 49, 18, 6, 16]
 ```
 
 | Phase | Not built | Built, to review |
@@ -19,7 +19,7 @@ xychart-beta
 | [1 Finish the server](#1-finish-the-server) | 26 | 76 |
 | [2 Outside setup and legal](#2-outside-setup-and-legal) | 35 | 0 |
 | [3 Screens and web rebuild](#3-screens-and-web-rebuild) | 49 | 14 |
-| [4 Testing and pilot](#4-testing-and-pilot) | 19 | 0 |
+| [4 Testing and pilot](#4-testing-and-pilot) | 18 | 1 |
 | [5 Launch](#5-launch) | 6 | 0 |
 | [6 After launch](#6-after-launch) | 16 | 4 |
 
@@ -281,7 +281,6 @@ xychart-beta
 | ID | Task | Area | Owner | Status | Reviewed by |
 | --- | --- | --- | --- | --- | --- |
 | AI-07 | A test set for the assistant: real questions with the answer each must give, run before every prompt or model change | [AI and connections](engineering/in-depth/ai-and-connections.md) | [Ahmed](../../3-company/team/ahmed.md) | Not built | — |
-| AI-19 | Translated captions, on our own server: the lead's finished lines shown in the agent's language too (first Spanish to English and English to Spanish), each translated line under the heard one and marked as a translation; the AI suggestions still read only the heard words. An open model run on CPU next to the captions server (candidates: Mozilla's Bergamot models from mozilla/firefox-translations-models, MPL-2.0, made for CPU; OPUS-MT through CTranslate2, CC-BY-4.0); each model's licence checked before it ships. Also: the Spanish speech model's licence (Banafo Kroko, on Hugging Face, not reachable here) checked, or a Spanish model with a known licence (NVIDIA Parakeet TDT 0.6B v3 or NeMo's multilingual fast conformer, both CC-BY-4.0) | [AI and connections](engineering/in-depth/ai-and-connections.md) | [Ahmed](../../3-company/team/ahmed.md) | Not built | — |
 | BIZ-09 | List of 30 real-estate agencies or wholesalers to approach first, with contact and why they fit | [Company and business](company/in-depth/business.md) | [JooJoo](../../3-company/team/joojoo.md) | Not built | — |
 | BIZ-10 | Beta programme: what beta agencies get (free months, price lock), what they give back (feedback calls) | [Company and business](company/in-depth/business.md) | [JooJoo](../../3-company/team/joojoo.md) | Not built | — |
 | BIZ-11 | Demo script and a demo agency with sample data | [Company and business](company/in-depth/business.md) | [JooJoo](../../3-company/team/joojoo.md) | Not built | — |
@@ -299,6 +298,7 @@ xychart-beta
 | SEC-15 | Review what is new and powerful: invitation links, second approvals, disabling accounts, stops and legal holds, calling rules, the monitoring questions | [Security](engineering/in-depth/security.md) | [Joe](../../3-company/team/joe.md) | Not built | — |
 | TEL-05 | Move the dialer from simulate mode to real calls, one test agency first | [Calls and texts](engineering/in-depth/calls-and-texts.md) | [Mohammed](../../3-company/team/mohammed.md) | Not built | — |
 | TEL-10 | Tune complaint and opt-out rate limits with real traffic | [Calls and texts](engineering/in-depth/calls-and-texts.md) | [Mohammed](../../3-company/team/mohammed.md) | Not built | — |
+| AI-19 | Translated captions, on our own server: the lead's finished lines shown in the agent's language too (first Spanish to English and English to Spanish), each translated line under the heard one and marked as a translation; the AI suggestions still read only the heard words. An open model run on CPU next to the captions server (candidates: Mozilla's Bergamot models from mozilla/firefox-translations-models, MPL-2.0, made for CPU; OPUS-MT through CTranslate2, CC-BY-4.0); each model's licence checked before it ships. Also: the Spanish speech model's licence (Banafo Kroko, on Hugging Face, not reachable here) checked, or a Spanish model with a known licence (NVIDIA Parakeet TDT 0.6B v3 or NeMo's multilingual fast conformer, both CC-BY-4.0) Built (2026-12-11): services/translate, its own image and container (port 8131, private: only the dialer reaches it). Mozilla's teacher models for en-es and es-en (MPL-2.0; the smaller student models use a decoder CTranslate2 cannot run), downloaded with checked hashes and converted to CTranslate2 int8 while the image is built (about 210 MB a pair); about a fifth of a second a line on one core. The dialer sends each of the lead's finished lines when the agency picked another language (PUT /api/v1/calls/captions-translation {to: en, es or empty}, owner or admin) and keeps the translation beside the line (call_captions.translation, deleted with it); a translation follows its line by a moment and never holds it back. The caption bar shows it under the heard line. Still to do: a settings screen for the captions language and the translation (both are set through the API today), Spanish captions themselves (the Spanish speech model's licence is still unchecked), and a check of the translations on real calls. Slips seen in testing: 'celda' for a phone 'cell', names turned into English ones (Arturo, Arthur). | [AI and connections](engineering/in-depth/ai-and-connections.md) | [Ahmed](../../3-company/team/ahmed.md) | Built, to review | — |
 
 ## 5 Launch
 

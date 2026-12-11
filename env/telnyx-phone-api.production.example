@@ -57,5 +57,9 @@ ASSISTANT_TOKEN=<the same value as the assistant's AGENT_TOKEN>
 CAPTIONS_STREAM_URL=wss://captions.callerwhale.com/media
 # Secret: the same value as the captions server's CAPTIONS_TOKEN, 32+ characters. It signs each call's stream address and checks the lines that come back.
 CAPTIONS_TOKEN=<the same value as the captions server's CAPTIONS_TOKEN>
+# Optional. Our own translation server's private address, like http://translate:8131: the lead's finished caption lines are also shown in the language the agency picked (AI-19). Empty: no translated captions.
+TRANSLATE_URL=
+# Secret: the same value as the translation server's TRANSLATE_TOKEN, 32+ characters. Needed with TRANSLATE_URL.
+TRANSLATE_TOKEN=
 # Simulate mode: one base64 Ed25519 seed (32 bytes), the same on all six telnyx containers; it signs and checks the simulated webhooks. Make it once (openssl rand -base64 32). Not used in live mode.
 TELNYX_SIM_PRIVATE_KEY=<the same seed on all six>
