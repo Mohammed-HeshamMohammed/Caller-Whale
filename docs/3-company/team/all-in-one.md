@@ -64,15 +64,15 @@ xychart-beta
 
 | Person | Role | Owns | Not built | Built, to review | Done | AI reviewed | Human reviewed |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| [Mohammed](mohammed.md) | Founder · CEO | All Go code, architecture, production approval; the company, EIN and bank; legal and compliance, with the lawyer; carriers, the Telnyx account, 10DLC, numbers and SIP setup | 70 | 72 | 1 | 63 | 0 |
-| [Ahmed](ahmed.md) | Co-lead with Mohammed · strongest in AI, agentic, CNN | Directs the engineers and builds with them; the customer demo; the dialer security review; checks Reem's pull requests; AI and agentic work, AI prompts; specs and the API contract | 18 | 5 | 0 | 0 | 0 |
+| [Mohammed](mohammed.md) | Founder · CEO | All Go code, architecture, production approval; the company, EIN and bank; legal and compliance, with the lawyer; carriers, the Telnyx account, 10DLC, numbers and SIP setup | 70 | 72 | 1 | 64 | 0 |
+| [Ahmed](ahmed.md) | Co-lead with Mohammed · strongest in AI, agentic, CNN | Directs the engineers and builds with them; the customer demo; the dialer security review; checks Reem's pull requests; AI and agentic work, AI prompts; specs and the API contract | 18 | 5 | 0 | 1 | 0 |
 | [Magdy](magdy.md) | Co-founder · COO | Leads engineering day to day; merges pull requests; the servers | 19 | 7 | 0 | 0 | 0 |
 | [Reem](reem.md) | Lead developer · eager to learn | The CRM and website front ends; learning Go; data quality, pre-merge checks, second reviewer on Go pull requests, browser tests | 43 | 14 | 0 | 3 | 0 |
 | [Rana](rana.md) | Tech researcher | Research on the tech only: carriers, Telnyx, numbers and SIP, and the tools the product is built on. Nothing else: no legal, business or other work | 2 | 0 | 0 | 0 | 0 |
 | [JooJoo](joojoo.md) | CRO | Sales, demos, first-line support | 6 | 0 | 0 | 0 | 0 |
 | [Geeha](geeha.md) | Mobile | The mobile app | 3 | 0 | 0 | 0 | 0 |
 | [Joe](joe.md) | Security | Security: reviews, hardening and the security task list | 12 | 3 | 0 | 0 | 0 |
-| **In all** | | | **173** | **101** | **1** | **66** | **0** |
+| **In all** | | | **173** | **101** | **1** | **68** | **0** |
 
 Outside the team: the lawyer (terms, privacy, calling and texting law), the phone company (Telnyx) and the pilot agency.
 
@@ -88,7 +88,7 @@ The people pages and the numbers here are made by `tools/docs-tasks.py` from the
 
 ## Mohammed
 
-**Founder · CEO.** 143 tasks: 70 not built, 72 built and waiting for work and review, 1 done; 63 reviewed by AI, 0 by a person.
+**Founder · CEO.** 143 tasks: 70 not built, 72 built and waiting for work and review, 1 done; 64 reviewed by AI, 0 by a person.
 
 **Nothing is finished yet.** Caller Whale is still being built: no part of it, the apps and the website included, is finished or launched.
 
@@ -209,7 +209,7 @@ R does the work, A answers for it, C is asked first, I is told. The whole chart 
 | TEL-43 | Fix: when machine detection is not sure, treat the call as decided (today a person may answer and hear nobody) | [Calls and texts](../../2-work/tasks/engineering/in-depth/calls-and-texts.md) | [3 Screens and web rebuild](../../2-work/tasks/by-phase.md#3-screens-and-web-rebuild) | Not built | — |
 | TEL-44 | Fix: a person answered but the caller's browser phone does not pick up: end the call properly and count it as abandoned | [Calls and texts](../../2-work/tasks/engineering/in-depth/calls-and-texts.md) | [3 Screens and web rebuild](../../2-work/tasks/by-phase.md#3-screens-and-web-rebuild) | Not built | — |
 | TEL-45 | Fix: a scheduled text checks the lead's hours again when it is sent (today only when it is scheduled, so one sent late after an outage can go at night) | [Calls and texts](../../2-work/tasks/engineering/in-depth/calls-and-texts.md) | [3 Screens and web rebuild](../../2-work/tasks/by-phase.md#3-screens-and-web-rebuild) | Not built | — |
-| AI-02 | Connector skeleton: OAuth in auth, consent page, Connections tab with Connect and Revoke, first tools | [AI and connections](../../2-work/tasks/engineering/in-depth/ai-and-connections.md) | [1 Finish the server](../../2-work/tasks/by-phase.md#1-finish-the-server) | Built, to review | — |
+| AI-02 | Connector skeleton: OAuth in auth, consent page, Connections tab with Connect and Revoke, first tools Reviewed (2026-12-11): a change an assistant asked for was shown to the person as 'Delete a team' or 'Cancel an invitation', with no workspace, team or invitation named, and role changes left out the teams; the person confirmed without seeing what. The summary now names the workspace, the team, the invitation's address and the teams, and a team or invitation of another workspace is refused. Tested in TestAnAIAsksAndThePersonConfirms. Noted, not changed: the code exchange does not require client_id (PKCE and the return address still tie the code to the assistant). | [AI and connections](../../2-work/tasks/engineering/in-depth/ai-and-connections.md) | [1 Finish the server](../../2-work/tasks/by-phase.md#1-finish-the-server) | Built, to review | AI |
 | CRM-01 | Personal chats: the second database, personal routes in messaging, tests that try to cross between the two databases in every direction; roster sync for agency conversations | [CRM backend](../../2-work/tasks/engineering/in-depth/crm-backend.md) | [1 Finish the server](../../2-work/tasks/by-phase.md#1-finish-the-server) | Built, to review | AI |
 | CRM-02 | Message requests, block, report (90-day copies) and limits | [CRM backend](../../2-work/tasks/engineering/in-depth/crm-backend.md) | [1 Finish the server](../../2-work/tasks/by-phase.md#1-finish-the-server) | Built, to review | AI |
 | CRM-03 | Notification categories, Read and Unread, per-category settings (server side) | [CRM backend](../../2-work/tasks/engineering/in-depth/crm-backend.md) | [1 Finish the server](../../2-work/tasks/by-phase.md#1-finish-the-server) | Built, to review | AI |
@@ -289,7 +289,7 @@ This page is made by `tools/docs-tasks.py` from the roles page and the task list
 
 ## Ahmed
 
-**Co-lead with Mohammed · strongest in AI, agentic, CNN.** 23 tasks: 18 not built, 5 built and waiting for work and review; 0 reviewed by AI, 0 by a person.
+**Co-lead with Mohammed · strongest in AI, agentic, CNN.** 23 tasks: 18 not built, 5 built and waiting for work and review; 1 reviewed by AI, 0 by a person.
 
 **Nothing is finished yet.** Caller Whale is still being built: no part of it, the apps and the website included, is finished or launched.
 
@@ -358,7 +358,7 @@ R does the work, A answers for it, C is asked first, I is told. The whole chart 
 | AI-11 | Live captions and suggestions on calls, with signals that pre-select the wrap-up | [AI and connections](../../2-work/tasks/engineering/in-depth/ai-and-connections.md) | [1 Finish the server](../../2-work/tasks/by-phase.md#1-finish-the-server) | Built, to review | — |
 | AI-12 | Lead summaries, drafted texts and emails, and 'How do I...' (assistant) | [AI and connections](../../2-work/tasks/engineering/in-depth/ai-and-connections.md) | [1 Finish the server](../../2-work/tasks/by-phase.md#1-finish-the-server) | Built, to review | — |
 | AI-13 | The website helper chat: a written script first, then an AI that never states a price | [AI and connections](../../2-work/tasks/engineering/in-depth/ai-and-connections.md) | [1 Finish the server](../../2-work/tasks/by-phase.md#1-finish-the-server) | Built, to review | — |
-| AI-14 | AI assistants connect at mcp.callerwhale.com; nothing they do can call, text or spend (mcp) | [AI and connections](../../2-work/tasks/engineering/in-depth/ai-and-connections.md) | [1 Finish the server](../../2-work/tasks/by-phase.md#1-finish-the-server) | Built, to review | — |
+| AI-14 | AI assistants connect at mcp.callerwhale.com; nothing they do can call, text or spend (mcp) Reviewed (2026-12-11): no bug found in the mcp service. Every tool checks the connection's scope, auth checks the token and the person's access on every call (a sign-in kept 20 seconds), and no tool reaches calls, texts or money. Noted, not changed: the per-connection rate limit's memory is never cleared, which grows only with the number of connections. | [AI and connections](../../2-work/tasks/engineering/in-depth/ai-and-connections.md) | [1 Finish the server](../../2-work/tasks/by-phase.md#1-finish-the-server) | Built, to review | AI |
 | AI-16 | Drafted replies in support conversations, never sent by themselves | [AI and connections](../../2-work/tasks/engineering/in-depth/ai-and-connections.md) | [1 Finish the server](../../2-work/tasks/by-phase.md#1-finish-the-server) | Built, to review | — |
 
 This page is made by `tools/docs-tasks.py` from the roles page and the task lists: change those, then run `python tools/docs-tasks.py`.
