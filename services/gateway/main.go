@@ -126,7 +126,7 @@ func loadConfig(getenv func(string) string) (config, error) {
 	}
 	c.authzURL, c.authzToken = strings.TrimRight(strings.TrimSpace(getenv("AUTHZ_URL")), "/"), strings.TrimSpace(getenv("AUTHZ_TOKEN"))
 	if (c.authzURL == "") != (c.authzToken == "") {
-		return c, errors.New("set AUTHZ_URL and AUTHZ_TOKEN together (the gateway's token in authz's AUTHZ_TOKENS)")
+		return c, errors.New("set AUTHZ_URL and AUTHZ_TOKEN together (the gateway's token in authz's AUTHZ_TOKEN_<CALLER>)")
 	}
 	if c.mcpHost = strings.ToLower(strings.TrimSpace(getenv("MCP_HOST"))); c.mcpHost != "" && c.routes[c.mcpHost] == nil {
 		return c, errors.New("MCP_HOST is not one of the ROUTES hosts")

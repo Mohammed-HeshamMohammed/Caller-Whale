@@ -159,7 +159,7 @@ for them is ready (step 9) and the server's memory has been checked for a second
 | `PORT` | Default 8108 |
 | `DATABASE_URL` | PostgreSQL. A superuser login works (requests run as `messaging_app`); one that bypasses row security without being a superuser is refused |
 | `AUTH_JWKS_URL` | The auth service's public keys |
-| `AUTHZ_URL`, `AUTHZ_TOKEN` | The authorization service and this service's token there (`messaging=...` in its `AUTHZ_TOKENS`) |
+| `AUTHZ_URL`, `AUTHZ_TOKEN` | The authorization service and this service's token there (`messaging=...` in its `AUTHZ_TOKEN_<CALLER>`) |
 | `CORS_ORIGINS` | Pages that may call from a browser |
 | `LIVE_TOKEN_SECRET` | Centrifugo's client token secret; connection tokens are signed with it. Without it apps are told live updates are off |
 | `PERSONAL_DATABASE_URL` | The personal chats database: a database of its own, never `DATABASE_URL`. Empty: personal chats are off |

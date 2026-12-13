@@ -35,7 +35,7 @@ paths:
   /v1/mail:
     post:
       summary: Send one email from a template
-      description: Needs a service token (NOTIFY_TOKENS) as a bearer token. Each caller may send 60 a minute.
+      description: Needs a service token (NOTIFY_TOKEN_<CALLER>) as a bearer token. Each caller may send 60 a minute.
       requestBody:
         required: true
         content:
@@ -59,7 +59,7 @@ paths:
   /v1/notices:
     post:
       summary: Tell people something in the app's notification list
-      description: "Needs a service token (NOTIFY_TOKENS); private network only. An unread notice of the same kind, group and agency added in the last 10 minutes is counted up instead (text_many, with {n}). 600 requests a minute per service."
+      description: "Needs a service token (NOTIFY_TOKEN_<CALLER>); private network only. An unread notice of the same kind, group and agency added in the last 10 minutes is counted up instead (text_many, with {n}). 600 requests a minute per service."
       requestBody:
         required: true
         content:

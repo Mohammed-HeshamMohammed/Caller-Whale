@@ -2,7 +2,7 @@ package main
 
 // The notification list inside the app (build step 14, CRM-03).
 //
-// Other services tell a person something with POST /v1/notices (their NOTIFY_TOKENS token, private network only). People read their
+// Other services tell a person something with POST /v1/notices (their NOTIFY_TOKEN_<CALLER> token, private network only). People read their
 // list through the gateway at /api/v1/notifications, signed in. There are four categories (D40):
 //
 //   - work: something in an agency, stored with that agency's id;

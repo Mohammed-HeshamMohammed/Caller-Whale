@@ -19,7 +19,7 @@ cd services/notifications && PORT=8102 go run .
 
 ## Sending email
 
-`POST /v1/mail` with `Authorization: Bearer <token>` and `{"template": "mfa_code" | "invitation" | "confirm_email", "to": "...", "data": {...}}`. Tokens are `NOTIFY_TOKENS` (`name=token,...`, 24+ characters each). The mail server login is `NOTIFY_SMTP_HOST/PORT/USER/PASSWORD` and the sender `NOTIFY_MAIL_FROM` (see `env/notifications.production.example`). This is the only service that holds a mail login or writes an email; each caller is limited to 60 requests a minute. 503: no mail server set; 502: the mail server did not take it.
+`POST /v1/mail` with `Authorization: Bearer <token>` and `{"template": "mfa_code" | "invitation" | "confirm_email", "to": "...", "data": {...}}`. Tokens are `NOTIFY_TOKEN_<CALLER>` (one per caller, 24+ characters each). The mail server login is `NOTIFY_SMTP_HOST/PORT/USER/PASSWORD` and the sender `NOTIFY_MAIL_FROM` (see `env/notifications.production.example`). This is the only service that holds a mail login or writes an email; each caller is limited to 60 requests a minute. 503: no mail server set; 502: the mail server did not take it.
 
 ## The mail queue
 
@@ -46,7 +46,7 @@ at once; a sender in this same container delivers it (`queue.go`). Without it, e
 
 What a person is told inside the app, kept in the notifications database (`notices.go`, `database_setup/0003_notices.sql`).
 
-- **Adding.** Another service posts `POST /v1/notices` with its `NOTIFY_TOKENS` token (private network only): the people, a
+- **Adding.** Another service posts `POST /v1/notices` with its `NOTIFY_TOKEN_<CALLER>` token (private network only): the people, a
   category (`work` with the agency's `org_id`, `personal` or `account`), a kind like `lead.assigned`, the text and a place in the app
   to open. 600 requests a minute per service, up to 1000 people each.
 - **Categories (D39, D40).** People read `GET /api/v1/notifications` through the gateway, signed in, naming the workspace they are in
@@ -72,7 +72,7 @@ personal, account), how a notice reaches them outside the list (D84):
 | Channel | Default | What is sent |
 |---|---|---|
 | Browser push | on | Only the kind of notification ("Something new is waiting for you at work") and the place to open: never lead details. Encrypted for that browser alone (RFC 8291) and signed with our VAPID key pair (RFC 8292). |
-| Email at once | account only | The notice's text and the bare app address, to the person's confirmed address (auth's `GET /v1/internal/people/{user}/contact`, with auth's `NOTIFY_TOKENS` token). |
+| Email at once | account only | The notice's text and the bare app address, to the person's confirmed address (auth's `GET /v1/internal/people/{user}/contact`, with auth's `NOTIFY_TOKEN_<CALLER>` token). |
 | Daily digest | work and personal | One email at 13:00 UTC (8 or 9 in the morning across the United States) with up to 20 unread notices since the last one; none when nothing is unread, never two within 20 hours. |
 | Texts | off | A short generic text and the bare app address, from Caller Whale's own Telnyx number, to a number the person confirmed with a 6-digit code (10 minutes, 5 tries, 5 codes a day; only its hash is kept). |
 

@@ -1,14 +1,15 @@
-# The notification service on Coolify (application "notifications", port 8102). No domain of its own: auth calls it at http://notifications:8102 with its NOTIFY_TOKENS token, and the website's contact form reaches its one public path through the gateway (gate.callerwhale.com/api/v1/public/contact).
+# The notification service on Coolify (application "notifications", port 8102). No domain of its own: auth calls it at http://notifications:8102 with its NOTIFY_TOKEN_<CALLER> token, and the website's contact form reaches its one public path through the gateway (gate.callerwhale.com/api/v1/public/contact).
 # Paste into Environment Variables -> Developer View. Fill every <...>. This is the only place the mail server login lives: the
 # auth service and the core API ask this service to send an email and never hold a mail setting themselves.
 # Notification API HTTP listening port; default 8102. Match Coolify's private/public upstream configuration.
 PORT=8102
 # Optional secret PostgreSQL URI of the notifications database (a database named notifications on an existing Coolify PostgreSQL). Set: emails are queued and retried; empty: sent during the request.
 DATABASE_URL=<postgres://user:password@<postgres internal host>:5432/notifications?sslmode=require>
-# Who may ask for mail: name=token pairs, comma separated, each token at least 24 random characters (the caller sets the same
-# token: AUTH_NOTIFY_TOKEN on auth, CALLERWHALE_NOTIFY_TOKEN on core-api).
-# Secret caller=token pairs, 24+ characters each. Match the caller's token; changing one side breaks that caller's mail. The auth token is also how this service reads a person's confirmed address from auth.
-NOTIFY_TOKENS=auth=<24+ random characters>
+# One token per caller. Make each with: node tools/make-token.mjs
+# Secret, 24+ characters: the token auth calls with. The same value goes in auth's own setting. Empty: auth is refused. "new,old" while replacing one.
+NOTIFY_TOKEN_AUTH=<32+ random characters>
+# Secret, 24+ characters: the token crm-core calls with. The same value goes in crm-core's own setting. Empty: crm-core is refused. "new,old" while replacing one.
+NOTIFY_TOKEN_CRM_CORE=<32+ random characters>
 # The mail server (the Mail-Server project): STARTTLS on 587 or TLS on 465, never in the clear.
 # SMTP server hostname for delivery. Use the mail server's authenticated submission endpoint, not an inbound MX routing worker.
 NOTIFY_SMTP_HOST=<mail server>

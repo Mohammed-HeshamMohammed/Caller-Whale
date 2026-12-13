@@ -1,5 +1,5 @@
 """The billing service's HTTP API. Public requests (plans, the payment provider's webhook) arrive through the gateway; private
-ones come from Caller Whale's own services, each with its own token from BILLING_TOKENS."""
+ones come from Caller Whale's own services, each with its own token from BILLING_TOKEN_<CALLER>."""
 
 import hmac
 import json

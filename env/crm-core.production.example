@@ -12,8 +12,8 @@ DATABASE_URL=<postgres://crm_core:password@crm-postgres:5432/crm?sslmode=require
 AUTH_JWKS_URL=http://auth:8101/.well-known/jwks.json
 # The authorization service's private address, like http://authz:8104.
 AUTHZ_URL=http://authz:8104
-# Secret crm-core token: the value after core-api= in authz's AUTHZ_TOKENS, 32+ characters.
-AUTHZ_TOKEN=<the core-api token from authz's AUTHZ_TOKENS>
+# Secret crm-core token: the same value as the authz's AUTHZ_TOKEN_CORE_API, 32+ characters.
+AUTHZ_TOKEN=<the same value as AUTHZ_TOKEN_CORE_API>
 # The notification service's private address; the website's contact form is passed on to it. Empty turns the form off.
 NOTIFY_URL=http://notifications:8102
 # Pages that may call crm-core from a browser, comma-separated origins like https://app.callerwhale.com. Keep it the same as the gateway's CORS_ORIGINS: the gateway passes a browser's preflight on and leaves the answer to this service.
@@ -37,11 +37,11 @@ DIALER_URL=
 ASSISTANT_URL=http://assistant:8109
 # Secret: the same value as the assistant's AGENT_TOKEN, 32+ characters.
 ASSISTANT_TOKEN=<the same value as the assistant's AGENT_TOKEN>
-# Charging the assistant's use (step 26): billing's private address and the crm-core token from its BILLING_TOKENS. Empty: not limited.
+# Charging the assistant's use (step 26): billing's private address and the crm-core token from its BILLING_TOKEN_<CALLER>. Empty: not limited.
 # Billing's private address, like http://billing:8103, to charge the in-app assistant's use (step 26). Empty: not charged or capped.
 BILLING_URL=http://billing:8103
-# Secret: the value after crm-core= in billing's BILLING_TOKENS, 32+ characters.
-BILLING_TOKEN=<the crm-core token from billing's BILLING_TOKENS>
+# Secret: the same value as the billing's BILLING_TOKEN_CRM_CORE, 32+ characters.
+BILLING_TOKEN=<the same value as BILLING_TOKEN_CRM_CORE>
 
 # Google Calendar (build step 28): a Google Cloud OAuth client (web application) with the Calendar API on, asking only for
 # calendar.freebusy and calendar.app.created. GOOGLE_REDIRECT_URL is this service's callback as the public address serves it.
@@ -78,12 +78,12 @@ EMAIL_SNS_TOPIC_ARN=
 # The SES configuration set every email names; its event destination sends Bounce and Complaint events to EMAIL_SNS_TOPIC_ARN. Empty: bounces and complaints are not counted.
 EMAIL_SES_CONFIGURATION_SET=
 
-# Scheduled report emails (build step 32): the notification service and crm-core's token in its NOTIFY_TOKENS ("crm-core=<token>").
+# Scheduled report emails (build step 32): the notification service and crm-core's token in its NOTIFY_TOKEN_CRM_CORE.
 # Secret, set in Coolify only. Empty: reports are not sent. APP_URL (above) is the link in them.
 # The notification service's private address, like http://notifications:8102, for scheduled report emails (step 32). Empty: reports are not sent.
 NOTIFY_MAIL_URL=http://notifications:8102
-# Secret: the value after crm-core= in notifications' NOTIFY_TOKENS, 24+ characters.
-NOTIFY_MAIL_TOKEN=<the crm-core token from notifications' NOTIFY_TOKENS>
+# Secret: the same value as the notification service's NOTIFY_TOKEN_CRM_CORE, 24+ characters.
+NOTIFY_MAIL_TOKEN=<the same value as NOTIFY_TOKEN_CRM_CORE>
 
 # Files on leads (build step 38): every file is scanned before anyone can open it. Run ClamAV (the clamav/clamav image) on the private
 # network with CLAMD_CONF_StreamMaxLength=30M, and point crm-core at it. Storage per agency comes from billing (BILLING_URL above).

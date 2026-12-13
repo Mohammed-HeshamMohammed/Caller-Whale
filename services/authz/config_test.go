@@ -63,3 +63,11 @@ func TestSigningKeys(t *testing.T) {
 		t.Error("bad key accepted")
 	}
 }
+
+func TestEachCallerHasItsOwnTokenSetting(t *testing.T) {
+	env := map[string]string{"DATABASE_URL": "postgres://x", "AUTHZ_TOKENS": "billing=" + billingToken, "AUTHZ_TOKEN_CORE_API": coreToken}
+	c, err := loadConfig(func(name string) string { return env[name] })
+	if err != nil || c.tokens[coreToken] != "core-api" || c.tokens[billingToken] != "billing" {
+		t.Fatalf("tokens %v, error %v", c.tokens, err)
+	}
+}

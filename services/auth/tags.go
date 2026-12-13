@@ -286,7 +286,7 @@ func (s *server) messagingReach(w http.ResponseWriter, r *http.Request) error {
 
 // notifyContact answers GET /v1/internal/people/{user}/contact for the notification service (CRM-39): where to email a person their
 // notifications and daily digest. It takes the same secret auth sends the notification service (AUTH_NOTIFY_TOKEN, auth's entry in its
-// NOTIFY_TOKENS). Only a confirmed address is given; a closed account says so. 404: no such person.
+// NOTIFY_TOKEN_<CALLER>). Only a confirmed address is given; a closed account says so. 404: no such person.
 func (s *server) notifyContact(w http.ResponseWriter, r *http.Request) error {
 	header := r.Header.Get("Authorization")
 	token := strings.TrimSpace(strings.TrimPrefix(header, "Bearer "))
