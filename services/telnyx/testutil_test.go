@@ -254,8 +254,10 @@ func newEnv(t *testing.T) *env {
 		t.Fatal(err)
 	}
 	t.Cleanup(st.close)
-	// A weekday afternoon in UTC: leads are called and texted only in the day (step 21).
+	// The Wednesday of this week, afternoon in UTC: leads are called and texted only within the hours of their day (step 21),
+	// and the law is stricter at weekends.
 	now := time.Now().UTC()
+	now = now.AddDate(0, 0, int(time.Wednesday-now.Weekday()))
 	e := &env{t: t, clock: time.Date(now.Year(), now.Month(), now.Day(), 15, 0, 0, 0, time.UTC), org: newUUID(), user: newUUID(), number: "+15125550100",
 		crm: &fakeCRM{leads: map[string]*leadInfo{}, logged: map[string]map[string]any{}, recordings: map[string]map[string]any{}}}
 	e.fx = authverifytest.NewFixture(t)
