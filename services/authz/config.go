@@ -73,7 +73,7 @@ func loadConfig(getenv func(string) string) (config, error) {
 	if c.platformOwner != "" && c.platformOwner == c.platformCofounder {
 		return c, errors.New("the owner and cofounder must be different people")
 	}
-	if c.tokens, err = parseTokens(get("AUTHZ_TOKENS", "")); err != nil {
+	if c.tokens, err = parseTokens(tokenList(get)); err != nil {
 		return c, err
 	}
 	for _, name := range strings.Split(get("AUTHZ_FEATURES_EVERYWHERE", ""), ",") {
@@ -92,7 +92,21 @@ func loadConfig(getenv func(string) string) (config, error) {
 // the new one, switch the caller over, then remove the old one.
 const tokensPerCaller = 2
 
-// parseTokens reads AUTHZ_TOKENS: "core-api=<token>,billing=<token>,gateway=<token>,worker=<token>" (a name may appear twice while
+// tokenList is each caller's own setting, AUTHZ_TOKEN_<CALLER> ("new,old" while one is replaced), after the older single list
+// AUTHZ_TOKENS, which is still read.
+func tokenList(get func(string, string) string) string {
+	list := []string{get("AUTHZ_TOKENS", "")}
+	for _, name := range callerNames() {
+		for _, token := range strings.Split(get("AUTHZ_TOKEN_"+strings.ToUpper(strings.ReplaceAll(name, "-", "_")), ""), ",") {
+			if token = strings.TrimSpace(token); token != "" {
+				list = append(list, name+"="+token)
+			}
+		}
+	}
+	return strings.Join(list, ",")
+}
+
+// parseTokens reads the list: "core-api=<token>,billing=<token>,gateway=<token>,worker=<token>" (a name may appear twice while
 // its token is being replaced).
 func parseTokens(text string) (map[string]string, error) {
 	tokens := map[string]string{}
@@ -105,21 +119,21 @@ func parseTokens(text string) (map[string]string, error) {
 		name, token, ok := strings.Cut(part, "=")
 		name, token = strings.TrimSpace(name), strings.TrimSpace(token)
 		if !ok || callerRights[name] == nil {
-			return nil, fmt.Errorf("AUTHZ_TOKENS: %q is not one of the calling services (%s)", name, strings.Join(callerNames(), ", "))
+			return nil, fmt.Errorf("AUTHZ_TOKEN_<CALLER>: %q is not one of the calling services (%s)", name, strings.Join(callerNames(), ", "))
 		}
 		if len(token) < 32 {
-			return nil, fmt.Errorf("AUTHZ_TOKENS: the token for %s is shorter than 32 characters", name)
+			return nil, fmt.Errorf("AUTHZ_TOKEN_<CALLER>: the token for %s is shorter than 32 characters", name)
 		}
 		if tokens[token] != "" {
-			return nil, fmt.Errorf("AUTHZ_TOKENS: %s shares a token with another entry; every token must be different", name)
+			return nil, fmt.Errorf("AUTHZ_TOKEN_<CALLER>: %s shares a token with another entry; every token must be different", name)
 		}
 		if seen[name]++; seen[name] > tokensPerCaller {
-			return nil, fmt.Errorf("AUTHZ_TOKENS: %s has more than %d tokens; keep the new one and the one being replaced", name, tokensPerCaller)
+			return nil, fmt.Errorf("AUTHZ_TOKEN_<CALLER>: %s has more than %d tokens; keep the new one and the one being replaced", name, tokensPerCaller)
 		}
 		tokens[token] = name
 	}
 	if len(tokens) == 0 {
-		return nil, errors.New("set AUTHZ_TOKENS, one token per calling service, like core-api=<token>,billing=<token>")
+		return nil, errors.New("set one token per calling service: AUTHZ_TOKEN_AUTH, AUTHZ_TOKEN_CORE_API and so on")
 	}
 	return tokens, nil
 }

@@ -9,8 +9,8 @@ DATABASE_URL=<postgres://postgres:password@<messaging database internal host>:54
 AUTH_JWKS_URL=http://auth:8101/.well-known/jwks.json
 # The authorization service's private address.
 AUTHZ_URL=http://authz:8104
-# Secret: the value after messaging= in authz's AUTHZ_TOKENS, 32+ characters.
-AUTHZ_TOKEN=<the messaging token from authz's AUTHZ_TOKENS>
+# Secret: the same value as the authz's AUTHZ_TOKEN_MESSAGING, 32+ characters.
+AUTHZ_TOKEN=<the same value as AUTHZ_TOKEN_MESSAGING>
 # Pages that may call this service from a browser. Keep it the same as the gateway's CORS_ORIGINS.
 CORS_ORIGINS=https://app.callerwhale.com
 # Secret: the same value as Centrifugo's CENTRIFUGO_CLIENT_TOKEN_HMAC_SECRET_KEY, 32+ characters.

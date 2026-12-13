@@ -1,4 +1,4 @@
-// Makes a caller token for one service to use when it calls another (BILLING_TOKENS, AUTHZ_TOKENS, NOTIFY_TOKENS and the
+// Makes a caller token for one service to use when it calls another (BILLING_TOKEN_<CALLER>, AUTHZ_TOKEN_<CALLER>, NOTIFY_TOKEN_<CALLER> and the
 // matching *_TOKEN on the caller). 48 random bytes from the system's secure generator, written as 64 URL-safe characters: well
 // above the 32-character minimum every service checks.
 //
@@ -16,7 +16,7 @@ if (caller && !/^[a-z][a-z0-9-]{0,39}$/.test(caller)) {
   process.exit(1);
 }
 if (caller) {
-  console.log(`For the service being called (its *_TOKENS list): ${caller}=${token}`);
+  console.log(`For the service being called (its *_TOKEN_${caller.toUpperCase().replaceAll("-", "_")}): ${token}`);
   console.log(`For ${caller} itself (its *_TOKEN variable):        ${token}`);
 } else {
   console.log(token);

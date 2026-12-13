@@ -8,8 +8,8 @@ DATABASE_URL=<postgres://...:5432/postgres?sslmode=require>
 AUTH_JWKS_URL=http://auth:8101/.well-known/jwks.json
 # The authorization service's private address, like http://authz:8104.
 AUTHZ_URL=http://authz:8104
-# Secret: the value after dialer-sms= in authz's AUTHZ_TOKENS, 32+ characters.
-AUTHZ_TOKEN=<the dialer-sms token from authz's AUTHZ_TOKENS>
+# Secret: the same value as the authz's AUTHZ_TOKEN_DIALER_SMS, 32+ characters.
+AUTHZ_TOKEN=<the same value as AUTHZ_TOKEN_DIALER_SMS>
 # crm-core's private address, like http://crm-core:8107. Finished calls are logged there.
 CRM_URL=http://crm-core:8107
 # Secret: the same value as crm-core's DIALER_TOKEN, 32+ characters.
@@ -42,11 +42,11 @@ TELNYX_ALLOWED_PREFIXES=
 RECORD_CALLS=false
 # Step 39: calls wait until the carriers verify the agency's brand and texts until its 10DLC campaign is provisioned. On unless set to off; off only for local work and tests.
 CARRIER_CHECK=on
-# Budgets (build step 22): billing's private address and the dialer-sms token from its BILLING_TOKENS. Empty: calls and texts are not limited.
+# Budgets (build step 22): billing's private address and the dialer-sms token from its BILLING_TOKEN_<CALLER>. Empty: calls and texts are not limited.
 # Billing's private address, like http://billing:8103, for budgets on calls, texts and assistant use (step 22). Empty: nothing is limited.
 BILLING_URL=http://billing:8103
-# Secret: the value after dialer-sms= in billing's BILLING_TOKENS, 32+ characters.
-BILLING_TOKEN=<the dialer-sms token from billing's BILLING_TOKENS>
+# Secret: the same value as the billing's BILLING_TOKEN_DIALER_SMS, 32+ characters.
+BILLING_TOKEN=<the same value as BILLING_TOKEN_DIALER_SMS>
 
 # The call summary (build step 26): the assistant service and its AGENT_TOKEN (secret, Coolify only). Empty: no summaries.
 # The assistant service's private address, like http://assistant:8109, for call summaries (step 26). Empty: no summaries.

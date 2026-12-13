@@ -22,7 +22,7 @@ type config struct {
 	databaseURL   string
 	jwksURL       string          // the auth service's public keys
 	authzURL      string          // the authorization service, private
-	authzToken    string          // crm-core's own token there (AUTHZ_TOKENS "core-api=...")
+	authzToken    string          // crm-core's own token there (AUTHZ_TOKEN_<CALLER> "core-api=...")
 	notifyURL     string          // where the website's contact form goes on to; empty turns it off
 	importRole    string          // the import worker's database login, to be given the holding tables
 	origins       map[string]bool // pages that may call from a browser (CORS_ORIGINS)
@@ -44,7 +44,7 @@ type config struct {
 	// address, the domain replies go to, and the SNS topic SES puts them on.
 	emailRegion, emailPublicURL, emailReplyDomain, emailTopic string
 	emailConfigSet                                            string // the SES configuration set that reports bounces and complaints (CRM-10)
-	// Scheduled report emails: the notification service and crm-core's token in its NOTIFY_TOKENS.
+	// Scheduled report emails: the notification service and crm-core's token in its NOTIFY_TOKEN_<CALLER>.
 	notifyMailURL, notifyMailToken string
 	sharedLearning                 bool   // SHARED_LEARNING=on once the lawyer approved the agreement
 	restoreCopyURL                 string // The database a backup was restored into, to restore one agency from
@@ -102,7 +102,7 @@ func loadConfigFor(role string, getenv func(string) string) (config, error) {
 		return c, errors.New("set AUTHZ_URL and AUTHZ_TOKEN: crm-outbox looks up teams and members for emails and reports")
 	}
 	if c.authzURL != "" && len(c.authzToken) < 32 {
-		return c, errors.New("AUTHZ_TOKEN must be at least 32 characters: crm-core's token in authz's AUTHZ_TOKENS (core-api=...)")
+		return c, errors.New("AUTHZ_TOKEN must be at least 32 characters: crm-core's token in authz's AUTHZ_TOKEN_CORE_API")
 	}
 	if c.learningURL != "" && len(c.learningToken) < 32 {
 		return c, errors.New("LEARNING_TOKEN must be at least 32 characters when LEARNING_URL is set")
@@ -117,7 +117,7 @@ func loadConfigFor(role string, getenv func(string) string) (config, error) {
 		return c, errors.New("ASSISTANT_TOKEN must be at least 32 characters when ASSISTANT_URL is set: the assistant service's AGENT_TOKEN")
 	}
 	if c.billingURL != "" && len(c.billingToken) < 32 {
-		return c, errors.New("BILLING_TOKEN must be at least 32 characters when BILLING_URL is set: crm-core's token in billing's BILLING_TOKENS (crm-core=...)")
+		return c, errors.New("BILLING_TOKEN must be at least 32 characters when BILLING_URL is set: crm-core's token in billing's BILLING_TOKEN_CRM_CORE")
 	}
 	if c.googleClientID != "" {
 		if c.googleSecret == "" || c.googleRedirect == "" || c.appURL == "" {

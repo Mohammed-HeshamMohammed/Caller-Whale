@@ -31,7 +31,7 @@ def main() -> int:
     if not settings.paddle_webhook_secret:
         logging.warning("PADDLE_WEBHOOK_SECRET is not set: every payment webhook will be refused")
     if not settings.tokens:
-        logging.warning("BILLING_TOKENS is not set: no service can reserve minutes or credits")
+        logging.warning("no BILLING_TOKEN_<CALLER> is set: no service can reserve minutes or credits")
     pool = db.open_pool(settings.database_url)
     for name in db.apply_setup(pool):
         logging.info("applied database setup %s", name)

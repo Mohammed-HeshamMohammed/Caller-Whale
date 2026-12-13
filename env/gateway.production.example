@@ -83,5 +83,5 @@ CAPTIONS_HOST=captions.callerwhale.com
 # ---- Place limits (step 35) ----
 # The authorization service's private address, like http://authz:8104, for each agency's allowed countries and networks (step 35). Empty: no place limits.
 AUTHZ_URL=http://authz:8104
-# Secret: the value after gateway= in authz's AUTHZ_TOKENS, 32+ characters; it may read only agencies' place limits.
-AUTHZ_TOKEN=<the gateway token from authz's AUTHZ_TOKENS>
+# Secret: the same value as the authz's AUTHZ_TOKEN_GATEWAY, 32+ characters; it may read only agencies' place limits.
+AUTHZ_TOKEN=<the same value as AUTHZ_TOKEN_GATEWAY>

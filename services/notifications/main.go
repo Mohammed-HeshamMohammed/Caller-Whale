@@ -1,5 +1,5 @@
 // Notification service. Everything Caller Whale sends to a person goes out from here: the mail server login and the email
-// templates live in this service only. Other services call POST /v1/mail with a service token (NOTIFY_TOKENS). The website's
+// templates live in this service only. Other services call POST /v1/mail with a service token (NOTIFY_TOKEN_<CALLER>). The website's
 // contact form posts to /api/v1/public/contact (through the gateway) and is emailed to NOTIFY_CONTACT_TO.
 package main
 
@@ -50,9 +50,27 @@ type Config struct {
 	LiveDBPassword                          string
 }
 
+// tokenPairs lists "caller=token": each caller's own setting, NOTIFY_TOKEN_<CALLER> (NOTIFY_TOKEN_CRM_CORE is crm-core; "new,old"
+// while one is replaced), after the older single list NOTIFY_TOKENS, which is still read.
+func tokenPairs(environ []string) []string {
+	pairs := strings.Split(os.Getenv("NOTIFY_TOKENS"), ",")
+	for _, entry := range environ {
+		key, value, _ := strings.Cut(entry, "=")
+		name, ok := strings.CutPrefix(key, "NOTIFY_TOKEN_")
+		if !ok || name == "" {
+			continue
+		}
+		name = strings.ToLower(strings.ReplaceAll(name, "_", "-"))
+		for _, token := range strings.Split(value, ",") {
+			pairs = append(pairs, name+"="+strings.TrimSpace(token))
+		}
+	}
+	return pairs
+}
+
 func loadConfig() Config {
 	cfg := Config{Tokens: map[string][]string{}}
-	for _, pair := range strings.Split(os.Getenv("NOTIFY_TOKENS"), ",") {
+	for _, pair := range tokenPairs(os.Environ()) {
 		name, token, ok := strings.Cut(strings.TrimSpace(pair), "=")
 		if ok && name != "" && len(token) >= 24 && len(cfg.Tokens[name]) < 2 {
 			cfg.Tokens[name] = append(cfg.Tokens[name], token)
@@ -264,7 +282,7 @@ func main() {
 	}
 	cfg := loadConfig()
 	if len(cfg.Tokens) == 0 {
-		log.Print("NOTIFY_TOKENS is empty: no service can send mail yet")
+		log.Print("no NOTIFY_TOKEN_<CALLER> is set: no service can send mail yet")
 	}
 	if !cfg.SMTP.Configured() {
 		log.Print("NOTIFY_SMTP_HOST or NOTIFY_MAIL_FROM is empty: mail requests answer 503 until they are set")

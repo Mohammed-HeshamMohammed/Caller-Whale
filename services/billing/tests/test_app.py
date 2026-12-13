@@ -199,6 +199,8 @@ class OpenApiTest(unittest.TestCase):
 
 class SettingsTest(unittest.TestCase):
     def test_settings(self):
+        own = config.load({"DATABASE_URL": "x", "BILLING_TOKEN_CRM_CORE": CORE, "BILLING_TOKEN_AUTH": AUTH})
+        self.assertEqual(own.tokens, {CORE: "crm-core", AUTH: "auth"})
         s = config.load({"DATABASE_URL": "postgres://x", "BILLING_TOKENS": f"core-api={CORE}"})
         self.assertEqual((s.port, s.tokens[CORE], s.paddle_tolerance_seconds), (8103, "core-api", 300))
         for bad in (

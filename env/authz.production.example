@@ -10,13 +10,19 @@ DATABASE_URL=<postgres://user:password@private-postgres:5432/database?sslmode=re
 # Secret Ed25519 key (base64 PKCS#8 or 32-byte seed) that signs grants; `service new-key` prints one. Keep stable; empty uses a temporary key.
 AUTHZ_SIGNING_KEY=<paste a new-key output>
 # One secret per calling service. If Coolify already has billing=<existing token>, keep it unchanged and append ,auth=<new token> to this SAME variable.
-# Do not add a separate AUTHZ_TOKEN variable to authz. Generate the new token in PowerShell:
-#   $bytes = New-Object byte[] 32; [Security.Cryptography.RandomNumberGenerator]::Create().GetBytes($bytes); -join ($bytes | ForEach-Object { $_.ToString('x2') })
-# Copy only the 64-character result after auth=. It must differ from billing's token; authz refuses duplicate tokens.
-# Then put that same result (without the auth= prefix) in the auth application's AUTHZ_TOKEN. Save and redeploy authz before auth.
-# crm-core joins with its own token: append ,core-api=<core-api token> and put the same value (without core-api=) in crm-core's AUTHZ_TOKEN. Deploy authz first.
-# Secret caller tokens, caller=token comma-separated, 32+ characters each; auth reads account memberships, billing updates standing. Each caller gets only its own rights.
-AUTHZ_TOKENS=billing=<billing token>,auth=<auth token>
+# One token per caller. Make each with: node tools/make-token.mjs
+# Secret, 32+ characters: the token auth calls with. The same value goes in auth's own setting. Empty: auth is refused. "new,old" while replacing one.
+AUTHZ_TOKEN_AUTH=<32+ random characters>
+# Secret, 32+ characters: the token billing calls with. The same value goes in billing's own setting. Empty: billing is refused. "new,old" while replacing one.
+AUTHZ_TOKEN_BILLING=<32+ random characters>
+# Secret, 32+ characters: the token crm-core calls with. The same value goes in crm-core's own setting. Empty: crm-core is refused. "new,old" while replacing one.
+AUTHZ_TOKEN_CORE_API=<32+ random characters>
+# Secret, 32+ characters: the token messaging calls with. The same value goes in messaging's own setting. Empty: messaging is refused. "new,old" while replacing one.
+AUTHZ_TOKEN_MESSAGING=<32+ random characters>
+# Secret, 32+ characters: the token the dialer calls with. The same value goes in the dialer's own setting. Empty: the dialer is refused. "new,old" while replacing one.
+AUTHZ_TOKEN_DIALER_SMS=<32+ random characters>
+# Secret, 32+ characters: the token the gateway calls with. The same value goes in the gateway's own setting. Empty: the gateway is refused. "new,old" while replacing one.
+AUTHZ_TOKEN_GATEWAY=<32+ random characters>
 # How long a grant lasts, 5 to 600 seconds; default 60. Shorter means faster revocation and more calls.
 AUTHZ_GRANT_SECONDS=60
 # Default true: roles that need the second step (owner, solo) must have passed it. false only for local testing.

@@ -39,7 +39,7 @@ signed webhooks say.
 | `PUT /v1/people/{user}/credit-limit` | core API | A person's monthly desktop credits, or no limit |
 | `GET /healthz`, `GET /version` | anyone | Health and version |
 
-Private requests need `Authorization: Bearer <token>` from `BILLING_TOKENS`. When a workspace's standing changes, billing tells
+Private requests need `Authorization: Bearer <token>` from `BILLING_TOKEN_<CALLER>`. When a workspace's standing changes, billing tells
 the authorization service (`AUTHZ_URL`, `AUTHZ_TOKEN`), so every grant there follows the plan.
 
 ## Money rules

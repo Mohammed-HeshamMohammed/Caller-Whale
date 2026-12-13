@@ -50,7 +50,9 @@ services:
     environment:
       PORT: "8103"
       DATABASE_URL: "${BILLING_DATABASE_URL:-postgres://postgres:${POSTGRES_PASSWORD}@postgres:5432/callerwhale_billing}"
-      BILLING_TOKENS: "${BILLING_TOKENS:-}"
+      BILLING_TOKEN_AUTH: "${BILLING_TOKEN_AUTH:-}"
+      BILLING_TOKEN_CRM_CORE: "${BILLING_TOKEN_CRM_CORE:-}"
+      BILLING_TOKEN_DIALER_SMS: "${BILLING_TOKEN_DIALER_SMS:-}"
       PADDLE_WEBHOOK_SECRET: "${PADDLE_WEBHOOK_SECRET:-}"
       AUTHZ_URL: "http://authz:8104"
       AUTHZ_TOKEN: "${AUTHZ_BILLING_TOKEN:?set AUTHZ_BILLING_TOKEN in env/compose.env}"
@@ -63,7 +65,9 @@ services:
       PORT: "8104"
       DATABASE_URL: "${AUTHZ_DATABASE_URL:-postgres://postgres:${POSTGRES_PASSWORD}@postgres:5432/callerwhale_authz?sslmode=disable}"
       AUTHZ_SIGNING_KEY: "${AUTHZ_SIGNING_KEY:?set AUTHZ_SIGNING_KEY in env/compose.env}"
-      AUTHZ_TOKENS: "billing=${AUTHZ_BILLING_TOKEN:?set AUTHZ_BILLING_TOKEN in env/compose.env},auth=${AUTHZ_AUTH_TOKEN:?set AUTHZ_AUTH_TOKEN in env/compose.env},core-api=${AUTHZ_CORE_TOKEN:?set AUTHZ_CORE_TOKEN in env/compose.env}"
+      AUTHZ_TOKEN_BILLING: "${AUTHZ_BILLING_TOKEN:?set AUTHZ_BILLING_TOKEN in env/compose.env}"
+      AUTHZ_TOKEN_AUTH: "${AUTHZ_AUTH_TOKEN:?set AUTHZ_AUTH_TOKEN in env/compose.env}"
+      AUTHZ_TOKEN_CORE_API: "${AUTHZ_CORE_TOKEN:?set AUTHZ_CORE_TOKEN in env/compose.env}"
     depends_on:
       - postgres
     restart: unless-stopped

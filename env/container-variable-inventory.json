@@ -41,7 +41,8 @@
     ],
     "notifications": [
       "PORT",
-      "NOTIFY_TOKENS",
+      "NOTIFY_TOKEN_AUTH",
+      "NOTIFY_TOKEN_CRM_CORE",
       "NOTIFY_SMTP_HOST",
       "NOTIFY_SMTP_PORT",
       "NOTIFY_SMTP_USER",

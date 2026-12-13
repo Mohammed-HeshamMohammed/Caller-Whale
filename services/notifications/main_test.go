@@ -388,3 +388,13 @@ func TestAnInvitationWithAnOddLinkOrNameIsRefused(t *testing.T) {
 		t.Fatal("a link with no host was taken")
 	}
 }
+
+func TestEachCallerHasItsOwnTokenSetting(t *testing.T) {
+	t.Setenv("NOTIFY_TOKENS", "")
+	t.Setenv("NOTIFY_TOKEN_AUTH", testToken)
+	t.Setenv("NOTIFY_TOKEN_CRM_CORE", strings.Repeat("y", 40))
+	cfg := loadConfig()
+	if len(cfg.Tokens["auth"]) != 1 || len(cfg.Tokens["crm-core"]) != 1 {
+		t.Fatalf("tokens %v", cfg.Tokens)
+	}
+}

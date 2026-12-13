@@ -23,7 +23,7 @@ type config struct {
 	personalURL  string          // the personal chats database (D10); empty: personal chats are off
 	jwksURL      string          // the auth service's public keys
 	authzURL     string          // the authorization service, private
-	authzToken   string          // this service's token there (AUTHZ_TOKENS "messaging=...")
+	authzToken   string          // this service's token there (AUTHZ_TOKEN_<CALLER> "messaging=...")
 	authURL      string          // the auth service, private, for "who can message me"; empty: message requests are off
 	authToken    string          // what auth knows this service by (AUTH_MESSAGING_TOKEN there)
 	origins      map[string]bool // pages that may call from a browser (CORS_ORIGINS)
@@ -66,7 +66,7 @@ func loadConfig(getenv func(string) string) (config, error) {
 		return c, errors.New("set DATABASE_URL, AUTH_JWKS_URL and AUTHZ_URL")
 	}
 	if len(c.authzToken) < 32 {
-		return c, errors.New("AUTHZ_TOKEN must be at least 32 characters: this service's token in authz's AUTHZ_TOKENS (messaging=...)")
+		return c, errors.New("AUTHZ_TOKEN must be at least 32 characters: this service's token in authz's AUTHZ_TOKEN_MESSAGING")
 	}
 	if c.liveSecret != "" && (len(c.liveSecret) < 32 || c.livePublic == "") {
 		return c, errors.New("with LIVE_TOKEN_SECRET set, it needs at least 32 characters and LIVE_PUBLIC_URL must be set")

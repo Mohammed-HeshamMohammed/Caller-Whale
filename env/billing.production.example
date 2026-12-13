@@ -3,14 +3,18 @@
 PORT=8103
 # Secret PostgreSQL URI of billing's own database and login (callerwhale_billing). No other service uses it.
 DATABASE_URL=<postgres://callerwhale_billing:password@host:5432/callerwhale_billing>
-# Secret caller tokens, caller=token comma-separated, 32+ characters each; auth (auth=<token>, for the dashboard's revenue and usage) and dialer-sms (dialer-sms=<token>, budgets for calls and texts, step 22); core-api joins once rebuilt.
-# Secret caller tokens, caller=token comma-separated, 32+ characters each: auth, dialer-sms (step 22) and crm-core (step 26); core-api and worker join once rebuilt.
-BILLING_TOKENS=
+# One token per caller. Make each with: node tools/make-token.mjs
+# Secret, 32+ characters: the token auth calls with. The same value goes in auth's own setting. Empty: auth is refused. "new,old" while replacing one.
+BILLING_TOKEN_AUTH=<32+ random characters>
+# Secret, 32+ characters: the token crm-core calls with. The same value goes in crm-core's own setting. Empty: crm-core is refused. "new,old" while replacing one.
+BILLING_TOKEN_CRM_CORE=<32+ random characters>
+# Secret, 32+ characters: the token the dialer calls with. The same value goes in the dialer's own setting. Empty: the dialer is refused. "new,old" while replacing one.
+BILLING_TOKEN_DIALER_SMS=<32+ random characters>
 # Secret key of Paddle's notification destination for the billing webhook. Empty refuses every payment webhook.
 PADDLE_WEBHOOK_SECRET=<Paddle notification destination secret>
 # How old a signed webhook may be, 5 to 3600 seconds; default 300. Redeliveries are harmless: each event applies once.
 PADDLE_WEBHOOK_TOLERANCE_SECONDS=300
 # The authorization service's private address, like http://authz:8104, told of every standing change. Set with AUTHZ_TOKEN.
 AUTHZ_URL=http://authz:8104
-# Secret billing token from authz's AUTHZ_TOKENS. Set with AUTHZ_URL.
-AUTHZ_TOKEN=<billing token from AUTHZ_TOKENS>
+# Secret: the same value as authz's AUTHZ_TOKEN_BILLING. Set with AUTHZ_URL.
+AUTHZ_TOKEN=<the same value as AUTHZ_TOKEN_BILLING>

@@ -38,7 +38,7 @@ TOKENS_PER_CALLER = 2
 
 
 def parse_tokens(text: str) -> dict[str, str]:
-    """BILLING_TOKENS: "core-api=<token>,worker=<token>" (a name may appear twice while its token is being replaced)."""
+    """Reads the list "core-api=<token>,worker=<token>" (a name may appear twice while its token is being replaced)."""
     tokens: dict[str, str] = {}
     seen: dict[str, int] = {}
     for part in (p.strip() for p in text.split(",")):
@@ -46,16 +46,26 @@ def parse_tokens(text: str) -> dict[str, str]:
             continue
         name, sep, token = (s.strip() for s in part.partition("="))
         if not sep or name not in CALLER_RIGHTS:
-            raise SettingsError(f"BILLING_TOKENS: {name!r} is not one of the calling services ({', '.join(sorted(CALLER_RIGHTS))})")
+            raise SettingsError(f"BILLING_TOKEN_<CALLER>: {name!r} is not one of the calling services ({', '.join(sorted(CALLER_RIGHTS))})")
         if len(token) < 32:
-            raise SettingsError(f"BILLING_TOKENS: the token for {name} is shorter than 32 characters")
+            raise SettingsError(f"BILLING_TOKEN_<CALLER>: the token for {name} is shorter than 32 characters")
         if token in tokens:
-            raise SettingsError(f"BILLING_TOKENS: {name} shares a token with another entry; every token must be different")
+            raise SettingsError(f"BILLING_TOKEN_<CALLER>: {name} shares a token with another entry; every token must be different")
         seen[name] = seen.get(name, 0) + 1
         if seen[name] > TOKENS_PER_CALLER:
-            raise SettingsError(f"BILLING_TOKENS: {name} has more than {TOKENS_PER_CALLER} tokens; keep the new one and the one being replaced")
+            raise SettingsError(f"BILLING_TOKEN_<CALLER>: {name} has more than {TOKENS_PER_CALLER} tokens; keep the new one and the one being replaced")
         tokens[token] = name
     return tokens
+
+
+def token_list(get) -> str:
+    """Each caller's own setting, BILLING_TOKEN_<CALLER> ("new,old" while one is replaced), after the older single list
+    BILLING_TOKENS, which is still read."""
+    parts = [get("BILLING_TOKENS")]
+    for name in sorted(CALLER_RIGHTS):
+        own = get("BILLING_TOKEN_" + name.upper().replace("-", "_"))
+        parts += [f"{name}={token.strip()}" for token in own.split(",") if token.strip()]
+    return ",".join(parts)
 
 
 def load(env: dict[str, str]) -> Settings:
@@ -78,7 +88,7 @@ def load(env: dict[str, str]) -> Settings:
     return Settings(
         port=port,
         database_url=database_url,
-        tokens=parse_tokens(get("BILLING_TOKENS")),
+        tokens=parse_tokens(token_list(get)),
         paddle_webhook_secret=get("PADDLE_WEBHOOK_SECRET"),
         paddle_tolerance_seconds=tolerance,
         authz_url=authz_url,

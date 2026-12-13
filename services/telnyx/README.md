@@ -127,7 +127,7 @@ It can also run on its own: `go run . sim` (`SIM_PORT`, `SIM_WEBHOOK_URL`, `TELN
 One application, Dockerfile build pack, base directory = this folder, port 8113, health `/healthz`, no domain (the gateway routes the webhook host). Its own PostgreSQL database. Variables: `env/dialer-sms.production.example`. Also needed:
 
 - crm-core: `DIALER_TOKEN` (the same value as the dialer's `CRM_TOKEN`), then redeploy crm-core.
-- authz: `,dialer-sms=<token>` appended to `AUTHZ_TOKENS` (the dialer's `AUTHZ_TOKEN`).
+- authz: `AUTHZ_TOKEN_DIALER_SMS` set (the dialer's `AUTHZ_TOKEN`).
 
 Simulate mode costs nothing but the container (it runs inside it, no extra service).
 

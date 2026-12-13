@@ -97,7 +97,7 @@ func (s *Server) deliveryChannels() []string {
 }
 
 // withOutside turns on the channels whose settings are given. Email needs the mail server and auth's address book: auth's address
-// is AUTH_JWKS_URL without its /.well-known/jwks.json, and its token is the "auth" one in NOTIFY_TOKENS.
+// is AUTH_JWKS_URL without its /.well-known/jwks.json, and its token is the "auth" one in NOTIFY_TOKEN_<CALLER>.
 func (s *Server) withOutside(cfg Config) *Server {
 	s.out.appURL = cfg.AppURL
 	if s.out.appURL == "" {
@@ -117,7 +117,7 @@ func (s *Server) withOutside(cfg Config) *Server {
 	if tokens := cfg.Tokens["auth"]; found && base != "" && len(tokens) > 0 {
 		s.out.contact = authContact(base, tokens[0])
 	} else {
-		log.Print("AUTH_JWKS_URL or the auth token in NOTIFY_TOKENS is missing: notices are not emailed")
+		log.Print("AUTH_JWKS_URL or NOTIFY_TOKEN_AUTH is missing: notices are not emailed")
 	}
 	return s
 }
