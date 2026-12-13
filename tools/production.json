@@ -514,6 +514,50 @@
       "base": ""
     },
     {
+      "name": "exports-backend-production",
+      "branch": false,
+      "envExample": "env/exports.production.example",
+      "title": "Exports (services/exports): call lists, mail lists and reports",
+      "base": "",
+      "paths": [
+        "services/exports",
+        "packages/go"
+      ],
+      "build": "python -m unittest discover -s services/exports/tests ; docker build . Coolify: port 8117, network alias exports, no domain of its own (the gateway routes exports.callerwhale.com to it)",
+      "images": [
+        {
+          "name": "cw-exports",
+          "context": ".",
+          "dockerfile": "services/exports/Dockerfile",
+          "deploy": {
+            "coolify": "sz10jylirfijhvtws0pg3af3"
+          }
+        }
+      ]
+    },
+    {
+      "name": "speech-engine-backend-production",
+      "branch": false,
+      "envExample": "env/speech-engine.production.example",
+      "title": "Speech engine (engines/speech-engine): live captions and translation",
+      "base": "",
+      "paths": [
+        "engines/speech-engine",
+        "packages/go"
+      ],
+      "build": "go test ./... ; docker build . Coolify: port 8130, network alias speech-engine, no domain of its own (the gateway routes captions.callerwhale.com to it)",
+      "images": [
+        {
+          "name": "cw-speech-engine",
+          "context": ".",
+          "dockerfile": "engines/speech-engine/Dockerfile",
+          "deploy": {
+            "coolify": "oaiifwuj3csr6jputis9l37m"
+          }
+        }
+      ]
+    },
+    {
       "name": "skip-engine-production",
       "checks": [
         "Desktop summary"
