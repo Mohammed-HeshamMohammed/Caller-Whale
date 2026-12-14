@@ -311,14 +311,21 @@ func (s *server) projects(q *req) error {
 		return err
 	}
 	defer tx.Rollback(ctx)
+	if slices.Contains(q.sc.scopes, "organization") { // sees every list: none of the checks below apply, so none are planned
+		rows, err := queryJSON(ctx, tx, `SELECT to_jsonb(p) FROM projects p WHERE p.deleted_at IS NULL ORDER BY p.name`)
+		if err != nil {
+			return err
+		}
+		writeJSON(q.w, 200, rows)
+		return nil
+	}
 	// The same reach as cw_visible_lead, one indexed check per kind of reach: asking cw_visible_lead lead by lead read every lead of a
 	// list a person could not see, which took longer than the app waits for a team leader in a large agency.
 	rows, err := queryJSON(ctx, tx, `WITH me AS (
 		  SELECT nullif(current_setting('cw.user_id', true), '')::uuid AS id,
 		         string_to_array(coalesce(current_setting('cw.scopes', true), ''), ',') AS scopes)
 		SELECT to_jsonb(p) FROM projects p, me
-		WHERE p.deleted_at IS NULL AND ('organization' = ANY(me.scopes)
-		   OR p.id = ANY(cw_uuids('cw.project_ids'))
+		WHERE p.deleted_at IS NULL AND (p.id = ANY(cw_uuids('cw.project_ids'))
 		   OR ('team' = ANY(me.scopes) AND EXISTS (SELECT 1 FROM leads l
 		        WHERE l.project_id = p.id AND l.deleted_at IS NULL AND l.team_id = ANY(cw_uuids('cw.team_ids'))))
 		   OR ('own' = ANY(me.scopes) AND (

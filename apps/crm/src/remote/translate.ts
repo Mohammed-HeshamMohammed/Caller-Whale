@@ -185,32 +185,81 @@ export function handoffFromServer(handoff, directory = []) {
   };
 }
 
-/** The record collections of prototype state from the server's raw store. */
+/** Each lead's records of one kind, gathered in one pass: looking through every call for every lead froze the page in a big workspace. */
+function byLead(records: any[]): Map<string, any[]> {
+  const found = new Map<string, any[]>();
+  for (const record of records) {
+    const list = found.get(record.lead_id);
+    if (list) list.push(record);
+    else found.set(record.lead_id, [record]);
+  }
+  return found;
+}
+
+const NONE: any[] = [];
+const sameItems = (a: any[], b: any[]) => a.length === b.length && a.every((item, index) => item === b[index]);
+
+// What was already translated is kept with the server's record it came from. The store never changes a record in place (a change is a
+// new record), so a page of the first load, or one changed lead, costs only what is new.
+const translatedLeads = new WeakMap<object, any>();
+function translatedLead(lead, directory, teams, calls, notes) {
+  const held = translatedLeads.get(lead);
+  if (held && held.directory === directory && held.teams === teams && sameItems(held.calls, calls) && sameItems(held.notes, notes)) return held.result;
+  const result = leadFromServer(lead, { directory, teams, calls, notes });
+  translatedLeads.set(lead, { directory, teams, calls, notes, result });
+  return result;
+}
+const translatedActivities = new WeakMap<object, any>();
+function translatedActivity(record, directory, make) {
+  const held = translatedActivities.get(record);
+  if (held && held.directory === directory) return held.result;
+  const result = make(record);
+  translatedActivities.set(record, { directory, result });
+  return result;
+}
+
+const byName = new Intl.Collator().compare;
+const newestFirst = (a, b) => (a.occurredAt < b.occurredAt ? 1 : a.occurredAt > b.occurredAt ? -1 : 0);
+
+const collections = new WeakMap<object, any>();
+/** The record collections of prototype state from the server's raw store. The same store gives the same collections: a sync that only
+ * changed its status ("syncing", "synced") leaves every list as it was. */
 export function collectionsFromStore(store) {
+  let held = collections.get(store);
+  if (!held) collections.set(store, (held = buildCollections(store)));
+  return held;
+}
+
+function buildCollections(store) {
   const records = (kind: string): any[] => Object.values(store[kind] || {});
   const sourceLeads = records("leads");
   const projectCounts = new Map();
   sourceLeads.forEach(lead => projectCounts.set(lead.project_id, (projectCounts.get(lead.project_id) || 0) + 1));
   // A list whose leads have no phone number and no email cannot be called or written to: it is marked as a useless list.
   const useless = id => (store.projectCounts?.[id] ?? 0) > 0 && store.projectContactable != null && (store.projectContactable[id] ?? 0) === 0;
-  const context = { directory: store.directory || [], teams: store.teams || [], calls: records("calls"), notes: records("notes") };
+  const directory = store.directory || NONE;
+  const teams = store.teams || NONE;
+  const calls = records("calls");
+  const notes = records("notes");
+  const callsOf = byLead(calls);
+  const notesOf = byLead(notes);
   const activities = [
-    ...context.calls.map(call => ({ id: "call-" + call.id, leadId: call.lead_id, actor: call.agent_label || nameOf(context.directory, call.agent_id), text: "Recorded call: " + (call.outcome || "Outcome not recorded"), time: call.occurred_at ? new Date(call.occurred_at).toLocaleString() : "", kind: "Call", occurredAt: call.occurred_at || "" })),
-    ...context.notes.map(note => ({ id: "note-" + note.id, leadId: note.lead_id, actor: note.author_label || "Team member", text: "Added a note", time: note.occurred_at ? new Date(note.occurred_at).toLocaleString() : "", kind: "Note", occurredAt: note.occurred_at || "" })),
-  ].sort((a, b) => b.occurredAt.localeCompare(a.occurredAt));
+    ...calls.map(record => translatedActivity(record, directory, call => ({ id: "call-" + call.id, leadId: call.lead_id, actor: call.agent_label || nameOf(directory, call.agent_id), text: "Recorded call: " + (call.outcome || "Outcome not recorded"), time: call.occurred_at ? new Date(call.occurred_at).toLocaleString() : "", kind: "Call", occurredAt: call.occurred_at || "" }))),
+    ...notes.map(record => translatedActivity(record, directory, note => ({ id: "note-" + note.id, leadId: note.lead_id, actor: note.author_label || "Team member", text: "Added a note", time: note.occurred_at ? new Date(note.occurred_at).toLocaleString() : "", kind: "Note", occurredAt: note.occurred_at || "" }))),
+  ].sort(newestFirst);
   return {
     leadsTotal: Math.max(store.leadsTotal || 0, sourceLeads.length),
     // What the server counted over every lead the person sees (null until a snapshot has said): the pages count from these when this device holds only a window.
     stageCounts: store.stageCounts ?? null,
     projectCallable: store.projectCallable ?? null,
     unassignedCount: store.unassignedCount ?? null,
-    ownedCounts: store.assigneeCounts ? Object.fromEntries(Object.entries(store.assigneeCounts).map(([id, n]) => [nameOf(context.directory, id), n])) : null,
+    ownedCounts: store.assigneeCounts ? Object.fromEntries(Object.entries(store.assigneeCounts).map(([id, n]) => [nameOf(directory, id), n])) : null,
     leads: sourceLeads
-      .map(lead => leadFromServer(lead, context))
-      .sort((a, b) => a.name.localeCompare(b.name)),
-    tasks: records("tasks").map(task => taskFromServer(task, context.directory)),
+      .map(lead => translatedLead(lead, directory, teams, callsOf.get(lead.id) || NONE, notesOf.get(lead.id) || NONE))
+      .sort((a, b) => byName(a.name, b.name)),
+    tasks: records("tasks").map(task => taskFromServer(task, directory)),
     deals: records("deals").map(dealFromServer),
-    handoffs: records("handoffs").map(handoff => handoffFromServer(handoff, context.directory)),
+    handoffs: records("handoffs").map(handoff => handoffFromServer(handoff, directory)),
     activities,
     datasets: (store.projects || []).map(project => ({
       id: project.id,

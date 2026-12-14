@@ -7,7 +7,7 @@ import { loadWorkspace, saveWorkspace } from "./workspace-store.ts";
 import { setLearnedHeaders } from "./skiptrace-fields.ts";
 import { capability, conversationPath, loadState, navCounts, personalProfile, reducer, visibleLeads, visibleTasks, visibleThreads } from "./model.ts";
 import { api, apiBase, auth, setApiBase, setOrganization } from "./remote/api.ts";
-import { SyncEngine } from "./remote/engine.ts";
+import { SNAPSHOT_PAGE, SyncEngine } from "./remote/engine.ts";
 import { Messaging, messagingBase } from "./remote/messaging.ts";
 import { MemoryVault, Vault } from "./remote/vault.ts";
 import { dropWork, heldCount, holdWork, screenBusy, takeWork } from "./remote/held-work.ts";
@@ -54,7 +54,8 @@ const Reports = lazyPage(loadManagement, "Reports");
 const Settings = lazyPage(loadManagement, "Settings");
 const Sync = lazyPage(loadManagement, "Sync");
 const Team = lazyPage(loadTeam, "Team");
-const RemoteGate = lazyPage(() => import("./RemoteGate.jsx"), "RemoteGate");
+const loadGate = () => import("./RemoteGate.jsx");
+const RemoteGate = lazyPage(loadGate, "RemoteGate");
 const Approvals = lazyPage(() => import("./SecondStep.jsx"), "Approvals");
 const PhonePanel = lazyPage(() => import("./PhonePanel.jsx"), "PhonePanel");
 const GoalPrompt = lazyPage(() => import("./Goals.jsx"), "GoalPrompt");
@@ -66,6 +67,9 @@ const preloadPages = () => [loadLeads, loadWork, loadData, loadManagement, loadT
 const REQUIRE_SIGN_IN =
   import.meta.env?.VITE_CALLERWHALE_SAMPLE !== "true" &&
   (import.meta.env?.VITE_CALLERWHALE_REQUIRE_SIGN_IN === "true" || (typeof window !== "undefined" && "__TAURI_INTERNALS__" in window));
+
+// Signing in and the first page are asked for at once, not when React first draws them.
+if (REQUIRE_SIGN_IN) for (const load of [loadGate, loadDashboard]) load().catch(() => {});
 
 // The page lives in the app, never in the address bar: a route in the URL from an old link is read once and removed.
 const openedWithRoute = typeof window !== "undefined" && window.location.hash.length > 1 && !window.location.hash.startsWith("#/captions-window");
@@ -389,6 +393,10 @@ export function App() {
   useEffect(() => subscribeCallLog(call => apply({ type: "CALL_LOG", call })), []);
   const connect = useCallback(async ({ me, vault }) => {
     const role = applyIdentity(me);
+    // On the web nothing is kept on the device, so the records are always taken again: they are asked for now, beside the lists and the
+    // people, instead of after them.
+    const firstPage = vault instanceof MemoryVault ? api.snapshot({ limit: SNAPSHOT_PAGE }) : null;
+    firstPage?.catch(() => {}); // the engine asks again if this failed
     // My account's picture goes to the CRM first, so the team list (and everyone else's screens) carry the same face.
     if (typeof me.user.avatar === "string") await api.setPicture(me.user.avatar).catch(() => {});
     const [directory, teams, projects, targets] = await Promise.all([api.directory(), api.teams(), api.projects(), api.assignTargets().catch(() => ({ targets: [] }))]);
@@ -409,7 +417,7 @@ export function App() {
     if (vault instanceof MemoryVault) for (const op of takeWork(me.organization_id)) await vault.enqueue(op);
     // The refresh never re-reads the records while the person types, has a dialog open or is on a call.
     const isBusy = () => screenBusy(document, Boolean(getCallSession().active || getCallSession().awaitingOutcome));
-    const sync = new SyncEngine({ vault, isBusy, onChange: snapshot => apply(syncAction(snapshot, me.user.name)) });
+    const sync = new SyncEngine({ vault, isBusy, firstPage, onChange: snapshot => apply(syncAction(snapshot, me.user.name)) });
     engine.current = sync;
     try {
       await sync.start({ directory, teams, projects, organizationId: me.organization_id });
@@ -539,10 +547,12 @@ export function App() {
     };
   }, [state, restored]);
   useEffect(() => {
+    // Not while signing in: reading every page's code then held up the requests that open the workspace.
+    if (connection === "gate" || state.remoteLoading) return;
     const idle = window.requestIdleCallback || (callback => setTimeout(callback, 1200));
     const handle = idle(preloadPages);
     return () => (window.cancelIdleCallback || clearTimeout)(handle);
-  }, []);
+  }, [connection, state.remoteLoading]);
   useEffect(() => () => clearTimeout(timer.current), []);
   const setSidebarPreference = useCallback(next => {
     setSidebarCollapsed(next);
