@@ -1,6 +1,6 @@
 import { flushSync } from "react-dom";
 import { Fragment, Suspense, lazy, useCallback, useEffect, useMemo, useReducer, useRef, useState } from "react";
-import { Bell, CalendarBlank, ChatCircle, CheckCircle, HouseLine, List, MagnifyingGlass, WifiSlash, X } from "@phosphor-icons/react";
+import { Bell, CalendarBlank, ChatCircle, CheckCircle, HouseLine, List, MagnifyingGlass, Target, WifiSlash, X } from "@phosphor-icons/react";
 import { ROLES, setWorkspaceTimeZone, today } from "./data.ts";
 import { loadPersonalPreferences, savePersonalPreferences, START_PAGES } from "./personal-preferences.ts";
 import { loadWorkspace, saveWorkspace } from "./workspace-store.ts";
@@ -15,6 +15,7 @@ import { LOCAL_ONLY, remoteReducer, sendCheck, syncAction } from "./remote/sessi
 import { applyIdentity, labelFor, operationFor } from "./remote/translate.ts";
 import { importPath, importStatusMessage, needsImportAction } from "./remote/source-list-imports.js";
 import { saveWorkspaceChoice } from "./remote/workspace-choice.ts";
+import { loadGoals, needsGoal, openGoals, startGoals, useGoals } from "./remote/goals.ts";
 import { CrmContext } from "./context.jsx";
 import { Button, CountBadge, Empty, Modal, PageTransition, Search, money, useHeld, usePresence } from "./ui.jsx";
 import { LiveCaptions } from "./LiveCaptions.jsx";
@@ -56,6 +57,7 @@ const Team = lazyPage(loadTeam, "Team");
 const RemoteGate = lazyPage(() => import("./RemoteGate.jsx"), "RemoteGate");
 const Approvals = lazyPage(() => import("./SecondStep.jsx"), "Approvals");
 const PhonePanel = lazyPage(() => import("./PhonePanel.jsx"), "PhonePanel");
+const GoalPrompt = lazyPage(() => import("./Goals.jsx"), "GoalPrompt");
 const preloadPages = () => [loadLeads, loadWork, loadData, loadManagement, loadTeam, loadDashboard].forEach(load => load());
 
 // The product (the desktop app, or a build made with VITE_CALLERWHALE_REQUIRE_SIGN_IN=true) cannot be used without signing in
@@ -182,7 +184,19 @@ export function App() {
     return state.handoffs.filter(item => item.status === "Requested" && leadIds.has(item.leadId));
   }, [state.handoffs, leads, profile.handoffReminders, role]);
   const importActionNotices = connection === "remote" && role.pages.includes("lists") ? importJobs.filter(needsImportAction) : [];
-  const noticeCount = taskNotices.length + replyNotices.length + handoffNotices.length + importActionNotices.length;
+  // A goal still to be set: not one of the personal reminders that can be paused, and gone only when a goal is saved.
+  const goals = useGoals();
+  const goalMissing = connection === "remote" && needsGoal(goals.data);
+  const goalScope = connection === "remote" && state.remote?.organizationId && state.role !== "client" ? state.remote.organizationId + "." + state.remote.user.id : "";
+  useEffect(() => { void startGoals(goalScope); }, [goalScope]);
+  useEffect(() => {
+    if (!goalMissing) return;
+    // Someone else may have set it meanwhile.
+    const onVisible = () => { if (document.visibilityState === "visible") void loadGoals(); };
+    document.addEventListener("visibilitychange", onVisible);
+    return () => document.removeEventListener("visibilitychange", onVisible);
+  }, [goalMissing]);
+  const noticeCount = (goalMissing ? 1 : 0) + taskNotices.length + replyNotices.length + handoffNotices.length + importActionNotices.length;
   const shownQuery = useHeld(query.trim());
   const searchPanel = usePresence(Boolean(query));
   const notePanel = usePresence(notifications);
@@ -712,6 +726,12 @@ export function App() {
                       <X size={16} />
                     </button>
                   </header>
+                  {goalMissing && (
+                    <button onClick={() => { setNotifications(false); openGoals(); }}>
+                      <Target size={19} />
+                      <div><strong>{state.role === "solo" ? "Set your goal" : "Set your team's goal"}</strong><small>This stays here until a goal is set</small></div>
+                    </button>
+                  )}
                   {taskNotices.slice(0, 4).map(task => (
                     <button
                       key={task.id}
@@ -793,6 +813,7 @@ export function App() {
         {state.remote && state.role !== "client" && (
           <Suspense fallback={null}>
             <PhonePanel />
+            {goals.editing && <GoalPrompt solo={state.role === "solo"} notify={notify} />}
           </Suspense>
         )}
         {showFooter && (

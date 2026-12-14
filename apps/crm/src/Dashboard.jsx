@@ -1,11 +1,11 @@
 import { ImportStrip } from "./ImportStrip.jsx";
-import { ArrowUpRight, ChatCircle, Phone, CheckCircle, Clock, Users, Handshake, ShieldCheck, Database, HardDrives, GearSix, Plus } from "@phosphor-icons/react";
+import { ArrowUpRight, ChatCircle, Phone, CheckCircle, Clock, Users, Handshake, ShieldCheck, Database, HardDrives, GearSix, Plus, Target } from "@phosphor-icons/react";
 import { Suspense, lazy } from "react";
-const GoalsCard = lazy(() => import("./Goals.jsx").then(module => ({ default: module.Goals })));
 const MyReviews = lazy(() => import("./Quality.jsx").then(module => ({ default: module.MyReviews })));
 import { ROLES, today } from "./data.ts";
 import { callbackLabel, capability, conversationPath, dayLabel, leadCounts, personalProfile, visibleLeads, visibleTasks, visibleThreads } from "./model.ts";
 import { useCrm } from "./context.jsx";
+import { needsGoal, openGoals, useGoals } from "./remote/goals.ts";
 import { Badge, Button, Card, Empty, LeadLink, RoundButton, Status, count, money, PageHeader, propertyFacts } from "./ui.jsx";
 
 // The chart library is the largest dependency, so the dashboard paints first and the chart follows.
@@ -98,7 +98,7 @@ export function Dashboard() {
           </Button>
         )}
       </PageHeader>
-      {state.remote && !isClient && <Suspense fallback={null}><GoalsCard /><MyReviews /></Suspense>}
+      {state.remote && !isClient && <Suspense fallback={null}><MyReviews /></Suspense>}
       <div className="metrics-grid">
         <Metric
           label={isClient ? "Shared properties" : state.role === "researcher" ? "Project leads" : "Active leads"}
@@ -159,7 +159,7 @@ export function Dashboard() {
                   <p className="motivation">{isClient ? "Property brief and approved updates are ready to review." : next.motivation}</p>
                   <div className="row">
                     <Button
-                      variant="primary"
+                      variant={isClient ? "primary" : "primary call-action"}
                       icon={isClient ? ArrowUpRight : Phone}
                       onClick={() => navigate(isClient || !capability(state, "call") ? "work/leads/" + next.id : "work/calls/" + next.id)}
                     >
@@ -334,7 +334,12 @@ function NeedsToday() {
   const byId = Object.fromEntries(leads.map(lead => [lead.id, lead]));
   const due = visibleTasks(state).filter(task => !task.done && task.date && task.date <= today());
   const withCallbackTask = new Set(due.filter(task => task.type === "Callback").map(task => task.leadId));
+  const goalMissing = needsGoal(useGoals().data) && Boolean(state.remote);
   const items = [
+    // Stays until a goal is set: it has no tick and cannot be cleared.
+    ...(goalMissing
+      ? [{ key: "goal", at: "", icon: Target, title: state.role === "solo" ? "Set your goal" : "Set your team's goal", detail: "No goal is set yet", action: { label: "Set goal", open: openGoals, primary: true } }]
+      : []),
     ...due.map(task => ({
       key: "task-" + task.id,
       at: (task.date < today() ? "0" : "1") + (task.time || ""),
@@ -407,7 +412,7 @@ function NeedsToday() {
               <small>{item.detail}</small>
             </div>
             {item.action && (
-              <Button variant={item.action.primary ? "primary" : ""} onClick={() => navigate(item.action.go)}>
+              <Button variant={item.action.primary ? "primary" : ""} onClick={() => (item.action.open ? item.action.open() : navigate(item.action.go))}>
                 {item.action.label}
               </Button>
             )}
