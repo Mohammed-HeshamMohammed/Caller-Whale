@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useCrm } from "./context.jsx";
-import { engineAvailable, locatable, locateAddresses, zipPlaces } from "./engine.ts";
+import { useEngine } from "./useEngine.js";
+import { locatable, locateAddresses, zipPlaces } from "./engine.ts";
 
 const AUTO_LIMIT = 2000;
 const placeOf = lead => (lead.geo && Number.isFinite(lead.geo.lat) && Number.isFinite(lead.geo.lng) ? lead.geo : null);
@@ -12,17 +13,9 @@ const placeOf = lead => (lead.geo && Number.isFinite(lead.geo.lat) && Number.isF
  */
 export function useLeadPlaces(leads, { auto = false } = {}) {
   const { dispatch, notify, state } = useCrm();
-  const [engine, setEngine] = useState(null);
+  const [engine] = useEngine();
   const [locating, setLocating] = useState(null);
   const tried = useRef(new Set());
-
-  useEffect(() => {
-    let live = true;
-    engineAvailable().then(value => live && setEngine(value));
-    return () => {
-      live = false;
-    };
-  }, []);
 
   useEffect(() => {
     if (!engine) return;
