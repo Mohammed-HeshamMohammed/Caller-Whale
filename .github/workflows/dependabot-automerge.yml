@@ -2,6 +2,10 @@ name: Dependabot auto-merge
 
 # Minor and patch dependency updates merge themselves once the required "CI summary" passes (main's ruleset still demands it).
 # Major updates wait for a person: they can change behaviour or break the build.
+#
+# fetch-metadata misreads a Python range whose upper limit comes first: "from <10,>=9.0.43 to >=9.0.45,<10" looks to it like
+# version 10 becoming 9, a major update. The "range" step reads such a title itself: the update is small when the upper limit stays
+# the same and the lower one keeps its major version. Anything it cannot read that way still waits for a person.
 on: pull_request
 
 permissions:
@@ -15,7 +19,20 @@ jobs:
     steps:
       - id: meta
         uses: dependabot/fetch-metadata@v3
-      - if: steps.meta.outputs.update-type != 'version-update:semver-major'
+      - id: range
+        if: steps.meta.outputs.update-type == 'version-update:semver-major'
+        run: |
+          [[ "$TITLE" =~ requirement\ from\ ([^\ ]+)\ to\ ([^\ ]+) ]] || exit 0
+          from="${BASH_REMATCH[1]}" to="${BASH_REMATCH[2]}"
+          limit() { grep -oE '<[0-9][0-9.]*' <<<"$1" || true; }
+          major() { grep -oE '>=[0-9]+' <<<"$1" || true; }
+          if [ -n "$(limit "$from")" ] && [ "$(limit "$from")" = "$(limit "$to")" ] &&
+            [ -n "$(major "$from")" ] && [ "$(major "$from")" = "$(major "$to")" ]; then
+            echo "small=true" >> "$GITHUB_OUTPUT"
+          fi
+        env:
+          TITLE: ${{ github.event.pull_request.title }}
+      - if: steps.meta.outputs.update-type != 'version-update:semver-major' || steps.range.outputs.small == 'true'
         run: gh pr merge --auto --merge "$PR"
         env:
           PR: ${{ github.event.pull_request.html_url }}
