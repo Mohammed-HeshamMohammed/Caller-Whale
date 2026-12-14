@@ -28,7 +28,7 @@ import {
   X,
 } from "@phosphor-icons/react";
 import { CALL_OUTCOMES, DEAL_STAGES, ROLES, today } from "./data.ts";
-import { callbackLabel, canEditLead, dayLabel, capability, uid, visibleLeads, visibleTasks, visibleThreads, teamNames, assignableNames } from "./model.ts";
+import { byDue, callbackLabel, canEditLead, dayLabel, capability, uid, visibleLeads, visibleTasks, visibleThreads, teamNames, assignableNames } from "./model.ts";
 import { useCrm } from "./context.jsx";
 import { CallAssistant } from "./CallAssistant.jsx";
 import { CallTimer } from "./CallTimer.jsx";
@@ -623,22 +623,31 @@ export function CallHistory({ calls }) {
   );
 }
 
+const PAGE_ROWS = 200;
+const PAGE_MAX = 1000; // the most one answer sends
+
 export function Handoffs() {
   const { state, dispatch, navigate, notify } = useCrm();
   const [filter, setFilter] = useState("All");
-  const visible = visibleLeads(state);
-  const ids = new Set(visible.map(item => item.id));
-  const items = state.handoffs.filter(item => ids.has(item.leadId) && (filter === "All" || item.status === filter));
+  const [rows, setRows] = useState(PAGE_ROWS);
+  useEffect(() => setRows(PAGE_ROWS), [filter]);
+  const { answer, waiting, partial } = usePage("handoffs", { status: filter === "All" ? "" : filter, team_id: activeTeam(state), rows });
+  const visible = useMemo(() => new Map(visibleLeads(state).map(item => [item.id, item])), [state]);
+  // Those still waiting first, then the latest.
+  const items = state.handoffs
+    .filter(item => visible.has(item.leadId) && (filter === "All" || item.status === filter))
+    .sort((a, b) => Number(b.status === "Requested") - Number(a.status === "Requested") || (b.createdAt || "").localeCompare(a.createdAt || ""));
+  const total = partial ? Math.max(answer.total, items.length) : items.length;
   return (
     <>
       <PageHeader title="Handoffs" description="Leads passed between people, waiting to be accepted or declined." />
       <div className="filter-bar">
         <Segmented label="Handoff status" value={filter} onChange={setFilter} options={["All", "Requested", "Accepted", "Declined"]} />
-        <span className="result-count">{items.length} handoffs</span>
+        <span className="result-count">{count(total)} handoffs</span>
       </div>
       <div className="handoff-grid">
         {items.map(item => {
-          const lead = visible.find(lead => lead.id === item.leadId);
+          const lead = visible.get(item.leadId);
           const canAccept = capability(state, "accept") && (["owner", "solo", "manager"].includes(state.role) || item.to === ROLES[state.role].person);
           return (
             <Card key={item.id} title={lead.name} subtitle={lead.address} action={<Status value={item.status} />}>
@@ -683,7 +692,16 @@ export function Handoffs() {
           );
         })}
       </div>
-      {!items.length && (
+      {total > items.length && (
+        <div className="show-more">
+          <span>
+            Showing {count(items.length)} of {count(total)}
+          </span>
+          {rows < PAGE_MAX && <Button onClick={() => setRows(rows + PAGE_ROWS)}>Show more</Button>}
+        </div>
+      )}
+      {!items.length && waiting && <Card><SkeletonRows rows={4} columns={3} /></Card>}
+      {!items.length && !waiting && (
         <Card>
           <Empty
             title={filter === "Requested" ? "No handoffs waiting" : "No handoffs in this view"}
@@ -1077,10 +1095,6 @@ export function Deals({ id }) {
   );
 }
 
-const TASK_ROWS = 200;
-const TASK_MAX = 1000; // the most one answer sends
-const byDue = (a, b) => ((a.date || "~") + a.time < (b.date || "~") + b.time ? -1 : (a.date || "~") + a.time > (b.date || "~") + b.time ? 1 : 0);
-
 export function Tasks({ create = false }) {
   const { state, dispatch, navigate, notify, route } = useCrm();
   const [filter, setFilter] = useState("Open");
@@ -1098,8 +1112,8 @@ export function Tasks({ create = false }) {
   }, [search]);
   const people = state.remote?.people || [];
   const assignee = mine ? state.remote?.user.id || "" : people.find(person => person.name === onlyPerson)?.id || "";
-  const [rows, setRows] = useState(TASK_ROWS);
-  useEffect(() => setRows(TASK_ROWS), [filter, term, assignee, onlyLead]);
+  const [rows, setRows] = useState(PAGE_ROWS);
+  useEffect(() => setRows(PAGE_ROWS), [filter, term, assignee, onlyLead]);
   const { answer, waiting, partial } = usePage("tasks", create ? null : { status: { Open: "open", Completed: "done" }[filter] || "all", assignee, lead_id: onlyLead, q: term, rows });
   const found = visibleTasks(state).filter(
     task =>
@@ -1269,7 +1283,7 @@ export function Tasks({ create = false }) {
             <span>
               Showing {count(tasks.length)} of {count(total)}
             </span>
-            {rows < TASK_MAX && <Button onClick={() => setRows(rows + TASK_ROWS)}>Show more</Button>}
+            {rows < PAGE_MAX && <Button onClick={() => setRows(rows + PAGE_ROWS)}>Show more</Button>}
           </div>
         )}
       </Card>
@@ -1362,7 +1376,7 @@ export function Calendar() {
   const iso = date => date.getUTCFullYear() + "-" + String(date.getUTCMonth() + 1).padStart(2, "0") + "-" + String(date.getUTCDate()).padStart(2, "0");
   // The days on screen, as moments on this device's clock: the dates of tasks are read on it too.
   const moment = date => new Date(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate()).toISOString();
-  const { answer, waiting, partial } = usePage("tasks", { from: moment(cells[0]), to: moment(new Date(Date.UTC(year, month, 43 - offset))), rows: TASK_MAX });
+  const { answer, waiting, partial } = usePage("tasks", { from: moment(cells[0]), to: moment(new Date(Date.UTC(year, month, 43 - offset))), rows: PAGE_MAX });
   const tasks = [...visibleTasks(state)].sort(byDue);
   const slide = useRef(null);
   const direction = useRef(0);

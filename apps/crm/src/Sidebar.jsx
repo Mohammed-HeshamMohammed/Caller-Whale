@@ -16,7 +16,6 @@ import {
   UsersThree,
 } from "@phosphor-icons/react";
 import { ROLES } from "./data.ts";
-import { navCounts } from "./model.ts";
 import { useCrm } from "./context.jsx";
 import { CountBadge } from "./ui.jsx";
 
@@ -37,14 +36,13 @@ const NAV = [
 ];
 
 export function Sidebar({ collapsed, onToggle, mobileOpen, page }) {
-  const { state, navigate } = useCrm();
+  const { state, counts, navigate } = useCrm();
   const ref = useRef(null);
   const wasCollapsed = useRef(collapsed);
   const [hover, setHover] = useState(null);
   const [bend, setBend] = useState(null);
   const [selection, setSelection] = useState(null);
   const role = ROLES[state.role];
-  const counts = navCounts(state, role);
   const items = NAV.filter(item => role.pages.includes(item.id));
   // Same sections the top bar shows; the sidebar hides them while the top bar is visible.
   const topIds = ["dashboard", "leads", "calls", "deals", "tasks", "inbox"].filter(id => id === "dashboard" || role.pages.includes(id)).slice(0, 5);
