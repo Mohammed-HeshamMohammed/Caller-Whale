@@ -239,7 +239,7 @@ export function Leads() {
               </Button>
             )}
             {editable && (
-              <Button variant="primary" icon={Plus} onClick={() => navigate("work/leads/new")}>
+              <Button variant="primary new-action" icon={Plus} onClick={() => navigate("work/leads/new")}>
                 New lead
               </Button>
             )}

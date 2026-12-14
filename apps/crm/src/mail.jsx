@@ -94,7 +94,7 @@ export function Mail() {
     <>
       <PageHeader title="Mail" description="Email with leads and partners, kept apart from chats.">
         {canMessage && (
-          <Button variant="primary" icon={Plus} onClick={startNew}>
+          <Button variant="primary new-action" icon={Plus} onClick={startNew}>
             New email
           </Button>
         )}

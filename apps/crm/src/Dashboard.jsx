@@ -128,7 +128,7 @@ export function Dashboard() {
       >
         <span className="date-label">{new Intl.DateTimeFormat("en-US", { weekday: "long", month: "long", day: "numeric" }).format(new Date())}</span>
         {capability(state, "edit") && (
-          <Button variant="primary" icon={Plus} onClick={() => navigate("work/leads/new")}>
+          <Button variant="primary new-action" icon={Plus} onClick={() => navigate("work/leads/new")}>
             New lead
           </Button>
         )}
@@ -386,7 +386,8 @@ function NeedsToday({ overview, all, onAll }) {
       at: task.date + (task.time || ""),
       icon: CheckCircle,
       title: task.title,
-      detail: (task.date < today() ? "Overdue · " : "") + (task.time || "Today") + (byId[task.leadId] ? " · " + byId[task.leadId].name : ""),
+      overdue: task.date < today(),
+      detail: (task.time || "Today") + (byId[task.leadId] ? " · " + byId[task.leadId].name : ""),
       complete: client
         ? null
         : () => {
@@ -454,10 +455,13 @@ function NeedsToday({ overview, all, onAll }) {
             )}
             <div>
               <strong>{item.title}</strong>
-              <small>{item.detail}</small>
+              <small>
+                {item.overdue && <><span className="overdue-word">Overdue</span> · </>}
+                {item.detail}
+              </small>
             </div>
             {item.action && (
-              <Button variant={item.action.primary ? "primary" : ""} onClick={() => (item.action.open ? item.action.open() : navigate(item.action.go))}>
+              <Button variant="primary" onClick={() => (item.action.open ? item.action.open() : navigate(item.action.go))}>
                 {item.action.label}
               </Button>
             )}

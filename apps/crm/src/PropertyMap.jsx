@@ -81,8 +81,8 @@ export function PropertyMap({ rows: current, title = "Property map", mappings: g
           const item = group[0];
           const marker =
             item.kind === "area"
-              ? L.circle(item.point, { radius: 7000, color: "#3a80b8", fillColor: "#3a80b8", fillOpacity: 0.2, weight: 2, dashArray: "5 5" })
-              : L.circleMarker(item.point, { radius: 9, color: "white", fillColor: "#3a80b8", fillOpacity: 1, weight: 3 });
+              ? L.circle(item.point, { radius: 7000, color: "#2563eb", fillColor: "#2563eb", fillOpacity: 0.2, weight: 2, dashArray: "5 5" })
+              : L.circleMarker(item.point, { radius: 9, color: "white", fillColor: "#2563eb", fillOpacity: 1, weight: 3 });
           const popup = document.createElement("div");
           const heading = document.createElement("strong");
           heading.textContent = group.length > 1 ? `${group.length} records at this ${item.kind === "area" ? "city area" : "coordinate"}` : item.row.name;
