@@ -21,6 +21,7 @@ export function remoteReducer(state, action) {
         remoteLoading: true,
         overview: null,
         overviewChanges: 0,
+        pages: {},
         leads: [],
         tasks: [],
         deals: [],
@@ -35,7 +36,7 @@ export function remoteReducer(state, action) {
     case "REMOTE_SYNC": {
       if (!state.remote) return state;
       // Server state first, then what this person changed and the server has not confirmed yet.
-      let next = { ...state, ...action.collections, online: action.online, remoteLoading: action.loading, remoteProgress: action.progress || null, remoteBehind: Boolean(action.behind), remoteCheckedAt: action.checkedAt || 0, overview: action.overview || null, overviewChanges: action.overviewChanges || 0 };
+      let next = { ...state, ...action.collections, online: action.online, remoteLoading: action.loading, remoteProgress: action.progress || null, remoteBehind: Boolean(action.behind), remoteCheckedAt: action.checkedAt || 0, overview: action.overview || null, overviewChanges: action.overviewChanges || 0, pages: action.pages || {} };
       for (const pending of action.pending) next = reducer(next, pending);
       return { ...next, queue: action.queue, remoteStatus: action.status, remoteError: action.error };
     }
@@ -83,6 +84,7 @@ export function syncAction(snapshot, person) {
     checkedAt: snapshot.checkedAt || 0,
     overview: snapshot.overview || null,
     overviewChanges: snapshot.overviewChanges || 0,
+    pages: snapshot.pages || {},
     loading: !snapshot.store && snapshot.status !== "error" && snapshot.status !== "offline",
     status: snapshot.status,
     error: snapshot.error,
