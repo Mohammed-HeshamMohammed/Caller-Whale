@@ -33,7 +33,7 @@ const ACCESS_LOST = new Set(["not_member", "suspended", "member_suspended", "clo
 export class SyncEngine {
   vault: any; api: any; onChange: any; useSocket: any; store: any; ops: any[]; online: boolean; reachable: boolean; status: string;
   error: string; running: any; again: boolean; channel: any; socket: any; stopped: any; connecting: any; extra: any; retryTimer: any; progress: any; held: any;
-  firstPage: any; firstOverview: any; overview: any; overviewDirty: boolean; overviewChanges: number; overviewAsk: any; overviewAt: number; overviewTimer: any; preview: any; pages: Record<string, any>; pageAsks: Map<string, any>; pageTimer: any; isBusy: () => boolean; quietTimer: any; busyTimer: any; hiddenAt: number; behind: boolean; checkedAt: number; listeners: any[];
+  firstPage: any; firstOverview: any; overview: any; overviewDirty: boolean; overviewChanges: number; overviewAsk: any; overviewAt: number; overviewTimer: any; preview: any; pages: Record<string, any>; pageAsks: Map<string, any>; isBusy: () => boolean; quietTimer: any; busyTimer: any; hiddenAt: number; behind: boolean; checkedAt: number; listeners: any[];
   constructor({ vault, api = defaultApi, onChange = () => {}, socket = true, isBusy = () => false, firstPage = null, firstOverview = null }: any) {
     this.firstOverview = firstOverview; // { team, answer }: the Overview, asked for in the same way
     this.overview = null; // the server's last answer for the Overview page
@@ -125,14 +125,16 @@ export class SyncEngine {
     if (!this.store) return;
     const key = pageKey(name, params);
     const last = this.pageAsks.get(key);
-    if (last?.running || (this.pages[key] && last?.changes === this.overviewChanges)) return;
+    if (last?.running) return void (last.again ||= last.changes !== this.overviewChanges); // records changed while the server was answering
+    if (this.pages[key] && last?.changes === this.overviewChanges) return;
     const wait = last ? last.at + OVERVIEW_MS - Date.now() : 0;
     if (wait > 0) {
-      clearTimeout(this.pageTimer); // one page is on screen at a time: the last one to ask is the one to refresh
-      this.pageTimer = setTimeout(() => this.loadPage(name, params), wait);
+      clearTimeout(last.timer);
+      last.timer = setTimeout(() => this.loadPage(name, params), wait);
       return;
     }
-    const ask = { at: Date.now(), changes: this.overviewChanges, running: true };
+    const ask: any = { at: Date.now(), changes: this.overviewChanges, running: true };
+    clearTimeout(last?.timer);
     this.pageAsks.delete(key);
     this.pageAsks.set(key, ask);
     const answer = await this.api.page(key).catch(() => null); // out of reach: the page works from the records held here
@@ -143,16 +145,21 @@ export class SyncEngine {
     this.pages = { ...this.pages, [key]: answer || this.pages[key] || null };
     while (this.pageAsks.size > PAGES_HELD) {
       const oldest = this.pageAsks.keys().next().value;
+      clearTimeout(this.pageAsks.get(oldest).timer);
       this.pageAsks.delete(oldest);
       delete this.pages[oldest];
     }
     this.emit();
-    if (answer && ask.changes !== this.overviewChanges) void this.loadPage(name, params); // records changed while the server was answering
+    if (answer && ask.again) void this.loadPage(name, params);
+  }
+
+  stopPageTimers() {
+    for (const ask of this.pageAsks.values()) clearTimeout(ask.timer);
   }
 
   /** Forgets the Overview and the pages with the records they came with, so nothing a person may no longer see stays on them. */
   dropOverview() {
-    clearTimeout(this.pageTimer);
+    this.stopPageTimers();
     this.pages = {};
     this.pageAsks.clear();
     clearTimeout(this.overviewTimer);
@@ -563,7 +570,7 @@ export class SyncEngine {
     clearTimeout(this.retryTimer);
     clearTimeout(this.busyTimer);
     clearTimeout(this.overviewTimer);
-    clearTimeout(this.pageTimer);
+    this.stopPageTimers();
     clearInterval(this.quietTimer);
     for (const remove of this.listeners) remove();
     this.socket?.close();

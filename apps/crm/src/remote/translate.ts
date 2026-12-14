@@ -182,6 +182,7 @@ export function handoffFromServer(handoff, directory = []) {
     note: handoff.note,
     status: handoff.status,
     at: new Date(handoff.created_at).toLocaleString(),
+    createdAt: handoff.created_at,
   };
 }
 

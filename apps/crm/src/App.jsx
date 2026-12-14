@@ -5,7 +5,8 @@ import { ROLES, setWorkspaceTimeZone, today } from "./data.ts";
 import { loadPersonalPreferences, savePersonalPreferences, START_PAGES } from "./personal-preferences.ts";
 import { loadWorkspace, saveWorkspace } from "./workspace-store.ts";
 import { setLearnedHeaders } from "./skiptrace-fields.ts";
-import { capability, conversationPath, loadState, navCounts, personalProfile, reducer, visibleLeads, visibleTasks, visibleThreads } from "./model.ts";
+import { usePage } from "./usePage.js";
+import { byDue, capability, conversationPath, countSince, loadState, navCounts, personalProfile, reducer, visibleLeads, visibleTasks, visibleThreads } from "./model.ts";
 import { api, apiBase, auth, setApiBase, setOrganization } from "./remote/api.ts";
 import { SNAPSHOT_PAGE, SyncEngine } from "./remote/engine.ts";
 import { Messaging, messagingBase } from "./remote/messaging.ts";
@@ -175,18 +176,10 @@ export function App() {
   const tasks = useMemo(() => visibleTasks(state).filter(item => !item.done), [state]);
   // Due means due on the workspace's day, the same day the overview and the task list use.
   const dueBy = today();
-  const taskNotices = profile.taskReminders && role.pages.includes("tasks")
-    ? tasks.filter(task => profile.taskNoticeScope !== "due" || (task.date && task.date <= dueBy))
-    : [];
   const replyNotices = useMemo(
     () => (profile.replyReminders && role.pages.includes("inbox") ? visibleThreads(state).filter(thread => thread.unread) : []),
     [state, profile.replyReminders, role],
   );
-  const handoffNotices = useMemo(() => {
-    if (!profile.handoffReminders || !role.pages.includes("handoffs")) return [];
-    const leadIds = new Set(leads.map(lead => lead.id));
-    return state.handoffs.filter(item => item.status === "Requested" && leadIds.has(item.leadId));
-  }, [state.handoffs, leads, profile.handoffReminders, role]);
   const importActionNotices = connection === "remote" && role.pages.includes("lists") ? importJobs.filter(needsImportAction) : [];
   // A goal still to be set: not one of the personal reminders that can be paused, and gone only when a goal is saved.
   const goals = useGoals();
@@ -200,7 +193,6 @@ export function App() {
     document.addEventListener("visibilitychange", onVisible);
     return () => document.removeEventListener("visibilitychange", onVisible);
   }, [goalMissing]);
-  const noticeCount = (goalMissing ? 1 : 0) + taskNotices.length + replyNotices.length + handoffNotices.length + importActionNotices.length;
   const shownQuery = useHeld(query.trim());
   const searchPanel = usePresence(Boolean(query));
   const notePanel = usePresence(notifications);
@@ -569,7 +561,27 @@ export function App() {
     }
   }, [dispatch, state.remote]);
   function toggleSidebar() { setSidebarPreference(!sidebarCollapsed); }
-  const counts = useMemo(() => navCounts(state, role), [state, role]);
+  // The menu's and the bell's open tasks and waiting handoffs, counted by the server: this device may hold only some of them.
+  const { answer: menu } = usePage("menu", role.pages.includes("tasks") || role.pages.includes("handoffs") ? { team_id: activeTeam(state) } : null, { state, dispatch });
+  const waitingHandoffs = useMemo(() => {
+    const leadIds = new Set(leads.map(lead => lead.id));
+    return state.handoffs.filter(item => item.status === "Requested" && leadIds.has(item.leadId));
+  }, [state.handoffs, leads]);
+  const dueTasks = useMemo(() => tasks.filter(task => task.date && task.date <= dueBy), [tasks, dueBy]);
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- what was open here when that answer came
+  const before = useMemo(() => ({ tasks, due: dueTasks, handoffs: waitingHandoffs }), [menu]);
+  const openTasks = menu ? countSince(menu.tasks, before.tasks, tasks) : tasks.length;
+  const openDue = menu ? countSince(menu.tasks_due, before.due, dueTasks) : dueTasks.length;
+  const openHandoffs = menu ? countSince(menu.handoffs, before.handoffs, waitingHandoffs) : waitingHandoffs.length;
+  const taskNotices = !profile.taskReminders || !role.pages.includes("tasks") ? [] : profile.taskNoticeScope === "due" ? dueTasks : tasks;
+  const taskNoticeCount = !profile.taskReminders || !role.pages.includes("tasks") ? 0 : profile.taskNoticeScope === "due" ? openDue : openTasks;
+  const handoffNotices = profile.handoffReminders && role.pages.includes("handoffs") ? waitingHandoffs : [];
+  const handoffNoticeCount = profile.handoffReminders && role.pages.includes("handoffs") ? openHandoffs : 0;
+  const noticeCount = (goalMissing ? 1 : 0) + taskNoticeCount + replyNotices.length + handoffNoticeCount + importActionNotices.length;
+  const counts = useMemo(() => {
+    const own = navCounts(state, role);
+    return { ...own, ...("tasks" in own && { tasks: openTasks }), ...("handoffs" in own && { handoffs: openHandoffs }) };
+  }, [state, role, openTasks, openHandoffs]);
   // The most used sections, also in the top bar. The sidebar keeps the full list.
   const topSections = [
     { id: "dashboard", label: "Overview", path: "dashboard" },
@@ -584,8 +596,8 @@ export function App() {
   const showGate = useCallback(() => setConnection("gate"), []);
   // Memoised so typing in search, opening a panel or a toast does not re-render every page.
   const context = useMemo(
-    () => ({ state, dispatch, navigate, notify, route, connection, importJobs, refreshImports, connect: showGate, signOut, switchWorkspace, sidebarCollapsed, setSidebarPreference }),
-    [state, dispatch, navigate, notify, route, connection, importJobs, refreshImports, showGate, signOut, switchWorkspace, sidebarCollapsed, setSidebarPreference],
+    () => ({ state, dispatch, counts, navigate, notify, route, connection, importJobs, refreshImports, connect: showGate, signOut, switchWorkspace, sidebarCollapsed, setSidebarPreference }),
+    [state, dispatch, counts, navigate, notify, route, connection, importJobs, refreshImports, showGate, signOut, switchWorkspace, sidebarCollapsed, setSidebarPreference],
   );
   // Until the first records of a signed-in workspace have arrived, a page that shows them is its grey skeleton, not a page of zeros.
   // The Overview has its own answer from the server, and shows as soon as that is here.
@@ -749,11 +761,11 @@ export function App() {
                       <div><strong>{state.role === "solo" ? "Set your goal" : "Set your team's goal"}</strong><small>This stays here until a goal is set</small></div>
                     </button>
                   )}
-                  {taskNotices.slice(0, 4).map(task => (
+                  {[...taskNotices].sort(byDue).slice(0, 4).map(task => (
                     <button
                       key={task.id}
                       onClick={() => {
-                        navigate("work/leads/" + task.leadId);
+                        navigate(task.leadId ? "work/leads/" + task.leadId : "work/tasks");
                         setNotifications(false);
                       }}
                     >

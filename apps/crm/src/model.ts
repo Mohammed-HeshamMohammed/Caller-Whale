@@ -127,6 +127,16 @@ function computeNavCounts(state, role) {
   };
   return Object.fromEntries(Object.entries(counts).filter(([page]) => role.pages.includes(page)));
 }
+/** Tasks by when they are due, those without a date last. */
+export const byDue = (a, b) => ((a.date || "~") + a.time < (b.date || "~") + b.time ? -1 : (a.date || "~") + a.time > (b.date || "~") + b.time ? 1 : 0);
+/**
+ * A count the server gave, less the records held here that were open when it answered (`before`) and are not any more: what this person just
+ * finished leaves the count at once, also offline, and the server's next answer has it too.
+ */
+export function countSince(total: number, before: any[], open: any[]) {
+  const still = new Set(open.map(item => item.id));
+  return Math.max(0, total - before.filter(item => !still.has(item.id)).length);
+}
 /** Where a conversation opens: email in Mail, every other channel in Inbox. */
 export const conversationPath = thread => (thread.channel === "Email" ? "work/mail?thread=" : "work/inbox?thread=") + thread.id;
 /** The quick reactions a message can carry. */

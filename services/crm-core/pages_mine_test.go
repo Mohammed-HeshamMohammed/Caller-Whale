@@ -8,7 +8,7 @@ import (
 	"time"
 )
 
-// The Tasks, Calendar, Deals and Reports pages are answered over every record the person sees, send the records they show with their
+// The Tasks, Calendar, Deals, Handoffs and Reports pages and the menu's counts are answered over every record the person sees, send the records they show with their
 // leads, and give a person nothing of a lead they may not see.
 func TestMyPages(t *testing.T) {
 	e := newEnv(t)
@@ -131,11 +131,52 @@ func TestMyPages(t *testing.T) {
 		t.Fatalf("the team leader's report: %v", r)
 	}
 
+	// After the report: a handoff lets the person it was sent to see its lead.
+	accepted, asked, asked2, hidden := newID(t), newID(t), newID(t), newID(t)
+	for _, h := range []struct {
+		id, lead, to, status string
+		daysAgo              int
+	}{{accepted, bobs, bob, "Accepted", 1}, {asked, bobs, dave, "Requested", 2}, {asked2, other, dave, "Requested", 3}, {hidden, archived, dave, "Requested", 0}} {
+		exec(`INSERT INTO crm.handoffs (id, org_id, lead_id, from_user, to_user, note, status, created_at) VALUES ($1, $2, $3, $4, $5, 'Please take it', $6, now() - make_interval(days => $7))`, h.id, orgA, h.lead, alice, h.to, h.status, h.daysAgo)
+	}
+	for _, c := range []struct {
+		user, query string
+		want        []string
+	}{
+		{alice, "", []string{asked, asked2, accepted}},
+		{alice, "status=Requested", []string{asked, asked2}},
+		{alice, "status=Declined", []string{}},
+		{alice, "team_id=" + teamT, []string{asked, accepted}},
+		{bob, "", []string{asked, accepted}},
+	} {
+		got := get(c.user, "handoffs?"+c.query)
+		if !slices.Equal(ids(got, "handoffs"), c.want) || got["total"] != float64(len(c.want)) {
+			t.Fatalf("handoffs?%s for %s: %v of %v, want %v", c.query, c.user, ids(got, "handoffs"), got["total"], c.want)
+		}
+	}
+	if some := get(alice, "handoffs?rows=1"); some["total"] != float64(3) || !slices.Equal(ids(some, "leads"), []string{bobs}) {
+		t.Fatalf("one handoff of three, with its lead: %v", some)
+	}
+	exec(`UPDATE crm.tasks SET due_at = now() + interval '30 days' WHERE id = $1`, second)
+	exec(`UPDATE crm.tasks SET due_at = now() - interval '2 days' WHERE id = $1`, first)
+	exec(`UPDATE crm.tasks SET due_at = now() + interval '20 days' WHERE id = $1`, alone)
+	for _, c := range []struct {
+		user, query          string
+		tasks, due, handoffs int
+		first                []string
+	}{{alice, "", 3, 1, 2, []string{first, alone, second}}, {alice, "?team_id=" + teamT, 3, 1, 1, []string{first, alone, second}}, {bob, "", 1, 1, 1, []string{first}}} {
+		got := get(c.user, "menu"+c.query)
+		if got["tasks"] != float64(c.tasks) || got["tasks_due"] != float64(c.due) || got["handoffs"] != float64(c.handoffs) || !slices.Equal(ids(got, "tasks"), c.first) || len(ids(got, "handoffs")) != c.handoffs {
+			t.Fatalf("menu%s for %s: %v", c.query, c.user, got)
+		}
+	}
+
 	for _, c := range []struct {
 		user, path string
 		want       int
 	}{
-		{dave, "deals", 403}, {cara, "tasks", 403}, {cara, "deals", 403}, {cara, "reports/mine", 403},
+		{dave, "deals", 403}, {cara, "tasks", 403}, {cara, "deals", 403}, {cara, "reports/mine", 403}, {cara, "handoffs", 403}, {cara, "menu", 403},
+		{alice, "handoffs?status=late", 400}, {alice, "handoffs?team_id=x", 400}, {alice, "menu?team_id=x", 400},
 		{alice, "tasks?status=late", 400}, {alice, "tasks?assignee=x", 400}, {alice, "tasks?from=today", 400}, {alice, "deals?id=x", 400}, {alice, "reports/mine?team_id=x", 400},
 	} {
 		if code, body := e.call(c.user, orgA, "GET", "/api/v1/"+c.path, nil); code != c.want {
