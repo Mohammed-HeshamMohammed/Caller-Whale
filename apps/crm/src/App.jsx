@@ -337,6 +337,7 @@ export function App() {
       const sync = engine.current;
       if (action.type === "REFRESH_COUNTS") return void sync?.refreshCounts().catch(() => undefined); // counts come from the server
       if (action.type === "OVERVIEW") return void sync?.loadOverview(action);
+      if (action.type === "PAGE") return void sync?.loadPage(action.name, action.params);
       if (!sync) return apply(action);
       // Team chats and groups live in the messaging service: what is done to one goes there, and comes back as its new state.
       const talk = chat.current;

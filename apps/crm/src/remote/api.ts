@@ -194,6 +194,8 @@ export const api = {
     if (rows) query.set("rows", String(rows));
     return request("GET", "/api/v1/overview/mine" + (query.size ? "?" + query : ""), undefined, { timeout: 60000 });
   },
+  /** What one page shows (usePage.js): its totals, and the records it names. `key` is pageKey's, like "tasks?status=open". */
+  page: (key: string): Promise<any> => request("GET", "/api/v1/" + key, undefined, { timeout: 60000 }),
   // Not cut off at a minute: giving up and asking again made the server start the same heavy read over and over.
   /** The workspace's records; with `limit` a page of the leads, and `after` (the "next" of the page before) the page that follows. */
   snapshot: (page?: { limit?: number; after?: string }) => {

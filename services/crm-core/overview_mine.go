@@ -147,14 +147,9 @@ func (s *server) myOverview(q *req) error {
 	for _, name := range []string{"due", "upcoming", "handoffs", "deals", "calls", "notes"} {
 		wanted = append(wanted, idsOf(found[name], "lead_id")...)
 	}
-	records, err := queryJSON(ctx, tx, `SELECT to_jsonb(l) || jsonb_build_object('property', to_jsonb(p)) || `+readOnly(q.sc, "l")+` || `+leadTagsColumn("l")+` FROM leads l LEFT JOIN properties p ON p.id = l.property_id WHERE l.id = ANY($1::uuid[])`, uuidArray(wanted))
+	records, err := leadRecords(ctx, tx, q.sc, wanted)
 	if err != nil {
 		return err
-	}
-	for i, raw := range records {
-		if records[i], err = redactRaw(raw, q.sc); err != nil {
-			return err
-		}
 	}
 	next := ""
 	if ids := idsOf(found["next"], "id"); len(ids) > 0 {

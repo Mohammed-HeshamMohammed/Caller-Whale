@@ -187,6 +187,7 @@ func (s *server) handler() http.Handler {
 	s.protectRoutes(mux)
 	s.setupRoutes(mux)
 	s.overviewRoutes(mux)
+	s.pageRoutes(mux)
 	s.agencyNumberRoutes(mux)
 	s.platformOpsRoutes(mux)
 	s.platformActivityRoutes(mux)

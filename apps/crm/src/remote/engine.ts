@@ -8,6 +8,7 @@
 import { api as defaultApi, ApiError, auth, eventsUrl, socketProtocols } from "./api.ts";
 import { addSnapshotPage, applyChanges, storeFromSnapshot } from "./translate.ts";
 import { leadSource } from "../lead-source.ts";
+import { pageKey } from "./pages.ts";
 
 /** Leads per page when the first load of the records is read a page at a time, so the first ones show while the rest arrive. */
 export const SNAPSHOT_PAGE = 250;
@@ -24,13 +25,15 @@ const AWAY_MS = 30_000;
 const BUSY_RETRY_MS = 5_000;
 /** The Overview is asked for again when records changed, but not more often than this: an import changes records all the time. */
 const OVERVIEW_MS = 5_000;
+/** How many pages' answers are kept, so going back to one shows it at once. */
+const PAGES_HELD = 30;
 /** Codes that mean the person is no longer in the open agency: its records leave memory at once. */
 const ACCESS_LOST = new Set(["not_member", "suspended", "member_suspended", "closed"]);
 
 export class SyncEngine {
   vault: any; api: any; onChange: any; useSocket: any; store: any; ops: any[]; online: boolean; reachable: boolean; status: string;
   error: string; running: any; again: boolean; channel: any; socket: any; stopped: any; connecting: any; extra: any; retryTimer: any; progress: any; held: any;
-  firstPage: any; firstOverview: any; overview: any; overviewDirty: boolean; overviewChanges: number; overviewAsk: any; overviewAt: number; overviewTimer: any; preview: any; isBusy: () => boolean; quietTimer: any; busyTimer: any; hiddenAt: number; behind: boolean; checkedAt: number; listeners: any[];
+  firstPage: any; firstOverview: any; overview: any; overviewDirty: boolean; overviewChanges: number; overviewAsk: any; overviewAt: number; overviewTimer: any; preview: any; pages: Record<string, any>; pageAsks: Map<string, any>; pageTimer: any; isBusy: () => boolean; quietTimer: any; busyTimer: any; hiddenAt: number; behind: boolean; checkedAt: number; listeners: any[];
   constructor({ vault, api = defaultApi, onChange = () => {}, socket = true, isBusy = () => false, firstPage = null, firstOverview = null }: any) {
     this.firstOverview = firstOverview; // { team, answer }: the Overview, asked for in the same way
     this.overview = null; // the server's last answer for the Overview page
@@ -39,6 +42,8 @@ export class SyncEngine {
     this.overviewAsk = null;
     this.overviewAt = 0;
     this.preview = null; // the records that came with it, shown until the workspace's own have arrived
+    this.pages = {}; // what the server last answered for each page asked for (pageKey); null: it could not
+    this.pageAsks = new Map(); // and when, and after how many changes, each was asked for
     this.firstPage = firstPage; // the first page of the records, when it was already asked for while the workspace was opening
     this.vault = vault;
     this.api = api;
@@ -62,7 +67,7 @@ export class SyncEngine {
   }
 
   emit() {
-    this.onChange({ store: this.store, ops: this.ops, status: this.status, error: this.error, online: this.online && this.reachable, progress: this.progress, behind: this.behind, checkedAt: this.checkedAt, overview: this.overview, overviewChanges: this.overviewChanges, preview: this.store ? null : this.preview });
+    this.onChange({ store: this.store, ops: this.ops, status: this.status, error: this.error, online: this.online && this.reachable, progress: this.progress, behind: this.behind, checkedAt: this.checkedAt, overview: this.overview, overviewChanges: this.overviewChanges, pages: this.pages, preview: this.store ? null : this.preview });
   }
 
   /**
@@ -112,8 +117,44 @@ export class SyncEngine {
     return true;
   }
 
-  /** Forgets the Overview with the records it came with, so nothing a person may no longer see stays on it. */
+  /**
+   * Asks the server what one page shows (usePage.js). The records in the answer are held with the rest. What is already held and has not
+   * changed costs nothing; a page whose records keep changing is asked for again at most every OVERVIEW_MS.
+   */
+  async loadPage(name, params: any = {}) {
+    if (!this.store) return;
+    const key = pageKey(name, params);
+    const last = this.pageAsks.get(key);
+    if (last?.running || (this.pages[key] && last?.changes === this.overviewChanges)) return;
+    const wait = last ? last.at + OVERVIEW_MS - Date.now() : 0;
+    if (wait > 0) {
+      clearTimeout(this.pageTimer); // one page is on screen at a time: the last one to ask is the one to refresh
+      this.pageTimer = setTimeout(() => this.loadPage(name, params), wait);
+      return;
+    }
+    const ask = { at: Date.now(), changes: this.overviewChanges, running: true };
+    this.pageAsks.delete(key);
+    this.pageAsks.set(key, ask);
+    const answer = await this.api.page(key).catch(() => null); // out of reach: the page works from the records held here
+    ask.running = false;
+    if (!answer) ask.changes = -1; // what is held may be out of date: the next ask goes out
+    if (this.stopped || this.pageAsks.get(key) !== ask) return; // access changed meanwhile
+    if (answer?.records && this.store) this.store = addSnapshotPage(this.store, answer.records);
+    this.pages = { ...this.pages, [key]: answer || this.pages[key] || null };
+    while (this.pageAsks.size > PAGES_HELD) {
+      const oldest = this.pageAsks.keys().next().value;
+      this.pageAsks.delete(oldest);
+      delete this.pages[oldest];
+    }
+    this.emit();
+    if (answer && ask.changes !== this.overviewChanges) void this.loadPage(name, params); // records changed while the server was answering
+  }
+
+  /** Forgets the Overview and the pages with the records they came with, so nothing a person may no longer see stays on them. */
   dropOverview() {
+    clearTimeout(this.pageTimer);
+    this.pages = {};
+    this.pageAsks.clear();
     clearTimeout(this.overviewTimer);
     this.overview = null;
     this.overviewAsk = null;
@@ -522,6 +563,7 @@ export class SyncEngine {
     clearTimeout(this.retryTimer);
     clearTimeout(this.busyTimer);
     clearTimeout(this.overviewTimer);
+    clearTimeout(this.pageTimer);
     clearInterval(this.quietTimer);
     for (const remove of this.listeners) remove();
     this.socket?.close();

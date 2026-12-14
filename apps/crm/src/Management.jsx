@@ -16,6 +16,9 @@ import {
 import { ROLES } from "./data.ts";
 import { capability, leadCounts, visibleLeads, visibleTasks } from "./model.ts";
 import { useCrm } from "./context.jsx";
+import { usePage } from "./usePage.js";
+import { PageSkeleton } from "./Skeleton.jsx";
+import { activeTeam } from "./team-switch.ts";
 import { LearningChoice } from "./LearningChoice.jsx";
 import { CaptionsChoice } from "./CaptionsChoice.jsx";
 import { Badge, Select, Button, Card, Empty, Field, Modal, PageHeader, Person, Segmented, DataTable, Status, count, downloadCsv, money, useTableView } from "./ui.jsx";
@@ -25,13 +28,18 @@ export function Reports() {
   const [range, setRange] = useState(state.remote ? "All time" : "This month");
   const [schedule, setSchedule] = useState(false);
   const leads = visibleLeads(state);
-  const counts = leadCounts(state);
+  const held = leadCounts(state);
+  // Counted by the server over every record the person sees; from the records at hand when it cannot be asked.
+  const { answer, waiting } = usePage("reports/mine", { team_id: activeTeam(state) });
+  const counts = answer ? { partial: false, total: answer.leads.total, stage: name => answer.leads.stages[name] ?? 0 } : held;
+  const tasks = visibleTasks(state);
+  const openTasks = answer ? answer.tasks.open : tasks.filter(task => !task.done).length;
   const ids = new Set(leads.map(lead => lead.id));
   const deals = state.deals.filter(item => ids.has(item.leadId));
   const finance = capability(state, "finance");
   const client = state.role === "client";
   const sources = [...new Set(leads.map(lead => (client ? lead.city : lead.source)))];
-  const rows = sources.map(source => {
+  const rows = answer ? answer.sources.map(row => ({ ...row, count: row.leads })) : sources.map(source => {
     const found = leads.filter(lead => (client ? lead.city : lead.source) === source);
     return {
       source,
@@ -53,6 +61,8 @@ export function Reports() {
     },
     "reports",
   );
+  const listed = answer ? counts.total : leads.length; // what the shares are of
+  if (waiting) return <PageSkeleton route="reports" />;
   return (
     <>
       <PageHeader title="Reports" description="Based only on the records you can see.">
@@ -79,10 +89,10 @@ export function Reports() {
         {[
           [client ? "Shared properties" : "Visible leads", count(counts.total)],
           ["Qualified", count(counts.stage("Qualified"))],
-          ["Open next steps", visibleTasks(state).filter(task => !task.done).length],
+          ["Open next steps", count(openTasks)],
           [
             finance ? "Recorded pipeline" : "Completed next steps",
-            finance ? money(deals.reduce((sum, item) => sum + item.amount, 0)) : visibleTasks(state).filter(task => task.done).length,
+            finance ? money(answer ? answer.pipeline : deals.reduce((sum, item) => sum + item.amount, 0)) : count(answer ? answer.tasks.done : tasks.length - openTasks),
           ],
         ].map(([label, value]) => (
           <Card className="metric" key={label}>
@@ -126,8 +136,8 @@ export function Reports() {
               label: "Share of records",
               cell: row => (
                 <div className="report-meter">
-                  <meter min="0" max={Math.max(leads.length, 1)} value={row.count} />
-                  <span>{Math.round((row.count / Math.max(leads.length, 1)) * 100)}%</span>
+                  <meter min="0" max={Math.max(listed, 1)} value={row.count} />
+                  <span>{Math.round((row.count / Math.max(listed, 1)) * 100)}%</span>
                 </div>
               ),
             },
