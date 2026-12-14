@@ -5,8 +5,8 @@ deployed, handed over or reviewed on its own.
 
 | | |
 | --- | --- |
-| Made from | `origin/main` at `da6fd7f` (2026-12-14) |
-| Content id | `b5662c48e3d02dbb40612503d9236976b59a98e7` (the branch changes only when this does) |
+| Made from | `origin/main` at `5ac3034` (2026-12-14) |
+| Content id | `e698069417c02d43d75847cf1b658cd2105ddb22` (the branch changes only when this does) |
 | Holds | `package.json`, `package-lock.json`, `.npmrc`, `packages`, `Cargo.toml`, `Cargo.lock`, `apps/crm`, `apps/crm-desktop`, `crates/desktop-features`, `apps/website/package.json`, `env/desktop.env.example`, `env/README.md` (253 files) |
 | Settings | `.env.example` at the root (from `env/desktop.env.example` on `main`): paste into Coolify's Developer View; secrets stay in Coolify |
 | Build and test | npm ci at the repository root, then npm run build in apps/crm; cargo test --workspace at the root (the window and the feature crates) |

@@ -83,5 +83,5 @@ export function CallButton({ lead, notify }) {
     catch (reason) { notify?.(reason?.message || "The call could not be placed."); }
     setBusy(false);
   };
-  return <Button variant="primary" disabled={busy || Boolean(phone.call) || Boolean(phone.wrapUp) || lead.verdict === "Do not call"} onClick={() => void call()} title={lead.verdict === "Do not call" ? "This lead is do-not-call." : ""}>{phone.call?.leadID === lead.id ? "On the call" : busy ? "Calling…" : "Call"}</Button>;
+  return <Button variant="primary call-action" disabled={busy || Boolean(phone.call) || Boolean(phone.wrapUp) || lead.verdict === "Do not call"} onClick={() => void call()} title={lead.verdict === "Do not call" ? "This lead is do-not-call." : ""}>{phone.call?.leadID === lead.id ? "On the call" : busy ? "Calling…" : "Call"}</Button>;
 }
