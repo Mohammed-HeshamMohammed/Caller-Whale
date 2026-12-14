@@ -382,9 +382,10 @@ def describe_columns(conn: psycopg.Connection, job_id: str, headers: list[str], 
     keys = [matching.normalize_header(h) for h in names]
     # What this workspace decided before for the same heading comes first, then what the heading says, then what the cells look like.
     with conn.cursor() as cur:
-        cur.execute("""SELECT m.header_key, m.field, m.used FROM importing.mapping_memory m JOIN importing.jobs j ON j.org_id = m.org_id
-                       WHERE j.id = %s AND m.header_key = ANY(%s)""", (job_id, keys))
-        memory = {key: (field, used) for key, field, used in cur.fetchall()}
+        cur.execute("""SELECT m.header_key, m.field, m.used, m.updated_at >= %s FROM importing.mapping_memory m JOIN importing.jobs j ON j.org_id = m.org_id
+                       WHERE j.id = %s AND m.header_key = ANY(%s)""", (matching.READS_BETTER_SINCE, job_id, keys))
+        memory = {key: (field, used) for key, field, used, recent in cur.fetchall()
+                  if recent or not matching.outdated(names[keys.index(key)], field, used)}
     conn.commit()
     chosen: list[str | None] = [None] * len(names)
     note: list[str | None] = [None] * len(names)
@@ -406,6 +407,11 @@ def describe_columns(conn: psycopg.Connection, job_id: str, headers: list[str], 
             if free(field):
                 chosen[n] = field
                 taken.add(field)
+    for n, header in enumerate(names):
+        field = matching.fallback(header) if chosen[n] is None and note[n] is None else None
+        if free(field):
+            chosen[n] = field
+            taken.add(field)
     out = []
     for n, i in enumerate(offered):
         values = [(cells[i] if i < len(cells) else "") or "" for cells in sample]
@@ -419,7 +425,7 @@ def describe_columns(conn: psycopg.Connection, job_id: str, headers: list[str], 
         suggested = chosen[n] or (standard_keys[n] if detail and note[n] != "unused" else None)
         if suggested is None and note[n] is None and not detail:
             guess = matching.suggest_from_values(values)
-            if free(guess):
+            if free(guess) and matching.may_guess(names[n], guess):
                 suggested = guess
                 taken.add(guess)
         out.append({"idx": i, "header": names[n], "key": keys[n], "suggested": suggested, "source_detail": detail,

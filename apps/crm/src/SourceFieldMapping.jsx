@@ -9,7 +9,8 @@ const HOW = {
   chosen: "Your choice",
 };
 
-export function SourceFieldMapping({ columns, rows, mappings, onChange, hideEmpty = false }) {
+/** `saved`: the list's columns are already the CRM's own fields, so a change here is for this check only. */
+export function SourceFieldMapping({ columns, rows, mappings, onChange, hideEmpty = false, saved = false }) {
   const { mappedFields, fields: evidence } = sourceEvidence(columns, rows, mappings);
   const column = id => mappedFields.find(field => field.id === id)?.column;
   // A name or an address can come from two columns: say so instead of "Not mapped", and show those two fields here.
@@ -71,7 +72,9 @@ export function SourceFieldMapping({ columns, rows, mappings, onChange, hideEmpt
         </p>
       </details>
       <p className="muted">
-        Caller Whale reads each column's header and its values. Correct anything it got wrong and save: it remembers that header for your next lists.{" "}
+        {saved
+          ? "These are the fields your leads hold. A change here is for this check only. To change how a file's columns are read, import it again. "
+          : "Caller Whale reads each column's header and its values. Correct anything it got wrong and save: it remembers that header for your next lists. "}
         {(columns.length - recognised).toLocaleString()} other source columns retained without a mapping. Every source column remains in the preview and
         original data.
       </p>

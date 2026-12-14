@@ -91,8 +91,11 @@ export function sourceCsv(columns, rows) {
   return btoa(binary);
 }
 
-/** The CRM's field mapping as the engine's setup. Phone columns: the mapped one first, then any other populated one. */
-export function engineConfig(suggested, columns, rows, mappings, { region = "US", findDuplicates = true, outcomes = null } = {}) {
+/**
+ * The CRM's field mapping as the engine's setup. Phone columns: the mapped one first, then any other populated one.
+ * `ownPhones`: the rows are leads, so every number is the lead's own even where a lead names several owners.
+ */
+export function engineConfig(suggested, columns, rows, mappings, { region = "US", findDuplicates = true, outcomes = null, ownPhones = false } = {}) {
   const populated = column => rows.some(row => sourceValue(row, column));
   const phones = [mappings.phone, ...phoneColumns(columns, rows)].filter(
     (column, index, all) => column && columns.includes(column) && populated(column) && all.indexOf(column) === index,
@@ -120,6 +123,9 @@ export function engineConfig(suggested, columns, rows, mappings, { region = "US"
     owner_occupied_column: pick("ownerOccupied"),
     vacant_column: pick("vacant"),
     ownership_months_column: pick("ownershipMonths"),
+    phone_owner_map: ownPhones
+      ? Object.fromEntries(phones.map(column => [column, 0]))
+      : Object.fromEntries(Object.entries(suggested.phone_owner_map ?? {}).filter(([column]) => phones.includes(column))),
     find_duplicates: findDuplicates,
     outcome: null,
   };
@@ -146,6 +152,16 @@ export function crmVerdict(raw) {
   if (raw["Best phone verdict"] === "corroborated" && !raw["Phone evidence warnings"]) return "Ready to call";
   if (raw["Best phone verdict"] === "suspicious" || raw["Phone evidence warnings"]) return "Needs review";
   return "Unverified";
+}
+
+/** A lead marked do not call stays so in a check's results, and no number is offered for it, whatever its other numbers are. */
+export function keepDoNotCall(result, rows) {
+  return {
+    ...result,
+    results: result.results.map((item, index) =>
+      rows[index]?.verdict === "Do not call" ? { ...item, verdict: "Do not call", bestPhone: "", why: "This lead is marked do not call" } : item,
+    ),
+  };
 }
 
 /** Imports the rows into the CRM's engine workspace once per distinct content; the same rows are not imported twice. */

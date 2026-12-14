@@ -69,6 +69,9 @@ SOURCE_DETAILS.update({
     "vacant": "Vacancy", "vacancy": "Vacancy", "is vacant": "Vacancy",
     "owner occupancy": "Owner occupied", "ownership type": "Owner type",
     "months owned": "Ownership length", "ownership length": "Ownership length",
+    "effective year built": "Effective year built", "last sale date": "Last sale date", "last sale recording date": "Last sale date",
+    "last sale amount": "Last sale amount", "last sale price": "Last sale amount", "estimated equity": "Estimated equity",
+    "lead status": "Status", "property county": "County",
 })
 
 
@@ -84,19 +87,110 @@ def normalize_header(header: str) -> str:
     return " ".join(re.sub(r"[^a-z0-9#]+", " ", text.lower()).split())
 
 
+# ---- Reading a heading the lists above do not have
+#
+# Exports word the same column in many ways: "Owner's Name", "property_address_city", "OWN_STATE", "Primary First", "Building Sqft". Such a
+# heading is evened out (_plain) and read as a whole: every word must be understood, so a word that changes what the column is about
+# ("Phone 1 Type", "Agent name", "Property City State Zip") leaves it unread rather than misread. The same headings are read the same
+# way on the CRM's Skip Tracing page and in its engine; contracts/column-layouts.json holds the layouts all three are tested with.
+_WORDS = {"addr": "address", "adr": "address", "own": "owner", "owners": "owner", "est": "estimated", "yr": "year", "ph": "phone", "telephone": "phone",
+          "zipcode": "zip", "zipcd": "zip", "postcode": "zip", "postal": "zip", "cnty": "county", "province": "state", "town": "city",
+          "firstname": "first name", "fname": "first name", "lastname": "last name", "lname": "last name", "surname": "last name", "fullname": "full name",
+          "sqft": "square feet", "sf": "square feet", "ft": "feet", "sq": "square", "mail": "mailing", "site": "property", "situs": "property",
+          "subject": "property", "num": "#", "no": "#", "nbr": "#", "cellphone": "cell"}
+_PERSON = {"owner", "primary", "contact", "customer", "client", "seller", "homeowner", "taxpayer", "lead"}
+_PHONE_WORDS = {"phone", "mobile", "cell", "landline", "wireless", "voip", "tel"}
+_PHONE_EXTRA = _PERSON | {"home", "work", "alt", "alternate", "other", "best", "number", "#", "line"}
+_PLACES = {"city", "state", "zip", "county"}
+# The details a heading names once its filler words are gone, in the wording of SOURCE_DETAILS.
+_DETAIL_WORDS = {frozenset(words.split()): label for words, label in {
+    "living square feet": "Living area", "building square feet": "Living area", "square feet": "Living area", "living area": "Living area",
+    "lot square feet": "Lot size (square feet)", "lot size square feet": "Lot size (square feet)", "lot acres": "Lot size (acres)",
+    "lot size acres": "Lot size (acres)", "bedrooms": "Bedrooms", "bathrooms": "Bathrooms", "year built": "Year built",
+    "stories": "Stories", "units": "Units", "fireplaces": "Fireplaces", "estimated equity": "Estimated equity",
+}.items()}
+_VALUES = {frozenset(words.split()) for words in ("estimated value", "just value", "appraised value", "total market value", "estimated market value", "total value")}
+
+
+def _plain(header: str) -> list[str]:
+    text = re.sub(r"['\u2019]s\b", "", str(header or ""), flags=re.IGNORECASE)
+    words = re.sub(r"([a-z])(\d)", r"\1 \2", normalize_header(text).replace("e mail", "email")).replace("#", " # ").split()
+    return " ".join(_WORDS.get(word, word) for word in words).split()
+
+
+def read_heading(header: str) -> tuple[str, str] | None:
+    """("field", a CRM field), ("fallback", a CRM field taken only when no better column has it) or ("detail", a source detail's label)."""
+    words = _plain(header)
+    given = "input" in words  # "Input First Name": what was sent to a skip tracing service, beside what it answered
+    words = [word for word in words if word != "input"]
+    numbers = [int(word) for word in words if word.isdigit()]
+    has = {word for word in words if not word.isdigit()}
+    if not has:
+        return None
+    field = "fallback" if given else "field"
+    if "email" in has:
+        return ("field", "email") if has <= _PERSON | {"email", "address", "#", "alt", "alternate", "other", "work", "best"} else None
+    if has & _PHONE_WORDS:
+        return ("field", "phone") if has <= _PHONE_WORDS | _PHONE_EXTRA else None
+    if has in ({"home", "#"}, {"work", "#"}):
+        return "field", "phone"
+    if "name" in has or has in ({"primary", "first"}, {"primary", "last"}):
+        rest = has - _PERSON - {"name"}
+        part = {(): "name", ("full",): "name", ("first",): "first_name", ("last",): "last_name"}.get(tuple(sorted(rest)))
+        if not part:
+            return None
+        if numbers and numbers[0] > 1:
+            return ("detail", f"Owner {numbers[0]} {'full' if part == 'name' else part.split('_')[0]} name") if "owner" in has else None
+        return field, part
+    if has & {"parcel", "apn"} and has <= {"parcel", "apn", "id", "number", "#", "property", "assessor"}:
+        return "field", "parcel"
+    # A place: whose it is (the property's, or the owner's own address), then which part of it.
+    part = has - {"property", "mailing", "owner", "taxpayer", "address", "street", "line", "code", "unit", "#"}
+    if has & (_PLACES | {"address", "street", "unit"}) and "units" not in has:
+        owners = "mailing" in has or (has & {"owner", "taxpayer"} and "property" not in has)
+        if part == {"full"} and "address" in has and not owners:
+            return "fallback", "address"
+        if len(part) > 1 or not part <= _PLACES:
+            return None
+        named = next(iter(part), None)
+        if named is None:
+            if not has & {"address", "street", "unit"} or has & {"code"} or ("#" in has and "unit" not in has):
+                return None
+            named = "unit" if "unit" in has or (numbers and numbers[-1] == 2) else "address" if not numbers or numbers[-1] == 1 else None
+            if not named:
+                return None
+        if owners:
+            return None if named == "county" else ("detail", "Owner mailing " + ("ZIP" if named == "zip" else named))
+        return ("detail", "County") if named == "county" else (field, "region" if named == "state" else named)
+    if frozenset(has) in _VALUES:
+        return "field", "value"
+    label = _DETAIL_WORDS.get(frozenset(has - {"total", "count", "number", "#", "of", "property"}))
+    return ("detail", label) if label and not numbers else None
+
+
 def suggest(header: str) -> str | None:
     """The CRM field a header most likely is, or None when the CRM does not use it."""
     words = normalize_header(header)
-    if not words or _MAILING & set(words.split()):
+    if not words:
         return None
-    field = _lookup.get(words)
-    if field:
-        return field
-    # "Phone 2", "Cell 3", "Email 2": a known phrase followed by a number.
-    stem = re.sub(r"\s*\d+$", "", words)
-    if stem != words and _lookup.get(stem) in MULTIPLE:
-        return _lookup[stem]
-    return None
+    if not _MAILING & set(words.split()):
+        field = _lookup.get(words)
+        if field:
+            return field
+        # "Phone 2", "Cell 3", "Email 2": a known phrase followed by a number.
+        stem = re.sub(r"\s*\d+$", "", words)
+        if stem != words and _lookup.get(stem) in MULTIPLE:
+            return _lookup[stem]
+    if words in SOURCE_DETAILS:
+        return None
+    read = read_heading(header)
+    return read[1] if read and read[0] == "field" else None
+
+
+def fallback(header: str) -> str | None:
+    """The field a header may fill when no other column of the list has it: "Full Address", "Input First Name"."""
+    read = None if suggest(header) else read_heading(header)
+    return read[1] if read and read[0] == "fallback" else None
 
 
 def source_detail(header: str) -> str | None:
@@ -105,7 +199,25 @@ def source_detail(header: str) -> str | None:
     owner = re.fullmatch(r"owner ((?:[2-9]|[1-9][0-9]+)) (first|last|full) name", words)
     if owner:
         return f"Owner {owner[1]} {owner[2]} name"
-    return SOURCE_DETAILS.get(words)
+    if words in SOURCE_DETAILS:
+        return SOURCE_DETAILS[words]
+    if words in _lookup:
+        return None
+    read = read_heading(header)
+    return read[1] if read and read[0] == "detail" else None
+
+
+# Answers remembered before headings were read this well may only repeat the old misreading, so those two kinds are asked again once.
+READS_BETTER_SINCE = "2026-12-16"
+
+
+def outdated(header: str, field: str | None, used: bool) -> bool:
+    """Whether an answer from before READS_BETTER_SINCE is likely the old misreading: a column left out because it was not recognised, or
+    the owner's own city, state or ZIP taken for the property's."""
+    read = None if normalize_header(header) in _lookup or normalize_header(header) in SOURCE_DETAILS else read_heading(header)
+    if not read:
+        return False
+    return not used or (read[0] == "detail" and read[1].startswith("Owner mailing") and field in {"address", "unit", "city", "region", "zip"})
 
 
 def standard_key(header: str) -> str | None:
@@ -158,6 +270,11 @@ def suggest_all(headers: list[str]) -> list[str | None]:
             else:
                 taken.add(field)
         out.append(field)
+    for n, header in enumerate(headers):
+        field = fallback(header) if out[n] is None else None
+        if field and field not in taken:
+            out[n] = field
+            taken.add(field)
     return out
 
 
@@ -165,6 +282,21 @@ US_STATES = set("AL AK AZ AR CA CO CT DE FL GA HI ID IL IN IA KS KY LA ME MD MA 
 _EMAIL = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
 _PHONE = re.compile(r"^\+?1?[\s.-]*\(?\d{3}\)?[\s.-]*\d{3}[\s.-]*\d{4}$")
 _ZIP = re.compile(r"^\d{5}(-\d{4})?$")
+
+
+# Words that say a column is about something else than a way to reach the lead, whatever its cells look like: an agent's phone, a phone's
+# type, a long ID, a price or a date.
+_NOT_THE_LEAD = {"agent", "rep", "realtor", "broker", "lender", "attorney", "caller", "user", "relative", "fax", "dnc", "type", "status", "id", "date",
+                 "time", "amount", "price", "value", "tax", "loan", "year", "square", "feet", "size", "parcel", "apn", "account"}
+
+
+def may_guess(header: str, field: str) -> bool:
+    """Whether a column's cells alone may say it is `field`. A state or a ZIP says nothing about whose it is, so the heading must not
+    name the owner or a mailing address ("OWN_STATE"), or say the number is something else ("Last Sale Amount" 78701)."""
+    words = set(_plain(header))
+    if words & _NOT_THE_LEAD:
+        return False
+    return field in MULTIPLE or not words & {"owner", "taxpayer", "mailing"}
 
 
 def suggest_from_values(values: list[str]) -> str | None:

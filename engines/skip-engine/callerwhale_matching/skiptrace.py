@@ -672,7 +672,25 @@ _PHONE_HEADER = re.compile(r"phone|mobile|cell|tel(?!l)|fax|whatsapp|contact num
 _IDENTIFIER_HEADER = re.compile(r"\b(?:id|identifier|apn|parcel|account|property|mls|tax|zip|postal|ssn)\b", re.IGNORECASE)
 _OUTCOME_HEADER = re.compile(r"status|outcome|disposition|dispo\b|result|call (result|outcome)|dnc|stage|response|log ?type|call ?type", re.IGNORECASE)
 # Extra numbers a dialer adds beside the dialed one: ReadyMode's "Ph#2" ... "Ph#10".
-_NUMBERED_PHONE_HEADER = re.compile(r"^(ph|phone|tel)\s*#?\s*\d{1,2}$", re.IGNORECASE)
+_NUMBERED_PHONE_HEADER = re.compile(r"^(?:ph|phone|tel|cell|mobile|home|work)(?: ?(?:phone|number))?\s*#?\s*\d{0,2}$", re.IGNORECASE)
+# Caller Whale: a column about a phone, not a phone: its type, its do-not-call mark, when it was called, or the agent's own number.
+_ABOUT_A_PHONE = re.compile(r"(?:^|[^a-z])(?:type|dnc|do not call|status|result|date|time|carrier|score|count|source|agent|realtor|broker|lender|fax)(?:$|[^a-z])", re.IGNORECASE)
+# Caller Whale: short and joined forms in a heading, written the way `suggest` compares them (no spaces, "property" left out).
+_HEADER_FORMS = ((r"addr(?!ess)", "address"), (r"^own(?!er)", "owner"), (r"zip(?:cd|code|5$)", "zip"), (r"^(?:input|subject)?(?:site|situs|property|subject)(?!name|type|use)", ""),
+                 (r"^mail(?!ing)", "mailing"), (r"^address(?:line)?1$|^streetaddress1?$|^addressstreet$", "address"), (r"^address(city|state|zip|county)$", r"\1"))
+
+
+def _spaced(column: str) -> str:
+    """The heading with its words apart: "contact_1_phone1_type", "phoneType"."""
+    return re.sub(r"[_\W]+", " ", re.sub(r"([a-z0-9])([A-Z])", r"\1 \2", column))
+
+
+def _plain_header(column: str) -> str:
+    header = re.sub(r"[^a-z0-9]", "", re.sub(r"['\u2019]s\b", "", column, flags=re.IGNORECASE).casefold())
+    for short, full in _HEADER_FORMS:
+        header = re.sub(short, full, header)
+    # The owner's own address is where they get their mail, not the property.
+    return re.sub(r"^owner(address|city|state|zip)\d?$", r"mailing\1", header)
 # When the call was made: ReadyMode's "Log Time", or "Call Date".
 _CALL_TIME_HEADER = re.compile(r"^(log|call|called|dial|dialed) ?(time|date|date ?time|at|on)$|^(date|time) called$", re.IGNORECASE)
 # The dialer's own user, never the person called: ReadyMode's "Agent name".
@@ -686,17 +704,18 @@ def suggest(rows: list[dict], roles: dict[str, str], region: str = "US", sample:
     phone_columns = [column for column, role in roles.items() if role == "phone" and column in columns]
     if phone_columns:
         phone_columns += [column for column in columns if column not in phone_columns and _NUMBERED_PHONE_HEADER.match(column.strip())]
+        phone_columns = [column for column in phone_columns if not _ABOUT_A_PHONE.search(_spaced(column))]
     else:
         for column in columns:
             # A parcel/account ID can accidentally parse as a valid telephone number.
             # Only an explicit phone-like heading or a confirmed phone role should override that warning.
-            if _IDENTIFIER_HEADER.search(column) and not _PHONE_HEADER.search(column):
+            if _IDENTIFIER_HEADER.search(_spaced(column)) and not _PHONE_HEADER.search(column) or _ABOUT_A_PHONE.search(_spaced(column)):
                 continue
             values = [_clean(row.get(column)) for row in sampled if _clean(row.get(column))]
             if not values:
                 continue
             readable = sum(1 for value in values if any(info.valid for info in read_cell(value, region)))
-            if _PHONE_HEADER.search(column) or readable / len(values) >= 0.6:
+            if _PHONE_HEADER.search(column) or _NUMBERED_PHONE_HEADER.match(column.strip()) or readable / len(values) >= 0.6:
                 phone_columns.append(column)
 
     def role_column(*wanted: str) -> str | None:
@@ -723,17 +742,22 @@ def suggest(rows: list[dict], roles: dict[str, str], region: str = "US", sample:
     }
     if config["name_column"] and _AGENT_HEADER.search(config["name_column"]):
         config["name_column"] = None
+    # Caller Whale: the names without their kind said ("First", "Primary Last").
+    for part in ("first", "last"):
+        config[part + "_name_column"] = config[part + "_name_column"] or next(
+            (column for column in columns if re.fullmatch(rf"(?:primary|owner|contact)? ?{part}", _spaced(column).strip(), re.IGNORECASE)), None)
     call_time = next((column for column in columns if _CALL_TIME_HEADER.match(column.strip())), None)
     if call_time:
         config["call_date_column"] = call_time
     # Numbered owners and mailing fields are distinct from the property's location.
     owners = {}
     bindings = {}
+    places = {}
     aliases = {"firstname": "first_name_column", "lastname": "last_name_column", "fullname": "name_column", "name": "name_column",
                "mailingaddress": "mailing_address_column", "mailingstreetaddress": "mailing_address_column", "mailingcity": "mailing_city_column", "mailingstate": "mailing_state_column",
                "mailingzip": "mailing_zip_column", "mailingzipcode": "mailing_zip_column", "mailingpostalcode": "mailing_zip_column", "type": "owner_type_column", "ownertype": "owner_type_column"}
     for column in columns:
-        header = re.sub(r"[^a-z0-9]", "", column.casefold())
+        header = _plain_header(column)
         numbered = re.search(r"owner(\d+)", header) or (re.search(r"(\d+)$", header) if "owner" in header else None)
         index = int(numbered.group(1)) - 1 if numbered else 0
         if not 0 <= index < 20:
@@ -746,15 +770,10 @@ def suggest(rows: list[dict], roles: dict[str, str], region: str = "US", sample:
             bindings[column] = index
         if header in ("vacant", "vacancy", "isvacant", "vacantproperty"):
             config["vacancy_column"] = column
-        if header in ("address", "propertyaddress", "streetaddress"):
-            config["address_column"] = column
-        if header in ("city", "propertycity"):
-            config["city_column"] = column
-        if header in ("state", "propertystate"):
-            config["state_column"] = column
-        if header in ("zip", "zipcode", "propertyzip", "propertyzipcode", "postalcode", "propertypostalcode"):
-            config["zip_column"] = column
+        if header in ("address", "city", "state", "zip", "postalcode"):
+            places.setdefault({"postalcode": "zip"}.get(header, header) + "_column", column)  # of two such columns, the first
     maximum = max([*owners.keys(), *bindings.values()], default=0)
+    config.update(places)
     config.update(owners.get(0, {}))
     config["additional_owners"] = [owners.get(index, {}) for index in range(1, maximum + 1)]
     config["phone_owner_map"] = bindings
