@@ -1,0 +1,173 @@
+[
+ {
+  "layout": "investor list with two owners",
+  "columns": ["Address", "Unit #", "City", "State", "Zip", "County", "APN", "Owner Occupied", "Owner 1 First Name", "Owner 1 Last Name", "Owner 2 First Name", "Owner 2 Last Name", "Mailing Care of Name", "Mailing Address", "Mailing Unit #", "Mailing City", "Mailing State", "Mailing Zip", "Property Type", "Bedrooms", "Total Bathrooms", "Building Sqft", "Lot Size Sqft", "Effective Year Built", "Total Assessed Value", "Last Sale Recording Date", "Last Sale Amount", "Est. Value", "Est. Equity", "Phone 1", "Phone 1 Type", "Phone 2", "Phone 2 DNC", "Email 1"],
+  "fields": {"address": "Address", "unit": "Unit #", "city": "City", "region": "State", "zip": "Zip", "parcel": "APN", "firstName": "Owner 1 First Name", "lastName": "Owner 1 Last Name", "mailingAddress": "Mailing Address", "mailingCity": "Mailing City", "mailingRegion": "Mailing State", "mailingZip": "Mailing Zip", "phones": ["Phone 1", "Phone 2"], "emails": ["Email 1"]},
+  "rows": [
+   ["100 Oak St", "", "Austin", "TX", "78700", "Travis", "000-221-000", "Yes", "John", "Smith", "John", "Smith", "", "100 Oak St", "", "Austin", "TX", "78700", "Single Family", "1", "1", "1400", "5000", "1950", "$200000", "2026-11-01", "$200000", "$200000", "$200000", "(512) 314-2500", "Mobile", "(512) 314-2500", "Yes", "john0@mail.com"],
+   ["101 Oak St", "", "Austin", "TX", "78701", "Travis", "001-221-001", "Yes", "Mary", "Jones", "Mary", "Jones", "", "101 Oak St", "", "Austin", "TX", "78701", "Single Family", "2", "2", "1409", "5010", "1951", "$201500", "2026-11-02", "$201500", "$201500", "$201500", "(512) 314-2501", "Landline", "(512) 314-2501", "No", "john1@mail.com"],
+   ["102 Oak St", "", "Austin", "TX", "78702", "Travis", "002-221-002", "Yes", "Ann", "Brown", "Ann", "Brown", "", "102 Oak St", "", "Austin", "TX", "78702", "Single Family", "3", "3", "1418", "5020", "1952", "$203000", "2026-11-03", "$203000", "$203000", "$203000", "(512) 314-2502", "Mobile", "(512) 314-2502", "Yes", "john2@mail.com"],
+   ["103 Oak St", "", "Austin", "TX", "78703", "Travis", "003-221-003", "Yes", "Luis", "Diaz", "Luis", "Diaz", "", "103 Oak St", "", "Austin", "TX", "78703", "Single Family", "4", "1", "1427", "5030", "1953", "$204500", "2026-11-04", "$204500", "$204500", "$204500", "(512) 314-2503", "Landline", "(512) 314-2503", "No", "john3@mail.com"],
+   ["104 Oak St", "", "Austin", "TX", "78704", "Travis", "004-221-004", "Yes", "John", "Lee", "John", "Lee", "", "104 Oak St", "", "Austin", "TX", "78704", "Single Family", "1", "2", "1436", "5040", "1954", "$206000", "2026-11-05", "$206000", "$206000", "$206000", "(512) 314-2504", "Mobile", "(512) 314-2504", "Yes", "john4@mail.com"],
+   ["105 Oak St", "", "Austin", "TX", "78705", "Travis", "005-221-005", "Yes", "Mary", "Smith", "Mary", "Smith", "", "105 Oak St", "", "Austin", "TX", "78705", "Single Family", "2", "3", "1445", "5050", "1955", "$207500", "2026-11-06", "$207500", "$207500", "$207500", "(512) 314-2505", "Landline", "(512) 314-2505", "No", "john5@mail.com"],
+   ["106 Oak St", "", "Austin", "TX", "78706", "Travis", "006-221-006", "Yes", "Ann", "Jones", "Ann", "Jones", "", "106 Oak St", "", "Austin", "TX", "78706", "Single Family", "3", "1", "1454", "5060", "1956", "$209000", "2026-11-07", "$209000", "$209000", "$209000", "(512) 314-2506", "Mobile", "(512) 314-2506", "Yes", "john6@mail.com"],
+   ["107 Oak St", "", "Austin", "TX", "78707", "Travis", "007-221-007", "Yes", "Luis", "Brown", "Luis", "Brown", "", "107 Oak St", "", "Austin", "TX", "78707", "Single Family", "4", "2", "1463", "5070", "1957", "$210500", "2026-11-08", "$210500", "$210500", "$210500", "(512) 314-2507", "Landline", "(512) 314-2507", "No", "john7@mail.com"],
+   ["108 Oak St", "", "Austin", "TX", "78708", "Travis", "008-221-008", "Yes", "John", "Diaz", "John", "Diaz", "", "108 Oak St", "", "Austin", "TX", "78708", "Single Family", "1", "3", "1472", "5080", "1958", "$212000", "2026-11-09", "$212000", "$212000", "$212000", "(512) 314-2508", "Mobile", "(512) 314-2508", "Yes", "john8@mail.com"],
+   ["109 Oak St", "", "Austin", "TX", "78709", "Travis", "009-221-009", "Yes", "Mary", "Lee", "Mary", "Lee", "", "109 Oak St", "", "Austin", "TX", "78709", "Single Family", "2", "1", "1481", "5090", "1959", "$213500", "2026-11-10", "$213500", "$213500", "$213500", "(512) 314-2509", "Landline", "(512) 314-2509", "No", "john9@mail.com"],
+   ["110 Oak St", "", "Austin", "TX", "78710", "Travis", "010-221-010", "Yes", "Ann", "Smith", "Ann", "Smith", "", "110 Oak St", "", "Austin", "TX", "78710", "Single Family", "3", "2", "1490", "5100", "1960", "$215000", "2026-11-11", "$215000", "$215000", "$215000", "(512) 314-2510", "Mobile", "(512) 314-2510", "Yes", "john10@mail.com"],
+   ["111 Oak St", "", "Austin", "TX", "78711", "Travis", "011-221-011", "Yes", "Luis", "Jones", "Luis", "Jones", "", "111 Oak St", "", "Austin", "TX", "78711", "Single Family", "4", "3", "1499", "5110", "1961", "$216500", "2026-11-12", "$216500", "$216500", "$216500", "(512) 314-2511", "Landline", "(512) 314-2511", "No", "john11@mail.com"]
+  ]
+ },
+ {
+  "layout": "property and mailing columns with phone types",
+  "columns": ["First Name", "Last Name", "Property Address", "Property City", "Property State", "Property Zip", "Mailing Address", "Mailing City", "Mailing State", "Mailing Zip", "Phone 1", "Phone 1 Type", "Phone 1 DNC", "Phone 2", "Phone 2 Type", "Email", "Email 2", "Lead Status"],
+  "fields": {"firstName": "First Name", "lastName": "Last Name", "address": "Property Address", "city": "Property City", "region": "Property State", "zip": "Property Zip", "mailingAddress": "Mailing Address", "mailingCity": "Mailing City", "mailingRegion": "Mailing State", "mailingZip": "Mailing Zip", "phones": ["Phone 1", "Phone 2"], "emails": ["Email", "Email 2"]},
+  "rows": [
+   ["John", "Smith", "100 Oak St", "Austin", "TX", "78700", "100 Oak St", "Austin", "TX", "78700", "(512) 314-2500", "Mobile", "Yes", "(512) 314-2500", "Mobile", "john0@mail.com", "john0@mail.com", "No answer"],
+   ["Mary", "Jones", "101 Oak St", "Austin", "TX", "78701", "101 Oak St", "Austin", "TX", "78701", "(512) 314-2501", "Landline", "No", "(512) 314-2501", "Landline", "john1@mail.com", "john1@mail.com", "Not interested"],
+   ["Ann", "Brown", "102 Oak St", "Austin", "TX", "78702", "102 Oak St", "Austin", "TX", "78702", "(512) 314-2502", "Mobile", "Yes", "(512) 314-2502", "Mobile", "john2@mail.com", "john2@mail.com", "Answered"],
+   ["Luis", "Diaz", "103 Oak St", "Austin", "TX", "78703", "103 Oak St", "Austin", "TX", "78703", "(512) 314-2503", "Landline", "No", "(512) 314-2503", "Landline", "john3@mail.com", "john3@mail.com", "No answer"],
+   ["John", "Lee", "104 Oak St", "Austin", "TX", "78704", "104 Oak St", "Austin", "TX", "78704", "(512) 314-2504", "Mobile", "Yes", "(512) 314-2504", "Mobile", "john4@mail.com", "john4@mail.com", "Not interested"],
+   ["Mary", "Smith", "105 Oak St", "Austin", "TX", "78705", "105 Oak St", "Austin", "TX", "78705", "(512) 314-2505", "Landline", "No", "(512) 314-2505", "Landline", "john5@mail.com", "john5@mail.com", "Answered"],
+   ["Ann", "Jones", "106 Oak St", "Austin", "TX", "78706", "106 Oak St", "Austin", "TX", "78706", "(512) 314-2506", "Mobile", "Yes", "(512) 314-2506", "Mobile", "john6@mail.com", "john6@mail.com", "No answer"],
+   ["Luis", "Brown", "107 Oak St", "Austin", "TX", "78707", "107 Oak St", "Austin", "TX", "78707", "(512) 314-2507", "Landline", "No", "(512) 314-2507", "Landline", "john7@mail.com", "john7@mail.com", "Not interested"],
+   ["John", "Diaz", "108 Oak St", "Austin", "TX", "78708", "108 Oak St", "Austin", "TX", "78708", "(512) 314-2508", "Mobile", "Yes", "(512) 314-2508", "Mobile", "john8@mail.com", "john8@mail.com", "Answered"],
+   ["Mary", "Lee", "109 Oak St", "Austin", "TX", "78709", "109 Oak St", "Austin", "TX", "78709", "(512) 314-2509", "Landline", "No", "(512) 314-2509", "Landline", "john9@mail.com", "john9@mail.com", "No answer"],
+   ["Ann", "Smith", "110 Oak St", "Austin", "TX", "78710", "110 Oak St", "Austin", "TX", "78710", "(512) 314-2510", "Mobile", "Yes", "(512) 314-2510", "Mobile", "john10@mail.com", "john10@mail.com", "Not interested"],
+   ["Luis", "Jones", "111 Oak St", "Austin", "TX", "78711", "111 Oak St", "Austin", "TX", "78711", "(512) 314-2511", "Landline", "No", "(512) 314-2511", "Landline", "john11@mail.com", "john11@mail.com", "Answered"]
+  ]
+ },
+ {
+  "layout": "skip tracing answer with Input columns",
+  "columns": ["Input First Name", "Input Last Name", "Input Property Address", "Input Property City", "Input Property State", "Input Property Zip", "Owner First Name", "Owner Last Name", "Phone Number 1", "Phone Type 1", "Phone Number 2", "Phone Type 2", "Email Address 1", "Email Address 2"],
+  "fields": {"firstName": "Owner First Name", "lastName": "Owner Last Name", "address": "Input Property Address", "city": "Input Property City", "region": "Input Property State", "zip": "Input Property Zip", "phones": ["Phone Number 1", "Phone Number 2"], "emails": ["Email Address 1", "Email Address 2"]},
+  "rows": [
+   ["John", "Smith", "100 Oak St", "Austin", "TX", "78700", "John", "Smith", "(512) 314-2500", "Mobile", "(512) 314-2500", "Mobile", "john0@mail.com", "john0@mail.com"],
+   ["Mary", "Jones", "101 Oak St", "Austin", "TX", "78701", "Mary", "Jones", "(512) 314-2501", "Landline", "(512) 314-2501", "Landline", "john1@mail.com", "john1@mail.com"],
+   ["Ann", "Brown", "102 Oak St", "Austin", "TX", "78702", "Ann", "Brown", "(512) 314-2502", "Mobile", "(512) 314-2502", "Mobile", "john2@mail.com", "john2@mail.com"],
+   ["Luis", "Diaz", "103 Oak St", "Austin", "TX", "78703", "Luis", "Diaz", "(512) 314-2503", "Landline", "(512) 314-2503", "Landline", "john3@mail.com", "john3@mail.com"],
+   ["John", "Lee", "104 Oak St", "Austin", "TX", "78704", "John", "Lee", "(512) 314-2504", "Mobile", "(512) 314-2504", "Mobile", "john4@mail.com", "john4@mail.com"],
+   ["Mary", "Smith", "105 Oak St", "Austin", "TX", "78705", "Mary", "Smith", "(512) 314-2505", "Landline", "(512) 314-2505", "Landline", "john5@mail.com", "john5@mail.com"],
+   ["Ann", "Jones", "106 Oak St", "Austin", "TX", "78706", "Ann", "Jones", "(512) 314-2506", "Mobile", "(512) 314-2506", "Mobile", "john6@mail.com", "john6@mail.com"],
+   ["Luis", "Brown", "107 Oak St", "Austin", "TX", "78707", "Luis", "Brown", "(512) 314-2507", "Landline", "(512) 314-2507", "Landline", "john7@mail.com", "john7@mail.com"],
+   ["John", "Diaz", "108 Oak St", "Austin", "TX", "78708", "John", "Diaz", "(512) 314-2508", "Mobile", "(512) 314-2508", "Mobile", "john8@mail.com", "john8@mail.com"],
+   ["Mary", "Lee", "109 Oak St", "Austin", "TX", "78709", "Mary", "Lee", "(512) 314-2509", "Landline", "(512) 314-2509", "Landline", "john9@mail.com", "john9@mail.com"],
+   ["Ann", "Smith", "110 Oak St", "Austin", "TX", "78710", "Ann", "Smith", "(512) 314-2510", "Mobile", "(512) 314-2510", "Mobile", "john10@mail.com", "john10@mail.com"],
+   ["Luis", "Jones", "111 Oak St", "Austin", "TX", "78711", "Luis", "Jones", "(512) 314-2511", "Landline", "(512) 314-2511", "Landline", "john11@mail.com", "john11@mail.com"]
+  ]
+ },
+ {
+  "layout": "joined lower-case names",
+  "columns": ["property_address_line_1", "property_address_line_2", "property_address_city", "property_address_state", "property_address_zipcode", "property_address_county", "owner_1_firstname", "owner_1_lastname", "owner_2_firstname", "owner_2_lastname", "contact_1_name", "contact_1_phone1", "contact_1_phone1_type", "contact_1_email1", "estimated_value", "apn_parcel_id"],
+  "fields": {"address": "property_address_line_1", "unit": "property_address_line_2", "city": "property_address_city", "region": "property_address_state", "zip": "property_address_zipcode", "name": "contact_1_name", "firstName": "owner_1_firstname", "lastName": "owner_1_lastname", "parcel": "apn_parcel_id", "phones": ["contact_1_phone1"], "emails": ["contact_1_email1"]},
+  "rows": [
+   ["100 Oak St", "", "Austin", "TX", "78700", "Travis", "John", "Smith", "John", "Smith", "John Smith", "(512) 314-2500", "Mobile", "john0@mail.com", "$200000", "000-221-000"],
+   ["101 Oak St", "", "Austin", "TX", "78701", "Travis", "Mary", "Jones", "Mary", "Jones", "Mary Jonesson", "(512) 314-2501", "Landline", "john1@mail.com", "$201500", "001-221-001"],
+   ["102 Oak St", "", "Austin", "TX", "78702", "Travis", "Ann", "Brown", "Ann", "Brown", "Ann Brownsonson", "(512) 314-2502", "Mobile", "john2@mail.com", "$203000", "002-221-002"],
+   ["103 Oak St", "", "Austin", "TX", "78703", "Travis", "Luis", "Diaz", "Luis", "Diaz", "Luis Diaz", "(512) 314-2503", "Landline", "john3@mail.com", "$204500", "003-221-003"],
+   ["104 Oak St", "", "Austin", "TX", "78704", "Travis", "John", "Lee", "John", "Lee", "John Leeson", "(512) 314-2504", "Mobile", "john4@mail.com", "$206000", "004-221-004"],
+   ["105 Oak St", "", "Austin", "TX", "78705", "Travis", "Mary", "Smith", "Mary", "Smith", "Mary Smithsonson", "(512) 314-2505", "Landline", "john5@mail.com", "$207500", "005-221-005"],
+   ["106 Oak St", "", "Austin", "TX", "78706", "Travis", "Ann", "Jones", "Ann", "Jones", "Ann Jones", "(512) 314-2506", "Mobile", "john6@mail.com", "$209000", "006-221-006"],
+   ["107 Oak St", "", "Austin", "TX", "78707", "Travis", "Luis", "Brown", "Luis", "Brown", "Luis Brownson", "(512) 314-2507", "Landline", "john7@mail.com", "$210500", "007-221-007"],
+   ["108 Oak St", "", "Austin", "TX", "78708", "Travis", "John", "Diaz", "John", "Diaz", "John Diazsonson", "(512) 314-2508", "Mobile", "john8@mail.com", "$212000", "008-221-008"],
+   ["109 Oak St", "", "Austin", "TX", "78709", "Travis", "Mary", "Lee", "Mary", "Lee", "Mary Lee", "(512) 314-2509", "Landline", "john9@mail.com", "$213500", "009-221-009"],
+   ["110 Oak St", "", "Austin", "TX", "78710", "Travis", "Ann", "Smith", "Ann", "Smith", "Ann Smithson", "(512) 314-2510", "Mobile", "john10@mail.com", "$215000", "010-221-010"],
+   ["111 Oak St", "", "Austin", "TX", "78711", "Travis", "Luis", "Jones", "Luis", "Jones", "Luis Jonessonson", "(512) 314-2511", "Landline", "john11@mail.com", "$216500", "011-221-011"]
+  ]
+ },
+ {
+  "layout": "site and primary columns",
+  "columns": ["Site Address", "Site City", "Site State", "Site Zip Code", "Primary Name", "Primary First", "Primary Last", "Primary Mobile Phone1", "Primary Email1", "Mail Address", "Mail City", "Mail State", "Mail ZIP", "Est Value", "Sq Ft", "Beds", "Baths", "Yr Built"],
+  "fields": {"address": "Site Address", "city": "Site City", "region": "Site State", "zip": "Site Zip Code", "name": "Primary Name", "firstName": "Primary First", "lastName": "Primary Last", "mailingAddress": "Mail Address", "mailingCity": "Mail City", "mailingRegion": "Mail State", "mailingZip": "Mail ZIP", "phones": ["Primary Mobile Phone1"], "emails": ["Primary Email1"]},
+  "rows": [
+   ["100 Oak St", "Austin", "TX", "78700", "John Smith", "John", "Smith", "(512) 314-2500", "john0@mail.com", "100 Oak St", "Austin", "TX", "78700", "$200000", "1400", "1", "1", "1950"],
+   ["101 Oak St", "Austin", "TX", "78701", "Mary Jonesson", "Mary", "Jones", "(512) 314-2501", "john1@mail.com", "101 Oak St", "Austin", "TX", "78701", "$201500", "1409", "2", "2", "1951"],
+   ["102 Oak St", "Austin", "TX", "78702", "Ann Brownsonson", "Ann", "Brown", "(512) 314-2502", "john2@mail.com", "102 Oak St", "Austin", "TX", "78702", "$203000", "1418", "3", "3", "1952"],
+   ["103 Oak St", "Austin", "TX", "78703", "Luis Diaz", "Luis", "Diaz", "(512) 314-2503", "john3@mail.com", "103 Oak St", "Austin", "TX", "78703", "$204500", "1427", "4", "1", "1953"],
+   ["104 Oak St", "Austin", "TX", "78704", "John Leeson", "John", "Lee", "(512) 314-2504", "john4@mail.com", "104 Oak St", "Austin", "TX", "78704", "$206000", "1436", "1", "2", "1954"],
+   ["105 Oak St", "Austin", "TX", "78705", "Mary Smithsonson", "Mary", "Smith", "(512) 314-2505", "john5@mail.com", "105 Oak St", "Austin", "TX", "78705", "$207500", "1445", "2", "3", "1955"],
+   ["106 Oak St", "Austin", "TX", "78706", "Ann Jones", "Ann", "Jones", "(512) 314-2506", "john6@mail.com", "106 Oak St", "Austin", "TX", "78706", "$209000", "1454", "3", "1", "1956"],
+   ["107 Oak St", "Austin", "TX", "78707", "Luis Brownson", "Luis", "Brown", "(512) 314-2507", "john7@mail.com", "107 Oak St", "Austin", "TX", "78707", "$210500", "1463", "4", "2", "1957"],
+   ["108 Oak St", "Austin", "TX", "78708", "John Diazsonson", "John", "Diaz", "(512) 314-2508", "john8@mail.com", "108 Oak St", "Austin", "TX", "78708", "$212000", "1472", "1", "3", "1958"],
+   ["109 Oak St", "Austin", "TX", "78709", "Mary Lee", "Mary", "Lee", "(512) 314-2509", "john9@mail.com", "109 Oak St", "Austin", "TX", "78709", "$213500", "1481", "2", "1", "1959"],
+   ["110 Oak St", "Austin", "TX", "78710", "Ann Smithson", "Ann", "Smith", "(512) 314-2510", "john10@mail.com", "110 Oak St", "Austin", "TX", "78710", "$215000", "1490", "3", "2", "1960"],
+   ["111 Oak St", "Austin", "TX", "78711", "Luis Jonessonson", "Luis", "Jones", "(512) 314-2511", "john11@mail.com", "111 Oak St", "Austin", "TX", "78711", "$216500", "1499", "4", "3", "1961"]
+  ]
+ },
+ {
+  "layout": "county roll with short forms",
+  "columns": ["PARCEL_ID", "OWNER_NAME", "OWN_ADDR1", "OWN_CITY", "OWN_STATE", "OWN_ZIPCD", "SITUS_ADDRESS", "SITUS_CITY", "SITUS_STATE", "SITUS_ZIP", "JUST_VALUE"],
+  "fields": {"parcel": "PARCEL_ID", "name": "OWNER_NAME", "address": "SITUS_ADDRESS", "city": "SITUS_CITY", "region": "SITUS_STATE", "zip": "SITUS_ZIP", "mailingAddress": "OWN_ADDR1", "mailingCity": "OWN_CITY", "mailingRegion": "OWN_STATE", "mailingZip": "OWN_ZIPCD", "phones": [], "emails": []},
+  "rows": [
+   ["000-221-000", "John Smith", "100 Oak St", "Austin", "TX", "78700", "100 Oak St", "Austin", "TX", "78700", "$200000"],
+   ["001-221-001", "Mary Jonesson", "101 Oak St", "Austin", "TX", "78701", "101 Oak St", "Austin", "TX", "78701", "$201500"],
+   ["002-221-002", "Ann Brownsonson", "102 Oak St", "Austin", "TX", "78702", "102 Oak St", "Austin", "TX", "78702", "$203000"],
+   ["003-221-003", "Luis Diaz", "103 Oak St", "Austin", "TX", "78703", "103 Oak St", "Austin", "TX", "78703", "$204500"],
+   ["004-221-004", "John Leeson", "104 Oak St", "Austin", "TX", "78704", "104 Oak St", "Austin", "TX", "78704", "$206000"],
+   ["005-221-005", "Mary Smithsonson", "105 Oak St", "Austin", "TX", "78705", "105 Oak St", "Austin", "TX", "78705", "$207500"],
+   ["006-221-006", "Ann Jones", "106 Oak St", "Austin", "TX", "78706", "106 Oak St", "Austin", "TX", "78706", "$209000"],
+   ["007-221-007", "Luis Brownson", "107 Oak St", "Austin", "TX", "78707", "107 Oak St", "Austin", "TX", "78707", "$210500"],
+   ["008-221-008", "John Diazsonson", "108 Oak St", "Austin", "TX", "78708", "108 Oak St", "Austin", "TX", "78708", "$212000"],
+   ["009-221-009", "Mary Lee", "109 Oak St", "Austin", "TX", "78709", "109 Oak St", "Austin", "TX", "78709", "$213500"],
+   ["010-221-010", "Ann Smithson", "110 Oak St", "Austin", "TX", "78710", "110 Oak St", "Austin", "TX", "78710", "$215000"],
+   ["011-221-011", "Luis Jonessonson", "111 Oak St", "Austin", "TX", "78711", "111 Oak St", "Austin", "TX", "78711", "$216500"]
+  ]
+ },
+ {
+  "layout": "dialer export",
+  "columns": ["Lead Id", "First", "Last", "Primary Phone", "Ph#2", "Ph#3", "Address", "City", "State", "Zip", "Log Type", "Log Time", "Agent name", "Notes"],
+  "fields": {"firstName": "First", "lastName": "Last", "address": "Address", "city": "City", "region": "State", "zip": "Zip", "phones": ["Primary Phone", "Ph#2", "Ph#3"], "emails": []},
+  "rows": [
+   ["10000", "John", "Smith", "(512) 314-2500", "(512) 314-2500", "(512) 314-2500", "100 Oak St", "Austin", "TX", "78700", "No answer", "2026-11-01", "Alex Rivera", "Left message"],
+   ["10001", "Mary", "Jones", "(512) 314-2501", "(512) 314-2501", "(512) 314-2501", "101 Oak St", "Austin", "TX", "78701", "Not interested", "2026-11-02", "Alex Rivera", "Left message"],
+   ["10002", "Ann", "Brown", "(512) 314-2502", "(512) 314-2502", "(512) 314-2502", "102 Oak St", "Austin", "TX", "78702", "Answered", "2026-11-03", "Alex Rivera", "Left message"],
+   ["10003", "Luis", "Diaz", "(512) 314-2503", "(512) 314-2503", "(512) 314-2503", "103 Oak St", "Austin", "TX", "78703", "No answer", "2026-11-04", "Alex Rivera", "Left message"],
+   ["10004", "John", "Lee", "(512) 314-2504", "(512) 314-2504", "(512) 314-2504", "104 Oak St", "Austin", "TX", "78704", "Not interested", "2026-11-05", "Alex Rivera", "Left message"],
+   ["10005", "Mary", "Smith", "(512) 314-2505", "(512) 314-2505", "(512) 314-2505", "105 Oak St", "Austin", "TX", "78705", "Answered", "2026-11-06", "Alex Rivera", "Left message"],
+   ["10006", "Ann", "Jones", "(512) 314-2506", "(512) 314-2506", "(512) 314-2506", "106 Oak St", "Austin", "TX", "78706", "No answer", "2026-11-07", "Alex Rivera", "Left message"],
+   ["10007", "Luis", "Brown", "(512) 314-2507", "(512) 314-2507", "(512) 314-2507", "107 Oak St", "Austin", "TX", "78707", "Not interested", "2026-11-08", "Alex Rivera", "Left message"],
+   ["10008", "John", "Diaz", "(512) 314-2508", "(512) 314-2508", "(512) 314-2508", "108 Oak St", "Austin", "TX", "78708", "Answered", "2026-11-09", "Alex Rivera", "Left message"],
+   ["10009", "Mary", "Lee", "(512) 314-2509", "(512) 314-2509", "(512) 314-2509", "109 Oak St", "Austin", "TX", "78709", "No answer", "2026-11-10", "Alex Rivera", "Left message"],
+   ["10010", "Ann", "Smith", "(512) 314-2510", "(512) 314-2510", "(512) 314-2510", "110 Oak St", "Austin", "TX", "78710", "Not interested", "2026-11-11", "Alex Rivera", "Left message"],
+   ["10011", "Luis", "Jones", "(512) 314-2511", "(512) 314-2511", "(512) 314-2511", "111 Oak St", "Austin", "TX", "78711", "Answered", "2026-11-12", "Alex Rivera", "Left message"]
+  ]
+ },
+ {
+  "layout": "hand-made spreadsheet",
+  "columns": ["Owner's Name", "Cell #", "Home #", "Phone Number 2", "E-mail Address", "Property Street Address", "Property City State Zip", "Number of Bedrooms", "Company Name", "Full Address", "Street Address 1", "Zip5"],
+  "fields": {"name": "Owner's Name", "address": "Property Street Address", "zip": "Zip5", "phones": ["Cell #", "Home #", "Phone Number 2"], "emails": ["E-mail Address"]},
+  "rows": [
+   ["John Smith", "(512) 314-2500", "(512) 314-2500", "(512) 314-2500", "john0@mail.com", "100 Oak St", "Austin, TX 78700", "1", "Blue0 Homes LLC", "100 Oak St, Austin, TX", "100 Oak St", "78700"],
+   ["Mary Jonesson", "(512) 314-2501", "(512) 314-2501", "(512) 314-2501", "john1@mail.com", "101 Oak St", "Austin, TX 78701", "2", "Blue1 Homes LLC", "101 Oak St, Austin, TX", "101 Oak St", "78701"],
+   ["Ann Brownsonson", "(512) 314-2502", "(512) 314-2502", "(512) 314-2502", "john2@mail.com", "102 Oak St", "Austin, TX 78702", "3", "Blue2 Homes LLC", "102 Oak St, Austin, TX", "102 Oak St", "78702"],
+   ["Luis Diaz", "(512) 314-2503", "(512) 314-2503", "(512) 314-2503", "john3@mail.com", "103 Oak St", "Austin, TX 78703", "4", "Blue3 Homes LLC", "103 Oak St, Austin, TX", "103 Oak St", "78703"],
+   ["John Leeson", "(512) 314-2504", "(512) 314-2504", "(512) 314-2504", "john4@mail.com", "104 Oak St", "Austin, TX 78704", "1", "Blue4 Homes LLC", "104 Oak St, Austin, TX", "104 Oak St", "78704"],
+   ["Mary Smithsonson", "(512) 314-2505", "(512) 314-2505", "(512) 314-2505", "john5@mail.com", "105 Oak St", "Austin, TX 78705", "2", "Blue5 Homes LLC", "105 Oak St, Austin, TX", "105 Oak St", "78705"],
+   ["Ann Jones", "(512) 314-2506", "(512) 314-2506", "(512) 314-2506", "john6@mail.com", "106 Oak St", "Austin, TX 78706", "3", "Blue6 Homes LLC", "106 Oak St, Austin, TX", "106 Oak St", "78706"],
+   ["Luis Brownson", "(512) 314-2507", "(512) 314-2507", "(512) 314-2507", "john7@mail.com", "107 Oak St", "Austin, TX 78707", "4", "Blue7 Homes LLC", "107 Oak St, Austin, TX", "107 Oak St", "78707"],
+   ["John Diazsonson", "(512) 314-2508", "(512) 314-2508", "(512) 314-2508", "john8@mail.com", "108 Oak St", "Austin, TX 78708", "1", "Blue8 Homes LLC", "108 Oak St, Austin, TX", "108 Oak St", "78708"],
+   ["Mary Lee", "(512) 314-2509", "(512) 314-2509", "(512) 314-2509", "john9@mail.com", "109 Oak St", "Austin, TX 78709", "2", "Blue9 Homes LLC", "109 Oak St, Austin, TX", "109 Oak St", "78709"],
+   ["Ann Smithson", "(512) 314-2510", "(512) 314-2510", "(512) 314-2510", "john10@mail.com", "110 Oak St", "Austin, TX 78710", "3", "Blue10 Homes LLC", "110 Oak St, Austin, TX", "110 Oak St", "78710"],
+   ["Luis Jonessonson", "(512) 314-2511", "(512) 314-2511", "(512) 314-2511", "john11@mail.com", "111 Oak St", "Austin, TX 78711", "4", "Blue11 Homes LLC", "111 Oak St, Austin, TX", "111 Oak St", "78711"]
+  ]
+ },
+ {
+  "layout": "owner's own address only",
+  "columns": ["Owner", "Phone", "OWN_STATE", "OWN_ZIPCD"],
+  "fields": {"name": "Owner", "mailingRegion": "OWN_STATE", "mailingZip": "OWN_ZIPCD", "phones": ["Phone"], "emails": []},
+  "rows": [
+   ["John Smith", "(713) 314-2500", "CA", "90000"],
+   ["John Smithson", "(713) 314-2501", "CA", "90001"],
+   ["John Smithsonson", "(713) 314-2502", "CA", "90002"],
+   ["John Smith", "(713) 314-2503", "CA", "90003"],
+   ["John Smithson", "(713) 314-2504", "CA", "90004"],
+   ["John Smithsonson", "(713) 314-2505", "CA", "90005"],
+   ["John Smith", "(713) 314-2506", "CA", "90006"],
+   ["John Smithson", "(713) 314-2507", "CA", "90007"],
+   ["John Smithsonson", "(713) 314-2508", "CA", "90008"],
+   ["John Smith", "(713) 314-2509", "CA", "90009"],
+   ["John Smithson", "(713) 314-2510", "CA", "90010"],
+   ["John Smithsonson", "(713) 314-2511", "CA", "90011"]
+  ]
+ }
+]

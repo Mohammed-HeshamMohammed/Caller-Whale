@@ -38,6 +38,42 @@ function teamName(teams, id) {
   return teams.find(team => team.id === id)?.name || "";
 }
 
+const numeric = value => {
+  const parsed = Number(String(value ?? "").replace(/[$,\s]/g, ""));
+  return String(value ?? "").trim() !== "" && Number.isFinite(parsed) ? parsed : null;
+};
+
+/** The property details an import keeps (importing.property_details on the server), under the names a lead uses here. */
+function propertyDetails(property) {
+  const details = property.details || {};
+  return {
+    beds: details.beds ?? null,
+    baths: details.baths ?? null,
+    area: details.area ?? null,
+    county: details.county || "",
+    parcel: property.parcel || "",
+    yearBuilt: details.year_built || null,
+    lotAcres: numeric(details.lot_acres),
+    lotSqft: numeric(details.lot_square_feet),
+    landUse: details.land_use || "",
+    propertyType: details.property_type || "",
+    propertyUse: details.property_use || "",
+    subdivision: details.subdivision || "",
+    legal: details.legal_description || "",
+    units: details.units || null,
+    stories: details.stories || null,
+    garageType: details.garage_type || "",
+    garageSqft: numeric(details.garage_area),
+    carport: details.carport || "",
+    carportSqft: numeric(details.carport_area),
+    cooling: details.cooling || "",
+    heating: details.heating || "",
+    fireplaces: details.fireplaces || null,
+    ownerOccupied: details.owner_occupied || "",
+    vacant: details.vacancy || "",
+  };
+}
+
 /** One server lead (with its property, calls and notes) as a prototype lead. */
 export function leadFromServer(lead, { directory = [], teams = [], calls = [], notes = [] } = {}) {
   const property = lead.property || {};
@@ -75,9 +111,7 @@ export function leadFromServer(lead, { directory = [], teams = [], calls = [], n
     priority: lead.priority || "Normal",
     sentTo: lead.sent_to || "",
     version: lead.version,
-    beds: property.details?.beds ?? null,
-    baths: property.details?.baths ?? null,
-    area: property.details?.area ?? null,
+    ...propertyDetails(property),
     motivation: lead.next_action || "",
     archived: Boolean(lead.archived_at),
     calls: calls

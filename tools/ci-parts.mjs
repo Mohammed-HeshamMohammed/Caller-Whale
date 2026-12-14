@@ -30,13 +30,14 @@ export const PARTS = {
   billing: [S + "billing/"],
   exports: [S + "exports/"],
   "speech-engine": ["engines/speech-engine/"],
+  // The import and the CRM are tested with the same column layouts (contracts/column-layouts.json).
   // Their database tests build crm-core's tables from its scripts.
   "importing-lists": [S + "importing-lists/", S + "crm-core/migrations/"],
-  "importing-worker": [S + "importing-worker/", S + "crm-core/migrations/"],
+  "importing-worker": [S + "importing-worker/", S + "crm-core/migrations/", "contracts/column-layouts.json"],
   // Also every place a shared file is copied to (the token check, the request-log adapters and runner): the tools job checks that
   // each copy matches its source. It also runs the tests of packages/.
   tools: ["tools/", "deploy/", "env/", S, "packages/", "scaffolds/"],
-  "crm-app": ["apps/crm/", "apps/crm-web/", "engines/skip-engine/", ...NPM],
+  "crm-app": ["apps/crm/", "apps/crm-web/", "engines/skip-engine/", "contracts/column-layouts.json", ...NPM],
   website: ["apps/website/", ...NPM],
 };
 // The desktop apps and the engine they ship are not here: they have their own development and their own workflows (desktop.yml,

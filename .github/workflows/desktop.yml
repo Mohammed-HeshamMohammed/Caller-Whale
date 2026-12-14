@@ -17,6 +17,7 @@ on:
       - "package.json"
       - "package-lock.json"
       - "engines/skip-engine/**"
+      - "contracts/column-layouts.json"
       - ".github/workflows/desktop.yml"
   push:
     branches: [main]
@@ -31,6 +32,7 @@ on:
       - "package.json"
       - "package-lock.json"
       - "engines/skip-engine/**"
+      - "contracts/column-layouts.json"
       - ".github/workflows/desktop.yml"
   workflow_dispatch:
 
