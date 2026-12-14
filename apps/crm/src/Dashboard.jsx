@@ -133,14 +133,18 @@ export function Dashboard() {
           >
             {next ? (
               <div className="spotlight">
-                <div className="property-image">
-                  <img src="/images/property.jpg" alt="Illustrative exterior of a fictional Florida property" />
-                  <span className="image-caption demo-note">Illustrative sample photo</span>
-                  <Badge tone="good">{isClient ? "Shared with you" : next.verdict}</Badge>
-                </div>
+                {/* A stock house: never beside a real lead's address. */}
+                {!state.remote && (
+                  <div className="property-image">
+                    <img src="/images/property.jpg" alt="Illustrative exterior of a fictional Florida property" />
+                    <span className="image-caption demo-note">Illustrative sample photo</span>
+                    <Badge tone="good">{isClient ? "Shared with you" : next.verdict}</Badge>
+                  </div>
+                )}
                 <div className="spotlight-info">
                   <div className="row">
                     <Status value={next.stage} />
+                    {state.remote && (isClient ? <Badge tone="good">Shared with you</Badge> : <Status value={next.verdict} />)}
                     {!isClient && <span className="muted">{next.source}</span>}
                   </div>
                   <h3>{next.address}</h3>

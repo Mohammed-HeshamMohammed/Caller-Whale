@@ -1156,6 +1156,7 @@ h1 {
   height: 100%;
   object-fit: cover;
 }
+.spotlight:not(:has(.property-image)), .property-detail:not(:has(.detail-photo)) { grid-template-columns: minmax(0, 1fr); }
 .property-image > .badge {
   position: absolute;
   top: 12px;
@@ -8162,6 +8163,8 @@ p, li, .notice { text-wrap: pretty; } /* no single word left alone on the last l
 /* ---- Tables: even edges and gaps ---- */
 /* One inset on both sides, shared by the header, the rows and the pager, so the checkbox, the first column's text and "1-6 of 427.9K" line up. */
 .table-card { padding: 4px 22px 0; }
+/* A card with its own title gives it the same room as any other card. */
+.table-card > header { padding-top: 16px; }
 .table-card thead th { padding: 16px 12px; }
 .table-card tbody td { padding: 14px 12px; }
 .table-card th:first-child, .table-card td:first-child { padding-left: 4px; padding-right: 4px; }
@@ -8246,6 +8249,8 @@ tbody tr.is-clickable { cursor: pointer; }
 .qa-review-body blockquote { margin: 8px 0; padding-left: 12px; border-left: 3px solid var(--primary); }
 .qa-card-form { display: grid; gap: 10px; margin-top: 12px; }
 .qa-card-form label { display: grid; gap: 6px; }
+.qa-card-form input { width: 100%; min-height: 41px; padding: 11px 14px; border: 0; border-radius: 12px; background: #fff; }
+.qa-card-form .button { justify-self: start; }
 .goals-people { display: grid; gap: 14px; }
 .goals-person { display: grid; gap: 8px; }
 .goals-bars { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 10px; }
@@ -8278,7 +8283,9 @@ tbody tr.is-clickable { cursor: pointer; }
 .assign-progress { display: grid; gap: 12px; min-width: min(420px, 86vw); }
 
 /* Leads page: the search's spinner, refresh controls, and a table that keeps its size (DataTable filler rows) */
-.search-with-state { position: relative; display: flex; align-items: center; }
+.search-with-state { position: relative; display: flex; align-items: center; flex: 1 1 240px; max-width: 360px; }
+@media (max-width: 900px) { .search-with-state { flex-basis: 100%; max-width: none; } }
+.main-content .report-meter > span:not(.button) { flex: none; white-space: nowrap; overflow-wrap: normal; }
 .search-spinner { position: absolute; right: 40px; width: 15px; height: 15px; }
 .refresh-controls { display: flex; align-items: center; gap: 10px; }
 .filler-row td { border-bottom-color: transparent; }
@@ -8369,6 +8376,7 @@ input[type="number"],
 .select-trigger,
 .search,
 .round-button,
+.qa-card-form input,
 .phone-number-entry {
   box-shadow: inset 0 0 0 1px #cbc7d5;
 }
@@ -8540,4 +8548,24 @@ meter::-moz-meter-bar {
   background: var(--dark);
   color: #fff;
   box-shadow: inset 0 0 0 1px #ffffff1f, 0 8px 28px #15141a33;
+}
+
+/* ---- The phone button's own lane ----
+   With room for it, the page ends before the phone button instead of running under it, so it never covers a control, however far the
+   page is scrolled. The page then needs no spare room at the bottom. */
+@media (min-width: 901px) {
+  .main-content,
+  .main-content:has(.page-content > .kanban),
+  .main-content:has(.page-content > .inbox-layout) {
+    padding-right: 64px;
+    padding-bottom: 32px;
+  }
+  .main-content:has(.table-card .pager) { padding-right: 64px; }
+  .phone-dialer { right: 18px; }
+  .phone-launcher { width: 48px; height: 48px; }
+  .phone-panel { bottom: 64px; }
+}
+/* On a phone there is no room for a lane: the Inbox gets the same spare room below it as other pages, so Send scrolls clear. */
+@media (max-width: 900px) {
+  .main-content:has(.page-content > .inbox-layout) { padding-bottom: 104px; }
 }

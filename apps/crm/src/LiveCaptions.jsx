@@ -2,6 +2,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react
 import { ArrowSquareIn, ArrowSquareOut, ClosedCaptioning, DotsSixVertical, Microphone, PhoneCall, PlayCircle, TextAa, X } from "@phosphor-icons/react";
 import { ROLES } from "./data.ts";
 import { useCrm } from "./context.jsx";
+import { companyName } from "./model.ts";
 import { addTranscriptLine, getCallSession, setCallSession, useCallSession } from "./callSession.ts";
 import { speechSupported, startListening } from "./listen.ts";
 import { barLines, captionsState, lastId, newLines, shownLine, withTranslations } from "./callCaptions.ts";
@@ -23,7 +24,7 @@ const captionsClient = mode => dialerClient(undefined, mode === "real" ? phoneBa
 export const effectiveSource = (source, serverCallId) => (serverCallId ? "call" : source);
 
 /** A believable two-sided conversation drawn from the lead record, played back word by word like live captions. */
-function conversationFor(lead, agent) {
+function conversationFor(lead, agent, company) {
   const owner = lead.name?.split(" ")[0] || "Owner";
   const street = lead.address?.split(",")[0] || "the property";
   const reason = (lead.motivation || "I've been thinking about a move").replace(/\.$/, "");
@@ -31,7 +32,7 @@ function conversationFor(lead, agent) {
     {
       who: agent,
       side: "agent",
-      text: `Hi ${owner}, this is ${agent} from Oak & Palm. I'm reaching out about ${street}. Is now a good time for a quick conversation?`,
+      text: `Hi ${owner}, this is ${agent}${company ? " from " + company : ""}. I'm reaching out about ${street}. Is now a good time for a quick conversation?`,
     },
     { who: owner, side: "owner", text: "Sure, I have a few minutes. What is this about?" },
     {
@@ -66,6 +67,7 @@ export function useCaptionEngine() {
   const { captions, source: chosen, active, lead, serverCallId, mode } = useCallSession();
   const source = effectiveSource(chosen, serverCallId);
   const agent = ROLES[state.role].person.split(" ")[0];
+  const company = companyName(state);
   const [shown, setShown] = useState([]);
 
   useEffect(() => {
@@ -136,7 +138,7 @@ export function useCaptionEngine() {
 
     // Sample conversation.
     setCallSession({ micState: "idle" });
-    const turns = conversationFor(lead, agent);
+    const turns = conversationFor(lead, agent, company);
     let alive = true;
     let turn = 0;
     let word = 0;

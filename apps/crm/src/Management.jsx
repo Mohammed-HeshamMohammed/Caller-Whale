@@ -22,7 +22,7 @@ import { Badge, Select, Button, Card, Empty, Field, Modal, PageHeader, Person, S
 
 export function Reports() {
   const { state, dispatch, notify } = useCrm();
-  const [range, setRange] = useState("This month");
+  const [range, setRange] = useState(state.remote ? "All time" : "This month");
   const [schedule, setSchedule] = useState(false);
   const leads = visibleLeads(state);
   const counts = leadCounts(state);
@@ -66,9 +66,14 @@ export function Reports() {
         )}
       </PageHeader>
       <div className="filter-bar">
-        <Segmented label="Report period" value={range} onChange={setRange} options={["This week", "This month", "All time"]} />
-        <Badge>{range} · layout preview</Badge>
-        <span className="muted">Totals show the current record snapshot.</span>
+        {/* The totals do not follow a period yet, so only the sample workspace shows how choosing one will look. */}
+        {!state.remote && (
+          <>
+            <Segmented label="Report period" value={range} onChange={setRange} options={["This week", "This month", "All time"]} />
+            <Badge>{range} · layout preview</Badge>
+          </>
+        )}
+        <span className="muted">Totals show your records as they are now.</span>
       </div>
       <div className="metrics-grid">
         {[
