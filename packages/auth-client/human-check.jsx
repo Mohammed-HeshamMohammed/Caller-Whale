@@ -1,4 +1,6 @@
 import { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
+import "./human-check.css";
 
 // Google's script, loaded once per page. The invisible kind (v3) is loaded with its key; the "I'm not a robot" box (v2) is
 // loaded to be drawn where the page asks.
@@ -45,10 +47,11 @@ let fallbackBox = null;
 let fallbackWanted = false;
 const fallbackListeners = new Set();
 if (typeof window !== "undefined" && typeof window.addEventListener === "function") {
-  window.addEventListener("callerwhale:human-fallback", () => {
-    fallbackWanted = true;
-    fallbackListeners.forEach(listener => listener());
-  });
+  window.addEventListener("callerwhale:human-fallback", askForBox);
+}
+function askForBox() {
+  fallbackWanted = true;
+  fallbackListeners.forEach(listener => listener());
 }
 
 /**
@@ -67,9 +70,11 @@ export async function humanToken(getAuth, action) {
     return token;
   }
   if (fallbackWanted && config.fallbackKey) {
-    if (!fallbackBox) throw new Error("The human check is still loading. Wait a moment, then try again.");
-    const token = fallbackBox.api.getResponse(fallbackBox.id);
-    if (!token) throw new Error("Tick “I'm not a robot” first.");
+    const token = fallbackBox?.api.getResponse(fallbackBox.id);
+    if (!token) {
+      askForBox(); // the panel may have been closed, or the tick has run out
+      throw new Error(fallbackBox ? "Tick “I'm not a robot” first." : "The human check is still loading. Wait a moment, then try again.");
+    }
     fallbackBox.api.reset(fallbackBox.id); // spent by this request; a second try needs a new tick
     return "v2:" + token;
   }
@@ -90,6 +95,7 @@ export function HumanNotice() {
 /**
  * The human check on a form. With the checkbox kind it draws Google's "I'm not a robot" box, which the person ticks (Google
  * sometimes asks for pictures too). With the invisible kind nothing is ticked: it loads Google's script and shows the notice.
+ * When the invisible kind cannot vouch for the person, the box slides in from the right in its own panel (`HumanPanel`).
  * Either way, each request takes its token from `humanToken` when it is sent. `onEnabled(true)` means the page must show
  * Google's notice (the invisible kind with `notice={false}`).
  */
@@ -100,8 +106,12 @@ export function HumanCheck({ getAuth, notice = true, onEnabled }) {
   const boxHolder = useRef(null);
   const [status, setStatus] = useState({ kind: "", error: "" });
   const [needBox, setNeedBox] = useState(fallbackWanted);
+  const [panel, setPanel] = useState({ open: false, ticked: false });
   useEffect(() => {
-    const listener = () => setNeedBox(true);
+    const listener = () => {
+      setNeedBox(true);
+      setPanel({ open: true, ticked: false });
+    };
     fallbackListeners.add(listener);
     return () => fallbackListeners.delete(listener);
   }, []);
@@ -120,7 +130,11 @@ export function HumanCheck({ getAuth, notice = true, onEnabled }) {
         theme: "light",
         size: narrow ? "compact" : "normal",
         "error-callback": () => live && setStatus(current => ({ ...current, error: "The human check lost its connection to Google. Check your connection, then reload." })),
-        callback: () => live && setStatus(current => ({ ...current, error: "" })),
+        callback: () => {
+          if (!live) return;
+          setStatus(current => ({ ...current, error: "" }));
+          setPanel({ open: true, ticked: true });
+        },
       });
       mine = { api, id };
       fallbackBox = mine;
@@ -154,15 +168,56 @@ export function HumanCheck({ getAuth, notice = true, onEnabled }) {
       if (box === mine) box = null;
     };
   }, []);
+  // Ticked: the panel says what to do next, then slides away.
+  useEffect(() => {
+    if (!panel.open || !panel.ticked) return undefined;
+    const timer = setTimeout(() => setPanel({ open: false, ticked: true }), 1800);
+    return () => clearTimeout(timer);
+  }, [panel]);
   const needsNotice = status.kind === "score";
   useEffect(() => { callbacks.current.onEnabled?.(needsNotice); }, [needsNotice]);
-  return <div className="human-check" hidden={!status.kind && !status.error && !needBox}>
+  return <div className="human-check" hidden={!status.kind && !status.error}>
     {needsNotice && <style>{".grecaptcha-badge{visibility:hidden}"}</style>}
     {needsNotice && notice && <HumanNotice />}
     {/* Always there, so the box can be drawn the moment Google's script is ready; empty until then. */}
     <div className="human-box" ref={holder} hidden={status.kind !== "checkbox"} />
-    {needBox && status.kind === "score" && <p className="fine">We could not confirm you automatically. Tick the box below, then try again.</p>}
-    <div className="human-box" ref={boxHolder} hidden={!needBox || status.kind !== "score"} />
-    {status.error && <p role="alert">{status.error}</p>}
+    {needBox && <HumanPanel open={panel.open} ticked={panel.ticked} error={status.error} boxRef={boxHolder} onClose={() => setPanel({ open: false, ticked: false })} />}
+    {status.error && !needBox && <p role="alert">{status.error}</p>}
   </div>;
+}
+
+/**
+ * The fallback box in a panel that slides in from the right edge, over the page, so the form does not move. It stays on the page while it
+ * is closed, because the box keeps its tick. Focus goes to it when it opens and back to where it was (the button just pressed) after.
+ */
+function HumanPanel({ open, ticked, error, boxRef, onClose }) {
+  const panel = useRef(null);
+  const [shown, setShown] = useState(false); // false for the first frame, so it slides in the first time too
+  useEffect(() => {
+    if (!open) {
+      setShown(false);
+      return undefined;
+    }
+    const before = document.activeElement;
+    const timer = setTimeout(() => setShown(true), 20);
+    return () => {
+      clearTimeout(timer);
+      if (before?.isConnected) before.focus?.({ preventScroll: true });
+    };
+  }, [open]);
+  useEffect(() => {
+    if (shown) panel.current?.focus({ preventScroll: true });
+  }, [shown]);
+  return createPortal(
+    <section className="human-panel" role="dialog" aria-label="Confirm you are human" data-open={open && shown} inert={!open} tabIndex={-1} ref={panel} onKeyDown={event => event.key === "Escape" && onClose()}>
+      <div className="human-panel-head">
+        <strong>Confirm you are human</strong>
+        <button type="button" aria-label="Close" onClick={onClose}>×</button>
+      </div>
+      <p role="status">{ticked ? "Thank you. Now press the button again." : "We could not confirm you automatically. Tick the box, then try again."}</p>
+      <div className="human-panel-box" ref={boxRef} />
+      {error && <p className="human-panel-error">{error}</p>}
+    </section>,
+    document.body,
+  );
 }

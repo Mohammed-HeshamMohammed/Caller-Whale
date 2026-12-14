@@ -1,0 +1,45 @@
+/* The "I'm not a robot" panel (human-check.jsx): slides in from the right edge. Colours come from the page it is on. */
+.human-panel {
+  position: fixed;
+  right: 16px;
+  bottom: 16px;
+  z-index: 1000; /* Google's picture test draws itself above this */
+  box-sizing: border-box;
+  width: min(344px, calc(100vw - 32px));
+  padding: 12px 16px 16px;
+  border-radius: 20px;
+  background: var(--raised, #fff);
+  color: var(--ink, #15141a);
+  box-shadow: 0 0 0 1px var(--line, #d6d3de), 0 24px 48px -16px rgb(0 0 0 / 35%);
+  transform: translateX(calc(100% + 32px));
+  visibility: hidden;
+  transition: transform 260ms cubic-bezier(0.2, 0.8, 0.2, 1), visibility 0s 260ms;
+}
+.human-panel[data-open="true"] {
+  transform: none;
+  visibility: visible;
+  transition-delay: 0s;
+}
+.human-panel:focus { outline: none; }
+.human-panel p { margin: 0 0 14px; color: var(--muted, #595665); }
+.human-panel .human-panel-error { margin: 14px 0 0; color: var(--danger-ink, #9b2f33); }
+.human-panel-head { display: flex; align-items: center; justify-content: space-between; }
+.human-panel-head strong { font-size: 16px; font-weight: 600; }
+.human-panel-head button {
+  width: 36px;
+  height: 36px;
+  margin-right: -8px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 22px;
+  line-height: 1;
+  cursor: pointer;
+}
+.human-panel-head button:hover { background: var(--well, #e5e3eb); }
+.human-panel-box { min-height: 78px; }
+@media (prefers-reduced-motion: reduce) {
+  .human-panel { transition: none; }
+}

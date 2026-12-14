@@ -46,7 +46,7 @@ RECAPTCHA_FALLBACK_SITE_KEY=
 RECAPTCHA_FALLBACK_SECRET_KEY=
 # Sites a token may come from, comma separated, as Google reports them. Must match the key's domains (not tauri.localhost: the desktop app signs in through the browser).
 # Comma-separated sites a token may come from, as Google reports them; must match the key's domains. A wrong list refuses real people.
-RECAPTCHA_HOSTNAMES=callerwhale.com,auth.callerwhale.com
+RECAPTCHA_HOSTNAMES=callerwhale.com,app.callerwhale.com,auth.callerwhale.com
 # Lowest Google score (0 bot to 1 human) accepted. 0.5 is Google's default; raise it if bots get through, lower it if real people are refused.
 # Lowest Google score (0 bot to 1 human) accepted; default 0.5. Raise it if bots get through, lower it if real people are refused. Score kind only.
 RECAPTCHA_MIN_SCORE=0.5
