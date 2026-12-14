@@ -5,6 +5,7 @@ import { AVATAR_PRESETS, squareAvatar } from "./avatars.ts";
 import { EmailChange } from "./EmailChange.jsx";
 import { SITE } from "./remote/api.ts";
 import { personalProfile } from "./model.ts";
+import { PhoneStatus, PhoneStatusDot } from "./PhoneStatus.jsx";
 import { START_PAGES } from "./personal-preferences.ts";
 import { useCrm } from "./context.jsx";
 import { Avatar, Badge, Breadcrumb, Button, Card, Field, PageHeader, usePresence } from "./ui.jsx";
@@ -13,6 +14,7 @@ export function PersonalMenu({ onOpen }) {
   const { state, navigate } = useCrm();
   const role = ROLES[state.role];
   const profile = personalProfile(state);
+  const calls = state.remote && state.role !== "client";
   const [open, setOpen] = useState(false);
   const panel = usePresence(open);
   const root = useRef(null);
@@ -32,7 +34,7 @@ export function PersonalMenu({ onOpen }) {
       if (!root.current?.contains(event.relatedTarget)) setOpen(false);
     };
     const element = root.current;
-    element.querySelector(".personal-menu-panel button")?.focus();
+    element.querySelector(".personal-menu-panel .callerwhale-menu-actions button")?.focus();
     document.addEventListener("pointerdown", outside);
     document.addEventListener("keydown", escape);
     element.addEventListener("focusout", focusOut);
@@ -62,6 +64,7 @@ export function PersonalMenu({ onOpen }) {
         }}
       >
         <Avatar name={profile.name} avatar={profile.avatar} />
+        {calls && <PhoneStatusDot />}
       </button>
       {panel.mounted && (
         <div
@@ -77,6 +80,7 @@ export function PersonalMenu({ onOpen }) {
               <small>{profile.email}</small>
             </div>
           </div>
+          {calls && <PhoneStatus />}
           <div className="callerwhale-menu-actions">
             <button onClick={() => go("personal/profile")}>
               <UserCircle size={19} />

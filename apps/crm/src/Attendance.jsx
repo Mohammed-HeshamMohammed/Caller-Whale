@@ -105,7 +105,7 @@ export function Attendance() {
           {anyManaged && (
             <p className="muted attendance-people">Shifts: {people.filter(person => manages(person.user_id)).map(person => <button key={person.user_id} type="button" className="text-button" onClick={() => setEditing(person.user_id)}>{person.name}</button>)}</p>
           )}
-          {rows.length === 0 ? <p className="muted">No time recorded in these days. Time is counted once people set their status in the phone panel.</p> : (
+          {rows.length === 0 ? <p className="muted">No time recorded in these days. Time is counted once people set their status in the menu under their picture.</p> : (
             <div className="table-scroll">
               <table>
                 <thead><tr><th>Day</th><th>Person</th><th>Shift</th><th>Started</th><th>Worked</th><th>Break</th><th>Approved</th><th><span className="sr-only">Action</span></th></tr></thead>

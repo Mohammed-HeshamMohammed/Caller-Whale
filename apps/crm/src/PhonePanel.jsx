@@ -1,9 +1,6 @@
 import { useEffect, useState } from "react";
-import { DISPOSITIONS, answerIncoming, declineIncoming, dialLead, hangUp, phoneConnected, setStatus, skipWrapUp, startPhone, toggleMute, usePhone, wrapUp } from "./remote/phone.ts";
+import { DISPOSITIONS, answerIncoming, declineIncoming, dialLead, hangUp, phoneConnected, skipWrapUp, startPhone, toggleMute, usePhone, wrapUp } from "./remote/phone.ts";
 import { Button, Select } from "./ui.jsx";
-
-const STATUSES = [["available", "Available"], ["break", "Break"], ["off", "Off"]];
-const DEVICE_WORDS = { off: "Browser phone off", connecting: "Connecting the browser phone…", ready: "Browser phone ready", simulated: "Practice mode (no real calls)", error: "Browser phone not connected" };
 
 function Elapsed({ since }) {
   const [now, setNow] = useState(Date.now());
@@ -12,7 +9,7 @@ function Elapsed({ since }) {
   return <span className="phone-elapsed">{Math.floor(seconds / 60)}:{String(seconds % 60).padStart(2, "0")}</span>;
 }
 
-/** The phone panel: the caller's status (which is also their attendance), the call they are on, and how it went. */
+/** The phone panel: the call a person is on, and how it went. It shows only then; their status is in the avatar menu (PhoneStatus). */
 export function PhonePanel() {
   const phone = usePhone();
   const [open, setOpen] = useState(false);
@@ -24,10 +21,6 @@ export function PhonePanel() {
   useEffect(() => { if (phoneConnected()) void startPhone(); }, []);
   useEffect(() => { if (phone.call || phone.wrapUp || phone.incoming) setOpen(true); }, [phone.call, phone.wrapUp, phone.incoming]);
 
-  const choose = async status => {
-    setMessage("");
-    try { await setStatus(status); } catch (reason) { setMessage(reason?.message || "Your status could not be changed."); }
-  };
   const finish = async event => {
     event.preventDefault();
     if (outcome === "Callback" && !callbackAt) { setMessage("Choose when to call back."); return; }
@@ -39,24 +32,13 @@ export function PhonePanel() {
     setBusy(false);
   };
 
-  if (!phoneConnected()) {
-    return (
-      <aside className="phone-panel phone-panel-closed" aria-label="Phone">
-        <button type="button" className="phone-tab" onClick={() => setOpen(value => !value)} aria-expanded={open}>Phone</button>
-        {open && <div className="phone-body"><p className="muted">Calling from the CRM is not connected yet. Your agency owner turns it on with Caller Whale.</p></div>}
-      </aside>
-    );
-  }
-  const label = phone.call ? `${phone.call.state === "talking" ? "On a call" : "Calling"}: ${phone.call.leadName}` : phone.wrapUp ? "How did it go?" : phone.incoming ? "Incoming call" : STATUSES.find(([key]) => key === phone.status)?.[1] || "Phone";
+  if (!phone.call && !phone.wrapUp && !phone.incoming) return null;
+  const label = phone.call ? `${phone.call.state === "talking" ? "On a call" : "Calling"}: ${phone.call.leadName}` : phone.wrapUp ? "How did it go?" : "Incoming call";
   return (
-    <aside className={"phone-panel status-" + phone.status + (phone.call ? " on-call" : "")} aria-label="Phone">
-      <button type="button" className="phone-tab" onClick={() => setOpen(value => !value)} aria-expanded={open}><span className="phone-dot" aria-hidden="true" />{label}</button>
+    <aside className="live-phone" aria-label="Phone">
+      <button type="button" className="phone-tab" onClick={() => setOpen(value => !value)} aria-expanded={open}><span className={"phone-dot" + (phone.call ? " status-on-call" : "")} aria-hidden="true" />{label}</button>
       {open && (
         <div className="phone-body">
-          <div className="phone-statuses" role="group" aria-label="Your status">
-            {STATUSES.map(([key, words]) => <button key={key} type="button" aria-pressed={phone.status === key} disabled={Boolean(phone.call)} onClick={() => void choose(key)}>{words}</button>)}
-          </div>
-          <p className={"phone-device" + (phone.device === "error" ? " bad" : "")}>{DEVICE_WORDS[phone.device]}{phone.deviceError ? `: ${phone.deviceError}` : ""}{phone.device === "error" && <button type="button" className="text-button" onClick={() => void startPhone()}>Try again</button>}</p>
           {phone.incoming && (
             <div className="phone-call">
               <strong>A lead is calling</strong>
