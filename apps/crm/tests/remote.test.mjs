@@ -444,3 +444,52 @@ test("a real Skip Tracing check's verdicts reach the server, and Do not call mar
   const once = reducer(withList(owner), check);
   assert.equal(reducer(once, { ...check, quiet: true }).activities.length, once.activities.length);
 });
+
+test("records are translated again only when they changed: a big workspace stays quick while it loads", () => {
+  const call = (id, lead, at) => ({ id, lead_id: lead, occurred_at: at, agent_id: "u-maya", outcome: "Reached" });
+  const note = (id, lead) => ({ id, lead_id: lead, occurred_at: "2026-10-02T09:00:00Z", author_id: "u-maya", author_label: "Maya Chen", body: id, visibility: "internal" });
+  const other = { ...serverLead, id: "lead-2", name: "Ben Ode" };
+  const store = {
+    directory, teams: [], projects: [],
+    leads: { "lead-1": serverLead, "lead-2": other },
+    calls: { late: call("late", "lead-1", "2026-10-03T09:00:00Z"), early: call("early", "lead-1", "2026-10-01T09:00:00Z"), theirs: call("theirs", "lead-2", "2026-10-02T09:00:00Z") },
+    notes: { n1: note("n1", "lead-2") },
+  };
+  const first = collectionsFromStore(store);
+  assert.deepEqual(first.leads.map(lead => lead.id), ["lead-2", "lead-1"], "by name");
+  assert.deepEqual(first.leads[1].calls.map(item => item.id), ["early", "late"], "each lead has its own calls, oldest first");
+  assert.deepEqual(first.leads[0].notes.map(item => item.id), ["n1"]);
+  assert.deepEqual(first.activities.map(item => item.id).slice(0, 1), ["call-late"], "newest first");
+  assert.equal(collectionsFromStore(store), first, "a sync that changed nothing leaves every list as it was");
+
+  const called = collectionsFromStore({ ...store, calls: { ...store.calls, next: call("next", "lead-1", "2026-10-04T09:00:00Z") } });
+  assert.equal(called.leads[0], first.leads[0], "the lead nothing happened to is the same one");
+  assert.deepEqual(called.leads[1].calls.map(item => item.id), ["early", "late", "next"]);
+
+  const renamed = collectionsFromStore({ ...store, leads: { ...store.leads, "lead-1": { ...serverLead, stage: "Qualified" } } });
+  assert.equal(renamed.leads[1].stage, "Qualified");
+  const people = collectionsFromStore({ ...store, directory: [{ id: "u-maya", name: "Maya Stone" }] });
+  assert.equal(people.leads[1].assignee, "Maya Stone", "a new name in the team is shown on leads that did not change");
+});
+
+test("records asked for while the workspace opens are used once, and asked for again if that failed", async () => {
+  const snap = id => ({ cursor: 1, access_revision: 1, leads: [{ ...serverLead, id }], tasks: [], notes: [], calls: [], deals: [], handoffs: [] });
+  let asked = 0;
+  const api = { snapshot: async () => (asked++, snap("later")), push: async () => ({ results: [] }), pull: async cursor => ({ cursor, changes: [], more: false, access_revision: 1 }) };
+  const open = async firstPage => {
+    const engine = new SyncEngine({ vault: new MemoryVault(), api, socket: false, firstPage });
+    await engine.start({ organizationId: "o", directory, teams: [], projects: [] });
+    await engine.sync();
+    return engine;
+  };
+  const early = await open(Promise.resolve(snap("early")));
+  assert.deepEqual([Object.keys(early.store.leads), asked], [["early"], 0]);
+  await early.reloadEverything();
+  assert.deepEqual([Object.keys(early.store.leads), asked], [["later"], 1], "a later load never reuses it");
+  early.stop();
+  const failed = Promise.reject(new Error("offline"));
+  failed.catch(() => {});
+  const again = await open(failed);
+  assert.deepEqual([Object.keys(again.store.leads), asked], [["later"], 2]);
+  again.stop();
+});

@@ -10,7 +10,7 @@ import { addSnapshotPage, applyChanges, storeFromSnapshot } from "./translate.ts
 import { leadSource } from "../lead-source.ts";
 
 /** Leads per page when the first load of the records is read a page at a time, so the first ones show while the rest arrive. */
-const SNAPSHOT_PAGE = 250;
+export const SNAPSHOT_PAGE = 250;
 
 // The web cache's automatic refresh (plan 07 "Web cache"), in layers:
 //   1. always: live updates over the socket, and a quiet refresh every QUIET_MS while the tab is visible;
@@ -28,8 +28,9 @@ const ACCESS_LOST = new Set(["not_member", "suspended", "member_suspended", "clo
 export class SyncEngine {
   vault: any; api: any; onChange: any; useSocket: any; store: any; ops: any[]; online: boolean; reachable: boolean; status: string;
   error: string; running: any; again: boolean; channel: any; socket: any; stopped: any; connecting: any; extra: any; retryTimer: any; progress: any; held: any;
-  isBusy: () => boolean; quietTimer: any; busyTimer: any; hiddenAt: number; behind: boolean; checkedAt: number; listeners: any[];
-  constructor({ vault, api = defaultApi, onChange = () => {}, socket = true, isBusy = () => false }: any) {
+  firstPage: any; isBusy: () => boolean; quietTimer: any; busyTimer: any; hiddenAt: number; behind: boolean; checkedAt: number; listeners: any[];
+  constructor({ vault, api = defaultApi, onChange = () => {}, socket = true, isBusy = () => false, firstPage = null }: any) {
+    this.firstPage = firstPage; // the first page of the records, when it was already asked for while the workspace was opening
     this.vault = vault;
     this.api = api;
     this.onChange = onChange;
@@ -250,7 +251,10 @@ export class SyncEngine {
    * once; each later page is added and shown as it arrives. The copy kept on the device is marked partial until the last page is in.
    */
   async snapshot() {
-    const first = await this.api.snapshot({ limit: SNAPSHOT_PAGE });
+    // Used once: a later snapshot asks again. If asking early failed, it is asked for here.
+    const asked = this.firstPage;
+    this.firstPage = null;
+    const first = (asked && (await asked.catch(() => null))) || (await this.api.snapshot({ limit: SNAPSHOT_PAGE }));
     this.store = storeFromSnapshot(first, this.extra);
     let next = first.next;
     const total = Math.min(this.store.leadsTotal ?? 0, 3000);

@@ -1,6 +1,6 @@
 import { ImportStrip } from "./ImportStrip.jsx";
 import { ArrowUpRight, ChatCircle, Phone, CheckCircle, Clock, Users, Handshake, ShieldCheck, Database, HardDrives, GearSix, Plus, Target } from "@phosphor-icons/react";
-import { Suspense, lazy } from "react";
+import { Suspense, lazy, useState } from "react";
 const MyReviews = lazy(() => import("./Quality.jsx").then(module => ({ default: module.MyReviews })));
 import { ROLES, today } from "./data.ts";
 import { callbackLabel, capability, conversationPath, dayLabel, leadCounts, personalProfile, visibleLeads, visibleTasks, visibleThreads } from "./model.ts";
@@ -325,11 +325,14 @@ export function Dashboard() {
     </>
   );
 }
+// Rows drawn before "Show all": hundreds of missed callbacks at once made the overview slow to open and to update.
+const TODAY_ROWS = 20;
 /**
  * Everything that is waiting on the person today, in time order, in one place: tasks that are due, callbacks people are
  * expecting, handoffs to accept and unread messages. Each row has the one action that deals with it.
  */
 function NeedsToday() {
+  const [all, setAll] = useState(false);
   const { state, navigate, dispatch, notify } = useCrm();
   const role = ROLES[state.role];
   const me = role.person;
@@ -398,7 +401,7 @@ function NeedsToday() {
 
   return (
     <Card title="Needs you today" subtitle={items.length ? items.length + (items.length === 1 ? " thing is" : " things are") + " waiting on you" : undefined}>
-      {items.map(item => {
+      {(all ? items : items.slice(0, TODAY_ROWS)).map(item => {
         const Icon = item.icon;
         return (
           <div className="today-row" key={item.key}>
@@ -423,6 +426,7 @@ function NeedsToday() {
           </div>
         );
       })}
+      {!all && items.length > TODAY_ROWS && <Button onClick={() => setAll(true)}>Show all {count(items.length)}</Button>}
       {!items.length && <Empty title="You're all caught up">Nothing is due today. New tasks, callbacks and messages show up here.</Empty>}
     </Card>
   );
