@@ -24,7 +24,7 @@ ARG VITE_CALLERWHALE_MESSAGING_URL=
 # The live server's socket (wss://...), named in the page's security policy so chat hears new messages. Empty: it is not.
 ARG VITE_CALLERWHALE_LIVE_URL=
 ARG VITE_CALLERWHALE_SITE_URL=https://callerwhale.com
-# Where calls and texts are (the phone service). Empty: the phone panel says calling is not connected yet.
+# Where calls and texts are (the phone service). Empty: calling is not connected yet, and the CRM shows no calling status.
 ARG VITE_CALLERWHALE_PHONE_URL=
 # The next three come from the repository Actions variables CALLERWHALE_DIALER_URL, CALLERWHALE_REAL_CALL_NUMBERS and
 # CALLERWHALE_REAL_CALL_FROM (tools/production.json); each may be left unset.

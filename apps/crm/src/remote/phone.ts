@@ -2,7 +2,7 @@ import { useSyncExternalStore } from "react";
 import { request, setCallCheck } from "./api.ts";
 
 /** The phone service (calls, texts, statuses), fixed when the app is built (VITE_CALLERWHALE_PHONE_URL). Unset: calling is not
- * connected yet, and the phone panel says so. */
+ * connected yet, and the status in the avatar menu and the Call buttons are not shown. */
 export function phoneBase(): string {
   return (import.meta.env?.VITE_CALLERWHALE_PHONE_URL || "").replace(/\/$/, "");
 }
