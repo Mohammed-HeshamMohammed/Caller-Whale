@@ -1,11 +1,12 @@
 import { useEffect, useRef, useState } from "react";
-import { Bell, CalendarBlank, CheckCircle, SlidersHorizontal, UserCircle } from "@phosphor-icons/react";
+import { Bell, CalendarBlank, CheckCircle, SlidersHorizontal, Target, UserCircle } from "@phosphor-icons/react";
 import { ROLES } from "./data.ts";
 import { AVATAR_PRESETS, squareAvatar } from "./avatars.ts";
 import { EmailChange } from "./EmailChange.jsx";
 import { SITE } from "./remote/api.ts";
 import { personalProfile } from "./model.ts";
 import { PhoneStatus, PhoneStatusDot } from "./PhoneStatus.jsx";
+import { canSetGoals, checkGoals, hasProgress, loadGoals, useGoals } from "./remote/goals.ts";
 import { START_PAGES } from "./personal-preferences.ts";
 import { useCrm } from "./context.jsx";
 import { Avatar, Badge, Breadcrumb, Button, Card, Field, PageHeader, usePresence } from "./ui.jsx";
@@ -15,6 +16,9 @@ export function PersonalMenu({ onOpen }) {
   const role = ROLES[state.role];
   const profile = personalProfile(state);
   const calls = state.remote && state.role !== "client";
+  const { data: goals } = useGoals();
+  const showGoals = calls && Boolean(goals) && (hasProgress(goals) || canSetGoals(goals));
+  const myGoal = (calls && goals?.people?.find(person => person.user_id === state.remote.user.id)?.goals[0]) || null;
   const [open, setOpen] = useState(false);
   const panel = usePresence(open);
   const root = useRef(null);
@@ -59,7 +63,7 @@ export function PersonalMenu({ onOpen }) {
         aria-expanded={open}
         aria-controls="personal-menu-panel"
         onClick={() => {
-          if (!open) onOpen?.();
+          if (!open) { onOpen?.(); if (showGoals) void loadGoals(); }
           setOpen(!open);
         }}
       >
@@ -82,6 +86,13 @@ export function PersonalMenu({ onOpen }) {
           </div>
           {calls && <PhoneStatus />}
           <div className="callerwhale-menu-actions">
+            {showGoals && (
+              <button onClick={() => { setOpen(false); trigger.current?.focus(); checkGoals(); }}>
+                <Target size={19} />
+                <span>Goals</span>
+                {myGoal && <span className="menu-goal">{myGoal.value.toLocaleString()} / {myGoal.target.toLocaleString()}</span>}
+              </button>
+            )}
             <button onClick={() => go("personal/profile")}>
               <UserCircle size={19} />
               <span>My profile</span>
