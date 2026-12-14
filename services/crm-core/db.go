@@ -169,6 +169,12 @@ var lateIndexes = []struct{ name, create string }{
 	// The staff's caps (calls in 24 hours, per agency and per lead) and the traceback search read an agency's recent calls (CRM-43).
 	{"call_events_org_time", `CREATE INDEX CONCURRENTLY IF NOT EXISTS call_events_org_time ON crm.call_events (org_id, occurred_at)`},
 	{"properties_addr_key_missing", `CREATE INDEX CONCURRENTLY IF NOT EXISTS properties_addr_key_missing ON crm.properties (org_id) WHERE addr_key IS NULL`},
+	// The Overview's one request (overview_mine.go) counts the leads a person sees by stage and check, and finds the first callbacks, open
+	// tasks and latest notes: with these it does so without reading every lead.
+	{"leads_open_counts", `CREATE INDEX CONCURRENTLY IF NOT EXISTS leads_open_counts ON crm.leads (org_id, stage, verdict, do_not_call) WHERE deleted_at IS NULL AND archived_at IS NULL`},
+	{"leads_callbacks", `CREATE INDEX CONCURRENTLY IF NOT EXISTS leads_callbacks ON crm.leads (org_id, next_action_at) WHERE next_action_at IS NOT NULL AND deleted_at IS NULL AND archived_at IS NULL`},
+	{"tasks_open", `CREATE INDEX CONCURRENTLY IF NOT EXISTS tasks_open ON crm.tasks (org_id, due_at) WHERE done_at IS NULL`},
+	{"notes_recent", `CREATE INDEX CONCURRENTLY IF NOT EXISTS notes_recent ON crm.notes (org_id, occurred_at)`},
 }
 
 // buildLateIndexes builds the late indexes that are missing; one left unfinished by a stopped build is dropped and built again. Only
