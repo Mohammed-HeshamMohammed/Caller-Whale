@@ -38,6 +38,9 @@ func openStore(ctx context.Context, url string) (*store, error) {
 		return nil, fmt.Errorf("DATABASE_URL: %w", err)
 	}
 	cfg.ConnConfig.RuntimeParams["search_path"] = "crm,public"
+	// Every query here is short. PostgreSQL compiles a query (JIT) when its estimated cost is high, and in a workspace of hundreds of
+	// thousands of leads the estimates are high even for an answer of a few rows: compiling can then take far longer than the answer.
+	cfg.ConnConfig.RuntimeParams["jit"] = "off"
 	db, err := pgxpool.NewWithConfig(ctx, cfg)
 	if err != nil {
 		return nil, err

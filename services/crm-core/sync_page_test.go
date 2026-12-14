@@ -119,3 +119,12 @@ func TestASnapshotPageEndingBetweenMyLeadsAndTheRestCarriesOn(t *testing.T) {
 		seen[name] = true
 	}
 }
+
+// Opening a big workspace waited more than a second for PostgreSQL to compile short queries: compiling stays off for this service.
+func TestQueriesAreNotCompiled(t *testing.T) {
+	e := newEnv(t)
+	var jit string
+	if err := e.s.st.db.QueryRow(context.Background(), `SHOW jit`).Scan(&jit); err != nil || jit != "off" {
+		t.Fatalf("jit is %q: %v", jit, err)
+	}
+}
