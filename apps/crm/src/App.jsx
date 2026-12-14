@@ -27,7 +27,7 @@ import { CallerWhaleMenu } from "./CallerWhaleMenu.jsx";
 import { PersonalMenu, PersonalPage } from "./Personal.jsx";
 import { PageSkeleton } from "./Skeleton.jsx";
 import { TeamSwitch } from "./TeamSwitch.jsx";
-import { rememberTeam, rememberedTeam } from "./team-switch.ts";
+import { activeTeam, rememberTeam, rememberedTeam } from "./team-switch.ts";
 
 // Pages load on demand, so the first screen only carries what it shows; the rest are fetched quietly once the app is idle.
 const lazyPage = (load, name) => lazy(() => load().then(module => ({ default: module[name] })));
@@ -336,6 +336,7 @@ export function App() {
     action => {
       const sync = engine.current;
       if (action.type === "REFRESH_COUNTS") return void sync?.refreshCounts().catch(() => undefined); // counts come from the server
+      if (action.type === "OVERVIEW") return void sync?.loadOverview(action);
       if (!sync) return apply(action);
       // Team chats and groups live in the messaging service: what is done to one goes there, and comes back as its new state.
       const talk = chat.current;
@@ -397,6 +398,12 @@ export function App() {
     // people, instead of after them.
     const firstPage = vault instanceof MemoryVault ? api.snapshot({ limit: SNAPSHOT_PAGE }) : null;
     firstPage?.catch(() => {}); // the engine asks again if this failed
+    // The teams the person is in or leads, for the team switch (team-switch.ts); it opens on the last one they used here.
+    const teamIds = [...new Set([...(me.team_ids || []), ...(me.managed_team_ids || [])])];
+    const lastTeam = rememberedTeam(me.user.id, me.organization_id);
+    const team = activeTeam({ teamFilter: lastTeam, remote: { teamIds } });
+    const firstOverview = ["client", "admin"].includes(role) ? null : { team, answer: api.overview({ team }) };
+    firstOverview?.answer.catch(() => {});
     // My account's picture goes to the CRM first, so the team list (and everyone else's screens) carry the same face.
     if (typeof me.user.avatar === "string") await api.setPicture(me.user.avatar).catch(() => {});
     const [directory, teams, projects, targets] = await Promise.all([api.directory(), api.teams(), api.projects(), api.assignTargets().catch(() => ({ targets: [] }))]);
@@ -404,10 +411,8 @@ export function App() {
     const organization = selectedWorkspace?.name || "";
     // `people`: the workspace's members from the server, with how each signs in.
     const preferences = loadPersonalPreferences(me.user.id);
-    // The teams the person is in or leads, for the team switch (team-switch.ts); it opens on the last one they used here.
-    const teamIds = [...new Set([...(me.team_ids || []), ...(me.managed_team_ids || [])])];
     const teamList = (Array.isArray(teams) ? teams : []).map(team => ({ id: team.id, name: team.name }));
-    apply({ type: "REMOTE_START", role, preferences, team: rememberedTeam(me.user.id, me.organization_id), remote: { user: me.user, capabilities: me.capabilities, organization, organizationId: me.organization_id, organizations: me.organizations, roles: me.roles, people: directory, assignTargets: targets?.targets || [], timezone: selectedWorkspace?.timezone || "UTC", teamIds, teams: teamList } });
+    apply({ type: "REMOTE_START", role, preferences, team: lastTeam, remote: { user: me.user, capabilities: me.capabilities, organization, organizationId: me.organization_id, organizations: me.organizations, roles: me.roles, people: directory, assignTargets: targets?.targets || [], timezone: selectedWorkspace?.timezone || "UTC", teamIds, teams: teamList } });
     setSidebarCollapsed(preferences.sidebarCollapsed);
     if (!openedWithRoute) {
       const preferred = START_PAGES.find(page => page.id === preferences.startPage && ROLES[role].pages.includes(page.id));
@@ -417,7 +422,7 @@ export function App() {
     if (vault instanceof MemoryVault) for (const op of takeWork(me.organization_id)) await vault.enqueue(op);
     // The refresh never re-reads the records while the person types, has a dialog open or is on a call.
     const isBusy = () => screenBusy(document, Boolean(getCallSession().active || getCallSession().awaitingOutcome));
-    const sync = new SyncEngine({ vault, isBusy, firstPage, onChange: snapshot => apply(syncAction(snapshot, me.user.name)) });
+    const sync = new SyncEngine({ vault, isBusy, firstPage, firstOverview, onChange: snapshot => apply(syncAction(snapshot, me.user.name)) });
     engine.current = sync;
     try {
       await sync.start({ directory, teams, projects, organizationId: me.organization_id });
@@ -582,7 +587,8 @@ export function App() {
     [state, dispatch, navigate, notify, route, connection, importJobs, refreshImports, showGate, signOut, switchWorkspace, sidebarCollapsed, setSidebarPreference],
   );
   // Until the first records of a signed-in workspace have arrived, a page that shows them is its grey skeleton, not a page of zeros.
-  const waitingForRecords = Boolean(state.remote && state.remoteLoading) && !["settings", "personal", "sync"].includes(current.split("/")[0] === "work" ? current.split("/")[1] : current.split("/")[0]);
+  // The Overview has its own answer from the server, and shows as soon as that is here.
+  const waitingForRecords = Boolean(state.remote && state.remoteLoading) && !(page === "dashboard" && state.overview) && !["settings", "personal", "sync"].includes(current.split("/")[0] === "work" ? current.split("/")[1] : current.split("/")[0]);
   // The bar at the bottom (workspace name, "saved", "connected") is for the desktop app, where there is no browser to tell the person. In the
   // web CRM, signed in, it only appears when there is something to know: offline, changes waiting, or a sync problem.
   const inDesktop = typeof window !== "undefined" && "__TAURI_INTERNALS__" in window;

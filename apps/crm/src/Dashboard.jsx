@@ -1,18 +1,43 @@
 import { ImportStrip } from "./ImportStrip.jsx";
 import { ArrowUpRight, ChatCircle, Phone, CheckCircle, Clock, Users, Handshake, ShieldCheck, Database, HardDrives, GearSix, Plus, Target } from "@phosphor-icons/react";
-import { Suspense, lazy, useState } from "react";
+import { Suspense, lazy, useEffect, useState } from "react";
 const MyReviews = lazy(() => import("./Quality.jsx").then(module => ({ default: module.MyReviews })));
 import { ROLES, today } from "./data.ts";
 import { callbackLabel, capability, conversationPath, dayLabel, leadCounts, personalProfile, visibleLeads, visibleTasks, visibleThreads } from "./model.ts";
 import { useCrm } from "./context.jsx";
+import { activeTeam } from "./team-switch.ts";
 import { needsGoal, openGoals, useGoals } from "./remote/goals.ts";
 import { Badge, Button, Card, Empty, LeadLink, RoundButton, Status, count, money, PageHeader, propertyFacts } from "./ui.jsx";
 
 // The chart library is the largest dependency, so the dashboard paints first and the chart follows.
 const CallActivityChart = lazy(() => import("./CallActivityChart.jsx").then(module => ({ default: module.CallActivityChart })));
 
+// "Needs you today" rows drawn, and asked of the server, before "Show all": hundreds at once made the page slow to open and to update.
+const TODAY_ROWS = 20;
+const ALL_ROWS = 500;
+
+/**
+ * What the server says the Overview shows, counted over every lead the person sees: the device holds only some of a big workspace's. Null
+ * in the sample workspace, offline, and for the roles whose overview is something else; the page then works from the records at hand.
+ */
+function useOverview(rows) {
+  const { state, dispatch } = useCrm();
+  const team = activeTeam(state);
+  const asks = Boolean(state.remote) && !["client", "admin"].includes(state.role);
+  const answer = asks && state.overview?.team_id === team ? state.overview : null;
+  const day = today();
+  // Asked again when records changed, the team was switched, more rows are wanted or a new day began; without an answer, after each sync.
+  const moment = answer ? state.overviewChanges : "none-" + state.remoteCheckedAt;
+  useEffect(() => {
+    if (asks) dispatch({ type: "OVERVIEW", team, rows, day });
+  }, [asks, moment, team, rows, day, dispatch]);
+  return answer;
+}
+
 export function Dashboard() {
   const { state, navigate } = useCrm();
+  const [rows, setRows] = useState(0);
+  const overview = useOverview(rows);
   const role = ROLES[state.role];
   const leads = visibleLeads(state);
   const tasks = visibleTasks(state).filter(task => !task.done);
@@ -21,18 +46,28 @@ export function Dashboard() {
   const handoffs = state.handoffs.filter(item => item.status === "Requested" && leadIds.has(item.leadId));
   const active = leads.filter(lead => lead.stage !== "Closed");
   // A big workspace sends this device a window of its leads: the counts of all of them are the server's.
-  const counts = leadCounts(state);
+  const counts = overview ? { total: overview.leads.total, active: overview.leads.active, stage: name => overview.leads.stages[name] ?? 0 } : leadCounts(state);
   const activeCount = counts.active;
-  const next = active.find(lead => lead.callback) || active[0];
+  const verdicts = name => (overview ? (overview.leads.verdicts[name] ?? 0) : leads.filter(lead => lead.verdict === name).length);
   const finance = capability(state, "finance");
   const history = state.activities.filter(item => item.leadId && leadIds.has(item.leadId));
   const isClient = state.role === "client";
   const leadById = Object.fromEntries(leads.map(lead => [lead.id, lead]));
-  const upcoming = tasks
-    .filter(task => task.date && task.date > today())
-    .sort((a, b) => (a.date + (a.time || "")).localeCompare(b.date + (b.time || "")))
-    .slice(0, 4);
-  const closing = [...deals].sort((a, b) => (a.closeDate || "").localeCompare(b.closeDate || "")).slice(0, 4);
+  const next = (overview && leadById[overview.next_lead]) || active.find(lead => lead.callback) || active[0];
+  // The server names the rows; the records are the device's, so a change made here shows at once.
+  const pick = (ids, records) => ids.map(id => records.find(item => item.id === id)).filter(Boolean);
+  const upcoming = overview
+    ? pick(overview.upcoming, tasks)
+    : tasks
+        .filter(task => task.date && task.date > today())
+        .sort((a, b) => (a.date + (a.time || "")).localeCompare(b.date + (b.time || "")))
+        .slice(0, 4);
+  const closing = overview ? pick(overview.deals.closing, deals) : [...deals].sort((a, b) => (a.closeDate || "").localeCompare(b.closeDate || "")).slice(0, 4);
+  const openTasks = overview ? overview.tasks_open : tasks.length;
+  const openHandoffs = overview ? overview.handoffs_open : handoffs.length;
+  const openDeals = overview ? overview.deals.open : deals.length;
+  const dealsValue = overview ? overview.deals.value : deals.reduce((sum, deal) => sum + deal.amount, 0);
+  const recordedCalls = overview ? overview.calls_total : leads.reduce((sum, lead) => sum + (lead.calls?.length || 0), 0);
 
   if (state.role === "admin")
     return (
@@ -88,7 +123,7 @@ export function Dashboard() {
       <PageHeader
         title={isClient ? "Your properties" : "Good morning, " + personalProfile(state).name.split(" ")[0]}
         description={
-          isClient ? "Your approved records, updates, and next steps in one place." : count(activeCount) + " active leads · " + tasks.length + " open next steps"
+          isClient ? "Your approved records, updates, and next steps in one place." : count(activeCount) + " active leads · " + count(openTasks) + " open next steps"
         }
       >
         <span className="date-label">{new Intl.DateTimeFormat("en-US", { weekday: "long", month: "long", day: "numeric" }).format(new Date())}</span>
@@ -107,25 +142,25 @@ export function Dashboard() {
           icon={Users}
           onClick={() => navigate("work/leads")}
         />
-        <Metric label="Next steps" value={tasks.length} detail="Assigned and not completed" icon={Clock} onClick={() => navigate("work/tasks")} />
+        <Metric label="Next steps" value={count(openTasks)} detail="Assigned and not completed" icon={Clock} onClick={() => navigate("work/tasks")} />
         <Metric
           label={isClient ? "Approved briefs" : state.role === "researcher" ? "Ready to call" : "Open handoffs"}
-          value={isClient ? leads.length : state.role === "researcher" ? leads.filter(lead => lead.verdict === "Ready to call").length : handoffs.length}
+          value={isClient ? leads.length : state.role === "researcher" ? count(verdicts("Ready to call")) : count(openHandoffs)}
           detail={isClient ? "Shared by your team" : state.role === "researcher" ? state.remote ? "From recorded checks" : "From the sample checks" : "Waiting for acceptance"}
           icon={Handshake}
           onClick={() => navigate(isClient ? "work/leads" : state.role === "researcher" ? "skip" : "work/handoffs")}
         />
         <Metric
           label={finance ? "Acquisition pipeline" : "Qualified leads"}
-          value={finance ? money(deals.reduce((sum, deal) => sum + deal.amount, 0)) : counts.stage("Qualified")}
-          detail={finance ? deals.length + " active deals" : "Ready for the next conversation"}
+          value={finance ? money(dealsValue) : count(counts.stage("Qualified"))}
+          detail={finance ? openDeals + " active deals" : "Ready for the next conversation"}
           icon={CheckCircle}
           onClick={() => navigate(finance ? "work/deals" : "work/leads")}
         />
       </div>
       <div className="dashboard-main">
         <div className="dashboard-left">
-          <NeedsToday />
+          <NeedsToday overview={overview} all={rows > 0} onAll={() => setRows(ALL_ROWS)} />
           <Card
             title={isClient ? "Property spotlight" : "A good next conversation"}
             subtitle={isClient ? "An approved property in your shared workspace." : "The context you need, before you pick up the phone."}
@@ -197,18 +232,18 @@ export function Dashboard() {
               {state.role === "researcher" ? (
                 <div className="quality-list">
                   {["Ready to call", "Unverified", "Do not call", "Possible duplicate"].map(verdict => {
-                    const count = leads.filter(lead => lead.verdict === verdict).length;
+                    const found = verdicts(verdict);
                     return (
                       <div key={verdict}>
                         <span>{verdict}</span>
-                        <meter min="0" max={Math.max(leads.length, 1)} value={count} />
-                        <strong>{count}</strong>
+                        <meter min="0" max={Math.max(overview ? overview.leads.total : leads.length, 1)} value={found} />
+                        <strong>{count(found)}</strong>
                       </div>
                     );
                   })}
                 </div>
               ) : state.remote ? (
-                <p className="body-copy">{leads.reduce((count, lead) => count + (lead.calls?.length || 0), 0)} recorded calls in this workspace.</p>
+                <p className="body-copy">{count(recordedCalls)} recorded calls in this workspace.</p>
               ) : (
                 <Suspense fallback={<div className="chart-placeholder" aria-busy="true" />}>
                   <CallActivityChart />
@@ -284,7 +319,7 @@ export function Dashboard() {
           {!isClient && role.pages.includes("deals") && (
             <Card
               title="Closing soonest"
-              subtitle={deals.length + " open " + (deals.length === 1 ? "deal" : "deals")}
+              subtitle={openDeals + " open " + (openDeals === 1 ? "deal" : "deals")}
               action={
                 <Button onClick={() => navigate("work/deals")}>
                   All deals <ArrowUpRight size={15} />
@@ -325,21 +360,20 @@ export function Dashboard() {
     </>
   );
 }
-// Rows drawn before "Show all": hundreds of missed callbacks at once made the overview slow to open and to update.
-const TODAY_ROWS = 20;
 /**
  * Everything that is waiting on the person today, in time order, in one place: tasks that are due, callbacks people are
  * expecting, handoffs to accept and unread messages. Each row has the one action that deals with it.
  */
-function NeedsToday() {
-  const [all, setAll] = useState(false);
+function NeedsToday({ overview, all, onAll }) {
   const { state, navigate, dispatch, notify } = useCrm();
   const role = ROLES[state.role];
   const me = role.person;
   const client = state.role === "client";
   const leads = visibleLeads(state);
   const byId = Object.fromEntries(leads.map(lead => [lead.id, lead]));
-  const due = visibleTasks(state).filter(task => !task.done && task.date && task.date <= today());
+  const needs = overview?.needs;
+  const named = needs && Object.fromEntries(["tasks", "callbacks", "handoffs"].map(kind => [kind, new Set(needs[kind])]));
+  const due = visibleTasks(state).filter(task => !task.done && task.date && (named ? named.tasks.has(task.id) : task.date <= today()));
   const withCallbackTask = new Set(due.filter(task => task.type === "Callback").map(task => task.leadId));
   const goalMissing = needsGoal(useGoals().data) && Boolean(state.remote);
   const items = [
@@ -349,7 +383,7 @@ function NeedsToday() {
       : []),
     ...due.map(task => ({
       key: "task-" + task.id,
-      at: (task.date < today() ? "0" : "1") + (task.time || ""),
+      at: task.date + (task.time || ""),
       icon: CheckCircle,
       title: task.title,
       detail: (task.date < today() ? "Overdue · " : "") + (task.time || "Today") + (byId[task.leadId] ? " · " + byId[task.leadId].name : ""),
@@ -363,11 +397,11 @@ function NeedsToday() {
     })),
     // A callback with its own task is already listed above.
     ...leads
-      .filter(lead => lead.callback && lead.callbackDate && lead.callbackDate <= today() && lead.stage !== "Closed")
+      .filter(lead => lead.callback && lead.callbackDate && (named ? named.callbacks.has(lead.id) : lead.callbackDate <= today()) && lead.stage !== "Closed")
       .filter(lead => !withCallbackTask.has(lead.id))
       .map(lead => ({
         key: "call-" + lead.id,
-        at: (lead.callbackDate < today() ? "0" : "1") + lead.callback,
+        at: lead.callbackDate + lead.callback,
         icon: Phone,
         title: "Call " + lead.name,
         detail: (lead.callbackDate < today() ? "Missed callback · " : "Callback at ") + lead.callback + " · " + lead.address,
@@ -375,10 +409,10 @@ function NeedsToday() {
       })),
     ...(capability(state, "accept")
       ? state.handoffs
-          .filter(item => item.status === "Requested" && byId[item.leadId] && (item.to === me || ["owner", "solo", "manager"].includes(state.role)))
+          .filter(item => item.status === "Requested" && byId[item.leadId] && (named ? named.handoffs.has(item.id) : item.to === me || ["owner", "solo", "manager"].includes(state.role)))
           .map(item => ({
             key: "handoff-" + item.id,
-            at: "2",
+            at: "~1", // after every date
             icon: Handshake,
             title: "Handoff waiting: " + byId[item.leadId].name,
             detail: "From " + item.from + " to " + item.to,
@@ -390,18 +424,22 @@ function NeedsToday() {
           .filter(thread => thread.unread)
           .map(thread => ({
             key: "thread-" + thread.id,
-            at: "3",
+            at: "~2",
             icon: ChatCircle,
             title: "Reply to " + (byId[thread.leadId]?.name || thread.phone),
             detail: thread.channel + " · " + thread.preview,
             action: { label: "Reply", go: conversationPath(thread) },
           }))
       : []),
-  ].sort((a, b) => a.at.localeCompare(b.at));
+  ].sort((a, b) => (a.at < b.at ? -1 : a.at > b.at ? 1 : 0));
+  // Those the server counted and did not send, until "Show all" asks for them.
+  const unsent = needs ? Math.max(0, needs.total - needs.tasks.length - needs.callbacks.length - needs.handoffs.length) : 0;
+  const waiting = items.length + unsent;
+  const shown = all ? items : items.slice(0, TODAY_ROWS);
 
   return (
-    <Card title="Needs you today" subtitle={items.length ? items.length + (items.length === 1 ? " thing is" : " things are") + " waiting on you" : undefined}>
-      {(all ? items : items.slice(0, TODAY_ROWS)).map(item => {
+    <Card title="Needs you today" subtitle={waiting ? count(waiting) + (waiting === 1 ? " thing is" : " things are") + " waiting on you" : undefined}>
+      {shown.map(item => {
         const Icon = item.icon;
         return (
           <div className="today-row" key={item.key}>
@@ -426,7 +464,7 @@ function NeedsToday() {
           </div>
         );
       })}
-      {!all && items.length > TODAY_ROWS && <Button onClick={() => setAll(true)}>Show all {count(items.length)}</Button>}
+      {!all && waiting > shown.length && <Button onClick={onAll}>Show {waiting > ALL_ROWS ? "the first " + ALL_ROWS : "all " + count(waiting)}</Button>}
       {!items.length && <Empty title="You're all caught up">Nothing is due today. New tasks, callbacks and messages show up here.</Empty>}
     </Card>
   );

@@ -19,6 +19,8 @@ export function remoteReducer(state, action) {
         online: true,
         settings: { ...state.settings, workspace: action.remote.organization || state.settings.workspace, timezone: action.remote.timezone || state.settings.timezone },
         remoteLoading: true,
+        overview: null,
+        overviewChanges: 0,
         leads: [],
         tasks: [],
         deals: [],
@@ -33,7 +35,7 @@ export function remoteReducer(state, action) {
     case "REMOTE_SYNC": {
       if (!state.remote) return state;
       // Server state first, then what this person changed and the server has not confirmed yet.
-      let next = { ...state, ...action.collections, online: action.online, remoteLoading: action.loading, remoteProgress: action.progress || null, remoteBehind: Boolean(action.behind), remoteCheckedAt: action.checkedAt || 0 };
+      let next = { ...state, ...action.collections, online: action.online, remoteLoading: action.loading, remoteProgress: action.progress || null, remoteBehind: Boolean(action.behind), remoteCheckedAt: action.checkedAt || 0, overview: action.overview || null, overviewChanges: action.overviewChanges || 0 };
       for (const pending of action.pending) next = reducer(next, pending);
       return { ...next, queue: action.queue, remoteStatus: action.status, remoteError: action.error };
     }
@@ -54,8 +56,10 @@ export function remoteReducer(state, action) {
 
 /** The REMOTE_SYNC action for an engine snapshot. */
 export function syncAction(snapshot, person) {
-  const collections = snapshot.store
-    ? { ...collectionsFromStore(snapshot.store), threads: [] }
+  // Before the records have arrived, the few the Overview came with are enough to show it.
+  const store = snapshot.store || snapshot.preview;
+  const collections = store
+    ? { ...collectionsFromStore(store), threads: [] }
     : { leads: [], tasks: [], deals: [], handoffs: [] };
   return {
     type: "REMOTE_SYNC",
@@ -77,6 +81,8 @@ export function syncAction(snapshot, person) {
     progress: snapshot.progress || null,
     behind: Boolean(snapshot.behind),
     checkedAt: snapshot.checkedAt || 0,
+    overview: snapshot.overview || null,
+    overviewChanges: snapshot.overviewChanges || 0,
     loading: !snapshot.store && snapshot.status !== "error" && snapshot.status !== "offline",
     status: snapshot.status,
     error: snapshot.error,

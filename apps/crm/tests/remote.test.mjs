@@ -493,3 +493,70 @@ test("records asked for while the workspace opens are used once, and asked for a
   assert.deepEqual([Object.keys(again.store.leads), asked], [["later"], 2]);
   again.stop();
 });
+
+const overviewAnswer = (id, extra = {}) => ({ team_id: "", leads: { total: 9000, active: 8000, stages: { New: 8000 }, verdicts: {} }, needs: { total: 40, tasks: [], callbacks: [id], handoffs: [] }, tasks_open: 3, upcoming: [], next_lead: id,
+  records: { leads: [{ ...serverLead, id }], tasks: [], notes: [], calls: [], deals: [], handoffs: [] }, ...extra });
+const wholeSnapshot = ids => ({ cursor: 1, access_revision: 1, leads: ids.map(id => ({ ...serverLead, id })), tasks: [], notes: [], calls: [], deals: [], handoffs: [] });
+
+test("the Overview shows from its own answer before the records arrive, and what it names stays held after", async () => {
+  let arrive;
+  const seen = [];
+  const api = { snapshot: () => new Promise(resolve => { arrive = resolve; }), overview: async () => overviewAnswer("far"), push: async () => ({ results: [] }), pull: async cursor => ({ cursor, changes: [], more: false, access_revision: 1 }) };
+  const engine = new SyncEngine({ vault: new MemoryVault(), api, socket: false, firstOverview: { team: "", answer: Promise.resolve(overviewAnswer("far")) }, onChange: snapshot => seen.push(syncAction(snapshot, "Maya")) });
+  await engine.start({ organizationId: "o", directory, teams: [], projects: [] });
+  await new Promise(resolve => setTimeout(resolve));
+  const early = seen.at(-1);
+  assert.equal(early.loading, true, "the other pages still wait for their records");
+  assert.equal(early.overview.leads.total, 9000);
+  assert.deepEqual(early.collections.leads.map(lead => [lead.id, lead.assignee]), [["far", "Maya Chen"]]);
+  arrive(wholeSnapshot(["near"]));
+  await engine.running;
+  assert.deepEqual(seen.at(-1).collections.leads.map(lead => lead.id).sort(), ["far", "near"], "a lead outside the window can still be opened");
+  assert.equal(seen.at(-1).loading, false);
+  engine.stop();
+});
+
+test("the Overview is asked for again only when something changed, and forgotten when access changes", async () => {
+  let asked = 0;
+  let changes = [];
+  let reset = false;
+  const api = {
+    snapshot: async () => wholeSnapshot(["near"]),
+    overview: async () => (asked++, overviewAnswer("far")),
+    push: async () => ({ results: [] }),
+    pull: async cursor => (reset ? { reset: true, access_revision: 2 } : { cursor, changes, more: false, access_revision: 1 }),
+  };
+  const engine = new SyncEngine({ vault: new MemoryVault(), api, socket: false });
+  await engine.start({ organizationId: "o", directory, teams: [], projects: [] });
+  await engine.sync();
+  await engine.loadOverview({ day: "2026-12-14" });
+  await engine.loadOverview({ day: "2026-12-14" });
+  assert.equal(asked, 1, "nothing changed");
+  changes = [{ entity: "lead", id: "near", op: "upsert", record: { ...serverLead, id: "near", stage: "Closed" } }];
+  await engine.sync();
+  engine.overviewAt = 0; // the pause between two requests is over
+  await engine.loadOverview({ day: "2026-12-14" });
+  assert.equal(asked, 2, "a record changed");
+  changes = [];
+  await engine.loadOverview({ day: "2026-12-15" });
+  assert.equal(asked, 3, "a new day");
+  await engine.loadOverview({ day: "2026-12-15", team: "t1" });
+  assert.equal(asked, 4, "another team");
+  reset = true;
+  await engine.sync();
+  assert.equal(engine.overview, null);
+  assert.deepEqual(Object.keys(engine.store.leads), ["near"], "what the old answer named is gone with it");
+  engine.stop();
+});
+
+test("a server that cannot answer the Overview leaves the page with the records at hand", async () => {
+  const api = { snapshot: async () => wholeSnapshot(["near"]), overview: async () => { throw new Error("not found"); }, push: async () => ({ results: [] }), pull: async cursor => ({ cursor, changes: [], more: false, access_revision: 1 }) };
+  const engine = new SyncEngine({ vault: new MemoryVault(), api, socket: false });
+  await engine.start({ organizationId: "o", directory, teams: [], projects: [] });
+  await engine.sync();
+  await engine.loadOverview({ day: "2026-12-14" });
+  assert.equal(engine.overview, null);
+  assert.deepEqual(Object.keys(engine.store.leads), ["near"]);
+  assert.equal(engine.error, "");
+  engine.stop();
+});
