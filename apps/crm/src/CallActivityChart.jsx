@@ -56,7 +56,7 @@ export function CallActivityChart() {
       >
         <ResponsiveContainer width="100%" height="100%" minWidth={0}>
           <AreaChart accessibilityLayer data={CALL_TREND} margin={{ top: 12, right: 12, left: 0, bottom: 8 }}>
-            <CartesianGrid vertical={false} stroke="#dedede" />
+            <CartesianGrid vertical={false} stroke="#dfdde6" />
             <XAxis
               type="number"
               dataKey="slot"
@@ -65,20 +65,20 @@ export function CallActivityChart() {
               tickFormatter={value => CALL_DAYS[Math.floor(value / 24)]}
               axisLine={false}
               tickLine={false}
-              tick={{ fill: "#6f6f6f", fontSize: 12 }}
+              tick={{ fill: "#595665", fontSize: 12 }}
               dy={8}
             />
-            <YAxis width={25} allowDecimals={false} axisLine={false} tickLine={false} tick={{ fill: "#7b7b7b", fontSize: 10 }} />
-            <Tooltip content={<IntervalTooltip />} cursor={{ stroke: "#8f8f8f", strokeDasharray: "3 4" }} isAnimationActive={false} />
+            <YAxis width={25} allowDecimals={false} axisLine={false} tickLine={false} tick={{ fill: "#595665", fontSize: 10 }} />
+            <Tooltip content={<IntervalTooltip />} cursor={{ stroke: "#8f8b9e", strokeDasharray: "3 4" }} isAnimationActive={false} />
             <Area
               type="monotone"
               dataKey="calls"
               name="Calls made"
-              stroke="#d7a66e"
-              fill="#fbdfc2"
+              stroke="#3a80b8"
+              fill="#3a80b8"
               strokeWidth={2}
-              fillOpacity={0.5}
-              dot={{ r: 2.5, fill: "#f7f7f7", stroke: "#d7a66e", strokeWidth: 1.3 }}
+              fillOpacity={0.22}
+              dot={{ r: 2.5, fill: "#fff", stroke: "#3a80b8", strokeWidth: 1.3 }}
               activeDot={{ r: 5, stroke: "white", strokeWidth: 2 }}
               isAnimationActive={false}
             />
@@ -86,11 +86,11 @@ export function CallActivityChart() {
               type="monotone"
               dataKey="reached"
               name="Reached a person"
-              stroke="#262626"
-              fill="#bcbcbc"
+              stroke="#a65356"
+              fill="#a65356"
               strokeWidth={2}
-              fillOpacity={0.12}
-              dot={{ r: 2.5, fill: "#f7f7f7", stroke: "#262626", strokeWidth: 1.3 }}
+              fillOpacity={0.2}
+              dot={{ r: 2.5, fill: "#fff", stroke: "#a65356", strokeWidth: 1.3 }}
               activeDot={{ r: 5, stroke: "white", strokeWidth: 2 }}
               isAnimationActive={false}
             />

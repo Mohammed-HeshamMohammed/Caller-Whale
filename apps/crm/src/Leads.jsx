@@ -530,7 +530,7 @@ export function LeadDetail({ id }) {
           </Button>
         ) : (
           capability(state, "call") && (
-            <Button variant="primary" icon={Phone} disabled={lead.verdict === "Do not call"} onClick={() => navigate("work/calls/" + id)}>
+            <Button variant="primary call-action" icon={Phone} disabled={lead.verdict === "Do not call"} onClick={() => navigate("work/calls/" + id)}>
               Call
             </Button>
           )
