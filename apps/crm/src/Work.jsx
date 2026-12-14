@@ -37,7 +37,9 @@ import { ReadyModeImport } from "./ReadyModeImport.jsx";
 import { smsRecipient } from "./sms.ts";
 import { clearCallOutcome, endDemoCall, getCallSession, setCallSession, useCallSession } from "./callSession.ts";
 import { calling } from "./calling.ts";
-import { SkeletonRows } from "./Skeleton.jsx";
+import { PageSkeleton, SkeletonRows } from "./Skeleton.jsx";
+import { useLeadDetails } from "./useLeadPage.js";
+import { usePage } from "./usePage.js";
 import { leadSource } from "./lead-source.ts";
 import { activeTeam } from "./team-switch.ts";
 import {
@@ -775,11 +777,24 @@ export function Deals({ id }) {
   const [creating, setCreating] = useState(false);
   const [removing, setRemoving] = useState(false);
   const leads = visibleLeads(state);
-  const ids = new Set(leads.map(item => item.id));
-  const deals = state.deals.filter(item => ids.has(item.leadId));
-  const board = useBoardColumns(DEAL_STAGES, Object.fromEntries(DEAL_STAGES.map(stage => [stage, deals.filter(item => item.stage === stage).length])));
+  const leadById = useMemo(() => new Map(leads.map(item => [item.id, item])), [leads]);
+  const deals = state.deals.filter(item => leadById.has(item.leadId));
+  // One deal, or the board: every deal of the workspace the person sees joins the ones held here. Beyond the most one answer sends, the
+  // server's own counts and sums are shown.
+  const { answer, waiting, partial } = usePage("deals", !capability(state, "finance") ? null : id ? { id } : { team_id: activeTeam(state), rows: 1000 });
+  const ofStage = stage => {
+    const counted = partial && answer.stages.find(item => item.stage === stage);
+    if (partial) return { count: counted?.count || 0, amount: Number(counted?.amount) || 0, fee: Number(counted?.fee) || 0 };
+    const found = deals.filter(item => item.stage === stage);
+    return { count: found.length, amount: found.reduce((sum, item) => sum + item.amount, 0), fee: found.reduce((sum, item) => sum + item.fee, 0) };
+  };
+  const totals = DEAL_STAGES.map(stage => ({ stage, ...ofStage(stage) }));
+  const sum = (key, among = totals) => among.reduce((all, item) => all + item[key], 0);
+  // The deal's page also shows the lead's next steps and history.
+  useLeadDetails(id ? deals.find(item => item.id === id)?.leadId : "", Boolean(state.remote) && Boolean(id));
+  const board = useBoardColumns(DEAL_STAGES, Object.fromEntries(totals.map(item => [item.stage, item.count])));
   const table = useTableView(
-    deals.map(deal => ({ deal, lead: leads.find(item => item.id === deal.leadId) })),
+    deals.map(deal => ({ deal, lead: leadById.get(deal.leadId) })),
     {
       property: { value: row => row.lead.address },
       stage: { value: row => DEAL_STAGES.indexOf(row.deal.stage) },
@@ -825,8 +840,8 @@ export function Deals({ id }) {
   if (!capability(state, "finance")) return <Empty title="Deal financials are outside this role">Your approved records are available in Leads.</Empty>;
   if (id) {
     const deal = deals.find(item => item.id === id);
-    if (!deal) return <Empty title="This deal is outside your view" />;
-    const lead = leads.find(item => item.id === deal.leadId);
+    if (!deal) return waiting ? <PageSkeleton route="work/deals/one" /> : <Empty title="This deal is outside your view" />;
+    const lead = leadById.get(deal.leadId);
     return (
       <>
         <Breadcrumb items={[{ label: "Deals", path: "work/deals" }, { label: lead.address }]} />
@@ -947,10 +962,11 @@ export function Deals({ id }) {
       </>
     );
   }
+  if (waiting) return <PageSkeleton route="work/deals" />;
   return (
     <>
       <PageHeader title="Deals">
-        {capability(state, "finance") && (!state.remote || leads.some(item => !deals.some(deal => deal.leadId === item.id))) && (
+        {capability(state, "finance") && (!state.remote || leads.length > deals.length) && (
           <Button variant="primary" icon={Plus} onClick={() => setCreating(true)}>
             New deal
           </Button>
@@ -960,26 +976,26 @@ export function Deals({ id }) {
       <div className="pipeline-summary">
         <div>
           <small>Active pipeline</small>
-          <strong>{money(deals.filter(item => !item.stage.startsWith("Closed")).reduce((sum, item) => sum + item.amount, 0))}</strong>
+          <strong>{money(sum("amount", totals.filter(item => !item.stage.startsWith("Closed"))))}</strong>
         </div>
         <div>
           <small>Expected fees</small>
-          <strong>{money(deals.reduce((sum, item) => sum + item.fee, 0))}</strong>
+          <strong>{money(sum("fee"))}</strong>
         </div>
         <div>
           <small>Under contract</small>
-          <strong>{deals.filter(item => item.stage === "Under contract").length}</strong>
+          <strong>{ofStage("Under contract").count}</strong>
         </div>
         <Segmented label="Deal view" value={view} options={["Pipeline", "List"]} onChange={setView} />
       </div>
       {view === "Pipeline" ? (
         <div className="kanban deal-board view-in" ref={board.ref}>
           {board.arrange(DEAL_STAGES).map(stage => (
-            <BoardColumn key={stage} board={board} id={stage} count={deals.filter(item => item.stage === stage).length} unit="deals" over={drag?.over === stage}>
+            <BoardColumn key={stage} board={board} id={stage} count={ofStage(stage).count} unit="deals" over={drag?.over === stage}>
               {deals
                 .filter(item => item.stage === stage)
                 .map(deal => {
-                  const lead = leads.find(item => item.id === deal.leadId);
+                  const lead = leadById.get(deal.leadId);
                   return (
                     <article
                       key={deal.id}
@@ -1049,16 +1065,21 @@ export function Deals({ id }) {
           />
           <div className="list-footer">
             <span>
-              {table.rows.length} {table.rows.length === 1 ? "deal" : "deals"}
+              {count(sum("count"))} {sum("count") === 1 ? "deal" : "deals"}
             </span>
-            <span>{money(table.rows.reduce((sum, row) => sum + row.deal.amount, 0))} in offers</span>
-            <span>{money(table.rows.reduce((sum, row) => sum + row.deal.fee, 0))} expected fees</span>
+            <span>{money(sum("amount"))} in offers</span>
+            <span>{money(sum("fee"))} expected fees</span>
           </div>
         </Card>
       )}
+      {partial && <p className="muted">Showing {count(deals.length)} of {count(answer.total)} deals, open ones first. The totals cover all of them.</p>}
     </>
   );
 }
+
+const TASK_ROWS = 200;
+const TASK_MAX = 1000; // the most one answer sends
+const byDue = (a, b) => ((a.date || "~") + a.time < (b.date || "~") + b.time ? -1 : (a.date || "~") + a.time > (b.date || "~") + b.time ? 1 : 0);
 
 export function Tasks({ create = false }) {
   const { state, dispatch, navigate, notify, route } = useCrm();
@@ -1069,14 +1090,28 @@ export function Tasks({ create = false }) {
   const onlyPerson = new URLSearchParams(route.split("?")[1]).get("assignee") || "";
   const [editing, setEditing] = useState(null);
   const leads = visibleLeads(state);
-  const tasks = visibleTasks(state).filter(
+  const leadById = useMemo(() => new Map(state.leads.map(item => [item.id, item])), [state.leads]);
+  const [term, setTerm] = useState("");
+  useEffect(() => {
+    const timer = setTimeout(() => setTerm(search.trim()), 350);
+    return () => clearTimeout(timer);
+  }, [search]);
+  const people = state.remote?.people || [];
+  const assignee = mine ? state.remote?.user.id || "" : people.find(person => person.name === onlyPerson)?.id || "";
+  const [rows, setRows] = useState(TASK_ROWS);
+  useEffect(() => setRows(TASK_ROWS), [filter, term, assignee, onlyLead]);
+  const { answer, waiting, partial } = usePage("tasks", create ? null : { status: { Open: "open", Completed: "done" }[filter] || "all", assignee, lead_id: onlyLead, q: term, rows });
+  const found = visibleTasks(state).filter(
     task =>
       (!mine || task.assignee === ROLES[state.role].person) &&
       (!onlyLead || task.leadId === onlyLead) &&
       (!onlyPerson || task.assignee === onlyPerson) &&
       (filter === "All" || task.done === (filter === "Completed")) &&
-      task.title.toLowerCase().includes(search.toLowerCase()),
+      task.title.toLowerCase().includes(search.trim().toLowerCase()),
   );
+  // Open steps: the earliest first. Finished ones: the latest first.
+  const tasks = found.sort((a, b) => (filter === "Open" ? byDue(a, b) : byDue(b, a)));
+  const total = partial ? Math.max(answer.total, tasks.length) : tasks.length;
   const editable = capability(state, "edit") || capability(state, "review");
   if (create && editable)
     return (
@@ -1186,15 +1221,15 @@ export function Tasks({ create = false }) {
         )}
         {onlyLead && (
           <button type="button" className="filter-chip" onClick={() => navigate("work/tasks")} aria-label="Show tasks for every lead">
-            {leads.find(item => item.id === onlyLead)?.address || "One lead"} <X size={13} />
+            {leadById.get(onlyLead)?.address || "One lead"} <X size={13} />
           </button>
         )}
-        <span className="result-count">{tasks.length} tasks</span>
+        <span className="result-count">{count(total)} tasks</span>
       </div>
       <Card className="table-card">
         <div className="task-list">
           {tasks.map(task => {
-            const lead = leads.find(item => item.id === task.leadId);
+            const lead = leadById.get(task.leadId);
             return (
               <div className={"task-list-row " + (task.done ? "completed" : "")} key={task.id}>
                 <button
@@ -1210,9 +1245,11 @@ export function Tasks({ create = false }) {
                 </button>
                 <div>
                   <strong>{task.title}</strong>
-                  <button className="text-button muted" onClick={() => navigate("work/leads/" + lead.id)}>
-                    {lead.name} · {lead.address}
-                  </button>
+                  {lead && (
+                    <button className="text-button muted" onClick={() => navigate("work/leads/" + lead.id)}>
+                      {lead.name} · {lead.address}
+                    </button>
+                  )}
                 </div>
                 <Badge>{task.type}</Badge>
                 <span className="task-due">
@@ -1226,7 +1263,15 @@ export function Tasks({ create = false }) {
             );
           })}
         </div>
-        {!tasks.length && <Empty title="Nothing waiting here">Try another status or add a next step.</Empty>}
+        {!tasks.length && (waiting ? <SkeletonRows rows={6} columns={4} /> : <Empty title="Nothing waiting here">Try another status or add a next step.</Empty>)}
+        {total > tasks.length && (
+          <div className="show-more">
+            <span>
+              Showing {count(tasks.length)} of {count(total)}
+            </span>
+            {rows < TASK_MAX && <Button onClick={() => setRows(rows + TASK_ROWS)}>Show more</Button>}
+          </div>
+        )}
       </Card>
       {editing && (
         <Modal title="Change this next step." onClose={() => setEditing(null)}>
@@ -1311,11 +1356,14 @@ export function Calendar() {
   const [month, setMonth] = useState(() => Number(today().slice(5, 7)) - 1);
   const [year, setYear] = useState(() => Number(today().slice(0, 4)));
   const [selected, setSelected] = useState(() => today());
-  const tasks = visibleTasks(state);
   const first = new Date(Date.UTC(year, month, 1));
   const offset = (first.getUTCDay() + 6) % 7;
   const cells = Array.from({ length: 42 }, (_, index) => new Date(Date.UTC(year, month, index - offset + 1)));
   const iso = date => date.getUTCFullYear() + "-" + String(date.getUTCMonth() + 1).padStart(2, "0") + "-" + String(date.getUTCDate()).padStart(2, "0");
+  // The days on screen, as moments on this device's clock: the dates of tasks are read on it too.
+  const moment = date => new Date(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate()).toISOString();
+  const { answer, waiting, partial } = usePage("tasks", { from: moment(cells[0]), to: moment(new Date(Date.UTC(year, month, 43 - offset))), rows: TASK_MAX });
+  const tasks = [...visibleTasks(state)].sort(byDue);
   const slide = useRef(null);
   const direction = useRef(0);
   const travelling = useRef(false);
@@ -1419,6 +1467,7 @@ export function Calendar() {
               })}
             </div>
           </div>
+          {partial && <p className="muted">Showing the first {count(answer.sent)} of {count(answer.total)} next steps in these weeks.</p>}
         </Card>
         <Card className="agenda-card" title={selected === today() ? "Today, " + new Date(selected + "T12:00:00Z").toLocaleDateString("en-US", { month: "long", day: "numeric", timeZone: "UTC" }) : new Date(selected + "T12:00:00Z").toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric", timeZone: "UTC" })} subtitle="The next steps on this day.">
           <div className="agenda-list">
@@ -1427,7 +1476,7 @@ export function Calendar() {
               .map(task => (
                 <div className="calendar-agenda" key={task.id}>
                   <span>{task.time}</span>
-                  <button type="button" className="text-link agenda-title" onClick={() => navigate("work/leads/" + task.leadId)} title="Open the lead">
+                  <button type="button" className="text-link agenda-title" disabled={!task.leadId} onClick={() => navigate("work/leads/" + task.leadId)} title="Open the lead">
                     <strong>{task.title}</strong>
                   </button>
                   <Person name={task.assignee} link />
@@ -1436,7 +1485,7 @@ export function Calendar() {
                   </Button>
                 </div>
               ))}
-            {!tasks.some(task => task.date === selected) && <Empty title="A little breathing room">No scheduled next steps on this day.</Empty>}
+            {!tasks.some(task => task.date === selected) && (waiting ? <SkeletonRows rows={3} columns={2} /> : <Empty title="A little breathing room">No scheduled next steps on this day.</Empty>)}
           </div>
         </Card>
       </div>

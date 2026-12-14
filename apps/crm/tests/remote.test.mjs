@@ -560,3 +560,85 @@ test("a server that cannot answer the Overview leaves the page with the records 
   assert.equal(engine.error, "");
   engine.stop();
 });
+
+const taskOf = (id, lead) => ({ id, title: id, lead_id: lead, assignee_id: null, due_at: "2026-12-14T10:00:00Z", priority: "Normal", type: "Callback" });
+const tasksAnswer = (total, ...tasks) => ({ total, sent: tasks.length, records: { tasks, leads: tasks.map(task => ({ ...serverLead, id: task.lead_id })) } });
+
+test("a page asks for what it shows once, holds the records it names, and asks again only when something changed", async () => {
+  const asked = [];
+  let changes = [];
+  let reset = false;
+  let last = null;
+  const api = {
+    snapshot: async () => wholeSnapshot(["near"]),
+    page: async key => (asked.push(key), tasksAnswer(900, taskOf("far-task", "far"))),
+    push: async () => ({ results: [] }),
+    pull: async cursor => (reset ? { reset: true, access_revision: 2 } : { cursor, changes, more: false, access_revision: 1 }),
+  };
+  const engine = new SyncEngine({ vault: new MemoryVault(), api, socket: false, onChange: snapshot => (last = syncAction(snapshot, "Maya")) });
+  await engine.start({ organizationId: "o", directory, teams: [], projects: [] });
+  await engine.sync();
+  const open = { status: "open", q: "", rows: 200 };
+  await Promise.all([engine.loadPage("tasks", open), engine.loadPage("tasks", open)]);
+  await engine.loadPage("tasks", { rows: 200, status: "open" });
+  assert.deepEqual(asked, ["tasks?rows=200&status=open"], "the same ask goes out once");
+  assert.equal(last.pages["tasks?rows=200&status=open"].total, 900);
+  assert.deepEqual(last.collections.tasks.map(task => task.id), ["far-task"]);
+  assert.deepEqual(last.collections.leads.map(lead => lead.id).sort(), ["far", "near"], "with its lead, outside the records taken at the start");
+
+  await engine.loadPage("tasks", { status: "done", rows: 200 });
+  await engine.loadPage("tasks", open);
+  assert.equal(asked.length, 2, "going back shows what is held");
+
+  changes = [{ entity: "task", id: "far-task", op: "upsert", record: { ...taskOf("far-task", "far"), title: "Renamed" } }];
+  await engine.sync();
+  assert.equal(last.collections.tasks[0].title, "Renamed", "what a page brought is kept up to date like the rest");
+  await engine.loadPage("tasks", open);
+  assert.equal(asked.length, 2, "not more often than every few seconds");
+  for (const ask of engine.pageAsks.values()) ask.at = 0;
+  await engine.loadPage("tasks", open);
+  assert.equal(asked.length, 3, "a record changed");
+
+  reset = true;
+  await engine.sync();
+  assert.deepEqual([last.pages, last.collections.tasks], [{}, []], "nothing of it is left when access changes");
+  engine.stop();
+});
+
+test("an answer that arrives after access changed is dropped, and a server that cannot answer leaves the records at hand", async () => {
+  let arrive;
+  let reset = false;
+  const api = {
+    snapshot: async () => wholeSnapshot(["near"]),
+    page: () => new Promise((resolve, reject) => { arrive = { resolve, reject }; }),
+    push: async () => ({ results: [] }),
+    pull: async cursor => (reset ? { reset: true, access_revision: 2 } : { cursor, changes: [], more: false, access_revision: 1 }),
+  };
+  const engine = new SyncEngine({ vault: new MemoryVault(), api, socket: false });
+  await engine.start({ organizationId: "o", directory, teams: [], projects: [] });
+  await engine.sync();
+  const late = engine.loadPage("tasks", {});
+  reset = true;
+  await engine.sync();
+  reset = false;
+  arrive.resolve(tasksAnswer(1, taskOf("far-task", "far")));
+  await late;
+  assert.deepEqual([engine.pages, Object.keys(engine.store.leads)], [{}, ["near"]]);
+
+  const refused = engine.loadPage("tasks", {});
+  arrive.reject(new Error("offline"));
+  await refused;
+  assert.deepEqual([engine.pages["tasks?"], Object.keys(engine.store.leads), engine.error], [null, ["near"], ""]);
+  engine.stop();
+});
+
+test("only the latest pages' answers are kept", async () => {
+  const api = { snapshot: async () => wholeSnapshot(["near"]), page: async () => tasksAnswer(0), push: async () => ({ results: [] }), pull: async cursor => ({ cursor, changes: [], more: false, access_revision: 1 }) };
+  const engine = new SyncEngine({ vault: new MemoryVault(), api, socket: false });
+  await engine.start({ organizationId: "o", directory, teams: [], projects: [] });
+  await engine.sync();
+  for (let n = 0; n < 40; n++) await engine.loadPage("tasks", { q: "term " + n });
+  const held = Object.keys(engine.pages);
+  assert.deepEqual([held.length, held.at(-1)], [30, "tasks?q=term%2039"]);
+  engine.stop();
+});

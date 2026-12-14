@@ -174,6 +174,8 @@ var lateIndexes = []struct{ name, create string }{
 	{"leads_open_counts", `CREATE INDEX CONCURRENTLY IF NOT EXISTS leads_open_counts ON crm.leads (org_id, stage, verdict, do_not_call) WHERE deleted_at IS NULL AND archived_at IS NULL`},
 	{"leads_callbacks", `CREATE INDEX CONCURRENTLY IF NOT EXISTS leads_callbacks ON crm.leads (org_id, next_action_at) WHERE next_action_at IS NOT NULL AND deleted_at IS NULL AND archived_at IS NULL`},
 	{"tasks_open", `CREATE INDEX CONCURRENTLY IF NOT EXISTS tasks_open ON crm.tasks (org_id, due_at) WHERE done_at IS NULL`},
+	// The Reports page (pages_mine.go) counts every lead a person sees by source.
+	{"leads_by_source", `CREATE INDEX CONCURRENTLY IF NOT EXISTS leads_by_source ON crm.leads (org_id, source, stage, verdict, do_not_call) WHERE deleted_at IS NULL AND archived_at IS NULL`},
 	{"notes_recent", `CREATE INDEX CONCURRENTLY IF NOT EXISTS notes_recent ON crm.notes (org_id, occurred_at)`},
 }
 
