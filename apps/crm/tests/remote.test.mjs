@@ -632,6 +632,24 @@ test("an answer that arrives after access changed is dropped, and a server that 
   engine.stop();
 });
 
+test("the menu's counts and the page on screen are both asked for again when records change", async () => {
+  const asked = [];
+  let changes = [];
+  const api = { snapshot: async () => wholeSnapshot(["near"]), page: async key => (asked.push(key), tasksAnswer(0)), push: async () => ({ results: [] }), pull: async cursor => ({ cursor, changes, more: false, access_revision: 1 }) };
+  const engine = new SyncEngine({ vault: new MemoryVault(), api, socket: false });
+  await engine.start({ organizationId: "o", directory, teams: [], projects: [] });
+  await engine.sync();
+  await Promise.all([engine.loadPage("menu"), engine.loadPage("handoffs")]);
+  changes = [{ entity: "task", id: "t", op: "upsert", record: taskOf("t", "near") }];
+  await engine.sync();
+  for (const ask of engine.pageAsks.values()) ask.at = Date.now() - 4_980; // the few seconds are nearly over
+  await Promise.all([engine.loadPage("menu"), engine.loadPage("handoffs")]);
+  assert.equal(asked.length, 2, "not yet");
+  await new Promise(resolve => setTimeout(resolve, 80));
+  assert.deepEqual(asked.slice(2).sort(), ["handoffs?", "menu?"], "neither puts the other off");
+  engine.stop();
+});
+
 test("only the latest pages' answers are kept", async () => {
   const api = { snapshot: async () => wholeSnapshot(["near"]), page: async () => tasksAnswer(0), push: async () => ({ results: [] }), pull: async cursor => ({ cursor, changes: [], more: false, access_revision: 1 }) };
   const engine = new SyncEngine({ vault: new MemoryVault(), api, socket: false });

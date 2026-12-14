@@ -1,6 +1,6 @@
 package crm
 
-// What the Tasks, Calendar, Deals and Reports pages show, asked for a page at a time. Like the Overview (overview_mine.go), they used to
+// What the Tasks, Calendar, Deals, Handoffs and Reports pages and the menu's counts show, asked for a page at a time. Like the Overview (overview_mine.go), they used to
 // work from the leads the device had downloaded, which in a big workspace is a small part of them. Each answer is counted over every
 // record the person sees and carries only the records its page shows, in the snapshot's shape. A client's device already holds what was
 // shared with them, so these are not for clients.
@@ -25,6 +25,8 @@ const (
 func (s *server) pageRoutes(mux *http.ServeMux) {
 	mux.Handle("GET /api/v1/tasks", s.member(s.myTasks))
 	mux.Handle("GET /api/v1/deals", s.member(s.myDeals))
+	mux.Handle("GET /api/v1/handoffs", s.member(s.myHandoffs))
+	mux.Handle("GET /api/v1/menu", s.member(s.myMenu))
 	mux.Handle("GET /api/v1/reports/mine", s.member(s.myReport))
 }
 
@@ -202,6 +204,107 @@ func (s *server) myDeals(q *req) error {
 		return err
 	}
 	writeJSON(q.w, http.StatusOK, map[string]any{"total": total, "sent": len(deals), "stages": stages, "records": map[string]any{"deals": deals, "leads": leads}})
+	return nil
+}
+
+// handoffReach starts a filter from the handoffs (h) of the leads (l) the person sees, of one team or all of them.
+func handoffReach(sc scope, team string) filter {
+	f := reach(sc)
+	f.and(`l.archived_at IS NULL`)
+	if team != "" {
+		f.and(`l.team_id = ` + f.value(team) + `::uuid`)
+	}
+	return f
+}
+
+// myHandoffs is GET /api/v1/handoffs?status=Requested|Accepted|Declined&team_id=&rows=: the Handoffs page, those still waiting first, then
+// the latest.
+func (s *server) myHandoffs(q *req) error {
+	if q.sc.external() {
+		return forbidden("Handoffs are between the people of the agency.")
+	}
+	team, err := queryID(q, "team_id", "a team's")
+	if err != nil {
+		return err
+	}
+	f := handoffReach(q.sc, team)
+	switch status := q.r.URL.Query().Get("status"); status {
+	case "":
+	case "Requested", "Accepted", "Declined":
+		f.and(`h.status = ` + f.value(status))
+	default:
+		return bad("status is Requested, Accepted or Declined.")
+	}
+	ctx := q.r.Context()
+	tx, err := s.st.begin(ctx, q.sc)
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback(ctx)
+	from := ` FROM handoffs h JOIN leads l ON l.id = h.lead_id WHERE ` + f.where
+	var total int64
+	if err = tx.QueryRow(ctx, `SELECT count(*)`+from, f.args...).Scan(&total); err != nil {
+		return err
+	}
+	handoffs, err := queryJSON(ctx, tx, `SELECT to_jsonb(h)`+from+` ORDER BY (h.status = 'Requested') DESC, h.created_at DESC, h.id LIMIT `+strconv.Itoa(queryRows(q)), f.args...)
+	if err != nil {
+		return err
+	}
+	leads, err := leadRecords(ctx, tx, q.sc, idsOf(handoffs, "lead_id"))
+	if err != nil {
+		return err
+	}
+	writeJSON(q.w, http.StatusOK, map[string]any{"total": total, "sent": len(handoffs), "records": map[string]any{"handoffs": handoffs, "leads": leads}})
+	return nil
+}
+
+// myMenu is GET /api/v1/menu?team_id=: how many open tasks and waiting handoffs the menu and the bell show, with the first few the bell
+// lists. The team does not narrow tasks: it does not on the Tasks page either.
+func (s *server) myMenu(q *req) error {
+	if q.sc.external() {
+		return forbidden("A client's menu counts what is shared with them.")
+	}
+	team, err := queryID(q, "team_id", "a team's")
+	if err != nil {
+		return err
+	}
+	ctx := q.r.Context()
+	tx, err := s.st.begin(ctx, q.sc)
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback(ctx)
+	_, dayEnd, _ := agencyDay(ctx, tx, s.now())
+
+	t := taskReach(q.sc)
+	t.and(`t.done_at IS NULL`)
+	fromTasks := ` FROM tasks t LEFT JOIN leads l ON l.id = t.lead_id WHERE ` + t.where
+	tasks, err := queryJSON(ctx, tx, `SELECT to_jsonb(t)`+fromTasks+` ORDER BY t.due_at, t.id LIMIT 4`, t.args...)
+	if err != nil {
+		return err
+	}
+	var open, due, waiting int64
+	end := t.value(dayEnd)
+	if err = tx.QueryRow(ctx, `SELECT count(*), count(*) FILTER (WHERE t.due_at < `+end+`)`+fromTasks, t.args...).Scan(&open, &due); err != nil {
+		return err
+	}
+
+	h := handoffReach(q.sc, team)
+	h.and(`h.status = 'Requested'`)
+	fromHandoffs := ` FROM handoffs h JOIN leads l ON l.id = h.lead_id WHERE ` + h.where
+	if err = tx.QueryRow(ctx, `SELECT count(*)`+fromHandoffs, h.args...).Scan(&waiting); err != nil {
+		return err
+	}
+	handoffs, err := queryJSON(ctx, tx, `SELECT to_jsonb(h)`+fromHandoffs+` ORDER BY h.created_at DESC, h.id LIMIT 2`, h.args...)
+	if err != nil {
+		return err
+	}
+	leads, err := leadRecords(ctx, tx, q.sc, append(idsOf(tasks, "lead_id"), idsOf(handoffs, "lead_id")...))
+	if err != nil {
+		return err
+	}
+	writeJSON(q.w, http.StatusOK, map[string]any{"tasks": open, "tasks_due": due, "handoffs": waiting,
+		"records": map[string]any{"tasks": tasks, "handoffs": handoffs, "leads": leads}})
 	return nil
 }
 

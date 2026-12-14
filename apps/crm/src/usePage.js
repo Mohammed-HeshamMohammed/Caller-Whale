@@ -8,10 +8,12 @@ import { pageKey } from "./remote/pages.ts";
 /**
  * `name` is the request in api.pages, `params` what is asked for (null: nothing is). `answer` is null in the sample workspace, for clients,
  * and when the server cannot answer; the page then works from the records at hand. `partial`: there are more than the answer sent.
- * `waiting`: the first answer is still on its way, and this device does not hold everything.
+ * `waiting`: the first answer is still on its way, and this device does not hold everything. `from` is the state and dispatch for App,
+ * which is outside the context it gives the pages.
  */
-export function usePage(name, params) {
-  const { state, dispatch } = useCrm();
+export function usePage(name, params, from) {
+  const context = useCrm();
+  const { state, dispatch } = from || context;
   const asks = Boolean(state.remote) && Boolean(params) && !["client", "admin"].includes(state.role);
   const key = asks ? pageKey(name, params) : "";
   const answer = (asks && state.pages?.[key]) || null;

@@ -316,7 +316,9 @@ test("a lead's place is kept; an exact address is never replaced by a ZIP centre
 });
 
 test("what a person can see is worked out once per state and shared by every page", async () => {
-  const { navCounts } = await import("../src/model.ts");
+  const { navCounts, countSince } = await import("../src/model.ts");
+  const [a, b, c] = [{ id: "a" }, { id: "b" }, { id: "c" }];
+  assert.deepEqual([countSince(400, [a, b], [b, c]), countSince(0, [a], [])], [399, 0], "what was finished here leaves the server's count at once; what only arrived here is in it already");
   const { ROLES } = await import("../src/data.ts");
   const state = as("caller");
   assert.equal(visibleTasks(state), visibleTasks(state));
