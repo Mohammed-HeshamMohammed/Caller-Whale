@@ -22,6 +22,7 @@ import (
 
 func (s *server) overviewRoutes(mux *http.ServeMux) {
 	mux.Handle("GET /api/v1/overview", s.member(s.ownerOverview))
+	mux.Handle("GET /api/v1/overview/mine", s.member(s.myOverview))
 	mux.Handle("GET /api/v1/overview/teams/{id}", s.member(s.teamOverview))
 	mux.Handle("GET /api/v1/overview/members", s.member(s.membersActivity))
 	mux.Handle("GET /api/v1/reports/schedules", s.member(s.listReportSchedules))
