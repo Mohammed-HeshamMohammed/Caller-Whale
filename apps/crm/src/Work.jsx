@@ -1701,7 +1701,7 @@ export function Inbox() {
                       placeholder={state.online ? "Write a message…" : "Write an offline draft…"}
                     />
                     <ExpressionPanel online={state.online} onEmoji={emoji => setDraft(text => text + emoji)} onGif={gif => send({ kind: "gif", gif })} />
-                    <button className="button primary composer-send" type="submit" disabled={!draft.trim()} aria-label={state.online ? "Send demo message" : "Save draft"} title={state.online ? "Send demo message" : "Save draft"}>
+                    <button className="button primary composer-send" type="submit" disabled={!draft.trim()} aria-label={state.online ? (state.remote ? "Send message" : "Send demo message") : "Save draft"} title={state.online ? (state.remote ? "Send message" : "Send demo message") : "Save draft"}>
                       <PaperPlaneTilt size={18} />
                     </button>
                   </div>
