@@ -22,6 +22,19 @@ When implementing from a selected generated mock, treat that image as the source
 
 Build app UI in `src/`. Keep `.openai/hosting.json`, `worker/index.js`, `scripts/prepare-sites-build.mjs`, and `tests/sites-worker.test.mjs` intact so the same local prototype can be handed to Sites. Before a Sites handoff, run `npm run build` and `npm run test:sites`; the build must leave `dist/client/index.html`, `dist/server/index.js`, and `dist/.openai/hosting.json`.
 
+## Theme (December 2026)
+
+The CRM is slate, sky blue, red and sand, with the CRM's own rules above and below still in force. The website has its own colours.
+
+- Pale grey pages (`--page` #f1f0f4) and white cards with a clear edge (`--lp-card`). White fields, search boxes and round buttons on white cards carry the same edge; calendar day tiles take the faint `--shell` fill.
+- The sidebar, and the phone drawer, are slate (`--primary` #42404d) with white text; the selected page is a sky blue pill with dark text, and counts there are sand. The header stays page-coloured. The captions window and toasts are a darker slate (`--dark`).
+- Red (`--action` #cf3f3d) with white text is the main button. Buttons that place a call (Start call, Call, Auto dial) are sky blue instead, because a red phone means hang up; End call is solid red. Give a new call button `variant="primary call-action"`.
+- Sky blue (`--accent` #6cabdd) is a fill under dark text: counts, the first number card, call buttons. It is too pale for lines on white, so progress bars and the first chart line use `--sky-strong`; the second chart line is brick (#a65356). `--accent-soft` and `--accent-ink` are the soft and deep blue pair.
+- Slate is whatever is selected or switched on, and the focus rings and selection outlines.
+- In a row of number cards the first is sky blue and the second a soft sand tint with a sand icon; the rest stay white. Never fill a whole card with red.
+- Waiting, pending and changed things are sand (`--warm-soft`, `--warm-ink`). Brick red (`--danger-ink` #9b2f33) is only for overdue, do-not-call and other warnings, green only for good or finished.
+- Class and tone names that still say "peach" follow these colours.
+
 ## Design decisions (product design pass, October 2026)
 
 - The sidebar lists every section. The top bar repeats only the most used ones (Overview, Leads, Calls, Deals, Tasks or Inbox, up to five, by role) and hides them below 1080px. Search sits on the right, beside the bell; on phones it gets its own row under the header.
@@ -37,7 +50,7 @@ Build app UI in `src/`. Keep `.openai/hosting.json`, `worker/index.js`, `scripts
 - The call-status bar expands into the card and smoothly pushes the details below down. On hangup it becomes the outcome-waiting state; collapse it after an outcome is recorded when no next call starts. Keep the queue and workspace columns fixed; respect reduced motion.
 - Auto dial belongs at the top right of the Calls page header. It runs one pass through the eligible demo queue, advances after saving each outcome, and pauses for callbacks or transfers. Pausing auto dial leaves the current call running.
 - Either side hanging up keeps the same lead and stopped timer until the caller records an outcome. Voicemail, Not available, Dead call, Wrong number and Do not call are quick outcomes: one click logs the result and continues auto dial, without written feedback or a second Save. Conversation outcomes retain the explicit Save feedback step. Notes are always optional, and any entered notes are saved with quick outcomes too. Block queue changes and new calls while the outcome is pending. "Simulate contact hangup" is available with Show demo notes enabled.
-- Auto dial must catch the eye using Caller Whale's existing peach and black palette: peach with dark text/outline while idle, black with peach text while active. Avoid unrelated gradients and glowing pulses.
+- Auto dial must catch the eye using the CRM's own palette: sky blue with dark text while idle, dark slate with white text while active. Avoid unrelated gradients and glowing pulses.
 - Until a workspace has its first goal, the person who can set it (owner, admin, solo) is asked: a pop-up opens once (Later closes it), and "Set your team's goal" stays in the notifications and Needs you today with no way to clear it until a goal is saved. It never covers a call, and callers are never asked. The Overview has no Goals card: everyone checks progress in the same pop-up, opened from Goals in the avatar menu, which shows their first goal's count. The Team page keeps its card.
 - A persistent phone icon at the app's bottom right opens a compact dial pad. Use the same shared demo call session across pages; never start a second call over an active call or pending lead outcome. Match accessible lead numbers and keep calling restrictions. Unlinked numbers are manual demo calls and do not create CRM leads.
 - A person's calling status (Available, Break, Off, with the browser phone's state) is in the avatar menu, and a dot on the avatar shows it with the menu closed. Nothing about status floats over the page; the floating call panel appears only for an incoming call, a call in progress or its outcome, above the phone icon.
@@ -47,7 +60,7 @@ Build app UI in `src/`. Keep `.openai/hosting.json`, `worker/index.js`, `scripts
 - The overview opens with "Needs you today": due tasks, expected callbacks, handoffs to accept and unread messages, each with the one action that deals with it.
 - Every on/off setting is the same switch (`Checkbox` renders it). Every other checkbox (table row selection, lists of options) is drawn by the app, never the browser's: a rounded box that fills with ink and draws a tick (`input[type="checkbox"]` in crm.css, no `accent-color`).
 - Reversible removals (archive a lead, delete a task or note) happen at once with Undo in the toast. Permanent removals (delete a lead for good, delete a deal) still ask first.
-- Grey text uses `--muted` (#595959), which passes contrast on every surface; avoid lighter greys for text. Landmarks are named, there is a skip link, and the More menu works from the keyboard.
+- Grey text uses `--muted` (#595665), which passes contrast on every surface; avoid lighter greys for text. Landmarks are named, there is a skip link, and the More menu works from the keyboard.
 - On phones nothing scrolls sideways, tap targets are at least 40px tall, and the search moves to its own row under the header.
 - `npm run css:unused` lists stylesheet rules no code uses (`-- --write` removes them). After any stylesheet clean-up, compare every screen at desktop and phone width before committing; merging repeated rules or @media blocks automatically changed phone layouts and was rejected.
 
