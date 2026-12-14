@@ -131,6 +131,8 @@ export const VOCABULARY = {
     "estimated price",
     "assessed value",
     "total assessed value",
+    "just value",
+    "appraised value",
   ],
   beds: ["bedrooms", "beds", "bed", "br", "bedroom count"],
   baths: ["bathrooms", "baths", "bath", "ba", "bathroom count"],
@@ -178,3 +180,17 @@ export const FIRST_WORDS = ["first", "fname", "given", "forename"];
 export const LAST_WORDS = ["last", "lname", "surname", "family"];
 /** Words that mean an owner or a person, to read "Owner 2 First Name",. */
 export const OWNER_WORDS = ["owner"];
+
+/** Short forms, read as the words they stand for ("OWN_ADDR1" is "owner address 1"). */
+export const SHORT_FORMS: Record<string, string> = {
+  addr: "address", adr: "address", own: "owner", owners: "owner", est: "estimated", yr: "year", ph: "phone", zipcode: "zip code", zipcd: "zip code",
+  firstname: "first name", fname: "first name", lastname: "last name", lname: "last name", fullname: "full name", cellphone: "cell phone", prop: "property",
+  sqft: "sq ft", sf: "sq ft",
+};
+/** Words that say a column is not a way to reach the lead, nor the lead's name: a phone's type, a do-not-call mark, the agent, a long ID, a date. */
+export const NOT_CONTACT_WORDS = [
+  "agent", "rep", "realtor", "broker", "lender", "attorney", "caller", "user", "relative", "fax", "dnc", "type", "status", "id", "date", "time",
+  "amount", "price", "tax", "loan", "year", "size", "parcel", "apn", "account", "care", "company", "carrier", "source",
+];
+/** One-word names that mean a field only when they are the whole heading: "Number" is a phone, "Number of Bedrooms" is not. */
+export const WHOLE_ONLY = ["number", "contact", "client", "customer", "person", "location", "type", "use", "x", "y", "size", "area", "legal", "built"];

@@ -3,6 +3,8 @@ import { ChatCenteredText, Flag, Pause, Play, Plus, Question, Sparkle, Warning, 
 import { Card, Select, Field } from "./ui.jsx";
 import { cuesFor } from "./cues.ts";
 import { useCallSession } from "./callSession.ts";
+import { useCrm } from "./context.jsx";
+import { companyName } from "./model.ts";
 
 const STORAGE_KEY = "callerwhale.full-crm.ai-assist";
 const INTERVAL = 6000;
@@ -16,7 +18,7 @@ const KINDS = {
 };
 
 const OPENINGS = {
-  "First conversation": name => `Hi, this is ${name} from Oak & Palm. I'm reaching out about your property. Is now a good time for a quick conversation?`,
+  "First conversation": (name, company) => `Hi, this is ${name}${company ? " from " + company : ""}. I'm reaching out about your property. Is now a good time for a quick conversation?`,
   Callback: () => "Hi, thanks for making time. Last time we spoke about your plans for the property. Has anything changed since then?",
   "Offer follow-up": () => "Hi, I wanted to see if you've had a chance to review the offer. What questions can I help with?",
 };
@@ -65,6 +67,7 @@ function readEnabled() {
  * answers what is actually said. All of it is matched on this device; nothing said is sent anywhere.
  */
 export function CallAssistant({ lead, person, script, onScript, activeCall, captions, onCaptions, onUse }) {
+  const { state } = useCrm();
   const [enabled, setEnabled] = useState(readEnabled);
   const [paused, setPaused] = useState(false);
   const [feed, setFeed] = useState([]);
@@ -121,7 +124,7 @@ export function CallAssistant({ lead, person, script, onScript, activeCall, capt
     return () => clearInterval(timer);
   }, [status, captions]);
 
-  const opening = (OPENINGS[script] || OPENINGS["First conversation"])(person);
+  const opening = (OPENINGS[script] || OPENINGS["First conversation"])(person, companyName(state));
 
   return (
     <Card className={"ai-assist status-" + status}>

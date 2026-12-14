@@ -6,7 +6,7 @@ import { coordinates } from "./skiptrace-fields.ts";
 import { Archive, ArrowUpRight, ArrowLeft, Plus, Phone, Envelope, Handshake, Clock, FileText, CheckCircle, Export, HouseLine } from "@phosphor-icons/react";
 import { LEAD_STAGES, ROLES, today } from "./data.ts";
 import { AssignLeadsDialog } from "./AssignLeads.jsx";
-import { archivedLeads, callbackLabel, canEditLead, capability, scopedLeads, uid, visibleLeads, teamNames, assignableNames } from "./model.ts";
+import { archivedLeads, callbackLabel, canEditLead, capability, companyName, scopedLeads, uid, visibleLeads, teamNames, assignableNames } from "./model.ts";
 import { CallHistory, NewDealModal } from "./Work.jsx";
 import { useCrm } from "./context.jsx";
 import { SkeletonRows } from "./Skeleton.jsx";
@@ -181,7 +181,7 @@ export function Leads() {
       <h1 className="sr-only">{client ? "Shared properties" : "Leads"}</h1>
       <div className="filter-bar">
         <div className="search-with-state">
-          <Search value={search} onChange={setSearch} placeholder={client ? "Search shared properties" : "Search owner, property, or phone"} />
+          <Search value={search} onChange={setSearch} placeholder={client ? "Search shared properties" : "Owner, property or phone"} />
           {searching && <span className="spinner search-spinner" role="status" aria-label="Searching" />}
         </div>
         {!client && (
@@ -576,10 +576,13 @@ export function LeadDetail({ id }) {
       <div className="detail-grid">
         <div>
           <div className="card property-detail">
-            <div className="detail-photo">
-              <img src="/images/property.jpg" alt="Illustrative sample Florida house" />
-              <span className="image-caption demo-note">Illustrative sample photo</span>
-            </div>
+            {/* A stock house: never beside a real lead's address. */}
+            {!state.remote && (
+              <div className="detail-photo">
+                <img src="/images/property.jpg" alt="Illustrative sample Florida house" />
+                <span className="image-caption demo-note">Illustrative sample photo</span>
+              </div>
+            )}
             <div>
               <div className="row">
                 <Status value={lead.stage} />
@@ -928,7 +931,7 @@ export function LeadDetail({ id }) {
           <Card title={client ? "Shared by your team" : "Source & ownership"}>
             <p className="body-copy">
               {client ? (
-                "Oak & Palm Partners has approved this property for your review."
+                (companyName(state) || "Your project team") + " has approved this property for your review."
               ) : lead.datasetId && state.datasets.some(item => item.id === lead.datasetId) ? (
                 <button type="button" className="text-link" onClick={() => navigate("lists/" + lead.datasetId)}>
                   {state.datasets.find(item => item.id === lead.datasetId).name} <ArrowUpRight size={13} />

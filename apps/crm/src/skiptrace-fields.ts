@@ -1,4 +1,4 @@
-import { FIRST_WORDS, LAST_WORDS, MAILING_WORDS, OWNER_WORDS, VOCABULARY } from "./field-vocabulary.ts";
+import { FIRST_WORDS, LAST_WORDS, MAILING_WORDS, NOT_CONTACT_WORDS, OWNER_WORDS, SHORT_FORMS, VOCABULARY, WHOLE_ONLY } from "./field-vocabulary.ts";
 
 export const EVIDENCE_FIELDS = [
   {
@@ -142,8 +142,12 @@ const normalize = column =>
     .replace(/[^\p{L}\p{N}]+/gu, " ")
     .trim();
 
-/** A header's words. */
-const words = text => normalize(text).split(" ").filter(Boolean);
+/** A header's words, short forms written out and a possessive dropped ("Owner's Name"). */
+const words = text =>
+  normalize(String(text).replace(/['’]s\b/gi, ""))
+    .split(" ")
+    .flatMap(word => (SHORT_FORMS[word] || word).split(" "))
+    .filter(Boolean);
 
 export function sourceValue(row, column) {
   if (row.sourceValues) return String(row.sourceValues[column] ?? "").trim();
@@ -169,6 +173,8 @@ const VOCAB = Object.fromEntries(Object.entries(VOCABULARY).map(([id, phrases]) 
 const has = (tokens, list) => tokens.some(token => list.some(word => token === word || token.startsWith(word)));
 const LOCATION_FIELDS = new Set(["address", "unit", "streetNumber", "streetName", "city", "region", "zip", "country"]);
 const NAME_FIELDS = new Set(["name", "firstName", "lastName"]);
+const CONTACT_FIELDS = new Set(["phone", "email", ...NAME_FIELDS]);
+const MAILING_PART = { mailingAddress: "address", mailingCity: "city", mailingRegion: "state", mailingZip: "zip" };
 
 let learned = {};
 let learnedVersion = 0;
@@ -194,14 +200,26 @@ function headerScore(field, column) {
       score = Math.max(score, 0.95);
       continue;
     }
+    if (phrase.length === 1 && WHOLE_ONLY.includes(phrase[0])) continue;
     const matched = phrase.filter(word => tokens.includes(word)).length;
     if (matched === phrase.length) score = Math.max(score, 0.7 + 0.25 * (phrase.length / tokens.length));
     else if (phrase.length > 1 && matched / phrase.length >= 0.5) score = Math.max(score, 0.4 * (matched / phrase.length));
   }
   // Words that change what the column is about.
-  const mailing = has(tokens, MAILING_WORDS);
-  if (mailing && LOCATION_FIELDS.has(field.id)) score *= 0.2;
+  const is = word => tokens.includes(word);
+  if (CONTACT_FIELDS.has(field.id) && tokens.some(word => NOT_CONTACT_WORDS.includes(word))) return 0;
+  if (is("email") || (is("e") && is("mail"))) {
+    if (LOCATION_FIELDS.has(field.id) || field.id.startsWith("mailing")) return 0;
+  }
+  // The owner's own address is where they get their mail, not the property: "OWN_STATE", "Owner City".
+  const ownersPlace = is("owner") && !is("property") && !is("email") && ["address", "city", "state", "zip"].some(is) && !is("name");
+  const mailing = has(tokens, MAILING_WORDS) || ownersPlace;
+  if (mailing && (LOCATION_FIELDS.has(field.id) || NAME_FIELDS.has(field.id))) score *= 0.2;
   if (!mailing && field.id.startsWith("mailing")) score *= 0.3;
+  if (ownersPlace && MAILING_PART[field.id] && is(MAILING_PART[field.id]) && !["address", "city", "state", "zip"].some(word => word !== MAILING_PART[field.id] && word !== "address" && is(word)))
+    score = field.id === "mailingAddress" && ["city", "state", "zip"].some(is) ? 0 : 0.9;
+  // Several parts of an address in one column ("City State Zip") fill none of them.
+  if (LOCATION_FIELDS.has(field.id) && ["city", "state", "zip"].filter(is).length > 1) return 0;
   const first = has(tokens, FIRST_WORDS),
     last = has(tokens, LAST_WORDS);
   if (field.id === "name" && (first || last)) score *= 0.3;
@@ -227,7 +245,8 @@ const WORD = /^[\p{L}][\p{L}'.-]*$/u;
 const LOOKS_LIKE = {
   phone: value => {
     const digits = value.replace(/\D/g, "");
-    return /^[+\d\s().\-/x]+$/i.test(value) && digits.length >= 7 && digits.length <= 15;
+    const date = /^\d{4}[-/.]\d{1,2}[-/.]\d{1,2}|^\d{1,2}[-/.]\d{1,2}[-/.]\d{2,4}$/.test(value);
+    return /^[+\d\s().\-/x]+$/i.test(value) && !date && digits.length >= 7 && digits.length <= 15;
   },
   email: value => /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(value),
   zip: value => /^\d{5}(?:-\d{4})?$/.test(value) || /^[a-z]\d[a-z] ?\d[a-z]\d$/i.test(value) || /^[a-z]{1,2}\d[a-z\d]? ?\d[a-z]{2}$/i.test(value),
@@ -254,7 +273,8 @@ const LOOKS_LIKE = {
 // a bare number could be anything.
 const SELF_EVIDENT = {
   email: LOOKS_LIKE.email,
-  phone: LOOKS_LIKE.phone,
+  // Nothing but the digits to go by: a full number, so a parcel number or an ID is not taken for one.
+  phone: value => LOOKS_LIKE.phone(value) && value.replace(/\D/g, "").length >= 10,
   address: LOOKS_LIKE.address,
   zip: LOOKS_LIKE.zip,
   name: LOOKS_LIKE.name,
@@ -278,6 +298,26 @@ function valueShare(fieldId, column, rows, check = LOOKS_LIKE[fieldId]) {
 // "Not interested" looks like a name, but a column of a few repeated phrases is a status, not people.
 const VARIED = { name: 0.6, address: 0.6, email: 0.6, phone: 0.3, zip: 0, value: 0.3 };
 
+/** Whether values alone may name this column: not when its header says it is about something else, or whose address it is. */
+function mayGuess(fieldId, column) {
+  const tokens = words(column);
+  if (tokens.some(word => NOT_CONTACT_WORDS.includes(word))) return false;
+  return fieldId !== "zip" || !has(tokens, [...MAILING_WORDS, ...OWNER_WORDS]);
+}
+
+/** The columns whose header clearly names some field that their values do not contradict. */
+function namedColumns(columns, rows) {
+  return new Set(
+    columns.filter(column =>
+      SOURCE_FIELDS.some(field => {
+        if (headerScore(field, column) < 0.5) return false;
+        const { share } = rows.length ? valueShare(field.id, column, rows) : { share: null };
+        return share === null || share >= 0.2;
+      }),
+    ),
+  );
+}
+
 const mappingCache = new WeakMap();
 
 /**
@@ -293,15 +333,7 @@ export function smartMapping(columns, rows = []) {
   // A header that clearly names some field is never re-labelled by its values, unless those values contradict it (a
   // "Phone" column full of email addresses): "Original Status" stays a status even though "Not interested" looks like
   // a name.
-  const named = new Set(
-    columns.filter(column =>
-      SOURCE_FIELDS.some(field => {
-        if (headerScore(field, column) < 0.5) return false;
-        const { share } = rows.length ? valueShare(field.id, column, rows) : { share: null };
-        return share === null || share >= 0.2;
-      }),
-    ),
-  );
+  const named = namedColumns(columns, rows);
   for (const column of columns) {
     const taught = learned[normalize(column)];
     for (const field of SOURCE_FIELDS) {
@@ -317,7 +349,7 @@ export function smartMapping(columns, rows = []) {
         // Values confirm a header, or show it is something else (a "Phone" column full of emails).
         score = header * (0.65 + 0.35 * share);
         if (share < 0.2) score *= 0.4;
-      } else if (header < 0.4 && SELF_EVIDENT[field.id] && rows.length && !named.has(column)) {
+      } else if (header < 0.4 && SELF_EVIDENT[field.id] && rows.length && !named.has(column) && mayGuess(field.id, column)) {
         const { share: evident, varied } = valueShare(field.id, column, rows, SELF_EVIDENT[field.id]);
         if (evident >= 0.85 && varied >= VARIED[field.id]) {
           score = 0.5 + 0.15 * evident;
@@ -353,12 +385,14 @@ export function smartMapping(columns, rows = []) {
 
 /** Every column that holds phone numbers, best first: the Skip Tracing engine checks them all. */
 export function phoneColumns(columns, rows) {
+  const named = namedColumns(columns, rows);
   return columns
     .map(column => {
       const taught = learned[normalize(column)];
       const header = taught ? (taught === "phone" ? 1 : 0) : headerScore(SOURCE_FIELDS[0], column);
       const { share } = valueShare("phone", column, rows);
-      const score = share === null ? 0 : header >= 0.4 ? header * (0.65 + 0.35 * share) : share >= 0.85 ? 0.5 + 0.15 * share : 0;
+      const evident = header >= 0.4 || taught || named.has(column) || !mayGuess("phone", column) ? 0 : valueShare("phone", column, rows, SELF_EVIDENT.phone).share || 0;
+      const score = share === null ? 0 : header >= 0.4 ? header * (0.65 + 0.35 * share) : evident >= 0.85 ? 0.5 + 0.15 * evident : 0;
       return { column, score };
     })
     .filter(item => item.score >= 0.5)

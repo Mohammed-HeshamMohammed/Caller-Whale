@@ -12,9 +12,10 @@ import { ServerImport } from "./ServerImport.jsx";
 import { SourceRows } from "./SourceRows.jsx";
 import { PropertyMap } from "./PropertyMap.jsx";
 import { LeadsMap } from "./LeadsMap.jsx";
-import { cancelJob, check, checkRepeats, engineAvailable, engineConfig, prepare, saveCopy } from "./engine.ts";
+import { cancelJob, check, checkRepeats, engineAvailable, engineConfig, keepDoNotCall, prepare, saveCopy } from "./engine.ts";
 import { api } from "./remote/api.ts";
 import { leadSource } from "./lead-source.ts";
+import { listFromLeads } from "./remote/lead-list.ts";
 import { importPath, needsImportAction, sourceListProgress } from "./remote/source-list-imports.js";
 import {
   Badge,
@@ -595,8 +596,11 @@ export function SkipTracing() {
   const dataset = datasets.find(item => item.id === datasetId);
   // Worked out again only when the list, its rows or the mapping change, not on every render: a list can hold tens of
   // thousands of rows.
-  const rows = useMemo(() => leads.filter(lead => lead.datasetId === datasetId), [leads, datasetId]);
-  const columns = useMemo(() => dataset?.columns || [], [dataset]);
+  // A list from the server has no columns of its own: they are the fields its leads hold.
+  const { columns, rows } = useMemo(() => {
+    const own = leads.filter(lead => lead.datasetId === datasetId);
+    return state.remote ? listFromLeads(own) : { columns: dataset?.columns || [], rows: own };
+  }, [leads, datasetId, dataset, state.remote]);
   const shownColumns = hideEmpty ? columns.filter(column => rows.some(row => String(sourceValue(row, column) ?? "").trim())) : columns;
   const mappingsKey = JSON.stringify({ ...dataset?.fieldMappings, ...fieldOverrides });
   const mappings = useMemo(() => JSON.parse(mappingsKey), [mappingsKey]);
@@ -711,7 +715,7 @@ export function SkipTracing() {
       const prepared = await prepare({ name: dataset.name, columns, rows });
       if (!hasPhones) {
         // No phone numbers to check: the engine still finds the leads this list repeats, from names and addresses.
-        const config = engineConfig(prepared.suggestion.config, columns, rows, found, { region });
+        const config = engineConfig(prepared.suggestion.config, columns, rows, found, { region, ownPhones: Boolean(state.remote) });
         const result = signals.duplicates
           ? await checkRepeats({ datasetId: prepared.datasetId, config, ...follow })
           : { report: null, results: rows.map(() => ({ verdict: "No phone", why: "No phone number in this list", bestPhone: "" })) };
@@ -723,10 +727,10 @@ export function SkipTracing() {
       if (signals.outcomes && outcomeColumn)
         meanings = statuses?.column === outcomeColumn ? statuses.items : (await prepare({ name: dataset.name, columns, rows, outcomeColumn })).statuses;
       const outcomes = meanings.length ? { column: outcomeColumn, map: Object.fromEntries(meanings.map(item => [item.key, item.outcomes || []])) } : null;
-      const config = engineConfig(prepared.suggestion.config, columns, rows, found, { region, findDuplicates: signals.duplicates, outcomes });
+      const config = engineConfig(prepared.suggestion.config, columns, rows, found, { region, findDuplicates: signals.duplicates, outcomes, ownPhones: Boolean(state.remote) });
       const result = await check({ datasetId: prepared.datasetId, config, ...follow });
       if (controller.signal.aborted) return;
-      setChecked({ engine: true, datasetId: prepared.datasetId, ...result });
+      setChecked({ engine: true, datasetId: prepared.datasetId, ...keepDoNotCall(result, rows) });
     } catch (reason) {
       if (!controller.signal.aborted) setError(reason.message);
     } finally {
@@ -838,21 +842,24 @@ export function SkipTracing() {
                 rows={rows}
                 mappings={mappings}
                 hideEmpty={hideEmpty}
+                saved={Boolean(state.remote)}
                 onChange={value => {
                   setFieldOverrides(value);
                   setStatuses(null);
                   reset();
                 }}
               />
-              <Button
-                disabled={!dataset}
-                onClick={() => {
-                  dispatch({ type: "SOURCE_MAPPING", id: datasetId, mappings });
-                  notify("Source mapping saved for this list");
-                }}
-              >
-                Save source mapping
-              </Button>
+              {!state.remote && (
+                <Button
+                  disabled={!dataset}
+                  onClick={() => {
+                    dispatch({ type: "SOURCE_MAPPING", id: datasetId, mappings });
+                    notify("Source mapping saved for this list");
+                  }}
+                >
+                  Save source mapping
+                </Button>
+              )}
               {hasPhones && (
                 <Field label="Default phone region">
                   <Select value={region} onChange={event => (setRegion(event.target.value), reset())}>

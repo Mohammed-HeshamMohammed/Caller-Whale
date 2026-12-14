@@ -17,6 +17,12 @@ import { phoneNumberKey, validPhoneNumber } from "./phone.ts";
 import { DEFAULT_PERSONAL_PREFERENCES } from "./personal-preferences.ts";
 
 export const uid = () => crypto.randomUUID();
+/** The company a caller speaks for, for scripts read aloud. "" when a real workspace still has its starting name ("Sam's workspace"),
+ * which nobody would say on a call. */
+export function companyName(state) {
+  const name = (state.settings?.workspace || "").trim();
+  return state.remote && /\bworkspace$/i.test(name) ? "" : name;
+}
 export function personalProfile(state) {
   const person = ROLES[state.role].person;
   if (state.remote) {
