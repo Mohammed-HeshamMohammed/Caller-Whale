@@ -78,7 +78,9 @@ count because the models write them as words or digits, both right:
 The first live words come about 0.6 s into a line (the streaming English way shows them sooner). Parakeet writes numbers as
 digits ("210-555-0101"), which reads better in a CRM. For English, v2 stays: as the finished pass, v3 got 13.7% of English words wrong and Ultra 9.6%, against v2's 7.4%. NVIDIA's streaming
 Parakeet (parakeet-unified-en-0.6b, 560 ms chunks, NVIDIA Open Model License) was tried for the English live words and left
-out: 13.7% of live words wrong against the zipformer's 7.4%, at 7.1 s of work per second of call on a CPU.
+out: 13.7% of live words wrong against the zipformer's 7.4%, at 7.1 s of work per second of call on a CPU. OpenAI's Whisper was
+tried as the English finished pass too (MIT, through sherpa-onnx) and left out: large-v3 got 8.1% of words wrong at 17.5 s of work
+per second of call, turbo 11.1% at 3.6 s, distil-large-v3.5 13.3% at 3.3 s.
 Full-size Parakeet Ultra adds about 2.4 GB to the image and as much memory (`--build-arg
 ES_FINAL_MODEL=sherpa-onnx-nemo-parakeet-tdt-0.6b-ultra-int8` takes the 640 MB int8 one from GitHub instead;
 `--build-arg ES_FINAL_MODEL=` leaves Spanish out). The build fetches it from huggingface.co. For English the full-size v2 did
