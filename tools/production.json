@@ -174,7 +174,10 @@
         {
           "name": "cw-crm-places",
           "context": ".",
-          "dockerfile": "services/crm-core/Dockerfile.places"
+          "dockerfile": "services/crm-core/Dockerfile.places",
+          "deploy": {
+            "coolify": "vbqhgojv0mw4ozrfkvauwbig"
+          }
         }
       ],
       "exclude": [
