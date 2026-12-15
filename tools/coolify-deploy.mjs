@@ -118,8 +118,10 @@ async function call(base, token, method, path, body) {
   return { status: res.status, text };
 }
 
-/** Sets each application's image (or settings), then queues one deploy per application. Stops at the first refusal. */
+/** Sets each application's image (or settings), then queues one deploy per application. Stops at the first refusal.
+ *  Answers the Coolify deployments it queued: [{app, uuid}] (uuid is null when Coolify's answer names none). */
 export async function deploy(apps, { base, token, log = console.log }) {
+  const queued = [];
   for (const { app, settings, image } of apps) {
     if (image) {
       const r = await call(base, token, "PATCH", `/applications/${app}`, {
@@ -139,7 +141,46 @@ export async function deploy(apps, { base, token, log = console.log }) {
     const r = await call(base, token, "POST", `/deploy?uuid=${app}&force=false`);
     if (r.status >= 300) throw new Error(`${app}: deploy failed (${r.status}) ${r.text.slice(0, 200)}`);
     log(`${app}: deploy queued ${r.text.slice(0, 200)}`);
+    let uuid = null;
+    try {
+      uuid = JSON.parse(r.text).deployments?.find(d => d.resource_uuid === app)?.deployment_uuid ?? null;
+    } catch {
+      /* not JSON: nothing to follow */
+    }
+    queued.push({ app, uuid });
   }
+  return queued;
+}
+
+const FINISHED = "finished";
+const FAILED = new Set(["failed", "cancelled-by-user"]);
+
+/** Follows a queued Coolify deployment until it ends. Throws when it failed or was cancelled (a cut-off image download, a container
+ *  that never got healthy: Coolify then keeps the old version), or when it is still not done after `timeout` ms. A Coolify that will
+ *  not say (an older one, or a token that may not read deployments) is taken at its word that the deploy was queued. */
+export async function waitFor(app, uuid, { base, token, log = console.log, every = 5000, timeout = 20 * 60_000, sleep = ms => new Promise(r => setTimeout(r, ms)) }) {
+  if (!uuid) return log(`${app}: Coolify named no deployment to follow; taken as applied`);
+  for (let waited = 0; ; waited += every) {
+    const r = await call(base, token, "GET", `/deployments/${uuid}`);
+    if (r.status === 401 || r.status === 403 || r.status === 404) return log(`${app}: deployment ${uuid} cannot be read (${r.status}); taken as applied`);
+    if (r.status < 300) {
+      let status = "";
+      try {
+        status = String(JSON.parse(r.text).status ?? "");
+      } catch {
+        /* read again */
+      }
+      if (status === FINISHED) return log(`${app}: deployment ${uuid} finished`);
+      if (FAILED.has(status)) throw new Error(`deployment ${uuid} ${status}; Coolify kept the running version`);
+    }
+    if (waited >= timeout) throw new Error(`deployment ${uuid} not finished after ${Math.round(timeout / 60_000)} minutes`);
+    await sleep(every);
+  }
+}
+
+/** Applies applications and waits for each deployment to end: one that fails throws, so the puller tries it again. */
+export async function deployAndWait(apps, options) {
+  for (const { app, uuid } of await deploy(apps, options)) await waitFor(app, uuid, options);
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
