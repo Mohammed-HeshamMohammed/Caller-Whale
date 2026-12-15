@@ -744,8 +744,9 @@
         "PORT": "HTTP port; default 8128. Match Coolify's container port; the gateway reaches it at http://skip-tracing:8128.",
         "CORE_URL": "crm-core's private address on the shared Docker network, no trailing slash. Never a public address.",
         "CORS_ORIGINS": "Pages that may read the answers in a browser, comma-separated origins like https://app.callerwhale.com. Keep it the same as crm-core's CORS_ORIGINS.",
-        "CHECKS_AT_ONCE": "How many checks run at the same time; default 1, the rest wait. Each takes a processor core, and about 1 GB of memory for a list of 50,000 leads.",
-        "MAX_LEADS": "The longest list one check takes; default 50000. Raise it only together with the container's memory limit."
+        "CHECKS_AT_ONCE": "How many checks run at the same time; default 1, the rest wait. Each takes a processor core and about 1 GB of memory, however long the list is.",
+        "MAX_LEADS": "The longest list one check takes; default 500000.",
+        "PART_LEADS": "A list longer than this is checked in parts of this many leads, which keeps the memory a check takes the same; default 25000."
       }
     },
     "speech-engine": {

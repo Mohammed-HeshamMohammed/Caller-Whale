@@ -12,7 +12,7 @@ RUN pip install --no-cache-dir -r requirements.lock
 COPY engines/skip-engine/callerwhale_matching engine/callerwhale_matching
 COPY engines/skip-engine/callerwhale_service engine/callerwhale_service
 COPY engines/skip-engine/database_setup engine/database_setup
-COPY services/skip-tracing/server.py services/skip-tracing/checks.py ./
+COPY services/skip-tracing/server.py services/skip-tracing/checks.py services/skip-tracing/parts.py ./
 ENV PYTHONUNBUFFERED=1
 # Starts the engine once, so a package or file it misses fails the build and not someone's check.
 RUN python -c "import server, checks; e = checks.Engine(); e.call('project.open_workspace', {'name': 'build'}); e.close()"

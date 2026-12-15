@@ -12,7 +12,7 @@ removed when the check ends. A restart loses checks that are running or not save
   POST /api/v1/skip-tracing/checks/{id}/cancel
   POST /api/v1/skip-tracing/checks/{id}/save     gives the leads their verdicts, under the CRM's own rules
 
-Settings: PORT (8128), CORE_URL (crm-core on the private network), CORS_ORIGINS, CHECKS_AT_ONCE (1), MAX_LEADS.
+Settings: PORT (8128), CORE_URL (crm-core on the private network), CORS_ORIGINS, CHECKS_AT_ONCE (1), MAX_LEADS, PART_LEADS.
 """
 import hashlib
 import json
@@ -211,8 +211,9 @@ def route(method: str, path: str, query: dict, headers: dict, body: bytes) -> tu
         return 200, CHECKS.view(check)
     if (method, action) == ("GET", "rows"):
         offset = int(query["offset"]) if query.get("offset", "").isdecimal() else 0
-        shown = min(len(check.results), ROWS_SHOWN)
-        return 200, {"rows": check.rows(offset, min(ROWS_PAGE, max(0, shown - offset))), "shown": shown, "total": len(check.results)}
+        total = check.results.count if check.results else 0
+        shown = min(total, ROWS_SHOWN)
+        return 200, {"rows": check.rows(offset, min(ROWS_PAGE, max(0, shown - offset))), "shown": shown, "total": total}
     if (method, action) == ("POST", "cancel"):
         check.cancel()
         return 200, CHECKS.view(check)
