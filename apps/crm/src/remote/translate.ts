@@ -74,6 +74,13 @@ function propertyDetails(property) {
   };
 }
 
+/** Where the maps put a server property: { geo } with precision "address" (supplied or found) or "zip" (its ZIP code's centre). */
+function placeOf(property) {
+  const { latitude: lat, longitude: lng, location_source: source } = property;
+  if (!Number.isFinite(lat) || !Number.isFinite(lng) || !["supplied", "geocoded", "approximate"].includes(source)) return {};
+  return { geo: { lat, lng, precision: source === "approximate" ? "zip" : "address", ...(source === "supplied" ? { supplied: true } : {}) } };
+}
+
 /** One server lead (with its property, calls and notes) as a prototype lead. */
 export function leadFromServer(lead, { directory = [], teams = [], calls = [], notes = [] } = {}) {
   const property = lead.property || {};
@@ -87,8 +94,11 @@ export function leadFromServer(lead, { directory = [], teams = [], calls = [], n
     region: property.region || "",
     zip: property.postal_code || "",
     country: property.country || "",
-    latitude: property.latitude ?? null,
-    longitude: property.longitude ?? null,
+    // Coordinates the list or a person supplied stay the lead's own; a place the server found (crm-places: the ZIP code's centre, then
+    // the US Census Bureau's match) is only where the maps put it.
+    latitude: property.location_source === "supplied" ? (property.latitude ?? null) : null,
+    longitude: property.location_source === "supplied" ? (property.longitude ?? null) : null,
+    ...placeOf(property),
     stage: lead.stage,
     assignee: nameOf(directory, lead.assignee_id),
     team: teamName(teams, lead.team_id),

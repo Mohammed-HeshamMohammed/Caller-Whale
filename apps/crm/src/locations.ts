@@ -9,7 +9,7 @@ export function recordLocation(row, dataset, overrides) {
   if (row.geo && Number.isFinite(row.geo.lat) && Number.isFinite(row.geo.lng)) {
     const address = [row.address, row.city, row.region, row.zip].filter(present).join(", ");
     return row.geo.precision === "address"
-      ? { point: [row.geo.lat, row.geo.lng], kind: "coordinates", label: "Located by address", address, invalid: false }
+      ? { point: [row.geo.lat, row.geo.lng], kind: "coordinates", label: row.geo.supplied ? "Supplied coordinates" : "Located by address", address, invalid: false }
       : { point: [row.geo.lat, row.geo.lng], kind: "area", label: "ZIP code area · approximate", address, invalid: false };
   }
   const data = row.sourceValues ? mappedRecord(dataset?.columns || Object.keys(row.sourceValues), row, { ...dataset?.fieldMappings, ...overrides }) : row;

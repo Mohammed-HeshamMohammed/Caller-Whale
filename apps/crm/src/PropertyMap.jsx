@@ -231,7 +231,11 @@ export function PropertyMap({ rows: current, title = "Property map", mappings: g
       )}
       <div className="property-map-note">
         <Badge>{rows.length.toLocaleString()} visible records</Badge>
-        <span>No address is automatically geocoded. Search opens OpenStreetMap only when you choose it. Missing locations stay in the record list.</span>
+        <span>
+          {state.remote
+            ? "Places come from the US Census Bureau: each address shows in its ZIP code area at once, then at its exact place once the server has looked it up. Missing locations stay in the record list."
+            : "No address is automatically geocoded. Search opens OpenStreetMap only when you choose it. Missing locations stay in the record list."}
+        </span>
       </div>
     </section>
   );

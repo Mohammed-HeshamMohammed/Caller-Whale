@@ -15,6 +15,7 @@ auth service's public keys. Each Go and Python service's folder is `services/<na
 | crm-core | 8107 | Go | `services/crm-core` | The CRM API: leads, tasks, imports into the CRM, the `/events` socket |
 | crm-merge | 8120 | Go | `services/crm-core` (`cmd/crm-merge`) | crm-core's merge, assignment and upkeep job queues |
 | crm-outbox | 8121 | Go | `services/crm-core` (`cmd/crm-outbox`) | crm-core's outbox: webhooks, email waits, reports, file scans |
+| crm-places | 8127 | Go | `services/crm-core` (`cmd/crm-places`) | Where properties are on the map: ZIP centres, then the US Census Bureau's geocoder |
 | messaging | 8108 | Go | `services/messaging` | Team chats, groups, announcements |
 | centrifugo | 8000 | Centrifugo | `services/live` | The live server: holds the apps' sockets, reads messaging's outbox |
 | assistant | 8109 | Go | `services/assistant` | The in-app assistant |

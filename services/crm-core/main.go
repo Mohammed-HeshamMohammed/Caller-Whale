@@ -87,7 +87,7 @@ func loadConfigFor(role string, getenv func(string) string) (config, error) {
 		runJobs:        !strings.EqualFold(strings.TrimSpace(getenv("CRM_RUN_JOBS")), "false"),
 	}
 	if c.port == "" {
-		c.port = map[string]string{"api": "8107", "merge": "8120", "outbox": "8121"}[role]
+		c.port = map[string]string{"api": "8107", "merge": "8120", "outbox": "8121", "places": "8127"}[role]
 	}
 	var err error
 	if c.origins, err = parseOrigins(getenv("CORS_ORIGINS")); err != nil {

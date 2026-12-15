@@ -114,6 +114,17 @@ services:
     depends_on:
       - crm-core
     restart: unless-stopped
+  # Where properties are on the map: ZIP centres, then the US Census Bureau's geocoder (needs to reach the internet).
+  crm-places:
+    build:
+      context: ../..
+      dockerfile: services/crm-core/Dockerfile.places
+    environment:
+      PORT: "8127"
+      DATABASE_URL: "${CRM_DATABASE_URL:-postgres://postgres:${POSTGRES_PASSWORD}@postgres:5432/callerwhale_crm?sslmode=disable}"
+    depends_on:
+      - crm-core
+    restart: unless-stopped
   messaging:
     build:
       context: ../..
