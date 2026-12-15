@@ -7,7 +7,7 @@ import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { createInterface } from "node:readline";
 import { after, before, test } from "node:test";
-import { check, checkRepeats, crmVerdict, engineAvailable, engineConfig, locatable, prepare, saveCopy, sourceCsv, stateCode, zipPlaces } from "../src/engine.ts";
+import { check, checkRepeats, crmVerdict, engineAvailable, engineConfig, locatable, prepare, saveCopy, sourceCsv, stateCode, watchEngine, zipPlaces } from "../src/engine.ts";
 import { ALLOWED_COMMANDS, refusal } from "../scripts/service-bridge.mjs";
 
 // CALLERWHALE_SERVICE_ROOT: where the engine is when this part is checked out alone (skip-engine-production).
@@ -73,6 +73,26 @@ test("the dev bridge only serves this computer and the page's own origin", () =>
   assert.match(refusal({ ...ok, origin: "https://evil.example" }), /own page/);
   assert.match(refusal({ ...ok, contentType: "text/plain" }), /JSON/);
   assert.match(refusal({ ...ok, method: "GET" }), /POST/);
+});
+
+test("an engine that is still starting is asked again until it answers, and a failure is not remembered", async () => {
+  const real = globalThis.fetch;
+  let asked = 0;
+  globalThis.fetch = async (...args) => {
+    if (++asked <= 2) throw new TypeError("not started yet");
+    return real(...args);
+  };
+  const seen = [];
+  let watch;
+  try {
+    await new Promise(done => {
+      watch = watchEngine(there => (seen.push(there), there && done()), 5);
+    });
+  } finally {
+    watch.stop();
+    globalThis.fetch = real;
+  }
+  assert.deepEqual(seen, [false, false, true]);
 });
 
 test("the whole check: prepare, statuses, scan, verdict per lead, saved copy", async () => {
