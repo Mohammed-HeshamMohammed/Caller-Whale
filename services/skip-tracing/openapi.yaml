@@ -1,0 +1,127 @@
+openapi: 3.0.3
+info:
+  title: Caller Whale Skip tracing
+  version: 1.0.0
+  description: "Feature 2 on the server (DAT-11): checks a CRM list's phone numbers with the desktop app's engine. Keeps no data; crm-core checks the person and applies the verdicts."
+paths:
+  /healthz:
+    get:
+      summary: Is the service running
+      responses:
+        "200":
+          description: Running
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [ok, service]
+                properties:
+                  ok: { type: boolean }
+                  service: { type: string, example: skip-tracing }
+  /version:
+    get:
+      summary: The running version
+      responses:
+        "200":
+          description: Version
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [service, version]
+                properties:
+                  service: { type: string }
+                  version: { type: string, example: 1.0.0 }
+  /api/v1/skip-tracing/checks:
+    get:
+      summary: The person's latest check of a list, or null
+      security: [{ bearer: [] }]
+      parameters:
+        - { name: x-callerwhale-org, in: header, required: true, schema: { type: string, format: uuid } }
+        - { name: project_id, in: query, required: true, schema: { type: string, format: uuid } }
+      responses:
+        "200": { description: The check, content: { application/json: { schema: { type: object, required: [check], properties: { check: { nullable: true, allOf: [{ $ref: "#/components/schemas/Check" }] } } } } } }
+        default: { description: "Refused, in words for the person", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+    post:
+      summary: Starts a check of every lead of a list the person sees. One at a time for each workspace
+      security: [{ bearer: [] }]
+      parameters:
+        - { name: x-callerwhale-org, in: header, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [project_id]
+              properties:
+                project_id: { type: string, format: uuid }
+                region: { type: string, enum: [US, CA, GB], default: US }
+                duplicates: { type: boolean, default: true, description: Look for leads that repeat another }
+                outcomes: { type: boolean, default: true, description: Use what the last call to each number came to }
+      responses:
+        "202": { description: Started, or waiting its turn, content: { application/json: { schema: { $ref: "#/components/schemas/Check" } } } }
+        default: { description: "Refused, in words for the person", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+  /api/v1/skip-tracing/checks/{id}:
+    get:
+      summary: How a check is going, and its counts
+      security: [{ bearer: [] }]
+      parameters:
+        - { name: x-callerwhale-org, in: header, required: true, schema: { type: string, format: uuid } }
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        "200": { description: The check, content: { application/json: { schema: { $ref: "#/components/schemas/Check" } } } }
+        default: { description: "Refused, in words for the person", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+  /api/v1/skip-tracing/checks/{id}/rows:
+    get:
+      summary: "Its results, 100 at a time and the first 3,000 at most: the lead, its verdict and why, never a phone number"
+      security: [{ bearer: [] }]
+      parameters:
+        - { name: x-callerwhale-org, in: header, required: true, schema: { type: string, format: uuid } }
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+        - { name: offset, in: query, schema: { type: integer, default: 0 } }
+      responses:
+        "200": { description: One page, content: { application/json: { schema: { type: object, required: [rows, shown, total], properties: { rows: { type: array, items: { type: object, required: [id, name, verdict, why], properties: { id: { type: string }, name: { type: string }, verdict: { type: string }, why: { type: string } } } }, shown: { type: integer }, total: { type: integer } } } } } }
+        default: { description: "Refused, in words for the person", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+  /api/v1/skip-tracing/checks/{id}/cancel:
+    post:
+      summary: Stops a check that is waiting or running
+      security: [{ bearer: [] }]
+      parameters:
+        - { name: x-callerwhale-org, in: header, required: true, schema: { type: string, format: uuid } }
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        "200": { description: The check, content: { application/json: { schema: { $ref: "#/components/schemas/Check" } } } }
+        default: { description: "Refused, in words for the person", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+  /api/v1/skip-tracing/checks/{id}/save:
+    post:
+      summary: Gives the leads their verdicts, under crm-core's own rules. A save that broke off can be asked again
+      security: [{ bearer: [] }]
+      parameters:
+        - { name: x-callerwhale-org, in: header, required: true, schema: { type: string, format: uuid } }
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        "202": { description: Saving, content: { application/json: { schema: { $ref: "#/components/schemas/Check" } } } }
+        default: { description: "Refused, in words for the person", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+components:
+  securitySchemes:
+    bearer: { type: http, scheme: bearer }
+  schemas:
+    Error: { type: object, required: [error], properties: { error: { type: object, required: [code, message], properties: { code: { type: string }, message: { type: string } } } } }
+    Check:
+      type: object
+      required: [id, project_id, state, error, stage, done, total, rows, counts, no_phones, owners, saved]
+      properties:
+        id: { type: string, format: uuid }
+        project_id: { type: string, format: uuid }
+        state: { type: string, enum: [queued, reading, checking, done, saving, saved, failed, cancelled] }
+        error: { type: string }
+        stage: { type: string }
+        done: { type: integer }
+        total: { type: integer }
+        ahead: { type: integer, description: Checks before this one while it waits }
+        rows: { type: integer, description: Leads checked }
+        counts: { type: object, additionalProperties: { type: integer }, description: Leads by verdict }
+        no_phones: { type: boolean, description: The list has no phone numbers; its owners were looked at instead }
+        owners: { type: object, nullable: true, additionalProperties: { type: integer } }
+        saved: { type: object, properties: { changed: { type: integer }, kept: { type: integer } } }

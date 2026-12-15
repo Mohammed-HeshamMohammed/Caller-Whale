@@ -13,6 +13,7 @@ import { SourceRows } from "./SourceRows.jsx";
 import { PropertyMap } from "./PropertyMap.jsx";
 import { LeadsMap } from "./LeadsMap.jsx";
 import { useEngine } from "./useEngine.js";
+import { ServerCheckResults, ServerCheckSave, useServerCheck } from "./ServerCheck.jsx";
 import { cancelJob, check, checkRepeats, engineConfig, engineExpected, keepDoNotCall, prepare, saveCopy } from "./engine.ts";
 import { api } from "./remote/api.ts";
 import { leadSource } from "./lead-source.ts";
@@ -590,8 +591,17 @@ export function SkipTracing() {
     },
     [],
   );
-  // The hosted web CRM has no engine and no "this device": no Local/Cloud choice and no check there, real or demo.
+  // The hosted web CRM has no engine and no "this device": no Local/Cloud choice there. Its checks run on the server, once that service answers.
   const web = Boolean(state.remote) && !engineExpected;
+  const allowed = capability(state, "review") || capability(state, "import");
+  const server = useServerCheck(web && allowed, datasetId);
+  const online = web && server.ready;
+  const leadsById = useMemo(() => new Map(leads.map(lead => [lead.id, lead])), [leads]);
+  // Back on a list whose check is running, or has results that are not saved: straight to them.
+  const comeBack = server.running || (server.finished && server.check.state !== "saved") ? server.check.id : "";
+  useEffect(() => {
+    if (comeBack) setStep(3);
+  }, [comeBack]);
   const demo = !state.remote && !engineExpected;
   const missing = engineExpected && engine === false;
   const dataset = datasets.find(item => item.id === datasetId);
@@ -609,7 +619,7 @@ export function SkipTracing() {
   const hasPhones = fields.some(field => field.id === "phone" && field.count > 0);
   const outcomeColumn = mappedFields.find(field => field.id === "outcome")?.column || "";
   const found = useMemo(() => Object.fromEntries(mappedFields.filter(field => field.column).map(field => [field.id, field.column])), [mappedFields]);
-  const finished = Boolean(checked);
+  const finished = online ? server.finished : Boolean(checked);
   useEffect(() => {
     // Centre the current step inside the step bar, and move nothing else on the page.
     const bar = stepNavigation.current,
@@ -643,7 +653,7 @@ export function SkipTracing() {
       live = false;
     };
   }, [engine, step, hasPhones, outcomeColumn]); // eslint-disable-line react-hooks/exhaustive-deps
-  const stages = ["Source fields", "Call outcomes", "Warning signs", "Results", "Save a copy"];
+  const stages = ["Source fields", "Call outcomes", "Warning signs", "Results", online ? "Save" : "Save a copy"];
   const demoStages = [
     "Reading source rows",
     `Reviewing ${primary?.label.toLowerCase() || "source"} evidence`,
@@ -690,6 +700,10 @@ export function SkipTracing() {
   }
   const canRun = Boolean(primary) && Boolean(engine || demo) && (state.online || mode !== "Cloud");
   async function run() {
+    if (online) {
+      setStep(3);
+      return server.start({ region, duplicates: signals.duplicates, outcomes: signals.outcomes });
+    }
     if (!canRun) return;
     reset();
     setStep(3);
@@ -760,7 +774,6 @@ export function SkipTracing() {
   }, [rows, checked]);
   const [reviewRows, reviewMore] = useShowMore(reviewOrder);
   const counts = checked?.engine ? rows.reduce((all, lead, index) => ({ ...all, [verdictOf(lead, index)]: (all[verdictOf(lead, index)] || 0) + 1 }), {}) : null;
-  const allowed = capability(state, "review") || capability(state, "import");
   if (!allowed) return <Empty title="Skip Tracing is outside this role">Data operators work here before leads enter the outreach queue.</Empty>;
   return (
     <div className="skip-workspace">
@@ -778,7 +791,13 @@ export function SkipTracing() {
         )}
       </PageHeader>
       {web ? (
-        <p className="notice">Checks run in the Caller Whale desktop app. Here you can map a list's source fields.</p>
+        server.ready !== null && (
+          <p className="notice">
+            {online
+              ? "Checks run on Caller Whale's server and cover every lead of the list, also the ones not loaded on this page."
+              : "Checks run in the Caller Whale desktop app. Here you can map a list's source fields."}
+          </p>
+        )
       ) : (
         <div className="execution-card">
           <span className="execution-icon">{mode === "Local" ? <HardDrives size={23} /> : <Cloud size={23} />}</span>
@@ -808,7 +827,7 @@ export function SkipTracing() {
                 key={label}
                 aria-current={step === index ? "step" : undefined}
                 className={step === index ? "active" : ""}
-                disabled={(index >= 4 && !finished) || (index > 0 && !primary) || Boolean(progress)}
+                disabled={(index >= 4 && !finished) || (index > 0 && !primary) || Boolean(progress) || (online && server.running)}
                 onClick={() => setStep(index)}
               >
                 <span>{!hasPhones && index > 1 ? index : index + 1}</span>
@@ -913,7 +932,18 @@ export function SkipTracing() {
               </div>
             </>
           )}
-          {step === 1 && (
+          {step === 1 && online && (
+            <>
+              <p className="body-copy">
+                Caller Whale uses what the last call to each lead&apos;s number came to: reached, wrong number, disconnected or do not call. You have
+                nothing to set here.
+              </p>
+              <Button variant="primary" onClick={() => setStep(2)}>
+                Continue <ArrowRight size={16} />
+              </Button>
+            </>
+          )}
+          {step === 1 && !online && (
             <>
               <Field label="Imported call-status field">
                 <Select
@@ -991,7 +1021,7 @@ export function SkipTracing() {
                   ["age", "Surface old or conflicting evidence", "Show what needs a fresh review."],
                 ].map(([key, title, description]) => {
                   const skipped = !hasPhones && ["outcomes", "dnc"].includes(key);
-                  const fixed = engine && ["dnc", "age"].includes(key);
+                  const fixed = (engine || online) && ["dnc", "age"].includes(key);
                   return (
                     <label key={key}>
                       <input
@@ -1014,16 +1044,18 @@ export function SkipTracing() {
                   );
                 })}
               </div>
-              {web ? (
+              {web && !online ? (
                 <p className="notice subtle">Checks run in the Caller Whale desktop app. Original source rows are unchanged.</p>
               ) : (
-                <Button variant="primary" icon={ShieldCheck} disabled={!canRun} onClick={run}>
+                <Button variant="primary" icon={ShieldCheck} disabled={online ? server.busy || server.running : !canRun} onClick={run}>
                   {demo ? "Run demo check" : "Run check"}
                 </Button>
               )}
             </>
           )}
-          {step === 3 && (
+          {step === 3 && online && <ServerCheckResults server={server} leads={leadsById} onRun={run} onContinue={() => setStep(4)} />}
+          {step === 4 && online && finished && <ServerCheckSave server={server} onDone={() => navigate("lists/" + datasetId)} />}
+          {step === 3 && !online && (
             <>
               {progress ? (
                 <div className="job-progress">
@@ -1154,7 +1186,7 @@ export function SkipTracing() {
               )}
             </>
           )}
-          {step === 4 && finished && (
+          {step === 4 && !online && finished && (
             <>
               <CheckCircle size={38} weight="light" />
               <h3>Keep a reviewable copy.</h3>
@@ -1216,7 +1248,7 @@ export function SkipTracing() {
                 <strong>{dataset?.name || "No source selected"}</strong>
               </div>
               <div>
-                <small>Rows in your view</small>
+                <small>{web ? "Leads loaded on this page" : "Rows in your view"}</small>
                 <strong>{rows.length}</strong>
               </div>
               <div>

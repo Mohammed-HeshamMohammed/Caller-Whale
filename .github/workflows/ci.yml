@@ -391,6 +391,19 @@ jobs:
         ^test_a_cut_export_says_so_and_cells_come_back_as_they_were .* \.\.\. ok$
         ^test_every_cut_is_said_and_an_odd_crm_answer_gets_a_reply .* \.\.\. ok$
 
+  # It runs the desktop app's engine (engines/skip-engine) against a stand-in crm-core.
+  skip-tracing:
+    needs: changes
+    if: contains(fromJSON(needs.changes.outputs.parts), 'skip-tracing')
+    uses: ./.github/workflows/service-check.yml
+    with:
+      dir: services/skip-tracing
+      language: python
+      must_pass: |
+        ^test_a_whole_list_is_checked_and_its_verdicts_saved .* \.\.\. ok$
+        ^test_nobody_reaches_anothers_check .* \.\.\. ok$
+        ^test_nothing_of_a_list_stays_behind .* \.\.\. ok$
+
   speech-engine:
     needs: changes
     if: contains(fromJSON(needs.changes.outputs.parts), 'speech-engine')
@@ -581,7 +594,7 @@ jobs:
     # The check `main` requires. Passing means every part that had to run passed.
     name: CI summary
     if: always()
-    needs: [changes, authverify, runtimelog, crm-core, messaging, telnyx, auth, authz, learning, notifications, mcp, assistant, gateway, grafana-proxy, alert-relay, billing, exports, speech-engine, importing-lists, importing-worker, tools, crm-app, website]
+    needs: [changes, authverify, runtimelog, crm-core, messaging, telnyx, auth, authz, learning, notifications, mcp, assistant, gateway, grafana-proxy, alert-relay, billing, exports, skip-tracing, speech-engine, importing-lists, importing-worker, tools, crm-app, website]
     runs-on: ubuntu-latest
     steps:
       - name: Every part that ran passed

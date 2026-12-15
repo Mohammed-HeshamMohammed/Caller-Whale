@@ -22,6 +22,7 @@ auth service's public keys. Each Go and Python service's folder is `services/<na
 | exports | 8117 | Python | `services/exports` | Call lists, mail lists and report files (PDF or CSV); no data of its own |
 | importing-lists | 8111 | Python | `services/importing-lists` | Takes lead list uploads |
 | importing-worker | 8119 | Python | `services/importing-worker` | Reads, cleans and imports the uploaded lists |
+| skip-tracing | 8128 | Python | `services/skip-tracing` | Checks a CRM list's phone numbers with the desktop app's engine; no data of its own |
 | learning | 8112 | Go | `services/learning` | Learning store: hashes and shapes of imported data |
 | dialer-sms | 8113 | Go | `services/telnyx` (`cmd/dialer-sms`) | Calls and texts through Telnyx, every part in one, until the six below take over |
 | telnyx-phone-api | 8113 | Go | `services/telnyx` | The browser's calls, numbers, hours, status, budgets |
@@ -39,4 +40,4 @@ Each service's settings are in `env/<name>.production.example`; its API, where i
 ## Scaffolds (not deployed)
 
 `scaffolds/` holds services with no business logic yet; they are never built into an image (D384): ai-campaigns, backup-restore,
-crm, leads-map, skip-tracing.
+crm, leads-map.

@@ -1,0 +1,13 @@
+# Skip tracing on Coolify (application "Skip Tracing", image cw-skip-tracing, port 8128, network alias skip-tracing, NO domain, no volume).
+# Give the container a memory limit of 2 GB, so a very long list cannot take memory from the other containers.
+# Paste into Environment Variables -> Developer View. It holds no secret: each request carries the person's own sign-in, which crm-core checks.
+# HTTP port; default 8128. Match Coolify's container port; the gateway reaches it at http://skip-tracing:8128.
+PORT=8128
+# crm-core's private address on the shared Docker network, no trailing slash. Never a public address.
+CORE_URL=http://crm-core:8107
+# Pages that may read the answers in a browser, comma-separated origins like https://app.callerwhale.com. Keep it the same as crm-core's CORS_ORIGINS.
+CORS_ORIGINS=https://app.callerwhale.com
+# How many checks run at the same time; default 1, the rest wait. Each takes a processor core, and about 1 GB of memory for a list of 50,000 leads.
+CHECKS_AT_ONCE=1
+# The longest list one check takes; default 50000. Raise it only together with the container's memory limit.
+MAX_LEADS=50000

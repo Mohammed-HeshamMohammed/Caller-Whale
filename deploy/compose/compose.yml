@@ -198,6 +198,18 @@ services:
       - import-work:/data/imports
     # No memory or CPU cap: a large list may use what the machine has.
     restart: unless-stopped
+  skip-tracing:
+    build:
+      context: ../..
+      dockerfile: services/skip-tracing/Dockerfile
+    environment:
+      PORT: "8128"
+      CORE_URL: "http://crm-core:8107"
+      CORS_ORIGINS: "${CRM_ORIGIN:-http://localhost:5190}"
+    mem_limit: 2g
+    depends_on:
+      - crm-core
+    restart: unless-stopped
   # Calls and texts through Telnyx: six containers from services/telnyx (roles.go). The calls API keeps the old name dialer-sms.
   telnyx-phone-api:
     build:

@@ -39,6 +39,7 @@ type route struct {
 type config struct {
 	monitoring     *route
 	importWorker   *route // upload admission and pieces stay in the import worker's own container
+	skipTracing    *route // checks of a list's phone numbers run in their own container (DAT-11)
 	routes         map[string]*route
 	authJWKS       string // the auth service's public keys: the only thing the gateway knows about sign-in
 	staffSecond    bool   // staff paths need the authenticator step in the token
@@ -108,6 +109,17 @@ func loadConfig(getenv func(string) string) (config, error) {
 			return c, errors.New("IMPORT_WORKER_URL needs an http(s) origin and CORE_HOST")
 		}
 		c.importWorker = &route{host: core, upstream: u}
+	}
+	skipTarget := strings.TrimSpace(getenv("SKIP_TRACING_URL"))
+	if skipTarget == "" && core != "" {
+		skipTarget = "http://skip-tracing:8128"
+	}
+	if skipTarget != "" {
+		u, err := url.Parse(skipTarget)
+		if err != nil || (u.Scheme != "http" && u.Scheme != "https") || u.Host == "" || u.Path != "" || u.RawQuery != "" || u.Fragment != "" || core == "" {
+			return c, errors.New("SKIP_TRACING_URL needs an http(s) origin and CORE_HOST")
+		}
+		c.skipTracing = &route{host: core, upstream: u}
 	}
 	if target := strings.TrimSpace(getenv("MONITORING_UPSTREAM")); target != "" {
 		u, err := url.Parse(target)
@@ -257,6 +269,9 @@ func newGateway(cfg config) *gateway {
 	}
 	if cfg.importWorker != nil {
 		routes = append(routes, cfg.importWorker)
+	}
+	if cfg.skipTracing != nil {
+		routes = append(routes, cfg.skipTracing)
 	}
 	for _, r := range routes {
 		r := r
@@ -491,6 +506,10 @@ func (g *gateway) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	}
 	if rt.core && g.cfg.importWorker != nil && uploadRoute(r.Method, r.URL.Path) {
 		g.cfg.importWorker.proxy.ServeHTTP(w, r)
+		return
+	}
+	if rt.core && g.cfg.skipTracing != nil && strings.HasPrefix(r.URL.Path, "/api/v1/skip-tracing/") {
+		g.cfg.skipTracing.proxy.ServeHTTP(w, r)
 		return
 	}
 	rt.proxy.ServeHTTP(w, r)

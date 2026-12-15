@@ -1,0 +1,10 @@
+# The build context is the repository root (step 50+51): send only this service, the engine it runs and the shared Go modules.
+*
+!packages/go
+!services/skip-tracing
+!engines/skip-engine
+**/node_modules
+**/__pycache__
+**/.env
+**/.env.*
+**/*.exe

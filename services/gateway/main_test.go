@@ -175,6 +175,40 @@ func TestImportUploadRoutesToWorkerAfterTokenCheck(t *testing.T) {
 	}
 }
 
+// DAT-11: checks of a list go to their own container, with the person's sign-in; a browser's question before them is answered by crm-core.
+func TestSkipTracingHasItsOwnContainerBehindTheTokenCheck(t *testing.T) {
+	var reached atomic.Int32
+	checker := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if reached.Add(1); r.Header.Get("Authorization") == "" {
+			t.Error("the person's sign-in did not come along")
+		}
+	}))
+	defer checker.Close()
+	w := newWorld(t, map[string]string{"SKIP_TRACING_URL": checker.URL})
+	for path, there := range map[string]bool{
+		"/api/v1/skip-tracing/checks": true, "/api/v1/skip-tracing/checks/11111111-1111-4111-8111-111111111111/rows": true,
+		"/api/v1/skip-tracing": false, "/api/v1/projects": false,
+	} {
+		before := reached.Load()
+		if rec := w.do(appHost, "GET", path, w.token(nil)); rec.Code != 200 || (reached.Load() > before) != there {
+			t.Fatalf("%s: %d, went to the checker: %v", path, rec.Code, reached.Load() > before)
+		}
+		if rec := w.do(appHost, "GET", path, ""); there && (rec.Code != 401 || reached.Load() != before+1) {
+			t.Fatalf("%s reached the checker without a sign-in: %d", path, rec.Code)
+		}
+	}
+	checker.Close()
+	if rec := w.do(appHost, "GET", "/api/v1/skip-tracing/checks", w.token(nil)); rec.Code != 502 {
+		t.Fatalf("a checker that is not there: %d", rec.Code)
+	}
+	if rec := w.do(appHost, "GET", "/api/v1/projects", w.token(nil)); rec.Code != 200 {
+		t.Fatal("the rest of the CRM stopped with it")
+	}
+	if _, err := loadConfig(func(name string) string { return map[string]string{"SKIP_TRACING_URL": "http://checker:8128/path"}[name] }); err == nil {
+		t.Fatal("an address with a path was taken")
+	}
+}
+
 func TestInternalRoutesNeverLeave(t *testing.T) {
 	w := newWorld(t, nil)
 	for _, path := range []string{"/internal/jobs/claim", "/internal", "/readyz"} {

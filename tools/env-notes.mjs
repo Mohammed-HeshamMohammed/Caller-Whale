@@ -20,6 +20,7 @@ const examples = {
   'crm-places.production.example': 'crm-places',
   'assistant.production.example': 'assistant',
   'exports.production.example': 'exports',
+  'skip-tracing.production.example': 'skip-tracing',
   'speech-engine.production.example': 'speech-engine',
   'learning.production.example': 'learning',
   'importing-lists.production.example': 'importing-lists',
