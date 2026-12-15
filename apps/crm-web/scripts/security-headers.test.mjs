@@ -34,6 +34,13 @@ test("CRM CSP allows Telnyx's signalling server only in a build with real calls"
   assert.doesNotMatch(securityHeaders("https://auth.callerwhale.com", "https://gate.callerwhale.com"), /telnyx/);
 });
 
+test("CRM CSP lets the page reach the speech engine to try captions only when it is configured", () => {
+  const headers = securityHeaders("https://auth.callerwhale.com", "https://gate.callerwhale.com", { captionsUrl: "wss://captions.callerwhale.com/media" });
+  assert.match(headers, /connect-src[^;]* wss:\/\/captions\.callerwhale\.com[ ;]/);
+  assert.doesNotMatch(securityHeaders("https://auth.callerwhale.com", "https://gate.callerwhale.com"), /captions\.callerwhale/);
+  assert.throws(() => securityHeaders("https://auth.callerwhale.com", "https://gate.callerwhale.com", { captionsUrl: "https://captions.callerwhale.com" }), /VITE_CALLERWHALE_CAPTIONS_URL/);
+});
+
 test("CRM CSP lets the app reach team chat and its live socket when they are configured, and only then", () => {
   const headers = securityHeaders("https://auth.callerwhale.com", "https://gate.callerwhale.com", { messagingUrl: "https://chat.callerwhale.com", liveUrl: "wss://live.callerwhale.com/connection/websocket" });
   assert.match(headers, /connect-src[^;]* https:\/\/chat\.callerwhale\.com/);

@@ -320,3 +320,86 @@ func TestPhoneAudioIsDecoded(t *testing.T) {
 		}
 	}
 }
+
+// TestAPracticeStreamsLinesComeBackOnItsOwnSocket: someone trying captions from the app (a "try-…" stream the dialer signed) gets
+// each line back on the socket that sent the audio, the finished one translated, and nothing goes to the dialer.
+func TestAPracticeStreamsLinesComeBackOnItsOwnSocket(t *testing.T) {
+	now := time.Unix(1797000000, 0)
+	e, d, s := newEngine(t, now)
+	e.Now = ticking(now)
+	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer cancel()
+	ws, _, err := websocket.Dial(ctx, strings.Replace(address(s.URL, "try-0123abcd", "es", "en", now.Unix()+600, token), "http", "ws", 1), nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer ws.CloseNow()
+	send := func(v any) {
+		b, _ := json.Marshal(v)
+		if err := ws.Write(ctx, websocket.MessageText, b); err != nil {
+			t.Fatal(err)
+		}
+	}
+	send(map[string]any{"event": "start", "start": map[string]any{"media_format": map[string]any{"encoding": "PCMU", "sample_rate": 8000}}})
+	send(media("inbound"))
+	send(media("inbound"))
+	send(map[string]any{"event": "stop"})
+	var got []Line
+	for {
+		_, raw, err := ws.Read(ctx)
+		if err != nil {
+			break // the engine closes the socket once the last line is sent
+		}
+		var m struct {
+			Event string `json:"event"`
+			Line
+		}
+		if json.Unmarshal(raw, &m) != nil || m.Event != "caption" {
+			t.Fatalf("not a caption: %s", raw)
+		}
+		got = append(got, m.Line)
+	}
+	if n := len(got); n == 0 || !got[n-1].Final || got[n-1].Track != "inbound" || got[n-1].CallID != "try-0123abcd" ||
+		got[n-1].Translation != "EN: Hola, llámame mañana." {
+		t.Fatalf("the page got %+v", got)
+	}
+	d.mu.Lock()
+	defer d.mu.Unlock()
+	if len(d.lines) != 0 {
+		t.Fatalf("a practice line reached the dialer: %+v", d.lines)
+	}
+}
+
+// dropping is a translator like the real ones on some lines: given two sentences, it gives back only the first.
+type dropping struct{ asked *[]string }
+
+func (d dropping) Translate(s string, _ int) (string, error) {
+	*d.asked = append(*d.asked, s)
+	first := Sentences(s)[0]
+	return "EN: " + first, nil
+}
+
+// TestEachSentenceIsTranslatedOnItsOwn: a finished line of two sentences is translated one sentence at a time, so a model that leaves
+// the second out still gives both; live words and the agent's lines in another language are not translated.
+func TestEachSentenceIsTranslatedOnItsOwn(t *testing.T) {
+	var asked []string
+	e := &Engine{Translators: map[string]Translator{"es-en": dropping{&asked}}}
+	c := &call{e: e, st: stream{call: "call-1", lang: "es", to: "en"}}
+	got := c.translate(Line{Track: "inbound", Text: "¿De cuánto sería la oferta? No sé cuánto vale ahora.", Final: true})
+	if got.Translation != "EN: ¿De cuánto sería la oferta? EN: No sé cuánto vale ahora." {
+		t.Fatalf("translated as %q (asked %q)", got.Translation, asked)
+	}
+	if live := c.translate(Line{Track: "inbound", Text: "No sé", Final: false}); live.Translation != "" {
+		t.Fatalf("live words translated: %q", live.Translation)
+	}
+	for text, want := range map[string][]string{
+		"Call me at 5.30 tomorrow.":   {"Call me at 5.30 tomorrow."},
+		"Yes! Who is this? Thanks.":   {"Yes!", "Who is this?", "Thanks."},
+		"  ":                          nil,
+		"No end mark. Then more text": {"No end mark.", "Then more text"},
+	} {
+		if got := Sentences(text); fmt.Sprint(got) != fmt.Sprint(want) {
+			t.Fatalf("Sentences(%q) = %q, want %q", text, got, want)
+		}
+	}
+}

@@ -8,6 +8,9 @@
 //   - Lines go to the dialer's POST /internal/v1/captions with the same token, in the order they were heard, a finished line with
 //     its translation.
 //   - Nothing is kept: audio is heard and dropped, and the lines live in the dialer.
+//   - A practice stream (a call named "try-…", which only the dialer's POST /api/v1/calls/captions-try signs) has no call behind
+//     it: someone tries captions from the app with their microphone or a sample call, its lines come back on the same socket as
+//     {"event":"caption", …} instead of going to the dialer, and it ends after tryMaxSeconds.
 package server
 
 import (
@@ -36,6 +39,8 @@ const (
 	hearEvery      = 0.1                    // seconds of audio heard at a time, so a 20 ms packet is not a model pass of its own
 	maxMessage     = 64 << 10
 	maxCallSeconds = 4 * 60 * 60
+	tryMaxSeconds  = 5 * 60
+	tryPrefix      = "try-"
 )
 
 // Languages the dialer may ask for.
@@ -74,6 +79,9 @@ func Signature(token, call, lang, to string, expires int64) string {
 
 // stream is what a signed stream address names.
 type stream struct{ call, lang, to string }
+
+// practice says whether the stream is someone trying captions, with no call behind it.
+func (st stream) practice() bool { return strings.HasPrefix(st.call, tryPrefix) }
 
 func (e *Engine) open(r *http.Request) (stream, bool) {
 	q := r.URL.Query()
@@ -123,13 +131,19 @@ func (e *Engine) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	defer e.calls.Add(-1)
-	ws, err := websocket.Accept(w, r, &websocket.AcceptOptions{InsecureSkipVerify: true}) // the carrier sends no Origin to check
+	// The carrier sends no Origin to check, and a practice stream comes from the app's own page; either way the signed address is
+	// what lets a socket in.
+	ws, err := websocket.Accept(w, r, &websocket.AcceptOptions{InsecureSkipVerify: true})
 	if err != nil {
 		return
 	}
 	ws.SetReadLimit(maxMessage)
 	defer ws.CloseNow()
-	ctx, cancel := context.WithTimeout(r.Context(), maxCallSeconds*time.Second)
+	limit := maxCallSeconds * time.Second
+	if st.practice() {
+		limit = tryMaxSeconds * time.Second
+	}
+	ctx, cancel := context.WithTimeout(r.Context(), limit)
 	defer cancel()
 	e.serveCall(ctx, ws, st, newListener)
 	ws.Close(websocket.StatusNormalClosure, "")
@@ -172,10 +186,23 @@ const sideQueue = 600
 func (e *Engine) serveCall(ctx context.Context, ws *websocket.Conn, st stream, newListener func(int) Listener) {
 	c := &call{e: e, st: st, newListener: newListener, out: make(chan Line, 256), encoding: "PCMU", rate: 8000,
 		sides: map[string]*side{}, pending: map[string][]float32{}}
+	send := e.send
+	if st.practice() {
+		// A practice stream's lines go back to the page that sent its audio, one at a time, in order.
+		send = func(l Line) {
+			body, _ := json.Marshal(struct {
+				Event string `json:"event"`
+				Line
+			}{"caption", l})
+			wctx, done := context.WithTimeout(ctx, 5*time.Second)
+			_ = ws.Write(wctx, websocket.MessageText, body)
+			done()
+		}
+	}
 	sent := make(chan struct{})
 	go func() {
 		defer close(sent)
-		c.deliver()
+		c.deliver(send)
 	}()
 	for {
 		_, raw, err := ws.Read(ctx)
@@ -294,7 +321,7 @@ func (c *call) finish() {
 
 // deliver sends the call's lines to the dialer in order. When the dialer is slow, live words that newer words of the same side
 // have already replaced are skipped, so the agent sees what is being said now; finished lines are always sent.
-func (c *call) deliver() {
+func (c *call) deliver(send func(Line)) {
 	var queue []Line
 	open := true
 	for open || len(queue) > 0 {
@@ -323,7 +350,7 @@ func (c *call) deliver() {
 		if !l.Final && replaced(l, queue) {
 			continue
 		}
-		c.e.send(c.translate(l))
+		send(c.translate(l))
 	}
 }
 
@@ -347,13 +374,41 @@ func (c *call) translate(l Line) Line {
 	if t == nil {
 		return l
 	}
-	out, err := t.Translate(l.Text, 2)
-	if err != nil {
-		log.Printf("WARN call %s: translating a line (%s to %s): %v", c.st.call, c.st.lang, c.st.to, err)
-		return l
+	// One sentence at a time: given two, the translation models sometimes leave the second out ("What kind of offer are we talking
+	// about? I'm not sure what it's worth right now." came back as only the question).
+	var parts []string
+	for _, sentence := range Sentences(l.Text) {
+		out, err := t.Translate(sentence, 2)
+		if err != nil {
+			log.Printf("WARN call %s: translating a line (%s to %s): %v", c.st.call, c.st.lang, c.st.to, err)
+			return l
+		}
+		if out = strings.TrimSpace(out); out != "" {
+			parts = append(parts, out)
+		}
 	}
-	l.Translation = strings.TrimSpace(out)
+	l.Translation = strings.Join(parts, " ")
 	return l
+}
+
+// Sentences splits a line after each ".", "?" or "!" that a space follows ("5.30" stays whole). An abbreviation like "Mr." is
+// split off too, which still translates.
+func Sentences(text string) []string {
+	var out []string
+	start := 0
+	runes := []rune(text)
+	for i, r := range runes {
+		if (r == '.' || r == '?' || r == '!') && i+1 < len(runes) && runes[i+1] == ' ' {
+			if s := strings.TrimSpace(string(runes[start : i+1])); s != "" {
+				out = append(out, s)
+			}
+			start = i + 1
+		}
+	}
+	if s := strings.TrimSpace(string(runes[start:])); s != "" {
+		out = append(out, s)
+	}
+	return out
 }
 
 // send gives a line to the dialer, once more after a failure of the dialer's own.

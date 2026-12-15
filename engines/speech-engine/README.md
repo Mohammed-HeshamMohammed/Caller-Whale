@@ -21,7 +21,10 @@ Everything a call needs runs in one process, so a finished line and its translat
 
 1. The streaming model shows words as they are said, every 250 ms.
 2. About once a second (`CAPTIONS_REFRESH_SECONDS`, 1.0) while a line is under 12 seconds, the accurate model hears the line so far
-   again, if a slot is free, and its words replace the streaming ones. New words after that point are added as they come.
+   again, if a slot is free, and its words replace the streaming ones. New words after that point are added as they come. A refresh
+   that took longer than the interval puts the next one off by as long as it took, so a side on a busy server keeps up with its own
+   audio. Without that, a long Spanish line on a 4-core machine fell 8 seconds behind: the agent's opening line showed at 15.9 s
+   instead of 8.8 s, after the lead's reply.
 3. When the speaker stops, the accurate model hears the whole line once more: that is the finished line, punctuated and capitalised,
    with its confidence. Then it is translated if the agency asked for it.
 
@@ -57,6 +60,22 @@ Put in the image by the Dockerfile's `models` stage, under `/models`:
   Spanish. Its README stays beside it for the credit; neither NVIDIA nor Moondream endorses Caller Whale.
 - `vad/silero_vad.onnx`: Silero VAD (MIT), which tells when someone starts and stops talking.
 
+### Real-estate words
+
+Parakeet hears ordinary English well but mishears the trade's words: on 20 call lines full of them (`tools/eval/lines_re.txt`,
+`make.py ... re`) it wrote "RV" for ARV, "this growth" for escrow, "lie in" for lien, "Hoe" for HOA and "Doku Sahine" for
+DocuSign. The English accurate pass now listens for the words in `hear/hotwords-en.txt` (the image puts them beside the model as
+`hotwords.txt`, with a `bpe.vocab` made from its `tokens.txt`), searching four paths and favouring those words at a strength of 1.0:
+
+| Strength | Real-estate set, finished words wrong | General set, finished words wrong |
+| --- | --- | --- |
+| No list (before) | 14.9% | 7.4% |
+| **1.0 (the engine)** | **13.6%** | **7.4%** |
+| 1.5 | 13.2% | 8.1% |
+| 3 | 26.8% (the words take over whole lines) | |
+
+Add a word to the list only when calls show it misheard; at higher strengths the list starts writing its words where none were said.
+
 ## Spanish
 
 Spanish has no streaming model with a licence we could check, so it is heard without one (`hear/vad.go`): Silero VAD tells when a
@@ -78,11 +97,30 @@ count because the models write them as words or digits, both right:
 The first live words come about 0.6 s into a line (the streaming English way shows them sooner). Parakeet writes numbers as
 digits ("210-555-0101"), which reads better in a CRM. For English, v2 stays: as the finished pass, v3 got 13.7% of English words wrong and Ultra 9.6%, against v2's 7.4%. NVIDIA's streaming
 Parakeet (parakeet-unified-en-0.6b, 560 ms chunks, NVIDIA Open Model License) was tried for the English live words and left
-out: 13.7% of live words wrong against the zipformer's 7.4%, at 7.1 s of work per second of call on a CPU.
+out: 13.7% of live words wrong against the zipformer's 7.4%, at 7.1 s of work per second of call on a CPU. OpenAI's Whisper was
+tried as the English finished pass too (MIT, through sherpa-onnx) and left out: large-v3 got 8.1% of words wrong at 17.5 s of work
+per second of call, turbo 11.1% at 3.6 s, distil-large-v3.5 13.3% at 3.3 s.
 Full-size Parakeet Ultra adds about 2.4 GB to the image and as much memory (`--build-arg
 ES_FINAL_MODEL=sherpa-onnx-nemo-parakeet-tdt-0.6b-ultra-int8` takes the 640 MB int8 one from GitHub instead;
 `--build-arg ES_FINAL_MODEL=` leaves Spanish out). The build fetches it from huggingface.co. For English the full-size v2 did
 worse than its int8 version (8.5% of finished words wrong against 7.4%), so English stays int8.
+
+## Translation
+
+On 30 English↔Spanish call lines (`tools/eval/translate_pairs.tsv`), scored with chrF (higher is closer to the reference), one
+CPU thread, greedy decoding:
+
+| Model | English→Spanish | Spanish→English | Time per line |
+| --- | --- | --- | --- |
+| Mozilla's Firefox Translations teachers (the engine, MPL-2.0) | 75.3 | 80.1 | 0.15 s |
+| Opus-MT tc-big en-es and opus-mt es-en (CC-BY-4.0, Apache-2.0) | 74.1 | 75.7 | 0.1–0.2 s |
+| MADLAD-400 3B (Apache-2.0) | 76.4 | 76.1 | 2.4 s |
+| M2M-100 1.2B (MIT) | 59.5 | 68.8 | 1.3 s |
+
+Mozilla's stay: none of the bigger models is better both ways, and MADLAD-400 is 15 times slower for one point English→Spanish.
+
+A finished line is translated one sentence at a time. Given two at once, the models sometimes leave the second out: "What kind of
+offer are we talking about? I'm not sure what it's worth right now." came back as only the question.
 
 ## Settings
 
@@ -97,6 +135,15 @@ worse than its int8 version (8.5% of finished words wrong against 7.4%), so Engl
 | `CAPTIONS_REFRESH_SECONDS` | 1.0 | How often the live words are heard again; 0 turns the refresh off. |
 
 Each audio address is signed by the dialer for one call, one language and one translation language, and expires after 10 minutes.
+
+## Trying captions without a call
+
+From the app (Settings, Live captions, Try captions), someone plays a sample call or talks into their microphone, and the page
+streams that audio here itself, in the carrier's format (16 kHz L16, the agent as `outbound`, the lead or the microphone as
+`inbound`). The dialer signs the address (`POST /api/v1/calls/captions-try`) with a call named `try-…`; for such a stream the lines
+come back on the same socket as `{"event":"caption", …}`, the same fields as a call's, and nothing goes to the dialer. A practice
+lasts at most 5 minutes, its address must be opened within 2, and each person may start 20 an hour. The sample calls are in
+`apps/crm/public/captions-samples`, made by `tools/eval/sample_calls.py` with openly licensed synthetic voices.
 `GET /healthz` lists the loaded languages and translations and the calls under way.
 
 ## Tests
