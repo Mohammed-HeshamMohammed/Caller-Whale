@@ -6,12 +6,13 @@ import (
 )
 
 // DAT-11: the Skip Tracing service reads a whole list in pages, as the person who asked: only someone who may check lists, only the
-// leads they see, never a masked number.
+// leads they see, with whole numbers also for someone who sees them masked (the checker shows them none).
 func TestTheCheckerReadsAWholeListAsThePerson(t *testing.T) {
 	e := newEnv(t)
 	e.seed()
 	ctx := context.Background()
-	const dana, teamT, list = "44444444-4444-4444-8444-444444444444", "aaaaaaaa-0000-4000-8000-000000000111", "bbbbbbbb-0000-4000-8000-000000000111"
+	const dana, erin = "44444444-4444-4444-8444-444444444444", "55555555-5555-4555-8555-555555555555"
+	const teamT, list = "aaaaaaaa-0000-4000-8000-000000000111", "bbbbbbbb-0000-4000-8000-000000000111"
 	e.rules.grants[dana+"|"+orgA] = grantReply{Allowed: true, Scopes: []string{"organization"}, Capabilities: []string{"import", "review", "admin"}, Roles: []string{"admin"}}
 	e.call(alice, orgA, "GET", "/api/v1/projects", nil)
 	if _, err := e.admin.Exec(ctx, `INSERT INTO crm.projects (id, org_id, name) VALUES ($1, $2, 'Big list')`, list, orgA); err != nil {
@@ -62,9 +63,18 @@ func TestTheCheckerReadsAWholeListAsThePerson(t *testing.T) {
 	if status, out := e.call(carol, orgB, "GET", path, nil); status != 200 || len(out["leads"].([]any)) != 0 {
 		t.Fatalf("another agency read the list: %d %v", status, out)
 	}
-	// Someone who sees masked numbers is told so instead of every number being judged wrong.
-	e.rules.grants[bob+"|"+orgA] = grantReply{Allowed: true, Scopes: []string{"organization"}, TeamIDs: []string{teamT}, Capabilities: []string{"import"}, Roles: []string{"caller"}}
-	if status, _ := e.call(bob, orgA, "GET", path, nil); status != 403 {
-		t.Fatalf("masked numbers were sent to a check: %d", status)
+	// A data researcher sees masked numbers, and can still have the list checked.
+	e.rules.grants[erin+"|"+orgA] = grantReply{Allowed: true, Scopes: []string{"organization"}, TeamIDs: []string{teamT}, Capabilities: []string{"edit", "import", "review"}, Roles: []string{"researcher"}}
+	status, out := e.call(erin, orgA, "GET", path, nil)
+	if status != 200 || len(out["leads"].([]any)) != 5 {
+		t.Fatalf("a researcher's check: %d %v", status, out)
+	}
+	for _, l := range out["leads"].([]any) {
+		if phone := l.(map[string]any)["phone"].(string); maskPhone(phone) == phone || len(phone) < 10 {
+			t.Fatalf("the checker got a masked number: %q", phone)
+		}
+	}
+	if _, snap := e.call(erin, orgA, "GET", "/sync/snapshot", nil); snap["leads"].([]any)[0].(map[string]any)["phone"].(string)[:len("•")] != "•" {
+		t.Fatalf("the researcher's own page shows whole numbers: %v", snap["leads"].([]any)[0])
 	}
 }

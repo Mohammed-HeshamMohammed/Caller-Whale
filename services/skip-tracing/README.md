@@ -23,7 +23,8 @@ desktop app. It runs the desktop app's own engine (`engines/skip-engine`), so bo
    someone changed meanwhile. A save that broke off can be finished: nothing is applied twice.
 
 One check at a time for each workspace, `CHECKS_AT_ONCE` in all; the others wait. A restart loses running and unsaved checks, and the
-page offers to run them again. A lead's number is never in an answer or a log line.
+page offers to run them again. A lead's number is never in an answer or a log line, so people who see
+numbers masked (a data researcher) can check lists too.
 
 It finds no new numbers. It also has no FTC registry or NANPA file: numbers blocked in the CRM are respected through each lead's own
 do-not-call mark.

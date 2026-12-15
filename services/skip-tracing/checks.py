@@ -128,8 +128,13 @@ def crm_verdict(raw: dict) -> str:
     return "Unverified"
 
 
+_NUMBER = re.compile(r"(?!\d{4}-\d\d-\d\d)\+?\(?\d(?:[\s().-]{0,2}\d){9,14}")
+
+
 def in_words(why: str) -> str:
-    """The engine's reason without what only its own files need: the time of a call the CRM sends as a day, and the file's name."""
+    """The engine's reason without what only its own files need: the time of a call the CRM sends as a day, and the file's name. Never with
+    a phone number: some people who check lists see numbers masked (D163)."""
+    why = _NUMBER.sub("a number", why)
     return re.sub(r"(\d{4}-\d\d-\d\d)T00:00:00\+00:00", r"\1", why).replace(" · list", "").replace("(this file)", "(this list)")
 
 

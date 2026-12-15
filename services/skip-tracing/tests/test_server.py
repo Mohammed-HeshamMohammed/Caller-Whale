@@ -269,6 +269,11 @@ class TestTheSameAsThePage(unittest.TestCase):
             if heading != "Call date" and not heading.startswith(("Phone ", "Owner 2", "Owner 3", "Owner 4")):
                 self.assertIn(f'["{heading}",', page)
 
+    def test_a_reason_never_shows_a_number(self):
+        for number in ("+18132746610", "(813) 274-6610", "813-274-6610", "813.274.6610", "+44 20 7946 0958"):
+            self.assertEqual(checks.in_words(f"Also {number}, seen before"), "Also a number, seen before")
+        self.assertEqual(checks.in_words("reached · 2026-12-05T00:00:00+00:00 · list"), "reached · 2026-12-05")
+
     def test_verdicts_are_read_as_the_page_reads_them(self):
         base = {"Phone (verdict)": "corroborated", "Phone (why)": "", "Best phone": "+18132746610", "Best phone verdict": "corroborated"}
         for raw, want in (({}, "No phone"), (base, "Ready to call"), ({**base, "Best phone verdict": "unverified"}, "Unverified"),
