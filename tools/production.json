@@ -559,7 +559,10 @@
         {
           "name": "cw-skip-tracing",
           "context": ".",
-          "dockerfile": "services/skip-tracing/Dockerfile"
+          "dockerfile": "services/skip-tracing/Dockerfile",
+          "deploy": {
+            "coolify": "xaqebmqqjhevvxgfjihy3qpo"
+          }
         }
       ]
     },
