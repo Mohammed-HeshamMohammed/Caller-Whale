@@ -12,7 +12,9 @@ export function recordLocation(row, dataset, overrides) {
       ? { point: [row.geo.lat, row.geo.lng], kind: "coordinates", label: "Located by address", address, invalid: false }
       : { point: [row.geo.lat, row.geo.lng], kind: "area", label: "ZIP code area · approximate", address, invalid: false };
   }
-  const data = row.sourceValues ? mappedRecord(dataset?.columns || Object.keys(row.sourceValues), row, { ...dataset?.fieldMappings, ...overrides }) : row;
+  // A signed-in workspace's lists name no columns of their own; their leads carry theirs.
+  const columns = dataset?.columns?.length ? dataset.columns : Object.keys(row.sourceValues || {});
+  const data = row.sourceValues ? mappedRecord(columns, row, { ...dataset?.fieldMappings, ...overrides }) : row;
   const point = coordinates(data.latitude ?? data.lat, data.longitude ?? data.lng ?? data.lon);
   const address = [data.address, data.unit, data.city, data.region, data.zip, data.country].filter(present).join(", ");
   const invalid = !point && (present(data.latitude ?? data.lat) || present(data.longitude ?? data.lng ?? data.lon));
