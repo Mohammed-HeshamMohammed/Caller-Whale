@@ -86,6 +86,20 @@ ES_FINAL_MODEL=sherpa-onnx-nemo-parakeet-tdt-0.6b-ultra-int8` takes the 640 MB i
 `--build-arg ES_FINAL_MODEL=` leaves Spanish out). The build fetches it from huggingface.co. For English the full-size v2 did
 worse than its int8 version (8.5% of finished words wrong against 7.4%), so English stays int8.
 
+## Translation
+
+On 30 English↔Spanish call lines (`tools/eval/translate_pairs.tsv`), scored with chrF (higher is closer to the reference), one
+CPU thread, greedy decoding:
+
+| Model | English→Spanish | Spanish→English | Time per line |
+| --- | --- | --- | --- |
+| Mozilla's Firefox Translations teachers (the engine, MPL-2.0) | 75.3 | 80.1 | 0.15 s |
+| Opus-MT tc-big en-es and opus-mt es-en (CC-BY-4.0, Apache-2.0) | 74.1 | 75.7 | 0.1–0.2 s |
+| MADLAD-400 3B (Apache-2.0) | 76.4 | 76.1 | 2.4 s |
+| M2M-100 1.2B (MIT) | 59.5 | 68.8 | 1.3 s |
+
+Mozilla's stay: none of the bigger models is better both ways, and MADLAD-400 is 15 times slower for one point English→Spanish.
+
 ## Settings
 
 | Variable | Default | Meaning |
