@@ -13,7 +13,7 @@ FROM golang:1 AS runtime-log-build
 COPY packages/go/runtimelog /src
 RUN cd /src && CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /runtime-log ./cmd/callerwhale-log
 
-FROM python:3.13-slim AS models
+FROM python:3.15-slim AS models
 ARG EN_MODEL=sherpa-onnx-streaming-zipformer-en-2023-06-26
 ARG EN_FINAL_MODEL=sherpa-onnx-nemo-parakeet-tdt-0.6b-v2-int8
 ARG ES_FINAL_MODEL=sherpa-onnx-nemo-parakeet-tdt-0.6b-ultra
