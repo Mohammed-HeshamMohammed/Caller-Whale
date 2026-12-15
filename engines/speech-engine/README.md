@@ -21,7 +21,10 @@ Everything a call needs runs in one process, so a finished line and its translat
 
 1. The streaming model shows words as they are said, every 250 ms.
 2. About once a second (`CAPTIONS_REFRESH_SECONDS`, 1.0) while a line is under 12 seconds, the accurate model hears the line so far
-   again, if a slot is free, and its words replace the streaming ones. New words after that point are added as they come.
+   again, if a slot is free, and its words replace the streaming ones. New words after that point are added as they come. A refresh
+   that took longer than the interval puts the next one off by as long as it took, so a side on a busy server keeps up with its own
+   audio. Without that, a long Spanish line on a 4-core machine fell 8 seconds behind: the agent's opening line showed at 15.9 s
+   instead of 8.8 s, after the lead's reply.
 3. When the speaker stops, the accurate model hears the whole line once more: that is the finished line, punctuated and capitalised,
    with its confidence. Then it is translated if the agency asked for it.
 
@@ -116,6 +119,9 @@ CPU thread, greedy decoding:
 
 Mozilla's stay: none of the bigger models is better both ways, and MADLAD-400 is 15 times slower for one point English→Spanish.
 
+A finished line is translated one sentence at a time. Given two at once, the models sometimes leave the second out: "What kind of
+offer are we talking about? I'm not sure what it's worth right now." came back as only the question.
+
 ## Settings
 
 | Variable | Default | Meaning |
@@ -129,6 +135,15 @@ Mozilla's stay: none of the bigger models is better both ways, and MADLAD-400 is
 | `CAPTIONS_REFRESH_SECONDS` | 1.0 | How often the live words are heard again; 0 turns the refresh off. |
 
 Each audio address is signed by the dialer for one call, one language and one translation language, and expires after 10 minutes.
+
+## Trying captions without a call
+
+From the app (Settings, Live captions, Try captions), someone plays a sample call or talks into their microphone, and the page
+streams that audio here itself, in the carrier's format (16 kHz L16, the agent as `outbound`, the lead or the microphone as
+`inbound`). The dialer signs the address (`POST /api/v1/calls/captions-try`) with a call named `try-…`; for such a stream the lines
+come back on the same socket as `{"event":"caption", …}`, the same fields as a call's, and nothing goes to the dialer. A practice
+lasts at most 5 minutes, its address must be opened within 2, and each person may start 20 an hour. The sample calls are in
+`apps/crm/public/captions-samples`, made by `tools/eval/sample_calls.py` with openly licensed synthetic voices.
 `GET /healthz` lists the loaded languages and translations and the calls under way.
 
 ## Tests

@@ -4,8 +4,8 @@
 //
 //   node security-headers.mjs <output file>      reads VITE_CALLERWHALE_AUTH_URL and VITE_CALLERWHALE_API_URL, and when set
 //                                                 VITE_CALLERWHALE_PHONE_URL, VITE_CALLERWHALE_DIALER_URL,
-//                                                 VITE_CALLERWHALE_MESSAGING_URL, VITE_CALLERWHALE_LIVE_URL and
-//                                                 VITE_CALLERWHALE_REAL_CALL_NUMBERS
+//                                                 VITE_CALLERWHALE_MESSAGING_URL, VITE_CALLERWHALE_LIVE_URL,
+//                                                 VITE_CALLERWHALE_CAPTIONS_URL and VITE_CALLERWHALE_REAL_CALL_NUMBERS
 import { writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 
@@ -23,7 +23,7 @@ export function originOf(value, setting, socket = false) {
 }
 
 /** The headers, one `add_header` per line. Included again in every nginx location that sets a header of its own. */
-export function securityHeaders(authUrl, apiUrl, { phoneUrl = "", dialerUrl = "", messagingUrl = "", liveUrl = "", realCalls = false } = {}) {
+export function securityHeaders(authUrl, apiUrl, { phoneUrl = "", dialerUrl = "", messagingUrl = "", liveUrl = "", captionsUrl = "", realCalls = false } = {}) {
   const auth = originOf(authUrl, "VITE_CALLERWHALE_AUTH_URL");
   const api = originOf(apiUrl, "VITE_CALLERWHALE_API_URL");
   const reach = [];
@@ -36,6 +36,9 @@ export function securityHeaders(authUrl, apiUrl, { phoneUrl = "", dialerUrl = ""
   // when the person acts.
   if (messagingUrl) reach.push(originOf(messagingUrl, "VITE_CALLERWHALE_MESSAGING_URL"));
   if (liveUrl) reach.push(originOf(new URL(String(liveUrl)).origin, "VITE_CALLERWHALE_LIVE_URL", true));
+  // Our speech engine (VITE_CALLERWHALE_CAPTIONS_URL, its wss address), which the page streams to when someone tries captions
+  // without a call (Settings, Live captions). Without it, trying captions is blocked by this policy; calls' captions still work.
+  if (captionsUrl) reach.push(originOf(new URL(String(captionsUrl)).origin, "VITE_CALLERWHALE_CAPTIONS_URL", true));
   // Option B's real calls talk to Telnyx's signalling server (VITE_CALLERWHALE_REAL_CALL_NUMBERS set).
   if (realCalls) reach.push("wss://rtc.telnyx.com");
   const others = [...new Set(reach)].map(origin => " " + origin).join("");
@@ -81,6 +84,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     dialerUrl: process.env.VITE_CALLERWHALE_DIALER_URL,
     messagingUrl: process.env.VITE_CALLERWHALE_MESSAGING_URL,
     liveUrl: process.env.VITE_CALLERWHALE_LIVE_URL,
+    captionsUrl: process.env.VITE_CALLERWHALE_CAPTIONS_URL,
     realCalls: Boolean(process.env.VITE_CALLERWHALE_REAL_CALL_NUMBERS),
   }));
 }
