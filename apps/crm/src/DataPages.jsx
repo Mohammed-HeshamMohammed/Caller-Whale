@@ -1014,9 +1014,13 @@ export function SkipTracing() {
                   );
                 })}
               </div>
-              <Button variant="primary" icon={ShieldCheck} disabled={!canRun} onClick={run}>
-                {demo ? "Run demo check" : "Run check"}
-              </Button>
+              {web ? (
+                <p className="notice subtle">Checks run in the Caller Whale desktop app. Original source rows are unchanged.</p>
+              ) : (
+                <Button variant="primary" icon={ShieldCheck} disabled={!canRun} onClick={run}>
+                  {demo ? "Run demo check" : "Run check"}
+                </Button>
+              )}
             </>
           )}
           {step === 3 && (
