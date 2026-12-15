@@ -4836,6 +4836,42 @@ textarea {
   background: #ffffff24;
   color: white;
 }
+/* Try captions (Settings, Live captions card): a sample call or the microphone, heard by our own speech engine, in the bar's look. */
+.try-captions {
+  display: grid;
+  gap: 12px;
+  margin-top: 6px;
+  padding-top: 14px;
+  border-top: 1px solid var(--lp-card);
+}
+.try-captions-head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: flex-start;
+  justify-content: space-between;
+}
+.try-captions-head p {
+  margin: 2px 0 0;
+  max-width: 46ch;
+  color: #475569;
+  font-size: 13px;
+}
+.try-captions-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+.try-captions-lines {
+  box-shadow: none;
+  padding-top: 14px;
+}
+.try-captions-state {
+  margin: -8px 20px 12px;
+  font-size: 12px;
+  color: #bacae0;
+}
 .captions-lines {
   display: grid;
   gap: 8px;

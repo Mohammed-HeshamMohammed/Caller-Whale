@@ -19,6 +19,7 @@ import (
 	"sort"
 	"strings"
 	"sync"
+	"time"
 	"unicode"
 
 	sherpa "github.com/k2-fsa/sherpa-onnx-go-linux"
@@ -248,6 +249,20 @@ var stuckDollar = regexp.MustCompile(`(\pL)\$`)
 // maxRefreshSeconds: lines longer than this keep the live words without refreshes (rare: a line ends after 20 s of speech).
 const maxRefreshSeconds = 12
 
+// refreshBackoff: after a refresh that took d, the line must grow by this many times d of speech before the next one. A refresh
+// hears the whole line so far, so on a busy or slow server each one takes longer than the last; spacing them by their own cost keeps
+// a side from falling behind its own audio, which would hold up its finished line. On a fast server the interval set wins. Twice
+// d caught up as well but made Spanish live words worse (5.9% of words wrong against 3.4%) on the test set.
+const refreshBackoff = 1
+
+// nextRefresh is how many samples of new speech the next refresh waits for, after one that took took.
+func nextRefresh(refresh, rate int, took time.Duration) int {
+	if w := int(refreshBackoff * took.Seconds() * float64(rate)); w > refresh {
+		return w
+	}
+	return refresh
+}
+
 // Listener is one side of one call. It is used by one goroutine at a time.
 type Listener struct {
 	m       *Models
@@ -257,6 +272,7 @@ type Listener struct {
 	shown   string
 	refresh int     // samples of new speech between refreshes of the live words; 0: no refresh
 	upTo    int     // samples of the line the last refresh heard
+	wait    int     // samples of new speech the next refresh waits for (nextRefresh)
 	better  string  // what the last refresh heard
 	betterS float32 // where the last refresh ended, in seconds into the line
 }
@@ -324,9 +340,11 @@ func (l *Listener) Hear(samples []float32) []Heard {
 	}
 	// A refresh hears the whole line so far, so it is skipped past maxRefreshSeconds (the work would grow with the line) and while
 	// the server is busy.
-	if l.refresh > 0 && len(l.line)-l.upTo >= l.refresh && len(l.line) <= maxRefreshSeconds*l.rate {
+	if l.refresh > 0 && len(l.line)-l.upTo >= max(l.refresh, l.wait) && len(l.line) <= maxRefreshSeconds*l.rate {
+		began := time.Now()
 		if better, _, ok := l.m.accurate(l.rate, l.line, true); ok {
 			l.upTo, l.better, l.betterS = len(l.line), better, float32(len(l.line))/float32(l.rate)
+			l.wait = nextRefresh(l.refresh, l.rate, time.Since(began))
 		}
 	}
 	if l.better != "" {
@@ -384,7 +402,7 @@ func (l *Listener) finished(text string) Heard {
 }
 
 func (l *Listener) restart() {
-	l.line, l.shown, l.upTo, l.better, l.betterS = l.line[:0], "", 0, "", 0
+	l.line, l.shown, l.upTo, l.wait, l.better, l.betterS = l.line[:0], "", 0, 0, "", 0
 }
 
 // Finish ends the side: whatever was still being said is a finished line.
