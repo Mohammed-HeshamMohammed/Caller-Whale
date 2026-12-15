@@ -12,7 +12,7 @@ func TestTheCheckerReadsAWholeListAsThePerson(t *testing.T) {
 	e.seed()
 	ctx := context.Background()
 	const dana, teamT, list = "44444444-4444-4444-8444-444444444444", "aaaaaaaa-0000-4000-8000-000000000111", "bbbbbbbb-0000-4000-8000-000000000111"
-	e.rules.grants[dana+"|"+orgA] = grantReply{Allowed: true, Scopes: []string{"organization"}, Capabilities: []string{"import", "review"}, Roles: []string{"admin"}}
+	e.rules.grants[dana+"|"+orgA] = grantReply{Allowed: true, Scopes: []string{"organization"}, Capabilities: []string{"import", "review", "admin"}, Roles: []string{"admin"}}
 	e.call(alice, orgA, "GET", "/api/v1/projects", nil)
 	if _, err := e.admin.Exec(ctx, `INSERT INTO crm.projects (id, org_id, name) VALUES ($1, $2, 'Big list')`, list, orgA); err != nil {
 		t.Fatal(err)

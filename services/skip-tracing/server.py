@@ -230,7 +230,8 @@ class Handler(BaseHTTPRequestHandler):
     timeout = 60  # a sender that stalls for a minute is cut off
 
     def _cors(self) -> None:
-        if (origin := self.headers.get("origin", "")) and origin in origins():
+        # The setting's own text goes out, never what the caller sent.
+        if origin := next((o for o in origins() if o == self.headers.get("origin")), ""):
             self.send_header("access-control-allow-origin", origin)
             self.send_header("vary", "Origin")
 
