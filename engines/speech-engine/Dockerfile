@@ -47,7 +47,7 @@ RUN if [ -d /models/en-final ]; then cp /build/hotwords-en.txt /models/en-final/
 COPY engines/speech-engine/tools/requirements.txt engines/speech-engine/tools/build_translate_models.py /build/
 RUN pip install --no-cache-dir --disable-pip-version-check -r /build/requirements.txt \
  && python /build/build_translate_models.py /models/translate \
- && mkdir -p /ct2 && cp /usr/local/lib/python3.13/site-packages/ctranslate2.libs/* /ct2/ \
+ && mkdir -p /ct2 && cp "$(python -c 'import ctranslate2, os; print(os.path.join(os.path.dirname(os.path.dirname(ctranslate2.__file__)), "ctranslate2.libs"))')"/* /ct2/ \
  && cd /ct2 && ln -s libctranslate2-*.so.* libctranslate2.so
 
 FROM golang:1-bookworm AS build
