@@ -83,7 +83,7 @@ export function Reports() {
             <Badge>{range} · layout preview</Badge>
           </>
         )}
-        <span className="muted">Totals show your records as they are now.</span>
+        <span>Totals show your records as they are now.</span>
       </div>
       <div className="metrics-grid">
         {[

@@ -8367,7 +8367,6 @@ tbody tr.is-clickable { cursor: pointer; }
 }
 /* Cards are white with a clear cool edge, so they stand out from the page. */
 .card {
-  --muted: #64748b;
   box-shadow: var(--lp-card);
 }
 /* Small text on a tinted box inside a card is a step darker, so it stays readable. */
@@ -8449,22 +8448,32 @@ input[type="number"],
   background: var(--dark);
   color: #fff;
 }
-/* Number cards, in order: sapphire, indigo, soft slate and emerald (slate too where the fourth is not good news: "metric-plain"). The coloured ones have white text and a faint sweep of light. */
+/* Number cards, in order: sapphire, indigo, soft slate and emerald (slate too where the fourth is not good news: "metric-plain"). The
+   coloured ones have white text. Each carries a decoration of its own, kept right of the text. */
 .metrics-grid > .metric {
-  --sweep: radial-gradient(ellipse 100% 150% at 25% -35%, transparent 70%, #ffffff12 70.4%);
+  --art-size: clamp(64px, 200% - 310px, 320px) auto;
+  /* The narrower the card, the smaller its decoration, so it stays clear of the text. */
+  background: var(--art) no-repeat right bottom / var(--art-size), var(--fill);
 }
 .metrics-grid > .metric:nth-child(4n + 1) {
-  background: var(--sweep), var(--sapphire);
+  --fill: var(--sapphire);
+  --art: url("./images/cards/number-sapphire.webp");
 }
 .metrics-grid > .metric:nth-child(4n + 2) {
-  background: var(--sweep), var(--indigo);
+  --fill: var(--indigo);
+  --art: url("./images/cards/number-indigo.webp");
 }
 .metrics-grid > .metric:is(:nth-child(4n + 3), .metric-plain) {
-  --muted: #55637a;
-  background: #e6ecf5;
+  --muted: #475569;
+  --fill: linear-gradient(120deg, #fff, #dbe5f7);
+  --art: url("./images/cards/number-slate.webp");
 }
 .metrics-grid > .metric:nth-child(4n):not(.metric-plain) {
-  background: var(--sweep), var(--emerald);
+  --fill: var(--emerald);
+  --art: url("./images/cards/number-emerald.webp");
+}
+.metrics-grid > .metric-plain:nth-child(4n) {
+  --art: url("./images/cards/number-plain.webp");
 }
 .metrics-grid > .metric:not(:nth-child(4n + 3), .metric-plain) {
   --ink: #fff;
@@ -8573,6 +8582,136 @@ meter::-moz-meter-bar {
   background: var(--primary);
   color: #fff;
   box-shadow: inset 0 0 0 1px #ffffff1f, 0 8px 28px #0f172a33;
+}
+
+/* Translucent silk ribbons in the palette's sapphire, indigo and emerald: behind the header and the top right of the page, along its
+   lower edge. The sidebar is plain. They stay put while the page scrolls, and pale enough to read text over. */
+.crm-window {
+  background:
+    url("./images/page-waves.webp") no-repeat right top / clamp(900px, 84%, 1700px) auto,
+    url("./images/page-waves-low.webp") no-repeat right bottom / max(1100px, 100%) auto,
+    var(--page);
+}
+.app-header {
+  background: #ffffffa6;
+}
+.app-footer {
+  background: #f1f5f9b3;
+}
+/* The workspace scrolls inside itself, so the window needs no empty scrollbar strip cutting the ribbons off at the right. */
+html:has(.crm-window) {
+  scrollbar-gutter: auto;
+}
+/* Grey text straight on the page can sit on a wave, so it is a step darker there; cards set their own. */
+.page-content {
+  --muted: #334155;
+}
+@media print {
+  .crm-window {
+    background: none;
+  }
+}
+
+/* ---- Card decorations ----
+   Every card carries a quiet composition from one family of soft glassy shapes (images/cards), in its corners and along its foot, never
+   in the middle. A card sets --art, --art-at and --art-size (lists when it has two); neighbours differ. */
+.card {
+  --ribbons: url("./images/cards/ribbons.webp");
+  --dunes: url("./images/cards/dunes.webp");
+  --petals: url("./images/cards/petals.webp");
+  --pool: url("./images/cards/pool.webp");
+  --rings: url("./images/cards/rings.webp");
+  --panes: url("./images/cards/panes.webp");
+  --fall: url("./images/cards/fall.webp");
+  --swell: url("./images/cards/swell.webp");
+  --art: var(--ribbons);
+  --art-at: right bottom;
+  --art-size: min(480px, 70%) auto;
+  --muted: #475569;
+}
+.card:not(.metric) {
+  background-image: var(--art);
+  background-position: var(--art-at);
+  background-size: var(--art-size);
+  background-repeat: no-repeat;
+}
+/* Rows of like cards take turns. */
+:is(.dashboard-right, .dataset-grid, .team-grid, .handoff-grid, .two-columns, .skip-layout > *, .settings-grid) > .card:nth-child(4n + 1) {
+  --art: var(--petals);
+  --art-at: right top;
+  --art-size: min(300px, 62%) auto;
+}
+:is(.dashboard-right, .dataset-grid, .team-grid, .handoff-grid, .two-columns, .skip-layout > *, .settings-grid) > .card:nth-child(4n + 2) {
+  --art: var(--rings);
+  --art-size: min(300px, 62%) auto;
+}
+:is(.dashboard-right, .dataset-grid, .team-grid, .handoff-grid, .two-columns, .skip-layout > *, .settings-grid) > .card:nth-child(4n + 3) {
+  --art: var(--panes);
+  --art-at: right top;
+  --art-size: min(310px, 66%) auto;
+}
+:is(.dashboard-right, .dataset-grid, .team-grid, .handoff-grid, .two-columns, .skip-layout > *, .settings-grid) > .card:nth-child(4n) {
+  --art: var(--swell);
+  --art-at: left bottom;
+  --art-size: min(400px, 80%) auto;
+}
+/* Wide and tall cards: dunes along the foot, or silk down the side. */
+.card:is(.table-card, .calendar-card, .property-detail, .call-details),
+.page-content > .card {
+  --art: var(--petals), var(--dunes);
+  --art-at: right top, bottom;
+  --art-size: 260px auto, 100% 96px;
+}
+.card:is(.queue-card, .thread-list, .agenda-card, .skip-stage) {
+  --art: var(--fall), var(--pool);
+  --art-at: right top, left bottom;
+  --art-size: 150px auto, min(300px, 86%) auto;
+}
+.card:is(.conversation, .call-person) {
+  --art: var(--panes), var(--ribbons);
+  --art-at: right top, right bottom;
+  --art-size: 300px auto, min(420px, 70%) auto;
+}
+.card.call-outcomes {
+  --art: var(--rings);
+  --art-size: 280px auto;
+}
+.card.ai-assist {
+  --art: var(--swell);
+  --art-at: left bottom;
+  --art-size: 100% auto;
+}
+.dashboard-left > .card:first-child {
+  --art: var(--fall), var(--pool);
+  --art-at: right top, left bottom;
+  --art-size: 210px auto, 340px auto;
+}
+.dashboard-left > .card:nth-child(3) {
+  --art: var(--petals), var(--dunes);
+  --art-at: right top, bottom;
+  --art-size: 280px auto, 100% 96px;
+}
+/* Plain cards: charts and bars, the next conversation, Tasks and the Inbox. */
+.card:has(.chart-container, .chart-placeholder, .stage-summary, .quality-list, .report-meter, .spotlight, .task-list),
+.inbox-layout:not(.mail-layout) > .card {
+  --art: none !important;
+}
+.kanban-column:not(.collapsed) {
+  background-image: url("./images/cards/rings.webp");
+  background-position: right bottom;
+  background-size: min(240px, 90%) auto;
+  background-repeat: no-repeat;
+}
+.kanban-column:not(.collapsed):nth-child(even) {
+  background-image: url("./images/cards/swell.webp");
+  background-position: left bottom;
+  background-size: 130% auto;
+}
+@media print {
+  .card,
+  .kanban-column {
+    background-image: none !important;
+  }
 }
 
 /* ---- The phone button's own lane ----

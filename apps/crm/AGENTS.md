@@ -33,7 +33,9 @@ The CRM is midnight navy, sapphire, burgundy and emerald on cool pale grey, with
 - Deep sapphire (`--primary`) is whatever is selected or switched on, and the focus rings and selection outlines.
 - A row of number cards is sapphire, indigo (`--indigo`), soft slate and emerald (`--emerald`), in that order. A fourth card that is not good news (Unassigned) takes `metric-plain` and stays slate.
 - Waiting, pending and changed things are indigo (`--warm-soft`, `--warm-ink`). Crimson (`--danger-ink` #9f1239) is only for overdue, do-not-call and other warnings, green only for good or finished.
-- Secondary text is #64748b on white cards and the slightly darker `--muted` #576579 on the page and on tinted boxes, where the lighter one is too pale to read.
+- Secondary text is #475569 on cards, #576579 on tinted boxes inside them and #334155 straight on the page, so it reads over the artwork.
+- The background is translucent silk ribbons in the palette's sapphire and indigo with a faint hint of emerald: `images/page-waves.webp` behind the see-through header and the top right, `images/page-waves-low.webp` along the lower edge. The sidebar is plain. Smooth sheets only, no thin lines. All artwork is ready-made pictures, not SVG filters: the browser redraws those on every scroll step, which made scrolling slow. They stay put while the page scrolls and the middle of the page stays clear. Text that sits straight on the page is #334155 or darker, so it reads over them.
+- Cards carry a decoration from one family of soft glassy shapes in `images/cards` (ribbons, dunes, petals, pool, rings, panes, fall, swell, and one per number card), except cards that hold a chart or bars, the Overview's next conversation, Tasks and the Inbox, which stay plain. The shapes sit in corners and along the foot, never in the middle, and neighbouring cards use different ones: see "Card decorations" in `crm.css`. A new kind of card sets `--art`, `--art-at` and `--art-size`.
 - Class and tone names that still say "peach" or "warm" follow these colours.
 
 ## Design decisions (product design pass, October 2026)
