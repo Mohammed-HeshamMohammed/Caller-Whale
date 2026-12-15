@@ -4,7 +4,7 @@
   "type": "module",
   "description": "Setup of Caller Whale's Firebase project: the auth service's account store",
   "dependencies": {
-    "firebase-admin": "14.5.1"
+    "firebase-admin": "14.6.0"
   },
   "overrides": {
     "glob": "^14.0.2",
