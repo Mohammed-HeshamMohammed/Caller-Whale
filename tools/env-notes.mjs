@@ -17,6 +17,7 @@ const examples = {
   'crm-core.production.example': 'crm-core',
   'crm-merge.production.example': 'crm-merge',
   'crm-outbox.production.example': 'crm-outbox',
+  'crm-places.production.example': 'crm-places',
   'assistant.production.example': 'assistant',
   'exports.production.example': 'exports',
   'speech-engine.production.example': 'speech-engine',

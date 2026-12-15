@@ -1,6 +1,6 @@
 // Caller Whale's Skip Tracing engine (../service, Python) as the CRM uses it. The desktop window reaches it through the Tauri
 // host (src-tauri/src/sidecar.rs); a browser tab on the dev server through /rpc (scripts/service-bridge.mjs). Where
-// neither exists, for instance the hosted demo, `engineAvailable` answers false and the page keeps its demo check.
+// neither exists (the hosted web CRM and the hosted demo), `engineExpected` is false and the engine is never asked for.
 import { phoneColumns, sourceValue } from "./skiptrace-fields.ts";
 
 export class EngineError extends Error {
@@ -44,17 +44,44 @@ export async function call(command, payload = {}) {
   return unwrap(await response.json());
 }
 
-let available;
-/** Whether the engine can be reached. Asked once per page load. */
+/** Whether this copy of the CRM comes with an engine at all. The hosted one has no Python bridge: its web server rejects /rpc with 405. */
+export const engineExpected = inDesktop || typeof window === "undefined" || ["localhost", "127.0.0.1"].includes(window.location.hostname);
+
+let answered = false;
+let asking = null;
+/** Whether the engine answers. Only a yes is remembered: an engine still starting is asked again the next time. */
 export function engineAvailable() {
-  // Hosted CRM has no Python bridge. Its web server rejects /rpc with 405.
-  if (!inDesktop && typeof window !== "undefined" && !["localhost", "127.0.0.1"].includes(window.location.hostname))
-    return Promise.resolve(false);
-  available ??= call("health.check").then(
-    () => true,
-    () => false,
-  );
-  return available;
+  if (!engineExpected) return Promise.resolve(false);
+  if (answered) return Promise.resolve(true);
+  asking ??= call("health.check")
+    .then(
+      () => (answered = true),
+      () => false,
+    )
+    .finally(() => (asking = null));
+  return asking;
+}
+
+/** Tells `onChange` whether the engine answers, and keeps asking until it does. `retry` asks at once; `stop` ends it. */
+export function watchEngine(onChange, every = 3000) {
+  let timer = null;
+  let live = true;
+  async function ask() {
+    clearTimeout(timer);
+    const there = await engineAvailable();
+    if (!live) return;
+    onChange(there);
+    clearTimeout(timer);
+    if (!there && engineExpected) timer = setTimeout(ask, every);
+  }
+  ask();
+  return {
+    retry: ask,
+    stop() {
+      live = false;
+      clearTimeout(timer);
+    },
+  };
 }
 
 /** Follows a job until it ends. `onEvent` gets each stage event, `onStart` the job id (cancelling needs it). */

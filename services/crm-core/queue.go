@@ -131,7 +131,8 @@ func quietLogger() *slog.Logger {
 var (
 	mergeQueues  = map[string]river.QueueConfig{queueMerge: {MaxWorkers: 1}, queueAssign: {MaxWorkers: 2}, queueUpkeep: {MaxWorkers: 2}}
 	outboxQueues = map[string]river.QueueConfig{queueOutbox: {MaxWorkers: 4}}
-	allQueues    = map[string]river.QueueConfig{queueMerge: {MaxWorkers: 1}, queueAssign: {MaxWorkers: 2}, queueUpkeep: {MaxWorkers: 2}, queueOutbox: {MaxWorkers: 4}}
+	placesQueues = map[string]river.QueueConfig{queuePlaces: {MaxWorkers: 1}}
+	allQueues    = map[string]river.QueueConfig{queueMerge: {MaxWorkers: 1}, queueAssign: {MaxWorkers: 2}, queueUpkeep: {MaxWorkers: 2}, queueOutbox: {MaxWorkers: 4}, queuePlaces: {MaxWorkers: 1}}
 )
 
 // startJobs makes the job queue's client and, when queues is not empty, works those queues. Every working client carries the whole list
@@ -270,6 +271,7 @@ func (s *server) notify(ctx context.Context, org, kind, entity string) {
 const (
 	queueUpkeep = "upkeep" // database upkeep beside the merges (crm-merge)
 	queueOutbox = "outbox" // everything that waits on another service (crm-outbox)
+	queuePlaces = "places" // where properties are on the map, from the US Census Bureau (crm-places, 0074)
 )
 
 type upkeepArgs struct {
@@ -316,6 +318,7 @@ var upkeepTasks = []upkeepTask{
 	{"idle_shifts", queueUpkeep, time.Minute, true, (*server).endIdleShifts},
 	{"leavers_calendars", queueOutbox, 10 * time.Minute, false, (*server).removeLeaversEvents},
 	{"workspace_exports", queueOutbox, time.Minute, false, (*server).buildWorkspaceExports},
+	{"find_places", queuePlaces, time.Minute, true, (*server).findPlaces},
 	{"scan_files", queueOutbox, 30 * time.Second, false, func(s *server, ctx context.Context) error {
 		if s.scanner == nil {
 			return nil

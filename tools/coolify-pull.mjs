@@ -2,12 +2,14 @@
 // reach Coolify through Cloudflare's bot protection, which stays on, so this pulls instead: it reads the deployments the Images
 // workflow records after the owner approves the "production" environment (tools/coolify-deploy.mjs --record), checks each again,
 // and applies it to Coolify on localhost. Reading a public repository's deployments needs no GitHub token. It remembers the last
-// deployment it applied in a state file, so each one is applied once; one that keeps failing is given up after three tries.
+// deployment it applied in a state file, so each one is applied once. An application counts as applied only once Coolify says its
+// deployment finished: one that failed (a cut-off image download, say, after which Coolify keeps the running version) is tried again
+// on the next run, and given up after three tries.
 //   node coolify-pull.mjs          apply what is new (COOLIFY_TOKEN; COOLIFY_URL defaults to http://localhost:8000)
 //   node coolify-pull.mjs --init   remember the newest deployment without applying anything (run once when installing)
 import { readFileSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
-import { PULL_ENVIRONMENT, checkApps, deploy } from "./coolify-deploy.mjs";
+import { PULL_ENVIRONMENT, checkApps, deployAndWait } from "./coolify-deploy.mjs";
 
 export const REPO = "Mohammed-HeshamMohammed/Turf";
 const IMAGES = "ghcr.io/mohammed-heshammohammed/";
@@ -33,7 +35,7 @@ export function appsOf(deployment) {
 /** Applies every pending deployment in order; returns the new state. Each application is applied on its own and remembered, so one
  * that fails (not set up yet, say) never holds back the others in the same deployment: a retry repeats only the ones that failed. A
  * deployment with a failure stops the queue so the order is kept, and is given up after three tries. */
-export async function pull({ deployments, state, base, token, log = console.log, apply = deploy }) {
+export async function pull({ deployments, state, base, token, log = console.log, apply = deployAndWait }) {
   const next = { lastId: state.lastId ?? 0, tries: { ...(state.tries ?? {}) }, done: { ...(state.done ?? {}) } };
   for (const d of pending(deployments, next)) {
     let apps;

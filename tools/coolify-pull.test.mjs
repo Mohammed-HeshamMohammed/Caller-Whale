@@ -52,3 +52,19 @@ test("an application that fails never holds back the others in its deployment, a
   state = await pull({ deployments: [two], state, base: "http://l", token: "t", log: () => {}, apply });
   assert.deepEqual(state, { lastId: 3, tries: {}, done: {} });
 });
+
+test("a deploy that fails in Coolify, like a cut-off image download, is applied again on the next run", async t => {
+  const answers = ["failed", "finished"];
+  t.mock.method(globalThis, "fetch", async (url, init) => {
+    if (init.method === "PATCH") return { status: 200, text: async () => "{}" };
+    if (init.method === "POST") return { status: 200, text: async () => JSON.stringify({ deployments: [{ resource_uuid: APP, deployment_uuid: "d" }] }) };
+    return { status: 200, text: async () => JSON.stringify({ status: answers.shift() }) };
+  });
+  const logs = [];
+  const run = state => pull({ deployments: [dep(3)], state, base: "http://l", token: "t", log: m => logs.push(m) });
+  let state = await run({ lastId: 2 });
+  assert.deepEqual(state, { lastId: 2, tries: { 3: 1 }, done: { 3: [] } });
+  assert.ok(logs.some(m => /d failed; Coolify kept the running version/.test(m)));
+  state = await run(state);
+  assert.deepEqual(state, { lastId: 3, tries: {}, done: {} });
+});

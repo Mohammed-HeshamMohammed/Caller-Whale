@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { mkdtempSync, writeFileSync, mkdirSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { deploy, plan, readRecords, checkApps, record, PULL_ENVIRONMENT } from "./coolify-deploy.mjs";
+import { deploy, deployAndWait, plan, readRecords, checkApps, record, waitFor, PULL_ENVIRONMENT } from "./coolify-deploy.mjs";
 
 const APP = "cs7nxvwhusacrlrsmolbqll9";
 const d = n => `sha256:${String(n).repeat(64)}`;
@@ -130,4 +130,57 @@ test("the approved plan is recorded as a GitHub deployment for the server's pull
   assert.equal(calls[1].url, "https://api.github.com/repos/o/r/deployments/42/statuses");
   assert.equal(calls[1].body.state, "success");
   assert.equal(calls[1].body.auto_inactive, true);
+});
+
+// Coolify as the puller meets it: the deploy is queued, then its deployment is read until it ends.
+function coolify(statuses, { deployments = [{ resource_uuid: APP, deployment_uuid: "dep1" }] } = {}) {
+  const calls = [];
+  const fetch = async (url, init) => {
+    const path = url.replace("https://c.test/api/v1", "");
+    calls.push(`${init.method} ${path}`);
+    if (init.method === "PATCH") return { status: 200, text: async () => "{}" };
+    if (init.method === "POST") return { status: 200, text: async () => JSON.stringify({ deployments }) };
+    const next = statuses.shift();
+    return typeof next === "number" ? { status: next, text: async () => "" } : { status: 200, text: async () => JSON.stringify({ status: next }) };
+  };
+  return { calls, fetch };
+}
+const quick = { base: "https://c.test", token: "t", log: () => {}, every: 1, sleep: async () => {} };
+
+test("a queued deploy counts only once Coolify says it finished", async t => {
+  const c = coolify(["queued", "in_progress", "finished"]);
+  t.mock.method(globalThis, "fetch", c.fetch);
+  await deployAndWait(plan([rec("cw-a", "")]), quick);
+  assert.deepEqual(c.calls.slice(-4), [`POST /deploy?uuid=${APP}&force=false`, "GET /deployments/dep1", "GET /deployments/dep1", "GET /deployments/dep1"]);
+});
+
+test("a deploy Coolify reports failed or cancelled throws, so it is tried again", async t => {
+  for (const end of ["failed", "cancelled-by-user"]) {
+    const c = coolify(["in_progress", end]);
+    t.mock.method(globalThis, "fetch", c.fetch);
+    await assert.rejects(deployAndWait(plan([rec("cw-a", "")]), quick), new RegExp(`dep1 ${end}; Coolify kept the running version`));
+  }
+});
+
+test("a deploy still running after the time allowed throws; a passing hiccup in reading it does not", async t => {
+  const c = coolify([500, "in_progress", "in_progress", "in_progress"]);
+  t.mock.method(globalThis, "fetch", c.fetch);
+  await assert.rejects(waitFor(APP, "dep1", { ...quick, timeout: 2 }), /not finished after/);
+  const d = coolify([502, "finished"]);
+  t.mock.method(globalThis, "fetch", d.fetch);
+  await waitFor(APP, "dep1", quick);
+});
+
+test("a deployment that cannot be read, or none named, is taken at Coolify's word", async t => {
+  const c = coolify([403, 403]);
+  t.mock.method(globalThis, "fetch", c.fetch);
+  const logs = [];
+  await waitFor(APP, "dep1", { ...quick, log: m => logs.push(m) });
+  await deployAndWait(plan([rec("cw-a", "")]), { ...quick, log: m => logs.push(m) });
+  assert.match(logs[0], /cannot be read \(403\); taken as applied/);
+  const none = coolify([], { deployments: [] });
+  t.mock.method(globalThis, "fetch", none.fetch);
+  await deployAndWait(plan([rec("cw-a", "")]), { ...quick, log: m => logs.push(m) });
+  assert.match(logs.at(-1), /named no deployment to follow/);
+  assert.ok(!none.calls.some(x => x.startsWith("GET")));
 });

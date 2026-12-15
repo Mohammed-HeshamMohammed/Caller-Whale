@@ -12,7 +12,8 @@ import { ServerImport } from "./ServerImport.jsx";
 import { SourceRows } from "./SourceRows.jsx";
 import { PropertyMap } from "./PropertyMap.jsx";
 import { LeadsMap } from "./LeadsMap.jsx";
-import { cancelJob, check, checkRepeats, engineAvailable, engineConfig, keepDoNotCall, prepare, saveCopy } from "./engine.ts";
+import { useEngine } from "./useEngine.js";
+import { cancelJob, check, checkRepeats, engineConfig, engineExpected, keepDoNotCall, prepare, saveCopy } from "./engine.ts";
 import { api } from "./remote/api.ts";
 import { leadSource } from "./lead-source.ts";
 import { listFromLeads } from "./remote/lead-list.ts";
@@ -572,8 +573,8 @@ export function SkipTracing() {
   const [fieldOverrides, setFieldOverrides] = useState({});
   const [signals, setSignals] = useState({ duplicates: true, outcomes: true, dnc: true, age: true });
   const [region, setRegion] = useState("US");
-  // The real engine when it can be reached (desktop window, dev server); the demo check otherwise (hosted demo).
-  const [engine, setEngine] = useState(null);
+  // The real engine, in the desktop window and on the dev server. Only the hosted sample workspace plays a demo check.
+  const [engine, askEngine] = useEngine();
   const [statuses, setStatuses] = useState(null);
   const [progress, setProgress] = useState(null);
   const [checked, setChecked] = useState(null);
@@ -582,17 +583,17 @@ export function SkipTracing() {
   const running = useRef(null);
   const timers = useRef([]);
   const stepNavigation = useRef(null);
-  useEffect(() => {
-    let live = true;
-    engineAvailable().then(value => live && setEngine(value));
-    return () => {
-      live = false;
+  useEffect(
+    () => () => {
       timers.current.forEach(clearTimeout);
       running.current?.abort();
-    };
-  }, []);
-  // The hosted web CRM has no engine and no "this device": no Local/Cloud choice and no demo check there.
-  const web = Boolean(state.remote) && engine === false;
+    },
+    [],
+  );
+  // The hosted web CRM has no engine and no "this device": no Local/Cloud choice and no check there, real or demo.
+  const web = Boolean(state.remote) && !engineExpected;
+  const demo = !state.remote && !engineExpected;
+  const missing = engineExpected && engine === false;
   const dataset = datasets.find(item => item.id === datasetId);
   // Worked out again only when the list, its rows or the mapping change, not on every render: a list can hold tens of
   // thousands of rows.
@@ -687,11 +688,12 @@ export function SkipTracing() {
         }, index * 500),
       );
   }
+  const canRun = Boolean(primary) && Boolean(engine || demo) && (state.online || mode !== "Cloud");
   async function run() {
-    if (!primary || (!state.online && mode === "Cloud")) return;
+    if (!canRun) return;
     reset();
     setStep(3);
-    if (!engine) return runDemo();
+    if (demo) return runDemo();
     const controller = new AbortController();
     running.current = controller;
     setProgress({ label: "Preparing the list", value: 0, max: 1 });
@@ -782,11 +784,20 @@ export function SkipTracing() {
           <span className="execution-icon">{mode === "Local" ? <HardDrives size={23} /> : <Cloud size={23} />}</span>
           <div>
             <strong>{mode === "Local" ? "Local workspace · works offline" : "Cloud workspace · shared job"} </strong>
-            <p>
-              {mode === "Local" ? "Your source stays on this device until you choose to publish it." : "Your team can follow the job and review its results."}
+            <p role={missing ? "status" : undefined}>
+              {missing
+                ? "The Skip Tracing engine is not answering yet. Caller Whale keeps trying; checks can run once it answers."
+                : demo
+                  ? "This is the sample workspace: a check here is a demo and shows sample results. Real checks run in the Caller Whale desktop app."
+                  : mode === "Local"
+                    ? "Your source stays on this device until you choose to publish it."
+                    : "Your team can follow the job and review its results."}
             </p>
           </div>
-          <Badge tone={engine ? "good" : ""}>{engine === null ? "Connecting…" : engine ? "Caller Whale engine" : "Demo check"}</Badge>
+          {missing && <Button onClick={askEngine}>Try again</Button>}
+          <Badge tone={engine ? "good" : missing ? "danger" : ""}>
+            {demo ? "Demo · sample results" : engine ? "Caller Whale engine" : missing ? "Engine not answering" : "Connecting…"}
+          </Badge>
         </div>
       )}
       <nav ref={stepNavigation} className="wizard-steps" aria-label="Skip Tracing steps">
@@ -1003,9 +1014,13 @@ export function SkipTracing() {
                   );
                 })}
               </div>
-              <Button variant="primary" icon={ShieldCheck} disabled={!primary || engine === null || web || (!state.online && mode === "Cloud")} onClick={run}>
-                {engine ? "Run check" : "Run demo check"}
-              </Button>
+              {web ? (
+                <p className="notice subtle">Checks run in the Caller Whale desktop app. Original source rows are unchanged.</p>
+              ) : (
+                <Button variant="primary" icon={ShieldCheck} disabled={!canRun} onClick={run}>
+                  {demo ? "Run demo check" : "Run check"}
+                </Button>
+              )}
             </>
           )}
           {step === 3 && (
@@ -1016,7 +1031,7 @@ export function SkipTracing() {
                   <h3>{progress.label}</h3>
                   <LiquidProgress value={progress.max ? (progress.value / progress.max) * 100 : null} label={progress.label} />
                   <p>
-                    {engine ? "Caller Whale engine" : "Simulated " + mode.toLowerCase() + " check"} · {rows.length} rows
+                    {demo ? "Simulated " + mode.toLowerCase() + " check" : "Caller Whale engine"} · {rows.length} rows
                   </p>
                   <Button onClick={cancel}>Cancel check</Button>
                 </div>
@@ -1116,7 +1131,7 @@ export function SkipTracing() {
                   </div>
                   {!checked.engine && (
                     <p className="notice subtle">
-                      These are illustrative results from the sample records. The Caller Whale engine runs in the desktop app and on the dev server.
+                      These are illustrative results from the sample records. Real checks run in the Caller Whale desktop app.
                     </p>
                   )}
                   <Button variant="primary" onClick={() => setStep(4)}>
@@ -1127,12 +1142,14 @@ export function SkipTracing() {
                 <Empty
                   title={cancelled ? "Check cancelled" : "Your results will appear here"}
                   action={
-                    <Button onClick={run} disabled={!primary || engine === null}>
-                      {engine ? "Run check" : "Run demo check"}
-                    </Button>
+                    web ? undefined : (
+                      <Button onClick={run} disabled={!canRun}>
+                        {demo ? "Run demo check" : "Run check"}
+                      </Button>
+                    )
                   }
                 >
-                  Original source rows are unchanged.
+                  {web ? "Checks run in the Caller Whale desktop app. " : ""}Original source rows are unchanged.
                 </Empty>
               )}
             </>

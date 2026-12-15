@@ -12,6 +12,7 @@ RUN go mod download
 COPY services/crm-core/*.go ./
 COPY services/crm-core/cmd ./cmd
 COPY services/crm-core/migrations ./migrations
+COPY services/crm-core/places ./places
 # The database tests need a PostgreSQL and are skipped here; run them with `go test` where one is available.
 RUN go vet ./... && go test ./... && CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /out/service ./cmd/crm-outbox
 
