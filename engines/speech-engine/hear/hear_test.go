@@ -14,6 +14,8 @@ func TestCapitalsAreWrittenInSentenceCase(t *testing.T) {
 		"Already fine.":                      "Already fine.",
 		"  ":                                 "",
 		"4127":                               "4127",
+		"The HOA fees are$200 a month.":      "The HOA fees are $200 a month.",
+		"It costs $5.":                       "It costs $5.",
 	} {
 		if got := Tidy(in); got != want {
 			t.Fatalf("Tidy(%q) = %q, want %q", in, got, want)

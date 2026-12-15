@@ -21,3 +21,7 @@ For Spanish, `make.py <models folder> es` reads `lines_es.txt` in four open Span
 and C++. The models come from [sherpa-onnx's releases](https://github.com/k2-fsa/sherpa-onnx/releases). The voices are synthetic, so a set of
 recorded calls (with the people's consent) should replace them before the numbers are relied on. The results so far are in
 `../../README.md`.
+
+`make.py <models folder> re` and `export.py <out folder> re` make the real-estate set from `lines_re.txt` (20 lines full of the
+trade's words, one English voice) for checking `hear/hotwords-en.txt`. `translate_pairs.tsv` holds 30 English↔Spanish call lines
+for scoring translation models (README.md, Translation).
