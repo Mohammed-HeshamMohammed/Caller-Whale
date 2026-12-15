@@ -1,5 +1,5 @@
 # Builds phone-quality test audio (run with piper-tts installed) from the sentences: a different voice for each, 8 kHz mu-law like a phone line, half with noise.
-#   python make.py <models folder> [en|es]   (es: lines_es.txt, four Spanish voices from Spain, Mexico and Argentina, into audio-es/ and set-es.json)
+#   python make.py <models folder> [en|es|re]   (re: lines_re.txt, real-estate words, into audio-re/ and set-re.json; es: lines_es.txt, four Spanish voices from Spain, Mexico and Argentina, into audio-es/ and set-es.json)
 import json, os, sys, warnings, numpy as np
 warnings.simplefilter('ignore')
 from piper import PiperVoice, SynthesisConfig
@@ -19,6 +19,9 @@ if LANG == "es":
 else:
     voices = [PiperVoice.load(os.path.join(M, "vits-piper-en_US-libritts_r-medium", "en_US-libritts_r-medium.onnx"))]
     LINES, AUDIO, SET = "lines.txt", "audio", "set.json"
+if LANG == "re":   # real-estate words (lines_re.txt), English voices, into audio-re/ and set-re.json
+    HOT = {}
+    LINES, AUDIO, SET = "lines_re.txt", "audio-re", "set-re.json"
 rng = np.random.default_rng(7); out = []
 os.makedirs(os.path.join(D, AUDIO), exist_ok=True)
 for i, line in enumerate(open(os.path.join(D, LINES)).read().splitlines()):

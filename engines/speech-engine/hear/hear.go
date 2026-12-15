@@ -15,6 +15,7 @@ import (
 	"math"
 	"os"
 	"path/filepath"
+	"regexp"
 	"sort"
 	"strings"
 	"sync"
@@ -94,7 +95,25 @@ func LoadLive(dir string, threads int) (*sherpa.OnlineRecognizer, error) {
 }
 
 // LoadFinish loads the accurate pass: an offline NeMo transducer folder such as Parakeet TDT 0.6B.
+// A hotwords.txt beside the model (and its bpe.vocab) is listened for at hotwordsScore: for English, the real-estate words that
+// Parakeet mishears without it (README.md).
 func LoadFinish(dir string, threads int) (*sherpa.OfflineRecognizer, error) {
+	words := filepath.Join(dir, "hotwords.txt")
+	if _, err := os.Stat(words); err != nil {
+		words = ""
+	} else if _, err := os.Stat(filepath.Join(dir, "bpe.vocab")); err != nil {
+		words = ""
+	}
+	return LoadFinishWith(dir, threads, words, hotwordsScore)
+}
+
+// hotwordsScore is how strongly the word list counts: at 1.0 the real-estate set's finished lines went from 14.9% to 13.6% of words
+// wrong and the general set stayed at 7.4%; at 1.5 the general set got worse (8.1%), at 3 the words took over whole lines.
+const hotwordsScore = 1.0
+
+// LoadFinishWith is LoadFinish with a list of words to listen for (one per line, in capitals) and how strongly: the pass then
+// searches several paths (modified beam search) and favours those words. It needs the model's bpe.vocab beside tokens.txt.
+func LoadFinishWith(dir string, threads int, hotwords string, score float32) (*sherpa.OfflineRecognizer, error) {
 	var files [3]string
 	for i, part := range []string{"encoder", "decoder", "joiner"} {
 		f, err := modelFile(dir, part, true)
@@ -111,6 +130,10 @@ func LoadFinish(dir string, threads int) (*sherpa.OfflineRecognizer, error) {
 	c.ModelConfig.Provider = "cpu"
 	c.ModelConfig.ModelType = "nemo_transducer"
 	c.DecodingMethod = "greedy_search"
+	if hotwords != "" {
+		c.DecodingMethod, c.MaxActivePaths, c.HotwordsFile, c.HotwordsScore = "modified_beam_search", 4, hotwords, score
+		c.ModelConfig.ModelingUnit, c.ModelConfig.BpeVocab = "bpe", filepath.Join(dir, "bpe.vocab")
+	}
 	r := sherpa.NewOfflineRecognizer(&c)
 	if r == nil {
 		return nil, fmt.Errorf("could not load the accurate model in %s", dir)
@@ -204,6 +227,7 @@ func (m *Models) punctuate(text string) string {
 // Tidy writes a line in sentence case when a model wrote it in capitals (which reads as shouting), and trims its spaces.
 func Tidy(text string) string {
 	text = strings.Join(strings.Fields(text), " ")
+	text = stuckDollar.ReplaceAllString(text, "$1 $$") // Parakeet writes "are$200": a space goes before the amount
 	if text == "" || text != strings.ToUpper(text) || !strings.ContainsFunc(text, unicode.IsLetter) {
 		return text
 	}
@@ -218,6 +242,8 @@ func Tidy(text string) string {
 	r[0] = unicode.ToUpper(r[0])
 	return string(r)
 }
+
+var stuckDollar = regexp.MustCompile(`(\pL)\$`)
 
 // maxRefreshSeconds: lines longer than this keep the live words without refreshes (rare: a line ends after 20 s of speech).
 const maxRefreshSeconds = 12

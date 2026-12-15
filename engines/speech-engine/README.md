@@ -57,6 +57,22 @@ Put in the image by the Dockerfile's `models` stage, under `/models`:
   Spanish. Its README stays beside it for the credit; neither NVIDIA nor Moondream endorses Caller Whale.
 - `vad/silero_vad.onnx`: Silero VAD (MIT), which tells when someone starts and stops talking.
 
+### Real-estate words
+
+Parakeet hears ordinary English well but mishears the trade's words: on 20 call lines full of them (`tools/eval/lines_re.txt`,
+`make.py ... re`) it wrote "RV" for ARV, "this growth" for escrow, "lie in" for lien, "Hoe" for HOA and "Doku Sahine" for
+DocuSign. The English accurate pass now listens for the words in `hear/hotwords-en.txt` (the image puts them beside the model as
+`hotwords.txt`, with a `bpe.vocab` made from its `tokens.txt`), searching four paths and favouring those words at a strength of 1.0:
+
+| Strength | Real-estate set, finished words wrong | General set, finished words wrong |
+| --- | --- | --- |
+| No list (before) | 14.9% | 7.4% |
+| **1.0 (the engine)** | **13.6%** | **7.4%** |
+| 1.5 | 13.2% | 8.1% |
+| 3 | 26.8% (the words take over whole lines) | |
+
+Add a word to the list only when calls show it misheard; at higher strengths the list starts writing its words where none were said.
+
 ## Spanish
 
 Spanish has no streaming model with a licence we could check, so it is heard without one (`hear/vad.go`): Silero VAD tells when a

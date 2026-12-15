@@ -38,6 +38,11 @@ RUN mkdir -p /models && cd /models \
  && for d in en es; do [ -d "$d" ] || continue; rm -rf "$d/test_wavs" "$d"/*.sh; \
       for part in encoder joiner; do ls "$d/$part"*.int8.onnx >/dev/null 2>&1 && find "$d" -name "$part*.onnx" ! -name "*.int8.onnx" -delete; done; \
       ls "$d"/decoder*.onnx | grep -v int8 >/dev/null 2>&1 && rm -f "$d"/decoder*.int8.onnx; done
+# The real-estate words the English accurate pass listens for (hear/hotwords-en.txt), and the vocabulary that spells them in the
+# model's own pieces, made from its tokens.txt.
+COPY engines/speech-engine/hear/hotwords-en.txt /build/hotwords-en.txt
+RUN if [ -d /models/en-final ]; then cp /build/hotwords-en.txt /models/en-final/hotwords.txt \
+      && awk '{print $1 "\t" (-$2)}' /models/en-final/tokens.txt > /models/en-final/bpe.vocab; fi
 # The translation models, and CTranslate2's own C++ library from its release (the engine links to it).
 COPY engines/speech-engine/tools/requirements.txt engines/speech-engine/tools/build_translate_models.py /build/
 RUN pip install --no-cache-dir --disable-pip-version-check -r /build/requirements.txt \

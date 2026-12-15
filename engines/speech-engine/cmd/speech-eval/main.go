@@ -18,6 +18,7 @@ import (
 	"time"
 
 	"callerwhale/speech-engine/hear"
+	sherpa "github.com/k2-fsa/sherpa-onnx-go-linux"
 )
 
 var notWord = regexp.MustCompile(`[^\p{L}\p{N}' ]`)
@@ -74,6 +75,8 @@ func main() {
 	live := flag.String("live", "", "the streaming model folder")
 	finish := flag.String("finish", "", "the accurate model folder")
 	punct := flag.String("punct", "", "the punctuation model folder")
+	hot := flag.String("finish-hot", "", "words for the accurate pass to listen for, one per line")
+	hotScore := flag.Float64("hot-score", 1.5, "how strongly the accurate pass favours them")
 	vad := flag.String("vad", "", "Silero VAD's model file: hear without a streaming model (no -live), as Spanish is")
 	flag.StringVar(&lang, "lang", "en", "the set's language (es leaves numbers out of the score)")
 	refresh := flag.Float64("refresh", 0, "seconds between refreshes of the live words (0: none)")
@@ -98,7 +101,13 @@ func main() {
 		panic(err)
 	}
 	if *finish != "" {
-		if m.Finish, err = hear.LoadFinish(*finish, 1); err != nil {
+		load := func() (*sherpa.OfflineRecognizer, error) { return hear.LoadFinish(*finish, 1) } // its own hotwords.txt, as the engine
+		if *hot != "" {
+			load = func() (*sherpa.OfflineRecognizer, error) {
+				return hear.LoadFinishWith(*finish, 1, *hot, float32(*hotScore))
+			}
+		}
+		if m.Finish, err = load(); err != nil {
 			panic(err)
 		}
 	}
