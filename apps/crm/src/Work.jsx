@@ -985,7 +985,7 @@ export function Deals({ id }) {
     <>
       <PageHeader title="Deals">
         {capability(state, "finance") && (!state.remote || leads.length > deals.length) && (
-          <Button variant="primary" icon={Plus} onClick={() => setCreating(true)}>
+          <Button variant="primary new-action" icon={Plus} onClick={() => setCreating(true)}>
             New deal
           </Button>
         )}
@@ -1207,7 +1207,7 @@ export function Tasks({ create = false }) {
     <>
       <PageHeader title="Tasks" description={"All times shown in " + state.settings.timezone + "."}>
         {editable && (
-          <Button variant="primary" icon={Plus} onClick={() => navigate("work/tasks/new")}>
+          <Button variant="primary new-action" icon={Plus} onClick={() => navigate("work/tasks/new")}>
             New task
           </Button>
         )}
@@ -1430,7 +1430,7 @@ export function Calendar() {
       <PageHeader title="Calendar" description={"Appointments and next steps · " + state.settings.timezone}>
         <Button onClick={() => { const day = today(); goTo(Number(day.slice(0, 4)), Number(day.slice(5, 7)) - 1, day); }}>Today</Button>
         {capability(state, "edit") && (
-          <Button variant="primary" icon={Plus} onClick={() => navigate("work/tasks/new")}>
+          <Button variant="primary new-action" icon={Plus} onClick={() => navigate("work/tasks/new")}>
             New task
           </Button>
         )}
@@ -1564,7 +1564,7 @@ export function Inbox() {
       <PageHeader title="Inbox" description="Email, SMS and team messages, with leads or phone numbers.">
         {canMessage && (
           <Button
-            variant="primary"
+            variant="primary new-action"
             icon={Plus}
             onClick={() => {
               setNewLeadId(requested || leads[0]?.id || "");

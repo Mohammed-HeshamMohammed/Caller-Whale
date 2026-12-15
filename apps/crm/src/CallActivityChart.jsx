@@ -56,7 +56,7 @@ export function CallActivityChart() {
       >
         <ResponsiveContainer width="100%" height="100%" minWidth={0}>
           <AreaChart accessibilityLayer data={CALL_TREND} margin={{ top: 12, right: 12, left: 0, bottom: 8 }}>
-            <CartesianGrid vertical={false} stroke="#dfdde6" />
+            <CartesianGrid vertical={false} stroke="#d5dde8" />
             <XAxis
               type="number"
               dataKey="slot"
@@ -65,20 +65,20 @@ export function CallActivityChart() {
               tickFormatter={value => CALL_DAYS[Math.floor(value / 24)]}
               axisLine={false}
               tickLine={false}
-              tick={{ fill: "#595665", fontSize: 12 }}
+              tick={{ fill: "#576579", fontSize: 12 }}
               dy={8}
             />
-            <YAxis width={25} allowDecimals={false} axisLine={false} tickLine={false} tick={{ fill: "#595665", fontSize: 10 }} />
-            <Tooltip content={<IntervalTooltip />} cursor={{ stroke: "#8f8b9e", strokeDasharray: "3 4" }} isAnimationActive={false} />
+            <YAxis width={25} allowDecimals={false} axisLine={false} tickLine={false} tick={{ fill: "#576579", fontSize: 10 }} />
+            <Tooltip content={<IntervalTooltip />} cursor={{ stroke: "#8494a8", strokeDasharray: "3 4" }} isAnimationActive={false} />
             <Area
               type="monotone"
               dataKey="calls"
               name="Calls made"
-              stroke="#3a80b8"
-              fill="#3a80b8"
+              stroke="#2563eb"
+              fill="#2563eb"
               strokeWidth={2}
               fillOpacity={0.22}
-              dot={{ r: 2.5, fill: "#fff", stroke: "#3a80b8", strokeWidth: 1.3 }}
+              dot={{ r: 2.5, fill: "#fff", stroke: "#2563eb", strokeWidth: 1.3 }}
               activeDot={{ r: 5, stroke: "white", strokeWidth: 2 }}
               isAnimationActive={false}
             />
@@ -86,11 +86,11 @@ export function CallActivityChart() {
               type="monotone"
               dataKey="reached"
               name="Reached a person"
-              stroke="#a65356"
-              fill="#a65356"
+              stroke="#059669"
+              fill="#059669"
               strokeWidth={2}
               fillOpacity={0.2}
-              dot={{ r: 2.5, fill: "#fff", stroke: "#a65356", strokeWidth: 1.3 }}
+              dot={{ r: 2.5, fill: "#fff", stroke: "#059669", strokeWidth: 1.3 }}
               activeDot={{ r: 5, stroke: "white", strokeWidth: 2 }}
               isAnimationActive={false}
             />
