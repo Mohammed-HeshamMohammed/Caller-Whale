@@ -110,4 +110,14 @@ test("a place the server found is drawn by how it was found; supplied coordinate
   assert.deepEqual([recordLocation(area).kind, recordLocation(area).label], ["area", "ZIP code area · approximate"]);
   assert.deepEqual([supplied.latitude, recordLocation(supplied).label], [30.27, "Supplied coordinates"]);
   assert.equal(none.geo, undefined);
+
+test("a signed-in workspace's leads are located by their own columns, though the list names none", async () => {
+  const { listFromLeads } = await import("../src/remote/lead-list.ts");
+  const { rows } = listFromLeads([
+    { id: "l1", name: "Pat", address: "1 Main St", city: "Austin", region: "TX", zip: "78701", latitude: 30.27, longitude: -97.74 },
+    { id: "l2", name: "Sam", address: "2 Oak Ave", city: "Austin", region: "TX", zip: "78702" },
+  ]);
+  const [one, two] = rows.map(row => recordLocation(row, { id: "p", columns: [], rows: 2 }));
+  assert.deepEqual([one.kind, one.point], ["coordinates", [30.27, -97.74]]);
+  assert.deepEqual([two.kind, two.address], ["address", "2 Oak Ave, Austin, TX, 78702"]);
 });
