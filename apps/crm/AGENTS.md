@@ -24,16 +24,19 @@ Build app UI in `src/`. Keep `.openai/hosting.json`, `worker/index.js`, `scripts
 
 ## Theme (December 2026)
 
-The CRM is slate, sky blue, red and sand, with the CRM's own rules above and below still in force. The website has its own colours.
+The CRM is midnight navy, sapphire, burgundy and emerald on cool pale grey, with the CRM's own rules above and below still in force. The website has its own colours.
 
-- Pale grey pages (`--page` #f1f0f4) and white cards with a clear edge (`--lp-card`). White fields, search boxes and round buttons on white cards carry the same edge; calendar day tiles take the faint `--shell` fill.
-- The sidebar, and the phone drawer, are slate (`--primary` #42404d) with white text; the selected page is a sky blue pill with dark text, and counts there are sand. The header stays page-coloured. The captions window and toasts are a darker slate (`--dark`).
-- Red (`--action` #cf3f3d) with white text is the main button. Buttons that place a call (Start call, Call, Auto dial) are sky blue instead, because a red phone means hang up; End call is solid red. Give a new call button `variant="primary call-action"`.
-- Sky blue (`--accent` #6cabdd) is a fill under dark text: counts, the first number card, call buttons. It is too pale for lines on white, so progress bars and the first chart line use `--sky-strong`; the second chart line is brick (#a65356). `--accent-soft` and `--accent-ink` are the soft and deep blue pair.
-- Slate is whatever is selected or switched on, and the focus rings and selection outlines.
-- In a row of number cards the first is sky blue and the second a soft sand tint with a sand icon; the rest stay white. Never fill a whole card with red.
-- Waiting, pending and changed things are sand (`--warm-soft`, `--warm-ink`). Brick red (`--danger-ink` #9b2f33) is only for overdue, do-not-call and other warnings, green only for good or finished.
-- Class and tone names that still say "peach" follow these colours.
+- Pale pages (`--page` #f1f5f9) and white cards with a clear edge (`--lp-card`). White fields, search boxes and round buttons on white cards carry the same edge; calendar day tiles take the faint `--shell` fill. The header is white.
+- The sidebar, and the phone drawer, are midnight navy (`--sidebar` #0f1926) with white text; the selected page is a sapphire pill. The captions window and toasts are the same navy (`--dark`).
+- Main buttons are sapphire (`--sapphire`, #1e3a8a to #2563eb) with white text, calls included. Burgundy (`--action` #881337) is only a page's "+ New" button (`variant="primary new-action"`), counts, and ending a call. A button that places a call is never red, because a red phone means hang up; give it `variant="primary call-action"`.
+- Light blue (`--accent` #93c5fd) is a fill under dark text or a mark on navy. It is too pale for lines on white, so progress bars and the first chart line use `--sky-strong`; the second chart line is emerald (#059669). `--accent-soft` and `--accent-ink` are the soft and deep blue pair.
+- Deep sapphire (`--primary`) is whatever is selected or switched on, and the focus rings and selection outlines.
+- A row of number cards is sapphire, indigo (`--indigo`), soft slate and emerald (`--emerald`), in that order. A fourth card that is not good news (Unassigned) takes `metric-plain` and stays slate.
+- Waiting, pending and changed things are indigo (`--warm-soft`, `--warm-ink`). Crimson (`--danger-ink` #9f1239) is only for overdue, do-not-call and other warnings, green only for good or finished.
+- Secondary text is #475569 on cards, #576579 on tinted boxes inside them and #334155 straight on the page, so it reads over the artwork.
+- The background is translucent silk ribbons in the palette's sapphire and indigo with a faint hint of emerald: `images/page-waves.webp` behind the see-through header and the top right, `images/page-waves-low.webp` along the lower edge. The sidebar is plain. Smooth sheets only, no thin lines. All artwork is ready-made pictures, not SVG filters: the browser redraws those on every scroll step, which made scrolling slow. They stay put while the page scrolls and the middle of the page stays clear. Text that sits straight on the page is #334155 or darker, so it reads over them.
+- Cards carry a decoration from one family of soft glassy shapes in `images/cards` (ribbons, dunes, petals, pool, rings, panes, fall, swell, and one per number card), except cards that hold a chart or bars, the Overview's next conversation, Tasks and the Inbox, which stay plain. The shapes sit in corners and along the foot, never in the middle, and neighbouring cards use different ones: see "Card decorations" in `crm.css`. A new kind of card sets `--art`, `--art-at` and `--art-size`.
+- Class and tone names that still say "peach" or "warm" follow these colours.
 
 ## Design decisions (product design pass, October 2026)
 
@@ -50,7 +53,7 @@ The CRM is slate, sky blue, red and sand, with the CRM's own rules above and bel
 - The call-status bar expands into the card and smoothly pushes the details below down. On hangup it becomes the outcome-waiting state; collapse it after an outcome is recorded when no next call starts. Keep the queue and workspace columns fixed; respect reduced motion.
 - Auto dial belongs at the top right of the Calls page header. It runs one pass through the eligible demo queue, advances after saving each outcome, and pauses for callbacks or transfers. Pausing auto dial leaves the current call running.
 - Either side hanging up keeps the same lead and stopped timer until the caller records an outcome. Voicemail, Not available, Dead call, Wrong number and Do not call are quick outcomes: one click logs the result and continues auto dial, without written feedback or a second Save. Conversation outcomes retain the explicit Save feedback step. Notes are always optional, and any entered notes are saved with quick outcomes too. Block queue changes and new calls while the outcome is pending. "Simulate contact hangup" is available with Show demo notes enabled.
-- Auto dial must catch the eye using the CRM's own palette: sky blue with dark text while idle, dark slate with white text while active. Avoid unrelated gradients and glowing pulses.
+- Auto dial must catch the eye using the CRM's own palette: sapphire with white text while idle, midnight navy with white text while active. Avoid unrelated gradients and glowing pulses.
 - Until a workspace has its first goal, the person who can set it (owner, admin, solo) is asked: a pop-up opens once (Later closes it), and "Set your team's goal" stays in the notifications and Needs you today with no way to clear it until a goal is saved. It never covers a call, and callers are never asked. The Overview has no Goals card: everyone checks progress in the same pop-up, opened from Goals in the avatar menu, which shows their first goal's count. The Team page keeps its card.
 - On wide screens the phone icon has its own lane: the page ends before it, so it never covers a control. On phones every page ends with spare room below.
 - A signed-in workspace never shows sample content: no Oak & Palm in scripts (`companyName`), no stock house photo beside a real lead, no "preview" or "demo" labels.
@@ -62,7 +65,7 @@ The CRM is slate, sky blue, red and sand, with the CRM's own rules above and bel
 - The overview opens with "Needs you today": due tasks, expected callbacks, handoffs to accept and unread messages, each with the one action that deals with it.
 - Every on/off setting is the same switch (`Checkbox` renders it). Every other checkbox (table row selection, lists of options) is drawn by the app, never the browser's: a rounded box that fills with ink and draws a tick (`input[type="checkbox"]` in crm.css, no `accent-color`).
 - Reversible removals (archive a lead, delete a task or note) happen at once with Undo in the toast. Permanent removals (delete a lead for good, delete a deal) still ask first.
-- Grey text uses `--muted` (#595665), which passes contrast on every surface; avoid lighter greys for text. Landmarks are named, there is a skip link, and the More menu works from the keyboard.
+- Grey text uses `--muted` (#576579), which passes contrast on every surface; avoid lighter greys for text. Landmarks are named, there is a skip link, and the More menu works from the keyboard.
 - On phones nothing scrolls sideways, tap targets are at least 40px tall, and the search moves to its own row under the header.
 - `npm run css:unused` lists stylesheet rules no code uses (`-- --write` removes them). After any stylesheet clean-up, compare every screen at desktop and phone width before committing; merging repeated rules or @media blocks automatically changed phone layouts and was rejected.
 

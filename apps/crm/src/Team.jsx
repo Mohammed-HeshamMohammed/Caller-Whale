@@ -88,7 +88,7 @@ export function Team() {
           ["Open next steps", openTasks, "Assigned and not completed", CheckCircle],
           ["Unassigned", unassigned, unassigned ? "Waiting for an owner" : "Every lead has an owner", Handshake],
         ].map(([label, value, detail, Icon]) => (
-          <Card key={label} className="metric">
+          <Card key={label} className={"metric" + (label === "Unassigned" ? " metric-plain" : "")}>
             <div className="metric-label">
               <span>{label}</span>
               <Icon size={20} weight="light" />
