@@ -195,6 +195,7 @@ jobs:
         --- PASS: TestAStatusChangeReachesTheCRMAfterAnOutage
         --- PASS: TestACanadianLeadsHoursAreTheirOwn
         --- PASS: TestALeadIsCalledFromTheAgencysNumberNearestThem
+        --- PASS: TestCaptionsCanBeTriedWithoutACall
         --- PASS: TestEachRegionKeepsItsOwnCallingHours
         --- PASS: TestAStatesOwnCallingHoursCount
         --- PASS: TestReadingCaptionsForSignals
@@ -438,6 +439,9 @@ jobs:
         --- PASS: TestARealModelHearsPhoneAudio
         --- PASS: TestAWordSaidAcrossARefreshIsShownOnce
         --- PASS: TestOneSideBeingHeardDoesNotHoldUpTheOther
+        --- PASS: TestAPracticeStreamsLinesComeBackOnItsOwnSocket
+        --- PASS: TestEachSentenceIsTranslatedOnItsOwn
+        --- PASS: TestARefreshWaitsLongerAfterASlowOne
         --- PASS: TestTheVoiceDetectorFindsWhereALineStartsAndEnds
         --- PASS: TestABehindDialerGetsTheNewestWordsAndEveryFinishedLine
 

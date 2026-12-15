@@ -54,7 +54,11 @@ func captionsSignature(token, call, lang, to string, expires int64) string {
 // captionsStreamURL is where Telnyx sends a call's audio: the speech engine, with the call, its language, the language its finished
 // lines are also translated into (AI-19) and the signature.
 func (s *server) captionsStreamURL(call, lang, to string) string {
-	expires := s.now().Add(captionsStreamLife).Unix()
+	return s.captionsURLFor(call, lang, to, s.now().Add(captionsStreamLife).Unix())
+}
+
+// captionsURLFor is a signed stream address that can be opened until expires.
+func (s *server) captionsURLFor(call, lang, to string, expires int64) string {
 	q := url.Values{"call": {call}, "lang": {lang}, "to": {to}, "exp": {strconv.FormatInt(expires, 10)},
 		"sig": {captionsSignature(s.cfg.captionsToken, call, lang, to, expires)}}
 	sep := "?"

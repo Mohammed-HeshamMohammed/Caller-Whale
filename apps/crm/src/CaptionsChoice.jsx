@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { dialer, dialerBase } from "./remote/dialer.ts";
+import { TryCaptions } from "./TryCaptions.jsx";
 import { Badge, Card, Field, Select } from "./ui.jsx";
 
 const NAMES = { en: "English", es: "Spanish" };
@@ -81,6 +82,7 @@ export function CaptionsChoice({ notify }) {
           <Badge>Set by the owner or an admin</Badge>
         </div>
       )}
+      <TryCaptions language={settings.language} translateTo={settings.translate_to} />
     </Card>
   );
 }

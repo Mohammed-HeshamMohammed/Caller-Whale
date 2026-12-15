@@ -6,6 +6,7 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 )
 
 func TestCapitalsAreWrittenInSentenceCase(t *testing.T) {
@@ -14,6 +15,8 @@ func TestCapitalsAreWrittenInSentenceCase(t *testing.T) {
 		"Already fine.":                      "Already fine.",
 		"  ":                                 "",
 		"4127":                               "4127",
+		"The HOA fees are$200 a month.":      "The HOA fees are $200 a month.",
+		"It costs $5.":                       "It costs $5.",
 	} {
 		if got := Tidy(in); got != want {
 			t.Fatalf("Tidy(%q) = %q, want %q", in, got, want)
@@ -190,5 +193,17 @@ func TestSpanishIsHeardWithoutAStreamingModel(t *testing.T) {
 	t.Logf("live %q, finished %q", live, finals)
 	if len(live) == 0 || len(finals) != 1 || !strings.Contains(strings.ToLower(finals[0]), "mañana") || !strings.ContainsAny(finals[0], ".?") {
 		t.Fatalf("live %q, finished %q", live, finals)
+	}
+}
+
+// TestARefreshWaitsLongerAfterASlowOne: refreshes stay at the interval set while they are quick, and are spaced by their own cost
+// once they take longer, so a side on a busy server catches up with its own audio.
+func TestARefreshWaitsLongerAfterASlowOne(t *testing.T) {
+	const rate, refresh = 16000, 16000 // one second
+	for took, want := range map[time.Duration]int{0: refresh, 300 * time.Millisecond: refresh, time.Second: refresh,
+		2 * time.Second: 2 * rate, 3500 * time.Millisecond: 3*rate + rate/2} {
+		if got := nextRefresh(refresh, rate, took); got != want {
+			t.Fatalf("after a refresh of %v: %d samples, want %d", took, got, want)
+		}
 	}
 }

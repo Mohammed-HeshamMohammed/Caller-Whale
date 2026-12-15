@@ -23,6 +23,9 @@ ARG VITE_CALLERWHALE_API_URL
 ARG VITE_CALLERWHALE_MESSAGING_URL=
 # The live server's socket (wss://...), named in the page's security policy so chat hears new messages. Empty: it is not.
 ARG VITE_CALLERWHALE_LIVE_URL=
+# Our speech engine's socket (wss://captions...), named in the page's security policy so people can try captions without a call.
+# Empty: trying captions is blocked; calls' captions still work. From the Actions variable CALLERWHALE_CAPTIONS_URL.
+ARG VITE_CALLERWHALE_CAPTIONS_URL=
 ARG VITE_CALLERWHALE_SITE_URL=https://callerwhale.com
 # Where calls and texts are (the phone service). Empty: calling is not connected yet, and the CRM shows no calling status.
 ARG VITE_CALLERWHALE_PHONE_URL=
@@ -36,6 +39,7 @@ ARG VITE_CALLERWHALE_REAL_CALL_FROM=
 ENV VITE_CALLERWHALE_AUTH_URL=$VITE_CALLERWHALE_AUTH_URL \
     VITE_CALLERWHALE_API_URL=$VITE_CALLERWHALE_API_URL \
     VITE_CALLERWHALE_MESSAGING_URL=$VITE_CALLERWHALE_MESSAGING_URL     VITE_CALLERWHALE_LIVE_URL=$VITE_CALLERWHALE_LIVE_URL \
+    VITE_CALLERWHALE_CAPTIONS_URL=$VITE_CALLERWHALE_CAPTIONS_URL \
     VITE_CALLERWHALE_SITE_URL=$VITE_CALLERWHALE_SITE_URL \
     VITE_CALLERWHALE_PHONE_URL=$VITE_CALLERWHALE_PHONE_URL \
     VITE_CALLERWHALE_DIALER_URL=$VITE_CALLERWHALE_DIALER_URL \

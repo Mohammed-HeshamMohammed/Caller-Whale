@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"os"
 	"strings"
+	"time"
 
 	sherpa "github.com/k2-fsa/sherpa-onnx-go-linux"
 )
@@ -41,6 +42,7 @@ type VADListener struct {
 	in      bool
 	refresh int
 	upTo    int
+	wait    int // samples of new speech the next refresh waits for (nextRefresh)
 	shown   string
 }
 
@@ -101,15 +103,16 @@ func (l *VADListener) Hear(samples []float32) []Heard {
 		return l.end()
 	}
 	first := int(vadFirstRefresh * float64(l.rate))
-	due := (l.upTo == 0 && len(l.line) >= first) || (l.upTo > 0 && l.refresh > 0 && len(l.line)-l.upTo >= l.refresh)
+	due := (l.upTo == 0 && len(l.line) >= first) || (l.upTo > 0 && l.refresh > 0 && len(l.line)-l.upTo >= max(l.refresh, l.wait))
 	if !due || len(l.line) > maxRefreshSeconds*l.rate {
 		return nil
 	}
+	began := time.Now()
 	text, _, ok := l.m.accurate(l.rate, l.line, true)
 	if !ok {
 		return nil
 	}
-	l.upTo = len(l.line)
+	l.upTo, l.wait = len(l.line), nextRefresh(l.refresh, l.rate, time.Since(began))
 	if text = strings.TrimRight(text, "."); text == "" || text == l.shown {
 		return nil
 	}
@@ -121,7 +124,7 @@ func (l *VADListener) Hear(samples []float32) []Heard {
 // it heard words in a moment before), the last live words are the finished line.
 func (l *VADListener) end() []Heard {
 	line, shown := l.line, l.shown
-	l.in, l.line, l.upTo, l.shown = false, nil, 0, ""
+	l.in, l.line, l.upTo, l.wait, l.shown = false, nil, 0, 0, ""
 	if len(line) == 0 {
 		return nil
 	}

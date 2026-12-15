@@ -6,7 +6,9 @@ import (
 	"fmt"
 	"net/http"
 	"net/http/httptest"
+	"net/url"
 	"slices"
+	"strconv"
 	"strings"
 	"testing"
 	"time"
@@ -478,5 +480,49 @@ func TestOnlyOurCaptionsServerFeedsCaptions(t *testing.T) {
 	}
 	if err := checkCaptions(config{simulate: true, captionsURL: "ws://localhost:8125/media", captionsToken: strings.Repeat("k", 40)}); err != nil {
 		t.Errorf("a local captions server in simulate mode: %v", err)
+	}
+}
+
+// TestCaptionsCanBeTriedWithoutACall: anyone in the agency gets a short-lived practice address for the speech engine, in the
+// agency's language and translation or another language they pick, signed like a call's so the engine opens it, and named
+// "try-…" so its lines come back to the page and never become a call's. Twenty an hour each; none without a captions server.
+func TestCaptionsCanBeTriedWithoutACall(t *testing.T) {
+	e := newEnv(t)
+	if status, _ := e.call("PUT", "/api/v1/calls/captions-translation", map[string]any{"to": "es"}); status != 200 {
+		t.Fatalf("translating into Spanish: %d", status)
+	}
+	status, got := e.call("POST", "/api/v1/calls/captions-try", map[string]any{})
+	if status != 200 || got["language"] != "en" || got["translate_to"] != "es" || got["seconds"] != float64(300) {
+		t.Fatalf("a practice: %d %v", status, got)
+	}
+	u, err := url.Parse(got["url"].(string))
+	if err != nil || u.Host != "captions.test" || u.Path != "/media" {
+		t.Fatalf("the practice address: %v", got["url"])
+	}
+	q := u.Query()
+	exp, _ := strconv.ParseInt(q.Get("exp"), 10, 64)
+	if !strings.HasPrefix(q.Get("call"), "try-") || q.Get("lang") != "en" || q.Get("to") != "es" ||
+		q.Get("sig") != captionsSignature(e.s.cfg.captionsToken, q.Get("call"), "en", "es", exp) ||
+		exp != e.now().Add(tryAddressLife).Unix() {
+		t.Fatalf("the practice address: %v", q)
+	}
+	// Another language: Spanish captions translated into nothing, since the agency translates into Spanish already.
+	if status, got := e.call("POST", "/api/v1/calls/captions-try", map[string]any{"language": "es"}); status != 200 || got["language"] != "es" || got["translate_to"] != "" {
+		t.Fatalf("a Spanish practice: %d %v", status, got)
+	}
+	if status, _ := e.call("POST", "/api/v1/calls/captions-try", map[string]any{"language": "fr"}); status != 400 {
+		t.Fatalf("a French practice: %d", status)
+	}
+	for i := 2; i < tryPerHour; i++ {
+		if status, _ := e.call("POST", "/api/v1/calls/captions-try", map[string]any{}); status != 200 {
+			t.Fatalf("practice %d: %d", i+1, status)
+		}
+	}
+	if status, _ := e.call("POST", "/api/v1/calls/captions-try", map[string]any{}); status != 429 {
+		t.Fatalf("practice %d in an hour: %d", tryPerHour+1, status)
+	}
+	e.s.cfg.captionsURL = ""
+	if status, _ := e.call("POST", "/api/v1/calls/captions-try", map[string]any{}); status != 503 {
+		t.Fatalf("no captions server: %d", status)
 	}
 }
