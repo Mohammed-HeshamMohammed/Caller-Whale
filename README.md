@@ -12,7 +12,7 @@ behind them. Everything lives in this one repository.
 | `apps/crm-web` | How the CRM is packaged for app.callerwhale.com (its image). |
 | `apps/website` | callerwhale.com. |
 | `apps/lists-desktop` | The older desktop app for lists and areas; it has its own [README](apps/lists-desktop/README.md). |
-| `services/` | The server side, one folder per service: gateway, auth, authz, notifications, crm-core (runs as crm-core, crm-merge and crm-outbox), messaging, live, telnyx (runs as six `telnyx-phone-*` / `telnyx-sms-*` containers), importing-lists, importing-worker, billing, assistant, learning, mcp, alert-relay, grafana-proxy. Every container, its port and job: [contracts/services.md](contracts/services.md). |
+| `services/` | The server side, one folder per service: gateway, auth, authz, notifications, crm-core (runs as crm-core, crm-merge, crm-outbox and crm-places), messaging, live, telnyx (runs as six `telnyx-phone-*` / `telnyx-sms-*` containers), importing-lists, importing-worker, billing, assistant, learning, mcp, alert-relay, grafana-proxy. Every container, its port and job: [contracts/services.md](contracts/services.md). |
 | `packages/` | Shared code with one original: `calendar`, `auth-client` and `error-report` (npm, `@callerwhale/*`), and `go/authverify` and `go/runtimelog` (Go). |
 | `engines/skip-engine` | The Skip Tracing engine (Python), shipped inside the desktop app. |
 | `crates/desktop-features` | The desktop app's feature crates (Rust). |

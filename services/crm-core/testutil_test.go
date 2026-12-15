@@ -6,6 +6,7 @@ import (
 	"context"
 	"encoding/json"
 	"io"
+	"maps"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -185,7 +186,10 @@ func newEnv(t *testing.T) *env {
 	hubCtx, stop := context.WithCancel(ctx)
 	t.Cleanup(stop)
 	go s.hub.listen(hubCtx, appURL)
-	if err = s.startJobs(hubCtx, allQueues); err != nil { // the merges and assignments run through the job queue, as in production
+	// The places queue is left out: it would ask the real Census Bureau; TestPropertiesArePlacedOnTheMap runs findPlaces itself.
+	queues := maps.Clone(allQueues)
+	delete(queues, queuePlaces)
+	if err = s.startJobs(hubCtx, queues); err != nil { // the merges and assignments run through the job queue, as in production
 		t.Fatal(err)
 	}
 	t.Cleanup(s.stopJobs)

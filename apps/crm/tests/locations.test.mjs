@@ -100,6 +100,18 @@ test("manual coordinate mapping persists per source and never changes blocked st
   assert.ok(visibleLeads({ ...state, role: "client" }).every(item => item.shared));
 });
 
+test("a place the server found is drawn by how it was found; supplied coordinates stay the lead's own", async () => {
+  const { leadFromServer } = await import("../src/remote/translate.ts");
+  const lead = location_source => leadFromServer({ id: "l", name: "Pat", property: { address: "12 Oak St", city: "Austin", region: "TX", postal_code: "78701", latitude: 30.27, longitude: -97.74, location_source } });
+  const found = lead("geocoded"), area = lead("approximate"), supplied = lead("supplied"), none = lead("none");
+  assert.deepEqual(found.geo, { lat: 30.27, lng: -97.74, precision: "address" });
+  assert.equal(found.latitude, null);
+  assert.deepEqual([recordLocation(found).kind, recordLocation(found).label], ["coordinates", "Located by address"]);
+  assert.deepEqual([recordLocation(area).kind, recordLocation(area).label], ["area", "ZIP code area · approximate"]);
+  assert.deepEqual([supplied.latitude, recordLocation(supplied).label], [30.27, "Supplied coordinates"]);
+  assert.equal(none.geo, undefined);
+});
+
 test("a signed-in workspace's leads are located by their own columns, though the list names none", async () => {
   const { listFromLeads } = await import("../src/remote/lead-list.ts");
   const { rows } = listFromLeads([

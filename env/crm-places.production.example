@@ -1,0 +1,9 @@
+# crm-places on Coolify (application "CRM Places", image cw-crm-places, port 8127, network alias crm-places, NO domain).
+# It finds where each property is on the map: at once its ZIP code's centre, then its exact place from the US Census Bureau's free
+# geocoder (only street, city, state and ZIP are sent). It needs to reach https://geocoding.geo.census.gov. It uses crm-core's
+# database and code, and waits at start until crm-core has applied the database update. A small memory limit is enough.
+# Paste into Environment Variables -> Developer View. Fill every <...>. Secrets stay in Coolify; never commit a filled copy.
+# HTTP port for /healthz, /version and /status; default 8127. Nothing else listens; no domain.
+PORT=8127
+# Secret PostgreSQL URI of the CRM database: the same login as crm-core's DATABASE_URL. crm-places never changes the structure; it waits for crm-core's update.
+DATABASE_URL=<the same value as crm-core's DATABASE_URL>

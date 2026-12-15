@@ -40,11 +40,14 @@ func healthProbe(port string) {
 	os.Exit(0)
 }
 
-// MainJobs runs one job container: role "merge" (cmd/crm-merge) or "outbox" (cmd/crm-outbox).
+// MainJobs runs one job container: role "merge" (cmd/crm-merge), "outbox" (cmd/crm-outbox) or "places" (cmd/crm-places).
 func MainJobs(role string) {
 	service, queues := "crm-merge", mergeQueues
-	if role == "outbox" {
+	switch role {
+	case "outbox":
 		service, queues = "crm-outbox", outboxQueues
+	case "places":
+		service, queues = "crm-places", placesQueues
 	}
 	cfg, err := loadConfigFor(role, os.Getenv)
 	healthProbe(cfg.port)

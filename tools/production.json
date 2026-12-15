@@ -139,7 +139,7 @@
       "name": "crm-core-backend-production",
       "branch": false,
       "envExample": "env/crm-core.production.example",
-      "title": "CRM core (services/crm-core): the API, crm-merge and crm-outbox",
+      "title": "CRM core (services/crm-core): the API, crm-merge, crm-outbox and crm-places",
       "base": "",
       "paths": [
         "services/crm-core",
@@ -170,6 +170,11 @@
           "deploy": {
             "coolify": "vvjjxyny0na44pjeekn0xmrh"
           }
+        },
+        {
+          "name": "cw-crm-places",
+          "context": ".",
+          "dockerfile": "services/crm-core/Dockerfile.places"
         }
       ],
       "exclude": [

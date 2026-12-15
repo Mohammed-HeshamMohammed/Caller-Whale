@@ -373,6 +373,17 @@
         "LEARNING_TOKEN": "The learning store's LEARNING_TOKEN (at least 32 characters). Needed when LEARNING_URL is set."
       }
     },
+    "crm-places": {
+      "description": "Where each property is on the map, in its own container: its ZIP code's centre at once, then its exact place from the US Census Bureau's free geocoder. Image cw-crm-places, port 8127, no domain; it needs to reach the internet.",
+      "sources": [
+        "env/crm-places.production.example",
+        "services/crm-core/places.go"
+      ],
+      "variables": {
+        "PORT": "HTTP port for /healthz, /version and /status; default 8127. Nothing else listens; no domain.",
+        "DATABASE_URL": "Secret PostgreSQL URI of the CRM database: the same login as crm-core's DATABASE_URL. crm-places never changes the structure; it waits for crm-core's update."
+      }
+    },
     "crm-outbox": {
       "description": "crm-core's work that waits on other services, in its own container (split 2): webhooks, email waits, scheduled reports, shared learning, file scans. Image cw-crm-outbox, port 8121, no domain.",
       "sources": [
