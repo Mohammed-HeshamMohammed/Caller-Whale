@@ -1,0 +1,301 @@
+"""Skip Tracing on the server (DAT-11): checks a CRM list's phone numbers with the desktop app's own engine (engines/skip-engine).
+
+A signed-in person's page asks through the gateway, which sends /api/v1/skip-tracing/ here. Their own sign-in and agency are passed on
+to crm-core for everything: who they are and whether they may check lists (/api/v1/me), the list's leads (only those they see), and the
+verdicts they save. Nothing is kept: a check's results live in memory for an hour after they were last looked at, and the list's copy is
+removed when the check ends. A restart loses checks that are running or not saved; the page says so and the person runs it again.
+
+  GET  /api/v1/skip-tracing/checks?project_id=   the person's latest check of that list: {"check": {...} or null}
+  POST /api/v1/skip-tracing/checks               {project_id, region, duplicates, outcomes}: starts one
+  GET  /api/v1/skip-tracing/checks/{id}          how it is going, and its counts
+  GET  /api/v1/skip-tracing/checks/{id}/rows?offset=   its results, 100 at a time, 3,000 at most (the rest are on the leads once saved)
+  POST /api/v1/skip-tracing/checks/{id}/cancel
+  POST /api/v1/skip-tracing/checks/{id}/save     gives the leads their verdicts, under the CRM's own rules
+
+Settings: PORT (8128), CORE_URL (crm-core on the private network), CORS_ORIGINS, CHECKS_AT_ONCE (1), MAX_LEADS.
+"""
+import hashlib
+import json
+import os
+import queue
+import re
+import threading
+import time
+import urllib.error
+import urllib.parse
+import urllib.request
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+
+import checks
+
+SERVICE = "skip-tracing"
+VERSION = "1.0.0"
+BASE = "/api/v1/skip-tracing/checks"
+KEEP_SECONDS = 3600
+MAX_WAITING = 20
+ROWS_PAGE = 100
+ROWS_SHOWN = 3000  # as many leads as a browser holds anyway: results are for review, not a way to take a whole list out
+ME_SECONDS = 30
+ID = re.compile(r"^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$", re.I)
+
+
+class APIError(Exception):
+    def __init__(self, status: int, message: str, code: str = "bad_request") -> None:
+        super().__init__(message)
+        self.status, self.code = status, code
+
+
+def core(token: str, org: str, method: str, path: str, body: dict | None = None, timeout: int = 120) -> dict:
+    """crm-core's answer to the person whose sign-in this is; its refusals come back as they are."""
+    headers = {"Authorization": token, "x-callerwhale-org": org, **({"Content-Type": "application/json"} if body is not None else {})}
+    request = urllib.request.Request(os.environ.get("CORE_URL", "http://crm-core:8107").rstrip("/") + path, method=method, headers=headers,
+                                     data=None if body is None else json.dumps(body).encode())
+    try:
+        with urllib.request.urlopen(request, timeout=timeout) as response:
+            return json.load(response)
+    except urllib.error.HTTPError as error:
+        try:
+            detail = json.load(error)["error"]
+            message, code = detail["message"], detail["code"]
+        except (ValueError, KeyError, TypeError):
+            message, code = "The CRM refused this request.", "refused"
+        raise APIError(error.code, message, code) from None
+    except (urllib.error.URLError, OSError):
+        raise APIError(503, "The CRM is not answering. Try again shortly.", "core_unavailable") from None
+
+
+def core_for(check: checks.Check, method: str, path: str, body: dict | None = None) -> dict:
+    """What a running check asks crm-core. A sign-in lasts minutes: one that ran out is asked again with the newer one the page brings."""
+    for attempt in range(4):
+        token = check.token
+        try:
+            return core(token, check.org, method, path, body)
+        except APIError as error:
+            if attempt == 3 or error.status not in (401, 503):
+                raise checks.CheckError("Your sign-in ended. Open this page again." if error.status == 401 else str(error)) from None
+        for _ in range(20):  # up to 10 seconds for the page's next question, or for crm-core to come back
+            if check.cancelled.wait(0.5):
+                raise checks.Cancelled()
+            if check.token != token:
+                break
+    raise AssertionError("unreachable")
+
+
+class Checks:
+    """The checks this service knows, and the workers that run them."""
+
+    def __init__(self) -> None:
+        self.lock = threading.Lock()
+        self.known: dict[str, checks.Check] = {}
+        self.waiting: queue.Queue = queue.Queue()
+        self.people: dict[str, tuple[float, dict]] = {}
+
+    def start_workers(self, count: int) -> None:
+        for _ in range(count):
+            threading.Thread(target=self._work, daemon=True).start()
+
+    def _work(self) -> None:
+        while True:
+            checks.run(self.waiting.get(), core_for)
+
+    def person(self, token: str, org: str) -> dict:
+        """Who is asking, as crm-core says; kept half a minute, for a page follows its check every second or two."""
+        if not token.lower().startswith("bearer "):
+            raise APIError(401, "Sign in again.", "unauthorized")
+        if not ID.fullmatch(org):
+            raise APIError(400, "Choose a workspace (x-callerwhale-org).")
+        key, now = hashlib.sha256(f"{org} {token}".encode()).hexdigest(), time.time()
+        with self.lock:
+            self.people = {k: v for k, v in self.people.items() if v[0] > now}
+            if key in self.people:
+                return self.people[key][1]
+        me = core(token, org, "GET", "/api/v1/me", timeout=12)
+        if str(me.get("organization_id")).lower() != org.lower():
+            raise APIError(403, "Choose a workspace you can access.", "forbidden")
+        if not {"import", "review"} & set(me.get("capabilities") or []):
+            raise APIError(403, "Your role cannot check lists.", "forbidden")
+        with self.lock:
+            self.people[key] = (now + ME_SECONDS, me)
+        return me
+
+    def start(self, me: dict, token: str, body: dict) -> checks.Check:
+        project, region = body.get("project_id"), body.get("region", "US")
+        if not isinstance(project, str) or not ID.fullmatch(project):
+            raise APIError(400, "Choose a list.")
+        if region not in checks.REGIONS:
+            raise APIError(400, "Choose the United States, Canada or the United Kingdom.")
+        options = {name: body.get(name, True) for name in ("duplicates", "outcomes")}
+        if any(type(value) is not bool for value in options.values()):
+            raise APIError(400, "Say whether to look for repeats and use call outcomes.")
+        check = checks.Check(me["organization_id"], me["user"]["id"], project, token, region=region, **options)
+        with self.lock:
+            self.sweep()
+            open_ = [c for c in self.known.values() if c.state in checks.OPEN]
+            if any(c.org == check.org for c in open_):
+                raise APIError(409, "Your workspace already has a check running. Wait for it to finish, or cancel it.", "check_running")
+            if len(open_) >= MAX_WAITING:
+                raise APIError(429, "Many checks are waiting right now. Try again in a few minutes.", "busy")
+            # One result per person and list: the new check replaces the old one, unless that one is being saved.
+            for old in [c for c in self.known.values() if (c.org, c.user, c.project) == (check.org, check.user, project)]:
+                if old.state == "saving":
+                    raise APIError(409, "The last check of this list is still being saved.", "saving")
+                del self.known[old.id]
+            self.known[check.id] = check
+        self.waiting.put(check)
+        return check
+
+    def sweep(self) -> None:
+        """Forgets results nobody looked at for an hour. Called with the lock held."""
+        until = time.time() - KEEP_SECONDS
+        for check in [c for c in self.known.values() if c.touched < until and c.state not in (*checks.OPEN, "saving")]:
+            del self.known[check.id]
+
+    def mine(self, me: dict, token: str, check_id: str) -> checks.Check:
+        """A check of the person asking, in the workspace they work in; anyone else's does not exist for them."""
+        with self.lock:
+            self.sweep()
+            check = self.known.get(check_id.lower())
+        if check is None or (check.org, check.user) != (me["organization_id"], me["user"]["id"]):
+            raise APIError(404, "That check is no longer here. Run it again.", "not_found")
+        check.token, check.touched = token, time.time()
+        return check
+
+    def latest(self, me: dict, token: str, project: str) -> checks.Check | None:
+        with self.lock:
+            self.sweep()
+            found = [c for c in self.known.values() if (c.org, c.user, c.project) == (me["organization_id"], me["user"]["id"], project)]
+        return self.mine(me, token, found[-1].id) if found else None
+
+    def view(self, check: checks.Check) -> dict:
+        answer = check.view()
+        if check.state == "queued":
+            with self.lock:
+                answer["ahead"] = sum(1 for c in self.known.values() if c.state in checks.OPEN and c.created < check.created)
+        return answer
+
+    def save(self, check: checks.Check) -> None:
+        with check.lock:
+            if check.state != "done":
+                raise APIError(409, "This check has no results to save.", "not_done")
+            check.state, check.error = "saving", ""
+        threading.Thread(target=checks.save, args=(check, core_for), daemon=True).start()
+
+
+CHECKS = Checks()
+
+
+def route(method: str, path: str, query: dict, headers: dict, body: bytes) -> tuple[int, dict]:
+    """The status and JSON body for a request."""
+    if method == "GET" and path == "/healthz":
+        return 200, {"ok": True, "service": SERVICE}
+    if method == "GET" and path == "/version":
+        return 200, {"service": SERVICE, "version": VERSION}
+    if path != BASE and not path.startswith(BASE + "/"):
+        raise APIError(404, "Not found.", "not_found")
+    token = headers["authorization"]
+    me = CHECKS.person(token, headers["x-callerwhale-org"])
+    if path == BASE:
+        if method == "GET":
+            check = CHECKS.latest(me, token, query.get("project_id", ""))
+            return 200, {"check": CHECKS.view(check) if check else None}
+        try:
+            asked = json.loads(body or b"{}")
+        except ValueError:
+            asked = None
+        if not isinstance(asked, dict):
+            raise APIError(400, "Send a valid JSON body.")
+        return 202, CHECKS.view(CHECKS.start(me, token, asked))
+    check_id, _, action = path[len(BASE) + 1:].partition("/")
+    check = CHECKS.mine(me, token, check_id)
+    if (method, action) == ("GET", ""):
+        return 200, CHECKS.view(check)
+    if (method, action) == ("GET", "rows"):
+        offset = int(query["offset"]) if query.get("offset", "").isdecimal() else 0
+        shown = min(len(check.results), ROWS_SHOWN)
+        return 200, {"rows": check.rows(offset, min(ROWS_PAGE, max(0, shown - offset))), "shown": shown, "total": len(check.results)}
+    if (method, action) == ("POST", "cancel"):
+        check.cancel()
+        return 200, CHECKS.view(check)
+    if (method, action) == ("POST", "save"):
+        CHECKS.save(check)
+        return 202, CHECKS.view(check)
+    raise APIError(404, "Not found.", "not_found")
+
+
+def origins() -> set[str]:
+    return {o.strip() for o in os.environ.get("CORS_ORIGINS", "").split(",") if o.strip()}
+
+
+class Handler(BaseHTTPRequestHandler):
+    timeout = 60  # a sender that stalls for a minute is cut off
+
+    def _cors(self) -> None:
+        # The setting's own text goes out, never what the caller sent.
+        if origin := next((o for o in origins() if o == self.headers.get("origin")), ""):
+            self.send_header("access-control-allow-origin", origin)
+            self.send_header("vary", "Origin")
+
+    def do_OPTIONS(self) -> None:  # noqa: N802 (the name the standard library calls)
+        self._cw_started = time.perf_counter()
+        self.send_response(204 if self.headers.get("origin", "") in origins() else 404)
+        self._cors()
+        self.send_header("access-control-allow-methods", "GET, POST, OPTIONS")
+        self.send_header("access-control-allow-headers", "authorization, content-type, x-callerwhale-org")
+        self.send_header("access-control-max-age", "600")
+        self.end_headers()
+
+    def _reply(self, method: str) -> None:
+        self._cw_started = time.perf_counter()
+        path, _, raw_query = self.path.partition("?")
+        query = {k: v[-1] for k, v in urllib.parse.parse_qs(raw_query).items()}
+        try:
+            length = self.headers.get("content-length") or "0"
+            if not length.isdecimal() or int(length) > 65536:
+                raise APIError(413, "That request is too large.")
+            body = self.rfile.read(int(length))
+            passed = {name: self.headers.get(name, "") for name in ("authorization", "x-callerwhale-org")}
+            status, answer = route(method, path, query, passed, body)
+        except APIError as error:
+            status, answer = error.status, {"error": {"code": error.code, "message": str(error)}}
+        except Exception as error:  # noqa: BLE001: the person gets an answer; the log gets the kind of error, never a lead or a token
+            print(json.dumps({"level": "WARN", "message": "a request failed", "path": path, "error": type(error).__name__}), flush=True)
+            status, answer = 500, {"error": {"code": "internal", "message": "Something went wrong on our side."}}
+        data = json.dumps(answer).encode()
+        self.send_response(status)
+        self._cors()
+        self.send_header("content-type", "application/json; charset=utf-8")
+        self.send_header("content-length", str(len(data)))
+        self.send_header("cache-control", "no-store")
+        self.send_header("x-content-type-options", "nosniff")
+        self.end_headers()
+        self.wfile.write(data)
+
+    def do_GET(self) -> None:  # noqa: N802
+        self._reply("GET")
+
+    def do_POST(self) -> None:  # noqa: N802
+        self._reply("POST")
+
+    def log_message(self, format: str, *args) -> None:  # noqa: A002
+        if format.startswith('"%s" %s %s') and len(args) >= 2:
+            status = int(args[1])
+            path = self.path.split("?", 1)[0].split("#", 1)[0]
+            if path == "/healthz" and status < 400:
+                return
+            print(json.dumps({"cw_event": "request", "method": self.command, "path": path,
+                              "status": status, "duration_seconds": max(0, time.perf_counter() - getattr(self, "_cw_started", time.perf_counter()))}), flush=True)
+        else:
+            print(json.dumps({"level": "WARN", "message": format % args}), flush=True)
+
+
+def main() -> None:
+    port = int(os.environ.get("PORT", "8128"))
+    checks.remove_leftovers()
+    CHECKS.start_workers(int(os.environ.get("CHECKS_AT_ONCE", "1")))
+    server = ThreadingHTTPServer(("0.0.0.0", port), Handler)
+    print(f"{SERVICE} listening on http://localhost:{port}", flush=True)
+    server.serve_forever()
+
+
+if __name__ == "__main__":
+    main()

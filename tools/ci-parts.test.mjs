@@ -8,7 +8,7 @@ test("a change runs its part and what depends on it", () => {
   assert.deepEqual(partsFor(["services/auth/help.go"]), ["auth", "gateway", "tools"]);
   assert.deepEqual(partsFor(["packages/calendar/calendar.jsx"]), ["tools", "crm-app", "website"]);
   assert.deepEqual(partsFor(["package-lock.json"]), ["crm-app", "website"]);
-  assert.deepEqual(partsFor(["engines/skip-engine/x.py"]), ["crm-app"]);
+  assert.deepEqual(partsFor(["engines/skip-engine/x.py"]), ["skip-tracing", "crm-app"]);
   // The desktop apps have their own workflows.
   assert.deepEqual(partsFor(["apps/crm-desktop/src/main.rs", "apps/lists-desktop/src/App.tsx"]), []);
 });

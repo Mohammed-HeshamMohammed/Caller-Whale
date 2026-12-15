@@ -544,6 +544,26 @@
       ]
     },
     {
+      "name": "skip-tracing-backend-production",
+      "branch": false,
+      "envExample": "env/skip-tracing.production.example",
+      "title": "Skip tracing (services/skip-tracing): checks a CRM list's phone numbers with the desktop app's engine",
+      "base": "",
+      "paths": [
+        "services/skip-tracing",
+        "engines/skip-engine",
+        "packages/go"
+      ],
+      "build": "python -m unittest discover -s tests; docker build . Coolify: port 8128, network alias skip-tracing, no domain, no volume, memory limit 2 GB",
+      "images": [
+        {
+          "name": "cw-skip-tracing",
+          "context": ".",
+          "dockerfile": "services/skip-tracing/Dockerfile"
+        }
+      ]
+    },
+    {
       "name": "speech-engine-backend-production",
       "branch": false,
       "envExample": "env/speech-engine.production.example",

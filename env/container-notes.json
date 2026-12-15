@@ -82,6 +82,7 @@
         "MCP_HOST": "The ROUTES host that is the MCP service (AI assistants connect to it). Only its few routes are answered; everything else is Not found. Must be one of the ROUTES hosts.",
         "MCP_IP_PER_MINUTE": "Requests a minute from one address on the MCP host; default 6000. Higher than for people since assistants share a few addresses; each connection also has its own limit.",
         "IMPORT_WORKER_URL": "Internal worker origin for /api/v1/imports upload start, chunks, resume and completion. Defaults to this value.",
+        "SKIP_TRACING_URL": "Internal origin of the Skip Tracing service for /api/v1/skip-tracing/. Defaults to this value; while that container is missing, the page says checks run in the desktop app.",
         "LIVE_HOST": "The ROUTES host that is the live server (live.callerwhale.com). Only its socket address is answered; its API, metrics and health stay private. Must be one of the ROUTES hosts.",
         "CAPTIONS_HOST": "The ROUTES host that is our own captions server (captions.callerwhale.com). Only the audio socket Telnyx opens for a call (GET /media, a websocket) is answered; its health stays private. Must be one of the ROUTES hosts.",
         "AUTHZ_URL": "The authorization service's private address, like http://authz:8104, for each agency's allowed countries and networks (step 35). Empty: no place limits.",
@@ -731,6 +732,20 @@
         "PORT": "HTTP port; default 8117. Match Coolify's container port and the gateway's ROUTES.",
         "CRM_URL": "crm-core's private address on the shared Docker network, no trailing slash. Never a public address.",
         "CORS_ORIGINS": "Pages that may download files from a browser, comma-separated origins like https://app.callerwhale.com. Keep it the same as the gateway's CORS_ORIGINS."
+      }
+    },
+    "skip-tracing": {
+      "description": "Skip Tracing on the server (DAT-11): checks a CRM list's phone numbers with the desktop app's engine. Image cw-skip-tracing, port 8128, network alias skip-tracing, no domain, no volume, memory limit 2 GB. Keeps no data; reads the list and saves verdicts through crm-core with the person's own sign-in.",
+      "sources": [
+        "services/skip-tracing/server.py",
+        "services/skip-tracing/checks.py"
+      ],
+      "variables": {
+        "PORT": "HTTP port; default 8128. Match Coolify's container port; the gateway reaches it at http://skip-tracing:8128.",
+        "CORE_URL": "crm-core's private address on the shared Docker network, no trailing slash. Never a public address.",
+        "CORS_ORIGINS": "Pages that may read the answers in a browser, comma-separated origins like https://app.callerwhale.com. Keep it the same as crm-core's CORS_ORIGINS.",
+        "CHECKS_AT_ONCE": "How many checks run at the same time; default 1, the rest wait. Each takes a processor core, and about 1 GB of memory for a list of 50,000 leads.",
+        "MAX_LEADS": "The longest list one check takes; default 50000. Raise it only together with the container's memory limit."
       }
     },
     "speech-engine": {

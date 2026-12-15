@@ -29,6 +29,8 @@ export const PARTS = {
   grafana: ["deploy/monitoring/", S + "grafana-proxy/", S + "alert-relay/", GO],
   billing: [S + "billing/"],
   exports: [S + "exports/"],
+  // It runs the desktop app's engine, and its headings are compared with the page's.
+  "skip-tracing": [S + "skip-tracing/", "engines/skip-engine/", "apps/crm/src/remote/lead-list.ts"],
   "speech-engine": ["engines/speech-engine/"],
   // The import and the CRM are tested with the same column layouts (contracts/column-layouts.json).
   // Their database tests build crm-core's tables from its scripts.

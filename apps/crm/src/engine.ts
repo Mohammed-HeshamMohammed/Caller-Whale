@@ -121,6 +121,7 @@ export function sourceCsv(columns, rows) {
 /**
  * The CRM's field mapping as the engine's setup. Phone columns: the mapped one first, then any other populated one.
  * `ownPhones`: the rows are leads, so every number is the lead's own even where a lead names several owners.
+ * The server does this, crmVerdict and checkRepeats in Python for a CRM list (services/skip-tracing/checks.py): change both together.
  */
 export function engineConfig(suggested, columns, rows, mappings, { region = "US", findDuplicates = true, outcomes = null, ownPhones = false } = {}) {
   const populated = column => rows.some(row => sourceValue(row, column));

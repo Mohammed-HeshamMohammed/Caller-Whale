@@ -56,7 +56,7 @@ mindmap
     Mohammed
       DAT-04 Skip tracing and its use counted in budgets
       DAT-05 The learning store's switch-on, once the legal checklist is done
-      DAT-11 Skip tracing on the server scaffolds/skip-tracing
+      DAT-11 Skip tracing on the server services/skip-tracing
       DAT-12 Exact locations and 'leads near here' on the server scaffolds/leads-map
       DAT-13 Finding new numbers for an owner. Must not be advertised until it is built
     Reem

@@ -52,6 +52,7 @@ updates:
       - "/services/importing-worker"
       - "/engines/speech-engine/tools"
       - "/engines/skip-engine"
+      - "/services/skip-tracing"
     schedule: { interval: monthly, time: "06:00", timezone: "Etc/UTC" }
     open-pull-requests-limit: 5
     groups:
@@ -102,7 +103,7 @@ updates:
       - "/deploy/monitoring/grafana"
       - "/deploy/monitoring/loki"
       - "/deploy/monitoring/prometheus"
-      - "/scaffolds/skip-tracing"
+      - "/services/skip-tracing"
     schedule: { interval: monthly, time: "06:00", timezone: "Etc/UTC" }
     open-pull-requests-limit: 5
     groups:

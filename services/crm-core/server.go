@@ -206,6 +206,7 @@ func (s *server) handler() http.Handler {
 	mux.Handle("PUT /api/v1/clients/{id}/teams/{other}", s.member(s.clientLink("teams")))
 	mux.Handle("DELETE /api/v1/clients/{id}/teams/{other}", s.member(s.clientLink("teams")))
 	mux.Handle("POST /api/v1/workspace/upgrade", s.member(s.upgradeToAgency))
+	mux.Handle("GET /internal/v1/projects/{id}/check-leads", s.member(s.checkLeads)) // check_leads.go
 	mux.Handle("GET /api/v1/projects", s.member(s.projects))
 	mux.Handle("POST /api/v1/projects", s.member(s.createProject))
 	mux.Handle("DELETE /api/v1/projects/{id}", s.member(s.deleteProject))

@@ -1,0 +1,56 @@
+# Skip tracing
+
+Feature 2 on the server (DAT-11): checks the phone numbers of a list already in the CRM, for people who use the web page instead of the
+desktop app. It runs the desktop app's own engine (`engines/skip-engine`), so both give the same verdicts.
+
+| | |
+| --- | --- |
+| Part | Feature service (server) |
+| Language | Python 3.13 or newer; the standard library, and the engine's `phonenumbers` and `rapidfuzz` |
+| Default port | 8128 |
+| Owns data | No. Results live in memory for an hour after they were last looked at |
+| Public address | None of its own: the gateway sends `/api/v1/skip-tracing/` on the CRM's address here |
+
+## How it works
+
+1. The page asks for a check of a list. The gateway checks the sign-in; crm-core says who the person is and whether they may check lists
+   (the `import` or `review` right).
+2. The service reads the whole list from crm-core, 1,000 leads at a time, as that person (`/internal/v1/projects/{id}/check-leads`): a
+   browser only ever holds the 3,000 newest leads. The gateway answers `/internal/` to nobody outside.
+3. The engine runs in a process and a temporary folder of its own for each check; both are gone when it ends.
+4. The page follows the check, shows the counts and the first 3,000 results, and can cancel it. A closed page finds its check again.
+5. Saving sends each changed verdict to crm-core (`lead.verdict` in `/sync/push`), which never lifts a do-not-call and keeps a verdict
+   someone changed meanwhile. A save that broke off can be finished: nothing is applied twice.
+
+One check at a time for each workspace, `CHECKS_AT_ONCE` in all; the others wait. A restart loses running and unsaved checks, and the
+page offers to run them again. A lead's number is never in an answer or a log line, so people who see
+numbers masked (a data researcher) can check lists too.
+
+It finds no new numbers. It also has no FTC registry or NANPA file: numbers blocked in the CRM are respected through each lead's own
+do-not-call mark.
+
+| Route | What it does |
+| --- | --- |
+| `GET /api/v1/skip-tracing/checks?project_id=` | The person's latest check of a list, or `null` |
+| `POST /api/v1/skip-tracing/checks` | Starts one: `project_id`, `region` (US, CA or GB), `duplicates`, `outcomes` |
+| `GET /api/v1/skip-tracing/checks/{id}` | Its state, progress and counts |
+| `GET /api/v1/skip-tracing/checks/{id}/rows?offset=` | Its results, 100 at a time |
+| `POST /api/v1/skip-tracing/checks/{id}/cancel` | Stops it |
+| `POST /api/v1/skip-tracing/checks/{id}/save` | Gives the leads their verdicts |
+
+## Settings
+
+[env/skip-tracing.production.example](../../env/skip-tracing.production.example). No secret: each request carries the person's own sign-in.
+
+## Run and test
+
+```bash
+python -m unittest discover -s services/skip-tracing/tests
+CORE_URL=http://localhost:8107 PORT=8128 python services/skip-tracing/server.py
+```
+
+The tests use the real engine and a stand-in crm-core. Build with the repository root as the context:
+`docker build -f services/skip-tracing/Dockerfile -t callerwhale-skip-tracing .`
+
+To deploy on Coolify: an application `Skip Tracing` from the image `cw-skip-tracing`, port 8128, network alias `skip-tracing`, no domain
+and no volume, with a memory limit (2 GB) so a very long list cannot take memory from the other containers. The gateway needs no setting.

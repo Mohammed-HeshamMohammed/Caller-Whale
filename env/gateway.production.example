@@ -7,6 +7,8 @@ ROUTES=gate.callerwhale.com=http://notifications:8102,auth.callerwhale.com=http:
 CORE_HOST=gate.callerwhale.com
 # Internal worker origin for /api/v1/imports upload start, chunks, resume and completion. Defaults to this value.
 IMPORT_WORKER_URL=http://importing-lists:8111
+# Internal origin of the Skip Tracing service for /api/v1/skip-tracing/. Defaults to this value; while that container is missing, the page says checks run in the desktop app.
+SKIP_TRACING_URL=http://skip-tracing:8128
 # Trusted auth public-key endpoint for token verification. Required when CORE_HOST is set; wrong keys block protected access.
 AUTH_JWKS_URL=http://auth:8101/.well-known/jwks.json
 # Staff-route second-factor requirement; defaults on unless false. Keep true in production to protect admin/monitoring access.
