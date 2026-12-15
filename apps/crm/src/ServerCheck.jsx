@@ -136,7 +136,7 @@ export function ServerCheckResults({ server, leads, onRun, onContinue }) {
         <ShieldCheck size={40} weight="light" />
         <h3>{progress.label}</h3>
         <LiquidProgress value={progress.max ? (progress.value / progress.max) * 100 : null} label={progress.label} />
-        <p>{countsLeads(check) ? `${progress.value.toLocaleString()} of ${progress.max.toLocaleString()} leads` : "On Caller Whale's server. You can leave this page and come back."}</p>
+        <p>{countsLeads(check) ? `${progress.value.toLocaleString()} of ${progress.max.toLocaleString()} leads${check.stage === "reading_leads" ? ". Keep this page open until they are read." : check.stage === "checking_parts" ? ". A long list takes a while: you can leave this page and come back." : ""}` : "On Caller Whale's server. You can leave this page and come back."}</p>
         <Button disabled={server.busy} onClick={server.cancel}>
           Cancel check
         </Button>
@@ -254,7 +254,7 @@ export function ServerCheckSave({ server, onDone }) {
           ? `${count(check.saved.changed)} ${check.saved.changed === 1 ? "lead has" : "leads have"} a new verdict.` +
             (check.saved.kept ? ` ${count(check.saved.kept)} kept the one they had, because someone changed them since the check.` : "")
           : check.state === "saving"
-            ? `Saving ${count(check.done)} of ${count(check.total)} verdicts…`
+            ? `Saving ${check.done.toLocaleString()} of ${check.total.toLocaleString()} verdicts. Keep this page open until it is done.`
             : "Saving gives each lead its verdict. A do-not-call is never lifted, and the rest of the lead stays as it is."}
       </p>
       {problem && !saved && (

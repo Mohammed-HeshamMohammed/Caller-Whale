@@ -17,10 +17,14 @@ desktop app. It runs the desktop app's own engine (`engines/skip-engine`), so bo
    (the `import` or `review` right).
 2. The service reads the whole list from crm-core, 1,000 leads at a time, as that person (`/internal/v1/projects/{id}/check-leads`): a
    browser only ever holds the 3,000 newest leads. The gateway answers `/internal/` to nobody outside.
-3. The engine runs in a process and a temporary folder of its own for each check; both are gone when it ends.
+3. The engine runs in a process and a temporary folder of its own for each check; both are gone when it ends. A list longer than
+   `PART_LEADS` (25,000) is checked in parts, one after the other, so the memory a check takes stays the same
+   ([parts.py](parts.py)). Leads that share a phone number, an email, an address, or a name in one ZIP code go to the same part, so
+   repeats, wrong numbers and do-not-calls count across the whole list. Only a borderline "possible repeat" can come out differently.
 4. The page follows the check, shows the counts and the first 3,000 results, and can cancel it. A closed page finds its check again.
 5. Saving sends each changed verdict to crm-core (`lead.verdict` in `/sync/push`), which never lifts a do-not-call and keeps a verdict
-   someone changed meanwhile. A save that broke off can be finished: nothing is applied twice.
+   someone changed meanwhile. The page must stay open, as it brings the person's newer sign-ins. A save that broke off goes on where it
+   stopped: nothing is applied twice.
 
 One check at a time for each workspace, `CHECKS_AT_ONCE` in all; the others wait. A restart loses running and unsaved checks, and the
 page offers to run them again. A lead's number is never in an answer or a log line, so people who see

@@ -19,14 +19,16 @@ import tempfile
 import threading
 import time
 import uuid
-from collections import Counter
 from pathlib import Path
+
+import parts
 
 # In the image the engine sits beside this file (Dockerfile); in the repository it is engines/skip-engine.
 HERE = Path(__file__).resolve().parent
 ENGINE = Path(os.environ.get("SKIP_ENGINE_ROOT") or (HERE / "engine" if (HERE / "engine").is_dir() else HERE.parents[1] / "engines" / "skip-engine"))
-MAX_LEADS = int(os.environ.get("MAX_LEADS", "50000"))
-MAX_SECONDS = 1800  # a check that takes longer than this is stopped
+MAX_LEADS = int(os.environ.get("MAX_LEADS", "500000"))
+PART_LEADS = int(os.environ.get("PART_LEADS", "25000"))  # checked together; a longer list is checked in parts (parts.py)
+MAX_SECONDS = 1800  # a step of a part that takes longer than this is stopped
 PAGE = 1000
 SAVE_BATCH = 200
 OPEN = ("queued", "reading", "checking")  # not finished yet
@@ -104,7 +106,7 @@ def engine_config(suggested: dict, filled: set[str], region: str, duplicates: bo
     config = {**suggested, "phone_columns": phones, "region": region, "find_duplicates": duplicates,
               **{role: column if column in filled else None for role, column in ROLES.items()},
               "first_name_column": None, "last_name_column": None, "phone_owner_map": {column: 0 for column in phones}, "outcome": None, "call_date_column": None}
-    if outcomes and phones and "Call outcome" in filled:
+    if outcomes and "Phone" in phones and "Call outcome" in filled:
         config["outcome"] = {"column": "Call outcome", "called_column": phones[0], "map": {kind: [kind] for kind in OUTCOMES}}
         config["call_date_column"] = "Call date" if "Call date" in filled else None  # without it every answer would need a look
     return config
@@ -230,10 +232,10 @@ class Check:
         self.region, self.duplicates, self.outcomes = region, duplicates, outcomes
         self.state, self.error = "queued", ""
         self.stage, self.done, self.total = "queued", 0, 0
-        self.counts: dict[str, int] = {}
         self.owners: dict[str, int] | None = None  # only for a list without phone numbers
-        self.results: list[dict] = []
+        self.results: parts.Results | None = None
         self.saved = {"changed": 0, "kept": 0}
+        self.saved_to = 0  # the place of the last result the CRM has answered for
         self.touched = self.created = time.time()
         self.cancelled = threading.Event()
         self.lock = threading.Lock()  # the state changes that a request and the worker could both make
@@ -241,11 +243,11 @@ class Check:
 
     def view(self) -> dict:
         return {"id": self.id, "project_id": self.project, "state": self.state, "error": self.error, "stage": self.stage, "done": self.done,
-                "total": self.total, "rows": len(self.results), "counts": self.counts, "no_phones": self.owners is not None, "owners": self.owners,
+                "total": self.total, "rows": self.results.count if self.results else 0, "counts": self.results.counts if self.results else {}, "no_phones": self.owners is not None, "owners": self.owners,
                 "saved": self.saved}
 
     def rows(self, offset: int, limit: int) -> list[dict]:
-        return [{key: item[key] for key in ("id", "name", "verdict", "why")} for item in self.results[offset:offset + limit]]
+        return self.results.rows(offset, limit) if self.results else []
 
     def step(self, stage: str, done: int = 0, total: int = 0) -> None:
         self.checkpoint()
@@ -271,39 +273,48 @@ class Check:
                 self.state, self.error = state, error
 
 
-def read_leads(check: Check, crm, path: Path) -> tuple[list[dict], set[str]]:
-    """Writes every lead of the list the person sees to a CSV file, page by page, as the CRM has it now. Answers what is kept of each lead
-    (a list can hold hundreds of thousands, so never the whole record), and the headings at least one lead fills."""
-    leads: list[dict] = []
-    filled: set[str] = set()
+def read_leads(check: Check, crm, folder: Path) -> tuple[parts.Leads, bool]:
+    """Every lead of the list the person sees, page by page, as the CRM has it now; and whether any of them has a phone number."""
     headings = [heading for heading, _ in COLUMNS]
-    after, total = "", 0
-    with open(path, "w", encoding="utf-8", newline="") as out:
-        writer = csv.writer(out)
-        writer.writerow(headings)
+    leads = parts.Leads(folder, headings, PHONES, ENGINE)
+    columns = [headings.index(heading) for heading in PHONES]
+    after, total, phones = "", 0, False
+    try:
         while True:
             page = crm(check, "GET", f"/internal/v1/projects/{check.project}/check-leads?limit={PAGE}&after={after}")
             total = page.get("total", total)
             if total > MAX_LEADS:
                 raise CheckError(f"This list has {total:,} leads. A check takes up to {MAX_LEADS:,}; split the list and check each part.")
-            for lead in page["leads"]:
-                row = row_of(lead)
-                writer.writerow(row)
-                filled.update(heading for heading, value in zip(headings, row) if value)
-                leads.append({"id": lead["id"], "name": text(lead.get("name")), "before": lead.get("verdict") or "Unverified", "blocked": bool(lead.get("do_not_call"))})
-            check.step("reading_leads", len(leads), max(total, len(leads)))
+            found = [(lead["id"], text(lead.get("name")), lead.get("verdict") or "Unverified", bool(lead.get("do_not_call")), row_of(lead)) for lead in page["leads"]]
+            leads.add(found, split=total > PART_LEADS)
+            phones = phones or any(cells[column] for *_, cells in found for column in columns)
+            check.step("reading_leads", leads.count, max(total, leads.count))
             if not (after := page["next"]):
-                return leads, filled
+                return leads, phones
+    except BaseException:
+        leads.close()
+        raise
 
 
-def follow(check: Check, engine: Engine, job_id: str) -> dict:
+# How far a part is once each of its steps begins and ends, for one bar over all parts.
+SHARES = {"checking_phones": (0.1, 0.6), "finding_duplicates": (0.6, 1.0)}
+
+
+def follow(check: Check, engine: Engine, job_id: str, part: tuple[int, int] | None = None) -> dict:
+    """Waits for a job of the engine. `part` is how many leads were checked before this part and how many it has, when there are several."""
     seen, until = 0, time.monotonic() + MAX_SECONDS
     while True:
         job = engine.call("job.get", {"job_id": job_id, "after_event_id": seen})
         for event in job["events"]:
             seen = max(seen, event["id"])
             if stage := event["payload"].get("stage"):
-                check.step(stage, event["payload"].get("completed") or 0, event["payload"].get("total") or 0)
+                done, total = event["payload"].get("completed") or 0, event["payload"].get("total") or 0
+                if part:
+                    begins, ends = SHARES.get(stage, (0.0, 0.1))
+                    far = part[0] + int(part[1] * (begins + (ends - begins) * (done / total if total else 0)))
+                    check.step("checking_parts", max(far, check.done), check.total)
+                else:
+                    check.step(stage, done, total)
         if job["state"] == "completed":
             return job["result"]
         if job["state"] in ("failed", "cancelled"):
@@ -316,46 +327,35 @@ def follow(check: Check, engine: Engine, job_id: str) -> dict:
 
 def run(check: Check, crm) -> None:
     """The whole check, start to end. Never raises: how it went is in the check's state."""
+    folder, leads = None, None
     try:
         with check.lock:
             if check.state != "queued":
                 return
             check.state = "reading"
-        engine = check.engine = Engine()
-        check.checkpoint()  # cancelled while the engine was starting
-        source = engine.folder / "list.csv"
-        leads, filled = read_leads(check, crm, source)
-        if not leads:
+        folder = Path(tempfile.mkdtemp(prefix=FOLDER))
+        leads, phones = read_leads(check, crm, folder)
+        if not leads.count:
             raise CheckError("This list has no leads you can see.")
-        crm(check, "POST", "/api/v1/credits/use", {"kind": "skip_trace", "credits": len(leads), "request_id": check.id, "detail": "List check"})
+        crm(check, "POST", "/api/v1/credits/use", {"kind": "skip_trace", "credits": leads.count, "request_id": check.id, "detail": "List check"})
         with check.lock:
             if check.state == "cancelled":
                 raise Cancelled()
             check.state = "checking"
         check.step("reading_file")
-        engine.call("project.open_workspace", {"name": "check"})
-        imported = follow(check, engine, engine.call("dataset.import", {"path": str(source), "allow_duplicate": True})["job_id"])
-        dataset = imported["dataset_id"]
-        config = engine_config(engine.call("skiptrace.suggest", {"dataset_id": dataset, "region": check.region})["config"], filled, check.region, check.duplicates, check.outcomes)
-        if config["phone_columns"]:
-            found = phone_results(check, engine, dataset, config)
-        else:
-            found = owner_results(check, engine, dataset, config, len(leads))
-        results = []
-        for index, lead in enumerate(leads):
-            # Row 1 of the file is its headings, so lead n is row n + 2. A row the engine left out was not checked: say so, never guess.
-            result = found.get(index + 2) or {"verdict": "Unverified", "why": "This lead could not be checked"}
-            if lead["blocked"]:
-                result = {"verdict": BLOCKED, "why": "This lead is marked do not call"}
-            results.append({"score": 0, "reasons": [], **result, **lead})
-        check.counts = dict(Counter(item["verdict"] for item in results))
+        if not phones:
+            check.owners = {}
+        count = leads.split(PART_LEADS, check.checkpoint)
+        if count > 1:
+            check.step("checking_parts", 0, leads.count)
+        before = 0
+        for part in range(count):
+            before += run_part(check, leads, part, phones, before if count > 1 else None)
+        check.checkpoint()
         # A list without numbers is reviewed best owner first, a phone check with what can be called first.
         order = {verdict: n for n, verdict in enumerate(("Ready to call", "Unverified", "Needs review", "Possible duplicate", "Wrong number", BLOCKED))}
-        results.sort(key=lambda item: -item["score"] if check.owners is not None else order.get(item["verdict"], 9))
-        for item in results:
-            if item["reasons"]:
-                item["why"] = f"Score {item['score']}: {', '.join(item['reasons'])}"
-        check.results = results
+        ranks = " ".join(f"WHEN '{verdict}' THEN {n}" for verdict, n in order.items())
+        check.results = parts.Results(leads, f"CASE verdict {ranks} ELSE 9 END" if phones else "score DESC")
         check.finish("done")
     except Cancelled:
         check.finish("cancelled")
@@ -365,16 +365,57 @@ def run(check: Check, crm) -> None:
         print(json.dumps({"level": "WARN", "message": "a check failed", "check": check.id, "error": type(error).__name__}), flush=True)
         check.finish("failed", "The check could not finish. Try again.")
     finally:
-        if check.engine:
-            check.engine.close()
-            check.engine = None
+        if leads:
+            leads.close()
+        if folder:
+            remove(folder)
         check.touched = time.time()
 
 
-def phone_results(check: Check, engine: Engine, dataset: str, config: dict) -> dict[int, dict]:
+def run_part(check: Check, leads: parts.Leads, part: int, phones: bool, before: int | None) -> int:
+    """Checks one part in an engine of its own and keeps what it found. Answers how many leads it was. `before` is how many were checked
+    already, or None when the list is one part."""
+    numbers, rows, own = leads.part(part)
+    headings = [heading for heading, _ in COLUMNS]
+    filled = {heading for at, heading in enumerate(headings) if any(row[at] for row in rows)}
+    if phones and not filled.intersection(PHONES):
+        found = {}  # only these leads have no number
+        missing = {"verdict": "No phone", "why": ""}
+    else:
+        engine = check.engine = Engine()
+        try:
+            check.checkpoint()  # cancelled while the engine was starting
+            source = engine.folder / "list.csv"
+            with open(source, "w", encoding="utf-8", newline="") as out:
+                csv.writer(out).writerows([headings, *rows])
+            del rows
+            here = None if before is None else (before, own)
+            engine.call("project.open_workspace", {"name": "check"})
+            dataset = follow(check, engine, engine.call("dataset.import", {"path": str(source), "allow_duplicate": True})["job_id"], here)["dataset_id"]
+            config = engine_config(engine.call("skiptrace.suggest", {"dataset_id": dataset, "region": check.region})["config"], filled, check.region, check.duplicates, check.outcomes)
+            found = phone_results(check, engine, dataset, config, here) if phones else owner_results(check, engine, dataset, config, len(numbers), here)
+        finally:
+            engine.close()
+            check.engine = None
+        # A row the engine left out was not checked: say so, never guess.
+        missing = {"verdict": "Unverified", "why": "This lead could not be checked"}
+    blocked = {n for n, in leads.db.execute("SELECT n FROM leads WHERE part = ? AND blocked", (part,))}
+    results = []
+    for index in range(own):
+        result, n = found.get(index + 2) or missing, numbers[index]
+        if n in blocked:
+            result = {"verdict": BLOCKED, "why": "This lead is marked do not call"}
+        score, reasons = result.get("score", 0), result.get("reasons")
+        why = f"Score {score}: {', '.join(reasons)}" if reasons else result["why"]
+        results.append((result["verdict"], why if before is None else parts.whole_list_rows(why, numbers), score, n))
+    leads.keep(results)
+    return own
+
+
+def phone_results(check: Check, engine: Engine, dataset: str, config: dict, part: tuple[int, int] | None) -> dict[int, dict]:
     saved = engine.call("skiptrace.save_settings", {"dataset_id": dataset, "config": config})
     job = engine.call("skiptrace.scan", {"dataset_id": dataset, "config": saved})["job_id"]
-    follow(check, engine, job)
+    follow(check, engine, job, part)
     found = {}
     for number, raw in engine.scan_rows(job):
         why = raw.get("Best phone why") or raw.get(saved["phone_columns"][0] + " (why)") or raw.get("Duplicate status") or ""
@@ -384,32 +425,30 @@ def phone_results(check: Check, engine: Engine, dataset: str, config: dict) -> d
     return found
 
 
-def owner_results(check: Check, engine: Engine, dataset: str, config: dict, count: int) -> dict[int, dict]:
-    check.owners = {}
+def owner_results(check: Check, engine: Engine, dataset: str, config: dict, count: int, part: tuple[int, int] | None) -> dict[int, dict]:
     if not check.duplicates:
         return {number: {"verdict": "No phone", "why": "No phone number in this list"} for number in range(2, count + 2)}
-    found = follow(check, engine, engine.call("skiptrace.repeats", {"dataset_id": dataset, "config": config})["job_id"])
-    check.owners = {key: int(found.get(key) or 0) for key in ("owners", "same_owner", "absentee", "out_of_state", "vacant", "government")}
+    found = follow(check, engine, engine.call("skiptrace.repeats", {"dataset_id": dataset, "config": config})["job_id"], part)
+    for key in ("owners", "same_owner", "absentee", "out_of_state", "vacant", "government"):
+        check.owners[key] = check.owners.get(key, 0) + int(found.get(key) or 0)
     return {item["row_number"]: repeat_result(item) for item in found["results"]}
 
 
 def save(check: Check, crm) -> None:
     """Sends the changed verdicts to the CRM, which applies its own rules to each: a do-not-call is never lifted, a verdict changed
-    since the check is kept. Each one has the same id every time, so saving again after a failure never applies one twice."""
+    since the check is kept. Saving again after a failure goes on where it broke off, and each one has the same id every time, so none is
+    applied twice."""
     try:
-        changes = [item for item in check.results if not item["blocked"] and item["verdict"] != item["before"]]
-        changed = kept = 0
-        check.stage, check.done, check.total = "saving", 0, len(changes)
-        for start in range(0, len(changes), SAVE_BATCH):
-            batch = changes[start:start + SAVE_BATCH]
+        check.stage, check.total = "saving", check.results.to_change()
+        while batch := check.results.changes(check.saved_to, SAVE_BATCH):
             answer = crm(check, "POST", "/sync/push", {"operations": [
-                {"id": str(uuid.uuid5(uuid.UUID(check.id), item["id"])), "kind": "lead.verdict",
-                 "payload": {"id": item["id"], "verdict": item["verdict"], "base": item["before"]}} for item in batch]})
+                {"id": str(uuid.uuid5(uuid.UUID(check.id), lead)), "kind": "lead.verdict", "payload": {"id": lead, "verdict": verdict, "base": before}}
+                for _, lead, verdict, before in batch]})
             for result in answer["results"]:
                 fine = result["status"] == "applied" or (result["status"] == "duplicate" and result.get("original_status", "applied") == "applied")
-                changed, kept = changed + fine, kept + (not fine)
-            check.done = start + len(batch)
-        check.saved = {"changed": changed, "kept": kept}
+                check.saved["changed" if fine else "kept"] += 1
+            check.saved_to = batch[-1][0]
+            check.done = check.saved["changed"] + check.saved["kept"]
         check.finish("saved")
     except CheckError as error:
         check.finish("done", f"{error} Save again to finish.")

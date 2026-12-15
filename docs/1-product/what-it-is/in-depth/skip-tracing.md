@@ -4,7 +4,7 @@ Checking the phone numbers a list already has, ranking them, and blocking the on
 
 **State:** in progress, not finished in the desktop app, through the Skip Tracing engine (`engines/skip-engine`, Python, shipped inside
 the app). For people on the web page the same engine runs on the server (`services/skip-tracing`): it checks every lead of a list
-already in the CRM, up to 50,000, and saves the verdicts onto the leads.
+already in the CRM, up to 500,000, and saves the verdicts onto the leads.
 
 > **What it is not.** Caller Whale's skip tracing checks the numbers a list already has. It does not find new numbers for an
 > owner. Finding new numbers is planned, and must not be advertised until it is built.

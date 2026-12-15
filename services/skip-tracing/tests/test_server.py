@@ -15,10 +15,11 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 import checks  # noqa: E402
+import parts  # noqa: E402
 import server  # noqa: E402
 
 ORG, OTHER_ORG = "aaaaaaaa-0000-4000-8000-000000000001", "aaaaaaaa-0000-4000-8000-000000000002"
-PHONES, OWNERS, EMPTY, BIG = (f"bbbbbbbb-0000-4000-8000-00000000000{n}" for n in (1, 2, 3, 4))
+PHONES, OWNERS, EMPTY, BIG, LONG = (f"bbbbbbbb-0000-4000-8000-00000000000{n}" for n in (1, 2, 3, 4, 5))
 PEOPLE = {"alice": ("user-a", ORG, ["import"]), "dana": ("user-d", ORG, ["review"]), "bob": ("user-b", ORG, ["edit"]), "carol": ("user-c", OTHER_ORG, ["import"])}
 
 
@@ -48,6 +49,18 @@ LISTS = {
         lead(4, "Kim Fox", "", "9 Third St"),
     ],
     EMPTY: [],
+    # What one lead says about another, far apart in the list: the same lead again, a wrong number, a do-not-call, an office's number.
+    LONG: [
+        lead(1, "Sarah Johnson", "(813) 274-6610", "1842 Palm Avenue"),
+        lead(2, "Michael Bennett", "(813) 274-6621", "620 Willow Street", "wrong_number"),
+        lead(3, "Ruth Lane", "(813) 274-6688", "9 Cedar Way", "do_not_call"),
+        *[lead(n, f"Person{chr(65 + n)} Family{chr(65 + n)}", f"(813) 274-7{n:03d}", f"{n * 10} Elm St") for n in range(4, 24)],
+        *[lead(n, f"Office{chr(65 + n)} Staff{chr(65 + n)}", "(813) 274-6600", f"{n * 10} Oak St", "wrong_number" if n == 24 else None) for n in range(24, 36)],
+        lead(36, "Ana Other", "+1 813 274 6621", "5 Bay Road"),
+        lead(37, "Luis Other", "8132746688", "6 Bay Road"),
+        lead(38, "Johnson Sarah", "(813) 274-6699", "1842 Palm Ave"),
+        lead(39, "Nobody Home", "", "7 Bay Road"),
+    ],
 }
 
 
@@ -126,6 +139,8 @@ def serve(handler):
 class TestChecks(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
+        cls.temp, cls.own = tempfile.tempdir, tempfile.TemporaryDirectory()
+        tempfile.tempdir = cls.own.name  # never the folders of another check on this computer
         cls.core, url = serve(Core)
         os.environ.update(CORE_URL=url, CORS_ORIGINS="https://app.example.com")
         server.CHECKS.start_workers(1)
@@ -136,6 +151,8 @@ class TestChecks(unittest.TestCase):
         for running in (cls.core, cls.service):
             running.shutdown()
             running.server_close()
+        tempfile.tempdir = cls.temp
+        cls.own.cleanup()
 
     def setUp(self):
         Core.pushed, Core.broken, Core.expired, Core.slow = [], False, set(), 0.0
@@ -210,6 +227,27 @@ class TestChecks(unittest.TestCase):
         self.assertEqual({row["name"]: row["verdict"] for row in rows if row["name"] != "Pat Lee"}, {"Tampa Housing Authority": "Not a lead", "Kim Fox": "No phone"})
         self.assertEqual(sorted(row["verdict"] for row in rows if row["name"] == "Pat Lee"), ["No phone", "Possible duplicate"])
         self.assertEqual(self.check(OWNERS, duplicates=False)["counts"], {"No phone": 4})
+
+    def test_a_long_list_is_checked_in_parts_with_the_same_result(self):
+        whole = self.check(LONG)
+        rows = self.ask("GET", f"{server.BASE}/{whole['id']}/rows")[1]["rows"]
+        size, checks.PART_LEADS = checks.PART_LEADS, 6
+        try:
+            inside = self.check(LONG)
+            owners = self.check(OWNERS)
+        finally:
+            checks.PART_LEADS = size
+        self.assertEqual((inside["state"], inside["rows"], inside["counts"]), ("done", 39, whole["counts"]), inside)
+        in_parts = self.ask("GET", f"{server.BASE}/{inside['id']}/rows")[1]["rows"]
+        self.assertEqual({r["id"]: r["verdict"] for r in in_parts}, {r["id"]: r["verdict"] for r in rows})
+        verdicts = {int(r["id"][-12:]): r["verdict"] for r in in_parts}
+        self.assertEqual((verdicts[36], verdicts[37]), ("Wrong number", "Do not call"), "a call to the same number counts wherever its lead is in the list")
+        self.assertEqual({verdicts[n] for n in range(24, 36)}, {"Wrong number"}, "also for a number on more leads than a part takes")
+        self.assertIn("Possible duplicate", (verdicts[1], verdicts[38]))
+        self.assertEqual(owners["counts"], {"No phone": 2, "Possible duplicate": 1, "Not a lead": 1})
+
+    def test_a_reason_names_the_rows_of_the_whole_list(self):
+        self.assertEqual(parts.whole_list_rows("Duplicate of row 2; rows 3, 4 have a phone this row does not", [10, 20, 30]), "Duplicate of row 12; rows 22, 32 have a phone this row does not")
 
     def test_nobody_reaches_anothers_check(self):
         check = self.check(PHONES)
