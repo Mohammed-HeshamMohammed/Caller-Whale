@@ -66,7 +66,13 @@ func TestDangerousActionsWaitForAnotherFounder(t *testing.T) {
 		t.Errorf("a system admin refused someone else's: %d", a.status)
 	}
 	listed := w.call("GET", "/v1/admin/approvals", nil, co)
-	first, _ := listed.body["approvals"].([]any)[0].(map[string]any)
+	// Found by its id: the newest comes first, and which of the two that is depends on whether a second passed between them.
+	var first map[string]any
+	for _, waiting := range listed.body["approvals"].([]any) {
+		if w := waiting.(map[string]any); w["id"] == id {
+			first = w
+		}
+	}
 	if listed.status != 200 || first["id"] != id || first["can_approve"] != true || first["summary"] != "Make new@example.com a system admin" {
 		t.Fatalf("what waits for the cofounder: %d %v", listed.status, listed.body)
 	}

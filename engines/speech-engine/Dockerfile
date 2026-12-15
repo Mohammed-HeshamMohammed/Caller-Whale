@@ -42,7 +42,7 @@ RUN mkdir -p /models && cd /models \
 COPY engines/speech-engine/tools/requirements.txt engines/speech-engine/tools/build_translate_models.py /build/
 RUN pip install --no-cache-dir --disable-pip-version-check -r /build/requirements.txt \
  && python /build/build_translate_models.py /models/translate \
- && mkdir -p /ct2 && cp /usr/local/lib/python3.13/site-packages/ctranslate2.libs/* /ct2/ \
+ && mkdir -p /ct2 && cp "$(python -c 'import sysconfig; print(sysconfig.get_path("platlib"))')"/ctranslate2.libs/* /ct2/ \
  && cd /ct2 && ln -s libctranslate2-*.so.* libctranslate2.so
 
 FROM golang:1-bookworm AS build

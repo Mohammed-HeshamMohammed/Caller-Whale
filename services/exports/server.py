@@ -201,8 +201,8 @@ def route(method: str, path: str, query: dict, headers: dict) -> tuple[int, str,
 
 class Handler(BaseHTTPRequestHandler):
     def _cors(self) -> None:
-        origin = self.headers.get("origin", "")
-        if origin and origin in origins():
+        # The setting's own text goes out, never what the caller sent.
+        if origin := next((o for o in origins() if o == self.headers.get("origin")), ""):
             self.send_header("access-control-allow-origin", origin)
             self.send_header("vary", "Origin")
             self.send_header("access-control-expose-headers", "content-disposition, x-export-cut-at")
