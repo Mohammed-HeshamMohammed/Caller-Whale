@@ -110,6 +110,7 @@ test("a place the server found is drawn by how it was found; supplied coordinate
   assert.deepEqual([recordLocation(area).kind, recordLocation(area).label], ["area", "ZIP code area · approximate"]);
   assert.deepEqual([supplied.latitude, recordLocation(supplied).label], [30.27, "Supplied coordinates"]);
   assert.equal(none.geo, undefined);
+});
 
 test("a signed-in workspace's leads are located by their own columns, though the list names none", async () => {
   const { listFromLeads } = await import("../src/remote/lead-list.ts");
