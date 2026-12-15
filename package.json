@@ -9,5 +9,8 @@
   ],
   "scripts": {
     "test:packages": "npm test --workspaces --if-present --workspace=packages/*"
+  },
+  "overrides": {
+    "uuid": "^11.1.1"
   }
 }

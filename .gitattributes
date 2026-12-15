@@ -1,6 +1,8 @@
 # Database setup checksums and shell scripts need exact LF content on every checkout.
 **/database_setup/*.sql text eol=lf
 *.sh text eol=lf
+# Compared with what tools/gen-infra.mjs writes, byte for byte.
+deploy/k8s/** text eol=lf
 
 # Preserve the bytes of every binary file; text normalization corrupts them (24 JPEGs lost bytes to it in October 2026).
 *.png binary
