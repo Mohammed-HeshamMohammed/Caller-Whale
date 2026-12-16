@@ -1,7 +1,7 @@
 // Runs captions without a call, on Caller Whale's own speech engine (tryCaptions.ts has the format): used by "Try captions" in
 // Settings and by the captions box when someone turns on their microphone.
 
-import tapUrl from "./tryCaptionsTap.js?url";
+import tapUrl from "./tryCaptionsTap.js?url&no-inline";
 import { TRY_RATE, downsample, mediaMessage, sampleCall, startMessage, stopMessage } from "./tryCaptions.ts";
 
 type Practice = {

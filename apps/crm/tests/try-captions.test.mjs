@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import test from "node:test";
 import { downsample, emptyShown, l16Base64, mediaMessage, sampleCall, sideName, startMessage, takeLine } from "../src/tryCaptions.ts";
 import { dialerClient } from "../src/remote/dialer.ts";
@@ -54,4 +55,8 @@ test("live words show until the line is finished; finished lines keep their tran
   assert.equal(sideName("outbound", "sample"), "Agent");
   assert.equal(sideName("inbound", "sample"), "Lead");
   assert.equal(sideName("inbound", "mic"), "You");
+});
+
+test("the audio tap stays a file of its own: the web app's security policy refuses a script inlined as data", () => {
+  assert.match(readFileSync(new URL("../src/practice.ts", import.meta.url), "utf8"), /from "\.\/tryCaptionsTap\.js\?url&no-inline"/);
 });
