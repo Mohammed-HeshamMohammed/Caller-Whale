@@ -13,9 +13,9 @@ const dayOf = (seconds: number) => { if (!seconds) return ""; const d = new Date
 const fromDay = (day: string) => (day ? Math.floor(new Date(`${day}T17:00`).getTime() / 1000) : 0);
 
 /** The staff's work: today's list across every kind, or one kind with its form. */
-export function StaffWork({ request, auth, canManage, canAct, onAgency }: { request: Api; auth: Auth; canManage: boolean; canAct: boolean; onAgency: (org: string) => void }) {
-  const [tab, setTab] = useState("today");
-  const [filters, setFilters] = useState<{ query: string; closed: boolean } | undefined>();
+export function StaffWork({ request, auth, canManage, canAct, onAgency, start }: { start?: { tab: string; query: string }; request: Api; auth: Auth; canManage: boolean; canAct: boolean; onAgency: (org: string) => void }) {
+  const [tab, setTab] = useState(start?.tab || "today");
+  const [filters, setFilters] = useState<{ query: string; closed: boolean } | undefined>(start?.query ? { query: start.query, closed: false } : undefined);
   const kinds = WORK_KINDS.filter(kind => canManage || !kind.manage);
   const kind = kindOfWork(tab);
   return <section className="admin-manage card" aria-label="Staff work">
