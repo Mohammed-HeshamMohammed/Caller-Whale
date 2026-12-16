@@ -828,14 +828,7 @@
 /* The person's name and the message their inviter wrote, on the invitation page. */
 .invite-message { margin: 4px 0 0; padding: 12px 16px; border-left: 3px solid var(--accent); border-radius: 0 var(--inner) var(--inner) 0; background: var(--raised); font-style: italic; text-align: left; }
 
-/* ---- The staff dashboard, tidied: a menu in groups, and an overview without empty space ---- */
-.admin-menu-group > button { display: flex; align-items: center; justify-content: space-between; width: 100%; padding: 12px 12px 6px; border: 0; background: none; color: #aab6d6; font: inherit; font-size: 12px; font-weight: 650; letter-spacing: .06em; text-align: left; text-transform: uppercase; cursor: pointer; }
-.admin-menu-group > button::after { content: ""; width: 6px; height: 6px; border: solid currentColor; border-width: 0 1.5px 1.5px 0; transform: rotate(-45deg); transition: transform .15s; }
-.admin-menu-group.is-open > button::after { transform: rotate(45deg); }
-.admin-menu-group > button:hover, .admin-menu-group > button:focus-visible { color: #fff; }
-.admin-menu-group > div, .admin-menu-yours { display: grid; gap: 2px; }
-.admin-menu-group:not(.is-open) > div { display: none; }
-.admin-menu-yours { margin-top: 8px; padding-top: 8px; border-top: 1px solid #ffffff1f; }
+/* ---- The staff overview, without empty space ---- */
 .owner-overview > .card, .owner-overview > .admin-overview-panels { margin-top: 0; }
 .owner-overview .admin-metrics > div { min-height: 0; padding: 18px 20px; }
 .owner-overview .admin-metrics strong { font-size: clamp(22px, 2vw, 28px); }
@@ -854,12 +847,71 @@
 .owner-todo > * { display: inline-flex; align-items: center; gap: 7px; min-height: 40px; padding: 8px 16px; border: 1px solid #f0c987; border-radius: 999px; background: #fff7e8; color: #6b4300; font: inherit; font-size: 14px; text-decoration: none; cursor: pointer; }
 .owner-todo > *:hover, .owner-todo > *:focus-visible { background: #ffeccb; }
 @media (max-width: 760px) {
-  /* one swipeable row: every page, no groups */
-  .admin-menu-group, .admin-menu-group > div, .admin-menu-group:not(.is-open) > div, .admin-menu-yours { display: contents; }
-  .admin-menu-group > button { display: none; }
   .admin-sidebar nav { align-items: center; }
   .staff-search-open { margin: 0; }
   .staff-search-open kbd { display: none; }
   .dashboard-shell > main { flex: none; } /* as tall as its content, so the footer comes after it, not over it */
   .owner-overview .admin-metrics > div { padding: 14px 16px; }
 }
+
+/* ---- The bars around a dashboard (DashboardBars.tsx): the page between a left bar and, for management, a right one ---- */
+.admin-layout:has(> .dash-bar) { display: flex; gap: 24px; }
+.admin-layout:has(> .dash-bar) > .admin-main { flex: 1 1 0; }
+.dashboard-shell .dash-bar { --bar: 208px; position: sticky; z-index: 3; flex: 0 0 var(--bar); width: var(--bar); transition: flex-basis .18s ease, width .18s ease; }
+.dashboard-shell .dash-bar.is-small, .dashboard-shell .dash-bar.is-over { --bar: 64px; }
+/* both bars stand in the middle of the height; a long one stops short of the chat button in the corner */
+.dashboard-shell .dash-bar { align-items: center; }
+.dashboard-shell .dash-bar-right .admin-sidebar { max-height: calc(100% - 48px); }
+.dashboard-shell .dash-bar-right .admin-sidebar { background: radial-gradient(120% 45% at 100% 0%, #7a4dff38, transparent 65%), linear-gradient(180deg, #10142c, #0a0d1f); }
+.dashboard-shell .dash-bar.is-over .admin-sidebar { position: absolute; top: 50%; transform: translateY(-50%); width: 216px; box-shadow: 0 20px 50px #0a0d1f80; }
+.dashboard-shell .dash-bar-left.is-over .admin-sidebar { left: 0; }
+.dashboard-shell .dash-bar-right.is-over .admin-sidebar { right: 0; }
+.dash-bar .admin-sidebar nav { align-content: start; gap: 12px; }
+.dash-bar-group { display: grid; gap: 2px; }
+.dash-bar-group + .dash-bar-group { padding-top: 12px; border-top: 1px solid #ffffff1f; }
+.dash-bar svg, .site-header.is-dashboard .site-nav svg, #dash-mobile svg { flex: none; width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.dash-bar .admin-sidebar nav a, .dash-bar-toggle { display: flex; align-items: center; gap: 11px; min-height: 42px; padding: 8px 10px; line-height: 1.25; }
+.dash-bar .reviews-count { margin-left: auto; }
+.dash-bar-toggle { width: 100%; border: 0; border-radius: var(--dash-inner, 12px); background: none; color: #aab6d6; font: inherit; cursor: pointer; }
+.dash-bar-toggle:hover, .dash-bar-toggle:focus-visible { background: #ffffff20; color: #fff; }
+/* minimized: icons only, the name beside the icon while it is pointed at or focused */
+.dash-bar.is-small .admin-sidebar { padding: 12px 10px; }
+.dash-bar.is-small .admin-sidebar-brand { justify-content: center; padding: 0 0 12px; }
+.dash-bar.is-small .admin-sidebar-brand > :not(.admin-sidebar-mark), .dash-bar.is-small .admin-sidebar-note { display: none; }
+.dash-bar-right.is-small .admin-sidebar-brand { display: none; }
+.dash-bar.is-small .dash-link-name { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.dash-bar.is-small .admin-sidebar nav a, .dash-bar.is-small .dash-bar-toggle { position: relative; justify-content: center; width: 44px; padding: 8px 0; }
+.dash-bar.is-small .reviews-count { position: absolute; top: 2px; right: 0; margin: 0; }
+@media (min-width: 761px) and (min-height: 640px) {
+  .dashboard-shell .dash-bar.is-small .admin-sidebar { overflow: visible; }
+  .dash-bar.is-small [data-tip]::after { content: attr(data-tip); position: absolute; top: 50%; left: calc(100% + 14px); padding: 7px 11px; border-radius: 9px; background: #0a0d1f; box-shadow: 0 8px 22px #0a0d1f55; color: #fff; font-size: 13px; font-weight: 550; white-space: nowrap; pointer-events: none; opacity: 0; transform: translateY(-50%); transition: opacity .12s; }
+  .dash-bar-right.is-small [data-tip]::after { left: auto; right: calc(100% + 14px); }
+  .dash-bar.is-small [data-tip]:is(:hover, :focus-visible)::after { opacity: 1; }
+}
+.admin-table .admin-person { min-width: 170px; } /* a narrow table scrolls sideways; names never break into letters */
+.admin-table-wrap { position: relative; } /* keeps a hidden column title inside the part that scrolls */
+/* a page named in an open bar, or in the top bar, shows no title; with its bar minimized to icons the title says where you are */
+.admin-layout:not(:has(.dash-bar.is-small a[aria-current="page"])) .admin-view-header.is-named { position: absolute; width: 1px; height: 1px; min-height: 0; padding: 0; overflow: hidden; clip-path: inset(50%); }
+.overview-top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 20px; }
+/* the header on the dashboard */
+.site-header.is-dashboard .site-nav a { display: flex; align-items: center; gap: 8px; }
+.site-header.is-dashboard .site-nav:empty { visibility: hidden; }
+.site-header.is-dashboard .site-nav svg { width: 17px; height: 17px; }
+.site-header.is-dashboard .site-nav a[aria-current="page"] { background: #fff; color: #0a0d1f; }
+.site-header.is-dashboard .staff-search-open { margin: 0 0 0 4px; padding: 7px 12px; border-radius: 999px; }
+.account-site { display: grid; margin: 6px 0; padding: 6px 0; border-block: 1px solid #ffffff1f; }
+#dash-mobile p { margin: 0; padding: 8px 12px 4px; color: #aab6d6; font-size: 12px; font-weight: 650; letter-spacing: .06em; text-transform: uppercase; }
+#dash-mobile a { display: flex; align-items: center; gap: 10px; }
+@media (min-width: 761px) { .site-header.is-dashboard .site-nav { display: flex; } .site-header.is-dashboard .site-menu-toggle { display: none; } }
+@media (max-width: 1050px) { .site-header.is-dashboard .site-header-end { margin-left: 0; } .site-header.is-dashboard .staff-search-open kbd { display: none; } }
+@media (max-width: 760px) {
+  .site-header.is-dashboard .site-header-end { margin-left: auto; }
+  .site-header.is-dashboard:has(#dash-mobile:empty) .site-menu-toggle { display: none; }
+  .admin-layout:has(> .dash-bar) { display: grid; gap: 20px; }
+  .dashboard-shell .dash-bar { width: auto; min-width: 0; }
+  .dash-bar-group { display: contents; }
+  .dash-bar-toggle { display: none; }
+  .dash-bar .admin-sidebar nav { gap: 6px; }
+  .dash-bar .admin-sidebar nav svg { display: none; }
+}
+@media (prefers-reduced-motion: reduce) { .dashboard-shell .dash-bar { transition: none; } }

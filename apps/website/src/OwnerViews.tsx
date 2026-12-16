@@ -1,3 +1,4 @@
+import { PutIn } from "./DashboardBars.tsx";
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { workspaceRoleName } from "./roles.ts";
 import { CurrencySelect } from "./CurrencySelect.tsx";
@@ -67,11 +68,11 @@ export function PlatformOverview({ request, openCosts, waiting = 0, openReviews 
   const noCosts = finance?.total_monthly_costs_minor === 0;
   const costs = finance ? Object.entries(finance.costs_by_category).sort((a, b) => b[1] - a[1]) : [];
   return <div className="owner-overview">
-    {(waiting > 0 || near.length > 0 || (noCosts && openCosts)) && <section className="owner-todo" aria-label="Needs you">
+    {(waiting > 0 || near.length > 0 || (noCosts && openCosts)) && <PutIn place="overview-todo"><section className="owner-todo" aria-label="Needs you">
       {waiting > 0 && <button type="button" onClick={openReviews}><strong>{waiting}</strong> waiting for a decision</button>}
       {near.length > 0 && <a href="#owner-quota-title" onClick={event => { event.preventDefault(); document.getElementById("owner-quota-title")?.scrollIntoView({ block: "center" }); }}><strong>{near.length}</strong> close to their minutes</a>}
       {noCosts && openCosts && <button type="button" onClick={openCosts}>Enter your costs to see profit</button>}
-    </section>}
+    </section></PutIn>}
     <div className="admin-metrics" role="group" aria-label="People">
       <div><span>Members</span><strong>{people.members}</strong><small>{people.new_7_days} new this week</small></div>
       <div><span>Active in 30 days</span><strong>{people.active_30_days}</strong><small>{pct(people.active_30_days, people.members)} of members</small></div>

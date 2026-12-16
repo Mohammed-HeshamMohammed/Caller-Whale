@@ -23,7 +23,8 @@ import { Settings } from "./Settings.tsx";
 import { Profile } from "./Profile.tsx";
 import { profilePath } from "./profile-path.ts";
 import { WorkspaceDashboard } from "./WorkspaceDashboard.tsx";
-import { StaffMenu } from "./StaffMenu.tsx";
+import { PutIn, SideBar, TopLinks, usePhone, type BarItem } from "./DashboardBars.tsx";
+import { DAILY, EVERYONE, MANAGEMENT } from "./staff-layout.ts";
 import { FeedbackButton, StaffHelp, WhatsNew } from "./Help.tsx";
 
 type StaffMember = { name: string; email?: string; role: string; user_id?: string; access_ends_at?: number; last_active_at?: number };
@@ -133,7 +134,7 @@ function StaffDashboard({ access, auth, authBase, me, onSaved }: { access: Acces
     const sync = () => {
       // Support lands on its work; everyone else on the overview.
       const next = !location.hash && access.platform_role === "support" ? "work" : viewFromHash(location.hash);
-      if (["access", "costs", "switches", "usage", "signals", "announcement", "monitoring"].includes(next) && !canManage) {
+      if (MANAGEMENT.includes(next) && !canManage) {
         history.replaceState(null, "", "#overview");
         setView("overview");
       } else setView(next);
@@ -307,16 +308,32 @@ function StaffDashboard({ access, auth, authBase, me, onSaved }: { access: Acces
     account: "Settings",
     recovery: "Save your recovery codes",
   };
+  const phone = usePhone();
+  const locked = recovery.length > 0; // the recovery codes are saved before anything else opens
+  const shownLink = view === "person" ? "members" : view; // one person's page belongs to Members
+  const items = (keys: AdminView[]): BarItem[] => keys.filter(key => canManage || !MANAGEMENT.includes(key)).map(key => ({
+    key, label: viewTitles[key], current: shownLink === key, badge: key === "reviews" ? waitingReviews : 0,
+    onOpen: () => {
+      // Opened from a bar, a page starts fresh, not on what a search or a link left there.
+      if (key === "members") setFindMember("");
+      if (key === "agencies") setOpenAgency("");
+      if (key === "help") setOpenChat("");
+      openView(key);
+    },
+  }));
+  const managing = items(MANAGEMENT);
+  // A page named in a bar needs no title of its own (it is still read out). On a phone, management is in the menu, so its pages keep theirs.
+  const named = !locked && shownLink !== "profile" && shownLink !== "account" && !(phone && MANAGEMENT.includes(shownLink));
+  const search = status === "ready" && !locked && <StaffSearch request={request} onOpen={openFound} />;
   return <div className="admin-layout">
-    <div className="admin-sidebar-slot"><aside className="admin-sidebar" aria-label="Administration navigation"><div className="admin-sidebar-brand"><span className="admin-sidebar-mark" aria-hidden="true">{me.avatar ? <img src={String(me.avatar)} alt="" /> : initials(me.name || me.email)}</span><span><strong>{access.platform_role === "owner" ? "Owner" : roleNames[access.platform_role] || access.platform_label || "Staff"}</strong><small>{firstNameOf(me)}</small></span></div>{recovery.length ? <p className="admin-sidebar-note">Save your recovery codes to continue.</p> : <nav aria-label="Dashboard sections">{status === "ready" && <StaffSearch request={request} onOpen={openFound} />}<StaffMenu view={view} titles={viewTitles} canManage={canManage} waiting={waitingReviews} onOpen={next => {
-      // Opened from the menu, a page starts fresh, not on what a search or a link left there.
-      if (next === "members") setFindMember("");
-      if (next === "agencies") setOpenAgency("");
-      if (next === "help") setOpenChat("");
-      openView(next);
-    }} /></nav>}</aside></div>
+    {!phone && !locked && <PutIn place="dash-top"><TopLinks items={items(DAILY)} />{search}</PutIn>}
+    {phone && !locked && managing.length > 0 && <PutIn place="dash-mobile"><p>Management</p><TopLinks items={managing} /></PutIn>}
+    <SideBar side="left" label="Dashboard" before={phone ? search : undefined} groups={locked ? [] : [...(phone ? [{ items: items(DAILY) }] : []), { items: items(EVERYONE) }]}
+      head={<><span className="admin-sidebar-mark" aria-hidden="true">{me.avatar ? <img src={String(me.avatar)} alt="" /> : initials(me.name || me.email)}</span><span><strong>{access.platform_role === "owner" ? "Owner" : roleNames[access.platform_role] || access.platform_label || "Staff"}</strong><small>{firstNameOf(me)}</small></span></>}>
+      {locked && <p className="admin-sidebar-note">Save your recovery codes to continue.</p>}
+    </SideBar>
     <div className="admin-main"><section className={`admin-workspace admin-view-${shownView}`} aria-labelledby="dashboard-administration">
-    <header className="admin-view-header"><h1 id="dashboard-administration">{viewTitles[shownView]}</h1></header>
+    <header className={`admin-view-header${named ? " is-named" : ""}`}><h1 id="dashboard-administration">{viewTitles[shownView]}</h1></header>
     {shownView !== "account" && shownView !== "profile" && !recovery.length && status === "loading" && <div className="admin-feedback card" role="status">Loading platform staff…</div>}
     {shownView !== "account" && shownView !== "profile" && !recovery.length && status === "verify" && <div className="staff-verify">
       <span className="eyebrow">Two-step security</span>
@@ -339,9 +356,9 @@ function StaffDashboard({ access, auth, authBase, me, onSaved }: { access: Acces
     {shownView !== "account" && shownView !== "profile" && !recovery.length && status === "error" && <div className="admin-feedback card" role="alert"><h2>Staff information is unavailable</h2><p>{loadProblem || "Check your connection and try again."}</p><button type="button" className="button primary" onClick={() => void load()}>Try again</button></div>}
     {status === "ready" && shownView === "overview" && (canManage
       ? <>
-        <div className="settings-tabs" role="tablist" aria-label="Overview">
+        <div className="overview-top"><div className="settings-tabs" role="tablist" aria-label="Overview">
           {([["management", "Caller Whale"], ["usage", "My account"]] as const).map(([key, label]) => <button key={key} type="button" role="tab" id={`overview-tab-${key}`} aria-selected={overviewTab === key} aria-controls={`overview-panel-${key}`} className={overviewTab === key ? "is-current" : ""} onClick={() => setOverviewTab(key)}>{label}</button>)}
-        </div>
+        </div><div id="overview-todo" /></div>
         <div role="tabpanel" id={`overview-panel-${overviewTab}`} aria-labelledby={`overview-tab-${overviewTab}`}>
           {overviewTab === "management"
             ? <PlatformOverview request={request} openCosts={() => openView("costs")} waiting={waitingReviews} openReviews={() => openView("reviews")} />
@@ -375,7 +392,9 @@ function StaffDashboard({ access, auth, authBase, me, onSaved }: { access: Acces
     {status === "ready" && shownView === "access" && <SupportedAgencies auth={auth} authBase={authBase} />}
     {shownView === "account" && <Settings embedded me={me} auth={auth} authBase={authBase} onSaved={onSaved} />}
     {shownView === "profile" && <Profile me={me} auth={auth} authBase={authBase} onSaved={onSaved} />}
-  </section></div></div>;
+  </section></div>
+    {!phone && !locked && managing.length > 0 && <SideBar side="right" label="Management" head={<strong>Management</strong>} groups={[{ items: managing }]} />}
+  </div>;
 }
 
 export function Dashboard({ me, auth, authBase, onSaved = () => {} }: { me: Me | null | undefined; auth: Auth; authBase: string; onSaved?: () => void }) {

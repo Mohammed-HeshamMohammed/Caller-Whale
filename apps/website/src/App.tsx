@@ -17,6 +17,7 @@ import { HelpPage } from "./Help.tsx";
 import { WhyCallerWhale } from "./WhyCallerWhale.tsx";
 import { Home } from "./Home.tsx";
 import { AnnouncementBanner } from "./Announcement.tsx";
+import { audienceOf } from "./dashboard-link.ts";
 import { SiteHeader } from "./components/ui/site-header.tsx";
 import { hasCrmAccess } from "./crm-access.ts";
 import { forgetDashboard } from "./dashboard-link.ts";
@@ -593,11 +594,14 @@ export function App({ path: first = "/" }) {
   const featureSlug = cleanPath(path).startsWith("/features/") ? cleanPath(path).slice("/features/".length) : "";
   // The public pages (the ones search engines see) open with a dark top behind the header, as the home page does.
   const publicPage = cleanPath(path) !== "/" && routeFor(path).indexable;
+  // On the dashboard the account menu opens Profile and Settings inside it, for the people whose dashboard has them.
+  const who = audienceOf({ me, access });
+  const dashboardLinks = cleanPath(path) === "/dashboard" && !inviteOpen && me !== null ? { profile: who === "staff" ? "/dashboard#profile" : "", settings: who === "staff" || who === "owner" || who === "lead" ? "/dashboard#account" : "" } : undefined;
   return (
     <div className={`page${cleanPath(path) === "/" ? " home-page" : ""}${publicPage ? " public-page" : ""}${cleanPath(path) === "/dashboard" && !inviteOpen ? " dashboard-shell" : ""}`}>
       <AnnouncementBanner authBase={authBase} auth={auth} signedIn={Boolean(me)} targetedOnly={cleanPath(path) === "/dashboard"} />
       {cleanPath(path) !== "/status" && <OutageBanner authBase={authBase} />}
-      <SiteHeader path={path} onDark={cleanPath(path) === "/" || publicPage} me={me} onSignOut={signOut} savedSession={savedSession} cached={cached} openCrm={crmLink ? openCrm : undefined} />
+      <SiteHeader path={path} onDark={cleanPath(path) === "/" || publicPage} me={me} onSignOut={signOut} savedSession={savedSession} cached={cached} openCrm={crmLink ? openCrm : undefined} dashboard={dashboardLinks} />
       <main>{pages[cleanPath(path)] || (ownPageName ? ownPage : null) || (routeFor(path).key.startsWith("feature:") ? <FeaturePage slug={featureSlug} /> : <NotFound />)}</main>
       <SiteFooter compact={cleanPath(path) === "/dashboard"} />
       <Assistant me={me} access={access} auth={auth} authBase={authBase} path={cleanPath(path)} />
