@@ -4,7 +4,6 @@ import { useSyncExternalStore } from "react";
 // and what has been said so far. It lives outside any page so the call, its caption bar and the assistant carry on
 // while you move around the app (and so a pop-out window can mirror it).
 const CAPTIONS_KEY = "callerwhale.full-crm.captions";
-const SOURCE_KEY = "callerwhale.full-crm.captions-source";
 
 function read(key, fallback) {
   try {
@@ -16,9 +15,12 @@ function read(key, fallback) {
 
 let session = {
   captions: read(CAPTIONS_KEY, "off") === "on",
-  // "demo" plays a sample conversation; "mic" captions what the microphone hears. A real call always shows its own captions.
-  source: read(SOURCE_KEY, "demo") === "mic" ? "mic" : "demo",
+  // "mic" while the microphone is being captioned without a call, otherwise "". It is never remembered, so the microphone only ever
+  // opens when someone presses for it. A call the dialer placed always shows its own captions.
+  source: "",
+  // Where the microphone is: "idle", "starting", "waiting" (for permission), "listening" or "ended"; micError says why it could not.
   micState: "idle",
+  micError: "",
   // Why a real call shows no captions: "" (they are on), "off" for this call, or "paused" with the recording.
   captionsState: "",
   // True while the captions float in their own desktop window instead of inside the app.
@@ -54,7 +56,6 @@ export function setCallSession(patch) {
   session = { ...session, ...patch };
   try {
     if ("captions" in patch) window.localStorage.setItem(CAPTIONS_KEY, session.captions ? "on" : "off");
-    if ("source" in patch) window.localStorage.setItem(SOURCE_KEY, session.source);
   } catch {
     /* The choice still holds for this session. */
   }

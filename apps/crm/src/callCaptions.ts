@@ -3,6 +3,7 @@
 // shows as it is said.
 
 import type { CallCaptions, CaptionLine } from "./remote/dialer.ts";
+import type { TryShown } from "./tryCaptions.ts";
 
 /** Below this, the carrier was unsure of what it heard, and the line says so. */
 export const UNSURE_BELOW = 0.6;
@@ -74,4 +75,19 @@ export function captionsState(answer: CallCaptions | null): "" | "off" | "paused
   if (!answer) return "";
   if (!answer.captions_on) return "off";
   return answer.captions_paused ? "paused" : "";
+}
+
+/** What the box shows: a call the dialer placed (from the moment it rings), the microphone someone turned on, or nothing yet. */
+export function effectiveSource(session: { source: string; active: boolean; mode: string; serverCallId: string | null }): "call" | "mic" | "" {
+  if (session.active && session.mode === "dialer") return "call";
+  return session.source === "mic" ? "mic" : "";
+}
+
+/** The microphone's captions as the box shows them, at most `keep` lines. */
+export function micLines(shown: TryShown, translatedInto = "", keep = 2): ShownLine[] {
+  const lines: ShownLine[] = shown.lines.map(line => ({
+    turn: "m" + line.id, who: "You", side: "agent", text: line.text, live: false, ...(line.translation ? { translation: line.translation, translatedInto } : {}),
+  }));
+  const speaking = Object.values(shown.live).filter(Boolean).map((text): ShownLine => ({ turn: "live", who: "You", side: "agent", text, live: true }));
+  return [...lines, ...speaking].slice(-keep);
 }

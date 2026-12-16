@@ -1,53 +1,20 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
-import { ArrowSquareIn, ArrowSquareOut, ClosedCaptioning, DotsSixVertical, Microphone, PhoneCall, PlayCircle, TextAa, X } from "@phosphor-icons/react";
-import { ROLES } from "./data.ts";
-import { useCrm } from "./context.jsx";
-import { companyName } from "./model.ts";
+import { ArrowSquareIn, ArrowSquareOut, ClosedCaptioning, DotsSixVertical, Microphone, PhoneCall, Stop, TextAa, X } from "@phosphor-icons/react";
 import { addTranscriptLine, getCallSession, setCallSession, useCallSession } from "./callSession.ts";
-import { speechSupported, startListening } from "./listen.ts";
-import { barLines, captionsState, lastId, newLines, shownLine, withTranslations } from "./callCaptions.ts";
-import { dialerClient, dialerBase } from "./remote/dialer.ts";
+import { runPractice } from "./practice.ts";
+import { emptyShown, takeLine } from "./tryCaptions.ts";
+import { barLines, captionsState, effectiveSource, lastId, micLines, newLines, shownLine, withTranslations } from "./callCaptions.ts";
+import { dialer, dialerClient, dialerBase } from "./remote/dialer.ts";
 import { phoneBase } from "./remote/phone.ts";
 import { CAPTIONS_CHANNEL, closeCaptionsWindow, inDesktopApp, openCaptionsWindow } from "./popout.ts";
 import { usePresence } from "./ui.jsx";
 
-const WORD_MS = 230;
-const TURN_PAUSE = 1100;
 const POSITION_KEY = "callerwhale.full-crm.captions-position";
 const MARGIN = 8;
 const CALL_POLL_MS = 1000;
 
 /** Where a real call's captions come from: the service that placed it. */
 const captionsClient = mode => dialerClient(undefined, mode === "real" ? phoneBase : dialerBase);
-
-/** The source the bar shows: a real call's own captions while one runs, otherwise the chosen demo or microphone. */
-export const effectiveSource = (source, serverCallId) => (serverCallId ? "call" : source);
-
-/** A believable two-sided conversation drawn from the lead record, played back word by word like live captions. */
-function conversationFor(lead, agent, company) {
-  const owner = lead.name?.split(" ")[0] || "Owner";
-  const street = lead.address?.split(",")[0] || "the property";
-  const reason = (lead.motivation || "I've been thinking about a move").replace(/\.$/, "");
-  return [
-    {
-      who: agent,
-      side: "agent",
-      text: `Hi ${owner}, this is ${agent}${company ? " from " + company : ""}. I'm reaching out about ${street}. Is now a good time for a quick conversation?`,
-    },
-    { who: owner, side: "owner", text: "Sure, I have a few minutes. What is this about?" },
-    {
-      who: agent,
-      side: "agent",
-      text: "We help owners who are thinking about selling. I wanted to understand your plans for the property and see if we can be useful.",
-    },
-    { who: owner, side: "owner", text: `${reason}. So I'm open to hearing what you'd offer.` },
-    { who: agent, side: "agent", text: "That makes sense. Can you tell me a little about the condition of the house, and whether anyone is living there?" },
-    { who: owner, side: "owner", text: "It's in decent shape. Nobody has lived there for a few months, so it's quiet at the moment." },
-    { who: agent, side: "agent", text: "Thank you. And is there a date you would like to have everything wrapped up by?" },
-    { who: owner, side: "owner", text: "Ideally within two or three months, but I can be flexible for the right number." },
-    { who: agent, side: "agent", text: `Perfect. Let me put a time on our next conversation so we can go through the details together, ${owner}.` },
-  ];
-}
 
 function readPosition() {
   try {
@@ -59,29 +26,31 @@ function readPosition() {
 }
 
 /**
- * Produces the caption lines while captions are on and a call is live: a played-back sample conversation, or what the
- * microphone hears. Settled lines also go to the shared transcript, which is what the call assistant listens to.
+ * Produces the caption lines while captions are on: both sides of the call, or, without one, the microphone once someone turns it on.
+ * Both are heard by Caller Whale's own speech engine. Settled lines of a call also go to the shared transcript, which is what the
+ * call assistant listens to.
  */
 export function useCaptionEngine() {
-  const { state } = useCrm();
-  const { captions, source: chosen, active, lead, serverCallId, mode } = useCallSession();
-  const source = effectiveSource(chosen, serverCallId);
-  const agent = ROLES[state.role].person.split(" ")[0];
-  const company = companyName(state);
+  const session = useCallSession();
+  const { captions, serverCallId, mode, lead } = session;
+  const source = effectiveSource(session);
   const [shown, setShown] = useState([]);
 
   useEffect(() => {
     setShown([]);
-    if (!captions || !active || !lead) return undefined;
+    // The microphone never comes back by itself: not after a call, nor when captions are turned on again.
+    if (!captions || source === "call") setCallSession({ source: "", micState: "idle", micError: "" });
+    if (!captions) return undefined;
 
     if (source === "call") {
+      if (!serverCallId || !lead) return undefined; // still being placed
       // The real call: both sides, as heard by the carrier, asked for about once a second.
       const client = captionsClient(mode);
       let alive = true;
       let after = 0;
       let finished = [];
       let timer;
-      setCallSession({ micState: "idle", captionsState: "" });
+      setCallSession({ captionsState: "" });
       const poll = async () => {
         try {
           const answer = await client.captions(serverCallId, after);
@@ -109,74 +78,84 @@ export function useCaptionEngine() {
       };
     }
 
-    if (source === "mic") {
-      if (!speechSupported()) {
-        setCallSession({ micState: "unavailable" });
-        return undefined;
-      }
-      let counter = 0;
-      // Browsers ask for permission without saying when they have been ignored, so say so ourselves after a few seconds.
-      const nudge = setTimeout(() => getCallSession().micState !== "listening" && setCallSession({ micState: "waiting" }), 5000);
-      const stop = startListening({
-        onState: micState => setCallSession({ micState }),
-        onInterim: text =>
-          setShown(previous =>
-            [...previous.filter(item => !item.live), ...(text ? [{ turn: "live", who: "You", side: "agent", text, live: true }] : [])].slice(-2),
-          ),
-        onFinal: text => {
-          counter += 1;
-          addTranscriptLine({ who: "You", side: "mic", text });
-          setShown(previous => [...previous.filter(item => !item.live), { turn: "m" + counter, who: "You", side: "agent", text, live: false }].slice(-2));
-        },
-      });
-      return () => {
-        clearTimeout(nudge);
-        stop();
-        setCallSession({ micState: "idle" });
-      };
-    }
-
-    // Sample conversation.
-    setCallSession({ micState: "idle" });
-    const turns = conversationFor(lead, agent, company);
+    if (source !== "mic") return undefined;
     let alive = true;
-    let turn = 0;
-    let word = 0;
-    let timer;
-    const tick = () => {
-      if (!alive) return;
-      const current = turns[turn];
-      if (!current) return;
-      const words = current.text.split(" ");
-      word += 1;
-      const index = turn;
-      const spoken = words.slice(0, word).join(" ");
-      const live = word < words.length;
-      setShown(previous =>
-        [...previous.filter(item => item.turn !== index), { turn: index, who: current.who, side: current.side, text: spoken, live }].slice(-2),
-      );
-      if (word >= words.length) {
-        addTranscriptLine({ who: current.who, side: current.side, text: current.text });
-        turn += 1;
-        word = 0;
-        timer = setTimeout(tick, TURN_PAUSE);
-      } else {
-        timer = setTimeout(tick, WORD_MS + Math.min(words[word - 1].length, 9) * 12);
+    let stop;
+    let limit;
+    let heard = emptyShown();
+    let into = "";
+    const off = micError => alive && setCallSession({ source: "", micState: micError ? "idle" : "ended", micError });
+    if (!dialerBase()) {
+      off("Captions need a signed-in workspace.");
+      return undefined;
+    }
+    setCallSession({ micState: "starting", micError: "" });
+    // Browsers ask for permission without saying when they have been ignored, so say so ourselves after a few seconds.
+    const nudge = setTimeout(() => alive && getCallSession().micState === "starting" && setCallSession({ micState: "waiting" }), 5000);
+    (async () => {
+      try {
+        const address = await dialer.tryCaptions();
+        if (!alive) return;
+        into = address.translate_to;
+        const end = await runPractice({
+          address,
+          source: "mic",
+          language: address.language,
+          onMessage: raw => {
+            if (!alive) return;
+            const next = takeLine(heard, raw);
+            // In a practice call the assistant listens too.
+            if (getCallSession().active) for (const line of next.lines) if (line.id >= heard.next) addTranscriptLine({ who: "You", side: "mic", text: line.text });
+            heard = next;
+            setShown(micLines(heard, into));
+          },
+          onState: state => {
+            if (!alive) return;
+            if (state === "listening") setCallSession({ micState: "listening" });
+            if (state === "done") off("");
+          },
+          onError: off,
+        });
+        // Turned off while it was still starting: it must not stay open.
+        if (!alive) return end();
+        stop = end;
+        limit = setTimeout(end, address.seconds * 1000);
+      } catch (error) {
+        off(error?.message || "Captions could not start.");
       }
-    };
-    timer = setTimeout(tick, 600);
+    })();
     return () => {
       alive = false;
-      clearTimeout(timer);
+      clearTimeout(nudge);
+      clearTimeout(limit);
+      stop?.();
     };
-  }, [captions, source, active, lead?.id, agent, serverCallId, mode]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [captions, source, lead?.id, serverCallId, mode]); // eslint-disable-line react-hooks/exhaustive-deps
 
   return shown;
 }
 
+/** What the box says while it has no lines to show. */
+function waitingText({ source, callState, answered, practiceCall, micState, micError }) {
+  if (source === "call") {
+    if (!answered) return "Ringing… what either side says appears here once the call is answered.";
+    if (callState === "paused") return "Captions are paused with the recording. They carry on when it resumes.";
+    if (callState === "off") return "Captions aren't on for this call. The agency's owner turns them on in Settings, Workspace.";
+    return "Listening to the call… what either side says appears here.";
+  }
+  if (source === "mic") {
+    if (micState === "waiting") return "Still waiting for the microphone. Allow access when the browser asks.";
+    return micState === "listening" ? "Listening… speak and your words appear here." : "Starting the microphone…";
+  }
+  if (micError) return micError;
+  if (micState === "ended") return "The microphone is off. Nothing was saved.";
+  return practiceCall
+    ? "Nobody is on the line in a practice call. Use your microphone to see your own words here."
+    : "Captions start by themselves when a call is answered. To see them now, use your microphone.";
+}
+
 /** The caption bar itself: the title row with its controls, then the lines. Used in the app and in a pop-out window. */
-export function CaptionsPanel({ shown, active, large, source, micState, callState = "", onSource, onLarge, onClose, onPopOut, onDock, grip, barProps }) {
-  const blocked = source === "mic" && (micState === "denied" || micState === "unavailable");
+export function CaptionsPanel({ shown, large, source, micState, micError = "", callState = "", answered = false, practiceCall = false, onSource, onLarge, onClose, onPopOut, onDock, grip, barProps }) {
   return (
     <div className={"captions" + (large ? " is-large" : "")} role="log" aria-live="off" aria-label="Live captions">
       <div className="captions-bar" {...barProps}>
@@ -190,14 +169,11 @@ export function CaptionsPanel({ shown, active, large, source, micState, callStat
             <PhoneCall size={15} /> This call
           </span>
         ) : (
-        <span className="captions-source" role="group" aria-label="Caption source">
-          <button type="button" aria-pressed={source === "demo"} onClick={() => onSource("demo")} title="Play a sample conversation">
-            <PlayCircle size={15} /> Demo
-          </button>
-          <button type="button" aria-pressed={source === "mic"} onClick={() => onSource("mic")} title="Caption what the microphone hears">
-            <Microphone size={15} /> Mic
-          </button>
-        </span>
+          <span className="captions-source">
+            <button type="button" aria-pressed={source === "mic"} onClick={() => onSource(source === "mic" ? "" : "mic")} title="Caption what your microphone hears. Nothing is saved.">
+              {source === "mic" ? <Stop size={14} weight="fill" /> : <Microphone size={15} />} {source === "mic" ? "Stop microphone" : "Use my microphone"}
+            </button>
+          </span>
         )}
         <button type="button" onClick={onLarge} aria-label={large ? "Smaller captions" : "Larger captions"} aria-pressed={large}>
           <TextAa size={17} />
@@ -217,34 +193,9 @@ export function CaptionsPanel({ shown, active, large, source, micState, callStat
         </button>
       </div>
       <div className="captions-lines">
-        {blocked && (
-          <p className="captions-wait">
-            {micState === "denied"
-              ? "Microphone access was blocked. Allow it for this app, or switch to Demo."
-              : "Live speech to text isn't available here. Try Chrome or Edge, or switch to Demo."}
-          </p>
-        )}
-        {source === "mic" && micState === "waiting" && shown.length === 0 && (
-          <p className="captions-wait">Still waiting for the microphone. Allow access when asked, or switch to Demo.</p>
-        )}
-        {source === "call" && callState && (
-          <p className="captions-wait">
-            {callState === "paused"
-              ? "Captions are paused with the recording. They carry on when it resumes."
-              : "Captions aren't on for this call. Your agency turns them on, or the AI's suggestions do."}
-          </p>
-        )}
-        {!blocked && !(source === "mic" && micState === "waiting") && !(source === "call" && callState) && shown.length === 0 && (
-          <p className="captions-wait">
-            {source === "call"
-              ? "Listening to the call… what either side says appears here."
-              : !active
-              ? "Captions are on. Start the demo call and what is said appears here."
-              : source === "mic"
-                ? micState === "listening"
-                  ? "Listening… speak and your words appear here."
-                  : "Starting the microphone…"
-                : "Waiting for the conversation to start…"}
+        {(shown.length === 0 || (source === "call" && callState)) && (
+          <p className="captions-wait" role="status">
+            {waitingText({ source, callState, answered, practiceCall, micState, micError })}
           </p>
         )}
         {shown.map((line, index) => (
@@ -274,8 +225,11 @@ export function CaptionsPanel({ shown, active, large, source, micState, callStat
  * The live-caption bar: a dark pill that floats over the whole app while captions are on, and can be dragged anywhere in the window.
  */
 export function LiveCaptions() {
-  const { captions, source: chosen, micState, active, popout, serverCallId, captionsState: callState } = useCallSession();
-  const source = effectiveSource(chosen, serverCallId);
+  const session = useCallSession();
+  const { captions, micState, micError, popout, captionsState: callState } = session;
+  const source = effectiveSource(session);
+  const answered = Boolean(session.answeredAt);
+  const practiceCall = session.active && source !== "call";
   const shown = useCaptionEngine();
   const presence = usePresence(captions && !popout);
   const [large, setLarge] = useState(false);
@@ -321,7 +275,7 @@ export function LiveCaptions() {
     }
   }, []);
   const frame = useRef(null);
-  frame.current = { type: "frame", shown, large, active, source, micState, callState };
+  frame.current = { type: "frame", shown, large, source, micState, micError, callState, answered, practiceCall };
   useEffect(() => {
     if (!inDesktopApp()) return undefined;
     const channel = new BroadcastChannel(CAPTIONS_CHANNEL);
@@ -343,8 +297,8 @@ export function LiveCaptions() {
     return () => channel.close();
   }, [dock]);
   useEffect(() => {
-    if (popout) link.current?.postMessage({ type: "frame", shown, large, active, source, micState, callState });
-  }, [popout, shown, large, active, source, micState, callState]);
+    if (popout) link.current?.postMessage({ type: "frame", shown, large, source, micState, micError, callState, answered, practiceCall });
+  }, [popout, shown, large, source, micState, micError, callState, answered, practiceCall]);
   useEffect(() => {
     // Switching captions off from anywhere also closes the floating window.
     if (popout && !captions) dock();
@@ -416,11 +370,13 @@ export function LiveCaptions() {
     >
       <CaptionsPanel
         shown={shown}
-        active={active}
         large={large}
         source={source}
         micState={micState}
+        micError={micError}
         callState={callState}
+        answered={answered}
+        practiceCall={practiceCall}
         onSource={value => setCallSession({ source: value })}
         onLarge={() => setLarge(!large)}
         onClose={() => setCallSession({ captions: false })}
