@@ -101,7 +101,7 @@ jobs:
         --- PASS: TestShiftIndicatorMeetingAndIdleEnd
         --- PASS: TestStaffLimitAnAgency
         --- PASS: TestCallingRules
-        --- PASS: TestTheOwnerPicksTheCaptionsLevel
+        --- PASS: TestTheOwnerPicksWhatCallsRunOn
         --- PASS: TestPracticeAgency
 
   messaging:
@@ -185,6 +185,7 @@ jobs:
         --- PASS: TestTextsAreConversationsDeliveryMovesForwardAndStopIsObeyed
         --- PASS: TestACallPlaysThroughTheSplitContainers
         --- PASS: TestTheOwnersCaptionsLevelIsInEveryAddress
+        --- PASS: TestTheOwnerPicksTheVoicemailDetection
         --- PASS: TestAClosedAgencysCallsAndTextsAreDeleted
         --- PASS: TestBudgetsStopPaidUseAndChargeTheLeadsTeam
         --- PASS: TestOverviewCardShowsLowBudgetsAndNumberHealth

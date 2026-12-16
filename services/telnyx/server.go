@@ -82,7 +82,7 @@ type server struct {
 	now        func() time.Time
 	budget     budgets      // billing's budgets; nil: nothing is limited
 	reg        registrar    // the carrier's 10DLC registration
-	level      *chosenLevel // captions_level.go
+	picked     *keptChoices // owner_choices.go
 }
 
 type req struct {

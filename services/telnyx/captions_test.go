@@ -528,14 +528,14 @@ func TestCaptionsCanBeTriedWithoutACall(t *testing.T) {
 }
 
 // TestTheOwnersCaptionsLevelIsInEveryAddress: automatic until Caller Whale's owner picks a level in the management dashboard; then every
-// stream address names it, signed. The CRM is asked at most every captionsLevelKept, and while it is down the last answer stands.
+// stream address names it, signed. The CRM is asked at most every choicesKept, and while it is down the last answer stands.
 func TestTheOwnersCaptionsLevelIsInEveryAddress(t *testing.T) {
 	e := newEnv(t)
 	now := e.now()
 	e.s.now = func() time.Time { return now }
 	check := func(want string) {
 		t.Helper()
-		u, err := url.Parse(e.s.captionsStreamURL("call-1", "en", "", e.s.captionsLevel(context.Background())))
+		u, err := url.Parse(e.s.captionsStreamURL("call-1", "en", "", e.s.choices(context.Background()).Captions))
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -547,21 +547,21 @@ func TestTheOwnersCaptionsLevelIsInEveryAddress(t *testing.T) {
 	}
 	set := func(level string, down bool) {
 		e.crm.mu.Lock()
-		e.crm.level, e.crm.levelDown = level, down
+		e.crm.picked, e.crm.pickedDown = ownerChoices{Captions: level}, down
 		e.crm.mu.Unlock()
 	}
 	check("")
 	set("best", false)
 	check("") // asked a moment ago
-	now = now.Add(captionsLevelKept)
+	now = now.Add(choicesKept)
 	check("best")
 	set("", true)
-	now = now.Add(captionsLevelKept)
+	now = now.Add(choicesKept)
 	check("best")
 	set("unheard-of", false)
-	now = now.Add(captionsLevelKept)
+	now = now.Add(choicesKept)
 	check("best")
 	set("", false)
-	now = now.Add(captionsLevelKept)
+	now = now.Add(choicesKept)
 	check("")
 }

@@ -19,8 +19,8 @@ function useCrm(auth: Auth, path: string, again = 0) {
 
 /** What staff may do about an agency's calling, texting and data from the CRM's side. */
 export function PlatformOps({ request, auth, canManage, onAgency }: { request: Api; auth: Auth; canManage: boolean; onAgency: (org: string) => void }) {
-  const [tab, setTab] = useState<"carrier" | "email" | "limits" | "rules" | "restores" | "deletions" | "learning" | "practice" | "captions">("carrier");
-  const tabs = [["carrier", "Carrier and texting"], ["email", "Email standing"], ["limits", "Stops and limits"], ["rules", "Calling rules"], ["restores", "Restores"], ["deletions", "Agencies to delete"], ["learning", "Shared learning"], ["practice", "Practice agencies"], ["captions", "Live captions"]] as const;
+  const [tab, setTab] = useState<"carrier" | "email" | "limits" | "rules" | "restores" | "deletions" | "learning" | "practice" | "choices">("carrier");
+  const tabs = [["carrier", "Carrier and texting"], ["email", "Email standing"], ["limits", "Stops and limits"], ["rules", "Calling rules"], ["restores", "Restores"], ["deletions", "Agencies to delete"], ["learning", "Shared learning"], ["practice", "Practice agencies"], ["choices", "Captions and voicemail"]] as const;
   return <section className="admin-manage card" aria-label="Calling and data">
     <div><h2 className="sr-only">Calling and data</h2><p className="muted">How each agency stands with the carriers and with email, what is stopped or capped, and requests about its data.</p></div>
     <div className="settings-tabs" role="tablist" aria-label="Calling and data">{tabs.map(([key, label]) => <button key={key} type="button" role="tab" aria-selected={tab === key} onClick={() => setTab(key)}>{label}</button>)}</div>
@@ -31,7 +31,7 @@ export function PlatformOps({ request, auth, canManage, onAgency }: { request: A
     {tab === "practice" && <Practice request={request} auth={auth} canManage={canManage} onAgency={onAgency} />}
     {tab === "restores" && <Restores auth={auth} canManage={canManage} onAgency={onAgency} />}
     {tab === "deletions" && <Deletions request={request} canManage={canManage} onAgency={onAgency} />}
-    {tab === "captions" && <Captions auth={auth} />}
+    {tab === "choices" && <Choices auth={auth} />}
     {tab === "learning" && <Learning auth={auth} canManage={canManage} onAgency={onAgency} />}
   </section>;
 }
@@ -49,31 +49,47 @@ function useAct(auth: Auth, reload: () => void) {
   return { act, busy, note: <>{second.prompt}{message && <p className="notice" role="status">{message}</p>}</> };
 }
 
-const captionLevels = [
-  ["", "Automatic (recommended)", "Starts with the fastest and becomes more accurate while the server has room."],
-  ["light", "Fastest", "Words and finished lines come soonest, with a few more mistakes."],
-  ["fast", "Balanced", "Fast words while people talk, and accurate finished lines."],
-  ["best", "Most accurate", "The fewest mistakes while people talk. It is the most work for the server, so captions can come late when it is busy."],
-] as const;
+type Choice = { name: string; title: string; label: string; options: { value: string; name: string; about: string; soon?: boolean }[] };
+/** What every agency's calls run on (services/crm-core/platform_choices.go). One marked soon is shown and cannot be picked yet. */
+const CHOICES: Choice[] = [
+  { name: "captions", title: "Live captions", label: "Speed or accuracy", options: [
+    { value: "", name: "Automatic (recommended)", about: "Starts with the fastest and becomes more accurate while the server has room." },
+    { value: "light", name: "Fastest", about: "Words and finished lines come soonest, with a few more mistakes." },
+    { value: "fast", name: "Balanced", about: "Fast words while people talk, and accurate finished lines." },
+    { value: "best", name: "Most accurate", about: "The fewest mistakes while people talk. It is the most work for the server, so captions can come late when it is busy." },
+  ] },
+  { name: "voicemail", title: "Voicemail detection", label: "Who tells a voicemail from a person", options: [
+    { value: "", name: "As the server is set", about: "Follows the phone service's own setting, which is Telnyx standard unless someone changed it." },
+    { value: "standard", name: "Telnyx standard", about: "Telnyx's usual detection on each call." },
+    { value: "premium", name: "Telnyx premium", about: "Telnyx's more accurate detection. Telnyx charges more for it on each call." },
+    { value: "own", name: "Our own detector (not ready yet)", about: "", soon: true },
+    { value: "off", name: "Off", about: "Nothing is detected: the caller is put through to voicemails too, and hangs up themselves." },
+  ] },
+];
 
-/** How every agency's live captions are heard: the owner picks, other staff see it. */
-function Captions({ auth }: { auth: Auth }) {
+/** The owner picks what every agency's calls run on; other staff see it. */
+function Choices({ auth }: { auth: Auth }) {
   const [again, setAgain] = useState(0);
-  const { data, error } = useCrm(auth, "/api/v1/platform/captions", again);
-  const { act, busy, note } = useAct(auth, () => setAgain(n => n + 1));
-  const [picked, setPicked] = useState<string | null>(null);
+  const { data, error } = useCrm(auth, "/api/v1/platform/choices", again);
   if (error) return <p role="alert">{error}</p>;
   if (!data) return <p className="muted" role="status">Loading…</p>;
-  const level = picked ?? data.level;
-  const save = (event: FormEvent) => { event.preventDefault(); void act(() => gatewayCall(auth, "PUT", "/api/v1/platform/captions", { level }), `Captions are set to ${captionLevels.find(([id]) => id === level)?.[1].replace(" (recommended)", "").toLowerCase()}. New calls in every agency follow it.`); };
-  return <form className="staff-form" onSubmit={save}>{note}
-    <p className="muted">One choice for every agency, from the next call on.{!data.can_change && " Only Caller Whale's owner changes it."}</p>
-    <fieldset disabled={!data.can_change || busy} className="work-fields">
-      <div className="staff-fields"><label>Speed or accuracy<select value={level} onChange={event => setPicked(event.target.value)}>{captionLevels.map(([id, name]) => <option key={id} value={id}>{name}</option>)}</select></label></div>
-      <p className="muted">{captionLevels.find(([id]) => id === level)?.[2]}</p>
-      {data.can_change && <button className="button primary" disabled={busy || level === data.level}>Save</button>}
+  return <><p className="muted">One choice for every agency, from the next call on.{!data.can_change && " Only Caller Whale's owner changes it."}</p>
+    {CHOICES.filter(choice => data.choices[choice.name]).map(choice => <OneChoice key={choice.name} auth={auth} choice={choice} now={data.choices[choice.name]} canChange={data.can_change} reload={() => setAgain(n => n + 1)} />)}</>;
+}
+
+function OneChoice({ auth, choice, now, canChange, reload }: { auth: Auth; choice: Choice; now: { value: string; changed_by: string; changed_at: string | null }; canChange: boolean; reload: () => void }) {
+  const { act, busy, note } = useAct(auth, reload);
+  const [picked, setPicked] = useState<string | null>(null);
+  const value = picked ?? now.value;
+  const option = choice.options.find(one => one.value === value);
+  const save = (event: FormEvent) => { event.preventDefault(); void act(() => gatewayCall(auth, "PUT", `/api/v1/platform/choices/${choice.name}`, { value }), `Saved: ${option?.name.replace(" (recommended)", "")}. New calls in every agency follow it.`); };
+  return <form className="staff-form" onSubmit={save} aria-label={choice.title}><h3>{choice.title}</h3>{note}
+    <fieldset disabled={!canChange || busy} className="work-fields">
+      <div className="staff-fields"><label>{choice.label}<select value={value} onChange={event => setPicked(event.target.value)}>{choice.options.map(one => <option key={one.value} value={one.value} disabled={one.soon}>{one.name}</option>)}</select></label></div>
+      <p className="muted">{option?.about}</p>
+      {canChange && <button className="button primary" disabled={busy || value === now.value}>Save</button>}
     </fieldset>
-    {data.changed_at && <p className="muted">Last changed by {data.changed_by || "the owner"}, {when(data.changed_at)}.</p>}
+    {now.changed_at && <p className="muted">Last changed by {now.changed_by || "the owner"}, {when(now.changed_at)}.</p>}
   </form>;
 }
 

@@ -51,10 +51,10 @@ type fakeCRM struct {
 	wsTables   map[string][]byte // id/table -> the gzipped JSON lines
 	wsDone     []string
 	clearedAt  *time.Time
-	aiCosts    []aiUsage // what each AI answer cost, told to the CRM (CRM-48)
-	blocksDown bool      // the CRM does not take blocks (TEL-23 review)
-	level      string    // the owner's captions level, and whether the CRM cannot be asked for it
-	levelDown  bool
+	aiCosts    []aiUsage    // what each AI answer cost, told to the CRM (CRM-48)
+	blocksDown bool         // the CRM does not take blocks (TEL-23 review)
+	picked     ownerChoices // the owner's choices, and whether the CRM cannot be asked for them
+	pickedDown bool
 	blockLog   []string // what the CRM took, in order: "block" or "lift" (TEL-23 review)
 }
 
@@ -65,13 +65,13 @@ func (f *fakeCRM) aiCost(_ context.Context, _, _ string, used aiUsage) error {
 	return nil
 }
 
-func (f *fakeCRM) captionsLevel(context.Context) (string, error) {
+func (f *fakeCRM) ownerChoices(context.Context) (ownerChoices, error) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
-	if f.levelDown {
-		return "", errors.New("the CRM is down")
+	if f.pickedDown {
+		return ownerChoices{}, errors.New("the CRM is down")
 	}
-	return f.level, nil
+	return f.picked, nil
 }
 
 func (f *fakeCRM) erasures(context.Context) ([]erasure, error) {
@@ -283,7 +283,7 @@ func newEnv(t *testing.T) *env {
 	e.sim = newSimulator(key, "sim-key", e.ts.URL+"/webhooks/telnyx", 0)
 	e.sim.CaptionsToken = cfg.captionsToken
 	e.sim.now = e.now
-	e.s = &server{cfg: cfg, st: st, keys: authverifytest.ServeKeys(t, &jwks, nil), rules: rules, crm: e.crm, sim: e.sim, now: e.now, level: &chosenLevel{},
+	e.s = &server{cfg: cfg, st: st, keys: authverifytest.ServeKeys(t, &jwks, nil), rules: rules, crm: e.crm, sim: e.sim, now: e.now, picked: &keptChoices{},
 		webhookKey: key.Public().(ed25519.PublicKey),
 		carrier:    &telnyx{base: e.ts.URL + "/telnyx-sim/v2", key: "sim-key", connectionID: "sim-connection", simulate: true, http: &http.Client{Timeout: 10 * time.Second}}}
 	e.s.reg = e.s.carrier.(*telnyx)

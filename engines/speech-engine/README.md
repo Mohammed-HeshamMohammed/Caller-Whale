@@ -77,7 +77,7 @@ At light and fast the live words are the quick recogniser's: 11.2%, 14.1% and 6.
   no side of a call was half a second late. A level that did not hold for a minute is tried again later each time (10 minutes at most).
 - **Down one level** when the processor is over 85% used, less than 8% of memory is available, or a side is 1.5 s late; at most every
   3 s. The time a finished line takes is not counted as late unless the side stays late for 3 s after it.
-- **Caller Whale's owner may pick a level** for every call instead (management dashboard, Calling and data, Live captions; `level` in the
+- **Caller Whale's owner may pick a level** for every call instead (management dashboard, Calling and data, Captions and voicemail; `level` in the
   signed stream address). Calls that start after that stay there whatever the server's load, even when it makes them late.
 - At every level a side that is late skips refreshes until it caught up. After 5 s without calls the next call starts at light.
 

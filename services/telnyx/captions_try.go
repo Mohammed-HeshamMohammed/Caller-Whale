@@ -66,5 +66,5 @@ func (s *server) tryCaptions(ctx context.Context, sc scope, lang string) (map[st
 	_, _ = rand.Read(b[:])
 	id := "try-" + hex.EncodeToString(b[:])
 	expires := s.now().Add(tryAddressLife).Unix()
-	return map[string]any{"url": s.captionsURLFor(id, lang, to, s.captionsLevel(ctx), expires), "language": lang, "translate_to": to, "seconds": 300}, nil
+	return map[string]any{"url": s.captionsURLFor(id, lang, to, s.choices(ctx).Captions, expires), "language": lang, "translate_to": to, "seconds": 300}, nil
 }

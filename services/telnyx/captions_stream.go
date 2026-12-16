@@ -89,7 +89,7 @@ func (s *server) startCaptions(ctx context.Context, c *callRow) {
 	if to == lang {
 		to = ""
 	}
-	if err := s.carrier.action(ctx, *c.CallControlID, "streaming_start", map[string]any{"stream_url": s.captionsStreamURL(c.ID, lang, to, s.captionsLevel(ctx)),
+	if err := s.carrier.action(ctx, *c.CallControlID, "streaming_start", map[string]any{"stream_url": s.captionsStreamURL(c.ID, lang, to, s.choices(ctx).Captions),
 		"stream_track": "both_tracks", "client_state": base64.StdEncoding.EncodeToString([]byte(c.ID))}); err != nil {
 		log.Printf("WARN call %s: streaming_start: %v", c.ID, err)
 	}

@@ -186,7 +186,7 @@ func loadConfigFor(r role, getenv func(string) string) (config, error) {
 // newServer puts the parts together. In simulate mode without TELNYX_API_URL the simulator runs inside this service: the
 // carrier client calls it over HTTP on this port and it sends its signed webhooks back to this port.
 func newServer(cfg config, st *store, keys *authverify.Keyset, r rules, c crm) (*server, error) {
-	s := &server{cfg: cfg, st: st, keys: keys, rules: r, crm: c, now: time.Now, level: &chosenLevel{}}
+	s := &server{cfg: cfg, st: st, keys: keys, rules: r, crm: c, now: time.Now, picked: &keptChoices{}}
 	if cfg.billingURL != "" && cfg.billingToken != "" {
 		s.budget = &billingClient{base: cfg.billingURL, token: cfg.billingToken, http: &http.Client{Timeout: 5 * time.Second}}
 	}

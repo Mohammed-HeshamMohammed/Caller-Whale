@@ -188,7 +188,7 @@ func (s *server) placeCall(ctx context.Context, sc scope, ask dialAsk) (*callRow
 	}
 	amd := ""
 	if ask.DetectMachine == nil || *ask.DetectMachine {
-		amd = s.cfg.amdMode
+		amd = s.amd(ctx)
 		if ask.VoicemailDropURL != "" && amd == "detect" {
 			amd = "detect_beep" // the message must start after the beep
 		}
