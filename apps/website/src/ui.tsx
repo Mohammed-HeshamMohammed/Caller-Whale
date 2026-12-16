@@ -1,11 +1,13 @@
 import type { ReactNode } from "react";
 import { STATUS, type Status } from "./content/features.ts";
 
-export function PageHead({ eyebrow, title, lead, children }: { eyebrow?: string; title: string; lead?: string; children?: ReactNode }) {
+/** A page's dark top: a label (or a breadcrumb), the title with its last words in italic (accent), and a line under it. */
+export function PageHead({ eyebrow, crumbs, title, accent, lead, children }: { eyebrow?: string; crumbs?: ReactNode; title: string; accent?: string; lead?: string; children?: ReactNode }) {
   return (
     <header className="page-head">
+      {crumbs}
       {eyebrow && <span className="eyebrow">{eyebrow}</span>}
-      <h1>{title}</h1>
+      <h1>{title}{accent && <> <em>{accent}</em></>}</h1>
       {lead && <p className="lead">{lead}</p>}
       {children}
     </header>

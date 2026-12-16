@@ -2,7 +2,9 @@
 // early features, the "Send feedback" button, and staff's side of each.
 import { useCallback, useEffect, useState } from "react";
 import type { Auth } from "@callerwhale/auth-client";
+import { useAsked } from "./dashboard-link.ts";
 import { Link } from "./nav.tsx";
+import { PageHead } from "./ui.tsx";
 import { helpArticles, searchHelp, withWritten, type HelpArticle } from "./content/help.ts";
 import { HelpEditor } from "./StaffTools.tsx";
 
@@ -28,17 +30,18 @@ export function HelpPage({ authBase }: { authBase: string }) {
   const [articles, setArticles] = useState<HelpArticle[]>(helpArticles);
   useEffect(() => { let live = true; fetch(`${authBase}/v1/help-articles`).then(response => response.ok ? response.json() : null).then(result => { if (live && result?.articles) setArticles(withWritten(result.articles)); }, () => undefined); return () => { live = false; }; }, [authBase]);
   const found = searchHelp(query, articles);
-  return <main className="page legal-page">
-    <h1>Help</h1>
-    <p className="muted">Short answers to common questions. In the app, the assistant answers the rest; owners and admins can also write to us from the dashboard.</p>
-    <label className="help-search">Search help<input type="search" value={query} onChange={event => setQuery(event.target.value)} placeholder="Try: import, texting, files" /></label>
-    {found.length === 0 ? <p className="muted" role="status">Nothing matches. Ask the assistant in the app, or <Link to="/contact">contact us</Link>.</p> : found.map(article => <section key={article.slug} id={article.slug} className="card">
-      <span className="eyebrow">{article.topic}</span>
-      <h2>{article.title}</h2>
-      {article.body.map(line => <p key={line}>{line}</p>)}
-    </section>)}
-    <p className="muted">{articles.length} articles.</p>
-  </main>;
+  return <>
+    <PageHead eyebrow="Help" title="Short answers to" accent="common questions." lead="In the app, the assistant answers the rest; owners and admins can also write to us from the dashboard." />
+    <section className="section help">
+      <label className="help-search">Search help<input type="search" value={query} onChange={event => setQuery(event.target.value)} placeholder="Try: import, texting, files" /></label>
+      {found.length === 0 ? <p className="muted help-none" role="status">Nothing matches. Ask the assistant in the app, or <Link to="/contact">contact us</Link>.</p> : <div className="help-list">{found.map(article => <section key={article.slug} id={article.slug} className="card">
+        <span className="eyebrow">{article.topic}</span>
+        <h2>{article.title}</h2>
+        {article.body.map(line => <p key={line}>{line}</p>)}
+      </section>)}</div>}
+      <p className="muted help-count">{articles.length} articles.</p>
+    </section>
+  </>;
 }
 
 /** "Send feedback": the note, the page's path and the app version. Nothing from the page's content is sent (D295). */
@@ -150,6 +153,8 @@ export function SupportChats({ auth, authBase, orgId }: { auth: Auth; authBase: 
   const [subject, setSubject] = useState("");
   const [body, setBody] = useState("");
   const [message, setMessage] = useState("");
+  // What the person typed in the chat: they check it here and send it themselves.
+  useAsked("support", asked => { setOpenId(""); setSubject(asked.subject); setBody(asked.message); setMessage("Filled in from the chat. Nothing is sent until you send it here."); });
   const load = useCallback(() => request(`/v1/orgs/${orgId}/support-chats`).then(result => setChats(result.chats || []), failure => setMessage(failure.message)), [request, orgId]);
   useEffect(() => { void load(); }, [load]);
   const start = async () => {

@@ -21,7 +21,7 @@ ARG VITE_CALLERWHALE_GATEWAY_URL=https://gate.callerwhale.com
 ENV VITE_CALLERWHALE_GATEWAY_URL=$VITE_CALLERWHALE_GATEWAY_URL
 ARG VITE_CALLERWHALE_ASSISTANT_URL=https://assistant.callerwhale.com
 ENV VITE_CALLERWHALE_ASSISTANT_URL=$VITE_CALLERWHALE_ASSISTANT_URL
-RUN mkdir -p /out && npm test && npm run build && node scripts/security-headers.mjs /out/security-headers.conf dist && cp -r dist /out/dist
+RUN node scripts/fetch-fonts.mjs && mkdir -p /out && npm test && npm run build && node scripts/security-headers.mjs /out/security-headers.conf dist && cp -r dist /out/dist
 
 FROM nginxinc/nginx-unprivileged:1.27-alpine
 COPY --from=runtime-log-build /runtime-log /usr/local/bin/callerwhale-log

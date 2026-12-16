@@ -1,5 +1,6 @@
 import { Link } from "./nav.tsx";
 import { features, featureBySlug } from "./content/features.ts";
+import { Icon, featureGlyph } from "./icons.tsx";
 import { PageHead, Screen, StatusBadge } from "./ui.tsx";
 
 export function FeaturesIndex() {
@@ -7,14 +8,18 @@ export function FeaturesIndex() {
     <>
       <PageHead
         eyebrow="Features"
-        title="Everything a lead goes through."
-        lead="Eight features, each priced on its own. Every one is marked with what works today and what is coming."
+        title="Everything a lead"
+        accent="goes through."
+        lead="Eight features, all in one plan. Every one is marked with what works today and what is coming."
       />
       <section className="section">
-        <ul className="grid three" style={{ marginTop: 0 }}>
+        <ul className="grid feature-cards" style={{ marginTop: 0 }}>
           {features.map(f => (
             <li className="card" key={f.slug}>
-              <StatusBadge status={f.status} />
+              <div className="card-top">
+                <span className="feature-icon"><Icon name={featureGlyph[f.slug] ?? "sparkle"} /></span>
+                <StatusBadge status={f.status} />
+              </div>
               <h3>
                 <Link to={`/features/${f.slug}`}>{f.title}</Link>
               </h3>
@@ -37,12 +42,17 @@ export function FeaturePage({ slug }: { slug: string }) {
   const others = features.filter(other => other.slug !== slug);
   return (
     <>
-      <nav className="crumbs" aria-label="Breadcrumb">
-        <Link to="/features">Features</Link>
-        <span aria-hidden="true">/</span>
-        <span aria-current="page">{f.title}</span>
-      </nav>
-      <PageHead eyebrow="Features" title={f.title} lead={f.pitch}>
+      <PageHead
+        crumbs={
+          <nav className="crumbs" aria-label="Breadcrumb">
+            <Link to="/features">Features</Link>
+            <span aria-hidden="true">/</span>
+            <span aria-current="page">{f.title}</span>
+          </nav>
+        }
+        title={f.title}
+        lead={f.pitch}
+      >
         <div className="mt-4">
           <StatusBadge status={f.status} />
         </div>
@@ -80,7 +90,7 @@ export function FeaturePage({ slug }: { slug: string }) {
         <ul className="chips mt-4">
           {others.map(other => (
             <li key={other.slug}>
-              <Link to={`/features/${other.slug}`}>{other.title}</Link>
+              <Link to={`/features/${other.slug}`}><Icon name={featureGlyph[other.slug] ?? "sparkle"} />{other.title}</Link>
             </li>
           ))}
         </ul>
@@ -93,8 +103,8 @@ export function FeaturePage({ slug }: { slug: string }) {
 function Cta() {
   return (
     <section className="cta">
-      <h2>See what it costs</h2>
-      <p>Build your plan feature by feature, then create your account.</p>
+      <h2>See <em>what it costs</em></h2>
+      <p>One plan with every feature in it. Pick how you pay, then create your account.</p>
       <div className="actions">
         <Link className="button primary" to="/pricing">See pricing</Link>
         <Link className="button" to="/signup">Create an account</Link>

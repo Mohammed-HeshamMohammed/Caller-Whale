@@ -1,0 +1,34 @@
+// What the dashboard and the chat both read about a workspace. Every request is made as the signed-in person, so each sees only what they may.
+import type { Auth } from "@callerwhale/auth-client";
+
+const gateway = (import.meta.env?.VITE_CALLERWHALE_GATEWAY_URL || "https://gate.callerwhale.com").replace(/\/$/, "");
+
+export type Plan = { plan: string; plan_name?: string; status?: string; period_end?: string; seats?: number; minutes_allowed?: number; minutes_used?: number; limited: boolean; payment_required: boolean };
+export type Members = { members: { roles: string[]; suspended_at?: number }[]; teams: unknown[] };
+export type Person = { user_id: string; name: string; roles: string[]; team_name: string; suspended: boolean };
+export type Totals = { user_id: string; dials: number; connects: number; qualified: number; callbacks: number; bad_numbers: number; do_not_call: number; leads_worked: number; leads_held: number; tasks_done: number; tasks_open: number; tasks_overdue: number; notes: number; last_active?: string };
+
+export async function authCall(auth: Auth, base: string, path: string, headers: Record<string, string> = {}, problem = "That could not be loaded.") {
+  const token = await auth.accessToken();
+  if (!token) throw new Error("Sign in again to continue.");
+  const response = await fetch(`${base}${path}`, { headers: { Authorization: `Bearer ${token}`, ...headers } });
+  const body = await response.json().catch(() => null);
+  if (!response.ok) throw new Error(body?.error || problem);
+  return body;
+}
+
+const day = (date: Date) => `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
+
+/** What each person did over the last days, from the CRM. */
+export async function loadActivity(auth: Auth, orgId: string, days: number): Promise<(Person & Partial<Totals>)[]> {
+  const to = new Date();
+  const from = new Date(to);
+  from.setDate(to.getDate() - (days - 1));
+  const body = await authCall(auth, gateway, `/api/v1/stats/members?from=${day(from)}&to=${day(to)}`, { "x-callerwhale-org": orgId }, "The team's numbers could not be loaded.") as { people?: Person[]; totals?: Totals[] };
+  const totals = new Map((body?.totals || []).map(row => [row.user_id, row]));
+  return (body?.people || []).map(person => ({ ...person, ...(totals.get(person.user_id) || {}) }));
+}
+
+export const planWords = (plan: Plan) => `${plan.payment_required ? "Ended: ask Caller Whale to renew it" : plan.status === "trialing" ? "Trial" : "Active"}${plan.period_end ? ` · until ${new Date(plan.period_end).toLocaleDateString()}` : ""}`;
+export const isWorking = (person: { roles: string[] }) => !(person.roles.length === 1 && person.roles[0] === "client");
+export const percent = (part: number, whole: number) => (whole ? `${Math.round((part / whole) * 100)}%` : "—");

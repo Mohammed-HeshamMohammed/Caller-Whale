@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import type { Auth, Me } from "@callerwhale/auth-client";
 import { PLATFORM_ROLES, prettyRole, workspaceRoleName } from "./roles.ts";
 import { ApiError, needsSecondStep, useSecondStep } from "./SecondStep.tsx";
+import { useAsked } from "./dashboard-link.ts";
 import { linkSlug, noteAccepted, takeAccepted } from "./invitation-link.ts";
 
 export type Invitation = { id: string; scope: string; org_id: string; email: string; role: string; team_id?: string; expires_at: number; created_at?: number; delivery_state: string; org_name?: string; owner_name?: string; inviter_name?: string; status?: string; status_reason?: string; resends_left?: number; extends_left?: number; next_resend_at?: number;
@@ -90,6 +91,12 @@ export function InviteManager({ auth, authBase, scope, orgId = "", founder = fal
   const [message, setMessage] = useState("");
   // When email is off, the words to send the person another way (chat, phone), ready to copy.
   const [handout, setHandout] = useState("");
+  // What the person typed in the chat: they check it here and send it themselves.
+  useAsked("invite", asked => {
+    if (scope !== "workspace") return;
+    setEmail(asked.email); setRole(asked.role); setHandout("");
+    setMessage("Filled in from the chat. Nothing is sent until you send it here.");
+  });
   const [copied, setCopied] = useState(false);
   const [teams, setTeams] = useState<Team[]>([]);
   const [teamId, setTeamId] = useState("");

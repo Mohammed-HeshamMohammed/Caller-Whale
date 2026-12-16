@@ -1,13 +1,36 @@
+/* Satoshi, the theme font. The files are not in the repository (its licence forbids that): the build fetches them. */
+@font-face { font-family: "Satoshi Variable"; src: url("/fonts/Satoshi-Variable.woff2") format("woff2"); font-weight: 300 900; font-style: normal; font-display: swap; }
+@font-face { font-family: "Satoshi Variable"; src: url("/fonts/Satoshi-VariableItalic.woff2") format("woff2"); font-weight: 300 900; font-style: italic; font-display: swap; }
+/* The home page's look on every page: ink panels with a blue-to-violet glow around a light page, white cards with a soft violet
+   shadow, a periwinkle band for extras, and the blue-to-violet gradient as the one accent. The --lp-* names are the home page's. */
 :root {
-  --page: #ececec; --shell: #efefef; --card: #f7f7f7; --raised: #fff; --well: #e6e6e6;
-  --ink: #121212; --muted: #595959; --line: #dcdcdc;
-  --accent: #ecc394; --accent-soft: #fbdfc2; --accent-ink: #805015; --danger-ink: #8a342b;
-  --dark: #121212; --good: #cfe7d3; --good-ink: #1d5a2f;
-  --radius: 28px; --inner: 8px; --gap: 16px; --pad: 20px;
-  font-family: "Schibsted Grotesk Variable", system-ui, sans-serif;
+  --lp-ink: #070a18; --lp-hair: #ffffff14; --lp-hair-2: #ffffff26; --lp-on-dark: #f3f5ff; --lp-soft-dark: #9aa3c4;
+  --lp-text: #0a0f26; --lp-soft: #566080; --lp-lime: #d4f75a;
+  --lp-ai: linear-gradient(100deg, #3b5bff, #8a62ff);
+  --lp-ai-ink: linear-gradient(100deg, #2f4fe8, #7a4df0);
+  --lp-ai-text: linear-gradient(100deg, #9fb5ff, #c7b2ff 55%, #efe8ff);
+  --lp-edge: clamp(18px, 4vw, 64px); --lp-round: clamp(24px, 3vw, 40px); --lp-ease: cubic-bezier(.2, .8, .2, 1);
+  --lp-card: inset 0 0 0 1px #e4e6f4, 0 20px 40px -30px #2b2f7a66;
+  --lp-glass: inset 0 0 0 1px #fff, 0 16px 40px -28px #3b46a0;
+  --page: #f5f8fd; --shell: #fff; --card: #fff; --raised: #fff; --well: #f0f1fa;
+  --ink: #0a0f26; --muted: #566080; --line: #e3e6f3;
+  --accent: #5b4dff; --accent-soft: #eeecff; --accent-ink: #4636d6; --danger-ink: #b3261e;
+  --dark: #0a0d1f; --good: #e4f7ea; --good-ink: #116a33;
+  --navy: #0a0d1f; --cyan: #5b4dff; --green: #116a33;
+  --glass: none;
+  --spectrum: var(--lp-ai-text);
+  --button: var(--lp-ink);
+  --navy-panel: radial-gradient(70% 120% at 85% -10%, #5b4dff4d, transparent 60%), radial-gradient(50% 90% at 0% 110%, #3b5bff2b, transparent 70%), var(--lp-ink);
+  --shadow: 0 1px 2px #0a0f260a, 0 12px 32px -16px #2b2f7a4d;
+  --radius: 20px; --inner: 10px; --gap: 16px; --pad: 20px;
+  --cal-selected-ink: #fff;
+  font-family: "Satoshi Variable", "Satoshi", system-ui, sans-serif;
   font-size: 14px; line-height: 1.45; color: var(--ink); background: var(--page);
+  color-scheme: light;
   -webkit-font-smoothing: antialiased;
 }
+body { background: var(--page); }
+::selection { background: #8a62ff33; color: var(--ink); }
 * { box-sizing: border-box; }
 body { margin: 0; min-height: 100vh; }
 a { color: var(--accent-ink); }
@@ -15,18 +38,18 @@ a { color: var(--accent-ink); }
 
 .page { max-width: 1440px; margin: 0 auto; padding: 14px; display: grid; gap: 16px; }
 .page > main { display: grid; align-content: start; gap: clamp(12px, 1.6vw, 20px); min-width: 0; }
-.header { display: flex; align-items: center; justify-content: space-between; gap: var(--gap); height: 86px; padding: 14px 20px; background: var(--shell); border-radius: var(--radius); }
+.header { display: flex; align-items: center; justify-content: space-between; gap: var(--gap); height: 86px; padding: 14px 20px; background: var(--glass), var(--shell); border: 1px solid var(--line); border-radius: var(--radius); }
 .brand { display: flex; align-items: center; gap: 10px; font-size: 20px; font-weight: 600; color: var(--ink); text-decoration: none; }
 .brand img { width: 32px; height: 32px; }
-.rail { display: flex; gap: 3px; padding: 4px; height: 58px; align-items: center; background: var(--well); border-radius: 999px; }
+.rail { display: flex; gap: 3px; padding: 4px; height: 58px; align-items: center; background: var(--glass), var(--well); border: 1px solid var(--line); border-radius: 999px; }
 .rail a, .button { display: inline-flex; align-items: center; justify-content: center; height: 38px; padding: 0 15px; border: 0; border-radius: 999px; font: inherit; font-weight: 550; color: var(--ink); text-decoration: none; background: transparent; cursor: pointer; }
-.rail a[aria-current="page"], .button.primary { background: var(--accent); }
-.button.raised { background: var(--raised); }
+.rail a[aria-current="page"], .button.primary { background: var(--button); color: #fff; box-shadow: inset 0 1px 0 #ffffff1f, 0 10px 26px -12px #6a5cffcc; }
+.button.raised { background: var(--glass), var(--raised); box-shadow: inset 0 0 0 1px var(--line); }
 .button[disabled] { opacity: .55; cursor: default; }
-.button.primary:hover:not(:disabled) { background: #f3d3ad; }
-.button.raised:hover:not(:disabled) { background: var(--accent-soft); }
+.button.primary:hover:not(:disabled) { background: var(--lp-ai); box-shadow: 0 14px 30px -12px #6a5cff; }
+.button.raised:hover:not(:disabled) { background: var(--accent-soft); box-shadow: inset 0 0 0 1px #5b4dff4d; }
 
-.card { background: var(--card); border-radius: var(--radius); padding: var(--pad); }
+.card { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: var(--pad); box-shadow: var(--shadow); }
 .hero { display: grid; grid-template-columns: 1fr 1fr; gap: var(--gap); min-height: 520px; }
 .hero > .card { display: flex; flex-direction: column; justify-content: center; gap: var(--gap); padding: 48px; }
 .hero h1 { margin: 0; font-size: 48px; line-height: 1.05; font-weight: 550; letter-spacing: -.02em; }
@@ -37,7 +60,7 @@ a { color: var(--accent-ink); }
 .step { display: grid; gap: 8px; align-content: start; }
 .step b { font-size: 24px; font-weight: 550; }
 .step span, .muted { color: var(--muted); }
-.well { background: var(--well); border-radius: var(--radius); }
+.well { background: var(--well); border: 1px solid var(--line); border-radius: var(--radius); }
 
 .form-wrap { display: grid; place-items: center; padding: 24px 0 48px; }
 .session-card { width: min(520px, 100%); display: grid; gap: 14px; padding: clamp(24px, 4vw, 40px); }
@@ -51,10 +74,10 @@ a { color: var(--accent-ink); }
 .field input { height: 44px; padding: 0 14px; border: 1px solid var(--line); border-radius: var(--inner); font: inherit; background: var(--raised); color: var(--ink); }
 .field .cal-field { display: flex; width: 100%; margin-top: 6px; }
 .date-input { height: 44px; width: 100%; padding: 0 14px; border: 1px solid var(--line); border-radius: var(--inner); background: var(--raised); color: var(--ink); font-weight: 400; }
-.date-input[aria-expanded="true"] { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+.date-input[aria-expanded="true"] { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent), 0 0 0 5px #5b4dff2e; }
 .form .button { width: 100%; height: 44px; }
 .notice { margin: 0; padding: 10px 14px; border-radius: var(--inner); background: var(--accent-soft); color: var(--accent-ink); }
-.notice.bad { background: #f6dcd8; color: var(--danger-ink); }
+.notice.bad { background: #fde7e5; color: var(--danger-ink); }
 .alt { display: flex; justify-content: space-between; gap: var(--gap); flex-wrap: wrap; }
 .method-choice { display: flex; gap: 8px; flex-wrap: wrap; }
 .method-choice .button { flex: 1 1 0; min-width: 120px; }
@@ -68,3 +91,9 @@ a { color: var(--accent-ink); }
   .hero h1 { font-size: 34px; }
   .header { height: auto; flex-wrap: wrap; }
 }
+
+/* Inputs glow violet when in use. */
+.field input:focus, .date-input:focus, .contact-form input:focus, .contact-form textarea:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 4px #5b4dff2e; }
+.field input::placeholder, .contact-form input::placeholder, .contact-form textarea::placeholder { color: #8a93ad; }
+/* The calendar marks the chosen day in the accent violet, so its number is white. */
+:root .cal, :root .cal-pop, :root .cal-field { --cal-selected-ink: #fff; }

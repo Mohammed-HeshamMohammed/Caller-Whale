@@ -1,0 +1,1116 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://callerwhale.com/a2ui/v1/catalog.json",
+  "protocolVersion": "1.0",
+  "title": "Caller Whale website catalog",
+  "description": "What the assistant on callerwhale.com can draw in its chat, for A2UI 1.0.",
+  "catalogId": "https://callerwhale.com/a2ui/v1/catalog.json",
+  "components": {
+    "Text": {
+      "type": "object",
+      "description": "Plain words. No Markdown, HTML or links.",
+      "properties": {
+        "component": {
+          "const": "Text"
+        },
+        "text": {
+          "$ref": "common_types.json#/$defs/DynamicString"
+        },
+        "variant": {
+          "type": "string",
+          "enum": [
+            "body",
+            "caption"
+          ],
+          "default": "body"
+        },
+        "showFrom": {
+          "type": "string",
+          "enum": [
+            "medium",
+            "large"
+          ],
+          "description": "Shown only when the chat is at least this big."
+        },
+        "showUntil": {
+          "type": "string",
+          "enum": [
+            "small",
+            "medium"
+          ],
+          "description": "Shown only while the chat is no bigger than this."
+        }
+      },
+      "required": [
+        "component",
+        "text"
+      ]
+    },
+    "Column": {
+      "type": "object",
+      "description": "Children one under another.",
+      "properties": {
+        "component": {
+          "const": "Column"
+        },
+        "children": {
+          "$ref": "common_types.json#/$defs/ChildList",
+          "description": "A fixed list of component ids; templates are not supported."
+        },
+        "showFrom": {
+          "type": "string",
+          "enum": [
+            "medium",
+            "large"
+          ],
+          "description": "Shown only when the chat is at least this big."
+        },
+        "showUntil": {
+          "type": "string",
+          "enum": [
+            "small",
+            "medium"
+          ],
+          "description": "Shown only while the chat is no bigger than this."
+        }
+      },
+      "required": [
+        "component",
+        "children"
+      ]
+    },
+    "Row": {
+      "type": "object",
+      "description": "Children side by side, wrapping when there is no room.",
+      "properties": {
+        "component": {
+          "const": "Row"
+        },
+        "children": {
+          "$ref": "common_types.json#/$defs/ChildList",
+          "description": "A fixed list of component ids; templates are not supported."
+        },
+        "showFrom": {
+          "type": "string",
+          "enum": [
+            "medium",
+            "large"
+          ],
+          "description": "Shown only when the chat is at least this big."
+        },
+        "showUntil": {
+          "type": "string",
+          "enum": [
+            "small",
+            "medium"
+          ],
+          "description": "Shown only while the chat is no bigger than this."
+        }
+      },
+      "required": [
+        "component",
+        "children"
+      ]
+    },
+    "Card": {
+      "type": "object",
+      "description": "A box around one child.",
+      "properties": {
+        "component": {
+          "const": "Card"
+        },
+        "child": {
+          "$ref": "common_types.json#/$defs/ComponentId"
+        },
+        "showFrom": {
+          "type": "string",
+          "enum": [
+            "medium",
+            "large"
+          ],
+          "description": "Shown only when the chat is at least this big."
+        },
+        "showUntil": {
+          "type": "string",
+          "enum": [
+            "small",
+            "medium"
+          ],
+          "description": "Shown only while the chat is no bigger than this."
+        }
+      },
+      "required": [
+        "component",
+        "child"
+      ]
+    },
+    "Divider": {
+      "type": "object",
+      "description": "A thin line.",
+      "properties": {
+        "component": {
+          "const": "Divider"
+        },
+        "showFrom": {
+          "type": "string",
+          "enum": [
+            "medium",
+            "large"
+          ],
+          "description": "Shown only when the chat is at least this big."
+        },
+        "showUntil": {
+          "type": "string",
+          "enum": [
+            "small",
+            "medium"
+          ],
+          "description": "Shown only while the chat is no bigger than this."
+        }
+      },
+      "required": [
+        "component"
+      ]
+    },
+    "Button": {
+      "type": "object",
+      "description": "Runs an action. It cannot be pressed while one of its checks fails.",
+      "allOf": [
+        {
+          "$ref": "common_types.json#/$defs/Checkable"
+        }
+      ],
+      "properties": {
+        "component": {
+          "const": "Button"
+        },
+        "child": {
+          "$ref": "common_types.json#/$defs/ComponentId",
+          "description": "A Text with the button's words."
+        },
+        "variant": {
+          "type": "string",
+          "enum": [
+            "default",
+            "primary",
+            "borderless"
+          ],
+          "default": "default"
+        },
+        "action": {
+          "$ref": "common_types.json#/$defs/Action"
+        },
+        "showFrom": {
+          "type": "string",
+          "enum": [
+            "medium",
+            "large"
+          ],
+          "description": "Shown only when the chat is at least this big."
+        },
+        "showUntil": {
+          "type": "string",
+          "enum": [
+            "small",
+            "medium"
+          ],
+          "description": "Shown only while the chat is no bigger than this."
+        }
+      },
+      "required": [
+        "component",
+        "child",
+        "action"
+      ]
+    },
+    "ChoicePicker": {
+      "type": "object",
+      "description": "Pick one of a few answers.",
+      "allOf": [
+        {
+          "$ref": "common_types.json#/$defs/Checkable"
+        }
+      ],
+      "properties": {
+        "component": {
+          "const": "ChoicePicker"
+        },
+        "label": {
+          "$ref": "common_types.json#/$defs/DynamicString"
+        },
+        "variant": {
+          "type": "string",
+          "enum": [
+            "mutuallyExclusive"
+          ],
+          "default": "mutuallyExclusive"
+        },
+        "displayStyle": {
+          "type": "string",
+          "enum": [
+            "chips"
+          ],
+          "default": "chips"
+        },
+        "options": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "label": {
+                "$ref": "common_types.json#/$defs/DynamicString"
+              },
+              "value": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "label",
+              "value"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "value": {
+          "$ref": "common_types.json#/$defs/DynamicStringList",
+          "description": "Bound to a list in the data model that holds what was picked."
+        },
+        "showFrom": {
+          "type": "string",
+          "enum": [
+            "medium",
+            "large"
+          ],
+          "description": "Shown only when the chat is at least this big."
+        },
+        "showUntil": {
+          "type": "string",
+          "enum": [
+            "small",
+            "medium"
+          ],
+          "description": "Shown only while the chat is no bigger than this."
+        }
+      },
+      "required": [
+        "component",
+        "label",
+        "options",
+        "value"
+      ]
+    },
+    "TextField": {
+      "type": "object",
+      "description": "Words the visitor types: one line, or several with longText.",
+      "allOf": [
+        {
+          "$ref": "common_types.json#/$defs/Checkable"
+        }
+      ],
+      "properties": {
+        "component": {
+          "const": "TextField"
+        },
+        "label": {
+          "$ref": "common_types.json#/$defs/DynamicString"
+        },
+        "value": {
+          "$ref": "common_types.json#/$defs/DynamicString"
+        },
+        "placeholder": {
+          "$ref": "common_types.json#/$defs/DynamicString"
+        },
+        "variant": {
+          "type": "string",
+          "enum": [
+            "shortText",
+            "longText",
+            "number"
+          ],
+          "default": "shortText"
+        },
+        "showFrom": {
+          "type": "string",
+          "enum": [
+            "medium",
+            "large"
+          ],
+          "description": "Shown only when the chat is at least this big."
+        },
+        "showUntil": {
+          "type": "string",
+          "enum": [
+            "small",
+            "medium"
+          ],
+          "description": "Shown only while the chat is no bigger than this."
+        }
+      },
+      "required": [
+        "component",
+        "label",
+        "value"
+      ]
+    },
+    "PlanCard": {
+      "type": "object",
+      "description": "One of Caller Whale's plans. The page fills in its name, price and contents from the pricing page's own list, so a price is never sent.",
+      "properties": {
+        "component": {
+          "const": "PlanCard"
+        },
+        "plan": {
+          "type": "string",
+          "enum": [
+            "solo",
+            "duo",
+            "team"
+          ]
+        },
+        "pay": {
+          "$ref": "common_types.json#/$defs/DynamicString",
+          "description": "monthly or yearly"
+        },
+        "compact": {
+          "type": "boolean",
+          "default": false,
+          "description": "Only the name and the price."
+        },
+        "showFrom": {
+          "type": "string",
+          "enum": [
+            "medium",
+            "large"
+          ],
+          "description": "Shown only when the chat is at least this big."
+        },
+        "showUntil": {
+          "type": "string",
+          "enum": [
+            "small",
+            "medium"
+          ],
+          "description": "Shown only while the chat is no bigger than this."
+        }
+      },
+      "required": [
+        "component",
+        "plan",
+        "pay"
+      ]
+    },
+    "Grid": {
+      "type": "object",
+      "description": "Children in as many columns as fit the chat.",
+      "properties": {
+        "component": {
+          "const": "Grid"
+        },
+        "children": {
+          "$ref": "common_types.json#/$defs/ChildList",
+          "description": "A fixed list of component ids; templates are not supported."
+        },
+        "minColumn": {
+          "type": "integer",
+          "minimum": 80,
+          "maximum": 600,
+          "default": 200,
+          "description": "The narrowest a column may be, in pixels."
+        },
+        "showFrom": {
+          "type": "string",
+          "enum": [
+            "medium",
+            "large"
+          ],
+          "description": "Shown only when the chat is at least this big."
+        },
+        "showUntil": {
+          "type": "string",
+          "enum": [
+            "small",
+            "medium"
+          ],
+          "description": "Shown only while the chat is no bigger than this."
+        }
+      },
+      "required": [
+        "component",
+        "children"
+      ]
+    },
+    "Tabs": {
+      "type": "object",
+      "description": "One child at a time.",
+      "properties": {
+        "component": {
+          "const": "Tabs"
+        },
+        "tabs": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "properties": {
+              "title": {
+                "$ref": "common_types.json#/$defs/DynamicString"
+              },
+              "child": {
+                "$ref": "common_types.json#/$defs/ComponentId"
+              }
+            },
+            "required": [
+              "title",
+              "child"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "showFrom": {
+          "type": "string",
+          "enum": [
+            "medium",
+            "large"
+          ],
+          "description": "Shown only when the chat is at least this big."
+        },
+        "showUntil": {
+          "type": "string",
+          "enum": [
+            "small",
+            "medium"
+          ],
+          "description": "Shown only while the chat is no bigger than this."
+        }
+      },
+      "required": [
+        "component",
+        "tabs"
+      ]
+    },
+    "PlanTable": {
+      "type": "object",
+      "description": "The open plans side by side, filled in by the page.",
+      "properties": {
+        "component": {
+          "const": "PlanTable"
+        },
+        "pay": {
+          "$ref": "common_types.json#/$defs/DynamicString",
+          "description": "monthly or yearly"
+        },
+        "showFrom": {
+          "type": "string",
+          "enum": [
+            "medium",
+            "large"
+          ],
+          "description": "Shown only when the chat is at least this big."
+        },
+        "showUntil": {
+          "type": "string",
+          "enum": [
+            "small",
+            "medium"
+          ],
+          "description": "Shown only while the chat is no bigger than this."
+        }
+      },
+      "required": [
+        "component",
+        "pay"
+      ]
+    },
+    "PriceList": {
+      "type": "object",
+      "description": "What a credit buys, or what extras cost, filled in by the page.",
+      "properties": {
+        "component": {
+          "const": "PriceList"
+        },
+        "what": {
+          "type": "string",
+          "enum": [
+            "credits",
+            "extras"
+          ]
+        },
+        "showFrom": {
+          "type": "string",
+          "enum": [
+            "medium",
+            "large"
+          ],
+          "description": "Shown only when the chat is at least this big."
+        },
+        "showUntil": {
+          "type": "string",
+          "enum": [
+            "small",
+            "medium"
+          ],
+          "description": "Shown only while the chat is no bigger than this."
+        }
+      },
+      "required": [
+        "component",
+        "what"
+      ]
+    },
+    "FeatureList": {
+      "type": "object",
+      "description": "Every feature and how ready it is, filled in by the page.",
+      "properties": {
+        "component": {
+          "const": "FeatureList"
+        },
+        "showFrom": {
+          "type": "string",
+          "enum": [
+            "medium",
+            "large"
+          ],
+          "description": "Shown only when the chat is at least this big."
+        },
+        "showUntil": {
+          "type": "string",
+          "enum": [
+            "small",
+            "medium"
+          ],
+          "description": "Shown only while the chat is no bigger than this."
+        }
+      },
+      "required": [
+        "component"
+      ]
+    },
+    "HelpResults": {
+      "type": "object",
+      "description": "The help articles that match a search, filled in by the page.",
+      "properties": {
+        "component": {
+          "const": "HelpResults"
+        },
+        "query": {
+          "$ref": "common_types.json#/$defs/DynamicString"
+        },
+        "showFrom": {
+          "type": "string",
+          "enum": [
+            "medium",
+            "large"
+          ],
+          "description": "Shown only when the chat is at least this big."
+        },
+        "showUntil": {
+          "type": "string",
+          "enum": [
+            "small",
+            "medium"
+          ],
+          "description": "Shown only while the chat is no bigger than this."
+        }
+      },
+      "required": [
+        "component",
+        "query"
+      ]
+    },
+    "StatusList": {
+      "type": "object",
+      "description": "Whether each part of Caller Whale is working, read by the page.",
+      "properties": {
+        "component": {
+          "const": "StatusList"
+        },
+        "showFrom": {
+          "type": "string",
+          "enum": [
+            "medium",
+            "large"
+          ],
+          "description": "Shown only when the chat is at least this big."
+        },
+        "showUntil": {
+          "type": "string",
+          "enum": [
+            "small",
+            "medium"
+          ],
+          "description": "Shown only while the chat is no bigger than this."
+        }
+      },
+      "required": [
+        "component"
+      ]
+    },
+    "AccountCard": {
+      "type": "object",
+      "description": "Who is signed in and their roles. The page reads it; it is never sent to the agent.",
+      "properties": {
+        "component": {
+          "const": "AccountCard"
+        },
+        "showFrom": {
+          "type": "string",
+          "enum": [
+            "medium",
+            "large"
+          ],
+          "description": "Shown only when the chat is at least this big."
+        },
+        "showUntil": {
+          "type": "string",
+          "enum": [
+            "small",
+            "medium"
+          ],
+          "description": "Shown only while the chat is no bigger than this."
+        }
+      },
+      "required": [
+        "component"
+      ]
+    },
+    "DashboardMenu": {
+      "type": "object",
+      "description": "The dashboard sections this person has, and the CRM, as buttons.",
+      "properties": {
+        "component": {
+          "const": "DashboardMenu"
+        },
+        "showFrom": {
+          "type": "string",
+          "enum": [
+            "medium",
+            "large"
+          ],
+          "description": "Shown only when the chat is at least this big."
+        },
+        "showUntil": {
+          "type": "string",
+          "enum": [
+            "small",
+            "medium"
+          ],
+          "description": "Shown only while the chat is no bigger than this."
+        }
+      },
+      "required": [
+        "component"
+      ]
+    },
+    "WorkspaceCard": {
+      "type": "object",
+      "description": "The person's workspace: plan, seats and people. The page reads it as them; it is never sent to the agent.",
+      "properties": {
+        "component": {
+          "const": "WorkspaceCard"
+        },
+        "showFrom": {
+          "type": "string",
+          "enum": [
+            "medium",
+            "large"
+          ],
+          "description": "Shown only when the chat is at least this big."
+        },
+        "showUntil": {
+          "type": "string",
+          "enum": [
+            "small",
+            "medium"
+          ],
+          "description": "Shown only while the chat is no bigger than this."
+        }
+      },
+      "required": [
+        "component"
+      ]
+    },
+    "ActivityTable": {
+      "type": "object",
+      "description": "What each person in the workspace did. The page reads it as the person; it is never sent to the agent.",
+      "properties": {
+        "component": {
+          "const": "ActivityTable"
+        },
+        "days": {
+          "$ref": "common_types.json#/$defs/DynamicString",
+          "description": "1, 7 or 30"
+        },
+        "showFrom": {
+          "type": "string",
+          "enum": [
+            "medium",
+            "large"
+          ],
+          "description": "Shown only when the chat is at least this big."
+        },
+        "showUntil": {
+          "type": "string",
+          "enum": [
+            "small",
+            "medium"
+          ],
+          "description": "Shown only while the chat is no bigger than this."
+        }
+      },
+      "required": [
+        "component",
+        "days"
+      ]
+    }
+  },
+  "functions": {
+    "required": {
+      "type": "object",
+      "description": "Passes when the value is not missing or empty.",
+      "returnType": "validationResult",
+      "allowedCallers": "rendererOnly",
+      "properties": {
+        "@call": {
+          "const": "required"
+        },
+        "args": {
+          "type": "object",
+          "properties": {
+            "value": {
+              "description": "The value to check."
+            }
+          },
+          "required": [
+            "value"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "@call",
+        "args"
+      ]
+    },
+    "openMeetingRequest": {
+      "type": "object",
+      "description": "Opens the contact form with this plan and these words filled in. Nothing is sent: the visitor checks the form and sends it.",
+      "returnType": "void",
+      "allowedCallers": "rendererOnly",
+      "requiresUserActivation": true,
+      "properties": {
+        "@call": {
+          "const": "openMeetingRequest"
+        },
+        "args": {
+          "type": "object",
+          "properties": {
+            "plan": {
+              "$ref": "common_types.json#/$defs/DynamicString"
+            },
+            "pay": {
+              "$ref": "common_types.json#/$defs/DynamicString"
+            },
+            "when": {
+              "$ref": "common_types.json#/$defs/DynamicString"
+            },
+            "people": {
+              "$ref": "common_types.json#/$defs/DynamicString"
+            }
+          },
+          "required": [
+            "plan",
+            "pay"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "@call",
+        "args"
+      ]
+    },
+    "openPage": {
+      "type": "object",
+      "description": "Opens a page of this site.",
+      "returnType": "void",
+      "allowedCallers": "rendererOnly",
+      "requiresUserActivation": true,
+      "properties": {
+        "@call": {
+          "const": "openPage"
+        },
+        "args": {
+          "type": "object",
+          "properties": {
+            "page": {
+              "$ref": "common_types.json#/$defs/DynamicString",
+              "description": "A path such as /contact"
+            }
+          },
+          "required": [
+            "page"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "@call",
+        "args"
+      ]
+    },
+    "openDashboard": {
+      "type": "object",
+      "description": "Opens a section of the person's dashboard.",
+      "returnType": "void",
+      "allowedCallers": "rendererOnly",
+      "requiresUserActivation": true,
+      "properties": {
+        "@call": {
+          "const": "openDashboard"
+        },
+        "args": {
+          "type": "object",
+          "properties": {
+            "section": {
+              "$ref": "common_types.json#/$defs/DynamicString"
+            },
+            "days": {
+              "$ref": "common_types.json#/$defs/DynamicString",
+              "description": "For activity: 1, 7 or 30"
+            }
+          },
+          "required": [
+            "section"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "@call",
+        "args"
+      ]
+    },
+    "openSettings": {
+      "type": "object",
+      "description": "Opens one tab of the person's settings.",
+      "returnType": "void",
+      "allowedCallers": "rendererOnly",
+      "requiresUserActivation": true,
+      "properties": {
+        "@call": {
+          "const": "openSettings"
+        },
+        "args": {
+          "type": "object",
+          "properties": {
+            "tab": {
+              "$ref": "common_types.json#/$defs/DynamicString",
+              "description": "security, privacy, access or connections"
+            }
+          },
+          "required": [
+            "tab"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "@call",
+        "args"
+      ]
+    },
+    "fillInvitation": {
+      "type": "object",
+      "description": "Fills in the invitation form on the dashboard. Nothing is sent: the person checks it and sends it.",
+      "returnType": "void",
+      "allowedCallers": "rendererOnly",
+      "requiresUserActivation": true,
+      "properties": {
+        "@call": {
+          "const": "fillInvitation"
+        },
+        "args": {
+          "type": "object",
+          "properties": {
+            "email": {
+              "$ref": "common_types.json#/$defs/DynamicString"
+            },
+            "role": {
+              "$ref": "common_types.json#/$defs/DynamicString"
+            }
+          },
+          "required": [
+            "email",
+            "role"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "@call",
+        "args"
+      ]
+    },
+    "fillSupport": {
+      "type": "object",
+      "description": "Fills in the support form on the dashboard. Nothing is sent: the person checks it and sends it.",
+      "returnType": "void",
+      "allowedCallers": "rendererOnly",
+      "requiresUserActivation": true,
+      "properties": {
+        "@call": {
+          "const": "fillSupport"
+        },
+        "args": {
+          "type": "object",
+          "properties": {
+            "subject": {
+              "$ref": "common_types.json#/$defs/DynamicString"
+            },
+            "message": {
+              "$ref": "common_types.json#/$defs/DynamicString"
+            }
+          },
+          "required": [
+            "subject",
+            "message"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "@call",
+        "args"
+      ]
+    },
+    "resizeChat": {
+      "type": "object",
+      "description": "Makes the chat bigger.",
+      "returnType": "void",
+      "allowedCallers": "rendererOnly",
+      "requiresUserActivation": true,
+      "properties": {
+        "@call": {
+          "const": "resizeChat"
+        },
+        "args": {
+          "type": "object",
+          "properties": {
+            "to": {
+              "type": "string",
+              "enum": [
+                "wide",
+                "full"
+              ]
+            }
+          },
+          "required": [
+            "to"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "@call",
+        "args"
+      ]
+    }
+  },
+  "$defs": {
+    "anyComponent": {
+      "oneOf": [
+        {
+          "$ref": "#/components/Text"
+        },
+        {
+          "$ref": "#/components/Column"
+        },
+        {
+          "$ref": "#/components/Row"
+        },
+        {
+          "$ref": "#/components/Card"
+        },
+        {
+          "$ref": "#/components/Divider"
+        },
+        {
+          "$ref": "#/components/Button"
+        },
+        {
+          "$ref": "#/components/ChoicePicker"
+        },
+        {
+          "$ref": "#/components/TextField"
+        },
+        {
+          "$ref": "#/components/PlanCard"
+        },
+        {
+          "$ref": "#/components/Grid"
+        },
+        {
+          "$ref": "#/components/Tabs"
+        },
+        {
+          "$ref": "#/components/PlanTable"
+        },
+        {
+          "$ref": "#/components/PriceList"
+        },
+        {
+          "$ref": "#/components/FeatureList"
+        },
+        {
+          "$ref": "#/components/HelpResults"
+        },
+        {
+          "$ref": "#/components/StatusList"
+        },
+        {
+          "$ref": "#/components/AccountCard"
+        },
+        {
+          "$ref": "#/components/DashboardMenu"
+        },
+        {
+          "$ref": "#/components/WorkspaceCard"
+        },
+        {
+          "$ref": "#/components/ActivityTable"
+        }
+      ],
+      "discriminator": {
+        "propertyName": "component"
+      }
+    },
+    "anyFunction": {
+      "oneOf": [
+        {
+          "$ref": "#/functions/required"
+        },
+        {
+          "$ref": "#/functions/openMeetingRequest"
+        },
+        {
+          "$ref": "#/functions/openPage"
+        },
+        {
+          "$ref": "#/functions/openDashboard"
+        },
+        {
+          "$ref": "#/functions/openSettings"
+        },
+        {
+          "$ref": "#/functions/fillInvitation"
+        },
+        {
+          "$ref": "#/functions/fillSupport"
+        },
+        {
+          "$ref": "#/functions/resizeChat"
+        }
+      ]
+    }
+  }
+}

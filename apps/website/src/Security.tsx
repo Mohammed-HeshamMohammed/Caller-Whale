@@ -67,7 +67,8 @@ export function Security() {
     <>
       <PageHead
         eyebrow="Security"
-        title="Your records stay yours."
+        title="Your records"
+        accent="stay yours."
         lead="What protects your account and your data, and which parts are working today and which are still coming. We update this page when the work lands."
       />
       <section className="section">

@@ -136,11 +136,12 @@ func visitor(r *http.Request) string {
 	return host
 }
 
-var knownPages = []string{"/", "/pricing", "/features", "/security", "/contact", "/signup", "/signin", "/why-caller-whale"}
+var knownPages = []string{"/", "/pricing", "/features", "/security", "/contact", "/signup", "/signin", "/why-caller-whale", "/help", "/status", "/dashboard", "/account"}
 
 type chatRequest struct {
-	Messages []message `json:"messages"`
-	Page     string    `json:"page"`
+	Messages []message    `json:"messages"`
+	Page     string       `json:"page"`
+	A2UI     *a2uiRequest `json:"a2ui,omitempty"`
 }
 
 const (
@@ -178,18 +179,44 @@ func (s *server) chat(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	if a, ok := scripted(req.Messages); ok {
+	// A page that can draw A2UI gets the surface that goes with an answer; any other page gets the words alone, as before.
+	cards, audience := req.A2UI.supported(), ""
+	if cards {
+		audience = req.A2UI.who()
+	}
+	give := func(source string, a answer) {
+		if cards {
+			a = withSurface(a, audience)
+		}
+		writeJSON(w, http.StatusOK, map[string]any{"source": source, "answer": a})
+	}
+	if cards && req.A2UI.Message != nil {
+		pressed := req.A2UI.Message
+		if pressed.Version != a2uiVersion || pressed.Action == nil {
+			fail(w, http.StatusBadRequest, "Send an A2UI 1.0 action.")
+			return
+		}
+		a, ok := onAction(pressed.Action, audience)
+		if !ok {
+			fail(w, http.StatusBadRequest, "That button is not one of mine.")
+			return
+		}
+		log.Printf("chat action page=%s", page)
+		give("scripted", a)
+		return
+	}
+	if a, ok := scriptedFor(req.Messages, audience); ok {
 		log.Printf("chat scripted page=%s", page)
-		writeJSON(w, http.StatusOK, map[string]any{"source": "scripted", "answer": a})
+		give("scripted", a)
 		return
 	}
 	if s.ai.enabled() && s.aiPerIP.allow(who, now) && s.aiAll.allow("all", now) {
 		ctx, cancel := context.WithTimeout(r.Context(), 25*time.Second)
 		defer cancel()
-		reply, err := s.ai.ask(ctx, req.Messages, page)
+		reply, show, err := s.ai.ask(ctx, req.Messages, page, audience)
 		if err == nil {
 			log.Printf("chat ai page=%s", page)
-			writeJSON(w, http.StatusOK, map[string]any{"source": "ai", "answer": answer{Reply: reply, Suggestions: nudges(page)}})
+			give("ai", answer{Reply: reply, Suggestions: nudges(page), show: show})
 			return
 		}
 		log.Printf("WARN the AI failed, answering from the script: %v", err)

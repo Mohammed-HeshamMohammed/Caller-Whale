@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { ask, FIRST_QUESTION, greeting, MAX_CHARS, MAX_TURNS, nudgeFor, outgoing, turnFrom } from "../src/assistant-client.ts";
+import { ask, FIRST_QUESTION, greeting, greetingFor, MAX_CHARS, MAX_TURNS, nextSize, nudgeFor, outgoing, turnFrom } from "../src/assistant-client.ts";
+import { capabilities } from "../src/a2ui/a2ui.ts";
 
 test("only real turns are sent: not the greeting, not blanks, the last twelve, each cut to the limit", () => {
   const turns = [greeting, ...Array.from({ length: 20 }, (_, i) => ({ role: i % 2 ? "assistant" : "user", content: i === 19 ? "x".repeat(MAX_CHARS + 50) : "turn " + i })), { role: "user", content: "   " }];
@@ -35,7 +36,18 @@ test("the question goes to the assistant service as JSON and a busy or broken se
   };
   const turn = await ask([{ role: "user", content: "free trial?" }], "/pricing", undefined, "https://assistant.example", fetcher(200));
   assert.equal(turn.content, "Yes, 7 days.");
-  assert.deepEqual(calls[0], ["https://assistant.example/v1/chat", { messages: [{ role: "user", content: "free trial?" }], page: "/pricing" }]);
+  assert.deepEqual(calls[0], ["https://assistant.example/v1/chat", { messages: [{ role: "user", content: "free trial?" }], page: "/pricing", a2ui: { audience: "visitor", capabilities } }]);
   await assert.rejects(ask([{ role: "user", content: "x" }], "/", undefined, "https://a.example", fetcher(429)), /a lot of messages/);
   await assert.rejects(ask([{ role: "user", content: "x" }], "/", undefined, "https://a.example", fetcher(500)), /not available/);
+});
+
+test("the chat steps through its sizes, and a phone skips the one at the side", () => {
+  assert.deepEqual([nextSize("panel", 1, false), nextSize("wide", 1, false), nextSize("full", 1, false)], ["wide", "full", null]);
+  assert.deepEqual([nextSize("panel", 1, true), nextSize("wide", -1, true), nextSize("full", -1, true)], ["full", "panel", "panel"]);
+});
+
+test("each kind of person is greeted with things they can do", () => {
+  assert.equal(greetingFor("visitor").content, greeting.content);
+  assert.ok(greetingFor("owner").suggestions.includes("Show my workspace"));
+  assert.ok(!greetingFor("member").suggestions.some(text => /workspace|invite/.test(text)));
 });

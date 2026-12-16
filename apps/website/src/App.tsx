@@ -18,7 +18,9 @@ import { WhyCallerWhale } from "./WhyCallerWhale.tsx";
 import { Home } from "./Home.tsx";
 import { AnnouncementBanner } from "./Announcement.tsx";
 import { SiteHeader } from "./components/ui/site-header.tsx";
-import { hasCrmAccess, type CrmAccess } from "./crm-access.ts";
+import { hasCrmAccess } from "./crm-access.ts";
+import { forgetDashboard } from "./dashboard-link.ts";
+import type { Access } from "./RoleBadges.tsx";
 import { crmUrl, openCrm as openCrmAs } from "./crm-url.ts";
 import { paramOf, wantsCrm } from "./links.ts";
 import { ageProblem } from "./age.ts";
@@ -467,22 +469,24 @@ export function App({ path: first = "/" }) {
   useEffect(() => setCached(readProfile()), []);
   useEffect(() => { if (me) { writeProfile(me); setCached(readProfile()); } else if (me === null) { writeProfile(null); setCached(null); } }, [me]);
   // The link to the CRM is offered only to people with access to it (staff, or members of a workspace).
-  const [crmLink, setCrmLink] = useState(false);
+  const [access, setAccess] = useState<Access | null>(null);
+  const crmLink = hasCrmAccess(access);
   // Carries this sign-in to the CRM web app: a one-time code (good for two minutes) is traded there for its own session.
   const openCrm = async () => {
     await openCrmAs(auth);
   };
   useEffect(() => {
-    setCrmLink(false);
+    setAccess(null);
     if (!me || setupStep(me)) return;
     const controller = new AbortController();
     auth.accessToken().then(async token => {
       if (!token) return;
       const response = await fetch(`${authBase}/v1/me/access`, { headers: { Authorization: `Bearer ${token}` }, signal: controller.signal });
-      if (response.ok && !controller.signal.aborted) setCrmLink(hasCrmAccess((await response.json()) as CrmAccess));
+      if (response.ok && !controller.signal.aborted) setAccess((await response.json()) as Access);
     }).catch(() => {});
     return () => controller.abort();
-  }, [me?.id]);
+  }, [me?.id, me ? setupStep(me) : null]);
+  useEffect(() => { if (me === null) forgetDashboard(); }, [me]);
   const leaving = useRef(false); // true while the person themselves is signing out
   const wasIn = useRef(false);
   const signedIn = () => {
@@ -556,7 +560,7 @@ export function App({ path: first = "/" }) {
     "/status": <StatusPage authBase={authBase} />,
     "/help": <HelpPage authBase={authBase} />,
     "/account/not-me": <NotMe authBase={authBase} />,
-    "/contact": <Contact getAuth={getAuth} />,
+    "/contact": <Contact getAuth={getAuth} me={me} />,
     "/remove-my-information": <RemoveMyInformation getAuth={getAuth} />,
     "/dpa": <DataProcessing />,
     "/acceptable-use": <AcceptableUse />,
@@ -569,14 +573,16 @@ export function App({ path: first = "/" }) {
   };
   const ownPage = me === undefined || me === null ? <AccountPending error={restoreError} onRetry={retrySession} /> : setupStep(me) ? setup : String(me.username || "") === ownPageName ? pages["/profile"] : <NotFound />;
   const featureSlug = cleanPath(path).startsWith("/features/") ? cleanPath(path).slice("/features/".length) : "";
+  // The public pages (the ones search engines see) open with a dark top behind the header, as the home page does.
+  const publicPage = cleanPath(path) !== "/" && routeFor(path).indexable;
   return (
-    <div className={`page${cleanPath(path) === "/" ? " home-page" : ""}${cleanPath(path) === "/dashboard" && !inviteOpen ? " dashboard-shell" : ""}`}>
+    <div className={`page${cleanPath(path) === "/" ? " home-page" : ""}${publicPage ? " public-page" : ""}${cleanPath(path) === "/dashboard" && !inviteOpen ? " dashboard-shell" : ""}`}>
       <AnnouncementBanner authBase={authBase} auth={auth} signedIn={Boolean(me)} targetedOnly={cleanPath(path) === "/dashboard"} />
       {cleanPath(path) !== "/status" && <OutageBanner authBase={authBase} />}
-      <SiteHeader path={path} me={me} onSignOut={signOut} savedSession={savedSession} cached={cached} openCrm={crmLink ? openCrm : undefined} />
+      <SiteHeader path={path} onDark={cleanPath(path) === "/" || publicPage} me={me} onSignOut={signOut} savedSession={savedSession} cached={cached} openCrm={crmLink ? openCrm : undefined} />
       <main>{pages[cleanPath(path)] || (ownPageName ? ownPage : null) || (routeFor(path).key.startsWith("feature:") ? <FeaturePage slug={featureSlug} /> : <NotFound />)}</main>
       <SiteFooter compact={cleanPath(path) === "/dashboard"} />
-      <Assistant signedIn={me === undefined ? undefined : Boolean(me)} path={cleanPath(path)} />
+      <Assistant me={me} access={access} auth={auth} authBase={authBase} path={cleanPath(path)} />
     </div>
   );
 }

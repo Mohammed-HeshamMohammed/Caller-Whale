@@ -18,7 +18,7 @@ export const routes: Route[] = [
     path: "/pricing",
     key: "pricing",
     title: "Pricing · Caller Whale",
-    description: "Build your plan: switch features on and off and pay only for what you use. Draft launch prices for Solo, Duo, Team and Pro.",
+    description: "One plan with everything in it: lists, skip tracing, calls, texts and the CRM. Draft launch prices for Solo, Duo and Team, with Pro coming soon.",
     indexable: true,
     sitemap: true,
   },

@@ -18,6 +18,29 @@ The helper chat on the Caller Whale website (the round button at the bottom righ
 2. **The AI** (`ai.go`) answers the rest, with instructions that keep it to Caller Whale, to the facts in `script.go`, and away from prices, legal advice and personal details. Every web address in a reply that is not the site's is removed, and replies are cut at 900 characters.
 3. **The fallback** says it is not sure and points to the contact page, when there is no key, the AI fails, or a limit is reached.
 
+## Cards and forms in the chat (A2UI 1.0)
+
+A page that sends `a2ui.capabilities` naming our catalog gets `answer.a2ui`: [A2UI 1.0](https://a2ui.org/specification/v1.0-a2ui/) `createSurface` messages the website draws in its own style. Any other page gets the words alone.
+
+- **The screens** (`screens.go`), and who each is for:
+
+| Who | Screens |
+|---|---|
+| Everyone | menu, plan finder, plans, credits and extras, features, help search, status |
+| Not signed in | sign in, join or reset a password |
+| Signed in | account and dashboard sections, settings |
+| Team leads and owners | workspace, team activity, the invitation form |
+| Owners and admins | the support form |
+
+- **More room, more to see.** A screen is sent whole. `showFrom` and `showUntil` say how big the chat must be for a part, and the page measures its own chat: making it bigger needs no new answer.
+- **It never learns who is signed in.** The page sends only the kind of person (`a2ui.audience`). Names, plans and numbers are read by the page, as that person. Claiming to be another kind shows an empty form: the sign-in service still decides what anyone may see or do.
+- **It never changes an account.** The invitation and support forms fill in the dashboard's own form; the person checks it and sends it there.
+- **A pressed button** comes back as an A2UI `action` in `a2ui.message`; one this person was not offered is refused.
+- **The AI picks, it never writes.** It may end a reply with a tag such as `[[card:plans]]`, from the screens that person may see; it cannot make up a screen, a form or a price.
+- **No price is sent.** A `PlanCard` names a plan, and the page fills in the price from the pricing page's own list (`apps/website/src/pricing/plans.ts`).
+- **The meeting form's words stay in the browser:** its button fills the contact form there.
+- **The catalog** is `apps/website/public/a2ui/v1/catalog.json`; a test here checks that everything sent is in it. The drawing is in `apps/website/src/a2ui/`.
+
 ## Limits (all adjustable)
 
 | Setting | Default | What it stops |
