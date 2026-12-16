@@ -17,9 +17,9 @@ import (
 var platformChoices = map[string][]string{
 	// The speech engine's level (package pace in engines/speech-engine). "": automatic.
 	"captions": {"", "light", "fast", "best"},
-	// What tells a voicemail from a person: Telnyx's standard or premium detection, or nothing. "": as the dialer's server is set
-	// (TELNYX_AMD). Our own detector is added here once there is one.
-	"voicemail": {"", "standard", "premium", "off"},
+	// What tells a voicemail from a person: our own detector (package detect in engines/speech-engine), Telnyx's standard or premium
+	// detection, or nothing. "": as the dialer's server is set (TELNYX_AMD).
+	"voicemail": {"", "own", "standard", "premium", "off"},
 }
 
 func (s *server) platformChoiceRoutes(mux *http.ServeMux) {

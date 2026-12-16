@@ -155,3 +155,34 @@ func (l *VADListener) Finish() []Heard {
 	}
 	return l.end()
 }
+
+// Talking says, as one side's audio comes, whether someone is talking, for telling a voicemail from a person (package detect). It notices
+// a pause sooner than a caption line ends.
+type Talking struct {
+	vad  *sherpa.VoiceActivityDetector
+	rate int
+}
+
+// NewTalking starts one side of a call; vad is LoadVAD's.
+func NewTalking(vad *sherpa.VadModelConfig, rate int) *Talking {
+	c := *vad
+	c.SileroVad.MinSilenceDuration, c.SileroVad.MinSpeechDuration = 0.1, 0.1
+	return &Talking{vad: sherpa.NewVoiceActivityDetector(&c, 30), rate: rate}
+}
+
+// Hear takes the next audio.
+func (t *Talking) Hear(samples []float32) bool {
+	t.vad.AcceptWaveform(to16k(samples, t.rate))
+	for !t.vad.IsEmpty() {
+		t.vad.Pop()
+	}
+	return t.vad.IsSpeech()
+}
+
+// Close frees the detector.
+func (t *Talking) Close() {
+	if t.vad != nil {
+		sherpa.DeleteVoiceActivityDetector(t.vad)
+		t.vad = nil
+	}
+}

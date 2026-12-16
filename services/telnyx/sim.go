@@ -75,6 +75,7 @@ type simCall struct {
 	t, start                                                          time.Time
 	answered, ended, recording, captioning                            bool
 	streamTrack                                                       string // what streaming_start asked for: inbound_track, outbound_track or both_tracks
+	streamDetect                                                      string // what the stream's address asked of the voicemail detection
 	streamCall, streamLang, streamTo                                  string // the call, language and translation the stream's address named, once its signature checked out
 	recStart                                                          time.Time
 	transferred                                                       *simCall
@@ -578,6 +579,12 @@ func (s *simulator) action(w http.ResponseWriter, r *http.Request) {
 			}
 			address, _ := body["stream_url"].(string)
 			c.streamCall, c.streamLang, c.streamTo = s.openStream(address)
+			if u, err := url.Parse(address); err == nil && c.streamCall != "" {
+				c.streamDetect = u.Query().Get("detect")
+			}
+			if c.streamDetect != "" {
+				s.after(c, 2*time.Second, func() { s.detect(c) })
+			}
 		}
 		s.actions = append(s.actions, c.ccid+"|"+r.PathValue("action"))
 		s.mu.Unlock()
@@ -705,7 +712,7 @@ func (s *simulator) openStream(address string) (call, lang, to string) {
 	}
 	q := u.Query()
 	expires, err := strconv.ParseInt(q.Get("exp"), 10, 64)
-	want := captionsSignature(s.CaptionsToken, q.Get("call"), q.Get("lang"), q.Get("to"), q.Get("level"), expires)
+	want := captionsSignature(s.CaptionsToken, q.Get("call"), q.Get("lang"), q.Get("to"), q.Get("level"), q.Get("detect"), expires)
 	if err != nil || s.now().Unix() > expires || !hmac.Equal([]byte(want), []byte(q.Get("sig"))) {
 		log.Printf("WARN simulator: captions stream refused: %s", u.Redacted())
 		return "", "", ""
@@ -722,8 +729,30 @@ func (s *simulator) sendCaption(call, track, text string, final bool, translatio
 	if final {
 		line["confidence"] = 0.93
 	}
-	body, _ := json.Marshal(line)
-	req, err := http.NewRequest(http.MethodPost, strings.TrimSuffix(s.webhook, "/webhooks/telnyx")+"/internal/v1/captions", bytes.NewReader(body))
+	s.fromEngine("/internal/v1/captions", line)
+}
+
+// detect answers who picked up, as our speech engine does (own_detection.go), and hears a voicemail's beep.
+func (s *simulator) detect(c *simCall) {
+	answer := map[string]string{"voicemail": "machine", "voicemail_drop": "machine", "unsure_answer": "not_sure"}[c.scenario]
+	if answer == "" {
+		answer = "human"
+	}
+	tell := func(what string) {
+		if !s.isEnded(c) {
+			s.fromEngine("/internal/v1/detection", map[string]any{"call_id": c.streamCall, "answer": what, "at": s.now()})
+		}
+	}
+	tell(answer)
+	if answer == "machine" {
+		s.after(c, 8*time.Second, func() { tell("beep_detected") })
+	}
+}
+
+// fromEngine sends the dialer what our speech engine would.
+func (s *simulator) fromEngine(path string, what any) {
+	body, _ := json.Marshal(what)
+	req, err := http.NewRequest(http.MethodPost, strings.TrimSuffix(s.webhook, "/webhooks/telnyx")+path, bytes.NewReader(body))
 	if err != nil {
 		return
 	}
@@ -731,12 +760,12 @@ func (s *simulator) sendCaption(call, track, text string, final bool, translatio
 	req.Header.Set("Authorization", "Bearer "+s.CaptionsToken)
 	res, err := s.client.Do(req)
 	if err != nil {
-		log.Printf("WARN simulator: caption not delivered: %v", err)
+		log.Printf("WARN simulator: %s not delivered: %v", path, err)
 		return
 	}
 	res.Body.Close()
 	if res.StatusCode >= 300 {
-		log.Printf("WARN simulator: caption refused: %d", res.StatusCode)
+		log.Printf("WARN simulator: %s refused: %d", path, res.StatusCode)
 	}
 }
 

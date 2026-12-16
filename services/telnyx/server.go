@@ -112,6 +112,7 @@ func (s *server) handler() http.Handler {
 	mux.HandleFunc("POST /webhooks/telnyx", s.webhook)
 	mux.HandleFunc("GET /internal/v1/settings-check", s.settingsCheck)               // crm-core, for the staff dashboard (CRM-48)
 	mux.HandleFunc("POST /internal/v1/captions", s.captionsLine)                     // our captions server's lines (captions_stream.go)
+	mux.HandleFunc("POST /internal/v1/detection", s.detectionHeard)                  // and what its voicemail detection heard (own_detection.go)
 	mux.HandleFunc("GET /internal/v1/agency-data/{org}", s.agencyData)               // crm-core, for a closed agency (CRM-05)
 	mux.HandleFunc("POST /internal/v1/agency-data/{org}/delete", s.deleteAgencyData) // agency_data.go
 
@@ -603,7 +604,7 @@ func (s *server) webhook(w http.ResponseWriter, r *http.Request) {
 	ev := envelope.Data
 	ctx := r.Context()
 	switch {
-	case strings.HasPrefix(ev.EventType, "call."):
+	case strings.HasPrefix(ev.EventType, "call."), ev.EventType == "streaming.failed":
 		call, isNew, err := s.callEvent(ctx, ev)
 		if err != nil {
 			writeError(w, err)

@@ -13,7 +13,8 @@ type ownerChoices struct {
 	// Captions is the speech engine's level (package pace in engines/speech-engine): light, fast or best. Empty: automatic, the engine
 	// starts light and goes up while the server has room.
 	Captions string `json:"captions"`
-	// Voicemail is what tells a voicemail from a person: Telnyx's standard or premium detection, or off. Empty: TELNYX_AMD.
+	// Voicemail is what tells a voicemail from a person: own (our speech engine, own_detection.go), Telnyx's standard or premium
+	// detection, or off. Empty: TELNYX_AMD.
 	Voicemail string `json:"voicemail"`
 }
 
@@ -53,9 +54,13 @@ func (s *server) choices(ctx context.Context) ownerChoices {
 	return got
 }
 
-// amd is the machine detection to ask Telnyx for, "" for none.
+// amd is what a call's voicemail detection is: ours (amdOwn), the one to ask Telnyx for, or "" for none.
 func (s *server) amd(ctx context.Context) string {
 	switch s.choices(ctx).Voicemail {
+	case "own":
+		if s.ownWorks(ctx) {
+			return amdOwn
+		}
 	case "standard":
 		return "detect"
 	case "premium":

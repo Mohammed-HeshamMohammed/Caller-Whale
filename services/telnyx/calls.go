@@ -189,7 +189,7 @@ func (s *server) placeCall(ctx context.Context, sc scope, ask dialAsk) (*callRow
 	amd := ""
 	if ask.DetectMachine == nil || *ask.DetectMachine {
 		amd = s.amd(ctx)
-		if ask.VoicemailDropURL != "" && amd == "detect" {
+		if ask.VoicemailDropURL != "" && amd == "detect" { // ours and premium always hear the beep
 			amd = "detect_beep" // the message must start after the beep
 		}
 	}
@@ -205,6 +205,9 @@ func (s *server) placeCall(ctx context.Context, sc scope, ask dialAsk) (*callRow
 		id, sc.orgID, sc.userID, ask.LeadID, from, to, s.route(), scenario, amd, ask.Record || s.cfg.recordCalls, ask.VoicemailDropURL,
 		lead.CaptionsRequired || lead.AISuggestions, lead.AISuggestions); err != nil {
 		return nil, err
+	}
+	if amd == amdOwn {
+		amd = "" // nothing is asked of Telnyx
 	}
 	answer, err := s.carrier.dial(ctx, dialRequest{From: from, To: to, ClientState: id, AMD: amd, TimeoutSecs: s.cfg.ringSeconds, TimeLimitSecs: 4 * 3600, Scenario: scenario})
 	if err != nil {
@@ -407,9 +410,22 @@ func (s *server) react(ctx context.Context, ev event, c *callRow) {
 		}
 	}
 	live := c.EndedAt == nil
-	// Captions: started on the answered call, read line by line.
-	if ev.EventType == "call.answered" && leg == "" && live && c.Captions && !c.CaptionsPaused {
-		s.startCaptions(ctx, c)
+	// Captions and our own voicemail detection: started on the answered call.
+	if ev.EventType == "call.answered" && leg == "" && live {
+		captions, own := c.Captions && !c.CaptionsPaused, c.AMDMode == amdOwn
+		if captions || own {
+			if err := s.startStream(ctx, c, captions, own); err != nil {
+				log.Printf("WARN call %s: its audio is not heard: %v", c.ID, err)
+				if own {
+					defer s.ownFailed(ctx, c, "no stream")
+				}
+			} else if own && !s.cfg.noTimers {
+				time.AfterFunc(ownAnswerWait, func() { s.ownOverdue(c.ID) })
+			}
+		}
+	}
+	if strings.HasSuffix(ev.EventType, "streaming.failed") && live && c.AMDMode == amdOwn && c.AMDResult == "" {
+		s.ownFailed(ctx, c, "the stream failed")
 	}
 	switch {
 	case ev.EventType == "call.initiated" && c.Direction == "incoming" && leg == "" && live:

@@ -228,6 +228,16 @@ func (m *Models) again(r *sherpa.OfflineRecognizer, rate int, samples []float32,
 	return text, conf, ok
 }
 
+// Words are the words in samples (at rate), by the accurate model, or the quick one of a language without it.
+func (m *Models) Words(rate int, samples []float32) string {
+	r := m.Finish
+	if r == nil {
+		r = m.Quick
+	}
+	text, _, _ := m.again(r, rate, samples, false)
+	return text
+}
+
 func (m *Models) punctuate(text string) string {
 	if m.Punct == nil || text == "" {
 		return text

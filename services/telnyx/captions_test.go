@@ -447,11 +447,11 @@ func TestOnlyOurCaptionsServerFeedsCaptions(t *testing.T) {
 	}
 
 	// The same signature as the speech engine makes (engines/speech-engine/server: TestTheSignatureMatchesTheDialers).
-	if got := captionsSignature(strings.Repeat("k", 32), "call-1", "es", "en", "", 1797001800); got != "88dea9c0b833ac060d2e3f9c40c7e580e440e4ff0fa9d280673d2615e14e44fb" {
+	if got := captionsSignature(strings.Repeat("k", 32), "call-1", "es", "en", "", "", 1797001800); got != "88dea9c0b833ac060d2e3f9c40c7e580e440e4ff0fa9d280673d2615e14e44fb" {
 		t.Fatalf("the stream signature: %s", got)
 	}
 	call := newUUID()
-	address := e.s.captionsStreamURL(call, "en", "es", "")
+	address := e.s.captionsStreamURL(call, "en", "es", "", "")
 	if !strings.HasPrefix(address, "wss://captions.test/media?") {
 		t.Fatalf("the stream address: %s", address)
 	}
@@ -502,7 +502,7 @@ func TestCaptionsCanBeTriedWithoutACall(t *testing.T) {
 	q := u.Query()
 	exp, _ := strconv.ParseInt(q.Get("exp"), 10, 64)
 	if !strings.HasPrefix(q.Get("call"), "try-") || q.Get("lang") != "en" || q.Get("to") != "es" ||
-		q.Get("sig") != captionsSignature(e.s.cfg.captionsToken, q.Get("call"), "en", "es", "", exp) ||
+		q.Get("sig") != captionsSignature(e.s.cfg.captionsToken, q.Get("call"), "en", "es", "", "", exp) ||
 		exp != e.now().Add(tryAddressLife).Unix() {
 		t.Fatalf("the practice address: %v", q)
 	}
@@ -535,13 +535,13 @@ func TestTheOwnersCaptionsLevelIsInEveryAddress(t *testing.T) {
 	e.s.now = func() time.Time { return now }
 	check := func(want string) {
 		t.Helper()
-		u, err := url.Parse(e.s.captionsStreamURL("call-1", "en", "", e.s.choices(context.Background()).Captions))
+		u, err := url.Parse(e.s.captionsStreamURL("call-1", "en", "", e.s.choices(context.Background()).Captions, ""))
 		if err != nil {
 			t.Fatal(err)
 		}
 		q := u.Query()
 		exp, _ := strconv.ParseInt(q.Get("exp"), 10, 64)
-		if q.Get("level") != want || q.Has("level") != (want != "") || q.Get("sig") != captionsSignature(e.s.cfg.captionsToken, "call-1", "en", "", want, exp) {
+		if q.Get("level") != want || q.Has("level") != (want != "") || q.Get("sig") != captionsSignature(e.s.cfg.captionsToken, "call-1", "en", "", want, "", exp) {
 			t.Fatalf("want level %q: %v", want, q)
 		}
 	}

@@ -5,6 +5,8 @@
 //   - The stream's address is made and signed by the dialer (services/telnyx/captions_stream.go): call, lang, to, exp and sig, an
 //     HMAC of "call|lang|to|exp" with CAPTIONS_TOKEN. When the owner picked a level (package pace), level too, signed after the rest. Anything else is refused before it becomes a websocket, as is an address
 //     past its expiry.
+//   - An address that asks for it (detect, signed last) also has the lead's side told apart: a person or a voicemail, and then the beep
+//     (package detect). The answers go to the dialer's POST /internal/v1/detection. detect=only hears nothing else of the call.
 //   - Lines go to the dialer's POST /internal/v1/captions with the same token, in the order they were heard, a finished line with
 //     its translation.
 //   - Nothing is kept: audio is heard and dropped, and the lines live in the dialer.
@@ -58,6 +60,12 @@ type Listener interface {
 	Close()
 }
 
+// Detector tells a voicemail from a person on one call (package detect), or a stand-in in tests.
+type Detector interface {
+	Hear(samples []float32) []string
+	Close()
+}
+
 // Engine holds what every call shares.
 type Engine struct {
 	Token       string
@@ -65,6 +73,7 @@ type Engine struct {
 	MaxCalls    int
 	Languages   map[string]func(rate int) Listener // language -> a new listener for one side
 	Translators map[string]Translator              // pair like "es-en" -> its translator
+	Detect      func(rate int) Detector            // a new detector for one call; nil: this engine has none
 	Client      *http.Client
 	Now         func() time.Time
 	Level       func() string // how much work live words get now (package pace); nil when it never changes
@@ -72,33 +81,37 @@ type Engine struct {
 }
 
 // Signature is the dialer's signature of a stream address (captionsSignature in services/telnyx/captions_stream.go).
-// level is the owner's choice; without one the signature is the same as before there were levels.
-func Signature(token, call, lang, to, level string, expires int64) string {
+// level is the owner's choice and detect whether a voicemail is told from a person ("with" the captions, or "only" that); without them
+// the signature is the same as before there were any.
+func Signature(token, call, lang, to, level, detect string, expires int64) string {
 	mac := hmac.New(sha256.New, []byte(token))
 	mac.Write([]byte(call + "|" + lang + "|" + to + "|" + strconv.FormatInt(expires, 10)))
 	if level != "" {
 		mac.Write([]byte("|" + level))
 	}
+	if detect != "" {
+		mac.Write([]byte("|detect:" + detect))
+	}
 	return hex.EncodeToString(mac.Sum(nil))
 }
 
 // stream is what a signed stream address names.
-type stream struct{ call, lang, to, level string }
+type stream struct{ call, lang, to, level, detect string }
 
 // practice says whether the stream is someone trying captions, with no call behind it.
 func (st stream) practice() bool { return strings.HasPrefix(st.call, tryPrefix) }
 
 func (e *Engine) open(r *http.Request) (stream, bool) {
 	q := r.URL.Query()
-	call, lang, to, level, sig := q.Get("call"), q.Get("lang"), q.Get("to"), q.Get("level"), q.Get("sig")
+	call, lang, to, level, detect, sig := q.Get("call"), q.Get("lang"), q.Get("to"), q.Get("level"), q.Get("detect"), q.Get("sig")
 	expires, err := strconv.ParseInt(q.Get("exp"), 10, 64)
-	if err != nil || call == "" || !Languages[lang] || (to != "" && !Languages[to]) {
+	if err != nil || call == "" || !Languages[lang] || (to != "" && !Languages[to]) || (detect != "" && detect != "with" && detect != "only") {
 		return stream{}, false
 	}
-	if !hmac.Equal([]byte(Signature(e.Token, call, lang, to, level, expires)), []byte(sig)) || e.Now().Unix() > expires {
+	if !hmac.Equal([]byte(Signature(e.Token, call, lang, to, level, detect, expires)), []byte(sig)) || e.Now().Unix() > expires {
 		return stream{}, false
 	}
-	return stream{call, lang, to, level}, true
+	return stream{call, lang, to, level, detect}, true
 }
 
 // ServeHTTP answers health checks and the carrier's audio sockets.
@@ -115,6 +128,7 @@ func (e *Engine) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			pairs = append(pairs, p)
 		}
 		health := map[string]any{"ok": true, "languages": langs, "translations": pairs, "calls": e.calls.Load()}
+		health["voicemail_detection"] = e.Detect != nil
 		if e.Level != nil {
 			health["level"] = e.Level()
 		}
@@ -130,8 +144,12 @@ func (e *Engine) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	newListener := e.Languages[st.lang]
-	if newListener == nil {
+	if newListener == nil && st.detect != "only" {
 		http.Error(w, "Captions are not heard in that language here.", http.StatusNotFound)
+		return
+	}
+	if st.detect != "" && e.Detect == nil {
+		http.Error(w, "Voicemails are not told from people here.", http.StatusNotFound)
 		return
 	}
 	if e.calls.Add(1) > int64(e.MaxCalls) {
@@ -169,6 +187,13 @@ type Line struct {
 	At          time.Time `json:"at"`
 }
 
+// Answer is what the detector found (package detect), as it goes to the dialer.
+type Answer struct {
+	CallID string    `json:"call_id"`
+	Answer string    `json:"answer"`
+	At     time.Time `json:"at"`
+}
+
 // call is one call's stream: the carrier's messages in, lines out. Each side of the call is heard by its own worker, so the
 // accurate pass over one side's line never holds up the other side's words, and reading the carrier's audio never waits on a model.
 type call struct {
@@ -180,6 +205,7 @@ type call struct {
 	rate        int
 	sides       map[string]*side
 	pending     map[string][]float32
+	detecting   chan []float32 // the lead's audio for the detector; nil: not asked for
 	working     sync.WaitGroup
 }
 
@@ -270,7 +296,12 @@ func (c *call) message(raw []byte) bool {
 		}
 		c.pending[track] = append(c.pending[track], Samples(payload, c.encoding)...)
 		if len(c.pending[track]) >= int(float64(c.rate)*hearEvery) {
-			c.side(track).audio <- c.pending[track]
+			if c.st.detect != "" && track == "inbound" {
+				c.detect(c.pending[track])
+			}
+			if c.st.detect != "only" {
+				c.side(track).audio <- c.pending[track]
+			}
 			c.pending[track] = nil
 		}
 	case "stop":
@@ -312,6 +343,26 @@ func (c *call) side(track string) *side {
 	return sd
 }
 
+// detect gives the lead's audio to the call's detector, starting it on the first. It has a worker of its own, so captions that are late
+// never hold up its answer.
+func (c *call) detect(chunk []float32) {
+	if c.detecting == nil {
+		c.detecting = make(chan []float32, sideQueue)
+		d := c.e.Detect(c.rate)
+		c.working.Add(1)
+		go func() {
+			defer c.working.Done()
+			defer d.Close()
+			for chunk := range c.detecting {
+				for _, answer := range d.Hear(chunk) {
+					c.e.post("/internal/v1/detection", c.st.call, Answer{CallID: c.st.call, Answer: answer, At: c.e.Now().UTC()})
+				}
+			}
+		}()
+	}
+	c.detecting <- chunk
+}
+
 func (c *call) say(track string, sd *side, h hear.Heard) {
 	now := c.e.Now()
 	if !h.Final {
@@ -325,8 +376,11 @@ func (c *call) say(track string, sd *side, h hear.Heard) {
 
 // finish gives each side its last audio, lets each finish its line, and waits for them.
 func (c *call) finish() {
+	if c.detecting != nil {
+		close(c.detecting)
+	}
 	for track, chunk := range c.pending {
-		if len(chunk) > 0 {
+		if len(chunk) > 0 && c.st.detect != "only" {
 			c.side(track).audio <- chunk
 		}
 	}
@@ -428,11 +482,13 @@ func Sentences(text string) []string {
 	return out
 }
 
-// send gives a line to the dialer, once more after a failure of the dialer's own.
-func (e *Engine) send(l Line) {
-	body, _ := json.Marshal(l)
+// send gives a line, or a detector's answer (post), to the dialer, once more after a failure of the dialer's own.
+func (e *Engine) send(l Line) { e.post("/internal/v1/captions", l.CallID, l) }
+
+func (e *Engine) post(path, call string, what any) {
+	body, _ := json.Marshal(what)
 	for attempt := 0; attempt < 2; attempt++ {
-		req, err := http.NewRequest(http.MethodPost, e.DialerURL+"/internal/v1/captions", bytes.NewReader(body))
+		req, err := http.NewRequest(http.MethodPost, e.DialerURL+path, bytes.NewReader(body))
 		if err != nil {
 			return
 		}
@@ -443,13 +499,13 @@ func (e *Engine) send(l Line) {
 			res.Body.Close()
 			if res.StatusCode < 500 {
 				if res.StatusCode >= 300 {
-					log.Printf("WARN call %s: caption refused: %d", l.CallID, res.StatusCode)
+					log.Printf("WARN call %s: %s refused: %d", call, path, res.StatusCode)
 				}
 				return
 			}
 		}
 		if attempt == 1 {
-			log.Printf("WARN call %s: caption not delivered: %v", l.CallID, err)
+			log.Printf("WARN call %s: %s not delivered: %v", call, path, err)
 		}
 	}
 }

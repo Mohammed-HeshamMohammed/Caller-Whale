@@ -83,7 +83,20 @@ func main() {
 	vad := flag.String("vad", "", "Silero VAD's model file: hear without a streaming model (no -live), as Spanish is")
 	flag.StringVar(&lang, "lang", "en", "the set's language (es leaves numbers out of the score)")
 	refresh := flag.Float64("refresh", 0, "seconds between refreshes of the live words (0: none)")
+	calls := flag.String("detect", "", "score the voicemail detection on the test calls in this folder instead (needs -vad and -finish)")
 	flag.Parse()
+	if *calls != "" {
+		m := &hear.Models{}
+		var err error
+		if m.VAD, err = hear.LoadVAD(*vad); err == nil {
+			m.Finish, err = hear.LoadFinish(*finish, 1)
+		}
+		if err != nil {
+			panic(err)
+		}
+		scoreDetection(*calls, m)
+		return
+	}
 	var items []struct {
 		I    int    `json:"i"`
 		Text string `json:"text"`

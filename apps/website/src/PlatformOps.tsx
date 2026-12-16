@@ -49,8 +49,8 @@ function useAct(auth: Auth, reload: () => void) {
   return { act, busy, note: <>{second.prompt}{message && <p className="notice" role="status">{message}</p>}</> };
 }
 
-type Choice = { name: string; title: string; label: string; options: { value: string; name: string; about: string; soon?: boolean }[] };
-/** What every agency's calls run on (services/crm-core/platform_choices.go). One marked soon is shown and cannot be picked yet. */
+type Choice = { name: string; title: string; label: string; options: { value: string; name: string; about: string }[] };
+/** What every agency's calls run on (services/crm-core/platform_choices.go). */
 const CHOICES: Choice[] = [
   { name: "captions", title: "Live captions", label: "Speed or accuracy", options: [
     { value: "", name: "Automatic (recommended)", about: "Starts with the fastest and becomes more accurate while the server has room." },
@@ -62,7 +62,7 @@ const CHOICES: Choice[] = [
     { value: "", name: "As the server is set", about: "Follows the phone service's own setting, which is Telnyx standard unless someone changed it." },
     { value: "standard", name: "Telnyx standard", about: "Telnyx's usual detection on each call." },
     { value: "premium", name: "Telnyx premium", about: "Telnyx's more accurate detection. Telnyx charges more for it on each call." },
-    { value: "own", name: "Our own detector (not ready yet)", about: "", soon: true },
+    { value: "own", name: "Our own detector", about: "Our speech engine listens for what voicemails say and for the beep. When it is not sure, or cannot answer, the caller is put through." },
     { value: "off", name: "Off", about: "Nothing is detected: the caller is put through to voicemails too, and hangs up themselves." },
   ] },
 ];
@@ -85,7 +85,7 @@ function OneChoice({ auth, choice, now, canChange, reload }: { auth: Auth; choic
   const save = (event: FormEvent) => { event.preventDefault(); void act(() => gatewayCall(auth, "PUT", `/api/v1/platform/choices/${choice.name}`, { value }), `Saved: ${option?.name.replace(" (recommended)", "")}. New calls in every agency follow it.`); };
   return <form className="staff-form" onSubmit={save} aria-label={choice.title}><h3>{choice.title}</h3>{note}
     <fieldset disabled={!canChange || busy} className="work-fields">
-      <div className="staff-fields"><label>{choice.label}<select value={value} onChange={event => setPicked(event.target.value)}>{choice.options.map(one => <option key={one.value} value={one.value} disabled={one.soon}>{one.name}</option>)}</select></label></div>
+      <div className="staff-fields"><label>{choice.label}<select value={value} onChange={event => setPicked(event.target.value)}>{choice.options.map(one => <option key={one.value} value={one.value}>{one.name}</option>)}</select></label></div>
       <p className="muted">{option?.about}</p>
       {canChange && <button className="button primary" disabled={busy || value === now.value}>Save</button>}
     </fieldset>

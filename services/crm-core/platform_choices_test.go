@@ -53,7 +53,7 @@ func TestTheOwnerPicksWhatCallsRunOn(t *testing.T) {
 	if status, _ := e.call(alice, orgA, "PUT", path+"/voicemail", map[string]any{"value": "off"}); status != 403 {
 		t.Errorf("an agency's owner picks: %d", status)
 	}
-	for _, body := range []map[string]any{{}, {"value": "own"}, {"value": "best"}} { // best is a captions level, not a detector
+	for _, body := range []map[string]any{{}, {"value": "asterisk"}, {"value": "best"}} { // best is a captions level, not a detector
 		if status, _ := e.call(who["owner"], "", "PUT", path+"/voicemail", body); status != 400 {
 			t.Errorf("%v: %d", body, status)
 		}
