@@ -2,6 +2,7 @@
 // access token, and the organization the person is working in. No cookies: the token is the session.
 
 import { createAuth } from "@callerwhale/auth-client";
+import { inDesktopApp } from "../popout.ts";
 
 export class ApiError extends Error {
   status: number;
@@ -51,7 +52,7 @@ let callInProgress = () => false;
 export const setCallCheck = (check: () => boolean) => { callInProgress = check; };
 
 /** The signed-in person, through the auth service. Each refresh says how long the app was idle and whether a call is on. */
-export const auth = createAuth({ base: remembered("callerwhale.auth.url") || AUTH_SERVER, onCall: () => callInProgress() });
+export const auth = createAuth({ base: remembered("callerwhale.auth.url") || AUTH_SERVER, oneBrowser: !inDesktopApp(), onCall: () => callInProgress() });
 
 /** The organization this device works in; sent with every request as x-callerwhale-org. */
 export const organization = () => remembered("callerwhale.org");

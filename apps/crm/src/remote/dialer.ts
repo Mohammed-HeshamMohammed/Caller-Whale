@@ -43,6 +43,8 @@ export type CallCaptions = {
 };
 
 /** The agency's captions languages: heard in `language`, the lead's lines also shown in `translate_to` ("" for none). */
+/** A practice's signed speech-engine address, good for two minutes; the practice itself lasts up to `seconds`. */
+export type CaptionsTry = { url: string; language: string; translate_to: string; seconds: number };
 export type CaptionsSettings = { language: string; translate_to: string; languages: string[]; can_change: boolean };
 
 type Send = (method: string, path: string, body?: unknown, options?: { base?: string }) => Promise<any>;
@@ -65,6 +67,8 @@ export function dialerClient(send: Send = request, base: () => string = dialerBa
     captions: (id: string, after = 0): Promise<CallCaptions> => call("GET", `/api/v1/calls/${encodeURIComponent(id)}/captions${after ? `?after=${after}` : ""}`),
     /** The agency's captions languages (GET /api/v1/calls/captions-settings); the owner or an admin changes them. */
     captionsSettings: (): Promise<CaptionsSettings> => call("GET", "/api/v1/calls/captions-settings"),
+    /** A practice address for trying captions without a call (POST /api/v1/calls/captions-try): "" asks for the agency's language. */
+    tryCaptions: (language = ""): Promise<CaptionsTry> => call("POST", "/api/v1/calls/captions-try", { language }),
     setCaptionsLanguage: (language: string): Promise<unknown> => call("PUT", "/api/v1/calls/captions-language", { language }),
     setCaptionsTranslation: (to: string): Promise<unknown> => call("PUT", "/api/v1/calls/captions-translation", { to }),
     hangup: (id: string): Promise<DialerCall> => call("POST", `/api/v1/calls/${encodeURIComponent(id)}/hangup`, {}),

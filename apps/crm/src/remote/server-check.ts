@@ -47,11 +47,12 @@ const STAGES: Record<string, string> = {
   comparing_with_lists: "Preparing the list",
   gathering_outcomes: "Gathering known call outcomes",
   checking_phones: "Checking phone numbers",
+  checking_parts: "Checking the list",
   finding_duplicates: "Finding repeated leads",
 };
 
 /** The stages whose numbers are leads; another stage counts steps of its own, which would only puzzle the person. */
-export const countsLeads = (check: ServerCheck) => ["reading_leads", "checking_phones"].includes(check.stage) && check.total > 0;
+export const countsLeads = (check: ServerCheck) => ["reading_leads", "checking_phones", "checking_parts"].includes(check.stage) && check.total > 0;
 
 /** What the progress panel says about a check. */
 export function progressOf(check: ServerCheck): { label: string; value: number; max: number } {
