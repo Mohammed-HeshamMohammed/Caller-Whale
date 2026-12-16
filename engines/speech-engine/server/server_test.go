@@ -24,10 +24,10 @@ var token = strings.Repeat("k", 32)
 // TestTheSignatureMatchesTheDialers: the same address signed by the dialer (captionsSignature in services/telnyx) opens here.
 func TestTheSignatureMatchesTheDialers(t *testing.T) {
 	// The same value is checked in services/telnyx (TestOnlyOurCaptionsServerFeedsCaptions).
-	if got := Signature(token, "call-1", "es", "en", 1797001800); got != "88dea9c0b833ac060d2e3f9c40c7e580e440e4ff0fa9d280673d2615e14e44fb" {
+	if got := Signature(token, "call-1", "es", "en", "", 1797001800); got != "88dea9c0b833ac060d2e3f9c40c7e580e440e4ff0fa9d280673d2615e14e44fb" {
 		t.Fatalf("signature %s", got)
 	}
-	a, b := Signature(token, "call-1", "es", "en", 1797001800), Signature(token, "call-1", "es", "", 1797001800)
+	a, b := Signature(token, "call-1", "es", "en", "", 1797001800), Signature(token, "call-1", "es", "", "", 1797001800)
 	if a == b || len(a) != 64 {
 		t.Fatalf("the target language must be signed too: %s %s", a, b)
 	}
@@ -78,7 +78,7 @@ func newEngine(t *testing.T, now time.Time) (*Engine, *fakeDialer, *httptest.Ser
 }
 
 func address(base, call, lang, to string, exp int64, tok string) string {
-	q := url.Values{"call": {call}, "lang": {lang}, "to": {to}, "exp": {fmt.Sprint(exp)}, "sig": {Signature(tok, call, lang, to, exp)}}
+	q := url.Values{"call": {call}, "lang": {lang}, "to": {to}, "exp": {fmt.Sprint(exp)}, "sig": {Signature(tok, call, lang, to, "", exp)}}
 	return base + "/media?" + q.Encode()
 }
 
@@ -401,5 +401,49 @@ func TestEachSentenceIsTranslatedOnItsOwn(t *testing.T) {
 		if got := Sentences(text); fmt.Sprint(got) != fmt.Sprint(want) {
 			t.Fatalf("Sentences(%q) = %q, want %q", text, got, want)
 		}
+	}
+}
+
+// choosyListener remembers the level it was told.
+type choosyListener struct {
+	fakeListener
+	told chan string
+}
+
+func (c *choosyListener) Choose(level string) { c.told <- level }
+
+// TestAChosenLevelIsSignedAndReachesTheListener: the agency's level is in the dialer's signed address, so nobody can change it, and
+// each side of the call is heard at it.
+func TestAChosenLevelIsSignedAndReachesTheListener(t *testing.T) {
+	now := time.Unix(1797000000, 0)
+	e, _, s := newEngine(t, now)
+	told := make(chan string, 2)
+	e.Languages["es"] = func(int) Listener { return &choosyListener{told: told} }
+	exp := now.Unix() + 600
+	q := url.Values{"call": {"c"}, "lang": {"es"}, "to": {""}, "level": {"best"}, "exp": {fmt.Sprint(exp)}, "sig": {Signature(token, "c", "es", "", "best", exp)}}
+	good := s.URL + "/media?" + q.Encode()
+	for _, changed := range []string{strings.Replace(good, "level=best", "level=light", 1), strings.Replace(good, "level=best&", "", 1)} {
+		if res, err := http.Get(changed); err != nil || res.StatusCode != 403 {
+			t.Fatalf("a changed level was let in: %v %v", res, err)
+		}
+	}
+	ws, _, err := websocket.Dial(t.Context(), "ws"+strings.TrimPrefix(good, "http"), nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer ws.CloseNow()
+	for _, m := range []string{`{"event":"start","start":{"media_format":{"encoding":"PCMU","sample_rate":8000}}}`,
+		`{"event":"media","media":{"track":"inbound","payload":"` + strings.Repeat("/", 2000) + `"}}`} {
+		if err := ws.Write(t.Context(), websocket.MessageText, []byte(m)); err != nil {
+			t.Fatal(err)
+		}
+	}
+	select {
+	case level := <-told:
+		if level != "best" {
+			t.Fatalf("heard at %q", level)
+		}
+	case <-time.After(5 * time.Second):
+		t.Fatal("the listener was not told the level")
 	}
 }

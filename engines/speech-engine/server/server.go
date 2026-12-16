@@ -3,7 +3,7 @@
 // picked another language, and each line goes to the dialer as it is said and when it is finished.
 //
 //   - The stream's address is made and signed by the dialer (services/telnyx/captions_stream.go): call, lang, to, exp and sig, an
-//     HMAC of "call|lang|to|exp" with CAPTIONS_TOKEN. Anything else is refused before it becomes a websocket, as is an address
+//     HMAC of "call|lang|to|exp" with CAPTIONS_TOKEN. When the agency picked a level (package pace), level too, signed after the rest. Anything else is refused before it becomes a websocket, as is an address
 //     past its expiry.
 //   - Lines go to the dialer's POST /internal/v1/captions with the same token, in the order they were heard, a finished line with
 //     its translation.
@@ -72,29 +72,33 @@ type Engine struct {
 }
 
 // Signature is the dialer's signature of a stream address (captionsSignature in services/telnyx/captions_stream.go).
-func Signature(token, call, lang, to string, expires int64) string {
+// level is the agency's choice; without one the signature is the same as before there were levels.
+func Signature(token, call, lang, to, level string, expires int64) string {
 	mac := hmac.New(sha256.New, []byte(token))
 	mac.Write([]byte(call + "|" + lang + "|" + to + "|" + strconv.FormatInt(expires, 10)))
+	if level != "" {
+		mac.Write([]byte("|" + level))
+	}
 	return hex.EncodeToString(mac.Sum(nil))
 }
 
 // stream is what a signed stream address names.
-type stream struct{ call, lang, to string }
+type stream struct{ call, lang, to, level string }
 
 // practice says whether the stream is someone trying captions, with no call behind it.
 func (st stream) practice() bool { return strings.HasPrefix(st.call, tryPrefix) }
 
 func (e *Engine) open(r *http.Request) (stream, bool) {
 	q := r.URL.Query()
-	call, lang, to, sig := q.Get("call"), q.Get("lang"), q.Get("to"), q.Get("sig")
+	call, lang, to, level, sig := q.Get("call"), q.Get("lang"), q.Get("to"), q.Get("level"), q.Get("sig")
 	expires, err := strconv.ParseInt(q.Get("exp"), 10, 64)
 	if err != nil || call == "" || !Languages[lang] || (to != "" && !Languages[to]) {
 		return stream{}, false
 	}
-	if !hmac.Equal([]byte(Signature(e.Token, call, lang, to, expires)), []byte(sig)) || e.Now().Unix() > expires {
+	if !hmac.Equal([]byte(Signature(e.Token, call, lang, to, level, expires)), []byte(sig)) || e.Now().Unix() > expires {
 		return stream{}, false
 	}
-	return stream{call, lang, to}, true
+	return stream{call, lang, to, level}, true
 }
 
 // ServeHTTP answers health checks and the carrier's audio sockets.
@@ -285,6 +289,9 @@ func (c *call) side(track string) *side {
 	c.sides[track] = sd
 	rate := time.Duration(c.rate)
 	l := c.newListener(c.rate)
+	if chooses, ok := l.(interface{ Choose(string) }); ok {
+		chooses.Choose(c.st.level)
+	}
 	c.working.Add(1)
 	go func() {
 		defer c.working.Done()

@@ -183,6 +183,7 @@ jobs:
         --- PASS: TestEveryCallScenarioLogsTheRightOutcomeOnceWhateverTheWebhookOrder
         --- PASS: TestTextsAreConversationsDeliveryMovesForwardAndStopIsObeyed
         --- PASS: TestACallPlaysThroughTheSplitContainers
+        --- PASS: TestAnAdminPicksTheCaptionsLevel
         --- PASS: TestAClosedAgencysCallsAndTextsAreDeleted
         --- PASS: TestBudgetsStopPaidUseAndChargeTheLeadsTeam
         --- PASS: TestOverviewCardShowsLowBudgetsAndNumberHealth
@@ -445,6 +446,8 @@ jobs:
         --- PASS: TestTheVoiceDetectorFindsWhereALineStartsAndEnds
         --- PASS: TestABehindDialerGetsTheNewestWordsAndEveryFinishedLine
         --- PASS: TestTheLevelPicksTheRecogniser
+        --- PASS: TestAnAgencysChoiceHoldsForItsCallsOnly
+        --- PASS: TestAChosenLevelIsSignedAndReachesTheListener
         --- PASS: TestACallStartsAtTheFastestLevelAndGetsBetterWithRoom
         --- PASS: TestASlowServersFinishedLinesComeSooner
 

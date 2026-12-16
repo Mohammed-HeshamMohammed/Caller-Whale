@@ -447,11 +447,11 @@ func TestOnlyOurCaptionsServerFeedsCaptions(t *testing.T) {
 	}
 
 	// The same signature as the speech engine makes (engines/speech-engine/server: TestTheSignatureMatchesTheDialers).
-	if got := captionsSignature(strings.Repeat("k", 32), "call-1", "es", "en", 1797001800); got != "88dea9c0b833ac060d2e3f9c40c7e580e440e4ff0fa9d280673d2615e14e44fb" {
+	if got := captionsSignature(strings.Repeat("k", 32), "call-1", "es", "en", "", 1797001800); got != "88dea9c0b833ac060d2e3f9c40c7e580e440e4ff0fa9d280673d2615e14e44fb" {
 		t.Fatalf("the stream signature: %s", got)
 	}
 	call := newUUID()
-	address := e.s.captionsStreamURL(call, "en", "es")
+	address := e.s.captionsStreamURL(call, "en", "es", "")
 	if !strings.HasPrefix(address, "wss://captions.test/media?") {
 		t.Fatalf("the stream address: %s", address)
 	}
@@ -502,7 +502,7 @@ func TestCaptionsCanBeTriedWithoutACall(t *testing.T) {
 	q := u.Query()
 	exp, _ := strconv.ParseInt(q.Get("exp"), 10, 64)
 	if !strings.HasPrefix(q.Get("call"), "try-") || q.Get("lang") != "en" || q.Get("to") != "es" ||
-		q.Get("sig") != captionsSignature(e.s.cfg.captionsToken, q.Get("call"), "en", "es", exp) ||
+		q.Get("sig") != captionsSignature(e.s.cfg.captionsToken, q.Get("call"), "en", "es", "", exp) ||
 		exp != e.now().Add(tryAddressLife).Unix() {
 		t.Fatalf("the practice address: %v", q)
 	}
@@ -524,5 +524,42 @@ func TestCaptionsCanBeTriedWithoutACall(t *testing.T) {
 	e.s.cfg.captionsURL = ""
 	if status, _ := e.call("POST", "/api/v1/calls/captions-try", map[string]any{}); status != 503 {
 		t.Fatalf("no captions server: %d", status)
+	}
+}
+
+// TestAnAdminPicksTheCaptionsLevel: automatic until an admin picks a level; then every stream address names it, signed, and an empty
+// level goes back to automatic.
+func TestAnAdminPicksTheCaptionsLevel(t *testing.T) {
+	e := newEnv(t)
+	address := func() url.Values {
+		t.Helper()
+		status, got := e.call("POST", "/api/v1/calls/captions-try", map[string]any{})
+		if status != 200 {
+			t.Fatalf("a practice: %d %v", status, got)
+		}
+		u, err := url.Parse(got["url"].(string))
+		if err != nil {
+			t.Fatal(err)
+		}
+		return u.Query()
+	}
+	if q := address(); q.Has("level") {
+		t.Fatalf("a level nobody picked: %v", q)
+	}
+	if status, _ := e.call("PUT", "/api/v1/calls/captions-level", map[string]any{"level": "perfect"}); status != 400 {
+		t.Fatalf("an unknown level: %d", status)
+	}
+	for _, level := range []string{"light", "fast", "best", ""} {
+		if status, _ := e.call("PUT", "/api/v1/calls/captions-level", map[string]any{"level": level}); status != 200 {
+			t.Fatalf("picking %q: %d", level, status)
+		}
+		if status, got := e.call("GET", "/api/v1/calls/captions-settings", nil); status != 200 || got["level"] != level {
+			t.Fatalf("the settings screen after picking %q: %d %v", level, status, got)
+		}
+		q := address()
+		exp, _ := strconv.ParseInt(q.Get("exp"), 10, 64)
+		if q.Get("level") != level || q.Get("sig") != captionsSignature(e.s.cfg.captionsToken, q.Get("call"), "en", "", level, exp) {
+			t.Fatalf("the address after picking %q: %v", level, q)
+		}
 	}
 }

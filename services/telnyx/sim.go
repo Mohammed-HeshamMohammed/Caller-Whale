@@ -705,7 +705,7 @@ func (s *simulator) openStream(address string) (call, lang, to string) {
 	}
 	q := u.Query()
 	expires, err := strconv.ParseInt(q.Get("exp"), 10, 64)
-	want := captionsSignature(s.CaptionsToken, q.Get("call"), q.Get("lang"), q.Get("to"), expires)
+	want := captionsSignature(s.CaptionsToken, q.Get("call"), q.Get("lang"), q.Get("to"), q.Get("level"), expires)
 	if err != nil || s.now().Unix() > expires || !hmac.Equal([]byte(want), []byte(q.Get("sig"))) {
 		log.Printf("WARN simulator: captions stream refused: %s", u.Redacted())
 		return "", "", ""

@@ -45,22 +45,29 @@ func checkCaptions(c config) error {
 
 // captionsSignature signs a stream's call, language, the language its finished lines are translated into ("" for none) and expiry
 // with the shared token (Signature in engines/speech-engine/server).
-func captionsSignature(token, call, lang, to string, expires int64) string {
+// A level the agency picked is signed after the rest; without one the signature is the same as before there were levels.
+func captionsSignature(token, call, lang, to, level string, expires int64) string {
 	mac := hmac.New(sha256.New, []byte(token))
 	mac.Write([]byte(call + "|" + lang + "|" + to + "|" + strconv.FormatInt(expires, 10)))
+	if level != "" {
+		mac.Write([]byte("|" + level))
+	}
 	return hex.EncodeToString(mac.Sum(nil))
 }
 
 // captionsStreamURL is where Telnyx sends a call's audio: the speech engine, with the call, its language, the language its finished
 // lines are also translated into (AI-19) and the signature.
-func (s *server) captionsStreamURL(call, lang, to string) string {
-	return s.captionsURLFor(call, lang, to, s.now().Add(captionsStreamLife).Unix())
+func (s *server) captionsStreamURL(call, lang, to, level string) string {
+	return s.captionsURLFor(call, lang, to, level, s.now().Add(captionsStreamLife).Unix())
 }
 
 // captionsURLFor is a signed stream address that can be opened until expires.
-func (s *server) captionsURLFor(call, lang, to string, expires int64) string {
+func (s *server) captionsURLFor(call, lang, to, level string, expires int64) string {
 	q := url.Values{"call": {call}, "lang": {lang}, "to": {to}, "exp": {strconv.FormatInt(expires, 10)},
-		"sig": {captionsSignature(s.cfg.captionsToken, call, lang, to, expires)}}
+		"sig": {captionsSignature(s.cfg.captionsToken, call, lang, to, level, expires)}}
+	if level != "" {
+		q.Set("level", level)
+	}
 	sep := "?"
 	if strings.Contains(s.cfg.captionsURL, "?") {
 		sep = "&"
@@ -82,7 +89,7 @@ func (s *server) startCaptions(ctx context.Context, c *callRow) {
 	if to == lang {
 		to = ""
 	}
-	if err := s.carrier.action(ctx, *c.CallControlID, "streaming_start", map[string]any{"stream_url": s.captionsStreamURL(c.ID, lang, to),
+	if err := s.carrier.action(ctx, *c.CallControlID, "streaming_start", map[string]any{"stream_url": s.captionsStreamURL(c.ID, lang, to, s.captionsLevel(ctx, c.OrgID)),
 		"stream_track": "both_tracks", "client_state": base64.StdEncoding.EncodeToString([]byte(c.ID))}); err != nil {
 		log.Printf("WARN call %s: streaming_start: %v", c.ID, err)
 	}

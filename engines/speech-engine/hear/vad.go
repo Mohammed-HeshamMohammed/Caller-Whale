@@ -57,6 +57,9 @@ func NewVADListener(m *Models, rate int, refreshSeconds float64) *VADListener {
 // Behind tells the side how much of its audio waits to be heard.
 func (l *VADListener) Behind(d time.Duration) { l.pace.Behind(d) }
 
+// Choose keeps the side at the level the agency picked ("": the one that fits the server).
+func (l *VADListener) Choose(level string) { l.pace.Choose(level) }
+
 // Close frees the detector.
 func (l *VADListener) Close() {
 	if l.vad != nil {
@@ -114,7 +117,7 @@ func (l *VADListener) Hear(samples []float32) []Heard {
 		return nil
 	}
 	began := time.Now()
-	text, _, ok := l.m.again(l.m.pick(false), l.rate, l.line, true)
+	text, _, ok := l.m.again(l.m.pick(l.pace.Level(), false), l.rate, l.line, true)
 	if !ok {
 		return nil
 	}
@@ -134,7 +137,7 @@ func (l *VADListener) end() []Heard {
 	if len(line) == 0 {
 		return nil
 	}
-	text, conf, _ := l.m.again(l.m.pick(true), l.rate, line, false)
+	text, conf, _ := l.m.again(l.m.pick(l.pace.Level(), true), l.rate, line, false)
 	l.pace.Finished()
 	if text == "" {
 		if shown == "" {

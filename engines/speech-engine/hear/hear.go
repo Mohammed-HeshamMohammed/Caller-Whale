@@ -189,9 +189,8 @@ func (m *Models) work(f func()) {
 	f()
 }
 
-// pick is the recogniser for a line still being said, or for a finished one, at the level now.
-func (m *Models) pick(final bool) *sherpa.OfflineRecognizer {
-	level := m.Pace.Level()
+// pick is the recogniser for a line still being said, or for a finished one, at a level.
+func (m *Models) pick(level pace.Level, final bool) *sherpa.OfflineRecognizer {
 	if m.Quick != nil && (final && level.QuickFinal || !final && level.QuickLive) {
 		return m.Quick
 	}
@@ -306,6 +305,9 @@ func NewListener(m *Models, rate int, refreshSeconds float64) *Listener {
 // Behind tells the side how much of its audio waits to be heard.
 func (l *Listener) Behind(d time.Duration) { l.pace.Behind(d) }
 
+// Choose keeps the side at the level the agency picked ("": the one that fits the server).
+func (l *Listener) Choose(level string) { l.pace.Choose(level) }
+
 // Close frees the listener's stream.
 func (l *Listener) Close() {
 	if l.stream != nil {
@@ -362,7 +364,7 @@ func (l *Listener) Hear(samples []float32) []Heard {
 	// the server is busy or this side is late.
 	if l.refresh > 0 && !l.pace.Late() && len(l.line)-l.upTo >= max(l.refresh, l.wait) && len(l.line) <= maxRefreshSeconds*l.rate {
 		began := time.Now()
-		by := l.m.pick(false)
+		by := l.m.pick(l.pace.Level(), false)
 		if better, conf, ok := l.m.again(by, l.rate, l.line, true); ok {
 			l.upTo, l.better, l.betterS = len(l.line), better, float32(len(l.line))/float32(l.rate)
 			l.by, l.conf, l.wait = by, conf, nextRefresh(l.refresh, l.rate, time.Since(began))
@@ -418,7 +420,7 @@ const wordEnd = 0.6
 // finished is the line once the speaker paused, heard once more. When the last refresh already heard all of it, with the recogniser
 // that would hear it now, its words are the finished line and no work is done twice.
 func (l *Listener) finished(text string, r *sherpa.OnlineRecognizerResult) Heard {
-	by := l.m.pick(true)
+	by := l.m.pick(l.pace.Level(), true)
 	if _, starts := liveWords(r); l.better != "" && l.by == by && len(starts) > 0 && starts[len(starts)-1]+wordEnd <= l.betterS {
 		return Heard{Text: l.better, Final: true, Confidence: l.conf}
 	}

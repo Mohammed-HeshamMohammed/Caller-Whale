@@ -77,6 +77,8 @@ At light and fast the live words are the quick recogniser's: 11.2%, 14.1% and 6.
   no side of a call was half a second late. A level that did not hold for a minute is tried again later each time (10 minutes at most).
 - **Down one level** when the processor is over 85% used, less than 8% of memory is available, or a side is 1.5 s late; at most every
   3 s. The time a finished line takes is not counted as late unless the side stays late for 3 s after it.
+- **An agency may pick a level** for its own calls (Settings, Live captions, "Speed or accuracy"; `level` in the signed stream address).
+  Its calls stay there whatever the server's load; if that makes them late, the calls on automatic go down to make room.
 - At every level a side that is late skips refreshes until it caught up. After 5 s without calls the next call starts at light.
 
 The processor and memory are the whole server's, read once a second during calls from `/proc`, which Docker shows as the host's. The

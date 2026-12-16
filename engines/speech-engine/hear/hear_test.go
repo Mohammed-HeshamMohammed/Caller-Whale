@@ -219,11 +219,11 @@ func TestTheLevelPicksTheRecogniser(t *testing.T) {
 		level       string
 		live, final *sherpa.OfflineRecognizer
 	}{{"light", quick, quick}, {"fast", quick, accurate}, {"best", accurate, accurate}, {"", accurate, accurate}} {
-		m := &Models{Finish: accurate, Quick: quick, Pace: pace.Fixed(c.level)}
-		if m.pick(false) != c.live || m.pick(true) != c.final {
+		m, side := &Models{Finish: accurate, Quick: quick}, pace.Fixed(c.level).Side()
+		if m.pick(side.Level(), false) != c.live || m.pick(side.Level(), true) != c.final {
 			t.Fatalf("level %q picked the wrong recogniser", c.level)
 		}
-		if m.Quick = nil; m.pick(false) != accurate || m.pick(true) != accurate {
+		if m.Quick = nil; m.pick(side.Level(), false) != accurate || m.pick(side.Level(), true) != accurate {
 			t.Fatalf("level %q without a quick recogniser", c.level)
 		}
 	}

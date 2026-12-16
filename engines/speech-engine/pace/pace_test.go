@@ -244,3 +244,20 @@ func TestTheHostsCounters(t *testing.T) {
 		t.Fatal("a server without /proc was read")
 	}
 }
+
+// TestAnAgencysChoiceHoldsForItsCallsOnly: a side with a chosen level keeps it while the shared level stays where it was, and an
+// unknown name leaves the side with the others.
+func TestAnAgencysChoiceHoldsForItsCallsOnly(t *testing.T) {
+	p := New(nil)
+	chosen, other := p.Side(), p.Side()
+	for _, l := range Levels {
+		if chosen.Choose(l.Name); chosen.Level().Name != l.Name || other.Level().Name != "light" {
+			t.Fatalf("chose %s: got %s, the others %s", l.Name, chosen.Level().Name, other.Level().Name)
+		}
+	}
+	for _, name := range []string{"", "unheard-of"} {
+		if chosen.Choose(name); chosen.Level().Name != "light" {
+			t.Fatalf("%q is not a level, yet the side is at %s", name, chosen.Level().Name)
+		}
+	}
+}

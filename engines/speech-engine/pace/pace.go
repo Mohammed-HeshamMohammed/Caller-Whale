@@ -63,6 +63,16 @@ func New(read func() (Counters, error)) *Pace {
 	return &Pace{Now: time.Now, Read: read, level: len(Levels) - 1, wait: tryUp}
 }
 
+// Named is the level of that name.
+func Named(name string) (Level, bool) {
+	for _, l := range Levels {
+		if l.Name == name {
+			return l, true
+		}
+	}
+	return Level{}, false
+}
+
 // Fixed stays at one level, for measuring it; nil when there is none of that name.
 func Fixed(name string) *Pace {
 	for i, l := range Levels {
@@ -85,13 +95,31 @@ func (p *Pace) Level() Level {
 
 // Side is one side of a call, used by one goroutine at a time.
 type Side struct {
-	p    *Pace
-	owed time.Time // until then, being late is the finished line's doing
-	late bool
+	p      *Pace
+	chosen *Level    // the level the agency picked for its calls; nil: the one that fits the server now
+	owed   time.Time // until then, being late is the finished line's doing
+	late   bool
 }
 
 // Side starts a side. It works with no Pace too.
 func (p *Pace) Side() Side { return Side{p: p} }
+
+// Choose keeps the side at the level of that name, whatever the others do; any other name leaves it to the server's room. The side
+// still counts in report, so when a chosen level is too much for the server, the calls without one go down to make room.
+func (s *Side) Choose(name string) {
+	s.chosen = nil
+	if l, ok := Named(name); ok {
+		s.chosen = &l
+	}
+}
+
+// Level is the side's level now.
+func (s *Side) Level() Level {
+	if s.chosen != nil {
+		return *s.chosen
+	}
+	return s.p.Level()
+}
 
 // Finished says a finished line was just heard. That takes a while on any server, at every level, so being late right after it is
 // not counted until the side caught up or should have.
