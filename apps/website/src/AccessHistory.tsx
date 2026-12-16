@@ -118,7 +118,7 @@ export function AccessHistory({ auth, authBase, scope, orgId = "" }: { auth: Aut
   const matching = entries.filter(e => (kind === "all" || kindOf(e.action) === kind) && (!words || `${e.actor_name || ""} ${e.target_name || ""} ${e.target_email || ""} ${describeEntry(e, scope)}`.toLowerCase().includes(words)));
   const choices = (Object.keys(kinds) as Kind[]).filter(key => scope === "platform" ? key !== "teams" && key !== "people" : key !== "staff" && key !== "actions");
   return <section className="admin-manage card access-history" aria-label="Access history">
-    <div><span className="eyebrow">History</span><h2>Access history</h2><p className="muted">Who invited, withdrew, changed or removed whom, and when. Kept for two years.{scope === "workspace" ? " Team leads see their own teams; everyone sees what was done to them." : ""}</p></div>
+    <div><h2>Access history</h2><p className="muted">Who changed whose access, and when. Kept for two years.{scope === "workspace" ? " Team leads see their own teams; everyone sees what was done to them." : ""}</p></div>
     <div className="access-history-tools">
       <label>Show<select value={kind} onChange={event => { setKind(event.target.value as Kind); setShown(50); }}>{choices.map(key => <option key={key} value={key}>{kinds[key]}</option>)}</select></label>
       <label>From the last<select value={days} onChange={event => { setDays(Number(event.target.value)); setShown(50); }}>{[7, 30, 90, 365, 730].map(n => <option key={n} value={n}>{n === 365 ? "year" : n === 730 ? "two years" : `${n} days`}</option>)}</select></label>

@@ -80,7 +80,7 @@ export function ReviewsInbox({ request, auth, canManage, canAct }: { request: Ap
 
   const tabs: [Tab, string][] = [...(canManage ? [["approvals", "Approvals"] as [Tab, string]] : []), ["resets", "Account resets"], ["reports", "Reported invitations"], ["dnc", "Do-not-call"], ["status", "Status page"], ["breach", "Breach notices"]];
   return <section className="admin-manage card reviews-inbox" aria-label="Reviews">
-    <div><span className="eyebrow">Reviews</span><h2>Waiting for staff</h2><p className="muted">Everything people asked Caller Whale to look at, in one place. Each decision is kept.</p></div>
+    <div><h2>Waiting for staff</h2><p className="muted">Each decision is kept.</p></div>
     <div className="settings-tabs" role="tablist" aria-label="Reviews">
       {tabs.map(([key, label]) => <button key={key} type="button" role="tab" aria-selected={tab === key} onClick={() => { setTab(key); setMessage(""); }}>{label}{counts[key] > 0 && <span className="reviews-count">{counts[key]}</span>}</button>)}
     </div>

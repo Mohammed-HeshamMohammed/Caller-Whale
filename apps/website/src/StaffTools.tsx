@@ -4,15 +4,9 @@ import type { Auth } from "@callerwhale/auth-client";
 import type { Api } from "./OwnerViews.tsx";
 import { gatewayCall } from "./ReviewsInbox.tsx";
 import { helpArticles, type WrittenArticle } from "./content/help.ts";
-import { TIPS, areaCodes, parseViews, toClock, toMinutes, withView, type SavedView } from "./staff-tools.ts";
+import { areaCodes, parseViews, toClock, toMinutes, withView, type SavedView } from "./staff-tools.ts";
 
 const errorText = (reason: unknown, other: string) => (reason instanceof Error ? reason.message : other);
-
-/** What this page is for, closed until opened. */
-export function ViewTip({ view }: { view: string }) {
-  const lines = TIPS[view];
-  return lines ? <details key={view} className="view-tip"><summary>How this page works</summary>{lines.map(line => <p key={line} className="muted">{line}</p>)}</details> : null;
-}
 
 /** Named sets of filters, kept in this browser. */
 export function SavedViews({ name, value, onPick }: { name: string; value: Record<string, string>; onPick: (value: Record<string, string>) => void }) {

@@ -33,7 +33,7 @@ export function Health({ request, auth, canAct, onAgency }: { request: Api; auth
   };
   const count = (level: string) => rows.filter(row => row.health.level === level).length;
   return <section className="admin-manage card" aria-label="Health">
-    <div><span className="eyebrow">Customers</span><h2>How agencies are doing</h2><p className="muted">{count("green")} well, {count("yellow")} to watch, {count("red")} at risk. The score is a start, to be tuned against who really leaves.</p></div>
+    <div><h2 className="sr-only">How agencies are doing</h2><p className="muted">{count("green")} well, {count("yellow")} to watch, {count("red")} at risk. The score is a start, to be tuned against who really leaves.</p></div>
     <div className="settings-tabs" role="tablist" aria-label="Health">{([["health", "Health"], ["new", `First 90 days (${fresh.length})`], ["renewals", `Plans ending (${soon.length})`]] as const).map(([key, label]) => <button key={key} type="button" role="tab" aria-selected={tab === key} onClick={() => setTab(key)}>{label}</button>)}</div>
     {problem && <p className="notice bad" role="alert">{problem}</p>}
     {message && <p className="notice" role="status">{message}</p>}
@@ -56,7 +56,7 @@ export function Usage({ request, onAgency }: { request: Api; onAgency: (org: str
   useEffect(() => { request("GET", "/v1/admin/usage").then(setData, reason => setError(errorText(reason, "Usage could not be loaded."))); }, []);
   if (error) return <section className="admin-manage card"><h2>Usage</h2><p role="alert">{error}</p></section>;
   if (!data) return <p className="muted" role="status">Loading…</p>;
-  if (!data.connected) return <section className="admin-manage card"><span className="eyebrow">Usage</span><h2>Usage and money</h2><p className="muted">Billing is not connected, so there is no usage or payment to show.</p></section>;
+  if (!data.connected) return <section className="admin-manage card"><h2 className="sr-only">Usage and money</h2><p className="muted">Billing is not connected, so there is no usage or payment to show.</p></section>;
   const names = new Map<string, any>(data.agencies.map((a: any) => [a.org_id, a]));
   const nameOf = (org: string) => names.get(org)?.name || `Workspace ${org.slice(0, 8)}`;
   const link = (org: string) => <button type="button" className="staff-text-button" onClick={() => onAgency(org)}>{nameOf(org)}</button>;
@@ -72,7 +72,7 @@ export function Usage({ request, onAgency }: { request: Api; onAgency: (org: str
   const aiOff = data.currency === "USD";
   const failed = data.payments.filter((p: any) => !["completed", "paid", "billed", "refunded"].includes(p.status));
   return <section className="admin-manage card" aria-label="Usage">
-    <div><span className="eyebrow">Usage</span><h2>Usage and money</h2><p className="muted">From billing, by month (UTC).</p></div>
+    <div><h2 className="sr-only">Usage and money</h2><p className="muted">From billing, by month (UTC).</p></div>
     <div className="settings-tabs" role="tablist" aria-label="Usage">{([["usage", "Usage"], ["profit", "Profit by agency"], ["payments", `Payments${failed.length || data.past_due.length ? ` (${failed.length + data.past_due.length} to look at)` : ""}`], ["growth", "Growth"]] as const).map(([key, label]) => <button key={key} type="button" role="tab" aria-selected={tab === key} onClick={() => setTab(key)}>{label}</button>)}</div>
     {tab === "usage" && <><div className="access-history-tools"><label>What<select value={kind} onChange={event => setKind(event.target.value)}>{Object.entries(kindWords).map(([key, label]) => <option key={key} value={key}>{label}</option>)}</select></label><button type="button" className="button raised" onClick={() => downloadCsv("usage", [["Agency", "Month", "What", "Amount"], ...data.usage.map((u: any) => [nameOf(u.org_id), u.month, kindWords[u.kind] || u.kind, u.amount])])}>Download CSV</button></div>
       <div className="admin-table-wrap"><table className="admin-table"><thead><tr><th>Agency</th>{months.map(month => <th key={month}>{month}</th>)}<th>Change</th></tr></thead><tbody>
@@ -109,7 +109,7 @@ export function Signals({ request, auth, onAgency, onPerson }: { request: Api; a
   const off = (item: any) => { const why = prompt("Why is it switched off? The owner reads this.", ""); if (why?.trim()) void act(() => gatewayCall(auth, "POST", `/api/v1/platform/agencies/${item.org_id}/${item.what}/${item.id}/off`, { why: why.trim() }), "Switched off."); };
   const iso = (value?: string | null) => (value ? new Date(value).toLocaleDateString([], { dateStyle: "medium" }) : "Never");
   return <section className="admin-manage card" aria-label="Signals">
-    <div><span className="eyebrow">Signals</span><h2>Connections and checks</h2></div>
+    <div><h2 className="sr-only">Connections and checks</h2></div>
     {second.prompt}{message && <p className="notice" role="status">{message}</p>}
     <h3>What should report in</h3>
     {data.heartbeats.length === 0 ? <p className="muted">{data.heartbeats_on ? "Nothing has reported in yet." : "Off: set AUTH_HEARTBEAT_TOKEN on the sign-in service, then have the backup, the restore test and a test call report to /v1/heartbeats/backup (or any name)."}</p> : <div className="admin-table-wrap"><table className="admin-table"><thead><tr><th>What</th><th>Last</th><th>Result</th><th>Expected</th></tr></thead><tbody>{data.heartbeats.map((beat: any) => <tr key={beat.name}><td>{beat.name}</td><td className={beat.silent ? "reviews-bad" : ""}>{when(beat.at)}{beat.silent ? " · silent" : ""}</td><td className={beat.ok ? "" : "reviews-bad"}>{beat.ok ? "Worked" : "Failed"}<small className="admin-member-email">{beat.note}</small></td><td>every {beat.every_hours} h</td></tr>)}</tbody></table></div>}
@@ -158,7 +158,7 @@ export function AccessReview({ request, auth }: { request: Api; auth: Auth }) {
     });
   };
   return <section className="admin-manage card" aria-label="Access review">
-    <div><span className="eyebrow">Every three months</span><h2>Staff access review</h2><p className="muted">{last ? `Last signed ${day(last.at)} by ${last.by}.` : "Never signed."}{due ? " It is due." : ""}</p></div>
+    <div><h2>Staff access review</h2><p className="muted">Every three months. {last ? `Last signed ${day(last.at)} by ${last.by}.` : "Never signed."}{due ? " It is due." : ""}</p></div>
     {second.prompt}{message && <p className="notice" role="status">{message}</p>}
     {staff.length === 0 ? <p className="muted">Nobody has a role that can be taken away.</p> : <form className="staff-form" onSubmit={sign}><div className="admin-table-wrap"><table className="admin-table"><thead><tr><th>Person</th><th>Role</th><th>Last active</th><th>Decision</th><th>Why</th></tr></thead><tbody>
       {staff.map(person => { const mine = choice[person.user_id] || { note: "" }; return <tr key={person.user_id}><td>{person.name || person.email}</td><td>{platformRoleName(person.role)}</td><td>{day(person.last_active_at)}</td><td><select aria-label={`Decision for ${person.name || person.email}`} value={mine.keep === undefined ? "" : mine.keep ? "keep" : "remove"} onChange={event => setChoice({ ...choice, [person.user_id]: { ...mine, keep: event.target.value === "" ? undefined : event.target.value === "keep" } })}><option value="">Decide</option><option value="keep">Keep</option><option value="remove">Remove</option></select></td><td><input aria-label={`Why, for ${person.name || person.email}`} maxLength={500} value={mine.note} onChange={event => setChoice({ ...choice, [person.user_id]: { ...mine, note: event.target.value } })} /></td></tr>; })}

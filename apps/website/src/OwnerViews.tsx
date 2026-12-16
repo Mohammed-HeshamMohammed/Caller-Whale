@@ -57,65 +57,59 @@ type Overview = {
 
 const categoryNames: Record<string, string> = { hosting: "Hosting", tools: "Tools", marketing: "Marketing", staff_pay: "Staff pay", other: "Other" };
 
-export function PlatformOverview({ request, openCosts }: { request: Api; openCosts?: () => void }) {
+export function PlatformOverview({ request, openCosts, waiting = 0, openReviews }: { request: Api; openCosts?: () => void; waiting?: number; openReviews?: () => void }) {
   const { data, error, loading } = useLoad<Overview>(request, "/v1/admin/overview");
   if (loading && !data) return <p role="status" className="muted">Loading the overview…</p>;
   if (error || !data) return <div className="admin-feedback card" role="alert"><h2>The overview is unavailable</h2><p>{error || "Try again in a moment."}</p></div>;
   const { people, plans, usage, finance } = data;
   const best = data.most_requested_plan;
+  const near = finance?.quota.near_limit || [];
+  const noCosts = finance?.total_monthly_costs_minor === 0;
+  const costs = finance ? Object.entries(finance.costs_by_category).sort((a, b) => b[1] - a[1]) : [];
   return <div className="owner-overview">
-    <h2 className="admin-group-title">People</h2>
-    <div className="admin-metrics" aria-label="People">
-      <div><span>Members</span><strong>{people.members}</strong><small>{plural(people.new_7_days, "new member")} this week</small></div>
-      <div><span>Active in 30 days</span><strong>{people.active_30_days}</strong><small>{pct(people.active_30_days, people.members)} of members · {people.active_7_days} this week</small></div>
-      <div><span>Two-step on</span><strong>{pct(people.two_step, people.members)}</strong><small>{people.two_step} of {people.members} members</small></div>
-      <div><span>Email confirmed</span><strong>{pct(people.email_verified, people.members)}</strong><small>{people.email_verified} of {people.members} members</small></div>
+    {(waiting > 0 || near.length > 0 || (noCosts && openCosts)) && <section className="owner-todo" aria-label="Needs you">
+      {waiting > 0 && <button type="button" onClick={openReviews}><strong>{waiting}</strong> waiting for a decision</button>}
+      {near.length > 0 && <a href="#owner-quota-title" onClick={event => { event.preventDefault(); document.getElementById("owner-quota-title")?.scrollIntoView({ block: "center" }); }}><strong>{near.length}</strong> close to their minutes</a>}
+      {noCosts && openCosts && <button type="button" onClick={openCosts}>Enter your costs to see profit</button>}
+    </section>}
+    <div className="admin-metrics" role="group" aria-label="People">
+      <div><span>Members</span><strong>{people.members}</strong><small>{people.new_7_days} new this week</small></div>
+      <div><span>Active in 30 days</span><strong>{people.active_30_days}</strong><small>{pct(people.active_30_days, people.members)} of members</small></div>
+      <div><span>Two-step on</span><strong>{pct(people.two_step, people.members)}</strong><small>{people.two_step} members</small></div>
+      <div><span>Email confirmed</span><strong>{pct(people.email_verified, people.members)}</strong><small>{people.email_verified} members</small></div>
     </div>
-    {finance ? <>
-      <h2 className="admin-group-title">Money</h2>
-      <div className="admin-metrics" aria-label="Money">
-        <div><span>Monthly recurring revenue</span><strong>{money(finance.mrr_minor, finance.currency)}</strong><small>From paying workspaces</small></div>
-        <div><span>Revenue this month</span><strong>{money(finance.revenue_this_month_minor, finance.currency)}</strong><small>Last month {money(finance.revenue_last_month_minor, finance.currency)}</small></div>
-        <div><span>Monthly profit</span><strong className={finance.profit_month_minor < 0 ? "owner-negative" : undefined}>{money(finance.profit_month_minor, finance.currency)}</strong><small>Recurring revenue minus {money(finance.total_monthly_costs_minor, finance.currency)} costs</small></div>
-        <div><span>Return on costs (ROI)</span><strong className={finance.roi_percent !== null && finance.roi_percent < 0 ? "owner-negative" : undefined}>{finance.roi_percent === null ? "—" : `${Math.round(finance.roi_percent)}%`}</strong><small>{finance.roi_percent === null ? "Enter your costs to see it" : "Profit divided by all monthly costs"}</small></div>
-      </div>
-      {finance.total_monthly_costs_minor === 0 && openCosts && <p className="notice" role="note">No costs entered yet, so profit equals revenue and there is no ROI. <button type="button" className="staff-text-button" onClick={openCosts}>Enter your costs and rates</button></p>}
-      <section className="card" aria-labelledby="owner-margin-title">
-        <span className="eyebrow">Per customer</span><h2 id="owner-margin-title">What each month's customers cost you</h2>
-        {finance.rates_entered === 0 ? <p className="muted">Enter your provider's price per call minute, your storage and the payment fee in the Costs tab, and this shows what your customers' usage costs you. {openCosts && <button type="button" className="staff-text-button" onClick={openCosts}>Enter rates</button>}</p> : <>
-          <p className="muted">So far this month: {money(finance.revenue_this_month_minor, finance.currency)} taken, {money(finance.variable_costs.total_minor, finance.currency)} paid out because of it.{finance.gross_margin_percent !== null && <> You keep <strong>{Math.round(finance.gross_margin_percent)}%</strong> of every payment after these costs.</>}</p>
-          <ul className="owner-list">
-            <li><span>Call minutes<small>VOIP provider, per minute used</small></span><strong>{money(finance.variable_costs.voip_minor, finance.currency)}</strong></li>
-            <li><span>Storage and data<small>per GB, as you entered</small></span><strong>{money(finance.variable_costs.storage_minor, finance.currency)}</strong></li>
-            <li><span>Payment provider fees<small>percent and fixed part of each payment</small></span><strong>{money(finance.variable_costs.fees_minor, finance.currency)}</strong></li>
-            <li><span>Gross profit so far</span><strong className={finance.gross_profit_month_minor < 0 ? "owner-negative" : undefined}>{money(finance.gross_profit_month_minor, finance.currency)}</strong></li>
-          </ul></>}
-      </section>
-      <section className="card" aria-labelledby="owner-quota-title">
-        <span className="eyebrow">Minutes bank</span><h2 id="owner-quota-title">Who is close to their minutes</h2>
-        <p className="muted">{finance.quota.near_limit.length === 0 ? "Nobody is close to the minutes their plan includes." : `${plural(finance.quota.near_limit.length, "workspace")} at 90% or more of their plan's minutes.`}{finance.quota.over_allowance_minutes > 0 && ` ${finance.quota.over_allowance_minutes.toLocaleString()} minutes have been used past the plans' allowances${finance.quota.over_allowance_cost_minor > 0 ? `, about ${money(finance.quota.over_allowance_cost_minor, finance.currency)} at your per-minute price` : ""}. Those are the minutes to buy for customers.`}</p>
-        {finance.quota.near_limit.length > 0 && <ul className="owner-list">{finance.quota.near_limit.map(row => <li key={row.workspace}><span>Workspace {row.workspace}<small>{row.plan} plan</small></span><strong>{row.used.toLocaleString()} of {row.allowed.toLocaleString()} ({Math.round(row.percent)}%)</strong></li>)}</ul>}
-      </section>
-      {finance.requested_currency && <p className="notice" role="note">There is no exchange rate for {finance.requested_currency} right now, so these figures are in {finance.currency === "USD" ? "US dollars, the main price" : finance.currency} until there is. Nothing is lost: they switch back by themselves.</p>}
-      {finance.converted_entries > 0 && <p className="notice" role="note">{plural(finance.converted_entries, "cost or rate")} entered in another currency {finance.converted_entries === 1 ? "is" : "are"} counted in {finance.currency}, the currency that earns the most, at the exchange rate of {finance.fx_as_of}.</p>}
-      {finance.other_currency_costs > 0 && <p className="notice" role="note">{plural(finance.other_currency_costs, "cost or rate")} in another currency could not be converted (no exchange rate right now) and {finance.other_currency_costs === 1 ? "is" : "are"} not counted.</p>}
-    </> : null}
+    {finance && <div className="admin-metrics" role="group" aria-label="Money">
+      <div><span>Monthly recurring revenue</span><strong>{money(finance.mrr_minor, finance.currency)}</strong><small>From paying workspaces</small></div>
+      <div><span>Revenue this month</span><strong>{money(finance.revenue_this_month_minor, finance.currency)}</strong><small>Last month {money(finance.revenue_last_month_minor, finance.currency)}</small></div>
+      <div><span>Monthly profit</span><strong className={finance.profit_month_minor < 0 ? "owner-negative" : undefined}>{money(finance.profit_month_minor, finance.currency)}</strong><small>{noCosts ? "No costs entered yet" : `After ${money(finance.total_monthly_costs_minor, finance.currency)} costs`}</small></div>
+      <div><span>Return on costs</span><strong className={finance.roi_percent !== null && finance.roi_percent < 0 ? "owner-negative" : undefined}>{finance.roi_percent === null ? "—" : `${Math.round(finance.roi_percent)}%`}</strong><small>{finance.roi_percent === null ? "Enter your costs to see it" : "Profit divided by costs"}</small></div>
+    </div>}
     <section className="admin-overview-panels" aria-label="Trends">
-      <div className="card"><span className="eyebrow">Growth</span><h2>New members, last 30 days</h2><p className="muted">{plural(people.new_30_days, "member")} joined in the last 30 days.</p><Bars title="New members per day" data={people.signups_by_day.map(day => ({ label: day.day, value: day.count }))} format={value => plural(value, "member")} /></div>
-      {finance && <div className="card"><span className="eyebrow">Revenue</span><h2>Money taken by month</h2><p className="muted">{money(finance.revenue_12_months_minor, finance.currency)} in the last 12 months.</p>{finance.revenue_by_month.length ? <Bars title="Revenue per month" data={finance.revenue_by_month.map(row => ({ label: row.month, value: row.amount_minor }))} format={value => money(value, finance.currency)} /> : <p className="muted">No payments yet.</p>}</div>}
+      {finance && <div className="card"><h2>Revenue by month</h2><p className="muted">{money(finance.revenue_12_months_minor, finance.currency)} in the last 12 months</p>{finance.revenue_by_month.length ? <Bars title="Revenue per month" data={finance.revenue_by_month.map(row => ({ label: row.month, value: row.amount_minor }))} format={value => money(value, finance.currency)} /> : <p className="muted">No payments yet.</p>}</div>}
+      <div className="card"><h2>New members</h2><p className="muted">{people.new_30_days} in the last 30 days</p><Bars title="New members per day" data={people.signups_by_day.map(day => ({ label: day.day, value: day.count }))} format={value => plural(value, "member")} /></div>
     </section>
     <section className="card owner-plans" aria-labelledby="owner-plans-title">
-      <div className="admin-section-heading"><div><span className="eyebrow">Plans</span><h2 id="owner-plans-title">What people ask for</h2><p className="muted">{best ? `${best.name} is the most requested plan, with ${plural(best.workspaces, "workspace")}.` : "Nobody has picked a plan yet."}</p></div></div>
-      {!data.billing_connected && (data.memberships_kept_here
-        ? <p className="notice" role="note">No payment provider is connected yet. Plans you give in Members are kept by Caller Whale and their seats and limits apply at once; card payments, revenue and call usage appear here once billing is connected.</p>
-        : <p className="notice" role="note">Billing did not answer, so plans, revenue and usage are empty for now.</p>)}
+      <div className="admin-section-heading"><div><h2 id="owner-plans-title">Plans</h2>{!best && <p className="muted">Nobody has picked a plan yet.</p>}</div></div>
+      {!data.billing_connected && <p className="notice" role="note">{data.memberships_kept_here ? "No payment provider is connected yet. Plans you give in Members work already; payments and call usage show here once it is." : "Billing did not answer, so plans, revenue and usage are empty for now."}</p>}
       {plans.length > 0 && <div className="admin-table-wrap"><table className="admin-table"><thead><tr><th scope="col">Plan</th><th scope="col">Workspaces</th><th scope="col">Paying</th><th scope="col">On trial</th><th scope="col">Monthly revenue</th></tr></thead><tbody>{plans.map(plan => <tr key={plan.plan}><td data-label="Plan"><strong>{plan.name}</strong></td><td data-label="Workspaces">{plan.workspaces}</td><td data-label="Paying">{plan.paying}</td><td data-label="On trial">{plan.trialing}</td><td data-label="Monthly revenue">{money(plan.mrr_minor, plan.currency)}</td></tr>)}</tbody></table></div>}
     </section>
-    <section className="admin-overview-panels" aria-label="Usage">
-      <div className="card"><span className="eyebrow">Usage this month</span><h2>What is being used</h2><ul className="owner-list"><li><span>Call minutes</span><strong>{usage.minutes_this_month.toLocaleString()}</strong></li><li><span>Desktop credits</span><strong>{usage.credits_this_month.toLocaleString()}</strong></li></ul></div>
-      <div className="card"><span className="eyebrow">Heaviest users</span><h2>Most usage per member</h2>{usage.top.length ? <ul className="owner-list">{usage.top.slice(0, 8).map((row, index) => <li key={`${row.kind}-${row.label}-${index}`}><span>{row.label}<small>{row.kind === "minutes" ? "call minutes" : "credits"}</small></span><strong>{row.total.toLocaleString()}</strong></li>)}</ul> : <p className="muted">No usage recorded this month.</p>}</div>
+    <section className="admin-overview-panels" aria-label="Costs and usage">
+      {finance && (near.length > 0 || finance.quota.over_allowance_minutes > 0) && <div className="card"><h2 id="owner-quota-title">Close to their minutes</h2>
+        {finance.quota.over_allowance_minutes > 0 && <p className="muted">{finance.quota.over_allowance_minutes.toLocaleString()} minutes used past the plans{finance.quota.over_allowance_cost_minor > 0 ? `, about ${money(finance.quota.over_allowance_cost_minor, finance.currency)}` : ""}. Buy these for customers.</p>}
+        {near.length > 0 && <ul className="owner-list">{near.map(row => <li key={row.workspace}><span>Workspace {row.workspace}<small>{row.plan} plan</small></span><strong>{row.used.toLocaleString()} of {row.allowed.toLocaleString()}<small>{Math.round(row.percent)}%</small></strong></li>)}</ul>}</div>}
+      {finance && <div className="card"><h2>Customer costs this month</h2>
+        {finance.rates_entered === 0 ? <p className="muted">Enter your price per call minute, storage and the payment fee to see them. {openCosts && <button type="button" className="staff-text-button" onClick={openCosts}>Enter rates</button>}</p> : <ul className="owner-list">
+          <li><span>Call minutes</span><strong>{money(finance.variable_costs.voip_minor, finance.currency)}</strong></li>
+          <li><span>Storage and data</span><strong>{money(finance.variable_costs.storage_minor, finance.currency)}</strong></li>
+          <li><span>Payment fees</span><strong>{money(finance.variable_costs.fees_minor, finance.currency)}</strong></li>
+          <li><span>Left after these{finance.gross_margin_percent !== null && <small>{Math.round(finance.gross_margin_percent)}% of every payment</small>}</span><strong className={finance.gross_profit_month_minor < 0 ? "owner-negative" : undefined}>{money(finance.gross_profit_month_minor, finance.currency)}</strong></li>
+        </ul>}</div>}
+      {finance && costs.length > 0 && <div className="card"><h2>Running costs each month</h2><ul className="owner-list">{costs.map(([category, amount]) => <li key={category}><span>{categoryNames[category] || category}</span><strong>{money(amount, finance.currency)}</strong></li>)}</ul></div>}
+      <div className="card"><h2>Usage this month</h2><p className="muted">{usage.minutes_this_month.toLocaleString()} call minutes · {usage.credits_this_month.toLocaleString()} credits</p>{usage.top.length > 0 && <ul className="owner-list">{usage.top.slice(0, 5).map((row, index) => <li key={`${row.kind}-${row.label}-${index}`}><span>{row.label}</span><strong>{row.total.toLocaleString()}<small>{row.kind === "minutes" ? "minutes" : "credits"}</small></strong></li>)}</ul>}</div>
     </section>
-    {finance && Object.keys(finance.costs_by_category).length > 0 && <section className="card" aria-labelledby="owner-costs-title"><span className="eyebrow">Costs</span><h2 id="owner-costs-title">Where the money goes each month</h2><ul className="owner-list">{Object.entries(finance.costs_by_category).sort((a, b) => b[1] - a[1]).map(([category, amount]) => <li key={category}><span>{categoryNames[category] || category}</span><strong>{money(amount, finance.currency)}</strong></li>)}</ul></section>}
+    {finance?.requested_currency && <p className="fine" role="note">No exchange rate for {finance.requested_currency} right now, so figures are in {finance.currency}. They switch back by themselves.</p>}
+    {finance && finance.converted_entries > 0 && <p className="fine" role="note">{plural(finance.converted_entries, "cost or rate", "costs or rates")} converted to {finance.currency} at the rate of {finance.fx_as_of}.</p>}
+    {finance && finance.other_currency_costs > 0 && <p className="notice" role="note">{plural(finance.other_currency_costs, "cost or rate", "costs or rates")} in another currency could not be converted and {finance.other_currency_costs === 1 ? "is" : "are"} not counted.</p>}
   </div>;
 }
 
@@ -140,7 +134,7 @@ export function MembersTable({ request, canGive = false, auth, find = "", onOpen
   if (loading && !data) return <p role="status" className="muted">Loading members…</p>;
   if (error || !data) return <div className="admin-feedback card" role="alert"><h2>Members are unavailable</h2><p>{error || "Try again in a moment."}</p></div>;
   return <section className="admin-team card" aria-labelledby="members-title">
-    <div className="admin-section-heading"><div><span className="eyebrow">Everyone who is not staff</span><h2 id="members-title">Members</h2><p className="muted">People with a Caller Whale account, their workspaces and how they sign in.{data.total > data.shown ? ` Showing the newest ${data.shown} of ${data.total}.` : ""}</p></div><span className="admin-count">{query || filter !== "all" ? `${rows.length} of ${data.members.length}` : data.total} {data.total === 1 ? "member" : "members"}</span></div>
+    <div className="admin-section-heading"><div><h2 id="members-title" className="sr-only">Members</h2><p className="muted">Everyone with an account who is not staff.{data.total > data.shown ? ` Showing the newest ${data.shown} of ${data.total}.` : ""}</p></div><span className="admin-count">{query || filter !== "all" ? `${rows.length} of ${data.members.length}` : data.total} {data.total === 1 ? "member" : "members"}</span></div>
     <div className="admin-toolbar"><label>Search members<input type="search" placeholder="Name or email" value={query} onChange={event => setQuery(event.target.value)} /></label><label>Show<select value={filter} onChange={event => setFilter(event.target.value)}><option value="all">Everyone</option><option value="no_two_step">Without two-step</option><option value="unconfirmed">Email not confirmed</option><option value="no_workspace">Not in a workspace</option><option value="inactive">Not seen in 30 days</option></select></label></div>
     {data.members.length === 0 ? <div className="admin-empty"><h3>No members yet</h3><p>People who sign up will appear here.</p></div> : rows.length === 0 ? <div className="admin-empty"><h3>No matches</h3><p>Try a different name, email, or filter.</p><button type="button" className="button raised" onClick={() => { setQuery(""); setFilter("all"); }}>Clear filters</button></div> :
       <div className="admin-table-wrap"><table className="admin-table"><thead><tr><th scope="col">Member</th><th scope="col">Workspaces</th><th scope="col">Security</th><th scope="col">Joined</th><th scope="col">Last seen</th>{canGive && <th scope="col"><span className="sr-only">Action</span></th>}</tr></thead><tbody>{rows.map(member => <tr key={member.id}>
@@ -198,7 +192,7 @@ export function CostsManager({ request, auth, saved }: { request: Api; auth: Aut
   const monthly = costs.filter(cost => cost.currency === (costs[0]?.currency || "USD")).reduce((sum, cost) => sum + (cost.interval === "monthly" ? cost.amount_minor : cost.interval === "yearly" ? Math.floor(cost.amount_minor / 12) : 0), 0);
   return <div className="owner-costs">
     <section className="admin-manage card" aria-labelledby="costs-title">
-      <div><span className="eyebrow">Owner and cofounders only</span><h2 id="costs-title">Running costs</h2><p className="muted">What it costs to run Caller Whale. The overview uses these to work out profit and return. Staff pay can be entered here too.</p></div>
+      <div><h2 id="costs-title">Running costs</h2><p className="muted">Hosting, tools, staff pay. The overview works out profit from these.</p></div>
       {second.prompt}<form className="staff-form" onSubmit={add}>
         <div className="staff-fields">
           <label>Name<input required maxLength={80} value={label} onChange={event => setLabel(event.target.value)} placeholder="Server, ads, designer…" /></label>
@@ -271,7 +265,7 @@ function RatesManager({ request, auth, main }: { request: Api; auth: Auth; main:
   });
   const rates = data?.rates || [];
   return <section className="admin-manage card" aria-labelledby="rates-title">
-    <div><span className="eyebrow">Costs that follow customers</span><h2 id="rates-title">What you pay when customers pay or use the service</h2><p className="muted">Each plan sells unlimited calls on a real minutes allowance. Enter what your provider charges per minute (including the extra minutes you buy for customers near their limit), your storage price and the payment fee. The overview multiplies these by what customers actually used and paid this month.</p></div>
+    <div><h2 id="rates-title">Costs per customer</h2><p className="muted">Your price per call minute, per GB and per payment. The overview multiplies them by what customers used and paid this month.</p></div>
     {second.prompt}<form className="staff-form" onSubmit={add}>
       <div className="staff-fields">
         <label>What for<select value={kind} onChange={event => setKind(event.target.value)}>{Object.entries(kindNames).map(([key, name]) => <option key={key} value={key}>{name}</option>)}</select></label>
@@ -355,11 +349,11 @@ function GiveMembership({ request, auth, member, onClose, onGiven }: { request: 
     setBusy(false);
   };
   if (confirming) return <section className="admin-manage card" aria-labelledby="give-title">
-    <div><span className="eyebrow">Membership</span><h2 id="give-title">Give {member.name || member.email} a plan</h2></div>
+    <div><h2 id="give-title">Give {member.name || member.email} a plan</h2></div>
     <SecondStep auth={auth} reason="Giving a plan needs a code entered just now." onDone={() => void submit()} onCancel={onClose} />
   </section>;
   return <section className="admin-manage card" aria-labelledby="give-title">
-    <div><span className="eyebrow">Membership</span><h2 id="give-title">Give {member.name || member.email} a plan</h2><p className="muted">This opens their own workspace (or uses the one they have) and starts the plan. Their role is the one they hold in that workspace. Everyone else on their team is invited into it afterwards.</p></div>
+    <div><h2 id="give-title">Give {member.name || member.email} a plan</h2><p className="muted">This opens their own workspace (or uses the one they have) and starts the plan. Their role is the one they hold in that workspace. Everyone else on their team is invited into it afterwards.</p></div>
     {error ? <p className="notice bad" role="alert">{error}</p> : <form className="staff-form" onSubmit={submit}>
       <div className="staff-fields">
         <label>Plan<select value={plan || plans[0]?.key || ""} onChange={event => setPlan(event.target.value)} required>{plans.map(option => <option key={option.key} value={option.key}>{option.name}{option.price ? ` · ${money(option.price_minor, option.currency)} a month` : ""}</option>)}</select></label>

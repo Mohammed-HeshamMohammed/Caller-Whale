@@ -122,7 +122,7 @@ export function OwnerlessAgencies({ auth, authBase }: { auth: Auth; authBase: st
     catch (error) { setMessage(error instanceof Error ? error.message : "That did not work."); }
   };
   return <section className="card" aria-labelledby="ownerless-title">
-    <div><span className="eyebrow">Agencies without an owner</span><h2 id="ownerless-title">Pause and hand on</h2>
+    <div><h2 id="ownerless-title">Agencies without an owner</h2>
       <p className="muted">Pause an agency whose owner cannot be reached: its members can read but not work. An admin of it can then ask to take it over; approve after 14 days paused.</p></div>
     <form className="staff-fields" onSubmit={event => { event.preventDefault(); void run(() => request(`/v1/admin/workspaces/${org.trim()}/paused`, "PUT", { on: true }), "Paused."); }}>
       <label>Workspace id<input value={org} onChange={event => setOrg(event.target.value)} placeholder="00000000-0000-0000-0000-000000000000" /></label>
@@ -233,7 +233,7 @@ export function SupportedAgencies({ auth, authBase }: { auth: Auth; authBase: st
   const [list, setList] = useState<{ org_id: string; name: string; until: number }[]>([]);
   useEffect(() => { request("/v1/admin/support").then(result => setList(result.agencies || []), () => setList([])); }, [request]);
   return <section className="card" aria-labelledby="supported-title">
-    <div><span className="eyebrow">Support access</span><h2 id="supported-title">Agencies that let support in</h2>
+    <div><h2 id="supported-title">Agencies that let support in</h2>
       <p className="muted">Open them in the CRM, where they appear among your agencies as "support". You see everything and can change settings; you cannot edit, export or delete leads, read team chats, message or pay. Every visit is in the agency's record.</p></div>
     {list.length === 0 ? <p className="muted">None right now.</p> : <ul className="membership-list">
       {list.map(item => <li key={item.org_id}><strong>{item.name || item.org_id}</strong> <span className="muted">until {new Date(item.until * 1000).toLocaleString()}</span></li>)}

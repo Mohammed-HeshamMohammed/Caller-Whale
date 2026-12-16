@@ -19,7 +19,7 @@ export function StaffWork({ request, auth, canManage, canAct, onAgency }: { requ
   const kinds = WORK_KINDS.filter(kind => canManage || !kind.manage);
   const kind = kindOfWork(tab);
   return <section className="admin-manage card" aria-label="Staff work">
-    <div><span className="eyebrow">Work</span><h2>{kind ? kind.name : "Today"}</h2><p className="muted">{kind ? kind.about : "Everything open that has a date, soonest first."}</p></div>
+    <div><h2>{kind ? kind.name : "Today"}</h2><p className="muted">{kind ? kind.about : "Everything open that has a date, soonest first."}</p></div>
     <div className="access-history-tools"><label>Show<select value={tab} onChange={event => { setFilters(undefined); setTab(event.target.value); }}><option value="today">Today, every kind</option>{kinds.map(item => <option key={item.key} value={item.key}>{item.name}</option>)}</select></label></div>
     {tab === "traceback" && <Traceback auth={auth} onAgency={onAgency} />}
     <WorkList key={tab} request={request} kind={kind} canAct={canAct} canManage={canManage} onAgency={onAgency} start={filters} onView={view => { if (view.tab === "today" || kinds.some(item => item.key === view.tab)) { setFilters({ query: view.query || "", closed: view.state === "closed" }); setTab(view.tab); } }} />

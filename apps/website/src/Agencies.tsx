@@ -62,7 +62,7 @@ export function Agencies({ request, auth, canManage, canAct, openOrg, onOpen, on
   };
   const risky = (list || []).filter(a => riskOf(a).length > 0).length;
   return <section className="admin-manage card" aria-label="Agencies">
-    <div><span className="eyebrow">Agencies</span><h2>Every agency</h2><p className="muted">{list ? `${list.length} agencies. ${risky} may need a call from you.` : "Loading…"}</p></div>
+    <div><h2 className="sr-only">Every agency</h2><p className="muted">{list ? `${list.length} agencies. ${risky} may need a call from you.` : "Loading…"}</p></div>
     {error && <p role="alert">{error}</p>}
     <div className="access-history-tools">
       <label>Search<input type="search" value={query} onChange={event => setQuery(event.target.value)} placeholder="Agency, owner or email" /></label>
@@ -111,7 +111,7 @@ function AgencyPage({ request, auth, canManage, canAct, org, onBack, onPerson }:
   return <section className="admin-manage card agency-page" aria-label="Agency">
     <button type="button" className="staff-text-button" onClick={onBack}>← Every agency</button>
     {error ? <p role="alert">{error}</p> : !data ? <p className="muted" role="status">Loading the agency…</p> : <>
-      <div><span className="eyebrow">Agency</span><h2>{data.name || "Unnamed agency"}</h2><p className="muted">Owner: {data.owner?.name || "—"} · {data.owner?.email} · <code>{data.org_id}</code></p></div>
+      <div><h2>{data.name || "Unnamed agency"}</h2><p className="muted">Owner: {data.owner?.name || "—"} · {data.owner?.email} · <code>{data.org_id}</code></p></div>
       {second.prompt}
       {message && <p className="notice" role="status">{message}</p>}
       <div className="agency-facts">
