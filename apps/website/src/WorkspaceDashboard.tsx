@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import type { Auth, Me } from "@callerwhale/auth-client";
-import { Link } from "./nav.tsx";
+import { PutIn, SideBar, usePhone, type BarItem } from "./DashboardBars.tsx";
 import type { Access } from "./RoleBadges.tsx";
 import { InviteManager, PendingInvitations, WorkspaceManager } from "./AccessManagement.tsx";
 import { AccessHistory } from "./AccessHistory.tsx";
@@ -102,25 +102,17 @@ export function WorkspaceDashboard({ access, auth, authBase, me, onSaved }: { ac
   const solo = Boolean(space?.roles.includes("solo"));
   const open = (next: View) => { window.history.replaceState(null, "", next === "overview" ? window.location.pathname : `#${next}`); setView(next); window.scrollTo(0, 0); };
   const titles: Record<View, string> = { overview: "Overview", team: owner ? (solo ? "Clients" : "Teams and members") : "Your team", invitations: "Invitations", activity: "Activity", support: "Support", account: "Settings" };
-  const link = (key: View, label: string) => <a href={`#${key}`} aria-current={view === key ? "page" : undefined} onClick={event => { event.preventDefault(); open(key); }}>{label}</a>;
+  const phone = usePhone();
+  const item = (key: View): BarItem => ({ key, label: titles[key], current: view === key, onOpen: () => open(key) });
+  const crm = <a href={crmUrl} onClick={event => { event.preventDefault(); void openCrm(auth); }}>Open the CRM</a>;
   return <div className="admin-layout">
-    <div className="admin-sidebar-slot"><aside className="admin-sidebar" aria-label="Workspace navigation">
-      <div className="admin-sidebar-brand"><span className="admin-sidebar-mark" aria-hidden="true">{me.avatar ? <img src={String(me.avatar)} alt="" /> : initials(me.name || me.email)}</span><span><strong>{space?.business_owner ? (solo ? "Solo operator" : "Agency owner") : space?.roles.includes("admin") ? "Admin" : "Team lead"}</strong><small>{firstNameOf(me)}</small></span></div>
+    {!phone && <PutIn place="dash-top">{crm}</PutIn>}
+    <SideBar side="left" label="Workspace" before={phone ? crm : undefined} groups={[{ items: [item("overview"), item("team"), ...(canInvite ? [item("invitations")] : []), item("activity"), ...(owner ? [item("support")] : [])] }]}
+      head={<><span className="admin-sidebar-mark" aria-hidden="true">{me.avatar ? <img src={String(me.avatar)} alt="" /> : initials(me.name || me.email)}</span><span><strong>{space?.business_owner ? (solo ? "Solo operator" : "Agency owner") : space?.roles.includes("admin") ? "Admin" : "Team lead"}</strong><small>{firstNameOf(me)}</small></span></>}>
       {spaces.length > 1 && <label className="admin-sidebar-note">Workspace<select value={space?.org_id} onChange={event => { setOrgId(event.target.value); chooseWorkspace(event.target.value); }}>{spaces.map((item, index) => <option key={item.org_id} value={item.org_id}>Workspace {index + 1}</option>)}</select></label>}
-      <nav aria-label="Dashboard sections">
-        {link("overview", "Overview")}
-        {link("team", owner ? (solo ? "Clients" : "Teams and members") : "Your team")}
-        {canInvite && link("invitations", "Invitations")}
-        {link("activity", "Activity")}
-        {owner && link("support", "Support")}
-        <a href={crmUrl} onClick={event => { event.preventDefault(); void openCrm(auth); }}>Open the CRM</a>
-        <Link to="/help">Help</Link>
-        <Link to={profilePath(me)}>Profile</Link>
-        {link("account", "Settings")}
-      </nav>
-    </aside></div>
+    </SideBar>
     <div className="admin-main"><section className={`admin-workspace admin-view-${view}`} aria-labelledby="ws-title">
-      <header className="admin-view-header"><h1 id="ws-title">{titles[view]}</h1></header>
+      <header className={`admin-view-header${view === "account" ? "" : " is-named"}`}><h1 id="ws-title">{titles[view]}</h1></header>
       {!space ? <p className="muted">You do not run a workspace yet.</p> : <>
         {view === "overview" && <WhatsNew key={`news-${space.org_id}`} auth={auth} authBase={authBase} orgId={space.org_id} />}
         {view === "overview" && <WorkspaceOverview key={space.org_id} auth={auth} authBase={authBase} orgId={space.org_id} owner={owner} open={open} />}

@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import type { Api } from "./OwnerViews.tsx";
 import { findInStaffLists, type Found, type StaffLists } from "./staff-search.ts";
 
-/** Search everything: Ctrl+K (or ⌘K) anywhere in the staff dashboard, or the button in its sidebar. Agencies, people, invitations and
+/** Search everything: Ctrl+K (or ⌘K) anywhere in the staff dashboard, or the button in the top bar. Agencies, people, invitations and
  * support conversations; opening one goes to its view. The lists are read each time it opens and filtered here. */
 export function StaffSearch({ request, onOpen }: { request: Api; onOpen: (found: Found) => void }) {
   const box = useRef<HTMLDialogElement>(null);
