@@ -49,22 +49,27 @@ The work is per second of someone talking, and the two sides of a call seldom ta
 seven calls; past what it can do, the refresh waits and the live words stay the streaming model's until a slot is free. Translation takes 55 to 78 ms a line. The voices are synthetic: a
 set of recorded calls should replace them before these numbers are relied on.
 
-## Levels: as good as the server manages
+## Levels: fastest first, better when the server has room
 
 Hearing a line again while it is being said is the costly part, and how much of it a server can do changes with everything else on it.
 So the engine picks the level itself (`pace`), for all its calls together:
 
 | Level | Live words heard again | Finished lines |
 | --- | --- | --- |
+| Light (where captions start) | never (Spanish: only the line's first words are shown live) | accurate model |
+| Balanced | three times less often than at best | accurate model |
 | Best | every `CAPTIONS_REFRESH_SECONDS` | accurate model |
-| Balanced | three times less often | accurate model |
-| Light | never (Spanish: only the line's first words are shown live) | accurate model |
 
-It goes by how late its own audio is, which takes in a busy processor, memory on disk and a host that takes processor time away. A
-side 1.5 s late moves everyone down one level, at most every 3 s; 20 s in which no side was half a second late moves them up one. A
-level that did not hold for a minute is tried again later each time (10 minutes at most). The time a finished line takes is not
-counted unless the side stays late for 3 s after it. At every level a side that is late skips refreshes until it caught up.
-`GET /healthz` says the level, and each change is in the log.
+- **Up one level** after 10 s in which the whole server's processor was under 60% used, at least 15% of its memory was available and
+  no side of a call was half a second late. A level that did not hold for a minute is tried again later each time (10 minutes at most).
+- **Down one level** when the processor is over 85% used, less than 8% of memory is available, or a side is 1.5 s late; at most every
+  3 s. The time a finished line takes is not counted as late unless the side stays late for 3 s after it.
+- At every level a side that is late skips refreshes until it caught up. After 5 s without calls the next call starts at light.
+
+The processor and memory are the whole server's, read once a second during calls from `/proc`, which Docker shows as the host's. The
+monitoring's node-exporter reads the same numbers, but only every 15 s and on its own network; captions do not depend on it. Time the
+host gives to other customers counts as used. If the numbers cannot be read, captions stay at light.
+`GET /healthz` says the level, and each change is in the log with the numbers behind it.
 
 This was made after the first test on the live server (2026-12-16; 2 cores shared with everything else): one call's finished lines
 came 3 to 12 s late. In a simulated call on a server four times slower than the one measured above (`pace/pace_test.go`), the worst

@@ -1,34 +1,52 @@
 package pace
 
 import (
+	"errors"
+	"os"
+	"path/filepath"
 	"testing"
 	"time"
 )
 
-// server is a made-up machine hearing one side of a call that talks 4 s and is quiet 4 s, over and over, with the engine's own
-// rules: a refresh hears the line so far, waits at least as long as the last one took, and is skipped while the side is late.
-// The work per second of audio is what the engine's README measured; slow is how many times slower this machine is.
+// server is a made-up two-core machine hearing one side of a call that talks 4 s and is quiet 4 s, over and over, with the engine's
+// own rules: a refresh hears the line so far, waits at least as long as the last one took, and is skipped while the side is late.
+// The work per second of audio is what the engine's README measured; slow is how many times slower this machine is, and others is how
+// much of its processor everything else uses.
 type server struct {
-	now   time.Time
-	pace  *Pace
-	ready time.Duration // when the side is done with what it has heard
-	at    time.Duration // how much audio was said
+	now    time.Time
+	pace   *Pace
+	ready  time.Duration // when the side is done with what it has heard
+	at     time.Duration // how much audio was said
+	work   time.Duration
+	others float64
+	used   float64 // the others' processor time so far, in seconds of the whole server
+	asOf   time.Duration
+	free   float64
 }
 
-func newServer() *server {
-	s := &server{now: time.Unix(0, 0)}
-	s.pace = New()
+func newServer(others float64) *server {
+	s := &server{now: time.Unix(0, 0), others: others, free: 0.4}
+	s.pace = New(func() (Counters, error) {
+		t := s.now.Sub(time.Unix(0, 0))
+		s.used += s.others * (t - s.asOf).Seconds()
+		s.asOf = t
+		return Counters{Busy: s.used + s.work.Seconds()/2, Total: t.Seconds(), Free: s.free}, nil
+	})
 	s.pace.Now = func() time.Time { return s.now }
 	return s
 }
 
 const chunk = 100 * time.Millisecond
 
-// talk runs the call for d and answers how late the finished lines were at worst, leaving out the first skip of the time.
-func (s *server) talk(d time.Duration, slow float64, fixed bool, skip time.Duration) (worst time.Duration) {
+// talk runs the call for d. It answers how late the finished lines were at worst after the first skip of the time, and how much of
+// the time was spent at each level. fixed is the engine before levels: a refresh every second, whatever happens.
+func (s *server) talk(d time.Duration, slow float64, fixed bool, skip time.Duration) (worst time.Duration, at map[string]float64) {
 	cost := func(audio time.Duration, share float64) time.Duration {
-		return time.Duration(float64(audio) * share * slow)
+		took := time.Duration(float64(audio) * share * slow)
+		s.work += took
+		return took
 	}
+	at = map[string]float64{}
 	var line, upTo, wait time.Duration
 	side := s.pace.Side()
 	for end, from := s.at+d, s.at; s.at < end; {
@@ -40,6 +58,7 @@ func (s *server) talk(d time.Duration, slow float64, fixed bool, skip time.Durat
 		if !fixed {
 			side.Behind(behind)
 			every *= time.Duration(s.pace.Level().Times)
+			at[s.pace.Level().Name] += chunk.Seconds() / d.Seconds()
 		}
 		s.ready = start + cost(chunk, 0.07)
 		if s.at%(8*time.Second) < 4*time.Second {
@@ -59,63 +78,88 @@ func (s *server) talk(d time.Duration, slow float64, fixed bool, skip time.Durat
 			}
 		}
 	}
-	return worst
+	return worst, at
 }
 
-func TestAFastServerKeepsTheBestLevel(t *testing.T) {
-	s := newServer()
-	s.talk(10*time.Minute, 1, false, 0)
+func TestACallStartsAtTheFastestLevelAndGetsBetterWithRoom(t *testing.T) {
+	s := newServer(0.2)
+	if got := s.pace.Level().Name; got != "light" {
+		t.Fatalf("starts at %s", got)
+	}
+	s.talk(5*time.Second, 1, false, 0)
+	if got := s.pace.Level().Name; got != "light" {
+		t.Fatalf("after five seconds: %s", got)
+	}
+	s.talk(time.Minute, 1, false, 0)
 	if got := s.pace.Level().Name; got != "best" {
-		t.Fatalf("level %s", got)
+		t.Fatalf("a server with room stays at %s", got)
 	}
 }
 
-func TestALongFinishedLineOnAFastServerChangesNothing(t *testing.T) {
-	p := New()
-	now := time.Unix(1000, 0)
-	p.Now = func() time.Time { return now }
-	s := p.Side()
-	s.Finished()
-	s.Behind(2500 * time.Millisecond)
-	if p.Level().Name != "best" || !s.Late() {
-		t.Fatalf("level %s, late %v", p.Level().Name, s.Late())
-	}
-	now = now.Add(settle) // it should have caught up by now
-	s.Behind(2500 * time.Millisecond)
-	if p.Level().Name != "balanced" {
-		t.Fatal("a side that never catches up was not counted")
+func TestABusyProcessorKeepsCaptionsFast(t *testing.T) {
+	s := newServer(0.7)
+	if _, at := s.talk(10*time.Minute, 1, false, 0); at["best"]+at["balanced"] > 0 {
+		t.Fatalf("levels %v with the processor 70%% used by others", at)
 	}
 }
 
-func TestASlowServerDoesLessAndFinishedLinesComeSooner(t *testing.T) {
-	before := newServer().talk(5*time.Minute, 4, true, time.Minute)
-	s := newServer()
-	after := s.talk(5*time.Minute, 4, false, time.Minute)
-	t.Logf("4x slower: finished lines at worst %.1f s late before, %.1f s now, at level %s", before.Seconds(), after.Seconds(), s.pace.Level().Name)
-	if after >= before {
+func TestShortMemoryKeepsCaptionsFast(t *testing.T) {
+	s := newServer(0.1)
+	s.free = 0.1
+	if _, at := s.talk(10*time.Minute, 1, false, 0); at["best"]+at["balanced"] > 0 {
+		t.Fatalf("levels %v with 10%% of memory free", at)
+	}
+}
+
+func TestTheLevelGoesDownWhenTheServerGetsBusyBeforeAnyoneIsLate(t *testing.T) {
+	s := newServer(0.2)
+	s.talk(2*time.Minute, 1, false, 0)
+	s.others = 0.9
+	worst, _ := s.talk(30*time.Second, 1, false, 0)
+	if got := s.pace.Level().Name; got != "light" || worst > 2*time.Second {
+		t.Fatalf("level %s, finished lines %v late", got, worst)
+	}
+	s.others = 0.2
+	s.talk(5*time.Minute, 1, false, 0)
+	if got := s.pace.Level().Name; got != "best" {
+		t.Fatalf("free again for five minutes: %s", got)
+	}
+}
+
+func TestASlowServersFinishedLinesComeSooner(t *testing.T) {
+	before, _ := newServer(0.3).talk(5*time.Minute, 4, true, 0)
+	after, at := newServer(0.3).talk(5*time.Minute, 4, false, 0)
+	t.Logf("4x slower: finished lines at worst %.1f s late before, %.1f s now; levels %v", before.Seconds(), after.Seconds(), at)
+	if after > 5*time.Second || after >= before {
 		t.Fatalf("finished lines %v late, %v without levels", after, before)
 	}
 }
 
-func TestTheLevelComesBackWhenTheServerIsFreeAgain(t *testing.T) {
-	s := newServer()
-	s.talk(2*time.Minute, 12, false, 0)
-	if got := s.pace.Level().Name; got != "light" {
-		t.Fatalf("a swamped server is at %s", got)
-	}
-	s.talk(5*time.Minute, 1, false, 0)
-	if got := s.pace.Level().Name; got != "best" {
-		t.Fatalf("five free minutes later: %s", got)
+func TestWithoutTheServersNumbersCaptionsStayFast(t *testing.T) {
+	s := newServer(0)
+	s.pace.Read = func() (Counters, error) { return Counters{}, errors.New("no /proc here") }
+	if _, at := s.talk(5*time.Minute, 1, false, 0); at["best"]+at["balanced"] > 0 {
+		t.Fatalf("levels %v", at)
 	}
 }
 
-func TestALevelTheServerCannotHoldIsTriedLessAndLess(t *testing.T) {
-	p := New()
-	now := time.Unix(0, 0)
+// hand is a Pace whose clock and server the test moves by hand.
+func hand() (*Pace, *time.Time, *float64) {
+	now, used, busy := time.Unix(1000, 0), 0.1, 0.0
+	last := now
+	p := New(func() (Counters, error) {
+		busy += used * now.Sub(last).Seconds()
+		last = now
+		return Counters{Busy: busy, Total: now.Sub(time.Unix(0, 0)).Seconds(), Free: 0.5}, nil
+	})
 	p.Now = func() time.Time { return now }
-	ups, last := 0, 0
-	for now.Before(time.Unix(3600, 0)) {
-		now = now.Add(100 * time.Millisecond)
+	return p, &now, &used
+}
+
+func TestALevelTheServerCannotHoldIsTriedLessAndLess(t *testing.T) {
+	p, now, _ := hand()
+	ups, last := 0, p.level
+	for end := now.Add(time.Hour); now.Before(end); *now = now.Add(chunk) {
 		behind := time.Duration(0)
 		if p.Level().Name == "best" {
 			behind = 2 * time.Second // the best level never holds here
@@ -131,18 +175,38 @@ func TestALevelTheServerCannotHoldIsTriedLessAndLess(t *testing.T) {
 	}
 }
 
-func TestQuietBetweenCallsIsNotACalmSpell(t *testing.T) {
-	p := New()
-	now := time.Unix(1000, 0)
-	p.Now = func() time.Time { return now }
-	p.report(2 * time.Second)
-	if p.Level().Name != "balanced" {
+func TestTheNextCallStartsFastAgain(t *testing.T) {
+	p, now, _ := hand()
+	for range 600 {
+		*now = now.Add(chunk)
+		p.report(0)
+	}
+	if p.Level().Name != "best" {
 		t.Fatalf("level %s", p.Level().Name)
 	}
-	now = now.Add(time.Hour)
+	*now = now.Add(time.Hour)
 	p.report(0)
+	if p.Level().Name != "light" {
+		t.Fatalf("the next call starts at %s", p.Level().Name)
+	}
+}
+
+func TestALongFinishedLineIsNotBeingLate(t *testing.T) {
+	p, now, _ := hand()
+	for range 600 {
+		*now = now.Add(chunk)
+		p.report(0)
+	}
+	s := p.Side()
+	s.Finished()
+	s.Behind(2500 * time.Millisecond)
+	if p.Level().Name != "best" || !s.Late() {
+		t.Fatalf("level %s, late %v", p.Level().Name, s.Late())
+	}
+	*now = now.Add(settle) // it should have caught up by now
+	s.Behind(2500 * time.Millisecond)
 	if p.Level().Name != "balanced" {
-		t.Fatal("an hour without calls counted as calm")
+		t.Fatal("a side that never catches up was not counted")
 	}
 }
 
@@ -153,5 +217,23 @@ func TestNoPaceIsTheIntervalSet(t *testing.T) {
 	s.Behind(time.Hour)
 	if p.Every(8000) != 8000 || !s.Late() {
 		t.Fatal("a nil pace changed the interval")
+	}
+}
+
+func TestTheHostsCounters(t *testing.T) {
+	dir := t.TempDir()
+	write := func(name, text string) {
+		if err := os.WriteFile(filepath.Join(dir, name), []byte(text), 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	write("stat", "cpu  100 10 50 700 40 5 5 90 30 0\ncpu0 1 1 1 1 1 1 1 1 0 0\n")
+	write("meminfo", "MemTotal:        8000 kB\nMemFree:          300 kB\nMemAvailable:    3200 kB\n")
+	c, err := Host(dir)()
+	if err != nil || c.Total != 1000 || c.Busy != 260 || c.Free != 0.4 {
+		t.Fatalf("%+v, %v", c, err)
+	}
+	if _, err := Host(filepath.Join(dir, "none"))(); err == nil {
+		t.Fatal("a server without /proc was read")
 	}
 }

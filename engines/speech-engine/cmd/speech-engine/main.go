@@ -62,7 +62,7 @@ func main() {
 		log.Fatal(err)
 	}
 	work := make(chan struct{}, s.threads)
-	paced := pace.New()
+	paced := pace.New(pace.Host("/proc"))
 	langs := map[string]func(int) server.Listener{}
 	var loaded []string
 	for lang := range server.Languages {
