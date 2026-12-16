@@ -34,7 +34,7 @@ export function sectionsFor(viewer: Viewer, orgId = ""): { key: string; label: s
   if (audience === "staff") {
     const manages = RUNS_PLATFORM.includes(viewer.access?.platform_role || "");
     return list(["overview", "Overview"], ["work", "Work"], ["reviews", "Reviews"], ["agencies", "Agencies"], ["members", "Members"], ["team", "Platform team"], ["health", "Customer health"], ["help", "Support and feedback"],
-      ...(manages ? [["usage", "Usage and money"], ["costs", "Costs"], ["access", "Manage access"], ["monitoring", "Monitoring"]] as [string, string][] : []), ["account", "Settings"]);
+      ...(manages ? [["usage", "Usage and money"], ["costs", "Costs and income"], ["access", "Manage access"], ["monitoring", "Monitoring"]] as [string, string][] : []), ["account", "Settings"]);
   }
   const spaces = runs(viewer.access);
   const solo = (spaces.find(item => item.org_id === orgId) || spaces[0])?.roles.includes("solo");

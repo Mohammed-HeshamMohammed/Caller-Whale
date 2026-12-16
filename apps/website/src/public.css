@@ -915,3 +915,8 @@
   .dash-bar .admin-sidebar nav svg { display: none; }
 }
 @media (prefers-reduced-motion: reduce) { .dashboard-shell .dash-bar { transition: none; } }
+@media (max-width: 600px) { /* a month's five amounts each say what they are */
+  .money-months tr { grid-template-columns: 1fr; gap: 0; }
+  .money-months td, .money-months td:last-child { display: flex; justify-content: space-between; gap: 12px; padding: 5px 0; text-align: left; }
+  .money-months td:not(:first-child)::before { content: attr(data-label); color: var(--muted); font-weight: 400; }
+}

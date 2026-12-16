@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import type { Auth } from "@callerwhale/auth-client";
-import { money, type Api } from "./OwnerViews.tsx";
+import { money, MoneyByMonth, type Api } from "./OwnerViews.tsx";
 import { gatewayCall } from "./ReviewsInbox.tsx";
 import { platformRoleName } from "./roles.ts";
 import { needsSecondStep, useSecondStep } from "./SecondStep.tsx";
@@ -48,15 +48,14 @@ export function Health({ request, auth, canAct, onAgency }: { request: Api; auth
 
 const kindWords: Record<string, string> = { minutes: "Minutes", texts: "Texts", ai: "AI uses" };
 /** Usage and money by agency and month: who uses what, what it costs, failed payments, how revenue moves and who stays. */
-export function Usage({ request, onAgency }: { request: Api; onAgency: (org: string) => void }) {
-  const [data, setData] = useState<any>(null);
+const noUsage = { agencies: [], usage: [], payments: [], past_due: [], moves: [], cohorts: [], months: [], currency: "USD", minute_micros: 0 };
+export function Usage({ request, onAgency, openCosts }: { request: Api; onAgency: (org: string) => void; openCosts: () => void }) {
+  const [answer, setData] = useState<any>(null);
   const [error, setError] = useState("");
-  const [tab, setTab] = useState<"usage" | "profit" | "payments" | "growth">("usage");
+  const [tab, setTab] = useState<"months" | "usage" | "profit" | "payments" | "growth">("months");
   const [kind, setKind] = useState("minutes");
   useEffect(() => { request("GET", "/v1/admin/usage").then(setData, reason => setError(errorText(reason, "Usage could not be loaded."))); }, []);
-  if (error) return <section className="admin-manage card"><h2>Usage</h2><p role="alert">{error}</p></section>;
-  if (!data) return <p className="muted" role="status">Loading…</p>;
-  if (!data.connected) return <section className="admin-manage card"><h2 className="sr-only">Usage and money</h2><p className="muted">Billing is not connected, so there is no usage or payment to show.</p></section>;
+  const data = answer?.connected ? answer : noUsage;
   const names = new Map<string, any>(data.agencies.map((a: any) => [a.org_id, a]));
   const nameOf = (org: string) => names.get(org)?.name || `Workspace ${org.slice(0, 8)}`;
   const link = (org: string) => <button type="button" className="staff-text-button" onClick={() => onAgency(org)}>{nameOf(org)}</button>;
@@ -72,15 +71,18 @@ export function Usage({ request, onAgency }: { request: Api; onAgency: (org: str
   const aiOff = data.currency === "USD";
   const failed = data.payments.filter((p: any) => !["completed", "paid", "billed", "refunded"].includes(p.status));
   return <section className="admin-manage card" aria-label="Usage">
-    <div><h2 className="sr-only">Usage and money</h2><p className="muted">From billing, by month (UTC).</p></div>
-    <div className="settings-tabs" role="tablist" aria-label="Usage">{([["usage", "Usage"], ["profit", "Profit by agency"], ["payments", `Payments${failed.length || data.past_due.length ? ` (${failed.length + data.past_due.length} to look at)` : ""}`], ["growth", "Growth"]] as const).map(([key, label]) => <button key={key} type="button" role="tab" aria-selected={tab === key} onClick={() => setTab(key)}>{label}</button>)}</div>
+    <div><h2 className="sr-only">Usage and money</h2><p className="muted">By month (UTC).</p></div>
+    <div className="settings-tabs" role="tablist" aria-label="Usage">{([["months", "Money by month"], ["usage", "Usage"], ["profit", "Profit by agency"], ["payments", `Payments${failed.length || data.past_due.length ? ` (${failed.length + data.past_due.length} to look at)` : ""}`], ["growth", "Growth"]] as const).map(([key, label]) => <button key={key} type="button" role="tab" aria-selected={tab === key} onClick={() => setTab(key)}>{label}</button>)}</div>
+    {tab === "months" && <MoneyByMonth request={request} openCosts={openCosts} />}
+    {tab !== "months" && !answer?.connected && (error ? <p className="notice bad" role="alert">{error}</p> : <p className="muted" role={answer ? undefined : "status"}>{answer ? "Billing is not connected, so there is no usage or payment to show." : "Loading…"}</p>)}
+    {answer?.connected && <>
     {tab === "usage" && <><div className="access-history-tools"><label>What<select value={kind} onChange={event => setKind(event.target.value)}>{Object.entries(kindWords).map(([key, label]) => <option key={key} value={key}>{label}</option>)}</select></label><button type="button" className="button raised" onClick={() => downloadCsv("usage", [["Agency", "Month", "What", "Amount"], ...data.usage.map((u: any) => [nameOf(u.org_id), u.month, kindWords[u.kind] || u.kind, u.amount])])}>Download CSV</button></div>
       <div className="admin-table-wrap"><table className="admin-table"><thead><tr><th>Agency</th>{months.map(month => <th key={month}>{month}</th>)}<th>Change</th></tr></thead><tbody>
         {orgs.map(org => ({ org, rows: months.map(month => used(org, month, kind)) })).filter(row => row.rows.some(Boolean)).sort((x, y) => y.rows[y.rows.length - 1] - x.rows[x.rows.length - 1]).map(({ org, rows }) => { const [before, last] = rows.slice(-2); const spike = last >= 100 && last > before * 2; return <tr key={org}><td>{link(org)}</td>{rows.map((n, index) => <td key={months[index]}>{n.toLocaleString()}</td>)}<td className={spike ? "reviews-bad" : ""}>{spike ? "More than doubled" : before ? `${Math.round((last - before) / before * 100)}%` : "—"}</td></tr>; })}
       </tbody></table></div><p className="muted">This month is not over, so it is usually lower. "More than doubled" may be growth or fraud: look at it.</p></>}
     {tab === "profit" && (data.minute_micros ? <><p className="muted">{now}, in {data.currency}: what each agency paid, less its call minutes at your rate{data.ai_counted ? (aiOff ? " and what its AI really cost" : ". The AI's real cost is in US dollars and not taken off") : ""}. Storage and fees are not split by agency{data.ai_counted ? "" : ", and the AI is not counted: the CRM is not connected to the sign-in service"}.</p><div className="admin-table-wrap"><table className="admin-table"><thead><tr><th>Agency</th><th>Paid</th><th>Minutes</th><th>Minutes cost</th>{data.ai_counted && <th>AI (USD)</th>}<th>Left</th></tr></thead><tbody>
       {[...new Set<string>([...orgs, ...(data.ai_costs || []).map((c: any) => c.org_id)])].map(org => { const minutes = used(org, now, "minutes"), income = paid(org, now), ai = aiCost(org, now); return { org, minutes, income, ai, left: income - cost(minutes) - (aiOff ? ai : 0) }; }).filter(row => row.minutes || row.income || row.ai).sort((x, y) => x.left - y.left).map(row => <tr key={row.org}><td>{link(row.org)}</td><td>{money(row.income, data.currency)}</td><td>{row.minutes.toLocaleString()}</td><td>{money(cost(row.minutes), data.currency)}</td>{data.ai_counted && <td>{money(row.ai, "USD")}</td>}<td className={row.left < 0 ? "reviews-bad" : ""}>{money(row.left, data.currency)}</td></tr>)}
-    </tbody></table></div></> : <p className="muted">Enter what a call minute costs in {data.currency} under Costs, and this shows what each agency leaves you.</p>)}
+    </tbody></table></div></> : <p className="muted"><button type="button" className="staff-text-button" onClick={openCosts}>Enter what a call minute costs in {data.currency}</button> and this shows what each agency leaves you.</p>)}
     {tab === "payments" && <>
       {data.past_due.length > 0 && <><h3>Past due</h3><div className="admin-table-wrap"><table className="admin-table"><thead><tr><th>Agency</th><th>Plan</th><th>State</th><th>Since</th></tr></thead><tbody>{data.past_due.map((row: any) => <tr key={row.org_id}><td>{link(row.org_id)}</td><td>{row.plan_key}</td><td className="reviews-bad">{row.status}</td><td>{new Date(row.period_end).toLocaleDateString()}</td></tr>)}</tbody></table></div></>}
       <h3>Every payment, last year</h3><button type="button" className="button raised" onClick={() => downloadCsv("payments", [["Agency", "Date", "Amount", "Currency", "State", "How"], ...data.payments.map((p: any) => [nameOf(p.org_id), p.at, p.amount_minor / 10 ** (new Intl.NumberFormat(undefined, { style: "currency", currency: p.currency }).resolvedOptions().maximumFractionDigits ?? 2), p.currency, p.status, p.provider])])}>Download CSV</button>
@@ -88,6 +90,7 @@ export function Usage({ request, onAgency }: { request: Api; onAgency: (org: str
     {tab === "growth" && <><h3>How revenue moves ({data.currency})</h3><div className="admin-table-wrap"><table className="admin-table"><thead><tr><th>Month</th><th>New</th><th>Grown</th><th>Came back</th><th>Shrunk</th><th>Lost</th><th>Total</th><th>Paying agencies</th></tr></thead><tbody>{[...data.moves].reverse().map((m: any) => <tr key={m.month}><td>{m.month}</td><td>{money(m.new_minor, data.currency)}</td><td>{money(m.grown_minor, data.currency)}</td><td>{money(m.returning_minor, data.currency)}</td><td>{money(m.shrunk_minor, data.currency)}</td><td>{money(m.lost_minor, data.currency)}</td><td>{money(m.total_minor, data.currency)}</td><td>{m.agencies}</td></tr>)}</tbody></table></div>
       <p className="muted">Counted from payments: an agency that pays by the year shows as lost in the months between.</p>
       <h3>Who stays, by month of the first payment</h3>{data.cohorts.length === 0 ? <p className="muted">No first payments in the last year.</p> : <div className="admin-table-wrap"><table className="admin-table"><thead><tr><th>First paid</th><th>Agencies</th>{data.months.map((_: string, index: number) => <th key={index}>{index === 0 ? "Month 1" : index + 1}</th>)}</tr></thead><tbody>{data.cohorts.map((c: any) => <tr key={c.month}><td>{c.month}</td><td>{c.agencies}</td>{data.months.map((_: string, index: number) => <td key={index}>{index < c.paid.length ? `${Math.round(c.paid[index] / c.agencies * 100)}%` : ""}</td>)}</tr>)}</tbody></table></div>}</>}
+    </>}
   </section>;
 }
 

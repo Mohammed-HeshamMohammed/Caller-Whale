@@ -234,17 +234,17 @@ paths:
       responses: { "200": { description: Saved }, "400": { description: Not valid }, "403": { description: Staff access with a second step required } }
   /v1/admin/costs:
     get:
-      summary: Running costs the owner has entered; owner and cofounder only
+      summary: Costs and income the owner has entered, and the money in and out by month; owner and cofounder only
       security: [{ bearer: [] }]
       responses: { "200": { description: Costs }, "403": { description: Owner or cofounder with second step required } }
     post:
-      summary: Add a running cost (hosting, tools, marketing, staff pay, other; monthly, yearly or once); owner and cofounder only
+      summary: Add a cost (hosting, tools, marketing, staff_pay, other) or income (services, sales, partner, other), monthly, yearly or once; owner and cofounder only
       security: [{ bearer: [] }]
-      requestBody: { content: { application/json: { schema: { type: object, required: [label, category, amount_minor, currency, interval], properties: { label: { type: string }, category: { type: string, enum: [hosting, tools, marketing, staff_pay, other] }, amount_minor: { type: integer }, currency: { type: string }, interval: { type: string, enum: [monthly, yearly, once] }, note: { type: string } } } } } }
+      requestBody: { content: { application/json: { schema: { type: object, required: [label, category, amount_minor, currency, interval], properties: { label: { type: string }, category: { type: string, enum: [hosting, tools, marketing, staff_pay, services, sales, partner, other] }, direction: { type: string, enum: [cost, income], default: cost }, day: { type: string, format: date, description: When it was paid or first paid }, amount_minor: { type: integer }, currency: { type: string }, interval: { type: string, enum: [monthly, yearly, once] }, note: { type: string } } } } } }
       responses: { "201": { description: Cost saved }, "400": { description: Not valid }, "403": { description: Owner or cofounder with second step required } }
   /v1/admin/costs/{id}:
     delete:
-      summary: Remove a running cost; owner and cofounder only
+      summary: Remove a cost or income; owner and cofounder only
       security: [{ bearer: [] }]
       parameters: [{ name: id, in: path, required: true, schema: { type: string, format: uuid } }]
       responses: { "200": { description: Removed }, "403": { description: Owner or cofounder with second step required } }

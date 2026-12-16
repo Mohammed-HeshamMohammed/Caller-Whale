@@ -52,7 +52,7 @@ type Overview = {
   usage: { connected: boolean; minutes_this_month: number; credits_this_month: number; top: { kind: string; label: string; total: number }[] };
   finance?: { currency: string; mrr_minor: number; revenue_this_month_minor: number; revenue_last_month_minor: number; revenue_12_months_minor: number; monthly_costs_minor: number; one_off_costs_minor: number; profit_month_minor: number; roi_percent: number | null; revenue_by_month: { month: string; amount_minor: number }[]; costs_by_category: Record<string, number>; other_currency_costs: number; converted_entries: number; fx_as_of?: string; requested_currency?: string;
     variable_costs: { voip_minor: number; storage_minor: number; fees_minor: number; total_minor: number }; gross_profit_month_minor: number; gross_margin_percent: number | null;
-    variable_costs_estimate_month_minor: number; total_monthly_costs_minor: number; rates_entered: number;
+    variable_costs_estimate_month_minor: number; total_monthly_costs_minor: number; other_income_month_minor?: number; rates_entered: number;
     quota: { near_limit: { workspace: string; plan: string; used: number; allowed: number; percent: number }[]; over_allowance_minutes: number; over_allowance_cost_minor: number; workspaces_over_allowance: number } };
 };
 
@@ -82,7 +82,7 @@ export function PlatformOverview({ request, openCosts, waiting = 0, openReviews 
     {finance && <div className="admin-metrics" role="group" aria-label="Money">
       <div><span>Monthly recurring revenue</span><strong>{money(finance.mrr_minor, finance.currency)}</strong><small>From paying workspaces</small></div>
       <div><span>Revenue this month</span><strong>{money(finance.revenue_this_month_minor, finance.currency)}</strong><small>Last month {money(finance.revenue_last_month_minor, finance.currency)}</small></div>
-      <div><span>Monthly profit</span><strong className={finance.profit_month_minor < 0 ? "owner-negative" : undefined}>{money(finance.profit_month_minor, finance.currency)}</strong><small>{noCosts ? "No costs entered yet" : `After ${money(finance.total_monthly_costs_minor, finance.currency)} costs`}</small></div>
+      <div><span>Monthly profit</span><strong className={finance.profit_month_minor < 0 ? "owner-negative" : undefined}>{money(finance.profit_month_minor, finance.currency)}</strong><small>{finance.other_income_month_minor ? `With ${money(finance.other_income_month_minor, finance.currency)} other income, ` : ""}{noCosts ? (finance.other_income_month_minor ? "no costs entered yet" : "No costs entered yet") : `${finance.other_income_month_minor ? "after" : "After"} ${money(finance.total_monthly_costs_minor, finance.currency)} costs`}</small></div>
       <div><span>Return on costs</span><strong className={finance.roi_percent !== null && finance.roi_percent < 0 ? "owner-negative" : undefined}>{finance.roi_percent === null ? "—" : `${Math.round(finance.roi_percent)}%`}</strong><small>{finance.roi_percent === null ? "Enter your costs to see it" : "Profit divided by costs"}</small></div>
     </div>}
     <section className="admin-overview-panels" aria-label="Trends">
@@ -148,21 +148,68 @@ export function MembersTable({ request, canGive = false, auth, find = "", onOpen
   </section>;
 }
 
-type Cost = { id: string; label: string; category: string; amount_minor: number; currency: string; interval: string; note: string };
+const incomeNames: Record<string, string> = { services: "Services", sales: "Sales", partner: "Partners", other: "Other" };
+type Cost = { id: string; direction?: string; label: string; category: string; amount_minor: number; currency: string; interval: string; day?: string; note: string; created_at: number };
+type MonthMoney = { month: string; customers_minor: number; other_income_minor: number; customer_costs_minor: number; running_costs_minor: number; left_minor: number };
+export type Money = { currency: string; months: MonthMoney[]; billing_set: boolean; customers_counted: boolean; minutes_counted: boolean; ai_counted: boolean; other_currency_costs: number };
+const dayText = (day: string, style: Intl.DateTimeFormatOptions) => new Date(`${day}T00:00:00Z`).toLocaleDateString(undefined, { ...style, timeZone: "UTC" });
 
-export function CostsManager({ request, auth, saved }: { request: Api; auth: Auth; saved?: string }) {
+/** What is not in the figures, said once under them. */
+function MoneyNotes({ data }: { data: Money }) {
+  const missing = [
+    !data.customers_counted && (data.billing_set ? "what customers paid (billing did not answer)" : "what customers paid (no payment provider is connected yet)"),
+    data.customers_counted && !data.minutes_counted && "call minutes (enter their price under Costs per customer)",
+    !data.ai_counted && "the AI's cost (the CRM did not answer)",
+    data.other_currency_costs > 0 && `${plural(data.other_currency_costs, "entry", "entries")} in a currency with no exchange rate today`,
+  ].filter(Boolean);
+  return missing.length ? <p className="fine" role="note">Not counted: {missing.join("; ")}.</p> : null;
+}
+
+/** This month in four figures: what came in, what went out, what is left. The same on "Costs and income" and "Usage and money". */
+function MoneyNow({ data }: { data: Money }) {
+  const now = data.months[data.months.length - 1];
+  const show = (minor: number) => money(minor, data.currency);
+  return <div className="admin-metrics" role="group" aria-label="This month">
+    <div><span>Money in this month</span><strong>{show(now.customers_minor + now.other_income_minor)}</strong><small>{show(now.customers_minor)} customers, {show(now.other_income_minor)} other income</small></div>
+    <div><span>Customer costs</span><strong>{show(now.customer_costs_minor)}</strong><small>Minutes, storage, fees and AI</small></div>
+    <div><span>Running costs</span><strong>{show(now.running_costs_minor)}</strong><small>Costs you entered</small></div>
+    <div><span>Left this month</span><strong className={now.left_minor < 0 ? "owner-negative" : undefined}>{show(now.left_minor)}</strong><small>Money in, less both costs</small></div>
+  </div>;
+}
+
+/** The money tab of "Usage and money": every month's income and costs side by side. It works before a payment provider is connected. */
+export function MoneyByMonth({ request, openCosts }: { request: Api; openCosts: () => void }) {
+  const { data, error } = useLoad<{ money?: Money }>(request, "/v1/admin/costs");
+  if (error) return <p className="notice bad" role="alert">{error}</p>;
+  if (!data) return <p className="muted" role="status">Loading…</p>;
+  if (!data.money) return <p className="muted">The figures are being updated. Try again in a few minutes.</p>;
+  const { months, currency } = data.money;
+  const show = (minor: number) => money(minor, currency);
+  return <>
+    <MoneyNow data={data.money} />
+    <div className="admin-section-heading"><h3>Every month</h3><button type="button" className="button raised" onClick={openCosts}>Add a cost or income</button></div>
+    <div className="admin-table-wrap"><table className="admin-table money-months"><thead><tr><th scope="col">Month</th><th scope="col">Customers paid</th><th scope="col">Other income</th><th scope="col">Customer costs</th><th scope="col">Running costs</th><th scope="col">Left</th></tr></thead><tbody>{[...months].reverse().map(row => <tr key={row.month}>
+      <td data-label="Month"><strong>{dayText(`${row.month}-01`, { month: "short", year: "numeric" })}</strong></td><td data-label="Customers paid">{show(row.customers_minor)}</td><td data-label="Other income">{show(row.other_income_minor)}</td><td data-label="Customer costs">{show(row.customer_costs_minor)}</td><td data-label="Running costs">{show(row.running_costs_minor)}</td><td data-label="Left" className={row.left_minor < 0 ? "reviews-bad" : ""}><strong>{show(row.left_minor)}</strong></td></tr>)}</tbody></table></div>
+    <p className="muted">Something paid by the year is spread over its months. Customer costs use today's rates.</p>
+    <MoneyNotes data={data.money} />
+  </>;
+}
+
+export function CostsManager({ request, auth, saved, openUsage }: { request: Api; auth: Auth; saved?: string; openUsage: () => void }) {
   const main = useMainCurrency(() => request("GET", "/v1/fx"), saved);
   const [again, setAgain] = useState(0);
-  const { data, error, loading } = useLoad<{ costs: Cost[] }>(request, "/v1/admin/costs", again);
+  const { data, error, loading } = useLoad<{ costs: Cost[]; money?: Money }>(request, "/v1/admin/costs", again);
   const [label, setLabel] = useState("");
+  const [direction, setDirection] = useState<"cost" | "income">("cost");
   const [category, setCategory] = useState("hosting");
+  const [day, setDay] = useState(() => new Date().toISOString().slice(0, 10));
   const [amount, setAmount] = useState("");
   const [currency, setCurrency] = useState("USD");
   const [interval, setInterval] = useState("monthly");
   const [note, setNote] = useState("");
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
-  const second = useSecondStep(auth, "Changing your costs needs a code entered just now.");
+  const second = useSecondStep(auth, "Changing your costs and income needs a code entered just now.");
   const add = (event: FormEvent) => {
     event.preventDefault();
     const digits = moneyDigits(currency.toUpperCase().length === 3 ? currency.toUpperCase() : "USD");
@@ -171,11 +218,11 @@ export function CostsManager({ request, auth, saved }: { request: Api; auth: Aut
     return second.guard(async () => {
       setBusy(true); setMessage("");
       try {
-        await request("POST", "/v1/admin/costs", { label, category, amount_minor: minor, currency: currency.toUpperCase(), interval, note });
+        await request("POST", "/v1/admin/costs", { ...(direction === "income" ? { direction } : {}), label, category, amount_minor: minor, currency: currency.toUpperCase(), interval, note, day });
         setLabel(""); setAmount(""); setNote(""); setAgain(count => count + 1);
       } catch (problem) {
         if (needsSecondStep(problem)) { setBusy(false); throw problem; }
-        setMessage(problem instanceof Error ? problem.message : "Could not save that cost.");
+        setMessage(problem instanceof Error ? problem.message : "Could not save that.");
       }
       setBusy(false);
     });
@@ -185,35 +232,39 @@ export function CostsManager({ request, auth, saved }: { request: Api; auth: Aut
     try { await request("DELETE", `/v1/admin/costs/${id}`); setAgain(count => count + 1); }
     catch (problem) {
       if (needsSecondStep(problem)) { setBusy(false); throw problem; }
-      setMessage(problem instanceof Error ? problem.message : "Could not remove that cost.");
+      setMessage(problem instanceof Error ? problem.message : "Could not remove that.");
     }
     setBusy(false);
   });
   const costs = data?.costs || [];
-  const monthly = costs.filter(cost => cost.currency === (costs[0]?.currency || "USD")).reduce((sum, cost) => sum + (cost.interval === "monthly" ? cost.amount_minor : cost.interval === "yearly" ? Math.floor(cost.amount_minor / 12) : 0), 0);
+  const income = direction === "income";
+  const pick = (next: "cost" | "income") => { setDirection(next); setCategory(next === "income" ? "services" : "hosting"); setInterval(next === "income" ? "once" : "monthly"); };
   return <div className="owner-costs">
+    {data?.money && <><MoneyNow data={data.money} /><MoneyNotes data={data.money} /></>}
     <section className="admin-manage card" aria-labelledby="costs-title">
-      <div><h2 id="costs-title">Running costs</h2><p className="muted">Hosting, tools, staff pay. The overview works out profit from these.</p></div>
+      <div className="admin-section-heading"><div><h2 id="costs-title">Add a cost or income</h2><p className="muted">Customers' payments are counted by themselves: don't add them here.</p></div><button type="button" className="button raised" onClick={openUsage}>See every month</button></div>
+      <div className="settings-tabs" role="group" aria-label="Cost or income">{([["cost", "Cost"], ["income", "Income"]] as const).map(([key, name]) => <button key={key} type="button" aria-pressed={direction === key} className={direction === key ? "is-current" : ""} onClick={() => pick(key)}>{name}</button>)}</div>
       {second.prompt}<form className="staff-form" onSubmit={add}>
         <div className="staff-fields">
-          <label>Name<input required maxLength={80} value={label} onChange={event => setLabel(event.target.value)} placeholder="Server, ads, designer…" /></label>
-          <label>Type<select value={category} onChange={event => setCategory(event.target.value)}>{Object.entries(categoryNames).map(([key, name]) => <option key={key} value={key}>{name}</option>)}</select></label>
+          <label>Name<input required maxLength={80} value={label} onChange={event => setLabel(event.target.value)} placeholder={income ? "Setup work, sponsor…" : "Server, ads, designer…"} /></label>
+          <label>Type<select value={category} onChange={event => setCategory(event.target.value)}>{Object.entries(income ? incomeNames : categoryNames).map(([key, name]) => <option key={key} value={key}>{name}</option>)}</select></label>
           <label>Amount<input required inputMode="decimal" value={amount} onChange={event => setAmount(event.target.value.replace(/[^0-9.]/g, ""))} placeholder="0.00" /></label>
           <CurrencySelect label="Currency" value={currency} onChange={setCurrency} required />
-          <label>Paid<select value={interval} onChange={event => setInterval(event.target.value)}><option value="monthly">Every month</option><option value="yearly">Every year</option><option value="once">Once</option></select></label>
+          <label>{income ? "Received" : "Paid"}<select value={interval} onChange={event => setInterval(event.target.value)}><option value="monthly">Every month</option><option value="yearly">Every year</option><option value="once">Once</option></select></label>
+          <label>{interval === "once" ? "On" : "Starting"}<input type="date" required value={day} onChange={event => setDay(event.target.value)} /></label>
           <label>Note (optional)<input maxLength={200} value={note} onChange={event => setNote(event.target.value)} /></label>
-          <button className="button primary" disabled={busy}>{busy ? "Saving…" : "Add cost"}</button>
+          <button className="button primary" disabled={busy}>{busy ? "Saving…" : income ? "Add income" : "Add cost"}</button>
         </div>
         {message && <p className="notice bad" role="alert">{message}</p>}
       </form>
     </section>
-    <RatesManager request={request} auth={auth} main={main} />
+    <RatesManager request={request} auth={auth} main={main} changed={() => setAgain(count => count + 1)} />
     <section className="admin-team card" aria-labelledby="costs-list-title">
-      {main.ratesUnavailable && <p className="notice" role="note">Exchange rates are not available right now, so each cost shows in the currency it was entered in, and the overview in the currency it was taken in, until they are.</p>}
-      <div className="admin-section-heading"><div><h2 id="costs-list-title">Costs entered</h2><p className="muted">{costs.length ? `About ${money(monthly, costs[0]?.currency || "USD")} a month in ${costs[0]?.currency || "USD"}.` : "Nothing yet."}</p></div></div>
-      {loading && !data ? <p role="status" className="muted">Loading…</p> : error ? <p className="notice bad" role="alert">{error}</p> : costs.length === 0 ? <div className="admin-empty"><h3>No costs yet</h3><p>Add what you pay for, and the overview will show profit and return.</p></div> :
-        <div className="admin-table-wrap"><table className="admin-table"><thead><tr><th scope="col">Cost</th><th scope="col">Type</th><th scope="col">Amount</th><th scope="col">Paid</th><th scope="col"><span className="sr-only">Action</span></th></tr></thead><tbody>{costs.map(cost => <tr key={cost.id}>
-          <td data-label="Cost"><strong>{cost.label}</strong>{cost.note && <small className="owner-sub">{cost.note}</small>}</td><td data-label="Type">{categoryNames[cost.category] || cost.category}</td><td data-label="Amount">{money(cost.amount_minor, cost.currency)}{inMain(cost.amount_minor, cost.currency, main)}</td><td data-label="Paid">{cost.interval === "monthly" ? "Every month" : cost.interval === "yearly" ? "Every year" : "Once"}</td>
+      {main.ratesUnavailable && <p className="notice" role="note">Exchange rates are not available right now, so each amount shows in the currency it was entered in, and the overview in the currency it was taken in, until they are.</p>}
+      <div className="admin-section-heading"><div><h2 id="costs-list-title">Costs and income entered</h2></div></div>
+      {loading && !data ? <p role="status" className="muted">Loading…</p> : error ? <p className="notice bad" role="alert">{error}</p> : costs.length === 0 ? <div className="admin-empty"><h3>Nothing yet</h3><p>Add what you pay for and what you earn besides customers' payments.</p></div> :
+        <div className="admin-table-wrap"><table className="admin-table"><thead><tr><th scope="col">Name</th><th scope="col">What</th><th scope="col">Type</th><th scope="col">Amount</th><th scope="col">When</th><th scope="col"><span className="sr-only">Action</span></th></tr></thead><tbody>{costs.map(cost => <tr key={cost.id}>
+          <td data-label="Name"><strong>{cost.label}</strong>{cost.note && <small className="owner-sub">{cost.note}</small>}</td><td data-label="What">{cost.direction === "income" ? "Income" : "Cost"}</td><td data-label="Type">{(cost.direction === "income" ? incomeNames : categoryNames)[cost.category] || cost.category}</td><td data-label="Amount">{money(cost.amount_minor, cost.currency)}{inMain(cost.amount_minor, cost.currency, main)}</td><td data-label="When">{cost.interval === "monthly" ? "Every month" : cost.interval === "yearly" ? "Every year" : "Once"}<small className="owner-sub">{cost.interval === "once" ? "" : "from "}{dayText(cost.day || new Date(cost.created_at * 1000).toISOString().slice(0, 10), { day: "numeric", month: "short", year: "numeric" })}</small></td>
           <td data-label="Action"><button type="button" className="staff-text-button" disabled={busy} onClick={() => void remove(cost.id)}>Remove</button></td></tr>)}</tbody></table></div>}
     </section>
   </div>;
@@ -225,7 +276,7 @@ const toMicros = (text: string) => Math.round(Number(text) * 1_000_000);
 const fromMicros = (micros: number, currency: string) => new Intl.NumberFormat(undefined, { style: "currency", currency, minimumFractionDigits: 2, maximumFractionDigits: 6 }).format(micros / 1_000_000);
 
 /** The costs that follow customers: what the provider charges per call minute and per GB, and the payment provider's cut of each payment. */
-function RatesManager({ request, auth, main }: { request: Api; auth: Auth; main: { currency: string; rates: Rates | null } }) {
+function RatesManager({ request, auth, main, changed }: { changed: () => void; request: Api; auth: Auth; main: { currency: string; rates: Rates | null } }) {
   const [again, setAgain] = useState(0);
   const { data, error, loading } = useLoad<{ rates: Rate[] }>(request, "/v1/admin/rates", again);
   const [kind, setKind] = useState("minute");
@@ -247,7 +298,7 @@ function RatesManager({ request, auth, main }: { request: Api; auth: Auth; main:
         label, kind, currency: currency.toUpperCase(),
         ...(kind === "payment_fee" ? { percent_bp: Math.round(Number(percent || 0) * 100), fixed_micros: toMicros(fixed || "0") } : { rate_micros: toMicros(price), ...(kind === "gb" ? { quantity: Math.round(Number(quantity || 0)) } : {}) }),
       });
-      setLabel(""); setPrice(""); setQuantity(""); setPercent(""); setFixed(""); setAgain(count => count + 1);
+      setLabel(""); setPrice(""); setQuantity(""); setPercent(""); setFixed(""); setAgain(count => count + 1); changed();
     } catch (problem) {
       if (needsSecondStep(problem)) { setBusy(false); throw problem; }
       setMessage(problem instanceof Error ? problem.message : "Could not save that rate.");
@@ -257,7 +308,7 @@ function RatesManager({ request, auth, main }: { request: Api; auth: Auth; main:
   };
   const remove = (id: string) => second.guard(async () => {
     setBusy(true); setMessage("");
-    try { await request("DELETE", `/v1/admin/rates/${id}`); setAgain(count => count + 1); }
+    try { await request("DELETE", `/v1/admin/rates/${id}`); setAgain(count => count + 1); changed(); }
     catch (problem) {
       if (needsSecondStep(problem)) { setBusy(false); throw problem; }
       setMessage(problem instanceof Error ? problem.message : "Could not remove that rate.");

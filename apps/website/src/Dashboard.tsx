@@ -381,12 +381,12 @@ function StaffDashboard({ access, auth, authBase, me, onSaved }: { access: Acces
       : <UsageOverview access={access} auth={auth} authBase={authBase} me={me} />)}
     {status === "ready" && shownView === "members" && <MembersTable request={request} canGive={canManage} auth={auth} find={findMember} onOpen={showPerson} />}
     {status === "ready" && shownView === "person" && (openPerson ? <Person request={request} auth={auth} canManage={canManage} user={openPerson} onAgency={org => { setOpenAgency(org); openView("agencies"); }} onBack={() => openView("members")} /> : <MembersTable request={request} canGive={canManage} auth={auth} onOpen={showPerson} />)}
-    {canManage && status === "ready" && shownView === "costs" && <CostsManager request={request} auth={auth} saved={String(me.currency || "")} />}
+    {canManage && status === "ready" && shownView === "costs" && <CostsManager openUsage={() => openView("usage")} request={request} auth={auth} saved={String(me.currency || "")} />}
     {canManage && status === "ready" && shownView === "announcement" && <AnnouncementManager request={request} auth={auth} />}
     {status === "ready" && shownView === "help" && <StaffHelp auth={auth} authBase={authBase} canAct={canAct} open={openChat} />}
     {status === "ready" && shownView === "work" && <StaffWork key={openWork.at} start={openWork} request={request} auth={auth} canManage={canManage} canAct={canAct} onAgency={org => { setOpenAgency(org); openView("agencies"); }} />}
     {status === "ready" && shownView === "health" && <Health request={request} auth={auth} canAct={canAct} onAgency={org => { setOpenAgency(org); openView("agencies"); }} />}
-    {canManage && status === "ready" && shownView === "usage" && <Usage request={request} onAgency={org => { setOpenAgency(org); openView("agencies"); }} />}
+    {canManage && status === "ready" && shownView === "usage" && <Usage openCosts={() => openView("costs")} request={request} onAgency={org => { setOpenAgency(org); openView("agencies"); }} />}
     {canManage && status === "ready" && shownView === "signals" && <Signals request={request} auth={auth} onAgency={org => { setOpenAgency(org); openView("agencies"); }} onPerson={showPerson} />}
     {status === "ready" && shownView === "operations" && <PlatformOps request={request} auth={auth} canManage={canManage} onAgency={org => { setOpenAgency(org); openView("agencies"); }} />}
     {canManage && status === "ready" && shownView === "switches" && <Switches request={request} auth={auth} onAgency={org => { setOpenAgency(org); openView("agencies"); }} />}

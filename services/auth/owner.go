@@ -21,41 +21,49 @@ import (
 	"github.com/jackc/pgx/v5"
 )
 
-// ---- Costs the owner enters -------------------------------------------------------------------------------------------------
+// ---- Costs and income the owner enters -------------------------------------------------------------------------------------------------
 
 type costItem struct {
 	ID          string `json:"id"`
+	Direction   string `json:"direction"` // cost or income; empty is a cost
 	Label       string `json:"label"`
-	Category    string `json:"category"` // hosting, tools, marketing, staff_pay, other
+	Category    string `json:"category"` // a cost: hosting, tools, marketing, staff_pay, other; an income: services, sales, partner, other
 	AmountMinor int64  `json:"amount_minor"`
 	Currency    string `json:"currency"`
 	Interval    string `json:"interval"` // monthly, yearly, once
+	Day         string `json:"day"`      // 2026-12-31: when it was paid, or the first time; empty is the day it was added
 	Note        string `json:"note"`
 	CreatedAt   int64  `json:"created_at"`
 }
 
 var (
-	costCategories = map[string]bool{"hosting": true, "tools": true, "marketing": true, "staff_pay": true, "other": true}
-	costIntervals  = map[string]bool{"monthly": true, "yearly": true, "once": true}
-	currencyCode   = regexp.MustCompile(`^[A-Z]{3}$`)
+	costCategories   = map[string]bool{"hosting": true, "tools": true, "marketing": true, "staff_pay": true, "other": true}
+	incomeCategories = map[string]bool{"services": true, "sales": true, "partner": true, "other": true}
+	costIntervals    = map[string]bool{"monthly": true, "yearly": true, "once": true}
+	currencyCode     = regexp.MustCompile(`^[A-Z]{3}$`)
 )
 
-const maxCosts = 200
+const maxCosts = 500
 
 func (s *server) listCosts(w http.ResponseWriter, r *http.Request) error {
-	if _, err := s.staffActor(r, true); err != nil {
+	c, err := s.staffActor(r, true)
+	if err != nil {
 		return err
 	}
 	costs, err := s.readCosts(r.Context())
 	if err != nil {
 		return err
 	}
-	writeJSON(w, http.StatusOK, map[string]any{"costs": costs})
+	money, err := s.money(r.Context(), c.Sub, costs)
+	if err != nil {
+		return err
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"costs": costs, "money": money})
 	return nil
 }
 
 func (s *server) readCosts(ctx context.Context) ([]costItem, error) {
-	rows, err := s.db.Query(ctx, "SELECT id, label, category, amount_minor, currency, repeats, note, created_at FROM platform_costs ORDER BY created_at, id")
+	rows, err := s.db.Query(ctx, "SELECT id, label, category, amount_minor, currency, repeats, note, created_at, direction, day FROM platform_costs ORDER BY created_at, id")
 	if err != nil {
 		return nil, err
 	}
@@ -63,7 +71,7 @@ func (s *server) readCosts(ctx context.Context) ([]costItem, error) {
 	costs := []costItem{}
 	for rows.Next() {
 		var c costItem
-		if err := rows.Scan(&c.ID, &c.Label, &c.Category, &c.AmountMinor, &c.Currency, &c.Interval, &c.Note, &c.CreatedAt); err != nil {
+		if err := rows.Scan(&c.ID, &c.Label, &c.Category, &c.AmountMinor, &c.Currency, &c.Interval, &c.Note, &c.CreatedAt, &c.Direction, &c.Day); err != nil {
 			return nil, err
 		}
 		costs = append(costs, c)
@@ -83,10 +91,24 @@ func (s *server) addCost(w http.ResponseWriter, r *http.Request) error {
 	body.Label = strings.TrimSpace(body.Label)
 	body.Note = strings.TrimSpace(body.Note)
 	body.Currency = strings.ToUpper(strings.TrimSpace(body.Currency))
+	if body.Direction == "" {
+		body.Direction = "cost"
+	}
+	var badDay bool
+	if body.Day != "" {
+		day, err := time.Parse("2006-01-02", body.Day)
+		badDay = err != nil || day.Year() < 2000 || day.After(time.Unix(now(), 0).AddDate(2, 0, 0))
+	}
 	switch {
+	case body.Direction != "cost" && body.Direction != "income":
+		return bad("Say whether it is a cost or income.")
 	case body.Label == "" || len(body.Label) > 80:
-		return bad("Give the cost a name of up to 80 characters.")
-	case !costCategories[body.Category]:
+		return bad("Give it a name of up to 80 characters.")
+	case badDay:
+		return bad("Choose a real day, at most two years ahead.")
+	case body.Direction == "income" && !incomeCategories[body.Category]:
+		return bad("Choose a type: services, sales, partners or other.")
+	case body.Direction == "cost" && !costCategories[body.Category]:
 		return bad("Choose a category: hosting, tools, marketing, staff pay or other.")
 	case body.AmountMinor <= 0 || body.AmountMinor > 1_000_000_000_000:
 		return bad("The amount must be more than zero.")
@@ -102,15 +124,15 @@ func (s *server) addCost(w http.ResponseWriter, r *http.Request) error {
 		return err
 	}
 	if count >= maxCosts {
-		return bad("That is the most costs that can be kept. Remove one you no longer need.")
+		return bad("That is the most costs and income that can be kept. Remove one you no longer need.")
 	}
 	body.ID = uuid.NewString()
 	body.CreatedAt = now()
-	if _, err := s.db.Exec(r.Context(), "INSERT INTO platform_costs (id, label, category, amount_minor, currency, repeats, note, created_at) VALUES ($1, $2, $3, $4, $5, $6, $7, $8)",
-		body.ID, body.Label, body.Category, body.AmountMinor, body.Currency, body.Interval, body.Note, body.CreatedAt); err != nil {
+	if _, err := s.db.Exec(r.Context(), "INSERT INTO platform_costs (id, label, category, amount_minor, currency, repeats, note, created_at, direction, day) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)",
+		body.ID, body.Label, body.Category, body.AmountMinor, body.Currency, body.Interval, body.Note, body.CreatedAt, body.Direction, body.Day); err != nil {
 		return err
 	}
-	s.logAccess(r.Context(), "platform", "", c.Sub, "", "", "staff.cost_added", map[string]any{"label": body.Label})
+	s.logAccess(r.Context(), "platform", "", c.Sub, "", "", "staff."+body.Direction+"_added", map[string]any{"label": body.Label})
 	writeJSON(w, http.StatusCreated, body)
 	return nil
 }
@@ -124,13 +146,13 @@ func (s *server) deleteCost(w http.ResponseWriter, r *http.Request) error {
 	if _, err := uuid.Parse(id); err != nil {
 		return bad("That cost is not valid.")
 	}
-	var label string
-	err = s.db.QueryRow(r.Context(), "DELETE FROM platform_costs WHERE id = $1 RETURNING label", id).Scan(&label)
+	var label, direction string
+	err = s.db.QueryRow(r.Context(), "DELETE FROM platform_costs WHERE id = $1 RETURNING label, direction", id).Scan(&label, &direction)
 	if err != nil && !errors.Is(err, pgx.ErrNoRows) {
 		return err
 	}
 	if err == nil {
-		s.logAccess(r.Context(), "platform", "", c.Sub, "", "", "staff.cost_removed", map[string]any{"label": label})
+		s.logAccess(r.Context(), "platform", "", c.Sub, "", "", "staff."+direction+"_removed", map[string]any{"label": label})
 	}
 	writeJSON(w, http.StatusOK, map[string]any{"removed": true})
 	return nil
@@ -373,8 +395,9 @@ type finance struct {
 	Revenue12Months   int64    `json:"revenue_12_months_minor"`
 	MonthlyCostsMinor int64    `json:"monthly_costs_minor"`
 	OneOffCostsMinor  int64    `json:"one_off_costs_minor"`
-	ProfitMonthMinor  int64    `json:"profit_month_minor"` // monthly recurring revenue minus all monthly costs (fixed and customer-driven)
-	ROIPercent        *float64 `json:"roi_percent"`        // profit divided by all monthly costs; nil until there are costs
+	OtherIncomeMinor  int64    `json:"other_income_month_minor"` // income entered by hand that repeats, a month
+	ProfitMonthMinor  int64    `json:"profit_month_minor"`       // monthly recurring revenue and other income minus all monthly costs (fixed and customer-driven)
+	ROIPercent        *float64 `json:"roi_percent"`              // profit divided by all monthly costs; nil until there are costs
 	// Costs that follow customers, worked out from this month's usage and payments with the owner's rates.
 	Variable           variableCosts    `json:"variable_costs"`
 	GrossProfitMinor   int64            `json:"gross_profit_month_minor"` // revenue so far this month minus the customer-driven costs so far
@@ -460,6 +483,18 @@ func financeFrom(b *billingSummary, costs []costItem, rates []rateItem, fx *fxTa
 		if c.Currency != f.Currency {
 			continue
 		}
+		if c.Interval != "once" && c.Day > at.UTC().Format("2006-01-02") {
+			continue // it has not started
+		}
+		if c.Direction == "income" {
+			switch c.Interval {
+			case "monthly":
+				f.OtherIncomeMinor += c.AmountMinor
+			case "yearly":
+				f.OtherIncomeMinor += c.AmountMinor / 12
+			}
+			continue
+		}
 		switch c.Interval {
 		case "monthly":
 			f.MonthlyCostsMinor += c.AmountMinor
@@ -487,7 +522,7 @@ func financeFrom(b *billingSummary, costs []costItem, rates []rateItem, fx *fxTa
 		f.VariableMonthly = int64(float64(f.MRRMinor) * (1 - margin))
 	}
 	f.TotalMonthlyCosts = f.MonthlyCostsMinor + f.VariableMonthly
-	f.ProfitMonthMinor = f.MRRMinor - f.TotalMonthlyCosts
+	f.ProfitMonthMinor = f.MRRMinor + f.OtherIncomeMinor - f.TotalMonthlyCosts
 	if f.TotalMonthlyCosts > 0 {
 		roi := float64(f.ProfitMonthMinor) / float64(f.TotalMonthlyCosts) * 100
 		f.ROIPercent = &roi

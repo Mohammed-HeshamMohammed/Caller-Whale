@@ -58,6 +58,8 @@ export function describeEntry(e: HistoryEntry, scope: "platform" | "workspace"):
     case "staff.incident_resolved": return `${actor} resolved: ${text(d.title)}`;
     case "staff.cost_added": return `${actor} added the cost ${text(d.label)}`;
     case "staff.cost_removed": return `${actor} removed the cost ${text(d.label)}`;
+    case "staff.income_added": return `${actor} added the income ${text(d.label)}`;
+    case "staff.income_removed": return `${actor} removed the income ${text(d.label)}`;
     case "staff.rate_added": return `${actor} added the rate ${text(d.label)}`;
     case "staff.rate_removed": return `${actor} removed the rate ${text(d.label)}`;
     case "staff.note_added": return `${actor} published what's new: ${text(d.title)}`;
