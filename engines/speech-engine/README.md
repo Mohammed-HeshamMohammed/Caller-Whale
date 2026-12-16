@@ -164,6 +164,22 @@ Mozilla's stay: none of the bigger models is better both ways, and MADLAD-400 is
 A finished line is translated one sentence at a time. Given two at once, the models sometimes leave the second out: "What kind of
 offer are we talking about? I'm not sure what it's worth right now." came back as only the question.
 
+## Telling a voicemail from a person
+
+When Caller Whale's owner picks our own detector (management dashboard, Calling and data, Captions and voicemail), the dialer streams the
+lead's side of each answered call here, with the captions or alone, and package `detect` answers within 6 seconds of audio:
+
+- **machine** only for what voicemails say ("leave a message", "after the tone"; English and Spanish) or a beep after talking. Talking for
+  long is never enough: hanging up on a person is the worst mistake.
+- **human** when someone says something else and waits.
+- **not_sure** for silence, a phone menu, an assistant that screens calls, or no answer in time. The caller is put through.
+
+After a voicemail it listens on for the beep, so a recorded message starts at the right moment. Silero VAD tells when someone talks, and the
+words come from Parakeet v3 (the Spanish model, which knows English too), so an engine built without Spanish has no detector. It works beside
+the captions, not after them.
+
+`tools/eval/make_greetings.py` makes test calls from `greetings.txt`, and `speech-eval -detect` scores them.
+
 ## Settings
 
 | Variable | Default | Meaning |
