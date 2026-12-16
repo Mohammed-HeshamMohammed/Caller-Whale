@@ -68,8 +68,9 @@ function Captions({ auth }: { auth: Auth }) {
   const save = (event: FormEvent) => { event.preventDefault(); void act(() => gatewayCall(auth, "PUT", "/api/v1/platform/captions", { level }), `Captions are set to ${captionLevels.find(([id]) => id === level)?.[1].replace(" (recommended)", "").toLowerCase()}. New calls in every agency follow it.`); };
   return <form className="staff-form" onSubmit={save}>{note}
     <p className="muted">One choice for every agency, from the next call on.{!data.can_change && " Only Caller Whale's owner changes it."}</p>
-    <fieldset disabled={!data.can_change || busy} className="work-fields"><legend className="sr-only">Speed or accuracy</legend>
-      {captionLevels.map(([id, name, about]) => <label key={id} className="invite-approval"><input type="radio" name="captions-level" value={id} checked={level === id} onChange={() => setPicked(id)} /><span>{name}<small className="admin-member-email">{about}</small></span></label>)}
+    <fieldset disabled={!data.can_change || busy} className="work-fields">
+      <div className="staff-fields"><label>Speed or accuracy<select value={level} onChange={event => setPicked(event.target.value)}>{captionLevels.map(([id, name]) => <option key={id} value={id}>{name}</option>)}</select></label></div>
+      <p className="muted">{captionLevels.find(([id]) => id === level)?.[2]}</p>
       {data.can_change && <button className="button primary" disabled={busy || level === data.level}>Save</button>}
     </fieldset>
     {data.changed_at && <p className="muted">Last changed by {data.changed_by || "the owner"}, {when(data.changed_at)}.</p>}

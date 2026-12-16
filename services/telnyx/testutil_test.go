@@ -283,7 +283,7 @@ func newEnv(t *testing.T) *env {
 	e.sim = newSimulator(key, "sim-key", e.ts.URL+"/webhooks/telnyx", 0)
 	e.sim.CaptionsToken = cfg.captionsToken
 	e.sim.now = e.now
-	e.s = &server{cfg: cfg, st: st, keys: authverifytest.ServeKeys(t, &jwks, nil), rules: rules, crm: e.crm, sim: e.sim, now: e.now,
+	e.s = &server{cfg: cfg, st: st, keys: authverifytest.ServeKeys(t, &jwks, nil), rules: rules, crm: e.crm, sim: e.sim, now: e.now, level: &chosenLevel{},
 		webhookKey: key.Public().(ed25519.PublicKey),
 		carrier:    &telnyx{base: e.ts.URL + "/telnyx-sim/v2", key: "sim-key", connectionID: "sim-connection", simulate: true, http: &http.Client{Timeout: 10 * time.Second}}}
 	e.s.reg = e.s.carrier.(*telnyx)
