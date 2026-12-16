@@ -18,6 +18,9 @@ type answer struct {
 	Reply       string   `json:"reply"`
 	Suggestions []string `json:"suggestions,omitempty"`
 	Link        *link    `json:"link,omitempty"`
+	A2UI        []obj    `json:"a2ui,omitempty"` // interface messages, only for a page that can draw them (a2ui.go)
+
+	show, plan, pay string // which surface goes with this answer, for which plan, paid how
 }
 
 const (
@@ -38,11 +41,13 @@ AI campaigns (emails and texts), and exports with backup and restore. The deskto
 Plans: Free trial (anyone, 7 days, small limits); Solo (1 person); Duo (exactly 2 people, both see everything); Team (3 or more people,
 roles for owners, team leads, callers, closers and researchers, assignments and reports); Pro (teams that work leads all day: multi-line
 dialing, number health checks, custom roles and API access, scheduled reports, higher limits, longer recycle bin and audit log).
-Each feature is priced on its own and a plan is the sum of the features switched on; clients and partners you share properties with are free seats.
-All prices are drafts and can change: never state a price; send people to the pricing page, where they build their own total.
+Every feature is in every plan, for one price: Solo for one person, Duo for both people together, Team for each person. Paying yearly costs less. Pro is not open yet.
+Calling is unlimited; texts, number lookups, AI and the map use monthly credits, and more credits can be bought. Clients and partners you share properties with are free.
+There is no checkout yet: people pick a plan and the team arranges a meeting to set them up.
+All prices are drafts and can change: never state a price; send people to the pricing page.
 Accounts are for people aged 18 or older. Sign-in supports two-step verification. The security page lists what is protected and what is still in preview.`
 
-var proAnswer = answer{Reply: "Pro is for teams that work leads all day: multi-line dialing with voicemail drop, number health checks, custom roles and API access, scheduled reports and higher limits. It is priced per seat, and the pricing page shows the draft total for your team.",
+var proAnswer = answer{Reply: "Pro is for teams that work leads all day: multi-line dialing with voicemail drop, number health checks, custom roles and API access, scheduled reports and higher limits. It is not open yet: Team is the one to start with today.",
 	Suggestions: []string{"Start the free trial", "See pricing"}, Link: toPricing}
 
 type topic struct {
@@ -53,10 +58,10 @@ type topic struct {
 
 var topics = []topic{
 	{"plans", []string{"which plan", "what plan", "membership", "which membership", "plan fits", "plans", "tier", "solo", "duo", "which one should"},
-		answer{Reply: "Happy to point you to the right one. " + askTeamSize, Suggestions: []string{"Just me", "Two of us", "3 to 10 people", "More than 10"}}},
+		answer{Reply: "Happy to point you to the right one. " + askTeamSize, Suggestions: []string{"Just me", "Two of us", "3 to 10 people", "More than 10"}, show: "finder"}},
 	{"price", []string{"price", "pricing", "cost", "how much", "pay", "billing", "expensive", "cheap", "per month", "monthly", "subscription"},
-		answer{Reply: "Each feature is priced on its own, and a plan is the sum of the ones you switch on, so you only pay for what you use. The numbers on the site are drafts and may change, so build your own total on the pricing page rather than relying on me.",
-			Suggestions: []string{startPlans, "Is there a free trial?"}, Link: toPricing}},
+		answer{Reply: "Every plan has every feature in it, for one price, and paying yearly costs less. The prices are drafts and may change before launch, so the pricing page is the place to check them.",
+			Suggestions: []string{startPlans, "Is there a free trial?"}, Link: toPricing, show: "plans"}},
 	{"trial", []string{"free trial", "trial", "free", "try it", "try for free", "demo"},
 		answer{Reply: "Yes. The free trial lasts 7 days and lets you try everything at small limits. You only need an account, and you must be 18 or older.",
 			Suggestions: []string{startPlans, "What can I import?"}, Link: toSignup}},
@@ -102,7 +107,9 @@ var topics = []topic{
 var tokenPattern = regexp.MustCompile(`[a-z0-9#']+`)
 
 // match returns the topic a short message is clearly about, scored by how many of its phrases appear. ok is false when nothing fits.
-func match(text string) (topic, int) {
+func match(text string) (topic, int) { return matchIn(topics, text) }
+
+func matchIn(topics []topic, text string) (topic, int) {
 	lower := strings.ToLower(text)
 	words := " " + strings.Join(tokenPattern.FindAllString(lower, -1), " ") + " "
 	best, score := topic{}, 0
@@ -142,13 +149,13 @@ func advise(reply string) (answer, bool) {
 		return proAnswer, true
 	case has("me", "myself", "solo", "alone") || n == 1:
 		return answer{Reply: "Solo fits you: one person doing everything, from lists and skip tracing to calls and deals. You can try everything free for 7 days first.",
-			Suggestions: []string{"Start the free trial", "See pricing"}, Link: toSignup}, true
+			Suggestions: []string{"Start the free trial", "See pricing"}, Link: toSignup, show: "plan", plan: "solo"}, true
 	case has("two", "both", "couple", "partner") || n == 2:
 		return answer{Reply: "Duo fits two partners, or a caller and a closer: both of you see everything, with nothing to set up. You can try it free for 7 days first.",
-			Suggestions: []string{"Start the free trial", "See pricing"}, Link: toSignup}, true
+			Suggestions: []string{"Start the free trial", "See pricing"}, Link: toSignup, show: "plan", plan: "duo"}, true
 	case n >= 3 || has("team", "more", "lots", "many"):
-		return answer{Reply: "Team fits three or more people: each person gets a role (owner, team lead, caller, closer, researcher), with assignments, handoffs and reports. If your callers work leads all day and need multi-line dialing, custom roles or API access, look at Pro as well.",
-			Suggestions: []string{"I need power features (Pro)", "Start the free trial", "See pricing"}, Link: toPricing}, true
+		return answer{Reply: "Team fits three or more people: each person gets a role (owner, team lead, caller, closer, researcher), with assignments, handoffs and reports. Pro, with multi-line dialing, custom roles and API access, comes later.",
+			Suggestions: []string{"I need power features (Pro)", "Start the free trial", "See pricing"}, Link: toPricing, show: "plan", plan: "team"}, true
 	}
 	return answer{}, false
 }

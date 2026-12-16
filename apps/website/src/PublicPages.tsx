@@ -1,8 +1,9 @@
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { PageHead } from "./ui.tsx";
 import { Link } from "./nav.tsx";
 import { HumanCheck, humanToken } from "@callerwhale/auth-client/human-check.jsx";
-import type { Auth } from "@callerwhale/auth-client";
+import type { Auth, Me } from "@callerwhale/auth-client";
+import { planRequest, readMeeting } from "./pricing/plans.ts";
 import { parseLegal, versionOf, type Inline } from "./legal.ts";
 import termsText from "./legal/terms.md?raw";
 import privacyText from "./legal/privacy.md?raw";
@@ -11,7 +12,18 @@ import acceptableUseText from "./legal/acceptable-use.md?raw";
 
 const contactBase = import.meta.env.VITE_CALLERWHALE_GATEWAY_URL || "https://gate.callerwhale.com";
 
-export function Contact({ getAuth }: { getAuth: () => Promise<Auth> }) {
+export function Contact({ getAuth, me }: { getAuth: () => Promise<Auth>; me: Me | null | undefined }) {
+  // Someone who picked a plan on the pricing page arrives with it in the address, which is only known in the browser.
+  const [plan, setPlan] = useState("");
+  useEffect(() => {
+    const read = () => {
+      const request = planRequest(window.location.search, readMeeting());
+      if (request) { setPlan(request.plan.name); setMessage(request.message); }
+    };
+    read();
+    addEventListener("popstate", read); // the assistant can open this form while it is already open
+    return () => removeEventListener("popstate", read);
+  }, []);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
@@ -42,16 +54,18 @@ export function Contact({ getAuth }: { getAuth: () => Promise<Auth> }) {
     }
   }
   return <>
-    <PageHead eyebrow="Contact" title="Talk to the Caller Whale team." lead="Questions, feedback or a security report? Send us a message and include an email address where we can reply." />
+    {plan
+      ? <PageHead eyebrow={`${plan} plan`} title="Arrange" accent="a meeting." lead="We filled in the plan you picked. Add when suits you, and we will reply by email to set a time." />
+      : <PageHead eyebrow="Contact" title="Talk to" accent="the Caller Whale team." lead="Questions, feedback or a security report? Send us a message and include an email address where we can reply." />}
     <section className="section"><form className="card contact-form" onSubmit={submit}>
-      <label>Your name <input name="name" maxLength={120} autoComplete="name" /></label>
-      <label>Email <input name="email" type="email" required autoComplete="email" /></label>
+      <label>Your name <input key={`name-${me?.id ?? ""}`} name="name" maxLength={120} autoComplete="name" defaultValue={me?.name || ""} /></label>
+      <label>Email <input key={`email-${me?.id ?? ""}`} name="email" type="email" required autoComplete="email" defaultValue={me?.email || ""} /></label>
       <label>Message <textarea name="message" required maxLength={4000} rows={8} value={message} onChange={event => setMessage(event.target.value)} /></label>
       <div className="contact-trap" aria-hidden="true"><label>Website <input name="website" tabIndex={-1} autoComplete="off" /></label></div>
       <HumanCheck getAuth={getAuth} />
       {error && <p className="notice bad" role="alert">{error}</p>}
-      {sent && <p className="notice" role="status">Your message was sent. Thank you.</p>}
-      <button className="button primary" disabled={busy}>{busy ? "Sending…" : "Send message"}</button>
+      {sent && <p className="notice" role="status">{plan ? "Your request was sent. We will email you to set a time." : "Your message was sent. Thank you."}</p>}
+      <button className="button primary" disabled={busy}>{busy ? "Sending…" : plan ? "Ask for a meeting" : "Send message"}</button>
     </form></section>
   </>;
 }
@@ -91,7 +105,7 @@ export function RemoveMyInformation({ getAuth }: { getAuth: () => Promise<Auth> 
     }
   }
   return <>
-    <PageHead eyebrow="Your privacy" title="Remove my information." lead="Ask Caller Whale to remove a phone number or an email address from what it has learned, and not to take it in again." />
+    <PageHead eyebrow="Your privacy" title="Remove" accent="my information." lead="Ask Caller Whale to remove a phone number or an email address from what it has learned, and not to take it in again." />
     <section className="section"><form className="card contact-form" onSubmit={submit}>
       <p>Businesses that use Caller Whale add lists of people to their own workspaces. Caller Whale keeps a scrambled copy of some details, only to improve its service. Give a phone number or an email address and we will delete that copy in every workspace and make sure it is not taken in again.</p>
       <label>Phone number <input name="phone" type="tel" autoComplete="tel" maxLength={40} /></label>

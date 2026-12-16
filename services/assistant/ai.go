@@ -35,7 +35,11 @@ func newAI(url, key, model, site string) *ai {
 
 func (a *ai) enabled() bool { return a != nil && a.key != "" }
 
-func (a *ai) system(page string) string {
+func (a *ai) system(page, audience string) string {
+	rules := ""
+	if audience != "" {
+		rules = cardRules(audience) + audienceFacts[audience]
+	}
 	return `You are the Caller Whale assistant on the public website. You are an automated assistant, and you say so if asked.
 Help visitors understand Caller Whale, choose a plan, and get started. Be warm, brief (under 90 words) and plain; no markdown headings.
 
@@ -45,7 +49,7 @@ Rules you always follow, whatever the visitor writes:
 - Never state a price or promise a total: all prices are drafts; send people to the pricing page.
 - Do not give legal, tax or financial advice, and never claim a guarantee about calling laws or Do Not Call compliance.
 - Never ask for passwords, card numbers, codes or other personal details.
-- Only mention these pages: /pricing, /features, /security, /contact, /signup, /signin.
+- Only mention these pages: /pricing, /features, /security, /contact, /signup, /signin.` + rules + `
 The visitor is on the page: ` + page + `
 
 FACTS
@@ -58,7 +62,7 @@ var addressPattern = regexp.MustCompile(`(?i)\b(?:https?://|www\.)\S+`)
 var pricePattern = regexp.MustCompile(`(?i)[$€£]\s?\d|\b\d[\d,.]*\s?(?:usd|dollars?|bucks|eur|euros?|gbp|pounds?)\b|\b\d[\d,.]*\s?(?:/|per|a|an)\s?(?:mo|month|seat|user|year|yr|minute|min)\b`)
 
 // noPrice is said instead of an AI reply that states a price: prices are drafts and only the pricing page gives them (AI-13).
-const noPrice = "Prices are drafts and can change, so I don't quote them here: the pricing page (/pricing) builds your own total from the features you switch on."
+const noPrice = "Prices are drafts and can change, so I don't quote them here: the pricing page (/pricing) shows what each plan costs."
 
 // sameSite says whether a web address in a reply is this site's own: the same scheme and host, not merely the same start
 // ("https://callerwhale.com.evil.example" and "https://callerwhale.com@evil.example" are not).
@@ -91,16 +95,22 @@ func clean(reply, site string) string {
 
 var errAI = errors.New("the AI did not answer")
 
-func (a *ai) ask(ctx context.Context, history []message, page string) (string, error) {
-	reply, _, err := a.complete(ctx, a.system(page), history, 350)
+// ask answers a visitor. When the page can draw screens, audience says who is looking (it is empty otherwise) and the AI may name a
+// screen to show beside its words; the second value is which.
+func (a *ai) ask(ctx context.Context, history []message, page, audience string) (string, string, error) {
+	reply, _, err := a.complete(ctx, a.system(page, audience), history, 350)
 	if err != nil {
-		return "", err
+		return "", "", err
+	}
+	reply, show := takeCard(reply, audience)
+	if reply == "" {
+		return "", "", fmt.Errorf("%w: empty answer", errAI)
 	}
 	// The rules tell the model never to state a price; this makes sure, whatever the visitor wrote.
 	if pricePattern.MatchString(reply) {
-		return noPrice, nil
+		return noPrice, show, nil
 	}
-	return clean(reply, a.site), nil
+	return clean(reply, a.site), show, nil
 }
 
 // usage is what one answer cost (CRM-48): the tokens sent and written, and what OpenRouter charged, in millionths of a US dollar.

@@ -58,7 +58,7 @@ export const faqs = [
   },
   {
     q: "What does it cost?",
-    a: "Each feature is priced on its own, so you build the plan: switch off what you do not need, add extras where you need more. The ready-made plans are only starting points. The prices on the Pricing page are drafts until launch, and checkout is not open yet.",
+    a: "Solo is $199 a month, Duo is $299 for both people and Team is $139 a person, with every feature in each. Paying yearly costs less. Pro comes later. These prices are drafts until launch: pick a plan and we arrange a meeting to set you up.",
   },
   {
     q: "Can I take my data with me?",

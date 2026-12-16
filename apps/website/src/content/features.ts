@@ -76,7 +76,7 @@ export const features: Feature[] = [
     "short": "Call and text from the app, with the queue, outcomes and history beside you.",
     "status": "preview",
     "pitch": "Calling that stays inside your CRM.",
-    "text": "The call queue, call screen, outcomes, call log, SMS composer and dial pad all work in the app today with sample data. Live calling through the phone network is the next step. Calling is unlimited, and texts are flexible: 1,500 a month included, more when you need them.",
+    "text": "The call queue, call screen, outcomes, call log, SMS composer and dial pad all work in the app today with sample data. Live calling through the phone network is the next step. Calling is unlimited, and texts use your monthly credits, with more when you need them.",
     "points": [
       "A call queue per list, with the lead, script and call assistant beside it",
       "One-click outcomes: voicemail, not available, wrong number, do not call",

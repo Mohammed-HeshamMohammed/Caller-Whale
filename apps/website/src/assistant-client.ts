@@ -1,9 +1,13 @@
 // The logic of the helper chat that is not drawing: what is sent, what is remembered, and when a suggestion may appear. Kept apart from
 // Assistant.tsx so it can be tested.
 
+import type { Audience } from "./dashboard-link.ts";
+import { routeFor } from "./routes.ts";
+import { capabilities, surfacesFrom, VERSION, type Action } from "./a2ui/a2ui.ts";
+
 export type Link = { label: string; to: string };
-export type Turn = { role: "user" | "assistant"; content: string; suggestions?: string[]; link?: Link };
-export type Reply = { source: "scripted" | "ai"; answer: { reply: string; suggestions?: string[]; link?: Link } };
+export type Turn = { role: "user" | "assistant"; content: string; suggestions?: string[]; link?: Link; a2ui?: unknown[] };
+export type Reply = { source: "scripted" | "ai"; answer: { reply: string; suggestions?: string[]; link?: Link; a2ui?: unknown } };
 
 export const assistantBase = (import.meta.env?.VITE_CALLERWHALE_ASSISTANT_URL || "https://assistant.callerwhale.com").replace(/\/$/, "");
 
@@ -15,6 +19,20 @@ export const greeting: Turn = {
   role: "assistant",
   content: "Hi, I'm the Caller Whale assistant. I'm automated, so I can be wrong: for anything about your account or billing, the team is the right place. How can I help?",
   suggestions: [FIRST_QUESTION, "What does Caller Whale do?", "Is there a free trial?"],
+};
+
+const CHIPS: Record<Audience, string[]> = {
+  visitor: [FIRST_QUESTION, "What can you show me?", "Is there a free trial?"],
+  member: ["Show my account", "Search help", "What can you show me?"],
+  lead: ["Show my team's activity", "I want to invite someone", "What can you show me?"],
+  owner: ["Show my workspace", "I want to invite someone", "What can you show me?"],
+  staff: ["Show my account", "Is everything working?", "What can you show me?"],
+};
+/** The hello for this kind of person: the same words for a visitor, what the chat can do for someone signed in. */
+export const greetingFor = (audience: Audience): Turn => audience === "visitor" ? { ...greeting, suggestions: CHIPS.visitor } : {
+  role: "assistant",
+  content: "Hi, I'm the Caller Whale assistant. I can show what is on your dashboard, open any part of it and fill in forms for you. I never send or change anything: you do that. I'm automated, so I can be wrong.",
+  suggestions: CHIPS[audience],
 };
 
 /** What is sent to the server: the last turns, text only, never longer than it accepts. */
@@ -29,7 +47,10 @@ export function outgoing(turns: Turn[]): { role: string; content: string }[] {
 export function turnFrom(reply: Reply): Turn {
   const { answer } = reply;
   const link = answer.link && typeof answer.link.to === "string" && answer.link.to.startsWith("/") && !answer.link.to.startsWith("//") ? answer.link : undefined;
-  return { role: "assistant", content: String(answer.reply ?? ""), suggestions: (answer.suggestions ?? []).filter(s => typeof s === "string").slice(0, 4), link };
+  const turn: Turn = { role: "assistant", content: String(answer.reply ?? ""), suggestions: (answer.suggestions ?? []).filter(s => typeof s === "string").slice(0, 4), link };
+  // Kept as it came: the page reads it again each time it draws it, so what this tab remembered is checked like what the server sent.
+  if (Array.isArray(answer.a2ui) && surfacesFrom(answer.a2ui).length) turn.a2ui = answer.a2ui;
+  return turn;
 }
 
 /** A suggestion that opens by itself, on the pages where people choose a plan; null elsewhere. `seconds` is how long they have been on it. */
@@ -68,11 +89,24 @@ export function loadTurns(): Turn[] {
 }
 export const saveTurns = (turns: Turn[]) => keep("cw-assistant-turns", JSON.stringify(turns.slice(-40)));
 
-export async function ask(turns: Turn[], page: string, signal?: AbortSignal, base = assistantBase, fetcher: typeof fetch = fetch): Promise<Turn> {
+/** The chat's sizes, smallest first. Kept for this tab. */
+export const SIZES = ["panel", "wide", "full"] as const;
+export type Size = (typeof SIZES)[number];
+export const loadSize = (): Size => SIZES.find(size => size === kept("cw-assistant-size")) ?? "panel";
+export const saveSize = (size: Size) => keep("cw-assistant-size", size);
+/** The next size up or down, or null at the end. A phone is too narrow for the middle one. */
+export function nextSize(size: Size, step: 1 | -1, narrow: boolean): Size | null {
+  const sizes = SIZES.filter(item => !narrow || item !== "wide");
+  return sizes[sizes.indexOf(narrow && size === "wide" ? "full" : size) + step] ?? null;
+}
+
+/** Sends the conversation, what this page can draw, what kind of person is looking (never who), and the button that was pressed when
+ *  `action` is given. The address of a person's own page is their username, so it goes as "/account". */
+export async function ask(turns: Turn[], page: string, signal?: AbortSignal, base = assistantBase, fetcher: typeof fetch = fetch, action?: Action, audience: Audience = "visitor"): Promise<Turn> {
   const response = await fetcher(`${base}/v1/chat`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ messages: outgoing(turns), page }),
+    body: JSON.stringify({ messages: outgoing(turns), page: routeFor(page).key === "notfound" ? "/account" : page, a2ui: { audience, capabilities, ...(action ? { message: { version: VERSION, action } } : {}) } }),
     signal,
   });
   if (response.status === 429) throw new Error("That is a lot of messages at once. Give me a moment, then try again.");

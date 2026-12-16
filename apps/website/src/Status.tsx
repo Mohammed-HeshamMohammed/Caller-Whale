@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link } from "./nav.tsx";
+import { PageHead } from "./ui.tsx";
 
 // The public status page and the outage banner (D235). Both read GET /v1/status from the auth service.
 
@@ -9,13 +10,13 @@ type Maintenance = { id: string; components: string[]; title: string; message: s
 type Status = { maintenance?: Maintenance[]; parts: Part[]; open: Incident[]; past: Incident[]; banner: { title: string; severity: string; link: string } | null };
 
 let loading: Promise<Status | null> | null = null;
-const loadStatus = (authBase: string, fresh = false) => {
+export const loadStatus = (authBase: string, fresh = false) => {
   if (fresh || !loading) loading = fetch(`${authBase}/v1/status`).then(res => (res.ok ? (res.json() as Promise<Status>) : null), () => null);
   return loading;
 };
 
 const when = (seconds: number) => new Date(seconds * 1000).toLocaleString();
-const words = { up: "Working", degraded: "Slow or partly working", down: "Not working" };
+export const STATE_WORDS = { up: "Working", degraded: "Slow or partly working", down: "Not working" };
 
 /** The banner every page shows while something is not working; it links to the status page. */
 export function OutageBanner({ authBase }: { authBase: string }) {
@@ -43,17 +44,17 @@ export function StatusPage({ authBase }: { authBase: string }) {
     loadStatus(authBase, true).then(s => { if (live) setStatus(s); });
     return () => { live = false; };
   }, [authBase]);
-  if (status === undefined) return <section className="form-wrap"><p className="muted" role="status">Checking…</p></section>;
-  if (status === null) return <section className="form-wrap"><h1>Status</h1><p>The status cannot be read right now. If Caller Whale is not working for you, please try again in a few minutes.</p></section>;
+  if (status === undefined) return <PageHead title="Status"><p className="lead" role="status">Checking…</p></PageHead>;
+  if (status === null) return <PageHead title="Status" lead="The status cannot be read right now. If Caller Whale is not working for you, please try again in a few minutes." />;
   const allUp = status.parts.every(p => p.state === "up");
   return (
-    <section className="form-wrap status-page">
-      <h1>Status</h1>
-      <p className="lede">{allUp ? "Everything is working." : "Some parts of Caller Whale are not working as they should."}</p>
+    <>
+    <PageHead eyebrow="Status" title={allUp ? "Everything" : "Some parts of Caller Whale are not working as they should."} accent={allUp ? "is working." : undefined} />
+    <section className="section status-page">
       <ul className="status-parts">
         {status.parts.map(p => (
           <li key={p.id} className={`status-${p.state}`}>
-            <strong>{p.name}</strong> <span>{words[p.state]}</span>{p.since && p.state !== "up" ? <span className="muted"> since {when(p.since)}</span> : null}
+            <strong>{p.name}</strong> <span>{STATE_WORDS[p.state]}</span>{p.since && p.state !== "up" ? <span className="muted"> since {when(p.since)}</span> : null}
           </li>
         ))}
       </ul>
@@ -65,6 +66,7 @@ export function StatusPage({ authBase }: { authBase: string }) {
       {status.past.length === 0 ? <p className="muted">Nothing went wrong.</p> : status.past.map(i => <IncidentCard key={i.id} incident={i} />)}
       <p className="muted">Signed in, you can choose to get an email when something is down, in your account settings.</p>
     </section>
+    </>
   );
 }
 

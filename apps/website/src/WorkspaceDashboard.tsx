@@ -5,45 +5,31 @@ import type { Access } from "./RoleBadges.tsx";
 import { InviteManager, PendingInvitations, WorkspaceManager } from "./AccessManagement.tsx";
 import { AccessHistory } from "./AccessHistory.tsx";
 import { Settings } from "./Settings.tsx";
+import { chooseWorkspace, chosenWorkspace, useAsked } from "./dashboard-link.ts";
+import { authCall, isWorking, loadActivity, percent, planWords, type Members, type Person, type Plan, type Totals } from "./workspace-data.ts";
 import { profilePath } from "./profile-path.ts";
 import { crmUrl, openCrm } from "./crm-url.ts";
 import { SurveyCard } from "./StaffTools.tsx";
 import { EarlyFeatures, FeedbackButton, SupportChats, WhatsNew } from "./Help.tsx";
 
-const gateway = (import.meta.env.VITE_CALLERWHALE_GATEWAY_URL || "https://gate.callerwhale.com").replace(/\/$/, "");
-
 type View = "overview" | "team" | "invitations" | "activity" | "support" | "account";
-type Plan = { plan: string; plan_name?: string; status?: string; period_end?: string; seats?: number; minutes_allowed?: number; minutes_used?: number; limited: boolean; payment_required: boolean };
-type Person = { user_id: string; name: string; roles: string[]; team_name: string; suspended: boolean };
-type Totals = { user_id: string; dials: number; connects: number; qualified: number; callbacks: number; bad_numbers: number; do_not_call: number; leads_worked: number; leads_held: number; tasks_done: number; tasks_open: number; tasks_overdue: number; notes: number; last_active?: string };
 
 const ROLE_NAMES: Record<string, string> = { owner: "Agency owner", solo: "Solo operator", manager: "Team lead", admin: "Admin", researcher: "Data researcher", caller: "Caller", closer: "Acquisitions / closer", client: "Client" };
 const initials = (text: string) => (text.split("@")[0].split(/[\s._-]+/).filter(Boolean).slice(0, 2).map(word => word[0]).join("") || "?").toUpperCase();
 const firstNameOf = (me: Me) => String(me.first_name || "").trim() || (me.name || "").trim().split(/\s+/)[0] || me.email;
 const viewFromHash = (hash: string): View => (["team", "invitations", "activity", "support", "account"].includes(hash.slice(1)) ? (hash.slice(1) as View) : "overview");
-const day = (date: Date) => `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
 const when = (value?: string) => (value ? new Date(value).toLocaleString([], { dateStyle: "medium", timeStyle: "short" }) : "—");
-const percent = (part: number, whole: number) => (whole ? `${Math.round((part / whole) * 100)}%` : "—");
-
-async function authCall(auth: Auth, base: string, path: string) {
-  const token = await auth.accessToken();
-  if (!token) throw new Error("Sign in again to continue.");
-  const response = await fetch(`${base}${path}`, { headers: { Authorization: `Bearer ${token}` } });
-  const body = await response.json().catch(() => null);
-  if (!response.ok) throw new Error(body?.error || "That could not be loaded.");
-  return body;
-}
 
 /** The workspace's plan as its owner sees it, the people in it, and what is waiting. */
 function WorkspaceOverview({ auth, authBase, orgId, owner, open }: { auth: Auth; authBase: string; orgId: string; owner: boolean; open: (view: View) => void }) {
   const [plan, setPlan] = useState<Plan | null>(null);
   const [planError, setPlanError] = useState("");
-  const [people, setPeople] = useState<{ members: { roles: string[]; suspended_at?: number }[]; teams: unknown[] } | null>(null);
+  const [people, setPeople] = useState<Members | null>(null);
   useEffect(() => {
     authCall(auth, authBase, `/v1/orgs/${orgId}/standing`).then(setPlan, error => setPlanError(error.message));
     authCall(auth, authBase, `/v1/orgs/${orgId}/members`).then(setPeople, () => setPeople(null));
   }, [auth, authBase, orgId]);
-  const working = people?.members.filter(person => !(person.roles.length === 1 && person.roles[0] === "client")) || [];
+  const working = people?.members.filter(isWorking) || [];
   const clients = (people?.members.length || 0) - working.length;
   const suspended = people?.members.filter(person => person.suspended_at).length || 0;
   return <div className="dashboard-page">
@@ -53,7 +39,7 @@ function WorkspaceOverview({ auth, authBase, orgId, owner, open }: { auth: Auth;
       <section className="card" aria-labelledby="ws-plan">
         <h2 id="ws-plan">Plan</h2>
         {planError ? <p className="muted">{planError}</p> : !plan ? <p className="muted" role="status">Loading…</p> : !plan.plan ? <p className="muted">No plan yet. Caller Whale gives your workspace its plan.</p> : <>
-          <p><strong>{plan.plan_name || plan.plan}</strong><br /><span className="muted">{plan.payment_required ? "Ended: ask Caller Whale to renew it" : plan.status === "trialing" ? "Trial" : "Active"}{plan.period_end ? ` · until ${new Date(plan.period_end).toLocaleDateString()}` : ""}</span></p>
+          <p><strong>{plan.plan_name || plan.plan}</strong><br /><span className="muted">{planWords(plan)}</span></p>
           <p className="muted">{plan.seats ? `${working.length} of ${plan.seats} seats used` : `${working.length} people`}{plan.minutes_allowed ? ` · ${plan.minutes_allowed.toLocaleString()} calling minutes a month` : ""}</p>
         </>}
       </section>
@@ -75,24 +61,16 @@ function WorkspaceOverview({ auth, authBase, orgId, owner, open }: { auth: Auth;
 /** What each person did over a range of days, from the CRM: the owner sees everyone, a team manager their own callers and closers. */
 function TeamActivity({ auth, orgId }: { auth: Auth; orgId: string }) {
   const [days, setDays] = useState(7);
-  const [data, setData] = useState<{ people: Person[]; totals: Totals[] } | null>(null);
+  useAsked("activity", asked => { if ([1, 7, 30].includes(asked.days)) setDays(asked.days); });
+  const [data, setData] = useState<(Person & Partial<Totals>)[] | null>(null);
   const [error, setError] = useState("");
   useEffect(() => {
     let live = true;
-    const to = new Date();
-    const from = new Date(to);
-    from.setDate(to.getDate() - (days - 1));
     setError(""); setData(null);
-    auth.accessToken().then(async token => {
-      const response = await fetch(`${gateway}/api/v1/stats/members?from=${day(from)}&to=${day(to)}`, { headers: { Authorization: `Bearer ${token}`, "x-callerwhale-org": orgId } });
-      const body = await response.json().catch(() => null);
-      if (!response.ok) throw new Error(body?.error || "The team's numbers could not be loaded.");
-      return body;
-    }).then(body => live && setData(body), cause => live && setError(cause instanceof Error ? cause.message : "The team's numbers could not be loaded."));
+    loadActivity(auth, orgId, days).then(body => live && setData(body), cause => live && setError(cause instanceof Error ? cause.message : "The team's numbers could not be loaded."));
     return () => { live = false; };
   }, [auth, orgId, days]);
-  const totals = new Map((data?.totals || []).map(row => [row.user_id, row]));
-  const rows = (data?.people || []).map(person => ({ ...person, ...(totals.get(person.user_id) || {}) })) as (Person & Partial<Totals>)[];
+  const rows = data || [];
   const n = (value?: number) => (value || 0).toLocaleString();
   return <section className="admin-manage card" aria-labelledby="ws-activity">
     <div className="admin-section-heading"><div><span className="eyebrow">Monitoring</span><h2 id="ws-activity">What everyone did</h2><p className="muted">Counted from calls, notes and tasks in the CRM.</p></div>
@@ -109,12 +87,13 @@ function TeamActivity({ auth, orgId }: { auth: Auth; orgId: string }) {
  * (owner), activity, profile and settings. */
 export function WorkspaceDashboard({ access, auth, authBase, me, onSaved }: { access: Access; auth: Auth; authBase: string; me: Me; onSaved: () => void }) {
   const spaces = access.workspaces.filter(space => space.business_owner || space.roles.includes("manager") || space.roles.includes("admin"));
-  const [orgId, setOrgId] = useState(spaces[0]?.org_id || "");
+  const [orgId, setOrgId] = useState(() => spaces.find(item => item.org_id === chosenWorkspace())?.org_id || spaces[0]?.org_id || "");
   const [view, setView] = useState<View>(() => (typeof window === "undefined" ? "overview" : viewFromHash(window.location.hash)));
   useEffect(() => {
     const follow = () => setView(viewFromHash(window.location.hash));
     window.addEventListener("hashchange", follow);
-    return () => window.removeEventListener("hashchange", follow);
+    window.addEventListener("popstate", follow); // the chat opens a section by its address (nav.tsx go)
+    return () => { window.removeEventListener("hashchange", follow); window.removeEventListener("popstate", follow); };
   }, []);
   const space = spaces.find(item => item.org_id === orgId) || spaces[0];
   const owner = Boolean(space?.business_owner) || Boolean(space?.roles.includes("admin"));
@@ -127,7 +106,7 @@ export function WorkspaceDashboard({ access, auth, authBase, me, onSaved }: { ac
   return <div className="admin-layout">
     <div className="admin-sidebar-slot"><aside className="admin-sidebar" aria-label="Workspace navigation">
       <div className="admin-sidebar-brand"><span className="admin-sidebar-mark" aria-hidden="true">{me.avatar ? <img src={String(me.avatar)} alt="" /> : initials(me.name || me.email)}</span><span><strong>{space?.business_owner ? (solo ? "Solo operator" : "Agency owner") : space?.roles.includes("admin") ? "Admin" : "Team lead"}</strong><small>{firstNameOf(me)}</small></span></div>
-      {spaces.length > 1 && <label className="admin-sidebar-note">Workspace<select value={space?.org_id} onChange={event => setOrgId(event.target.value)}>{spaces.map((item, index) => <option key={item.org_id} value={item.org_id}>Workspace {index + 1}</option>)}</select></label>}
+      {spaces.length > 1 && <label className="admin-sidebar-note">Workspace<select value={space?.org_id} onChange={event => { setOrgId(event.target.value); chooseWorkspace(event.target.value); }}>{spaces.map((item, index) => <option key={item.org_id} value={item.org_id}>Workspace {index + 1}</option>)}</select></label>}
       <nav aria-label="Dashboard sections">
         {link("overview", "Overview")}
         {link("team", owner ? (solo ? "Clients" : "Teams and members") : "Your team")}

@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import type { Auth, Me } from "@callerwhale/auth-client";
+import { useAsked } from "./dashboard-link.ts";
 import { SettingsConnections } from "./SettingsConnections.tsx";
 import { SettingsSecurity } from "./SettingsSecurity.tsx";
 import { SettingsPrivacy } from "./SettingsPrivacy.tsx";
@@ -22,6 +23,7 @@ const fromAddress = (): Tab => {
 export function Settings({ me, auth, authBase, onSaved, embedded = false }: { me: Me; auth: Auth; authBase: string; onSaved: () => void; embedded?: boolean }) {
   const [tab, setTab] = useState<Tab>("security");
   useEffect(() => { if (!embedded) setTab(fromAddress()); }, [embedded]);
+  useAsked("settings", asked => { const wanted = TABS.find(item => item.key === asked.tab); if (wanted) choose(wanted.key); });
   const choose = (next: Tab) => {
     setTab(next);
     if (embedded) return; // inside the dashboard the address already says which page this is
