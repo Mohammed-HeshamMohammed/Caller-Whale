@@ -46,11 +46,13 @@ export function CaptionsWindow() {
     <div className="captions-window-root" ref={root}>
       <CaptionsPanel
         shown={frame?.shown || []}
-        active={Boolean(frame?.active)}
         large={Boolean(frame?.large)}
-        source={frame?.source || "demo"}
+        source={frame?.source || ""}
         micState={frame?.micState || "idle"}
+        micError={frame?.micError || ""}
         callState={frame?.callState || ""}
+        answered={Boolean(frame?.answered)}
+        practiceCall={Boolean(frame?.practiceCall)}
         onSource={value => send("source", value)}
         onLarge={() => send("large")}
         onClose={() => send("close")}

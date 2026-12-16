@@ -158,6 +158,9 @@ export const api = {
   /** Whether a new account may open its own trial on this server, or must be given access by an owner or Caller Whale. */
   signupOpen: () => request("GET", "/api/v1/auth/service").then(data => data?.signup === true),
   directory: () => request("GET", "/api/v1/directory"),
+  /** The agency's AI switches; only the owner changes whether every call is captioned (crm-core scripts.go). */
+  aiSettings: (): Promise<{ captions_required: boolean; ai_suggestions: boolean }> => request("GET", "/api/v1/ai-settings"),
+  setCaptionsRequired: (on: boolean): Promise<any> => request("PUT", "/api/v1/ai-settings", { captions_required: on }),
   /** My account's picture, kept with my name so the rest of the team sees the same face. */
   setPicture: (avatar: string): Promise<any> => request("PUT", "/api/v1/me/picture", { avatar }, { includeOrganization: false }),
   teams: () => request("GET", "/api/v1/admin/teams"),

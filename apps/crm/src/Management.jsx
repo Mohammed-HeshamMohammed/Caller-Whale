@@ -404,7 +404,7 @@ export function Settings({ section = "workspace" }) {
         ))}
       </div>
       {section === "workspace" && state.remote && capability(state, "admin") && <LearningChoice notify={notify} />}
-      {section === "workspace" && state.remote && <CaptionsChoice notify={notify} />}
+      {section === "workspace" && state.remote && <CaptionsChoice notify={notify} owner={["owner", "solo"].includes(state.role)} />}
       {section === "workspace" && (
         <div className="two-columns">
           <Card title="Workspace details">

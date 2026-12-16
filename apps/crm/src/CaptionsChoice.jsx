@@ -1,14 +1,16 @@
 import { useEffect, useState } from "react";
 import { dialer, dialerBase } from "./remote/dialer.ts";
+import { api } from "./remote/api.ts";
 import { TryCaptions } from "./TryCaptions.jsx";
-import { Badge, Card, Field, Select } from "./ui.jsx";
+import { Badge, Card, Checkbox, Field, Select } from "./ui.jsx";
 
 const NAMES = { en: "English", es: "Spanish" };
 
 // The language calls are captioned in, and the language the lead's words are also shown in (AI-11, AI-19).
 // Both are heard and translated on Caller Whale's own speech engine: no call audio or text goes to an outside company.
-export function CaptionsChoice({ notify }) {
+export function CaptionsChoice({ notify, owner = false }) {
   const [settings, setSettings] = useState(null);
+  const [ai, setAi] = useState(null);
   const [busy, setBusy] = useState(false);
   useEffect(() => {
     if (!dialerBase()) return undefined;
@@ -17,16 +19,20 @@ export function CaptionsChoice({ notify }) {
       .captionsSettings()
       .then(value => live && setSettings(value))
       .catch(() => live && setSettings(null));
+    api
+      .aiSettings()
+      .then(value => live && setAi(value))
+      .catch(() => {}); // the switch is left out; the languages still work
     return () => {
       live = false;
     };
   }, []);
   if (!settings) return null;
-  const save = async (change, next, said) => {
+  const save = async (change, next, said, done = () => setSettings(next)) => {
     setBusy(true);
     try {
       await change();
-      setSettings(next);
+      done();
       notify(said);
     } catch (error) {
       notify("That could not be changed: " + (error?.message || "try again"));
@@ -36,6 +42,19 @@ export function CaptionsChoice({ notify }) {
   const others = settings.languages.filter(code => code !== settings.language);
   return (
     <Card title="Live captions" subtitle="Heard and translated on Caller Whale's own servers. Nothing is sent to another company.">
+      {ai &&
+        (owner ? (
+          <Checkbox
+            checked={ai.captions_required}
+            label="Caption every call"
+            onChange={event => {
+              const on = event.target.checked;
+              if (!busy) save(() => api.setCaptionsRequired(on), null, on ? "Every call is captioned from the next one on" : "Calls are no longer captioned", () => setAi({ ...ai, captions_required: on }));
+            }}
+          />
+        ) : (
+          <p className="body-copy">{ai.captions_required ? "Every call is captioned." : ai.ai_suggestions ? "Calls with the AI's suggestions are captioned. The owner can turn captions on for every call." : "Calls are not captioned. The owner can turn this on."}</p>
+        ))}
       <Field label="Calls are captioned in">
         <Select
           value={settings.language}
