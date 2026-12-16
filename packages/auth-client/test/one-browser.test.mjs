@@ -82,6 +82,17 @@ test("the service cannot be reached: the sign-in here stays as it is", async () 
   assert.equal(await auth.accessToken(), "A");
 });
 
+test("after a failure, coming back to the page does not ask again for ten minutes", async () => {
+  let clock = 0;
+  const { auth, calls } = site({ "/v1/sessions/browser": new TypeError("down") }, { now: () => clock });
+  await assert.rejects(auth.shareSignIn());
+  clock = 5 * 60_000;
+  assert.equal(await auth.shareSignIn(), "skipped");
+  clock = 11 * 60_000;
+  await assert.rejects(auth.shareSignIn());
+  assert.equal(calls.length, 2);
+});
+
 test("an answer that comes after the person signed in here is not used", async () => {
   let answer;
   const { auth } = site({ "/v1/sessions": tokens("mine", "R"), "/v1/sessions/browser": call => (call.body.fresh ? { state: "kept" } : new Promise(resolve => { answer = resolve; })) });

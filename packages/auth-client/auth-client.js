@@ -28,6 +28,8 @@ const EARLY_MS = 60_000;
 /** shareSignIn waits that long for an answer, and is asked again at most this often. */
 const SHARE_MS = 5_000;
 const SHARE_EVERY_MS = 15_000;
+/** After a failure the page waits longer: the gateway pauses an address that keeps asking for what is not there (during an update). */
+const SHARE_RETRY_MS = 10 * 60_000;
 /** /v1/me is asked once a minute at most; new tokens, signing out and anything that changes the answer ask again. */
 const ME_MS = 60_000;
 /** The name of the lock every tab of this browser takes to refresh, so they take turns (the Web Locks API). */
@@ -194,13 +196,16 @@ export function createAuth({ base, oneBrowser = false, storage = globalThis.loca
   // is (it knows by a cookie no page can read). "kept": this sign-in stands. "joined": signed in here as the person of the other
   // site. "none": nobody is signed in, and this site is signed out too. "skipped": asked a moment ago, or a call is going on.
   let sharing = null;
-  let sharedAt = -Infinity;
+  let shareAgainAt = -Infinity;
   function shareSignIn({ again = false } = {}) {
     if (!oneBrowser || inCall()) return Promise.resolve("skipped");
     if (sharing) return again ? sharing.catch(() => undefined).then(() => shareSignIn({ again })) : sharing;
-    if (!again && now() - sharedAt < SHARE_EVERY_MS) return Promise.resolve("skipped");
-    sharedAt = now();
-    sharing = share().finally(() => {
+    if (!again && now() < shareAgainAt) return Promise.resolve("skipped");
+    shareAgainAt = now() + SHARE_EVERY_MS;
+    sharing = share().catch(reason => {
+      shareAgainAt = now() + SHARE_RETRY_MS;
+      throw reason;
+    }).finally(() => {
       sharing = null;
     });
     return sharing;
