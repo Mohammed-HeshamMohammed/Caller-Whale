@@ -178,6 +178,11 @@ After a voicemail it listens on for the beep, so a recorded message starts at th
 words come from Parakeet v3 (the Spanish model, which knows English too), so an engine built without Spanish has no detector. It works beside
 the captions, not after them.
 
+Measured 2026-12-16 on 437 test calls: none of 329 people was taken for a voicemail (230 of them real phone callers, MInDS-14, CC-BY-4.0). Of
+96 voicemails, in computer voices, 73 were caught (76%), half within 3 seconds; the other 23 went to the caller. The beep was heard on all
+58 caught ones that had one. Missed are greetings that say nothing a voicemail says, or only after a pause ("Hi, this is Carol. …"). The 110M
+English model caught fewer (58) and not Spanish. A call takes 1.15 s of work on one core. Not yet tried on real voicemails.
+
 `tools/eval/make_greetings.py` makes test calls from `greetings.txt`, and `speech-eval -detect` scores them.
 
 ## Settings
