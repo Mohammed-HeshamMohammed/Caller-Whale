@@ -7,6 +7,9 @@ import (
 	"strings"
 	"testing"
 	"time"
+
+	"callerwhale/speech-engine/pace"
+	sherpa "github.com/k2-fsa/sherpa-onnx-go-linux"
 )
 
 func TestCapitalsAreWrittenInSentenceCase(t *testing.T) {
@@ -204,6 +207,24 @@ func TestARefreshWaitsLongerAfterASlowOne(t *testing.T) {
 		2 * time.Second: 2 * rate, 3500 * time.Millisecond: 3*rate + rate/2} {
 		if got := nextRefresh(refresh, rate, took); got != want {
 			t.Fatalf("after a refresh of %v: %d samples, want %d", took, got, want)
+		}
+	}
+}
+
+// TestTheLevelPicksTheRecogniser: light uses the quick recogniser for everything, fast the accurate one for finished lines, best the
+// accurate one for both; a language without a quick one, or an engine without levels, uses the accurate one.
+func TestTheLevelPicksTheRecogniser(t *testing.T) {
+	quick, accurate := new(sherpa.OfflineRecognizer), new(sherpa.OfflineRecognizer)
+	for _, c := range []struct {
+		level       string
+		live, final *sherpa.OfflineRecognizer
+	}{{"light", quick, quick}, {"fast", quick, accurate}, {"best", accurate, accurate}, {"", accurate, accurate}} {
+		m := &Models{Finish: accurate, Quick: quick, Pace: pace.Fixed(c.level)}
+		if m.pick(false) != c.live || m.pick(true) != c.final {
+			t.Fatalf("level %q picked the wrong recogniser", c.level)
+		}
+		if m.Quick = nil; m.pick(false) != accurate || m.pick(true) != accurate {
+			t.Fatalf("level %q without a quick recogniser", c.level)
 		}
 	}
 }

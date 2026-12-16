@@ -444,6 +444,9 @@ jobs:
         --- PASS: TestARefreshWaitsLongerAfterASlowOne
         --- PASS: TestTheVoiceDetectorFindsWhereALineStartsAndEnds
         --- PASS: TestABehindDialerGetsTheNewestWordsAndEveryFinishedLine
+        --- PASS: TestTheLevelPicksTheRecogniser
+        --- PASS: TestACallStartsAtTheFastestLevelAndGetsBetterWithRoom
+        --- PASS: TestASlowServersFinishedLinesComeSooner
 
   importing-lists:
     needs: changes

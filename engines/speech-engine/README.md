@@ -20,13 +20,13 @@ Everything a call needs runs in one process, so a finished line and its translat
 ## How a line is heard
 
 1. The streaming model shows words as they are said, every 250 ms.
-2. About once a second (`CAPTIONS_REFRESH_SECONDS`, 1.0) while a line is under 12 seconds, the accurate model hears the line so far
+2. About once a second (`CAPTIONS_REFRESH_SECONDS`, 1.0) while a line is under 12 seconds, a second recogniser hears the line so far
    again, if a slot is free, and its words replace the streaming ones. New words after that point are added as they come. A refresh
    that took longer than the interval puts the next one off by as long as it took, so a side on a busy server keeps up with its own
    audio. Without that, a long Spanish line on a 4-core machine fell 8 seconds behind: the agent's opening line showed at 15.9 s
    instead of 8.8 s, after the lead's reply.
-3. When the speaker stops, the accurate model hears the whole line once more: that is the finished line, punctuated and capitalised,
-   with its confidence. Then it is translated if the agency asked for it.
+3. When the speaker stops, the whole line is heard once more: that is the finished line, punctuated and capitalised,
+   with its confidence. Which recogniser does 2 and 3 depends on how busy the server is (Levels). Then it is translated if the agency asked for it.
 
 On 25 call-like lines in synthetic voices as noisy 8 kHz phone audio (`tools/eval`, scored by `cmd/speech-eval`):
 
@@ -34,7 +34,7 @@ On 25 call-like lines in synthetic voices as noisy 8 kHz phone audio (`tools/eva
 | --- | --- | --- | --- | --- |
 | Streaming model only (before) | 26.3% | 26.3% | 0 of 25 | 0.07 s |
 | + accurate finished line | 26.3% | 7.4% | 25 of 25 | 0.23 s |
-| + refresh once a second (the engine) | 7.4% | 7.4% | 25 of 25 | 0.56 s |
+| + refresh once a second (as at level best) | 7.4% | 7.4% | 25 of 25 | 0.56 s |
 | Punctuation model only | 26.3% | 26.3% | 20 of 25 | 0.07 s |
 
 Tried and left out: cleaning each line's audio with sherpa-onnx's GTCRN speech denoiser before the accurate pass made it worse on
@@ -51,16 +51,29 @@ set of recorded calls should replace them before these numbers are relied on.
 
 ## Levels: fastest first, better when the server has room
 
-Hearing a line again while it is being said is the costly part, and how much of it a server can do changes with everything else on it.
-So the engine picks the level itself (`pace`), for all its calls together:
+Hearing lines again is the costly part, and how much of it a server can do changes with everything else on it. So each language has
+two recognisers for it, a quick one and an accurate one, and the engine picks the level itself (`pace`), for all its calls together:
 
-| Level | Live words heard again | Finished lines |
+| Level | Live words heard again, every `CAPTIONS_REFRESH_SECONDS` | Finished lines |
 | --- | --- | --- |
-| Light (where captions start) | never (Spanish: only the line's first words are shown live) | accurate model |
-| Balanced | three times less often than at best | accurate model |
-| Best | every `CAPTIONS_REFRESH_SECONDS` | accurate model |
+| Light (where captions start) | quick | quick |
+| Fast | quick | accurate |
+| Best | accurate | accurate |
 
-- **Up one level** after 10 s in which the whole server's processor was under 60% used, at least 15% of its memory was available and
+In English, when the last refresh already heard the whole line with the same recogniser, its words are the finished line.
+
+Measured on one CPU core on 100 general English lines, 80 real-estate ones and 100 Spanish ones (the sets of `tools/eval`, four
+voices or noises each; finished words wrong, and work per second of call):
+
+| Level | English | English, real estate | Spanish |
+| --- | --- | --- | --- |
+| Light | 11.2%, 0.15 s | 14.1%, 0.15 s | 5.4%, 0.12 s |
+| Fast | 6.6%, 0.31 s | 15.4%, 0.31 s | 5.0%, 0.22 s |
+| Best | 7.2%, 0.40 s | 15.2%, 0.41 s | 5.0%, 0.42 s |
+
+At light and fast the live words are the quick recogniser's: 11.2%, 14.1% and 6.4% wrong.
+
+- **Up one level** after 10 s in which the whole server's processor was under 65% used (50% for best), at least 15% of its memory was available and
   no side of a call was half a second late. A level that did not hold for a minute is tried again later each time (10 minutes at most).
 - **Down one level** when the processor is over 85% used, less than 8% of memory is available, or a side is 1.5 s late; at most every
   3 s. The time a finished line takes is not counted as late unless the side stays late for 3 s after it.
@@ -72,8 +85,7 @@ host gives to other customers counts as used. If the numbers cannot be read, cap
 `GET /healthz` says the level, and each change is in the log with the numbers behind it.
 
 This was made after the first test on the live server (2026-12-16; 2 cores shared with everything else): one call's finished lines
-came 3 to 12 s late. In a simulated call on a server four times slower than the one measured above (`pace/pace_test.go`), the worst
-finished line went from 35 s late to under 4 s. It still has to be timed on the live server.
+came 3 to 12 s late. It still has to be timed on the live server.
 
 ## Models and licences
 
@@ -82,8 +94,9 @@ Put in the image by the Dockerfile's `models` stage, under `/models`:
 - `en`: sherpa-onnx streaming Zipformer, English (Apache 2.0).
 - `en-final`: NVIDIA Parakeet TDT 0.6B v2, int8 (CC-BY-4.0). Without it, `punct-en` (sherpa-onnx's online punctuation model) is used.
 - `translate/en-es`, `translate/es-en`: Mozilla's translation models (MPL-2.0), converted to CTranslate2 int8.
-- `es-final`: Moondream's Parakeet Ultra, full size (fp32, from Hugging Face), a post-training of NVIDIA Parakeet TDT 0.6B v3 (CC-BY-4.0, 25 languages), for
-  Spanish. Its README stays beside it for the credit; neither NVIDIA nor Moondream endorses Caller Whale.
+- `en-quick`: NVIDIA Parakeet TDT-CTC 110M, int8 (CC-BY-4.0).
+- `es-final`: NVIDIA Parakeet TDT 0.6B v3, int8 (CC-BY-4.0, 25 languages), and `es-quick`: NVIDIA's Spanish FastConformer Hybrid Large
+  P&C, int8 (CC-BY-4.0). A README beside each names the model, NVIDIA and the licence; NVIDIA does not endorse Caller Whale.
 - `vad/silero_vad.onnx`: Silero VAD (MIT), which tells when someone starts and stops talking.
 
 ### Real-estate words
@@ -105,7 +118,7 @@ Add a word to the list only when calls show it misheard; at higher strengths the
 ## Spanish
 
 Spanish has no streaming model with a licence we could check, so it is heard without one (`hear/vad.go`): Silero VAD tells when a
-line starts and ends, keeping the 0.8 s before speech was noticed so the first word is not cut, and Parakeet Ultra hears the line so far
+line starts and ends, keeping the 0.8 s before speech was noticed so the first word is not cut, and a recogniser (see Levels) hears the line so far
 about once a second for the live words, then the whole line when the speaker stops. If the finished pass hears nothing (it
 rarely does on a line it heard words in a moment before), the last live words are the finished line.
 
@@ -118,7 +131,7 @@ count because the models write them as words or digits, both right:
 | Kroko + Parakeet v3 (licence unchecked) | 7.8% | 8.8% | 25 of 25 | 0.58 s |
 | Silero VAD + Parakeet v3 | 8.3% | 7.8% | 25 of 25 | 0.49 s |
 | Silero VAD + Parakeet Ultra, int8 | 5.9% | 6.9% | 25 of 25 | 0.50 s |
-| Silero VAD + Parakeet Ultra, full size (the engine) | 3.4% | 3.9% | 25 of 25 | 0.64 s |
+| Silero VAD + Parakeet Ultra, full size | 3.4% | 3.9% | 25 of 25 | 0.64 s |
 
 The first live words come about 0.6 s into a line (the streaming English way shows them sooner). Parakeet writes numbers as
 digits ("210-555-0101"), which reads better in a CRM. For English, v2 stays: as the finished pass, v3 got 13.7% of English words wrong and Ultra 9.6%, against v2's 7.4%. NVIDIA's streaming
@@ -126,9 +139,10 @@ Parakeet (parakeet-unified-en-0.6b, 560 ms chunks, NVIDIA Open Model License) wa
 out: 13.7% of live words wrong against the zipformer's 7.4%, at 7.1 s of work per second of call on a CPU. OpenAI's Whisper was
 tried as the English finished pass too (MIT, through sherpa-onnx) and left out: large-v3 got 8.1% of words wrong at 17.5 s of work
 per second of call, turbo 11.1% at 3.6 s, distil-large-v3.5 13.3% at 3.3 s.
-Full-size Parakeet Ultra adds about 2.4 GB to the image and as much memory (`--build-arg
-ES_FINAL_MODEL=sherpa-onnx-nemo-parakeet-tdt-0.6b-ultra-int8` takes the 640 MB int8 one from GitHub instead;
-`--build-arg ES_FINAL_MODEL=` leaves Spanish out). The build fetches it from huggingface.co. For English the full-size v2 did
+Full-size Parakeet Ultra was the engine's Spanish until 2026-12-16. On 100 lines it got 4.5% of finished words wrong against 5.0% for
+v3 int8 and 5.9% for Ultra int8, but took 2.7 GB of memory against 1.2 GB, on a server that had begun to swap. So v3 int8 is the
+accurate pass now, and NVIDIA's Spanish FastConformer (5.4%, at a fifth of the work) the quick one. `--build-arg ES_FINAL_MODEL=`
+leaves Spanish out, and an empty `EN_QUICK_MODEL` or `ES_QUICK_MODEL` leaves a quick one out. For English the full-size v2 did
 worse than its int8 version (8.5% of finished words wrong against 7.4%), so English stays int8.
 
 ## Translation
