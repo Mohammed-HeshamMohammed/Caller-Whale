@@ -32,6 +32,8 @@ export interface Auth {
   accessToken(): Promise<string | null>;
   /** New tokens from the refresh token; null when there is none. */
   refresh(): Promise<unknown>;
+  /** Agrees with the other Caller Whale site on who is signed in in this browser (with `oneBrowser`). */
+  shareSignIn(options?: { again?: boolean }): Promise<"kept" | "joined" | "none" | "skipped">;
   /** Counts as the person touching the app. */
   touch(): void;
   me(options?: { fresh?: boolean }): Promise<Me>;
@@ -63,6 +65,8 @@ export interface Auth {
 
 export function createAuth(options: {
   base: string;
+  /** callerwhale.com and app.callerwhale.com in a browser: one sign-in for both. Never in the desktop app. */
+  oneBrowser?: boolean;
   storage?: Storage;
   fetchImpl?: typeof fetch;
   now?: () => number;

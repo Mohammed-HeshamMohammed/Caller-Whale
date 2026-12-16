@@ -680,7 +680,8 @@ func (s *server) desktopHandoff(w http.ResponseWriter, r *http.Request) error {
 	// What the session passed is read from the session, not from the token, which can be older.
 	var fb *string
 	var passed int64
-	if err := s.db.QueryRow(ctx, "SELECT fb_refresh, mfa_passed FROM sessions WHERE id = $1", c.SID).Scan(&fb, &passed); err != nil {
+	var root string
+	if err := s.db.QueryRow(ctx, "SELECT fb_refresh, mfa_passed, COALESCE(parent_id, id) FROM sessions WHERE id = $1", c.SID).Scan(&fb, &passed, &root); err != nil {
 		return err
 	}
 	// The desktop app (the default) or the CRM web app, which has its own address and so its own session. Nothing else is handed to.
@@ -688,11 +689,11 @@ func (s *server) desktopHandoff(w http.ResponseWriter, r *http.Request) error {
 		Kind string `json:"kind"`
 	}
 	_ = json.NewDecoder(http.MaxBytesReader(w, r.Body, 1<<10)).Decode(&body) // an empty body means the desktop app
-	// The CRM web app runs in the same browser as the website, so its session follows the website's: signing out of one website
-	// session signs its CRM out too. The desktop app is its own sign-in and is left as it is.
+	// The CRM web app runs in the same browser as the website, so it is one sign-in: signing out of either signs both out
+	// (browser.go). The desktop app is its own sign-in and is left as it is.
 	kind, parent := "desktop", ""
 	if body.Kind == "browser" {
-		kind, parent = "browser", c.SID
+		kind, parent = "browser", root
 	}
 	code, err := s.handoff(ctx, u.id, kind, c.Provider, passed == 1, deref(fb), parent)
 	if err != nil {

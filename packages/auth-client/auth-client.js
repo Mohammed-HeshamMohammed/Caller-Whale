@@ -20,7 +20,16 @@ export class AuthError extends Error {
 const REFRESH_KEY = "callerwhale.auth.refresh";
 /** "shared" while a sign-in with Google or Apple is on its way, so the session it comes back with is a shared device's. */
 const DEVICE_KEY = "callerwhale.auth.device";
+/** Set by a sign-in until the sign-in service knows this browser's newest person (shareSignIn). */
+const FRESH_KEY = "callerwhale.auth.fresh";
+/** The refresh token of a sign-out that could not reach the service: it is sent again before anything else. */
+const LEFT_KEY = "callerwhale.auth.left";
 const EARLY_MS = 60_000;
+/** shareSignIn waits that long for an answer, and is asked again at most this often. */
+const SHARE_MS = 5_000;
+const SHARE_EVERY_MS = 15_000;
+/** After a failure the page waits longer: the gateway pauses an address that keeps asking for what is not there (during an update). */
+const SHARE_RETRY_MS = 10 * 60_000;
 /** /v1/me is asked once a minute at most; new tokens, signing out and anything that changes the answer ask again. */
 const ME_MS = 60_000;
 /** The name of the lock every tab of this browser takes to refresh, so they take turns (the Web Locks API). */
@@ -31,7 +40,7 @@ const ACTIVE_KEY = "callerwhale.auth.active";
 const ACTIVE_WRITE_MS = 15_000;
 const ACTIVITY_EVENTS = ["pointerdown", "keydown", "wheel", "touchstart", "scroll"];
 
-export function createAuth({ base, storage = globalThis.localStorage, tabStorage = globalThis.sessionStorage, fetchImpl = (...args) => fetch(...args), now = () => Date.now(), onChange = () => {}, locks = globalThis.navigator?.locks, wait = ms => new Promise(resolve => setTimeout(resolve, ms)), onCall = () => false, activity = globalThis.window, every = (fn, ms) => globalThis.setInterval?.(fn, ms)?.unref?.() }) {
+export function createAuth({ base, oneBrowser = false, storage = globalThis.localStorage, tabStorage = globalThis.sessionStorage, fetchImpl = (...args) => fetch(...args), now = () => Date.now(), onChange = () => {}, locks = globalThis.navigator?.locks, wait = ms => new Promise(resolve => setTimeout(resolve, ms)), onCall = () => false, activity = globalThis.window, every = (fn, ms) => globalThis.setInterval?.(fn, ms)?.unref?.() }) {
   base = String(base || "").replace(/\/$/, "");
   // Idle time (D244): the server ends a session past the agencies' idle limit, never during a call. Opening the app counts as a touch.
   let touchedAt = now();
@@ -104,13 +113,14 @@ export function createAuth({ base, storage = globalThis.localStorage, tabStorage
     }
   };
 
-  async function call(method, path, body, token) {
+  async function call(method, path, body, token, withCookie = false) {
     let response;
     const send = () =>
       fetchImpl(base + path, {
         method,
         headers: { ...(body === undefined ? {} : { "Content-Type": "application/json" }), ...(token ? { Authorization: `Bearer ${token}` } : {}) },
         body: body === undefined ? undefined : JSON.stringify(body),
+        ...(withCookie ? { credentials: "include" } : {}),
       });
     try {
       try {
@@ -154,6 +164,75 @@ export function createAuth({ base, storage = globalThis.localStorage, tabStorage
     if (tokens.refresh_token) writeRefresh(tokens.refresh_token, tokens.device === "shared");
     onChange();
     return tokens;
+  }
+
+  const stored = {
+    get: key => {
+      try {
+        return storage?.getItem(key) || "";
+      } catch {
+        return "";
+      }
+    },
+    set: (key, value) => {
+      try {
+        if (value) storage?.setItem(key, value);
+        else storage?.removeItem(key);
+      } catch {
+        /* without storage each site keeps its own sign-in */
+      }
+    },
+  };
+
+  /** Keeps the tokens of a person who has just signed in, and tells the other Caller Whale site through the service. */
+  function signedInWith(tokens) {
+    if (oneBrowser) stored.set(FRESH_KEY, "1");
+    keep(tokens);
+    if (oneBrowser) void shareSignIn({ again: true }).catch(() => undefined); // not reached: the next page asks
+    return tokens;
+  }
+
+  // One sign-in for callerwhale.com and app.callerwhale.com: each has its own storage, so the service says who this browser's person
+  // is (it knows by a cookie no page can read). "kept": this sign-in stands. "joined": signed in here as the person of the other
+  // site. "none": nobody is signed in, and this site is signed out too. "skipped": asked a moment ago, or a call is going on.
+  let sharing = null;
+  let shareAgainAt = -Infinity;
+  function shareSignIn({ again = false } = {}) {
+    if (!oneBrowser || inCall()) return Promise.resolve("skipped");
+    if (sharing) return again ? sharing.catch(() => undefined).then(() => shareSignIn({ again })) : sharing;
+    if (!again && now() < shareAgainAt) return Promise.resolve("skipped");
+    shareAgainAt = now() + SHARE_EVERY_MS;
+    sharing = share().catch(reason => {
+      shareAgainAt = now() + SHARE_RETRY_MS;
+      throw reason;
+    }).finally(() => {
+      sharing = null;
+    });
+    return sharing;
+  }
+  async function share() {
+    const left = stored.get(LEFT_KEY);
+    if (left) {
+      await call("POST", "/v1/sessions/sign-out", { refresh_token: left });
+      stored.set(LEFT_KEY, "");
+    }
+    // A refused refresh has already signed this site out; the browser's person may still be signed in on the other one.
+    const token = await accessToken().catch(reason => {
+      if (reason?.status === 401) return null;
+      throw reason;
+    });
+    const answer = await Promise.race([
+      call("POST", "/v1/sessions/browser", { fresh: Boolean(token && stored.get(FRESH_KEY)) }, token, true),
+      wait(SHARE_MS).then(() => {
+        throw new AuthError(0, "offline", "The sign-in service did not answer.");
+      }),
+    ]);
+    // Signed in or out here while it answered: that is newer.
+    if ((access?.token ?? null) !== token) return "skipped";
+    stored.set(FRESH_KEY, "");
+    if (answer.state === "joined") keep(answer);
+    else if (answer.state === "none" && token) forget();
+    return answer.state;
   }
 
   function forget() {
@@ -214,10 +293,12 @@ export function createAuth({ base, storage = globalThis.localStorage, tabStorage
     signedIn: () => Boolean(access || readRefresh()),
     accessToken,
     refresh,
+    /** Asks who is signed in on Caller Whale in this browser, on either site (`oneBrowser`): when a page opens or is looked at again. */
+    shareSignIn,
     /** Counts as the person touching the app, for input the page's own listeners do not see (a desktop window's shortcuts). */
     touch,
     /** `birth_date` is YYYY-MM-DD: the age check. Refused (403) under 18. */
-    signUp: (name, email, password, kind = "browser", human_token = "", birth_date = "", terms_version = "", invitation = null) => call("POST", "/v1/accounts", { name, email, password, kind, birth_date, terms_version, ...(human_token ? { human_token } : {}), ...(invitation ? { invitation_id: invitation.id, invitation_key: invitation.key } : {}) }).then(keep),
+    signUp: (name, email, password, kind = "browser", human_token = "", birth_date = "", terms_version = "", invitation = null) => call("POST", "/v1/accounts", { name, email, password, kind, birth_date, terms_version, ...(human_token ? { human_token } : {}), ...(invitation ? { invitation_id: invitation.id, invitation_key: invitation.key } : {}) }).then(signedInWith),
     /** Before a sign-in with Google or Apple: whether this is a shared device, so the session that comes back is kept only in this tab. */
     chooseDevice: shared => {
       try {
@@ -234,13 +315,13 @@ export function createAuth({ base, storage = globalThis.localStorage, tabStorage
     /** The answers about a person's work: { role, team_size, uses: [...], other }. */
     setWorkProfile: answers => withToken("POST", "/v1/me/work", answers),
     /** With two-step sign-in on, the first try answers code "mfa_required"; try again with `code`. */
-    signIn: (email, password, code, kind = "browser", human_token = "") => call("POST", "/v1/sessions", { email, password, ...(code ? { code } : {}), kind, ...(human_token ? { human_token } : {}) }).then(keep),
+    signIn: (email, password, code, kind = "browser", human_token = "") => call("POST", "/v1/sessions", { email, password, ...(code ? { code } : {}), kind, ...(human_token ? { human_token } : {}) }).then(signedInWith),
     /** Emails a password reset link. The answer is the same for any address. */
     forgotPassword: (email, human_token = "") => call("POST", "/v1/password/forgot", { email, ...(human_token ? { human_token } : {}) }),
     /** A new password with the code from the reset link; every session of that person ends. */
     resetPassword: (token, password) => call("POST", "/v1/password/reset", { token, new: password }),
     /** Trades the one-time code a Google or Apple sign-in came back with. */
-    exchange: code => call("POST", "/v1/oauth/exchange", { code, device: takeDevice() }).then(keep),
+    exchange: code => call("POST", "/v1/oauth/exchange", { code, device: takeDevice() }).then(signedInWith),
     providers: () => call("GET", "/v1/providers"),
     security: () => call("GET", "/v1/security"),
     providerUrl: (provider, target, port, human_token = "", action = "signin") => call("POST", `/v1/oauth/${encodeURIComponent(provider)}/start`, { target, ...(port ? { port } : {}), human_token, action }).then(answer => answer.url),
@@ -259,7 +340,7 @@ export function createAuth({ base, storage = globalThis.localStorage, tabStorage
       if (!code && !refused) return false;
       globalThis.history?.replaceState(null, "", globalThis.location.pathname + globalThis.location.hash);
       if (!code) throw new AuthError(400, "oauth_error", refused);
-      await call("POST", "/v1/oauth/exchange", { code, device: takeDevice() }).then(keep);
+      await call("POST", "/v1/oauth/exchange", { code, device: takeDevice() }).then(signedInWith);
       return true;
     },
     /** Who is signed in and what they have set up. Many callers in a minute share one request; `{ fresh: true }` asks again. */
@@ -285,7 +366,7 @@ export function createAuth({ base, storage = globalThis.localStorage, tabStorage
      * device that is already signed in; `answer` finishes the sign-in with the code (or the approval) and keeps the tokens.
      */
     sendCode: (challenge, method, device) => call("POST", "/v1/mfa/challenge/send", { challenge, method, ...(device ? { device } : {}) }),
-    answer: (challenge, method, code) => call("POST", "/v1/mfa/challenge/answer", { challenge, method, ...(code ? { code } : {}) }).then(keep),
+    answer: (challenge, method, code) => call("POST", "/v1/mfa/challenge/answer", { challenge, method, ...(code ? { code } : {}) }).then(signedInWith),
     /** Where an approval request stands: "pending", "approved", "denied" or "expired". */
     approvalState: challenge => call("POST", "/v1/mfa/challenge/status", { challenge }).then(reply => reply.push),
     /** A step-up on this signed-in session (after Google, or for staff who set nothing up): a challenge and its methods. */
@@ -315,7 +396,11 @@ export function createAuth({ base, storage = globalThis.localStorage, tabStorage
     signOut: async () => {
       const token = readRefresh();
       forget();
-      if (token) await call("POST", "/v1/sessions/sign-out", { refresh_token: token }).catch(() => undefined);
+      if (token) {
+        await call("POST", "/v1/sessions/sign-out", { refresh_token: token }).catch(reason => {
+          if (oneBrowser && reason?.status !== 401) stored.set(LEFT_KEY, token); // else the other site would sign this one in again
+        });
+      }
     },
   };
 }

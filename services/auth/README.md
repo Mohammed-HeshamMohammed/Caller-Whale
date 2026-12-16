@@ -35,6 +35,7 @@ If the profile says authorization is unavailable (503), check auth's logs for `W
 - Change password, forgot, reset, email verify and resend (phase 2).
 - Every `/v1/mfa/*` route: authenticator devices, recovery codes, email and Telegram codes, approval on another device, step-up (phase 3).
 - `/v1/providers`, `/v1/oauth/*` (Google and Apple, direct or through Firebase) and `POST /v1/handoffs` for the desktop app (phase 4).
+- **One sign-in for the website and the CRM (`browser.go`).** Each site keeps its own session; the sessions of one browser are a family (`sessions.parent_id`), and signing out of one, closing it from the device list, or "this wasn't me" ends them all. `POST /v1/sessions/browser {fresh}` makes the two sites agree: a cookie (`__Host-cw-browser`: only this service, no script can read it, hashed in `browser_sign_ins`) stands for the family, and the answer is `kept`, `joined` with tokens for the same person, or `none`. The newest sign-in wins; a joined session is as old as the sign-in it joins (same end, same second step, same idle limit). Only the origins in `AUTH_ALLOWED_ORIGINS` may ask. The desktop app and a sign-in without "Keep me signed in" stay on their own. Both sites must be under the same domain as this service, or browsers do not send the cookie.
 
 - **The daily email in the grace period (CRM-04).** Every hour `plan_grace.go` looks for agencies whose plan is unpaid and, by
   authorization's `plan-stage`, still in grace. Their owner and admins (not suspended) get one `plan_grace` email a day through the

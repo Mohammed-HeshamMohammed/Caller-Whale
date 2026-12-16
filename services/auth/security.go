@@ -163,7 +163,7 @@ func (s *server) notMe(w http.ResponseWriter, r *http.Request) error {
 	if err != nil {
 		return err
 	}
-	if _, err := s.db.Exec(ctx, `UPDATE sessions SET revoked_at = $1 WHERE id = $2 AND revoked_at IS NULL`, now(), sid); err != nil {
+	if _, err := s.endFamily(ctx, sid); err != nil {
 		return err
 	}
 	if u, err := s.userBy(ctx, "id", userID); err == nil && u != nil && u.email != "" {
