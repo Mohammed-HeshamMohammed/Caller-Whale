@@ -109,17 +109,16 @@ func (l *VADListener) Hear(samples []float32) []Heard {
 		return l.end()
 	}
 	first := int(vadFirstRefresh * float64(l.rate))
-	every := l.m.Pace.Every(l.refresh)
-	due := (l.upTo == 0 && len(l.line) >= first) || (l.upTo > 0 && every > 0 && len(l.line)-l.upTo >= max(every, l.wait))
+	due := (l.upTo == 0 && len(l.line) >= first) || (l.upTo > 0 && l.refresh > 0 && len(l.line)-l.upTo >= max(l.refresh, l.wait))
 	if !due || l.pace.Late() || len(l.line) > maxRefreshSeconds*l.rate {
 		return nil
 	}
 	began := time.Now()
-	text, _, ok := l.m.accurate(l.rate, l.line, true)
+	text, _, ok := l.m.again(l.m.pick(false), l.rate, l.line, true)
 	if !ok {
 		return nil
 	}
-	l.upTo, l.wait = len(l.line), nextRefresh(every, l.rate, time.Since(began))
+	l.upTo, l.wait = len(l.line), nextRefresh(l.refresh, l.rate, time.Since(began))
 	if text = strings.TrimRight(text, "."); text == "" || text == l.shown {
 		return nil
 	}
@@ -135,7 +134,7 @@ func (l *VADListener) end() []Heard {
 	if len(line) == 0 {
 		return nil
 	}
-	text, conf, _ := l.m.accurate(l.rate, line, false)
+	text, conf, _ := l.m.again(l.m.pick(true), l.rate, line, false)
 	l.pace.Finished()
 	if text == "" {
 		if shown == "" {

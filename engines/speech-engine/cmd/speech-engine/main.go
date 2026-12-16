@@ -55,6 +55,17 @@ func fromEnv(env func(string) string) (settings, error) {
 
 func exists(p string) bool { _, err := os.Stat(p); return err == nil }
 
+// withQuick loads the language's small recogniser (<lang>-quick) when the image has it.
+func withQuick(m *hear.Models, models, lang, about string) (string, error) {
+	dir := filepath.Join(models, lang+"-quick")
+	if !exists(dir) {
+		return about, nil
+	}
+	var err error
+	m.Quick, err = hear.LoadFinish(dir, 1)
+	return about + " and the quick one", err
+}
+
 func main() {
 	log.SetFlags(0)
 	s, err := fromEnv(os.Getenv)
@@ -79,9 +90,13 @@ func main() {
 			if m.Finish, err = hear.LoadFinish(final, 1); err != nil {
 				log.Fatal(err)
 			}
+			about := lang + " with the voice activity detector and the accurate model"
+			if about, err = withQuick(m, s.models, lang, about); err != nil {
+				log.Fatal(err)
+			}
 			refresh := s.refresh
 			langs[lang] = func(rate int) server.Listener { return hear.NewVADListener(m, rate, refresh) }
-			loaded = append(loaded, lang+" with the voice activity detector and the accurate model")
+			loaded = append(loaded, about)
 			continue
 		}
 		m := &hear.Models{Work: work, Pace: paced}
@@ -99,6 +114,9 @@ func main() {
 				log.Fatal(err)
 			}
 			about += " with punctuation"
+		}
+		if about, err = withQuick(m, s.models, lang, about); err != nil {
+			log.Fatal(err)
 		}
 		refresh := s.refresh
 		langs[lang] = func(rate int) server.Listener { return hear.NewListener(m, rate, refresh) }
@@ -123,7 +141,7 @@ func main() {
 	for p := range pairs {
 		names = append(names, p)
 	}
-	log.Printf("speech engine on :%d: captions in %s; translations %s; live words refreshed every %.1f s at best", s.port,
+	log.Printf("speech engine on :%d: captions in %s; translations %s; live words refreshed every %.1f s", s.port,
 		strings.Join(loaded, ", "), strings.Join(append(names, "none")[:max(1, len(names))], ", "), s.refresh)
 	srv := &http.Server{Addr: ":" + strconv.Itoa(s.port), Handler: e, ReadHeaderTimeout: 10 * time.Second}
 	log.Fatal(srv.ListenAndServe())

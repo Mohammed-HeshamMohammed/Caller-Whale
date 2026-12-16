@@ -18,6 +18,7 @@ import (
 	"time"
 
 	"callerwhale/speech-engine/hear"
+	"callerwhale/speech-engine/pace"
 	sherpa "github.com/k2-fsa/sherpa-onnx-go-linux"
 )
 
@@ -74,6 +75,8 @@ func main() {
 	set := flag.String("set", "", "the test set folder (set.json and <i>.f32, 8 kHz)")
 	live := flag.String("live", "", "the streaming model folder")
 	finish := flag.String("finish", "", "the accurate model folder")
+	quick := flag.String("quick", "", "the small recogniser's folder, for the levels that use it")
+	level := flag.String("level", "", "the level to score (package pace): best, fast or light; empty is best")
 	punct := flag.String("punct", "", "the punctuation model folder")
 	hot := flag.String("finish-hot", "", "words for the accurate pass to listen for, one per line")
 	hotScore := flag.Float64("hot-score", 1.5, "how strongly the accurate pass favours them")
@@ -109,6 +112,16 @@ func main() {
 		}
 		if m.Finish, err = load(); err != nil {
 			panic(err)
+		}
+	}
+	if *quick != "" {
+		if m.Quick, err = hear.LoadFinish(*quick, 1); err != nil {
+			panic(err)
+		}
+	}
+	if *level != "" {
+		if m.Pace = pace.Fixed(*level); m.Pace == nil {
+			panic("no level " + *level)
 		}
 	}
 	if *punct != "" {

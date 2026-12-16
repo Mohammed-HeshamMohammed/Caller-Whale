@@ -1,9 +1,10 @@
-// Package pace picks how much work live captions do: the fastest way first, and better live words only while the server has room.
+// Package pace picks how much work live captions do: the fastest way first, and better hearing only while the server has room.
 //
-// Finished lines are always heard by the accurate model. What costs the most is hearing a line again while it is still being said,
-// which only makes the live words better. Every call starts without it. While the server has processor time and memory to spare and
-// no side of a call is late (has audio waiting to be heard), all calls together move one level up; when either runs short, or a side
-// falls behind, they move one level down.
+// Each language has two recognisers besides its live words: a quick one and an accurate one that costs four to five times as much
+// (README.md has the numbers). A line is heard again about once a second while it is being said, and once more when it is finished.
+// Every call starts with the quick one for both. While the server has processor time and memory to spare and no side of a call is
+// late (has audio waiting to be heard), all calls together move one level up; when either runs short, or a side falls behind, they
+// move one level down.
 package pace
 
 import (
@@ -12,14 +13,17 @@ import (
 	"time"
 )
 
-// Level is how often the live words are heard again: every Times x the interval set, or never (0).
+// Level says which recogniser hears what, and how much of the processor may be in use for calls to move up to it: the more work it
+// is, the more room it needs.
 type Level struct {
-	Name  string
-	Times int
+	Name       string
+	QuickLive  bool // the line so far, while it is being said
+	QuickFinal bool // the finished line
+	room       float64
 }
 
 // Levels, best first.
-var Levels = []Level{{"best", 1}, {"balanced", 3}, {"light", 0}}
+var Levels = []Level{{"best", false, false, 0.50}, {"fast", true, false, 0.65}, {"light", true, true, 1}}
 
 const (
 	tooLate = 1500 * time.Millisecond // a side this late moves the level down
@@ -31,7 +35,6 @@ const (
 	noCalls = 5 * time.Second         // without reports this long there was no call: the next one starts at the fastest level
 	measure = time.Second             // how often the server is looked at during calls
 
-	cpuRoom = 0.60 // under this much of the processor in use there is room for more
 	cpuFull = 0.85 // over this the level goes down, before anyone is late
 	memRoom = 0.15 // at least this share of memory available to go up
 	memFull = 0.08 // under this the level goes down
@@ -45,6 +48,7 @@ type Pace struct {
 
 	mu                                    sync.Mutex
 	level                                 int
+	fixed                                 bool
 	changed, wentUp, calmSince, lastHeard time.Time
 	wait                                  time.Duration
 
@@ -59,19 +63,24 @@ func New(read func() (Counters, error)) *Pace {
 	return &Pace{Now: time.Now, Read: read, level: len(Levels) - 1, wait: tryUp}
 }
 
-// Level is the level now.
+// Fixed stays at one level, for measuring it; nil when there is none of that name.
+func Fixed(name string) *Pace {
+	for i, l := range Levels {
+		if l.Name == name {
+			return &Pace{Now: time.Now, level: i, fixed: true}
+		}
+	}
+	return nil
+}
+
+// Level is the level now; without a Pace, the best.
 func (p *Pace) Level() Level {
+	if p == nil {
+		return Levels[0]
+	}
 	p.mu.Lock()
 	defer p.mu.Unlock()
 	return Levels[p.level]
-}
-
-// Every is how many samples of new speech a refresh waits for at this level, when the best level waits for best; 0 for none.
-func (p *Pace) Every(best int) int {
-	if p == nil {
-		return best
-	}
-	return best * p.Level().Times
 }
 
 // Side is one side of a call, used by one goroutine at a time.
@@ -112,6 +121,9 @@ func (s *Side) Late() bool { return s.late }
 func (p *Pace) report(behind time.Duration) {
 	p.mu.Lock()
 	defer p.mu.Unlock()
+	if p.fixed {
+		return
+	}
 	now := p.Now()
 	if now.Sub(p.lastHeard) > noCalls {
 		p.level, p.calmSince = len(Levels)-1, now
@@ -119,7 +131,7 @@ func (p *Pace) report(behind time.Duration) {
 	}
 	p.lastHeard = now
 	p.look(now)
-	room := p.known && p.cpu < cpuRoom && p.seen.Free >= memRoom
+	room := p.known && p.level > 0 && p.cpu < Levels[p.level-1].room && p.seen.Free >= memRoom
 	full := p.known && (p.cpu >= cpuFull || p.seen.Free < memFull)
 	if behind >= calm || !room {
 		p.calmSince = now

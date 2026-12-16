@@ -54,22 +54,29 @@ func (s *server) talk(d time.Duration, slow float64, fixed bool, skip time.Durat
 		start := max(s.at, s.ready)
 		behind := start - s.at
 		s.now = time.Unix(0, 0).Add(start)
-		every := time.Second
+		const every = time.Second
+		live, final := 0.13, 0.13 // the accurate recogniser
 		if !fixed {
 			side.Behind(behind)
-			every *= time.Duration(s.pace.Level().Times)
-			at[s.pace.Level().Name] += chunk.Seconds() / d.Seconds()
+			level := s.pace.Level()
+			if level.QuickLive {
+				live = 0.03
+			}
+			if level.QuickFinal {
+				final = 0.03
+			}
+			at[level.Name] += chunk.Seconds() / d.Seconds()
 		}
-		s.ready = start + cost(chunk, 0.07)
+		s.ready = start + cost(chunk, 0.06)
 		if s.at%(8*time.Second) < 4*time.Second {
 			line += chunk
-			if every > 0 && line-upTo >= max(every, wait) && !side.Late() {
-				took := cost(line, 0.16)
+			if line-upTo >= max(every, wait) && !side.Late() {
+				took := cost(line, live)
 				s.ready += took
 				upTo, wait = line, max(every, took)
 			}
 		} else if line > 0 {
-			s.ready += cost(line, 0.16)
+			s.ready += cost(line, final)
 			line, upTo, wait = 0, 0, 0
 			s.now = time.Unix(0, 0).Add(s.ready)
 			side.Finished()
@@ -98,7 +105,7 @@ func TestACallStartsAtTheFastestLevelAndGetsBetterWithRoom(t *testing.T) {
 
 func TestABusyProcessorKeepsCaptionsFast(t *testing.T) {
 	s := newServer(0.7)
-	if _, at := s.talk(10*time.Minute, 1, false, 0); at["best"]+at["balanced"] > 0 {
+	if _, at := s.talk(10*time.Minute, 1, false, 0); at["best"]+at["fast"] > 0 {
 		t.Fatalf("levels %v with the processor 70%% used by others", at)
 	}
 }
@@ -106,7 +113,7 @@ func TestABusyProcessorKeepsCaptionsFast(t *testing.T) {
 func TestShortMemoryKeepsCaptionsFast(t *testing.T) {
 	s := newServer(0.1)
 	s.free = 0.1
-	if _, at := s.talk(10*time.Minute, 1, false, 0); at["best"]+at["balanced"] > 0 {
+	if _, at := s.talk(10*time.Minute, 1, false, 0); at["best"]+at["fast"] > 0 {
 		t.Fatalf("levels %v with 10%% of memory free", at)
 	}
 }
@@ -127,9 +134,9 @@ func TestTheLevelGoesDownWhenTheServerGetsBusyBeforeAnyoneIsLate(t *testing.T) {
 }
 
 func TestASlowServersFinishedLinesComeSooner(t *testing.T) {
-	before, _ := newServer(0.3).talk(5*time.Minute, 4, true, 0)
-	after, at := newServer(0.3).talk(5*time.Minute, 4, false, 0)
-	t.Logf("4x slower: finished lines at worst %.1f s late before, %.1f s now; levels %v", before.Seconds(), after.Seconds(), at)
+	before, _ := newServer(0.3).talk(5*time.Minute, 6, true, 0)
+	after, at := newServer(0.3).talk(5*time.Minute, 6, false, 0)
+	t.Logf("6x slower: finished lines at worst %.1f s late before, %.1f s now; levels %v", before.Seconds(), after.Seconds(), at)
 	if after > 5*time.Second || after >= before {
 		t.Fatalf("finished lines %v late, %v without levels", after, before)
 	}
@@ -138,7 +145,7 @@ func TestASlowServersFinishedLinesComeSooner(t *testing.T) {
 func TestWithoutTheServersNumbersCaptionsStayFast(t *testing.T) {
 	s := newServer(0)
 	s.pace.Read = func() (Counters, error) { return Counters{}, errors.New("no /proc here") }
-	if _, at := s.talk(5*time.Minute, 1, false, 0); at["best"]+at["balanced"] > 0 {
+	if _, at := s.talk(5*time.Minute, 1, false, 0); at["best"]+at["fast"] > 0 {
 		t.Fatalf("levels %v", at)
 	}
 }
@@ -205,18 +212,18 @@ func TestALongFinishedLineIsNotBeingLate(t *testing.T) {
 	}
 	*now = now.Add(settle) // it should have caught up by now
 	s.Behind(2500 * time.Millisecond)
-	if p.Level().Name != "balanced" {
+	if p.Level().Name != "fast" {
 		t.Fatal("a side that never catches up was not counted")
 	}
 }
 
-func TestNoPaceIsTheIntervalSet(t *testing.T) {
+func TestNoPaceIsTheBestLevel(t *testing.T) {
 	var p *Pace
 	s := p.Side()
 	s.Finished()
 	s.Behind(time.Hour)
-	if p.Every(8000) != 8000 || !s.Late() {
-		t.Fatal("a nil pace changed the interval")
+	if p.Level().Name != "best" || !s.Late() {
+		t.Fatal("without a pace everything is heard by the accurate model")
 	}
 }
 
