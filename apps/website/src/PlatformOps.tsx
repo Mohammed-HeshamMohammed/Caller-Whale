@@ -22,7 +22,7 @@ export function PlatformOps({ request, auth, canManage, onAgency }: { request: A
   const [tab, setTab] = useState<"carrier" | "email" | "limits" | "rules" | "restores" | "deletions" | "learning" | "practice">("carrier");
   const tabs = [["carrier", "Carrier and texting"], ["email", "Email standing"], ["limits", "Stops and limits"], ["rules", "Calling rules"], ["restores", "Restores"], ["deletions", "Agencies to delete"], ["learning", "Shared learning"], ["practice", "Practice agencies"]] as const;
   return <section className="admin-manage card" aria-label="Calling and data">
-    <div><span className="eyebrow">Operations</span><h2>Calling and data</h2><p className="muted">How each agency stands with the carriers and with email, what is stopped or capped, and requests about its data.</p></div>
+    <div><h2 className="sr-only">Calling and data</h2><p className="muted">How each agency stands with the carriers and with email, what is stopped or capped, and requests about its data.</p></div>
     <div className="settings-tabs" role="tablist" aria-label="Calling and data">{tabs.map(([key, label]) => <button key={key} type="button" role="tab" aria-selected={tab === key} onClick={() => setTab(key)}>{label}</button>)}</div>
     {tab === "carrier" && <Carrier auth={auth} canManage={canManage} onAgency={onAgency} />}
     {tab === "email" && <EmailStanding auth={auth} canManage={canManage} onAgency={onAgency} />}

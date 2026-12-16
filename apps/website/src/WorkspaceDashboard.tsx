@@ -73,7 +73,7 @@ function TeamActivity({ auth, orgId }: { auth: Auth; orgId: string }) {
   const rows = data || [];
   const n = (value?: number) => (value || 0).toLocaleString();
   return <section className="admin-manage card" aria-labelledby="ws-activity">
-    <div className="admin-section-heading"><div><span className="eyebrow">Monitoring</span><h2 id="ws-activity">What everyone did</h2><p className="muted">Counted from calls, notes and tasks in the CRM.</p></div>
+    <div className="admin-section-heading"><div><h2 id="ws-activity">What everyone did</h2><p className="muted">Counted from calls, notes and tasks in the CRM.</p></div>
       <div className="settings-tabs" role="tablist" aria-label="Range">{[[1, "Today"], [7, "7 days"], [30, "30 days"]].map(([value, label]) => <button key={value} type="button" role="tab" aria-selected={days === value} className={days === value ? "is-current" : ""} onClick={() => setDays(Number(value))}>{label}</button>)}</div></div>
     {error ? <p className="notice bad" role="alert">{error}</p> : !data ? <p className="muted" role="status">Counting…</p> : rows.length === 0 ? <p className="muted">Nobody to show yet.</p> : <div className="admin-table-wrap"><table className="admin-table"><thead><tr><th>Person</th><th>Calls</th><th>Reached</th><th>Qualified</th><th>Callbacks</th><th>Wrong / DNC</th><th>Leads held</th><th>Tasks done</th><th>Open tasks</th><th>Last active</th></tr></thead><tbody>{rows.map(row => <tr key={row.user_id}>
       <td>{row.name}<small className="admin-member-email">{row.roles.map(role => ROLE_NAMES[role] || role).join(", ")}{row.team_name ? ` · ${row.team_name}` : ""}{row.suspended ? " · Suspended" : ""}</small></td>

@@ -31,7 +31,7 @@ export function Switches({ request, auth, onAgency }: { request: Api; auth: Auth
   // A switch an agency still has on but this page has no words for is shown too, by its key.
   const names = [...new Set([...Object.keys(FEATURES), ...agencies.flatMap(agency => agency.features)])];
   return <section className="admin-manage card" aria-label="Feature switches">
-    <div><span className="eyebrow">Switches</span><h2>Feature switches</h2><p className="muted">What is on for which agency. Owners can also turn early features on themselves.</p></div>
+    <div><h2 className="sr-only">Feature switches</h2><p className="muted">What is on for which agency. Owners can also turn early features on themselves.</p></div>
     {second.prompt}
     {message && <p className="notice" role="status">{message}</p>}
     {names.map(name => {

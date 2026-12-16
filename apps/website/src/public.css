@@ -320,9 +320,6 @@
 .admin-workspace .staff-form > label:not(.invite-approval), .work-fields > label:not(.invite-approval), .admin-workspace .card > div > label:not(.invite-approval), .dashboard-page .card > label { display: grid; gap: 6px; font-weight: 550; }
 .admin-workspace textarea, .dashboard-page textarea, .staff-form > label > input:not([type="checkbox"]), .work-fields > label > input:not([type="checkbox"]), .access-history-tools input:not([type="checkbox"]), .access-history-tools select { width: 100%; min-height: 44px; box-sizing: border-box; padding: 10px 12px; border: 1px solid var(--line); border-radius: 9px; background: var(--raised); color: var(--ink); font: inherit; }
 .bulk-tools input:not([type="checkbox"]), .bulk-tools select { background: var(--raised); }
-.view-tip { margin: 0; padding: 0 4px; }
-.view-tip summary { width: fit-content; padding: 6px 0; color: var(--muted); cursor: pointer; }
-.view-tip p { max-width: 72ch; margin: 4px 0; }
 .bulk-tools { padding: 10px 12px; border: 1px solid var(--line); border-radius: var(--inner); background: var(--raised); }
 .rule-checks { display: flex; flex-wrap: wrap; gap: 6px 16px; align-items: center; }
 .rule-checks strong { flex-basis: 100%; }
@@ -830,3 +827,39 @@
 @media (max-width: 700px) { .invite-card-fields { grid-template-columns: 1fr; } }
 /* The person's name and the message their inviter wrote, on the invitation page. */
 .invite-message { margin: 4px 0 0; padding: 12px 16px; border-left: 3px solid var(--accent); border-radius: 0 var(--inner) var(--inner) 0; background: var(--raised); font-style: italic; text-align: left; }
+
+/* ---- The staff dashboard, tidied: a menu in groups, and an overview without empty space ---- */
+.admin-menu-group > button { display: flex; align-items: center; justify-content: space-between; width: 100%; padding: 12px 12px 6px; border: 0; background: none; color: #aab6d6; font: inherit; font-size: 12px; font-weight: 650; letter-spacing: .06em; text-align: left; text-transform: uppercase; cursor: pointer; }
+.admin-menu-group > button::after { content: ""; width: 6px; height: 6px; border: solid currentColor; border-width: 0 1.5px 1.5px 0; transform: rotate(-45deg); transition: transform .15s; }
+.admin-menu-group.is-open > button::after { transform: rotate(45deg); }
+.admin-menu-group > button:hover, .admin-menu-group > button:focus-visible { color: #fff; }
+.admin-menu-group > div, .admin-menu-yours { display: grid; gap: 2px; }
+.admin-menu-group:not(.is-open) > div { display: none; }
+.admin-menu-yours { margin-top: 8px; padding-top: 8px; border-top: 1px solid #ffffff1f; }
+.owner-overview > .card, .owner-overview > .admin-overview-panels { margin-top: 0; }
+.owner-overview .admin-metrics > div { min-height: 0; padding: 18px 20px; }
+.owner-overview .admin-metrics strong { font-size: clamp(22px, 2vw, 28px); }
+.owner-overview .card { padding: 24px; }
+.owner-overview h2 { font-size: 19px; }
+.owner-overview .owner-list { justify-self: stretch; margin: 0; }
+.owner-overview .owner-list li { padding: 10px 0; }
+.owner-overview .owner-list strong > small { display: block; text-align: right; }
+.owner-overview .admin-table td { padding-block: 12px; }
+.owner-overview .admin-overview-panels .card { grid-template-rows: none; align-content: start; }
+/* two a row; one left over takes the whole row */
+.owner-overview .admin-overview-panels { grid-template-columns: repeat(auto-fit, minmax(min(100%, 400px), 1fr)); }
+.owner-overview .admin-overview-panels .card:last-child { background: var(--card); }
+@media (min-width: 1100px) { .owner-overview .admin-overview-panels { grid-template-columns: 1fr 1fr; } .owner-overview .admin-overview-panels .card:last-child:nth-child(odd) { grid-column: 1 / -1; } }
+.owner-todo { display: flex; flex-wrap: wrap; gap: 10px; }
+.owner-todo > * { display: inline-flex; align-items: center; gap: 7px; min-height: 40px; padding: 8px 16px; border: 1px solid #f0c987; border-radius: 999px; background: #fff7e8; color: #6b4300; font: inherit; font-size: 14px; text-decoration: none; cursor: pointer; }
+.owner-todo > *:hover, .owner-todo > *:focus-visible { background: #ffeccb; }
+@media (max-width: 760px) {
+  /* one swipeable row: every page, no groups */
+  .admin-menu-group, .admin-menu-group > div, .admin-menu-group:not(.is-open) > div, .admin-menu-yours { display: contents; }
+  .admin-menu-group > button { display: none; }
+  .admin-sidebar nav { align-items: center; }
+  .staff-search-open { margin: 0; }
+  .staff-search-open kbd { display: none; }
+  .dashboard-shell > main { flex: none; } /* as tall as its content, so the footer comes after it, not over it */
+  .owner-overview .admin-metrics > div { padding: 14px 16px; }
+}
