@@ -49,6 +49,27 @@ The work is per second of someone talking, and the two sides of a call seldom ta
 seven calls; past what it can do, the refresh waits and the live words stay the streaming model's until a slot is free. Translation takes 55 to 78 ms a line. The voices are synthetic: a
 set of recorded calls should replace them before these numbers are relied on.
 
+## Levels: as good as the server manages
+
+Hearing a line again while it is being said is the costly part, and how much of it a server can do changes with everything else on it.
+So the engine picks the level itself (`pace`), for all its calls together:
+
+| Level | Live words heard again | Finished lines |
+| --- | --- | --- |
+| Best | every `CAPTIONS_REFRESH_SECONDS` | accurate model |
+| Balanced | three times less often | accurate model |
+| Light | never (Spanish: only the line's first words are shown live) | accurate model |
+
+It goes by how late its own audio is, which takes in a busy processor, memory on disk and a host that takes processor time away. A
+side 1.5 s late moves everyone down one level, at most every 3 s; 20 s in which no side was half a second late moves them up one. A
+level that did not hold for a minute is tried again later each time (10 minutes at most). The time a finished line takes is not
+counted unless the side stays late for 3 s after it. At every level a side that is late skips refreshes until it caught up.
+`GET /healthz` says the level, and each change is in the log.
+
+This was made after the first test on the live server (2026-12-16; 2 cores shared with everything else): one call's finished lines
+came 3 to 12 s late. In a simulated call on a server four times slower than the one measured above (`pace/pace_test.go`), the worst
+finished line went from 35 s late to under 4 s. It still has to be timed on the live server.
+
 ## Models and licences
 
 Put in the image by the Dockerfile's `models` stage, under `/models`:
@@ -132,7 +153,7 @@ offer are we talking about? I'm not sure what it's worth right now." came back a
 | `PORT` | 8130 | |
 | `CAPTIONS_MAX_CALLS` | 40 | Calls at once; more are refused (503) and the call goes on without captions. |
 | `CAPTIONS_THREADS` | 2 | Threads for each model. |
-| `CAPTIONS_REFRESH_SECONDS` | 1.0 | How often the live words are heard again; 0 turns the refresh off. |
+| `CAPTIONS_REFRESH_SECONDS` | 1.0 | How often the live words are heard again at the best level; 0 turns the refresh off. |
 
 Each audio address is signed by the dialer for one call, one language and one translation language, and expires after 10 minutes.
 

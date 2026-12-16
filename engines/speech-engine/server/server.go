@@ -67,6 +67,7 @@ type Engine struct {
 	Translators map[string]Translator              // pair like "es-en" -> its translator
 	Client      *http.Client
 	Now         func() time.Time
+	Level       func() string // how much work live words get now (package pace); nil when it never changes
 	calls       atomic.Int64
 }
 
@@ -109,7 +110,11 @@ func (e *Engine) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		for p := range e.Translators {
 			pairs = append(pairs, p)
 		}
-		_ = json.NewEncoder(w).Encode(map[string]any{"ok": true, "languages": langs, "translations": pairs, "calls": e.calls.Load()})
+		health := map[string]any{"ok": true, "languages": langs, "translations": pairs, "calls": e.calls.Load()}
+		if e.Level != nil {
+			health["level"] = e.Level()
+		}
+		_ = json.NewEncoder(w).Encode(health)
 		return
 	case strings.TrimSuffix(r.URL.Path, "/") != "/media" || r.Method != http.MethodGet:
 		http.NotFound(w, r)
@@ -278,11 +283,16 @@ func (c *call) side(track string) *side {
 	}
 	sd = &side{audio: make(chan []float32, sideQueue)}
 	c.sides[track] = sd
+	rate := time.Duration(c.rate)
 	l := c.newListener(c.rate)
 	c.working.Add(1)
 	go func() {
 		defer c.working.Done()
+		late, tells := l.(interface{ Behind(time.Duration) })
 		for chunk := range sd.audio {
+			if tells {
+				late.Behind(time.Duration(len(sd.audio)*len(chunk)) * time.Second / rate)
+			}
 			for _, h := range l.Hear(chunk) {
 				c.say(track, sd, h)
 			}

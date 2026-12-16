@@ -7,6 +7,8 @@ import (
 	"time"
 
 	sherpa "github.com/k2-fsa/sherpa-onnx-go-linux"
+
+	"callerwhale/speech-engine/pace"
 )
 
 // A language with no streaming model of its own is heard this way: Silero VAD (MIT) tells when someone starts and stops talking,
@@ -44,12 +46,16 @@ type VADListener struct {
 	upTo    int
 	wait    int // samples of new speech the next refresh waits for (nextRefresh)
 	shown   string
+	pace    pace.Side
 }
 
 // NewVADListener starts one side of a call; refreshSeconds is how often the live words are heard again (0: only the finished line).
 func NewVADListener(m *Models, rate int, refreshSeconds float64) *VADListener {
-	return &VADListener{m: m, rate: rate, vad: sherpa.NewVoiceActivityDetector(m.VAD, 30), refresh: int(refreshSeconds * float64(rate))}
+	return &VADListener{m: m, rate: rate, vad: sherpa.NewVoiceActivityDetector(m.VAD, 30), refresh: int(refreshSeconds * float64(rate)), pace: m.Pace.Side()}
 }
+
+// Behind tells the side how much of its audio waits to be heard.
+func (l *VADListener) Behind(d time.Duration) { l.pace.Behind(d) }
 
 // Close frees the detector.
 func (l *VADListener) Close() {
@@ -103,8 +109,9 @@ func (l *VADListener) Hear(samples []float32) []Heard {
 		return l.end()
 	}
 	first := int(vadFirstRefresh * float64(l.rate))
-	due := (l.upTo == 0 && len(l.line) >= first) || (l.upTo > 0 && l.refresh > 0 && len(l.line)-l.upTo >= max(l.refresh, l.wait))
-	if !due || len(l.line) > maxRefreshSeconds*l.rate {
+	every := l.m.Pace.Every(l.refresh)
+	due := (l.upTo == 0 && len(l.line) >= first) || (l.upTo > 0 && every > 0 && len(l.line)-l.upTo >= max(every, l.wait))
+	if !due || l.pace.Late() || len(l.line) > maxRefreshSeconds*l.rate {
 		return nil
 	}
 	began := time.Now()
@@ -112,7 +119,7 @@ func (l *VADListener) Hear(samples []float32) []Heard {
 	if !ok {
 		return nil
 	}
-	l.upTo, l.wait = len(l.line), nextRefresh(l.refresh, l.rate, time.Since(began))
+	l.upTo, l.wait = len(l.line), nextRefresh(every, l.rate, time.Since(began))
 	if text = strings.TrimRight(text, "."); text == "" || text == l.shown {
 		return nil
 	}
@@ -129,6 +136,7 @@ func (l *VADListener) end() []Heard {
 		return nil
 	}
 	text, conf, _ := l.m.accurate(l.rate, line, false)
+	l.pace.Finished()
 	if text == "" {
 		if shown == "" {
 			return nil

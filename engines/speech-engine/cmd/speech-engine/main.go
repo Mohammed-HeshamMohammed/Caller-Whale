@@ -14,6 +14,7 @@ import (
 	"time"
 
 	"callerwhale/speech-engine/hear"
+	"callerwhale/speech-engine/pace"
 	"callerwhale/speech-engine/server"
 	"callerwhale/speech-engine/translate"
 )
@@ -61,6 +62,7 @@ func main() {
 		log.Fatal(err)
 	}
 	work := make(chan struct{}, s.threads)
+	paced := pace.New()
 	langs := map[string]func(int) server.Listener{}
 	var loaded []string
 	for lang := range server.Languages {
@@ -70,7 +72,7 @@ func main() {
 			if !exists(final) || !exists(vad) {
 				continue
 			}
-			m := &hear.Models{Work: work}
+			m := &hear.Models{Work: work, Pace: paced}
 			if m.VAD, err = hear.LoadVAD(vad); err != nil {
 				log.Fatal(err)
 			}
@@ -82,7 +84,7 @@ func main() {
 			loaded = append(loaded, lang+" with the voice activity detector and the accurate model")
 			continue
 		}
-		m := &hear.Models{Work: work}
+		m := &hear.Models{Work: work, Pace: paced}
 		if m.Live, err = hear.LoadLive(dir, 1); err != nil {
 			log.Fatal(err)
 		}
@@ -116,12 +118,12 @@ func main() {
 		}
 	}
 	e := &server.Engine{Token: s.token, DialerURL: s.dialer, MaxCalls: s.maxCalls, Languages: langs, Translators: pairs,
-		Client: &http.Client{Timeout: 5 * time.Second}, Now: time.Now}
+		Client: &http.Client{Timeout: 5 * time.Second}, Now: time.Now, Level: func() string { return paced.Level().Name }}
 	names := []string{}
 	for p := range pairs {
 		names = append(names, p)
 	}
-	log.Printf("speech engine on :%d: captions in %s; translations %s; live words refreshed every %.1f s", s.port,
+	log.Printf("speech engine on :%d: captions in %s; translations %s; live words refreshed every %.1f s at best", s.port,
 		strings.Join(loaded, ", "), strings.Join(append(names, "none")[:max(1, len(names))], ", "), s.refresh)
 	srv := &http.Server{Addr: ":" + strconv.Itoa(s.port), Handler: e, ReadHeaderTimeout: 10 * time.Second}
 	log.Fatal(srv.ListenAndServe())

@@ -23,6 +23,8 @@ import (
 	"unicode"
 
 	sherpa "github.com/k2-fsa/sherpa-onnx-go-linux"
+
+	"callerwhale/speech-engine/pace"
 )
 
 // Heard is a line: the words still being said (Final false) or a finished line.
@@ -39,6 +41,7 @@ type Models struct {
 	Punct  *sherpa.OnlinePunctuation // punctuation for lines the accurate pass did not write; nil when none
 	Work   chan struct{}             // limits how many model passes run at once, across all calls
 	VAD    *sherpa.VadModelConfig    // for a language heard without a streaming model (VADListener); nil otherwise
+	Pace   *pace.Pace                // how often live words are heard again on this server now; nil: always as set
 	mu     sync.Mutex
 }
 
@@ -275,17 +278,21 @@ type Listener struct {
 	wait    int     // samples of new speech the next refresh waits for (nextRefresh)
 	better  string  // what the last refresh heard
 	betterS float32 // where the last refresh ended, in seconds into the line
+	pace    pace.Side
 }
 
 // NewListener starts one side of a call. refreshSeconds is how often the live words are heard again by the accurate pass (0:
 // never).
 func NewListener(m *Models, rate int, refreshSeconds float64) *Listener {
-	l := &Listener{m: m, rate: rate, stream: sherpa.NewOnlineStream(m.Live)}
+	l := &Listener{m: m, rate: rate, stream: sherpa.NewOnlineStream(m.Live), pace: m.Pace.Side()}
 	if m.Finish != nil && refreshSeconds > 0 {
 		l.refresh = int(refreshSeconds * float64(rate))
 	}
 	return l
 }
+
+// Behind tells the side how much of its audio waits to be heard.
+func (l *Listener) Behind(d time.Duration) { l.pace.Behind(d) }
 
 // Close frees the listener's stream.
 func (l *Listener) Close() {
@@ -329,6 +336,7 @@ func (l *Listener) Hear(samples []float32) []Heard {
 		var out []Heard
 		if text := Tidy(r.Text); text != "" {
 			out = append(out, l.finished(text))
+			l.pace.Finished()
 		}
 		l.m.Live.Reset(l.stream)
 		l.restart()
@@ -339,12 +347,12 @@ func (l *Listener) Hear(samples []float32) []Heard {
 		return nil
 	}
 	// A refresh hears the whole line so far, so it is skipped past maxRefreshSeconds (the work would grow with the line) and while
-	// the server is busy.
-	if l.refresh > 0 && len(l.line)-l.upTo >= max(l.refresh, l.wait) && len(l.line) <= maxRefreshSeconds*l.rate {
+	// the server is busy or this side is late.
+	if every := l.m.Pace.Every(l.refresh); every > 0 && !l.pace.Late() && len(l.line)-l.upTo >= max(every, l.wait) && len(l.line) <= maxRefreshSeconds*l.rate {
 		began := time.Now()
 		if better, _, ok := l.m.accurate(l.rate, l.line, true); ok {
 			l.upTo, l.better, l.betterS = len(l.line), better, float32(len(l.line))/float32(l.rate)
-			l.wait = nextRefresh(l.refresh, l.rate, time.Since(began))
+			l.wait = nextRefresh(every, l.rate, time.Since(began))
 		}
 	}
 	if l.better != "" {
