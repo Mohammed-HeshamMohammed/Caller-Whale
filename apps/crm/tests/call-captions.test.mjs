@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { barLines, captionsState, lastId, newLines, shownLine, speakerName, withTranslations } from "../src/callCaptions.ts";
+import { barLines, captionsState, effectiveSource, lastId, micLines, newLines, shownLine, speakerName, withTranslations } from "../src/callCaptions.ts";
 import { dialerClient } from "../src/remote/dialer.ts";
 
 const answer = (captions, speaking = [], more = {}) => ({ captions, speaking, captions_on: true, captions_paused: false, language: "en", ...more });
@@ -72,4 +72,19 @@ test("a lead's line shows its translation once the dialer has it, even after the
   // A line that came with its translation keeps it, and an answer without translations changes nothing.
   assert.equal(shownLine({ ...line(9, "lead", "Sí"), translation: "Yes" }, "Sarah").translation, "Yes");
   assert.deepEqual(withTranslations(finished, answer([])), finished);
+});
+
+test("a placed call shows its own captions from the first ring, and the microphone only when someone turned it on", () => {
+  const none = { source: "", active: false, mode: "demo", serverCallId: null };
+  assert.equal(effectiveSource(none), "");
+  assert.equal(effectiveSource({ ...none, source: "mic" }), "mic");
+  assert.equal(effectiveSource({ source: "mic", active: true, mode: "dialer", serverCallId: null }), "call");
+  // A practice call has nobody on the line, so it invents nothing.
+  assert.equal(effectiveSource({ ...none, active: true }), "");
+});
+
+test("the microphone's last lines show, with what is still being said last", () => {
+  const shown = { lines: [1, 2, 3].map(id => ({ id, track: "inbound", text: "line " + id, translation: id === 3 ? "linea 3" : "" })), live: { inbound: "and now" }, next: 4 };
+  const lines = micLines(shown, "es");
+  assert.deepEqual(lines.map(line => [line.turn, line.text, line.live, line.translation]), [["m3", "line 3", false, "linea 3"], ["live", "and now", true, undefined]]);
 });
