@@ -62,8 +62,8 @@ const CHOICES: Choice[] = [
     { value: "", name: "As the server is set", about: "Follows the phone service's own setting, which is Telnyx standard unless someone changed it." },
     { value: "standard", name: "Telnyx standard", about: "Telnyx's usual detection on each call." },
     { value: "premium", name: "Telnyx premium", about: "Telnyx's more accurate detection. Telnyx charges more for it on each call." },
-    { value: "own", name: "Our own detector", about: "Our speech engine listens for what voicemails say and for the beep. When it is not sure, or cannot answer, the caller is put through." },
-    { value: "off", name: "Off", about: "Nothing is detected: the caller is put through to voicemails too, and hangs up themselves." },
+    { value: "own", name: "Our own detector", about: "Our speech engine listens for what voicemails say and for the beep. The caller is connected at once, and a voicemail is hung up on as soon as it is heard." },
+    { value: "off", name: "Off", about: "Nothing is detected: the caller hangs up on voicemails themselves." },
   ] },
 ];
 

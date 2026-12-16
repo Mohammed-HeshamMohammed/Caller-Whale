@@ -46,12 +46,16 @@ func TestOurDetectionDoesWhatTelnyxsDoes(t *testing.T) {
 	}
 }
 
-// TestNobodyWaitsOnOurDetection: when the engine does not answer, the caller is put through, a late answer changes nothing, and the next
+// TestNobodyWaitsOnOurDetection: the caller is connected when the call is answered, before any detection. When the engine
+// does not answer the call goes on, a late answer changes nothing, and the next
 // calls use the server's own setting until our detection has rested.
 func TestNobodyWaitsOnOurDetection(t *testing.T) {
 	e := newEnv(t)
 	e.own()
 	e.sim.CaptionsToken = "" // the engine refuses every stream
+	if _, err := e.s.st.db.Exec(t.Context(), `INSERT INTO agent_credentials (user_id, credential_id, sip_username) VALUES ($1, 'cred-1', 'caller1')`, e.user); err != nil {
+		t.Fatal(err)
+	}
 	dial := func(phone string) *callRow {
 		t.Helper()
 		status, out := e.call("POST", "/api/v1/calls", map[string]any{"lead_id": e.addLead(phone), "scenario": "human_answered"})
@@ -70,7 +74,23 @@ func TestNobodyWaitsOnOurDetection(t *testing.T) {
 	if c.AMDMode != amdOwn || c.AMDResult != "" {
 		t.Fatalf("answered: detection %q, %q", c.AMDMode, c.AMDResult)
 	}
+	callers := func() (n int) { // the caller's browser phones rung for this call
+		e.sim.mu.Lock()
+		defer e.sim.mu.Unlock()
+		for _, leg := range e.sim.calls {
+			if leg.parent != nil && leg.parent.ccid == c.ccid() {
+				n++
+			}
+		}
+		return n
+	}
+	if callers() != 1 {
+		t.Fatalf("answered, before any detection: %d callers connected, want 1", callers())
+	}
 	e.s.ownOverdue(c.ID)
+	if callers() != 1 {
+		t.Fatalf("after the detection gave up: %d callers connected, want still 1", callers())
+	}
 	if c = e.loadCall(c.ID); c.AMDResult != "not_sure" {
 		t.Fatalf("no answer in time: %q", c.AMDResult)
 	}

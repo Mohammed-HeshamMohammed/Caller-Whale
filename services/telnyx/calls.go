@@ -458,12 +458,10 @@ func (s *server) react(ctx context.Context, ev event, c *callRow) {
 	case ev.EventType == "call.recording.saved" && c.ReportState == "reported" && !c.RecordingReported && c.RecordingURL != "":
 		s.reportRecording(ctx, c)
 	}
-	// A person answered a call the caller placed: connect the caller's browser phone to them. With machine detection on, that waits
-	// for its answer, so a machine is never put through to the caller. An answer it is not sure of goes to the caller too: it may be a
-	// person, who would otherwise hear nothing until they hung up.
-	if c.Direction == "outgoing" && leg == "" && live && c.TransferTo == "" &&
-		((ev.EventType == "call.answered" && c.AMDMode == "") ||
-			(strings.HasSuffix(ev.EventType, "detection.ended") && (c.AMDResult == "human" || c.AMDResult == "not_sure"))) {
+	// Someone answered a call the caller placed: connect the caller's browser phone at once. Machine detection, Telnyx's or ours, and
+	// the captions listen beside the call and never hold it up: nobody who answers waits in silence for them. When a machine is heard,
+	// the call is ended (above), so the caller may hear a voicemail's first seconds.
+	if c.Direction == "outgoing" && leg == "" && live && c.TransferTo == "" && ev.EventType == "call.answered" {
 		var username string
 		_ = s.st.db.QueryRow(ctx, `SELECT sip_username FROM agent_credentials WHERE user_id = $1`, c.UserID).Scan(&username)
 		if username == "" {

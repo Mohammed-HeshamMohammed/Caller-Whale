@@ -4,8 +4,8 @@ package telnyx
 // dialer streams the lead's side to our speech engine (captions_stream.go), which tells a voicemail from a person and hears the beep
 // (package detect in engines/speech-engine). Its answers come to POST /internal/v1/detection and are handled as Telnyx's own events are.
 //
-// The caller never waits on a server that is down: with no answer in ownAnswerWait, or no stream at all, they are put through as for a
-// "not sure", and for ownRest the calls use the server's own setting (TELNYX_AMD) instead.
+// The caller is connected as soon as the call is answered and never waits for it (react in calls.go). With no answer in ownAnswerWait, or
+// no stream at all, it counts as "not sure": the call goes on, and for ownRest the calls use the server's own setting (TELNYX_AMD) instead.
 
 import (
 	"context"
@@ -52,14 +52,14 @@ func (s *server) ownEvent(ctx context.Context, c *callRow, part, result string) 
 	return nil
 }
 
-// ownFailed puts the caller through when our engine cannot say who answered.
+// ownFailed lets the call go on as "not sure" when our engine cannot say who answered.
 func (s *server) ownFailed(ctx context.Context, c *callRow, why string) {
-	log.Printf("WARN call %s: our voicemail detection did not answer (%s): the caller is put through", c.ID, why)
+	log.Printf("WARN call %s: our voicemail detection did not answer (%s): the call goes on without it", c.ID, why)
 	if _, err := s.st.db.Exec(ctx, `INSERT INTO own_detection_failure (failed_at) VALUES ($1) ON CONFLICT (one) DO UPDATE SET failed_at = excluded.failed_at`, s.now()); err != nil {
 		log.Printf("ERROR keeping that our voicemail detection failed: %v", err)
 	}
 	if err := s.ownEvent(ctx, c, "detection", "not_sure"); err != nil {
-		log.Printf("ERROR call %s: putting the caller through: %v", c.ID, err)
+		log.Printf("ERROR call %s: keeping that its detection did not answer: %v", c.ID, err)
 	}
 }
 

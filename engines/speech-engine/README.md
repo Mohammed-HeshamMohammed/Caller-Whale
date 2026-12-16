@@ -167,19 +167,20 @@ offer are we talking about? I'm not sure what it's worth right now." came back a
 ## Telling a voicemail from a person
 
 When Caller Whale's owner picks our own detector (management dashboard, Calling and data, Captions and voicemail), the dialer streams the
-lead's side of each answered call here, with the captions or alone, and package `detect` answers within 6 seconds of audio:
+lead's side of each answered call here, with the captions or alone, and package `detect` answers within 6 seconds of audio. The caller
+is connected from the start and does not wait for it:
 
 - **machine** only for what voicemails say ("leave a message", "after the tone"; English and Spanish) or a beep after talking. Talking for
   long is never enough: hanging up on a person is the worst mistake.
 - **human** when someone says something else and waits.
-- **not_sure** for silence, a phone menu, an assistant that screens calls, or no answer in time. The caller is put through.
+- **not_sure** for silence, a phone menu, an assistant that screens calls, or no answer in time. The call goes on.
 
 After a voicemail it listens on for the beep, so a recorded message starts at the right moment. Silero VAD tells when someone talks, and the
 words come from Parakeet v3 (the Spanish model, which knows English too), so an engine built without Spanish has no detector. It works beside
 the captions, not after them.
 
 Measured 2026-12-16 on 437 test calls: none of 329 people was taken for a voicemail (230 of them real phone callers, MInDS-14, CC-BY-4.0). Of
-96 voicemails, in computer voices, 73 were caught (76%), half within 3 seconds; the other 23 went to the caller. The beep was heard on all
+96 voicemails, in computer voices, 73 were caught (76%), half within 3 seconds; the other 23 would go on until the caller hangs up. The beep was heard on all
 58 caught ones that had one. Missed are greetings that say nothing a voicemail says, or only after a pause ("Hi, this is Carol. …"). The 110M
 English model caught fewer (58) and not Spanish. A call takes 1.15 s of work on one core. Not yet tried on real voicemails.
 
