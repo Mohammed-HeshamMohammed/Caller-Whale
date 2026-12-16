@@ -101,6 +101,7 @@ jobs:
         --- PASS: TestShiftIndicatorMeetingAndIdleEnd
         --- PASS: TestStaffLimitAnAgency
         --- PASS: TestCallingRules
+        --- PASS: TestTheOwnerPicksTheCaptionsLevel
         --- PASS: TestPracticeAgency
 
   messaging:
@@ -183,7 +184,7 @@ jobs:
         --- PASS: TestEveryCallScenarioLogsTheRightOutcomeOnceWhateverTheWebhookOrder
         --- PASS: TestTextsAreConversationsDeliveryMovesForwardAndStopIsObeyed
         --- PASS: TestACallPlaysThroughTheSplitContainers
-        --- PASS: TestAnAdminPicksTheCaptionsLevel
+        --- PASS: TestTheOwnersCaptionsLevelIsInEveryAddress
         --- PASS: TestAClosedAgencysCallsAndTextsAreDeleted
         --- PASS: TestBudgetsStopPaidUseAndChargeTheLeadsTeam
         --- PASS: TestOverviewCardShowsLowBudgetsAndNumberHealth
@@ -446,7 +447,7 @@ jobs:
         --- PASS: TestTheVoiceDetectorFindsWhereALineStartsAndEnds
         --- PASS: TestABehindDialerGetsTheNewestWordsAndEveryFinishedLine
         --- PASS: TestTheLevelPicksTheRecogniser
-        --- PASS: TestAnAgencysChoiceHoldsForItsCallsOnly
+        --- PASS: TestAChosenLevelHoldsForItsCallsOnly
         --- PASS: TestAChosenLevelIsSignedAndReachesTheListener
         --- PASS: TestACallStartsAtTheFastestLevelAndGetsBetterWithRoom
         --- PASS: TestASlowServersFinishedLinesComeSooner

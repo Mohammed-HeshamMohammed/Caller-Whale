@@ -527,39 +527,41 @@ func TestCaptionsCanBeTriedWithoutACall(t *testing.T) {
 	}
 }
 
-// TestAnAdminPicksTheCaptionsLevel: automatic until an admin picks a level; then every stream address names it, signed, and an empty
-// level goes back to automatic.
-func TestAnAdminPicksTheCaptionsLevel(t *testing.T) {
+// TestTheOwnersCaptionsLevelIsInEveryAddress: automatic until Caller Whale's owner picks a level in the management dashboard; then every
+// stream address names it, signed. The CRM is asked at most every captionsLevelKept, and while it is down the last answer stands.
+func TestTheOwnersCaptionsLevelIsInEveryAddress(t *testing.T) {
 	e := newEnv(t)
-	address := func() url.Values {
+	now := e.now()
+	e.s.now = func() time.Time { return now }
+	check := func(want string) {
 		t.Helper()
-		status, got := e.call("POST", "/api/v1/calls/captions-try", map[string]any{})
-		if status != 200 {
-			t.Fatalf("a practice: %d %v", status, got)
-		}
-		u, err := url.Parse(got["url"].(string))
+		u, err := url.Parse(e.s.captionsStreamURL("call-1", "en", "", e.s.captionsLevel(context.Background())))
 		if err != nil {
 			t.Fatal(err)
 		}
-		return u.Query()
-	}
-	if q := address(); q.Has("level") {
-		t.Fatalf("a level nobody picked: %v", q)
-	}
-	if status, _ := e.call("PUT", "/api/v1/calls/captions-level", map[string]any{"level": "perfect"}); status != 400 {
-		t.Fatalf("an unknown level: %d", status)
-	}
-	for _, level := range []string{"light", "fast", "best", ""} {
-		if status, _ := e.call("PUT", "/api/v1/calls/captions-level", map[string]any{"level": level}); status != 200 {
-			t.Fatalf("picking %q: %d", level, status)
-		}
-		if status, got := e.call("GET", "/api/v1/calls/captions-settings", nil); status != 200 || got["level"] != level {
-			t.Fatalf("the settings screen after picking %q: %d %v", level, status, got)
-		}
-		q := address()
+		q := u.Query()
 		exp, _ := strconv.ParseInt(q.Get("exp"), 10, 64)
-		if q.Get("level") != level || q.Get("sig") != captionsSignature(e.s.cfg.captionsToken, q.Get("call"), "en", "", level, exp) {
-			t.Fatalf("the address after picking %q: %v", level, q)
+		if q.Get("level") != want || q.Has("level") != (want != "") || q.Get("sig") != captionsSignature(e.s.cfg.captionsToken, "call-1", "en", "", want, exp) {
+			t.Fatalf("want level %q: %v", want, q)
 		}
 	}
+	set := func(level string, down bool) {
+		e.crm.mu.Lock()
+		e.crm.level, e.crm.levelDown = level, down
+		e.crm.mu.Unlock()
+	}
+	check("")
+	set("best", false)
+	check("") // asked a moment ago
+	now = now.Add(captionsLevelKept)
+	check("best")
+	set("", true)
+	now = now.Add(captionsLevelKept)
+	check("best")
+	set("unheard-of", false)
+	now = now.Add(captionsLevelKept)
+	check("best")
+	set("", false)
+	now = now.Add(captionsLevelKept)
+	check("")
 }

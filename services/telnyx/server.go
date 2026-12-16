@@ -80,8 +80,9 @@ type server struct {
 	webhookKey ed25519.PublicKey
 	sim        *simulator // simulate mode: the fake Telnyx this service talks to
 	now        func() time.Time
-	budget     budgets   // billing's budgets; nil: nothing is limited
-	reg        registrar // the carrier's 10DLC registration
+	budget     budgets      // billing's budgets; nil: nothing is limited
+	reg        registrar    // the carrier's 10DLC registration
+	level      *chosenLevel // captions_level.go
 }
 
 type req struct {
@@ -332,19 +333,6 @@ func (s *server) handler() http.Handler {
 		err := s.putCaptionsTranslation(q.r.Context(), q.sc, ask.To)
 		if err == nil {
 			writeJSON(q.w, http.StatusOK, map[string]any{"to": ask.To})
-		}
-		return err
-	}))
-	mux.Handle("PUT /api/v1/calls/captions-level", s.member(func(q *req) error {
-		var ask struct {
-			Level string `json:"level"`
-		}
-		if err := readJSON(q.w, q.r, &ask); err != nil {
-			return err
-		}
-		err := s.putCaptionsLevel(q.r.Context(), q.sc, ask.Level)
-		if err == nil {
-			writeJSON(q.w, http.StatusOK, map[string]any{"level": ask.Level})
 		}
 		return err
 	}))

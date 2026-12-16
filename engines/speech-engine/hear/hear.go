@@ -305,7 +305,7 @@ func NewListener(m *Models, rate int, refreshSeconds float64) *Listener {
 // Behind tells the side how much of its audio waits to be heard.
 func (l *Listener) Behind(d time.Duration) { l.pace.Behind(d) }
 
-// Choose keeps the side at the level the agency picked ("": the one that fits the server).
+// Choose keeps the side at the level picked for the call ("": the one that fits the server).
 func (l *Listener) Choose(level string) { l.pace.Choose(level) }
 
 // Close frees the listener's stream.

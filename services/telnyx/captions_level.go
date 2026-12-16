@@ -2,39 +2,44 @@ package telnyx
 
 import (
 	"context"
-	"errors"
 	"log"
-
-	"github.com/jackc/pgx/v5"
+	"sync"
+	"time"
 )
 
-// captionLevels are the speech engine's levels (package pace in engines/speech-engine) an agency may pick for its calls: light is the
-// quickest, best the most accurate and the most work for the server. Without a choice the engine starts light and goes up while the
-// server has room.
+// captionLevels are the speech engine's levels (package pace in engines/speech-engine): light is the quickest, best the most accurate
+// and the most work for the server. Caller Whale's owner may pick one for every agency's calls in the management dashboard, which
+// crm-core keeps (services/crm-core/platform_captions.go); without a choice the engine starts light and goes up while the server has room.
 var captionLevels = map[string]bool{"light": true, "fast": true, "best": true}
 
-// captionsLevel is the level the agency picked, or "" for automatic.
-func (s *server) captionsLevel(ctx context.Context, org string) string {
-	var level *string
-	err := s.st.db.QueryRow(ctx, `SELECT captions_level FROM sms_settings WHERE org_id = $1`, org).Scan(&level)
-	if err != nil && !errors.Is(err, pgx.ErrNoRows) {
-		log.Printf("WARN captions level for %s: %v", org, err)
-	}
-	if level == nil {
-		return ""
-	}
-	return *level
+const (
+	captionsLevelKept = 15 * time.Second // how long the CRM's answer is used before it is asked again
+	captionsLevelWait = 2 * time.Second  // captions never wait longer than this for it
+)
+
+// chosenLevel is the CRM's last answer, on this container.
+type chosenLevel struct {
+	sync.Mutex
+	level string
+	asked time.Time
 }
 
-// putCaptionsLevel is PUT /api/v1/calls/captions-level {level}: from the next answered call on.
-func (s *server) putCaptionsLevel(ctx context.Context, sc scope, level string) error {
-	if !sc.can("admin") {
-		return forbidden("The owner or an admin picks how captions are heard.")
+// captionsLevel is the level the owner picked, or "" for automatic. While the CRM cannot be asked, the last answer stands.
+func (s *server) captionsLevel(ctx context.Context) string {
+	s.level.Lock()
+	defer s.level.Unlock()
+	if !s.level.asked.IsZero() && s.now().Sub(s.level.asked) < captionsLevelKept {
+		return s.level.level
 	}
-	if level != "" && !captionLevels[level] {
-		return bad("Captions are heard at light, fast or best, or automatically (an empty level).")
+	s.level.asked = s.now()
+	ctx, cancel := context.WithTimeout(ctx, captionsLevelWait)
+	defer cancel()
+	level, err := s.crm.captionsLevel(ctx)
+	switch {
+	case err != nil:
+		log.Printf("WARN the captions level stays %q: %v", s.level.level, err)
+	case level == "" || captionLevels[level]:
+		s.level.level = level
 	}
-	_, err := s.st.db.Exec(ctx, `INSERT INTO sms_settings (org_id, captions_level) VALUES ($1, NULLIF($2, ''))
-		ON CONFLICT (org_id) DO UPDATE SET captions_level = EXCLUDED.captions_level`, sc.orgID, level)
-	return err
+	return s.level.level
 }

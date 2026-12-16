@@ -245,9 +245,9 @@ func TestTheHostsCounters(t *testing.T) {
 	}
 }
 
-// TestAnAgencysChoiceHoldsForItsCallsOnly: a side with a chosen level keeps it while the shared level stays where it was, and an
+// TestAChosenLevelHoldsForItsCallsOnly: a side with a chosen level keeps it while the shared level stays where it was, and an
 // unknown name leaves the side with the others.
-func TestAnAgencysChoiceHoldsForItsCallsOnly(t *testing.T) {
+func TestAChosenLevelHoldsForItsCallsOnly(t *testing.T) {
 	p := New(nil)
 	chosen, other := p.Side(), p.Side()
 	for _, l := range Levels {

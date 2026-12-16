@@ -96,7 +96,7 @@ func (p *Pace) Level() Level {
 // Side is one side of a call, used by one goroutine at a time.
 type Side struct {
 	p      *Pace
-	chosen *Level    // the level the agency picked for its calls; nil: the one that fits the server now
+	chosen *Level    // the level picked for the call; nil: the one that fits the server now
 	owed   time.Time // until then, being late is the finished line's doing
 	late   bool
 }

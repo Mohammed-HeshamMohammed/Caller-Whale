@@ -19,8 +19,8 @@ function useCrm(auth: Auth, path: string, again = 0) {
 
 /** What staff may do about an agency's calling, texting and data from the CRM's side. */
 export function PlatformOps({ request, auth, canManage, onAgency }: { request: Api; auth: Auth; canManage: boolean; onAgency: (org: string) => void }) {
-  const [tab, setTab] = useState<"carrier" | "email" | "limits" | "rules" | "restores" | "deletions" | "learning" | "practice">("carrier");
-  const tabs = [["carrier", "Carrier and texting"], ["email", "Email standing"], ["limits", "Stops and limits"], ["rules", "Calling rules"], ["restores", "Restores"], ["deletions", "Agencies to delete"], ["learning", "Shared learning"], ["practice", "Practice agencies"]] as const;
+  const [tab, setTab] = useState<"carrier" | "email" | "limits" | "rules" | "restores" | "deletions" | "learning" | "practice" | "captions">("carrier");
+  const tabs = [["carrier", "Carrier and texting"], ["email", "Email standing"], ["limits", "Stops and limits"], ["rules", "Calling rules"], ["restores", "Restores"], ["deletions", "Agencies to delete"], ["learning", "Shared learning"], ["practice", "Practice agencies"], ["captions", "Live captions"]] as const;
   return <section className="admin-manage card" aria-label="Calling and data">
     <div><h2 className="sr-only">Calling and data</h2><p className="muted">How each agency stands with the carriers and with email, what is stopped or capped, and requests about its data.</p></div>
     <div className="settings-tabs" role="tablist" aria-label="Calling and data">{tabs.map(([key, label]) => <button key={key} type="button" role="tab" aria-selected={tab === key} onClick={() => setTab(key)}>{label}</button>)}</div>
@@ -31,6 +31,7 @@ export function PlatformOps({ request, auth, canManage, onAgency }: { request: A
     {tab === "practice" && <Practice request={request} auth={auth} canManage={canManage} onAgency={onAgency} />}
     {tab === "restores" && <Restores auth={auth} canManage={canManage} onAgency={onAgency} />}
     {tab === "deletions" && <Deletions request={request} canManage={canManage} onAgency={onAgency} />}
+    {tab === "captions" && <Captions auth={auth} />}
     {tab === "learning" && <Learning auth={auth} canManage={canManage} onAgency={onAgency} />}
   </section>;
 }
@@ -46,6 +47,33 @@ function useAct(auth: Auth, reload: () => void) {
     setBusy(false);
   });
   return { act, busy, note: <>{second.prompt}{message && <p className="notice" role="status">{message}</p>}</> };
+}
+
+const captionLevels = [
+  ["", "Automatic (recommended)", "Starts with the fastest and becomes more accurate while the server has room."],
+  ["light", "Fastest", "Words and finished lines come soonest, with a few more mistakes."],
+  ["fast", "Balanced", "Fast words while people talk, and accurate finished lines."],
+  ["best", "Most accurate", "The fewest mistakes while people talk. It is the most work for the server, so captions can come late when it is busy."],
+] as const;
+
+/** How every agency's live captions are heard: the owner picks, other staff see it. */
+function Captions({ auth }: { auth: Auth }) {
+  const [again, setAgain] = useState(0);
+  const { data, error } = useCrm(auth, "/api/v1/platform/captions", again);
+  const { act, busy, note } = useAct(auth, () => setAgain(n => n + 1));
+  const [picked, setPicked] = useState<string | null>(null);
+  if (error) return <p role="alert">{error}</p>;
+  if (!data) return <p className="muted" role="status">Loading…</p>;
+  const level = picked ?? data.level;
+  const save = (event: FormEvent) => { event.preventDefault(); void act(() => gatewayCall(auth, "PUT", "/api/v1/platform/captions", { level }), `Captions are set to ${captionLevels.find(([id]) => id === level)?.[1].replace(" (recommended)", "").toLowerCase()}. New calls in every agency follow it.`); };
+  return <form className="staff-form" onSubmit={save}>{note}
+    <p className="muted">One choice for every agency, from the next call on.{!data.can_change && " Only Caller Whale's owner changes it."}</p>
+    <fieldset disabled={!data.can_change || busy} className="work-fields"><legend className="sr-only">Speed or accuracy</legend>
+      {captionLevels.map(([id, name, about]) => <label key={id} className="invite-approval"><input type="radio" name="captions-level" value={id} checked={level === id} onChange={() => setPicked(id)} /><span>{name}<small className="admin-member-email">{about}</small></span></label>)}
+      {data.can_change && <button className="button primary" disabled={busy || level === data.level}>Save</button>}
+    </fieldset>
+    {data.changed_at && <p className="muted">Last changed by {data.changed_by || "the owner"}, {when(data.changed_at)}.</p>}
+  </form>;
 }
 
 /** Each agency's email bounces and complaints over 30 days, its step (warned, limited, suspended), its appeal, and clearing a step (CRM-10, CRM-48). */

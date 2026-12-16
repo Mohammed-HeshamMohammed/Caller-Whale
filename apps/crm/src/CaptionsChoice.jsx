@@ -6,14 +6,6 @@ import { Badge, Card, Checkbox, Field, Select } from "./ui.jsx";
 
 const NAMES = { en: "English", es: "Spanish" };
 
-// The speech engine's levels (engines/speech-engine/README.md), "" for automatic.
-const LEVELS = [
-  ["", "Automatic (recommended)", "Starts with the fastest and becomes more accurate while the server has room."],
-  ["light", "Fastest", "Words and finished lines come soonest, with a few more mistakes."],
-  ["fast", "Balanced", "Fast words while people talk, and accurate finished lines."],
-  ["best", "Most accurate", "The fewest mistakes while people talk. It is the most work for the server, so captions can come late when it is busy."],
-];
-
 // The language calls are captioned in, and the language the lead's words are also shown in (AI-11, AI-19).
 // Both are heard and translated on Caller Whale's own speech engine: no call audio or text goes to an outside company.
 export function CaptionsChoice({ notify, owner = false }) {
@@ -104,24 +96,6 @@ export function CaptionsChoice({ notify, owner = false }) {
           ))}
         </Select>
       </Field>
-      {settings.level !== undefined && (
-        <Field label="Speed or accuracy" help={LEVELS.find(([id]) => id === settings.level)?.[2]}>
-          <Select
-            value={settings.level}
-            disabled={busy || !settings.can_change}
-            onChange={event => {
-              const level = event.target.value;
-              save(() => dialer.setCaptionsLevel(level), { ...settings, level }, "Captions are set to " + LEVELS.find(([id]) => id === level)[1].replace(" (recommended)", "").toLowerCase() + " from the next call on");
-            }}
-          >
-            {LEVELS.map(([id, name]) => (
-              <option key={id} value={id}>
-                {name}
-              </option>
-            ))}
-          </Select>
-        </Field>
-      )}
       {!settings.can_change && (
         <div className="row">
           <Badge>Set by the owner or an admin</Badge>

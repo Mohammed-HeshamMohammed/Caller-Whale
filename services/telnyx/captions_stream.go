@@ -45,7 +45,7 @@ func checkCaptions(c config) error {
 
 // captionsSignature signs a stream's call, language, the language its finished lines are translated into ("" for none) and expiry
 // with the shared token (Signature in engines/speech-engine/server).
-// A level the agency picked is signed after the rest; without one the signature is the same as before there were levels.
+// A level the owner picked is signed after the rest; without one the signature is the same as before there were levels.
 func captionsSignature(token, call, lang, to, level string, expires int64) string {
 	mac := hmac.New(sha256.New, []byte(token))
 	mac.Write([]byte(call + "|" + lang + "|" + to + "|" + strconv.FormatInt(expires, 10)))
@@ -89,7 +89,7 @@ func (s *server) startCaptions(ctx context.Context, c *callRow) {
 	if to == lang {
 		to = ""
 	}
-	if err := s.carrier.action(ctx, *c.CallControlID, "streaming_start", map[string]any{"stream_url": s.captionsStreamURL(c.ID, lang, to, s.captionsLevel(ctx, c.OrgID)),
+	if err := s.carrier.action(ctx, *c.CallControlID, "streaming_start", map[string]any{"stream_url": s.captionsStreamURL(c.ID, lang, to, s.captionsLevel(ctx)),
 		"stream_track": "both_tracks", "client_state": base64.StdEncoding.EncodeToString([]byte(c.ID))}); err != nil {
 		log.Printf("WARN call %s: streaming_start: %v", c.ID, err)
 	}

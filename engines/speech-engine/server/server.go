@@ -3,7 +3,7 @@
 // picked another language, and each line goes to the dialer as it is said and when it is finished.
 //
 //   - The stream's address is made and signed by the dialer (services/telnyx/captions_stream.go): call, lang, to, exp and sig, an
-//     HMAC of "call|lang|to|exp" with CAPTIONS_TOKEN. When the agency picked a level (package pace), level too, signed after the rest. Anything else is refused before it becomes a websocket, as is an address
+//     HMAC of "call|lang|to|exp" with CAPTIONS_TOKEN. When the owner picked a level (package pace), level too, signed after the rest. Anything else is refused before it becomes a websocket, as is an address
 //     past its expiry.
 //   - Lines go to the dialer's POST /internal/v1/captions with the same token, in the order they were heard, a finished line with
 //     its translation.
@@ -72,7 +72,7 @@ type Engine struct {
 }
 
 // Signature is the dialer's signature of a stream address (captionsSignature in services/telnyx/captions_stream.go).
-// level is the agency's choice; without one the signature is the same as before there were levels.
+// level is the owner's choice; without one the signature is the same as before there were levels.
 func Signature(token, call, lang, to, level string, expires int64) string {
 	mac := hmac.New(sha256.New, []byte(token))
 	mac.Write([]byte(call + "|" + lang + "|" + to + "|" + strconv.FormatInt(expires, 10)))

@@ -412,7 +412,7 @@ type choosyListener struct {
 
 func (c *choosyListener) Choose(level string) { c.told <- level }
 
-// TestAChosenLevelIsSignedAndReachesTheListener: the agency's level is in the dialer's signed address, so nobody can change it, and
+// TestAChosenLevelIsSignedAndReachesTheListener: the chosen level is in the dialer's signed address, so nobody can change it, and
 // each side of the call is heard at it.
 func TestAChosenLevelIsSignedAndReachesTheListener(t *testing.T) {
 	now := time.Unix(1797000000, 0)

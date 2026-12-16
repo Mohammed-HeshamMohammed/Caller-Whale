@@ -53,7 +53,9 @@ type fakeCRM struct {
 	clearedAt  *time.Time
 	aiCosts    []aiUsage // what each AI answer cost, told to the CRM (CRM-48)
 	blocksDown bool      // the CRM does not take blocks (TEL-23 review)
-	blockLog   []string  // what the CRM took, in order: "block" or "lift" (TEL-23 review)
+	level      string    // the owner's captions level, and whether the CRM cannot be asked for it
+	levelDown  bool
+	blockLog   []string // what the CRM took, in order: "block" or "lift" (TEL-23 review)
 }
 
 func (f *fakeCRM) aiCost(_ context.Context, _, _ string, used aiUsage) error {
@@ -61,6 +63,15 @@ func (f *fakeCRM) aiCost(_ context.Context, _, _ string, used aiUsage) error {
 	defer f.mu.Unlock()
 	f.aiCosts = append(f.aiCosts, used)
 	return nil
+}
+
+func (f *fakeCRM) captionsLevel(context.Context) (string, error) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	if f.levelDown {
+		return "", errors.New("the CRM is down")
+	}
+	return f.level, nil
 }
 
 func (f *fakeCRM) erasures(context.Context) ([]erasure, error) {

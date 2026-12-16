@@ -57,7 +57,7 @@ func NewVADListener(m *Models, rate int, refreshSeconds float64) *VADListener {
 // Behind tells the side how much of its audio waits to be heard.
 func (l *VADListener) Behind(d time.Duration) { l.pace.Behind(d) }
 
-// Choose keeps the side at the level the agency picked ("": the one that fits the server).
+// Choose keeps the side at the level picked for the call ("": the one that fits the server).
 func (l *VADListener) Choose(level string) { l.pace.Choose(level) }
 
 // Close frees the detector.
