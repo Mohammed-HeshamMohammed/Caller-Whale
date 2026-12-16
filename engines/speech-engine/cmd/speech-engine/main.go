@@ -13,7 +13,9 @@ import (
 	"strings"
 	"time"
 
+	"callerwhale/speech-engine/detect"
 	"callerwhale/speech-engine/hear"
+	"callerwhale/speech-engine/pace"
 	"callerwhale/speech-engine/server"
 	"callerwhale/speech-engine/translate"
 )
@@ -54,6 +56,32 @@ func fromEnv(env func(string) string) (settings, error) {
 
 func exists(p string) bool { _, err := os.Stat(p); return err == nil }
 
+// withQuick loads the language's small recogniser (<lang>-quick) when the image has it.
+func withQuick(m *hear.Models, models, lang, about string) (string, error) {
+	dir := filepath.Join(models, lang+"-quick")
+	if !exists(dir) {
+		return about, nil
+	}
+	var err error
+	m.Quick, err = hear.LoadFinish(dir, 1)
+	return about + " and the quick one", err
+}
+
+// detector tells a voicemail from a person on one call: the voice activity detector, and the accurate model for the words.
+type detector struct {
+	*detect.Detector
+	talking *hear.Talking
+}
+
+func (d detector) Close() { d.talking.Close() }
+
+func newDetector(m *hear.Models) func(int) server.Detector {
+	return func(rate int) server.Detector {
+		t := hear.NewTalking(m.VAD, rate)
+		return detector{detect.New(rate, t.Hear, func(x []float32) string { return m.Words(rate, x) }), t}
+	}
+}
+
 func main() {
 	log.SetFlags(0)
 	s, err := fromEnv(os.Getenv)
@@ -61,8 +89,10 @@ func main() {
 		log.Fatal(err)
 	}
 	work := make(chan struct{}, s.threads)
+	paced := pace.New(pace.Host("/proc"))
 	langs := map[string]func(int) server.Listener{}
 	var loaded []string
+	var tells func(int) server.Detector
 	for lang := range server.Languages {
 		dir, final, vad := filepath.Join(s.models, lang), filepath.Join(s.models, lang+"-final"), filepath.Join(s.models, "vad", "silero_vad.onnx")
 		if !exists(dir) {
@@ -70,19 +100,26 @@ func main() {
 			if !exists(final) || !exists(vad) {
 				continue
 			}
-			m := &hear.Models{Work: work}
+			m := &hear.Models{Work: work, Pace: paced}
 			if m.VAD, err = hear.LoadVAD(vad); err != nil {
 				log.Fatal(err)
 			}
 			if m.Finish, err = hear.LoadFinish(final, 1); err != nil {
 				log.Fatal(err)
 			}
+			about := lang + " with the voice activity detector and the accurate model"
+			if about, err = withQuick(m, s.models, lang, about); err != nil {
+				log.Fatal(err)
+			}
+			// Its accurate model (Parakeet v3) knows English and 24 other languages too, so whoever answers is understood, whatever the
+			// agency's language.
+			tells = newDetector(m)
 			refresh := s.refresh
 			langs[lang] = func(rate int) server.Listener { return hear.NewVADListener(m, rate, refresh) }
-			loaded = append(loaded, lang+" with the voice activity detector and the accurate model")
+			loaded = append(loaded, about)
 			continue
 		}
-		m := &hear.Models{Work: work}
+		m := &hear.Models{Work: work, Pace: paced}
 		if m.Live, err = hear.LoadLive(dir, 1); err != nil {
 			log.Fatal(err)
 		}
@@ -97,6 +134,9 @@ func main() {
 				log.Fatal(err)
 			}
 			about += " with punctuation"
+		}
+		if about, err = withQuick(m, s.models, lang, about); err != nil {
+			log.Fatal(err)
 		}
 		refresh := s.refresh
 		langs[lang] = func(rate int) server.Listener { return hear.NewListener(m, rate, refresh) }
@@ -115,8 +155,8 @@ func main() {
 			pairs[p] = t
 		}
 	}
-	e := &server.Engine{Token: s.token, DialerURL: s.dialer, MaxCalls: s.maxCalls, Languages: langs, Translators: pairs,
-		Client: &http.Client{Timeout: 5 * time.Second}, Now: time.Now}
+	e := &server.Engine{Token: s.token, DialerURL: s.dialer, MaxCalls: s.maxCalls, Languages: langs, Translators: pairs, Detect: tells,
+		Client: &http.Client{Timeout: 5 * time.Second}, Now: time.Now, Level: func() string { return paced.Level().Name }}
 	names := []string{}
 	for p := range pairs {
 		names = append(names, p)

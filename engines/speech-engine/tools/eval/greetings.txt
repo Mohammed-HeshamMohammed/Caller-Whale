@@ -1,0 +1,70 @@
+# What is heard when a call is answered: who | language | the words. A number in brackets is a pause in seconds; (beep) is the beep.
+machine|en|Hi, you've reached Dana Wilson. I can't come to the phone right now, so please leave your name and number after the tone and I'll call you back. (0.8) (beep)
+machine|en|Your call has been forwarded to an automatic voice message system. Five one two, five five five, zero one four two, is not available. At the tone, please record your message. When you have finished recording, you may hang up, or press one for more options. (0.5) (beep)
+machine|en|Hey, it's Mike. Leave a message. (0.6) (beep)
+machine|en|Hi, this is Carol. (0.7) I'm either on the other line or away from my desk. Leave me a message and have a great day. (1.0) (beep)
+machine|en|The person you are trying to reach is not available. Please leave a message after the tone. (0.4) (beep)
+machine|en|The Google subscriber you have called is not available. Please leave a message after the tone. (0.4) (beep)
+machine|en|We're sorry. (0.4) The customer you are calling has a voicemail box that has not been set up yet. Please try your call again later. Goodbye.
+machine|en|The mailbox is full and cannot accept any messages at this time. Goodbye.
+machine|en|Thank you for calling the Hendersons. Nobody can take your call at the moment, but if you leave your name, number and a brief message, somebody will get back to you as soon as possible. (1.0) (beep)
+machine|en|Hello? (1.0) Just kidding, I'm not really here. Leave a message. (0.8) (beep)
+machine|en|You have reached the voicemail of Robert Thibodaux at Kessler Homes. I'm currently out of the office and will return on Monday. (0.6) (beep)
+machine|en|Hi there, sorry I missed you. Send me a text, I never listen to these. Bye. (1.0) (beep)
+machine|en|You know what to do. (0.7) (beep)
+machine|en|This is Priyanka. Please leave me a detailed message and I'll get back with you shortly. Thanks. (0.8) (beep)
+machine|en|Hi, you've reached Tom and Lisa. (0.9) We can't get to the phone, so do your thing at the beep. (0.7) (beep)
+machine|en|Wireless customer. (0.6) Five five five, zero one nine eight, is not available. Please leave a message. (0.5) (beep)
+machine|en|The number you have dialed is not in service. Please check the number and dial again.
+machine|en|Good day, this is Margaret Okafor with Marigold Lane Realty. I'm showing houses right now, but your call is very important to me. Leave your phone number and I'll return your call as soon as I can. (1.0) (beep)
+machine|en|Yo, it's Dwayne, I'm busy, hit me up later. (0.8) (beep)
+machine|en|Thank you for calling Juniper Hollow Dental. Our office is closed. Our business hours are Monday through Friday, eight to five. If this is an emergency, please call nine one one. (1.0) (beep)
+machine|en|I'm sorry, but the person you called has a voice mailbox that has not been set up yet. Goodbye.
+machine|en|Hi, I'm probably at work or asleep. Text me. (0.9) (beep)
+machine|en|Hi, you've reached four two one, nine nine, zero zero. No one is available to take your call. Please leave a message. (0.9) (beep)
+machine|en|Hello, this is Gwendolyn's phone. She's out walking the dogs. Tell her who you are and what you want, and speak slowly. (1.0) (beep)
+machine|en|Please leave your message for (0.6) Tobias Brandt. (0.5) (beep)
+machine|es|Hola, te has comunicado con Marisol. En este momento no puedo contestar. Deja tu mensaje después del tono. (0.8) (beep)
+machine|es|La persona a la que usted llama no está disponible. Por favor, deje su mensaje después de la señal. (0.5) (beep)
+machine|es|Ha llamado a la familia Ramírez. No estamos en casa. Deje su nombre y su número, y le llamamos lo antes posible. (0.9) (beep)
+machine|es|Su llamada ha sido transferida a un buzón de voz. (0.5) (beep)
+machine|es|Hola, soy Esteban, déjame un mensaje y te llamo. (0.8) (beep)
+machine|es|El número que usted marcó no está en servicio. Verifique el número y marque de nuevo.
+machine|es|Hola, habla Guadalupe. Estoy trabajando, mándame un texto. Gracias. (0.9) (beep)
+person|en|Hello?
+person|en|Hi.
+person|en|Yeah?
+person|en|Hello, this is John.
+person|en|Dana speaking.
+person|en|Hello? (1.5) Hello? Who is this?
+person|en|Good morning, Smith Realty, this is Anna, how can I help you?
+person|en|You've reached Kessler Homes, this is Robert. What can I do for you?
+person|en|Thank you for calling Juniper Hollow Dental, this is Gwendolyn speaking, how may I direct your call?
+person|en|Hi, yes, hold on one second. (0.4) Okay, go ahead.
+person|en|I can't talk right now, I'm at work at the moment. Can you call me back later?
+person|en|He's not available right now. Would you like to leave a message?
+person|en|She can't come to the phone, she's cooking. Who's calling?
+person|en|Hey, sorry I missed your call earlier. What's up?
+person|en|Who is this? Stop calling me.
+person|en|Take me off your list, I've told you people ten times that the house is not for sale and I don't want any more of these calls, do you understand me?
+person|en|Wilson residence.
+person|en|Is this about the house?
+person|en|Hello, hello, can you hear me? I'm in the car.
+person|en|Hey, honey, did you pick up the milk?
+person|en|Yes, this is she.
+person|en|Wrong number.
+person|en|Sorry, my phone is about to die. What is it?
+person|en|If it's about the voicemail you left me yesterday, I'm not interested.
+person|en|Uh, hello? (0.8) Yeah, I got your message about the house.
+person|es|¿Bueno?
+person|es|¿Aló? ¿Quién habla?
+person|es|Hola, buenos días.
+person|es|Sí, dígame.
+person|es|No está en este momento. ¿Quiere dejar un recado?
+person|es|Inmobiliaria Ramírez, buenas tardes, ¿en qué le puedo ayudar?
+person|es|Ahorita no puedo hablar, estoy trabajando. Llámeme más tarde.
+person|es|No me interesa, gracias.
+other|en|Hi, if you record your name and reason for calling, I'll see if this person is available.
+other|en|The person you're calling is using a screening service from Google, and will get a copy of this conversation. Go ahead and say your name and why you're calling.
+other|en|Thank you for calling Magnolia Property Group. For sales, press one. For support, press two.
+other|es|Gracias por llamar. Para ventas, oprima uno. Para todo lo demás, permanezca en la línea.

@@ -5,9 +5,10 @@
 # bridge). Python only builds the translation models. Every model is open and baked into the image:
 #   - en: sherpa-onnx's streaming zipformer (Apache-2.0), the live words
 #   - en-final: NVIDIA's Parakeet TDT 0.6B v2 (CC-BY-4.0, its README kept beside it for the credit), the accurate pass and punctuation
-#   - es-final: Moondream's Parakeet Ultra at full size (about 2.4 GB), a post-training of NVIDIA's Parakeet TDT 0.6B v3 (CC-BY-4.0, multilingual, its README
-#     kept beside it for the credit; neither NVIDIA nor Moondream endorses Caller Whale), Spanish heard without a streaming model, with
+#   - es-final: NVIDIA's Parakeet TDT 0.6B v3 (CC-BY-4.0), Spanish's accurate pass, heard without a streaming model, with
 #   - vad/silero_vad.onnx: Silero VAD (MIT), which tells when someone starts and stops talking (ES_FINAL_MODEL= leaves Spanish out)
+#   - en-quick: NVIDIA's Parakeet TDT-CTC 110M (CC-BY-4.0), and es-quick: NVIDIA's Spanish FastConformer Hybrid Large P&C (CC-BY-4.0),
+#     the quick recognisers for live corrections, and for finished lines while the server is busy (package pace)
 #   - translate/en-es, translate/es-en: Mozilla's Firefox Translations models (MPL-2.0), converted to CTranslate2 int8 here
 FROM golang:1 AS runtime-log-build
 COPY packages/go/runtimelog /src
@@ -16,7 +17,10 @@ RUN cd /src && CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /runtime-log
 FROM python:3.15-slim AS models
 ARG EN_MODEL=sherpa-onnx-streaming-zipformer-en-2023-06-26
 ARG EN_FINAL_MODEL=sherpa-onnx-nemo-parakeet-tdt-0.6b-v2-int8
-ARG ES_FINAL_MODEL=sherpa-onnx-nemo-parakeet-tdt-0.6b-ultra
+ARG ES_FINAL_MODEL=sherpa-onnx-nemo-parakeet-tdt-0.6b-v3-int8
+# The quick recognisers; empty leaves one out, and the accurate one does its work.
+ARG EN_QUICK_MODEL=sherpa-onnx-nemo-parakeet_tdt_transducer_110m-en-36000-int8
+ARG ES_QUICK_MODEL=sherpa-onnx-nemo-fast-conformer-transducer-es-1424-int8
 # Full-size models are published on Hugging Face only (their int8 versions, ending -int8, come from GitHub's releases).
 ARG HF=https://huggingface.co/csukuangfj
 ARG PUNCT_MODEL=sherpa-onnx-online-punct-en-2024-08-06
@@ -38,6 +42,11 @@ RUN mkdir -p /models && cd /models \
  && for d in en es; do [ -d "$d" ] || continue; rm -rf "$d/test_wavs" "$d"/*.sh; \
       for part in encoder joiner; do ls "$d/$part"*.int8.onnx >/dev/null 2>&1 && find "$d" -name "$part*.onnx" ! -name "*.int8.onnx" -delete; done; \
       ls "$d"/decoder*.onnx | grep -v int8 >/dev/null 2>&1 && rm -f "$d"/decoder*.int8.onnx; done
+RUN cd /models && quick() { [ -n "$2" ] || return 0; curl -fsSL "$MODELS/asr-models/$2.tar.bz2" | tar xj && mv "$2" "$1-quick" && rm -rf "$1-quick/test_wavs" \
+      && printf '%s\n' "$3, by NVIDIA, licensed CC-BY-4.0 (https://creativecommons.org/licenses/by/4.0/). Converted to ONNX and int8 by sherpa-onnx ($2)." "https://huggingface.co/$4" > "$1-quick/README.md"; } \
+ && if [ -d es-final ] && [ ! -f es-final/README.md ]; then echo "$ES_FINAL_MODEL: Parakeet TDT 0.6B, by NVIDIA, licensed CC-BY-4.0, converted to ONNX and int8 by sherpa-onnx. https://huggingface.co/nvidia/parakeet-tdt-0.6b-v3" > es-final/README.md; fi \
+ && quick en "$EN_QUICK_MODEL" "Parakeet TDT-CTC 110M" nvidia/parakeet-tdt_ctc-110m \
+ && quick es "$ES_QUICK_MODEL" "STT Es FastConformer Hybrid Large P&C" nvidia/stt_es_fastconformer_hybrid_large_pc
 # The real-estate words the English accurate pass listens for (hear/hotwords-en.txt), and the vocabulary that spells them in the
 # model's own pieces, made from its tokens.txt.
 COPY engines/speech-engine/hear/hotwords-en.txt /build/hotwords-en.txt

@@ -19,8 +19,8 @@ function useCrm(auth: Auth, path: string, again = 0) {
 
 /** What staff may do about an agency's calling, texting and data from the CRM's side. */
 export function PlatformOps({ request, auth, canManage, onAgency }: { request: Api; auth: Auth; canManage: boolean; onAgency: (org: string) => void }) {
-  const [tab, setTab] = useState<"carrier" | "email" | "limits" | "rules" | "restores" | "deletions" | "learning" | "practice">("carrier");
-  const tabs = [["carrier", "Carrier and texting"], ["email", "Email standing"], ["limits", "Stops and limits"], ["rules", "Calling rules"], ["restores", "Restores"], ["deletions", "Agencies to delete"], ["learning", "Shared learning"], ["practice", "Practice agencies"]] as const;
+  const [tab, setTab] = useState<"carrier" | "email" | "limits" | "rules" | "restores" | "deletions" | "learning" | "practice" | "choices">("carrier");
+  const tabs = [["carrier", "Carrier and texting"], ["email", "Email standing"], ["limits", "Stops and limits"], ["rules", "Calling rules"], ["restores", "Restores"], ["deletions", "Agencies to delete"], ["learning", "Shared learning"], ["practice", "Practice agencies"], ["choices", "Captions and voicemail"]] as const;
   return <section className="admin-manage card" aria-label="Calling and data">
     <div><h2 className="sr-only">Calling and data</h2><p className="muted">How each agency stands with the carriers and with email, what is stopped or capped, and requests about its data.</p></div>
     <div className="settings-tabs" role="tablist" aria-label="Calling and data">{tabs.map(([key, label]) => <button key={key} type="button" role="tab" aria-selected={tab === key} onClick={() => setTab(key)}>{label}</button>)}</div>
@@ -31,6 +31,7 @@ export function PlatformOps({ request, auth, canManage, onAgency }: { request: A
     {tab === "practice" && <Practice request={request} auth={auth} canManage={canManage} onAgency={onAgency} />}
     {tab === "restores" && <Restores auth={auth} canManage={canManage} onAgency={onAgency} />}
     {tab === "deletions" && <Deletions request={request} canManage={canManage} onAgency={onAgency} />}
+    {tab === "choices" && <Choices auth={auth} />}
     {tab === "learning" && <Learning auth={auth} canManage={canManage} onAgency={onAgency} />}
   </section>;
 }
@@ -46,6 +47,50 @@ function useAct(auth: Auth, reload: () => void) {
     setBusy(false);
   });
   return { act, busy, note: <>{second.prompt}{message && <p className="notice" role="status">{message}</p>}</> };
+}
+
+type Choice = { name: string; title: string; label: string; options: { value: string; name: string; about: string }[] };
+/** What every agency's calls run on (services/crm-core/platform_choices.go). */
+const CHOICES: Choice[] = [
+  { name: "captions", title: "Live captions", label: "Speed or accuracy", options: [
+    { value: "", name: "Automatic (recommended)", about: "Starts with the fastest and becomes more accurate while the server has room." },
+    { value: "light", name: "Fastest", about: "Words and finished lines come soonest, with a few more mistakes." },
+    { value: "fast", name: "Balanced", about: "Fast words while people talk, and accurate finished lines." },
+    { value: "best", name: "Most accurate", about: "The fewest mistakes while people talk. It is the most work for the server, so captions can come late when it is busy." },
+  ] },
+  { name: "voicemail", title: "Voicemail detection", label: "Who tells a voicemail from a person", options: [
+    { value: "", name: "As the server is set", about: "Follows the phone service's own setting, which is Telnyx standard unless someone changed it." },
+    { value: "standard", name: "Telnyx standard", about: "Telnyx's usual detection on each call." },
+    { value: "premium", name: "Telnyx premium", about: "Telnyx's more accurate detection. Telnyx charges more for it on each call." },
+    { value: "own", name: "Our own detector", about: "Our speech engine listens for what voicemails say and for the beep. The caller is connected at once, and a voicemail is hung up on as soon as it is heard." },
+    { value: "off", name: "Off", about: "Nothing is detected: the caller hangs up on voicemails themselves." },
+  ] },
+];
+
+/** The owner picks what every agency's calls run on; other staff see it. */
+function Choices({ auth }: { auth: Auth }) {
+  const [again, setAgain] = useState(0);
+  const { data, error } = useCrm(auth, "/api/v1/platform/choices", again);
+  if (error) return <p role="alert">{error}</p>;
+  if (!data) return <p className="muted" role="status">Loading…</p>;
+  return <><p className="muted">One choice for every agency, from the next call on.{!data.can_change && " Only Caller Whale's owner changes it."}</p>
+    {CHOICES.filter(choice => data.choices[choice.name]).map(choice => <OneChoice key={choice.name} auth={auth} choice={choice} now={data.choices[choice.name]} canChange={data.can_change} reload={() => setAgain(n => n + 1)} />)}</>;
+}
+
+function OneChoice({ auth, choice, now, canChange, reload }: { auth: Auth; choice: Choice; now: { value: string; changed_by: string; changed_at: string | null }; canChange: boolean; reload: () => void }) {
+  const { act, busy, note } = useAct(auth, reload);
+  const [picked, setPicked] = useState<string | null>(null);
+  const value = picked ?? now.value;
+  const option = choice.options.find(one => one.value === value);
+  const save = (event: FormEvent) => { event.preventDefault(); void act(() => gatewayCall(auth, "PUT", `/api/v1/platform/choices/${choice.name}`, { value }), `Saved: ${option?.name.replace(" (recommended)", "")}. New calls in every agency follow it.`); };
+  return <form className="staff-form" onSubmit={save} aria-label={choice.title}><h3>{choice.title}</h3>{note}
+    <fieldset disabled={!canChange || busy} className="work-fields">
+      <div className="staff-fields"><label>{choice.label}<select value={value} onChange={event => setPicked(event.target.value)}>{choice.options.map(one => <option key={one.value} value={one.value}>{one.name}</option>)}</select></label></div>
+      <p className="muted">{option?.about}</p>
+      {canChange && <button className="button primary" disabled={busy || value === now.value}>Save</button>}
+    </fieldset>
+    {now.changed_at && <p className="muted">Last changed by {now.changed_by || "the owner"}, {when(now.changed_at)}.</p>}
+  </form>;
 }
 
 /** Each agency's email bounces and complaints over 30 days, its step (warned, limited, suspended), its appeal, and clearing a step (CRM-10, CRM-48). */

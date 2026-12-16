@@ -99,7 +99,7 @@ func (r role) serves(path string) bool {
 		// Either takes any Telnyx event (the same checks and the same code), so a webhook sent to the wrong address is not lost;
 		// Telnyx is set up to send calls to one and texts to the other.
 		// Our captions server's lines come in where the carrier's events do: the same calls, as they happen.
-		return under("/webhooks/telnyx", "/internal/v1/captions")
+		return under("/webhooks/telnyx", "/internal/v1/captions", "/internal/v1/detection")
 	}
 	return false // the jobs containers answer only health, version and status
 }

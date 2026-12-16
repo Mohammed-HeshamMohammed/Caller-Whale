@@ -25,7 +25,24 @@ import { profilePath } from "./profile-path.ts";
 import { WorkspaceDashboard } from "./WorkspaceDashboard.tsx";
 import { PutIn, SideBar, TopLinks, usePhone, type BarItem } from "./DashboardBars.tsx";
 import { DAILY, EVERYONE, MANAGEMENT } from "./staff-layout.ts";
+import { VIEW_TITLES } from "./staff-places.ts";
 import { FeedbackButton, StaffHelp, WhatsNew } from "./Help.tsx";
+
+let looking: ReturnType<typeof setTimeout> | undefined;
+/** Opens a part of the page just opened, as the page names it: each tab is picked, and the heading brought into view. Pages load first, so it
+ * looks for up to eight seconds. */
+function showPart(names: string[]) {
+  clearTimeout(looking);
+  const until = Date.now() + 8000;
+  const look = ([name, ...rest]: string[]) => {
+    const named = [...document.querySelectorAll<HTMLElement>(".admin-main [role=tab], .admin-main h2, .admin-main h3")].filter(item => item.textContent?.trim().startsWith(name));
+    const found = named.find(item => item.getAttribute("role") === "tab") || named[0];
+    if (!found) { if (Date.now() < until) looking = setTimeout(look, 100, [name, ...rest]); return; }
+    if (found.getAttribute("role") === "tab") { found.click(); found.focus(); } else found.scrollIntoView({ block: "center" });
+    if (rest.length) looking = setTimeout(look, 0, rest);
+  };
+  looking = setTimeout(look, 0, names);
+}
 
 type StaffMember = { name: string; email?: string; role: string; user_id?: string; access_ends_at?: number; last_active_at?: number };
 /** Up to two capital letters from a name or an email address: "Mohammed Hesham" is MH. */
@@ -278,7 +295,23 @@ function StaffDashboard({ access, auth, authBase, me, onSaved }: { access: Acces
   const [openChat, setOpenChat] = useState("");
   const [openPerson, setOpenPerson] = useState("");
   const showPerson = (user: string) => { setOpenPerson(user); openView("person"); };
+  const [openWork, setOpenWork] = useState({ tab: "today", query: "", at: 0 });
+  const showWork = (tab: string, title = "") => { setOpenWork(last => ({ tab, query: title, at: last.at + 1 })); openView("work"); };
   const openFound = (found: Found) => {
+    if (found.place) {
+      const { view: next, part, work } = found.place;
+      if (next === "work") showWork(work || "today");
+      else {
+        if (next === "agencies") setOpenAgency("");
+        if (next === "members") setFindMember("");
+        if (next === "help") setOpenChat("");
+        openView(next);
+        if (part.length) showPart(part);
+      }
+      return;
+    }
+    if (found.kind === "work") { showWork(found.kindKey || "today", found.title); return; }
+    if (found.kind === "article") { openView("help"); showPart(["Help articles"]); return; }
     if (found.kind === "agency") { setOpenAgency(found.id); openView("agencies"); }
     else if (found.kind === "person") showPerson(found.id);
     else if (found.kind === "staff") { setQuery(found.detail); setRoleFilter("all"); openView("team"); }
@@ -286,28 +319,7 @@ function StaffDashboard({ access, auth, authBase, me, onSaved }: { access: Acces
     else openView("access");
   };
   const shownView = recovery.length ? "recovery" : view;
-  const viewTitles = {
-    overview: "Overview",
-    team: "Platform team",
-    members: "Members",
-    person: "Person",
-    reviews: "Reviews",
-    agencies: "Agencies",
-    switches: "Feature switches",
-    work: "Work",
-    health: "Customer health",
-    usage: "Usage and money",
-    signals: "Connections and checks",
-    operations: "Calling and data",
-    access: "Manage access",
-    costs: "Costs",
-    announcement: "Announcement",
-    help: "Support and feedback",
-    monitoring: "Monitoring",
-    profile: "Profile",
-    account: "Settings",
-    recovery: "Save your recovery codes",
-  };
+  const viewTitles = { ...VIEW_TITLES, recovery: "Save your recovery codes" };
   const phone = usePhone();
   const locked = recovery.length > 0; // the recovery codes are saved before anything else opens
   const shownLink = view === "person" ? "members" : view; // one person's page belongs to Members
@@ -318,13 +330,14 @@ function StaffDashboard({ access, auth, authBase, me, onSaved }: { access: Acces
       if (key === "members") setFindMember("");
       if (key === "agencies") setOpenAgency("");
       if (key === "help") setOpenChat("");
+      if (key === "work") setOpenWork(last => ({ tab: "today", query: "", at: last.at + 1 }));
       openView(key);
     },
   }));
   const managing = items(MANAGEMENT);
   // A page named in a bar needs no title of its own (it is still read out). On a phone, management is in the menu, so its pages keep theirs.
   const named = !locked && shownLink !== "profile" && shownLink !== "account" && !(phone && MANAGEMENT.includes(shownLink));
-  const search = status === "ready" && !locked && <StaffSearch request={request} onOpen={openFound} />;
+  const search = status === "ready" && !locked && <StaffSearch request={request} canManage={canManage} onOpen={openFound} />;
   return <div className="admin-layout">
     {!phone && !locked && <PutIn place="dash-top"><TopLinks items={items(DAILY)} />{search}</PutIn>}
     {phone && !locked && managing.length > 0 && <PutIn place="dash-mobile"><p>Management</p><TopLinks items={managing} /></PutIn>}
@@ -371,7 +384,7 @@ function StaffDashboard({ access, auth, authBase, me, onSaved }: { access: Acces
     {canManage && status === "ready" && shownView === "costs" && <CostsManager request={request} auth={auth} saved={String(me.currency || "")} />}
     {canManage && status === "ready" && shownView === "announcement" && <AnnouncementManager request={request} auth={auth} />}
     {status === "ready" && shownView === "help" && <StaffHelp auth={auth} authBase={authBase} canAct={canAct} open={openChat} />}
-    {status === "ready" && shownView === "work" && <StaffWork request={request} auth={auth} canManage={canManage} canAct={canAct} onAgency={org => { setOpenAgency(org); openView("agencies"); }} />}
+    {status === "ready" && shownView === "work" && <StaffWork key={openWork.at} start={openWork} request={request} auth={auth} canManage={canManage} canAct={canAct} onAgency={org => { setOpenAgency(org); openView("agencies"); }} />}
     {status === "ready" && shownView === "health" && <Health request={request} auth={auth} canAct={canAct} onAgency={org => { setOpenAgency(org); openView("agencies"); }} />}
     {canManage && status === "ready" && shownView === "usage" && <Usage request={request} onAgency={org => { setOpenAgency(org); openView("agencies"); }} />}
     {canManage && status === "ready" && shownView === "signals" && <Signals request={request} auth={auth} onAgency={org => { setOpenAgency(org); openView("agencies"); }} onPerson={showPerson} />}

@@ -24,10 +24,10 @@ var token = strings.Repeat("k", 32)
 // TestTheSignatureMatchesTheDialers: the same address signed by the dialer (captionsSignature in services/telnyx) opens here.
 func TestTheSignatureMatchesTheDialers(t *testing.T) {
 	// The same value is checked in services/telnyx (TestOnlyOurCaptionsServerFeedsCaptions).
-	if got := Signature(token, "call-1", "es", "en", 1797001800); got != "88dea9c0b833ac060d2e3f9c40c7e580e440e4ff0fa9d280673d2615e14e44fb" {
+	if got := Signature(token, "call-1", "es", "en", "", "", 1797001800); got != "88dea9c0b833ac060d2e3f9c40c7e580e440e4ff0fa9d280673d2615e14e44fb" {
 		t.Fatalf("signature %s", got)
 	}
-	a, b := Signature(token, "call-1", "es", "en", 1797001800), Signature(token, "call-1", "es", "", 1797001800)
+	a, b := Signature(token, "call-1", "es", "en", "", "", 1797001800), Signature(token, "call-1", "es", "", "", "", 1797001800)
 	if a == b || len(a) != 64 {
 		t.Fatalf("the target language must be signed too: %s %s", a, b)
 	}
@@ -51,12 +51,22 @@ type upper struct{}
 func (upper) Translate(s string, _ int) (string, error) { return "EN: " + s, nil }
 
 type fakeDialer struct {
-	mu    sync.Mutex
-	lines []Line
-	auth  []string
+	mu      sync.Mutex
+	lines   []Line
+	auth    []string
+	answers []string
 }
 
 func (d *fakeDialer) ServeHTTP(w http.ResponseWriter, r *http.Request) {
+	if r.URL.Path == "/internal/v1/detection" {
+		var a Answer
+		_ = json.NewDecoder(r.Body).Decode(&a)
+		d.mu.Lock()
+		d.answers = append(d.answers, a.CallID+" "+a.Answer+" "+r.Header.Get("Authorization"))
+		d.mu.Unlock()
+		w.WriteHeader(http.StatusNoContent)
+		return
+	}
 	var l Line
 	_ = json.NewDecoder(r.Body).Decode(&l)
 	d.mu.Lock()
@@ -78,7 +88,7 @@ func newEngine(t *testing.T, now time.Time) (*Engine, *fakeDialer, *httptest.Ser
 }
 
 func address(base, call, lang, to string, exp int64, tok string) string {
-	q := url.Values{"call": {call}, "lang": {lang}, "to": {to}, "exp": {fmt.Sprint(exp)}, "sig": {Signature(tok, call, lang, to, exp)}}
+	q := url.Values{"call": {call}, "lang": {lang}, "to": {to}, "exp": {fmt.Sprint(exp)}, "sig": {Signature(tok, call, lang, to, "", "", exp)}}
 	return base + "/media?" + q.Encode()
 }
 
@@ -401,5 +411,115 @@ func TestEachSentenceIsTranslatedOnItsOwn(t *testing.T) {
 		if got := Sentences(text); fmt.Sprint(got) != fmt.Sprint(want) {
 			t.Fatalf("Sentences(%q) = %q, want %q", text, got, want)
 		}
+	}
+}
+
+// choosyListener remembers the level it was told.
+type choosyListener struct {
+	fakeListener
+	told chan string
+}
+
+func (c *choosyListener) Choose(level string) { c.told <- level }
+
+// TestAChosenLevelIsSignedAndReachesTheListener: the chosen level is in the dialer's signed address, so nobody can change it, and
+// each side of the call is heard at it.
+func TestAChosenLevelIsSignedAndReachesTheListener(t *testing.T) {
+	now := time.Unix(1797000000, 0)
+	e, _, s := newEngine(t, now)
+	told := make(chan string, 2)
+	e.Languages["es"] = func(int) Listener { return &choosyListener{told: told} }
+	exp := now.Unix() + 600
+	q := url.Values{"call": {"c"}, "lang": {"es"}, "to": {""}, "level": {"best"}, "exp": {fmt.Sprint(exp)}, "sig": {Signature(token, "c", "es", "", "best", "", exp)}}
+	good := s.URL + "/media?" + q.Encode()
+	for _, changed := range []string{strings.Replace(good, "level=best", "level=light", 1), strings.Replace(good, "level=best&", "", 1)} {
+		if res, err := http.Get(changed); err != nil || res.StatusCode != 403 {
+			t.Fatalf("a changed level was let in: %v %v", res, err)
+		}
+	}
+	ws, _, err := websocket.Dial(t.Context(), "ws"+strings.TrimPrefix(good, "http"), nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer ws.CloseNow()
+	for _, m := range []string{`{"event":"start","start":{"media_format":{"encoding":"PCMU","sample_rate":8000}}}`,
+		`{"event":"media","media":{"track":"inbound","payload":"` + strings.Repeat("/", 2000) + `"}}`} {
+		if err := ws.Write(t.Context(), websocket.MessageText, []byte(m)); err != nil {
+			t.Fatal(err)
+		}
+	}
+	select {
+	case level := <-told:
+		if level != "best" {
+			t.Fatalf("heard at %q", level)
+		}
+	case <-time.After(5 * time.Second):
+		t.Fatal("the listener was not told the level")
+	}
+}
+
+// fakeDetector says machine on the first audio and the beep on the second.
+type fakeDetector struct{ heard int }
+
+func (f *fakeDetector) Hear([]float32) []string {
+	f.heard++
+	return map[int][]string{1: {"machine"}, 2: {"beep_detected"}}[f.heard]
+}
+func (f *fakeDetector) Close() {}
+
+// TestAVoicemailIsToldToTheDialer: an address that asks for detection has the lead's side told to the dialer, with captions or without;
+// what it asks for is signed, and an engine with no detector refuses it.
+func TestAVoicemailIsToldToTheDialer(t *testing.T) {
+	now := time.Unix(1797000000, 0)
+	e, d, s := newEngine(t, now)
+	e.MaxCalls = 9
+	at := func(detect, signed string) string {
+		exp := now.Unix() + 600
+		q := url.Values{"call": {"call-9"}, "lang": {"es"}, "to": {""}, "exp": {fmt.Sprint(exp)}, "detect": {detect}, "sig": {Signature(token, "call-9", "es", "", "", signed, exp)}}
+		return s.URL + "/media?" + q.Encode()
+	}
+	status := func(address string) int {
+		res, err := http.Get(address)
+		if err != nil {
+			t.Fatal(err)
+		}
+		res.Body.Close()
+		return res.StatusCode
+	}
+	if got := status(at("only", "only")); got != http.StatusNotFound {
+		t.Fatalf("no detector here: %d", got)
+	}
+	e.Detect = func(int) Detector { return &fakeDetector{} }
+	if got := status(at("only", "")); got != http.StatusForbidden {
+		t.Fatalf("detection that was not signed: %d", got)
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer cancel()
+	for _, c := range []struct {
+		detect string
+		lines  bool
+	}{{"only", false}, {"with", true}} {
+		d.mu.Lock()
+		d.answers, d.lines = nil, nil
+		d.mu.Unlock()
+		ws, _, err := websocket.Dial(ctx, "ws"+strings.TrimPrefix(at(c.detect, c.detect), "http"), nil)
+		if err != nil {
+			t.Fatal(err)
+		}
+		audio := base64.StdEncoding.EncodeToString(make([]byte, 800)) // 0.1 s
+		for _, track := range []string{"outbound", "inbound", "inbound", "inbound"} {
+			m, _ := json.Marshal(map[string]any{"event": "media", "media": map[string]any{"track": track, "payload": audio}})
+			if err := ws.Write(ctx, websocket.MessageText, m); err != nil {
+				t.Fatal(err)
+			}
+		}
+		_ = ws.Write(ctx, websocket.MessageText, []byte(`{"event":"stop"}`))
+		_, _, _ = ws.Read(ctx) // the engine closes when all is told
+		d.mu.Lock()
+		want := []string{"call-9 machine Bearer " + token, "call-9 beep_detected Bearer " + token}
+		if fmt.Sprint(d.answers) != fmt.Sprint(want) || (len(d.lines) > 0) != c.lines {
+			t.Errorf("%s: answers %v, %d lines", c.detect, d.answers, len(d.lines))
+		}
+		d.mu.Unlock()
 	}
 }

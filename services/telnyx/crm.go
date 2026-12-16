@@ -75,6 +75,8 @@ type crm interface {
 	workspaceDone(ctx context.Context, id string) error
 	// aiCost tells the CRM what one AI answer for the agency cost (CRM-48): the CRM keeps every agency's AI cost by month.
 	aiCost(ctx context.Context, org, user string, used aiUsage) error
+	// ownerChoices is what Caller Whale's owner picked for every agency's calls (owner_choices.go).
+	ownerChoices(ctx context.Context) (ownerChoices, error)
 }
 
 // aiUsage is one answer's cost as the assistant reports it: tokens, and OpenRouter's charge in millionths of a US dollar.
@@ -185,6 +187,12 @@ func (c *crmClient) status(ctx context.Context, org, user, status string, at tim
 func (c *crmClient) aiCost(ctx context.Context, org, user string, used aiUsage) error {
 	var out map[string]any
 	return c.post(ctx, "/internal/v1/dialer/ai-cost", map[string]any{"org_id": org, "user_id": user, "payload": used}, &out)
+}
+
+func (c *crmClient) ownerChoices(ctx context.Context) (ownerChoices, error) {
+	var out ownerChoices
+	err := c.get(ctx, "/internal/v1/dialer/choices", &out)
+	return out, err
 }
 
 func (c *crmClient) block(ctx context.Context, org, user, phone, lead string, payload map[string]any) error {

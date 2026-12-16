@@ -101,6 +101,7 @@ jobs:
         --- PASS: TestShiftIndicatorMeetingAndIdleEnd
         --- PASS: TestStaffLimitAnAgency
         --- PASS: TestCallingRules
+        --- PASS: TestTheOwnerPicksWhatCallsRunOn
         --- PASS: TestPracticeAgency
 
   messaging:
@@ -183,6 +184,10 @@ jobs:
         --- PASS: TestEveryCallScenarioLogsTheRightOutcomeOnceWhateverTheWebhookOrder
         --- PASS: TestTextsAreConversationsDeliveryMovesForwardAndStopIsObeyed
         --- PASS: TestACallPlaysThroughTheSplitContainers
+        --- PASS: TestTheOwnersCaptionsLevelIsInEveryAddress
+        --- PASS: TestTheOwnerPicksTheVoicemailDetection
+        --- PASS: TestOurDetectionDoesWhatTelnyxsDoes
+        --- PASS: TestNobodyWaitsOnOurDetection
         --- PASS: TestAClosedAgencysCallsAndTextsAreDeleted
         --- PASS: TestBudgetsStopPaidUseAndChargeTheLeadsTeam
         --- PASS: TestOverviewCardShowsLowBudgetsAndNumberHealth
@@ -436,6 +441,8 @@ jobs:
         --- PASS: TestTheSignatureMatchesTheDialers
         --- PASS: TestOnlyTheDialersUnexpiredAddressesOpen
         --- PASS: TestEachSideIsHeardThenFinishedAndTranslatedForTheDialer
+        --- PASS: TestAVoicemailIsToldToTheDialer
+        --- PASS: TestAVoicemailIsToldFromAPerson
         --- PASS: TestARealModelHearsPhoneAudio
         --- PASS: TestAWordSaidAcrossARefreshIsShownOnce
         --- PASS: TestOneSideBeingHeardDoesNotHoldUpTheOther
@@ -444,6 +451,11 @@ jobs:
         --- PASS: TestARefreshWaitsLongerAfterASlowOne
         --- PASS: TestTheVoiceDetectorFindsWhereALineStartsAndEnds
         --- PASS: TestABehindDialerGetsTheNewestWordsAndEveryFinishedLine
+        --- PASS: TestTheLevelPicksTheRecogniser
+        --- PASS: TestAChosenLevelHoldsForItsCallsOnly
+        --- PASS: TestAChosenLevelIsSignedAndReachesTheListener
+        --- PASS: TestACallStartsAtTheFastestLevelAndGetsBetterWithRoom
+        --- PASS: TestASlowServersFinishedLinesComeSooner
 
   importing-lists:
     needs: changes

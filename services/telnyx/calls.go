@@ -188,8 +188,8 @@ func (s *server) placeCall(ctx context.Context, sc scope, ask dialAsk) (*callRow
 	}
 	amd := ""
 	if ask.DetectMachine == nil || *ask.DetectMachine {
-		amd = s.cfg.amdMode
-		if ask.VoicemailDropURL != "" && amd == "detect" {
+		amd = s.amd(ctx)
+		if ask.VoicemailDropURL != "" && amd == "detect" { // ours and premium always hear the beep
 			amd = "detect_beep" // the message must start after the beep
 		}
 	}
@@ -205,6 +205,9 @@ func (s *server) placeCall(ctx context.Context, sc scope, ask dialAsk) (*callRow
 		id, sc.orgID, sc.userID, ask.LeadID, from, to, s.route(), scenario, amd, ask.Record || s.cfg.recordCalls, ask.VoicemailDropURL,
 		lead.CaptionsRequired || lead.AISuggestions, lead.AISuggestions); err != nil {
 		return nil, err
+	}
+	if amd == amdOwn {
+		amd = "" // nothing is asked of Telnyx
 	}
 	answer, err := s.carrier.dial(ctx, dialRequest{From: from, To: to, ClientState: id, AMD: amd, TimeoutSecs: s.cfg.ringSeconds, TimeLimitSecs: 4 * 3600, Scenario: scenario})
 	if err != nil {
@@ -407,9 +410,22 @@ func (s *server) react(ctx context.Context, ev event, c *callRow) {
 		}
 	}
 	live := c.EndedAt == nil
-	// Captions: started on the answered call, read line by line.
-	if ev.EventType == "call.answered" && leg == "" && live && c.Captions && !c.CaptionsPaused {
-		s.startCaptions(ctx, c)
+	// Captions and our own voicemail detection: started on the answered call.
+	if ev.EventType == "call.answered" && leg == "" && live {
+		captions, own := c.Captions && !c.CaptionsPaused, c.AMDMode == amdOwn
+		if captions || own {
+			if err := s.startStream(ctx, c, captions, own); err != nil {
+				log.Printf("WARN call %s: its audio is not heard: %v", c.ID, err)
+				if own {
+					defer s.ownFailed(ctx, c, "no stream")
+				}
+			} else if own && !s.cfg.noTimers {
+				time.AfterFunc(ownAnswerWait, func() { s.ownOverdue(c.ID) })
+			}
+		}
+	}
+	if strings.HasSuffix(ev.EventType, "streaming.failed") && live && c.AMDMode == amdOwn && c.AMDResult == "" {
+		s.ownFailed(ctx, c, "the stream failed")
 	}
 	switch {
 	case ev.EventType == "call.initiated" && c.Direction == "incoming" && leg == "" && live:
@@ -442,12 +458,10 @@ func (s *server) react(ctx context.Context, ev event, c *callRow) {
 	case ev.EventType == "call.recording.saved" && c.ReportState == "reported" && !c.RecordingReported && c.RecordingURL != "":
 		s.reportRecording(ctx, c)
 	}
-	// A person answered a call the caller placed: connect the caller's browser phone to them. With machine detection on, that waits
-	// for its answer, so a machine is never put through to the caller. An answer it is not sure of goes to the caller too: it may be a
-	// person, who would otherwise hear nothing until they hung up.
-	if c.Direction == "outgoing" && leg == "" && live && c.TransferTo == "" &&
-		((ev.EventType == "call.answered" && c.AMDMode == "") ||
-			(strings.HasSuffix(ev.EventType, "detection.ended") && (c.AMDResult == "human" || c.AMDResult == "not_sure"))) {
+	// Someone answered a call the caller placed: connect the caller's browser phone at once. Machine detection, Telnyx's or ours, and
+	// the captions listen beside the call and never hold it up: nobody who answers waits in silence for them. When a machine is heard,
+	// the call is ended (above), so the caller may hear a voicemail's first seconds.
+	if c.Direction == "outgoing" && leg == "" && live && c.TransferTo == "" && ev.EventType == "call.answered" {
 		var username string
 		_ = s.st.db.QueryRow(ctx, `SELECT sip_username FROM agent_credentials WHERE user_id = $1`, c.UserID).Scan(&username)
 		if username == "" {

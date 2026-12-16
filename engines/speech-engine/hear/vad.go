@@ -7,6 +7,8 @@ import (
 	"time"
 
 	sherpa "github.com/k2-fsa/sherpa-onnx-go-linux"
+
+	"callerwhale/speech-engine/pace"
 )
 
 // A language with no streaming model of its own is heard this way: Silero VAD (MIT) tells when someone starts and stops talking,
@@ -44,12 +46,19 @@ type VADListener struct {
 	upTo    int
 	wait    int // samples of new speech the next refresh waits for (nextRefresh)
 	shown   string
+	pace    pace.Side
 }
 
 // NewVADListener starts one side of a call; refreshSeconds is how often the live words are heard again (0: only the finished line).
 func NewVADListener(m *Models, rate int, refreshSeconds float64) *VADListener {
-	return &VADListener{m: m, rate: rate, vad: sherpa.NewVoiceActivityDetector(m.VAD, 30), refresh: int(refreshSeconds * float64(rate))}
+	return &VADListener{m: m, rate: rate, vad: sherpa.NewVoiceActivityDetector(m.VAD, 30), refresh: int(refreshSeconds * float64(rate)), pace: m.Pace.Side()}
 }
+
+// Behind tells the side how much of its audio waits to be heard.
+func (l *VADListener) Behind(d time.Duration) { l.pace.Behind(d) }
+
+// Choose keeps the side at the level picked for the call ("": the one that fits the server).
+func (l *VADListener) Choose(level string) { l.pace.Choose(level) }
 
 // Close frees the detector.
 func (l *VADListener) Close() {
@@ -104,11 +113,11 @@ func (l *VADListener) Hear(samples []float32) []Heard {
 	}
 	first := int(vadFirstRefresh * float64(l.rate))
 	due := (l.upTo == 0 && len(l.line) >= first) || (l.upTo > 0 && l.refresh > 0 && len(l.line)-l.upTo >= max(l.refresh, l.wait))
-	if !due || len(l.line) > maxRefreshSeconds*l.rate {
+	if !due || l.pace.Late() || len(l.line) > maxRefreshSeconds*l.rate {
 		return nil
 	}
 	began := time.Now()
-	text, _, ok := l.m.accurate(l.rate, l.line, true)
+	text, _, ok := l.m.again(l.m.pick(l.pace.Level(), false), l.rate, l.line, true)
 	if !ok {
 		return nil
 	}
@@ -128,7 +137,8 @@ func (l *VADListener) end() []Heard {
 	if len(line) == 0 {
 		return nil
 	}
-	text, conf, _ := l.m.accurate(l.rate, line, false)
+	text, conf, _ := l.m.again(l.m.pick(l.pace.Level(), true), l.rate, line, false)
+	l.pace.Finished()
 	if text == "" {
 		if shown == "" {
 			return nil
@@ -144,4 +154,35 @@ func (l *VADListener) Finish() []Heard {
 		return nil
 	}
 	return l.end()
+}
+
+// Talking says, as one side's audio comes, whether someone is talking, for telling a voicemail from a person (package detect). It notices
+// a pause sooner than a caption line ends.
+type Talking struct {
+	vad  *sherpa.VoiceActivityDetector
+	rate int
+}
+
+// NewTalking starts one side of a call; vad is LoadVAD's.
+func NewTalking(vad *sherpa.VadModelConfig, rate int) *Talking {
+	c := *vad
+	c.SileroVad.MinSilenceDuration, c.SileroVad.MinSpeechDuration = 0.1, 0.1
+	return &Talking{vad: sherpa.NewVoiceActivityDetector(&c, 30), rate: rate}
+}
+
+// Hear takes the next audio.
+func (t *Talking) Hear(samples []float32) bool {
+	t.vad.AcceptWaveform(to16k(samples, t.rate))
+	for !t.vad.IsEmpty() {
+		t.vad.Pop()
+	}
+	return t.vad.IsSpeech()
+}
+
+// Close frees the detector.
+func (t *Talking) Close() {
+	if t.vad != nil {
+		sherpa.DeleteVoiceActivityDetector(t.vad)
+		t.vad = nil
+	}
 }

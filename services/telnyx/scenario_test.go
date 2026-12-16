@@ -408,8 +408,8 @@ func TestAWaitingDeliveryReportIsAppliedLater(t *testing.T) {
 	}
 }
 
-// TEL-17 review: when machine detection is not sure who answered, the caller is put through, as for a person: the lead never hears
-// nothing until they hang up.
+// TEL-17 review: when machine detection is not sure who answered, the caller is on the call all the same: the lead never hears nothing
+// until they hang up.
 func TestAnUnsureAnswerIsPutThroughToTheCaller(t *testing.T) {
 	e := newEnv(t)
 	ctx := context.Background()

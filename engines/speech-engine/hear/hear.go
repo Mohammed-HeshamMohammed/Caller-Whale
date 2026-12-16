@@ -23,6 +23,8 @@ import (
 	"unicode"
 
 	sherpa "github.com/k2-fsa/sherpa-onnx-go-linux"
+
+	"callerwhale/speech-engine/pace"
 )
 
 // Heard is a line: the words still being said (Final false) or a finished line.
@@ -36,9 +38,11 @@ type Heard struct {
 type Models struct {
 	Live   *sherpa.OnlineRecognizer
 	Finish *sherpa.OfflineRecognizer // the accurate pass; nil when the language has none
+	Quick  *sherpa.OfflineRecognizer // a small one that costs a fraction of it; nil: the accurate pass does its work
 	Punct  *sherpa.OnlinePunctuation // punctuation for lines the accurate pass did not write; nil when none
 	Work   chan struct{}             // limits how many model passes run at once, across all calls
 	VAD    *sherpa.VadModelConfig    // for a language heard without a streaming model (VADListener); nil otherwise
+	Pace   *pace.Pace                // which of the two hears what on this server now; nil: the accurate one hears everything
 	mu     sync.Mutex
 }
 
@@ -185,10 +189,18 @@ func (m *Models) work(f func()) {
 	f()
 }
 
-// accurate hears samples (at rate) with the accurate pass: its words and how sure it was, or "" when it heard nothing. With
+// pick is the recogniser for a line still being said, or for a finished one, at a level.
+func (m *Models) pick(level pace.Level, final bool) *sherpa.OfflineRecognizer {
+	if m.Quick != nil && (final && level.QuickFinal || !final && level.QuickLive) {
+		return m.Quick
+	}
+	return m.Finish
+}
+
+// again hears samples (at rate) once more with a recogniser (pick): its words and how sure it was, or "" when it heard nothing. With
 // onlyIfFree, it hears nothing (ok false) while every model pass is taken.
-func (m *Models) accurate(rate int, samples []float32, onlyIfFree bool) (text string, conf *float64, ok bool) {
-	if m.Finish == nil {
+func (m *Models) again(r *sherpa.OfflineRecognizer, rate int, samples []float32, onlyIfFree bool) (text string, conf *float64, ok bool) {
+	if r == nil {
 		return "", nil, true
 	}
 	run := m.work
@@ -198,22 +210,32 @@ func (m *Models) accurate(rate int, samples []float32, onlyIfFree bool) (text st
 		ok = true
 	}
 	run(func() {
-		s := sherpa.NewOfflineStream(m.Finish)
+		s := sherpa.NewOfflineStream(r)
 		defer sherpa.DeleteOfflineStream(s)
 		s.AcceptWaveform(rate, samples)
-		m.Finish.Decode(s)
-		r := s.GetResult()
-		text = Tidy(r.Text)
-		if len(r.YsLogProbs) > 0 {
+		r.Decode(s)
+		got := s.GetResult()
+		text = Tidy(got.Text)
+		if len(got.YsLogProbs) > 0 {
 			sum := 0.0
-			for _, p := range r.YsLogProbs {
+			for _, p := range got.YsLogProbs {
 				sum += float64(p)
 			}
-			c := math.Round(math.Min(1, math.Max(0, math.Exp(sum/float64(len(r.YsLogProbs)))))*1000) / 1000
+			c := math.Round(math.Min(1, math.Max(0, math.Exp(sum/float64(len(got.YsLogProbs)))))*1000) / 1000
 			conf = &c
 		}
 	})
 	return text, conf, ok
+}
+
+// Words are the words in samples (at rate), by the accurate model, or the quick one of a language without it.
+func (m *Models) Words(rate int, samples []float32) string {
+	r := m.Finish
+	if r == nil {
+		r = m.Quick
+	}
+	text, _, _ := m.again(r, rate, samples, false)
+	return text
 }
 
 func (m *Models) punctuate(text string) string {
@@ -270,22 +292,31 @@ type Listener struct {
 	stream  *sherpa.OnlineStream
 	line    []float32 // the audio of the line being said
 	shown   string
-	refresh int     // samples of new speech between refreshes of the live words; 0: no refresh
-	upTo    int     // samples of the line the last refresh heard
-	wait    int     // samples of new speech the next refresh waits for (nextRefresh)
-	better  string  // what the last refresh heard
-	betterS float32 // where the last refresh ended, in seconds into the line
+	refresh int                       // samples of new speech between refreshes of the live words; 0: no refresh
+	upTo    int                       // samples of the line the last refresh heard
+	wait    int                       // samples of new speech the next refresh waits for (nextRefresh)
+	better  string                    // what the last refresh heard
+	betterS float32                   // where the last refresh ended, in seconds into the line
+	by      *sherpa.OfflineRecognizer // which recogniser the last refresh used
+	conf    *float64                  // and how sure it was
+	pace    pace.Side
 }
 
 // NewListener starts one side of a call. refreshSeconds is how often the live words are heard again by the accurate pass (0:
 // never).
 func NewListener(m *Models, rate int, refreshSeconds float64) *Listener {
-	l := &Listener{m: m, rate: rate, stream: sherpa.NewOnlineStream(m.Live)}
-	if m.Finish != nil && refreshSeconds > 0 {
+	l := &Listener{m: m, rate: rate, stream: sherpa.NewOnlineStream(m.Live), pace: m.Pace.Side()}
+	if (m.Finish != nil || m.Quick != nil) && refreshSeconds > 0 {
 		l.refresh = int(refreshSeconds * float64(rate))
 	}
 	return l
 }
+
+// Behind tells the side how much of its audio waits to be heard.
+func (l *Listener) Behind(d time.Duration) { l.pace.Behind(d) }
+
+// Choose keeps the side at the level picked for the call ("": the one that fits the server).
+func (l *Listener) Choose(level string) { l.pace.Choose(level) }
 
 // Close frees the listener's stream.
 func (l *Listener) Close() {
@@ -328,7 +359,8 @@ func (l *Listener) Hear(samples []float32) []Heard {
 	if l.m.Live.IsEndpoint(l.stream) {
 		var out []Heard
 		if text := Tidy(r.Text); text != "" {
-			out = append(out, l.finished(text))
+			out = append(out, l.finished(text, r))
+			l.pace.Finished()
 		}
 		l.m.Live.Reset(l.stream)
 		l.restart()
@@ -339,12 +371,13 @@ func (l *Listener) Hear(samples []float32) []Heard {
 		return nil
 	}
 	// A refresh hears the whole line so far, so it is skipped past maxRefreshSeconds (the work would grow with the line) and while
-	// the server is busy.
-	if l.refresh > 0 && len(l.line)-l.upTo >= max(l.refresh, l.wait) && len(l.line) <= maxRefreshSeconds*l.rate {
+	// the server is busy or this side is late.
+	if l.refresh > 0 && !l.pace.Late() && len(l.line)-l.upTo >= max(l.refresh, l.wait) && len(l.line) <= maxRefreshSeconds*l.rate {
 		began := time.Now()
-		if better, _, ok := l.m.accurate(l.rate, l.line, true); ok {
+		by := l.m.pick(l.pace.Level(), false)
+		if better, conf, ok := l.m.again(by, l.rate, l.line, true); ok {
 			l.upTo, l.better, l.betterS = len(l.line), better, float32(len(l.line))/float32(l.rate)
-			l.wait = nextRefresh(l.refresh, l.rate, time.Since(began))
+			l.by, l.conf, l.wait = by, conf, nextRefresh(l.refresh, l.rate, time.Since(began))
 		}
 	}
 	if l.better != "" {
@@ -391,10 +424,18 @@ func overlap(better string, tail []string) []string {
 	return tail
 }
 
-// finished is the line once the speaker paused: heard again by the accurate pass when there is one.
-func (l *Listener) finished(text string) Heard {
-	if l.m.Finish != nil && len(l.line) > 0 {
-		if better, conf, _ := l.m.accurate(l.rate, l.line, false); better != "" {
+// wordEnd: the live recogniser says when a word begins; this many seconds later it has surely been said.
+const wordEnd = 0.6
+
+// finished is the line once the speaker paused, heard once more. When the last refresh already heard all of it, with the recogniser
+// that would hear it now, its words are the finished line and no work is done twice.
+func (l *Listener) finished(text string, r *sherpa.OnlineRecognizerResult) Heard {
+	by := l.m.pick(l.pace.Level(), true)
+	if _, starts := liveWords(r); l.better != "" && l.by == by && len(starts) > 0 && starts[len(starts)-1]+wordEnd <= l.betterS {
+		return Heard{Text: l.better, Final: true, Confidence: l.conf}
+	}
+	if by != nil && len(l.line) > 0 {
+		if better, conf, _ := l.m.again(by, l.rate, l.line, false); better != "" {
 			return Heard{Text: better, Final: true, Confidence: conf}
 		}
 	}
@@ -402,7 +443,7 @@ func (l *Listener) finished(text string) Heard {
 }
 
 func (l *Listener) restart() {
-	l.line, l.shown, l.upTo, l.wait, l.better, l.betterS = l.line[:0], "", 0, 0, "", 0
+	l.line, l.shown, l.upTo, l.wait, l.better, l.betterS, l.by, l.conf = l.line[:0], "", 0, 0, "", 0, nil, nil
 }
 
 // Finish ends the side: whatever was still being said is a finished line.
@@ -414,10 +455,11 @@ func (l *Listener) Finish() []Heard {
 			l.m.Live.Decode(l.stream)
 		}
 	})
-	text := Tidy(l.m.Live.GetResult(l.stream).Text)
+	r := l.m.Live.GetResult(l.stream)
+	text := Tidy(r.Text)
 	defer l.restart()
 	if text == "" {
 		return nil
 	}
-	return []Heard{l.finished(text)}
+	return []Heard{l.finished(text, r)}
 }

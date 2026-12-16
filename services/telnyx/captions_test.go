@@ -447,11 +447,11 @@ func TestOnlyOurCaptionsServerFeedsCaptions(t *testing.T) {
 	}
 
 	// The same signature as the speech engine makes (engines/speech-engine/server: TestTheSignatureMatchesTheDialers).
-	if got := captionsSignature(strings.Repeat("k", 32), "call-1", "es", "en", 1797001800); got != "88dea9c0b833ac060d2e3f9c40c7e580e440e4ff0fa9d280673d2615e14e44fb" {
+	if got := captionsSignature(strings.Repeat("k", 32), "call-1", "es", "en", "", "", 1797001800); got != "88dea9c0b833ac060d2e3f9c40c7e580e440e4ff0fa9d280673d2615e14e44fb" {
 		t.Fatalf("the stream signature: %s", got)
 	}
 	call := newUUID()
-	address := e.s.captionsStreamURL(call, "en", "es")
+	address := e.s.captionsStreamURL(call, "en", "es", "", "")
 	if !strings.HasPrefix(address, "wss://captions.test/media?") {
 		t.Fatalf("the stream address: %s", address)
 	}
@@ -502,7 +502,7 @@ func TestCaptionsCanBeTriedWithoutACall(t *testing.T) {
 	q := u.Query()
 	exp, _ := strconv.ParseInt(q.Get("exp"), 10, 64)
 	if !strings.HasPrefix(q.Get("call"), "try-") || q.Get("lang") != "en" || q.Get("to") != "es" ||
-		q.Get("sig") != captionsSignature(e.s.cfg.captionsToken, q.Get("call"), "en", "es", exp) ||
+		q.Get("sig") != captionsSignature(e.s.cfg.captionsToken, q.Get("call"), "en", "es", "", "", exp) ||
 		exp != e.now().Add(tryAddressLife).Unix() {
 		t.Fatalf("the practice address: %v", q)
 	}
@@ -525,4 +525,43 @@ func TestCaptionsCanBeTriedWithoutACall(t *testing.T) {
 	if status, _ := e.call("POST", "/api/v1/calls/captions-try", map[string]any{}); status != 503 {
 		t.Fatalf("no captions server: %d", status)
 	}
+}
+
+// TestTheOwnersCaptionsLevelIsInEveryAddress: automatic until Caller Whale's owner picks a level in the management dashboard; then every
+// stream address names it, signed. The CRM is asked at most every choicesKept, and while it is down the last answer stands.
+func TestTheOwnersCaptionsLevelIsInEveryAddress(t *testing.T) {
+	e := newEnv(t)
+	now := e.now()
+	e.s.now = func() time.Time { return now }
+	check := func(want string) {
+		t.Helper()
+		u, err := url.Parse(e.s.captionsStreamURL("call-1", "en", "", e.s.choices(context.Background()).Captions, ""))
+		if err != nil {
+			t.Fatal(err)
+		}
+		q := u.Query()
+		exp, _ := strconv.ParseInt(q.Get("exp"), 10, 64)
+		if q.Get("level") != want || q.Has("level") != (want != "") || q.Get("sig") != captionsSignature(e.s.cfg.captionsToken, "call-1", "en", "", want, "", exp) {
+			t.Fatalf("want level %q: %v", want, q)
+		}
+	}
+	set := func(level string, down bool) {
+		e.crm.mu.Lock()
+		e.crm.picked, e.crm.pickedDown = ownerChoices{Captions: level}, down
+		e.crm.mu.Unlock()
+	}
+	check("")
+	set("best", false)
+	check("") // asked a moment ago
+	now = now.Add(choicesKept)
+	check("best")
+	set("", true)
+	now = now.Add(choicesKept)
+	check("best")
+	set("unheard-of", false)
+	now = now.Add(choicesKept)
+	check("best")
+	set("", false)
+	now = now.Add(choicesKept)
+	check("")
 }
