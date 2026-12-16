@@ -582,12 +582,13 @@ func (s *simulator) action(w http.ResponseWriter, r *http.Request) {
 			if u, err := url.Parse(address); err == nil && c.streamCall != "" {
 				c.streamDetect = u.Query().Get("detect")
 			}
-			if c.streamDetect != "" {
-				s.after(c, 2*time.Second, func() { s.detect(c) })
-			}
 		}
+		detecting := c.captioning && c.streamDetect != ""
 		s.actions = append(s.actions, c.ccid+"|"+r.PathValue("action"))
 		s.mu.Unlock()
+		if detecting {
+			s.after(c, 2*time.Second, func() { s.detect(c) })
+		}
 	case "speak", "record_stop", "playback_stop", "bridge", "record_pause", "record_resume":
 		s.mu.Lock()
 		s.actions = append(s.actions, c.ccid+"|"+r.PathValue("action"))
