@@ -43,6 +43,7 @@ const listeners = new Set<() => void>();
 const authBase = import.meta.env.VITE_CALLERWHALE_AUTH_URL || "http://localhost:8101";
 const auth = createAuth({
   base: authBase,
+  oneBrowser: true,
   onChange: () => listeners.forEach(listener => listener()),
 });
 const getAuth = async () => auth;
@@ -60,12 +61,16 @@ function useMe() {
   const [attempt, setAttempt] = useState(0);
   useEffect(() => {
     let live = true;
+    // Until the service has said whether this browser is signed in on the CRM, "nobody" is not known yet.
+    let settled = false;
+    let shown = false; // somebody is signed in on this page
     const ask = () => {
-      if (!auth.signedIn()) { setRestoreError(false); setMe(null); return; }
+      if (!auth.signedIn() && !settled) return;
+      if (!auth.signedIn()) { shown = false; setRestoreError(false); setMe(null); return; }
       setRestoreError(false);
       setMe(current => current === null ? undefined : current);
       auth.me().then(
-        m => live && setMe(m),
+        m => { if (live) { shown = true; setMe(m); } },
         () => {
           if (!live) return;
           if (auth.signedIn()) setRestoreError(true);
@@ -74,7 +79,16 @@ function useMe() {
       );
     };
     // Coming back from Google signs this page in before anything else is asked.
-    auth.finishProvider().catch(() => {}).finally(ask);
+    auth.finishProvider().catch(() => {}).then(() => {
+      ask(); // somebody signed in here does not wait for the other site
+      return auth.shareSignIn({ again: true });
+    }).catch(() => {}).finally(() => { settled = true; if (!auth.signedIn()) ask(); });
+    // Back to this page: they may have signed in or out on the CRM meanwhile. Somebody else's page is opened afresh.
+    const looked = () => {
+      if (document.visibilityState !== "visible" || !settled) return;
+      const before = shown;
+      auth.shareSignIn().then(state => { if (state === "joined" && before) window.location.reload(); }, () => {});
+    };
     // Signed in, signed out or refused by the server, here or (through storage) in another tab: ask again.
     const changed = (event: StorageEvent) => {
       if (event.key !== REFRESH_KEY) return;
@@ -87,10 +101,14 @@ function useMe() {
     };
     listeners.add(ask);
     addEventListener("storage", changed);
+    addEventListener("focus", looked);
+    document.addEventListener("visibilitychange", looked);
     return () => {
       live = false;
       listeners.delete(ask);
       removeEventListener("storage", changed);
+      removeEventListener("focus", looked);
+      document.removeEventListener("visibilitychange", looked);
     };
   }, [attempt]);
   return [me, setMe, restoreError, () => setAttempt(n => n + 1)] as const;

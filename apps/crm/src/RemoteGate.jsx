@@ -22,10 +22,10 @@ import { useSignInFlow } from "@callerwhale/auth-client/sign-in-flow.jsx";
  * offline passphrase.
  */
 /**
- * One Caller Whale account for the website and the CRM. The CRM in a browser keeps its own session (it is a different address),
- * so a visit with none asks the website once, without showing it: signed in there already, it comes straight back with a one-time
- * code and the person is in; otherwise it comes straight back (`quiet`) and the sign-in shows here, in the CRM. Only once per tab,
- * so signing out here stays out.
+ * One Caller Whale account for the website and the CRM. The CRM in a browser keeps its own session (it is a different address), so a
+ * visit with none asks auth who is signed in in this browser (`auth.shareSignIn`). Auth does not say it for a sign-in that is kept
+ * only in its tab, so then the website is asked once, without showing it: signed in there, it comes straight back with a one-time
+ * code and the person is in; otherwise it comes straight back (`quiet`) and the sign-in shows here, in the CRM. Only once per tab.
  */
 function askWebsiteSession() {
   try {
@@ -89,6 +89,7 @@ export function RemoteGate({ onReady, onLeave }) {
 
   async function check() {
     try {
+      if (!auth.signedIn()) await auth.shareSignIn({ again: true }).catch(() => {});
       if (!auth.signedIn()) {
         Vault.clearSession();
         // A code step left by a refresh comes back as it was, with no trip to the website.
@@ -109,6 +110,8 @@ export function RemoteGate({ onReady, onLeave }) {
       const sessionPerson = await sessionLookup;
       if (sessionPerson === closed) {
         Vault.clearSession();
+        // Somebody signed in on the website meanwhile: open for them.
+        if ((await auth.shareSignIn({ again: true }).catch(() => "")) === "joined") return check();
         // To the website, which hands back whoever is signed in there now, or asks them to sign in.
         if (!inDesktopApp() && askWebsiteSession()) return setStep("checking");
         return setStep("signin");
@@ -210,6 +213,21 @@ export function RemoteGate({ onReady, onLeave }) {
     });
   // eslint-disable-next-line react-hooks/exhaustive-deps -- set up once when the gate opens; check is redefined each render
   }, []);
+
+  // Signed in on the website while this sign-in screen was left open: coming back to it opens the workspace.
+  useEffect(() => {
+    if (step !== "signin" || secondOpen) return;
+    const looked = async () => {
+      if (document.visibilityState === "visible" && (await auth.shareSignIn().catch(() => "")) === "joined") attempt(check);
+    };
+    window.addEventListener("focus", looked);
+    document.addEventListener("visibilitychange", looked);
+    return () => {
+      window.removeEventListener("focus", looked);
+      document.removeEventListener("visibilitychange", looked);
+    };
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- check is redefined each render
+  }, [step, secondOpen]);
 
   /** The desktop app waits for the person's browser to hand back a code; this stops waiting. */
   const waiting = useRef(null);

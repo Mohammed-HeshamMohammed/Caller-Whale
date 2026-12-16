@@ -105,8 +105,13 @@ export function App() {
     if (connection !== "remote") return;
     const refreshProfile = async () => {
       try {
+        // They may have signed out, or somebody else in, on callerwhale.com: this page follows.
+        await auth.shareSignIn().catch(() => {});
+        if (!auth.signedIn()) return void signOutRef.current?.();
         const profile = await auth.me({ fresh: true });
-        if (profile.id === latest.current.remote?.user.id) apply({ type: "REMOTE_PROFILE", profile });
+        const shown = latest.current.remote?.user.id;
+        if (profile.id === shown) apply({ type: "REMOTE_PROFILE", profile });
+        else if (shown) window.location.reload();
       } catch {
         // Keep the profile already shown until auth can be reached again.
       }
@@ -433,6 +438,7 @@ export function App() {
       throw error;
     }
   }, []);
+  const signOutRef = useRef(null);
   const signOut = useCallback(async () => {
     stopChat();
     engine.current?.stop();
@@ -477,6 +483,7 @@ export function App() {
     apply({ type: "REMOTE_END" });
     setConnection("local");
   }, []);
+  signOutRef.current = signOut;
   useEffect(() => {
     if (state.remoteStatus === "signed-out") signOut();
   }, [state.remoteStatus, signOut]);

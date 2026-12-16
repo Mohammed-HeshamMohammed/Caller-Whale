@@ -42,6 +42,7 @@ func (s *server) handler() http.Handler {
 	mux.Handle("GET /v1/sessions", serve(s.listSessions))
 	mux.Handle("POST /v1/sessions/refresh", serve(s.refresh))
 	mux.Handle("POST /v1/sessions/sign-out", serve(s.signOut))
+	mux.Handle("POST /v1/sessions/browser", serve(s.browserSession))
 	mux.Handle("POST /v1/sessions/revoke", serve(s.revoke))
 	// Sign-in security.
 	mux.Handle("POST /v1/sessions/not-me", serve(s.notMe))
@@ -190,11 +191,14 @@ func (s *server) handler() http.Handler {
 		writeJSON(w, http.StatusNotFound, map[string]any{"error": "Not found."})
 	})
 
-	// Browsers call this service directly with a bearer token (no cookies), from the origins listed in AUTH_ALLOWED_ORIGINS.
+	// Browsers call this service directly with a bearer token, from the origins listed in AUTH_ALLOWED_ORIGINS. Only
+	// POST /v1/sessions/browser reads a cookie, and it checks the origin itself.
 	policy := cors.New(cors.Options{
 		AllowedOrigins: s.cfg.allowedOrigins,
 		AllowedMethods: []string{http.MethodGet, http.MethodPost, http.MethodPut, http.MethodDelete},
 		AllowedHeaders: []string{"Content-Type", "Authorization"},
+		// So our pages may read that one answer. The list above is of exact origins, never "*".
+		AllowCredentials: true,
 	})
 	return runtimelog.LogHTTP(policy.Handler(mux))
 }
@@ -585,13 +589,12 @@ func (s *server) freshFirebaseUser(ctx context.Context, sid string) *user {
 	return updated
 }
 
-// signOut ends the session of the access token, or of the refresh token in the body, and the sessions handed over from it (the
-// CRM web app's, opened from the website).
+// signOut ends the session of the access token, or of the refresh token in the body, and the other sessions of the same browser
+// sign-in (the website's and the CRM web app's, see browser.go).
 func (s *server) signOut(w http.ResponseWriter, r *http.Request) error {
 	ctx := r.Context()
-	t := now()
 	if c, err := s.person(r); err == nil {
-		if _, err := s.db.Exec(ctx, "UPDATE sessions SET revoked_at = $1 WHERE (id = $2 OR parent_id = $2) AND revoked_at IS NULL", t, c.SID); err != nil {
+		if _, err := s.endFamily(ctx, c.SID); err != nil {
 			return err
 		}
 		writeJSON(w, http.StatusOK, map[string]any{"ok": true})
@@ -604,8 +607,12 @@ func (s *server) signOut(w http.ResponseWriter, r *http.Request) error {
 	if strings.TrimSpace(body.RefreshToken) == "" {
 		return errUnauthenticated
 	}
-	if _, err := s.db.Exec(ctx, `UPDATE sessions SET revoked_at = $1 WHERE revoked_at IS NULL AND (refresh_hash = $2
-		OR parent_id = (SELECT id FROM sessions WHERE refresh_hash = $2))`, t, sha256Hex(strings.TrimSpace(body.RefreshToken))); err != nil {
+	var sid string
+	err := s.db.QueryRow(ctx, "SELECT id FROM sessions WHERE refresh_hash = $1", sha256Hex(strings.TrimSpace(body.RefreshToken))).Scan(&sid)
+	if err == nil {
+		_, err = s.endFamily(ctx, sid)
+	}
+	if err != nil && !errors.Is(err, pgx.ErrNoRows) {
 		return err
 	}
 	writeJSON(w, http.StatusOK, map[string]any{"ok": true})
@@ -663,11 +670,16 @@ func (s *server) revoke(w http.ResponseWriter, r *http.Request) error {
 		if body.SessionID == "" {
 			return bad("Say which session to close.")
 		}
-		done, err := s.db.Exec(r.Context(), "UPDATE sessions SET revoked_at = $1 WHERE user_id = $2 AND id = $3 AND revoked_at IS NULL", now(), c.Sub, body.SessionID)
-		if err != nil {
+		// With the other site's session of that browser: alone it would only be opened again.
+		var owned bool
+		if err := s.db.QueryRow(r.Context(), "SELECT EXISTS (SELECT 1 FROM sessions WHERE user_id = $1 AND id = $2 AND revoked_at IS NULL)", c.Sub, body.SessionID).Scan(&owned); err != nil {
 			return err
 		}
-		closed = done.RowsAffected()
+		if owned {
+			if closed, err = s.endFamily(r.Context(), body.SessionID); err != nil {
+				return err
+			}
+		}
 	}
 	writeJSON(w, http.StatusOK, map[string]any{"ok": true, "closed": closed})
 	return nil

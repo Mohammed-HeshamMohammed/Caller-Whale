@@ -21,7 +21,7 @@ import (
 var authRoutes = []string{
 	"POST /v1/accounts",
 	"POST /v1/sessions", "GET /v1/sessions",
-	"POST /v1/sessions/refresh", "POST /v1/sessions/sign-out", "POST /v1/sessions/revoke",
+	"POST /v1/sessions/refresh", "POST /v1/sessions/sign-out", "POST /v1/sessions/browser", "POST /v1/sessions/revoke",
 	"GET /v1/me",
 	"POST /v1/me/profile",
 	"POST /v1/me/username",
