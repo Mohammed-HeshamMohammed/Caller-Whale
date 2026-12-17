@@ -8,6 +8,7 @@ import { LEAD_STAGES, ROLES, today } from "./data.ts";
 import { AssignLeadsDialog } from "./AssignLeads.jsx";
 import { archivedLeads, callbackLabel, canEditLead, capability, companyName, scopedLeads, uid, visibleLeads, teamNames, assignableNames } from "./model.ts";
 import { CallHistory, NewDealModal } from "./Work.jsx";
+import { HandoffDialog } from "./HandoffDialog.jsx";
 import { useCrm } from "./context.jsx";
 import { SkeletonRows } from "./Skeleton.jsx";
 import { useLeadDetails, useLeadPage } from "./useLeadPage.js";
@@ -24,7 +25,6 @@ import {
   Checkbox,
   Empty,
   Field,
-  Modal,
   PageHeader,
   Person,
   RoundButton,
@@ -497,8 +497,6 @@ export function LeadDetail({ id }) {
   const [note, setNote] = useState("");
   const [visibility, setVisibility] = useState("internal");
   const [handoff, setHandoff] = useState(false);
-  const [recipient, setRecipient] = useState("Alex Rivera");
-  const [handoffNote, setHandoffNote] = useState("");
   const [newDeal, setNewDeal] = useState(false);
   const [confirm, setConfirm] = useState("");
   const [editingNote, setEditingNote] = useState(null);
@@ -567,7 +565,6 @@ export function LeadDetail({ id }) {
                 icon: Handshake,
                 hidden: lead.archived || !editable || !capability(state, "handoff"),
                 onClick: () => {
-                  setHandoffNote(lead.motivation);
                   setHandoff(true);
                 },
               },
@@ -966,37 +963,14 @@ export function LeadDetail({ id }) {
         </aside>
       </div>
       {handoff && (
-        <Modal title="Give the next person a good start." onClose={() => setHandoff(false)}>
-          <p className="muted">Request a handoff for {lead.name}. Responsibility changes when the recipient accepts.</p>
-          <form
-            onSubmit={event => {
-              event.preventDefault();
-              dispatch({ type: "HANDOFF", leadId: id, to: recipient, note: handoffNote });
-              setHandoff(false);
-              notify("Handoff requested");
-              navigate("work/handoffs");
-            }}
-          >
-            <Field label="Send to">
-              <Select aria-label="Handoff recipient" value={recipient} onChange={event => setRecipient(event.target.value)}>
-                {teamNames(state).filter(name => name !== ROLES[state.role].person).map(name => (
-                  <option key={name}>{name}</option>
-                ))}
-              </Select>
-            </Field>
-            <Field label="Qualification & seller context">
-              <textarea aria-label="Handoff context" required value={handoffNote} onChange={event => setHandoffNote(event.target.value)} />
-            </Field>
-            <button
-              className="button primary"
-              type="submit"
-              disabled={!handoffNote.trim() || state.handoffs.some(item => item.leadId === id && item.status === "Requested")}
-            >
-              <Handshake size={17} />
-              Request handoff
-            </button>
-          </form>
-        </Modal>
+        <HandoffDialog
+          lead={lead}
+          onClose={() => setHandoff(false)}
+          onSent={() => {
+            setHandoff(false);
+            navigate("work/handoffs");
+          }}
+        />
       )}
       {newDeal && <NewDealModal lead={lead} onClose={() => setNewDeal(false)} />}
       {confirm === "delete" && (
