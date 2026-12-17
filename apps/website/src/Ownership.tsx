@@ -113,21 +113,28 @@ export async function askTakeover(auth: Auth, authBase: string, orgId: string) {
 export function OwnerlessAgencies({ auth, authBase }: { auth: Auth; authBase: string }) {
   const request = useRequest(auth, authBase);
   const [requests, setRequests] = useState<{ request: Handover; paused_at: number; can_be_approved_at: number }[]>([]);
+  const [agencies, setAgencies] = useState<{ org_id: string; name: string; owner_name?: string; paused?: boolean }[] | null>(null);
   const [org, setOrg] = useState("");
   const [message, setMessage] = useState("");
+  const loadAgencies = useCallback(() => request("/v1/admin/agencies").then(result => setAgencies(result.agencies || []), () => { setAgencies([]); setMessage("The agencies could not be loaded."); }), [request]);
+  useEffect(() => { void loadAgencies(); }, [loadAgencies]);
+  const chosen = agencies?.find(agency => agency.org_id === org);
   const load = useCallback(() => request("/v1/admin/takeovers").then(result => setRequests(result.requests || []), () => setRequests([])), [request]);
   useEffect(() => { void load(); }, [load]);
   const run = async (work: () => Promise<unknown>, done: string) => {
-    try { await work(); setMessage(done); await load(); }
+    try { await work(); setMessage(done); await load(); await loadAgencies(); }
     catch (error) { setMessage(error instanceof Error ? error.message : "That did not work."); }
   };
-  return <section className="card" aria-labelledby="ownerless-title">
+  const pause = () => {
+    if (!chosen || (!chosen.paused && !confirm(`Pause ${chosen.name || "this agency"}? Its members can read but not work until the pause ends.`))) return;
+    void run(() => request(`/v1/admin/workspaces/${org}/paused`, "PUT", { on: !chosen.paused }), chosen.paused ? "The pause ended." : "Paused.");
+  };
+  return <section className="admin-manage card" aria-labelledby="ownerless-title">
     <div><h2 id="ownerless-title">Agencies without an owner</h2>
       <p className="muted">Pause an agency whose owner cannot be reached: its members can read but not work. An admin of it can then ask to take it over; approve after 14 days paused.</p></div>
-    <form className="staff-fields" onSubmit={event => { event.preventDefault(); void run(() => request(`/v1/admin/workspaces/${org.trim()}/paused`, "PUT", { on: true }), "Paused."); }}>
-      <label>Workspace id<input value={org} onChange={event => setOrg(event.target.value)} placeholder="00000000-0000-0000-0000-000000000000" /></label>
-      <button className="button" disabled={!org.trim()}>Pause</button>
-      <button type="button" className="button" disabled={!org.trim()} onClick={() => void run(() => request(`/v1/admin/workspaces/${org.trim()}/paused`, "PUT", { on: false }), "The pause ended.")}>End the pause</button>
+    <form className="access-history-tools" onSubmit={event => { event.preventDefault(); pause(); }}>
+      <label>Agency<select value={org} onChange={event => setOrg(event.target.value)}><option value="">{agencies ? "Choose an agency" : "Loading agencies…"}</option>{agencies?.map(agency => <option key={agency.org_id} value={agency.org_id}>{agency.name || "Unnamed agency"}{agency.owner_name ? ` · ${agency.owner_name}` : ""}{agency.paused ? " (paused)" : ""}</option>)}</select></label>
+      <button className="button raised" disabled={!chosen}>{chosen?.paused ? "End the pause" : "Pause this agency"}</button>
     </form>
     {requests.length === 0 ? <p className="muted">No takeover requests.</p> : <ul className="membership-list">
       {requests.map(item => <li key={item.request.id}>
@@ -232,7 +239,7 @@ export function SupportedAgencies({ auth, authBase }: { auth: Auth; authBase: st
   const request = useRequest(auth, authBase);
   const [list, setList] = useState<{ org_id: string; name: string; until: number }[]>([]);
   useEffect(() => { request("/v1/admin/support").then(result => setList(result.agencies || []), () => setList([])); }, [request]);
-  return <section className="card" aria-labelledby="supported-title">
+  return <section className="admin-manage card" aria-labelledby="supported-title">
     <div><h2 id="supported-title">Agencies that let support in</h2>
       <p className="muted">Open them in the CRM, where they appear among your agencies as "support". You see everything and can change settings; you cannot edit, export or delete leads, read team chats, message or pay. Every visit is in the agency's record.</p></div>
     {list.length === 0 ? <p className="muted">None right now.</p> : <ul className="membership-list">

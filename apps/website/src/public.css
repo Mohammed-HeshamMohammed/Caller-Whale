@@ -815,16 +815,12 @@
 .invite-foot { width: min(560px, 100%); margin: 0; font-size: 14px; text-align: center; }
 @media (max-width: 480px) { .invite-steps li { font-size: 12px; } .invite-actions .button { flex-basis: 100%; } }
 /* The invite form's link preview fields, and a picture of the card the link shows on WhatsApp, Telegram and the like. */
-.invite-card-fields { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px 16px; margin-top: 14px; align-items: start; }
-.invite-card-fields label { display: grid; gap: 6px; font-weight: 550; }
-.invite-card-fields textarea { width: 100%; padding: 10px 12px; border: 1px solid var(--line); border-radius: 9px; background: var(--raised); color: var(--ink); font: inherit; resize: vertical; }
-.link-card-preview { grid-column: 1 / -1; display: grid; gap: 6px; margin: 0; }
+.link-card-preview { display: grid; align-content: start; gap: 8px; margin: 0; padding-top: 18px; border-top: 1px solid var(--line); }
 .link-card-preview figcaption { font-size: 13px; }
 .link-card { display: grid; gap: 3px; max-width: 420px; padding: 10px 12px 12px; border-left: 4px solid #3fae52; border-radius: 8px; background: #e7f6dc; color: #111; font-size: 14px; line-height: 1.35; }
 .link-card-site { color: #2f8f3e; font-weight: 650; }
 .link-card strong { font-weight: 700; }
 .link-card img { width: 100%; height: auto; margin-top: 6px; border-radius: 6px; }
-@media (max-width: 700px) { .invite-card-fields { grid-template-columns: 1fr; } }
 /* The person's name and the message their inviter wrote, on the invitation page. */
 .invite-message { margin: 4px 0 0; padding: 12px 16px; border-left: 3px solid var(--accent); border-radius: 0 var(--inner) var(--inner) 0; background: var(--raised); font-style: italic; text-align: left; }
 
@@ -920,3 +916,25 @@
   .money-months td, .money-months td:last-child { display: flex; justify-content: space-between; gap: 12px; padding: 5px 0; text-align: left; }
   .money-months td:not(:first-child)::before { content: attr(data-label); color: var(--muted); font-weight: 400; }
 }
+
+/* Invitations: the fields, with the link's preview beside them where there is room. */
+.invite-split { display: grid; grid-template-columns: minmax(0, 1fr) minmax(240px, 320px); gap: 28px; align-items: start; }
+.invite-split > .link-card-preview { position: sticky; top: 24px; }
+@media (max-width: 1100px) { .invite-split { grid-template-columns: minmax(0, 1fr); } .invite-split > .link-card-preview { position: static; } }
+.invite-form { display: grid; gap: 20px; padding-top: 18px; border-top: 1px solid var(--line); }
+.invite-form > .button { justify-self: start; min-height: 46px; }
+.invite-form .invite-extras { margin: 0; padding: 14px 16px 18px; gap: 14px; }
+.invite-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px 16px; align-items: start; }
+.invite-grid > .wide { grid-column: 1 / -1; }
+.invite-grid > p { margin: 0; }
+.invite-grid label { display: grid; gap: 6px; font-weight: 550; }
+.invite-grid small { color: var(--muted); font-size: 13px; font-weight: 400; line-height: 1.45; }
+.invite-grid input, .invite-grid select, .invite-grid textarea, .access-review-table input, .access-review-table select { width: 100%; min-height: 44px; box-sizing: border-box; padding: 10px 12px; border: 1px solid var(--line); border-radius: 9px; background: var(--raised); color: var(--ink); font: inherit; }
+.invite-grid textarea { resize: vertical; }
+@media (max-width: 600px) { .invite-grid { grid-template-columns: minmax(0, 1fr); } .invite-form > .button { justify-self: stretch; } }
+.access-review-table td:last-child, .access-review-table th:last-child { text-align: left; width: 40%; }
+.access-review-table select { min-width: 120px; }
+.access-review-table input { min-width: 180px; }
+.access-review-end { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; }
+/* Phones: each row is a small card, with its buttons in a line under it. */
+@media (max-width: 600px) { .admin-manage .admin-table td { padding: 0; border: 0; } .admin-manage .admin-table td:last-child { grid-column: 1 / -1; width: auto; text-align: left; } .admin-manage .invitation-row-actions { justify-content: flex-start; } .access-review-table td:nth-child(4) { grid-column: 1 / -1; } }
