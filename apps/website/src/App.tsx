@@ -126,11 +126,19 @@ function AccountPending({ error, onRetry }: { error: boolean; onRetry: () => voi
 }
 
 function Field({ label, ...input }: { label: string } & InputHTMLAttributes<HTMLInputElement>) {
+  // A password field has Show / Hide, so a person can check what they typed.
+  const [shown, setShown] = useState(false);
+  const secret = input.type === "password";
   return (
     <div className="field">
       <label>
         {label}
-        <input {...input} style={{ width: "100%", marginTop: 6 }} />
+        {secret
+          ? <span className="password-box">
+            <input {...input} type={shown ? "text" : "password"} style={{ width: "100%", marginTop: 6 }} />
+            <button type="button" className="password-toggle" aria-label={shown ? `Hide ${label.toLowerCase()}` : `Show ${label.toLowerCase()}`} aria-pressed={shown} onClick={() => setShown(value => !value)}>{shown ? "Hide" : "Show"}</button>
+          </span>
+          : <input {...input} style={{ width: "100%", marginTop: 6 }} />}
       </label>
     </div>
   );
