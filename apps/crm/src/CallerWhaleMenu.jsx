@@ -1,13 +1,12 @@
 import { useEffect, useRef, useState } from "react";
-import { ArrowClockwise, CloudArrowUp, FileCsv, GearSix, Plugs, SidebarSimple, SignOut, SquaresFour, WifiHigh, WifiSlash, Info } from "@phosphor-icons/react";
+import { ArrowClockwise, CloudArrowUp, FileCsv, GearSix, Plugs, SidebarSimple, SquaresFour, WifiHigh, WifiSlash, Info } from "@phosphor-icons/react";
 import { ROLES } from "./data.ts";
 import { personalProfile } from "./model.ts";
 import { useCrm } from "./context.jsx";
 import { Badge, Select, usePresence } from "./ui.jsx";
-import { SignInMark } from "./SignInMarks.jsx";
 
 export function CallerWhaleMenu({ collapsed, onToggleSidebar, onReset, onOpen, demoNotes, onDemoNotes }) {
-  const { state, dispatch, navigate, notify, connect, signOut, switchWorkspace } = useCrm();
+  const { state, dispatch, navigate, notify, connect, switchWorkspace } = useCrm();
   const [open, setOpen] = useState(false);
   const panel = usePresence(open);
   const root = useRef(null);
@@ -118,22 +117,8 @@ export function CallerWhaleMenu({ collapsed, onToggleSidebar, onReset, onOpen, d
               <span>Workspace settings</span>
             </button>
           </div>
-          {state.remote ? (
-            <div className="callerwhale-menu-actions">
-              <div className="callerwhale-menu-workspace">
-                <small>Signed in</small>
-                <strong className="named">
-                  <SignInMark method={state.remote.user.sign_in} />
-                  {state.remote.user.name}
-                </strong>
-                <span>{state.remote.user.email}</span>
-              </div>
-              <button onClick={() => run(signOut)}>
-                <SignOut size={19} />
-                <span>Sign out</span>
-              </button>
-            </div>
-          ) : (
+          {/* Who is signed in, and Sign out, are in the personal menu (Personal.jsx). */}
+          {!state.remote && (
             <>
               <div className="callerwhale-menu-demo-head">
                 <small>Sample workspace</small>

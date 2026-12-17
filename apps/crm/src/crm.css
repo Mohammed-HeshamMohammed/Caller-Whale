@@ -747,7 +747,8 @@ svg {
   border-top: 1px solid var(--line);
   padding-top: 6px;
 }
-.callerwhale-menu-actions button {
+.callerwhale-menu-actions button,
+.callerwhale-menu-actions .menu-link {
   display: flex;
   align-items: center;
   gap: 11px;
@@ -756,8 +757,22 @@ svg {
   border-radius: 13px;
   font-size: 12px;
 }
-.callerwhale-menu-actions button:hover {
+.callerwhale-menu-actions button:hover,
+.callerwhale-menu-actions .menu-link:hover {
   background: var(--shell);
+}
+.callerwhale-menu-actions .menu-link {
+  color: inherit;
+  text-decoration: none;
+}
+.callerwhale-menu-actions .menu-link > svg:last-child {
+  margin-left: auto;
+  color: var(--muted);
+}
+.personal-menu-identity .named {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
 }
 .callerwhale-menu-tools .menu-connection > svg {
   color: var(--good-ink);
