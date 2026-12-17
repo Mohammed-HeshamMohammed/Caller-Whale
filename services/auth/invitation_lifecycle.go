@@ -254,6 +254,28 @@ func (s *server) resendInvitation(w http.ResponseWriter, r *http.Request) error 
 	return nil
 }
 
+// copyInvitationLink gives the sender a waiting invitation's link again, to copy. Only a key's fingerprint is kept, so a link with a
+// random key is made anew and the one sent before (emailed or copied) stops working; a named link (link_names.go) stays the same.
+// Nothing is emailed and no resend is used.
+func (s *server) copyInvitationLink(w http.ResponseWriter, r *http.Request) error {
+	item, err := s.agencyInvitation(r)
+	if err != nil {
+		return err
+	}
+	if item.Status == "expired" {
+		return conflict("This invitation has ended. Extend it first, then copy its link.")
+	}
+	link, err := s.keyedInvitationLink(r.Context(), item.ID)
+	if err != nil {
+		return err
+	}
+	if who, err := s.person(r); err == nil {
+		s.logInvitation(r.Context(), item, who.Sub, "", "invitation.link_copied", nil)
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"ok": true, "link": link, "same_link": item.LinkName != ""})
+	return nil
+}
+
 // extendInvitation gives a waiting or ended invitation the agency's full validity again, from now, twice at most (D175).
 func (s *server) extendInvitation(w http.ResponseWriter, r *http.Request) error {
 	item, err := s.agencyInvitation(r)

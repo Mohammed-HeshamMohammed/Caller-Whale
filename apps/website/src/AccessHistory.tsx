@@ -26,6 +26,7 @@ export function describeEntry(e: HistoryEntry, scope: "platform" | "workspace"):
     case "invitation.sent": return d.open_link && !e.target_email ? `${actor} made an open invitation link${as}` : `${actor} invited ${target}${as}`;
     case "invitation.withdrawn": return `${actor} withdrew ${invited}`;
     case "invitation.resent": return `${actor} resent ${invited}`;
+    case "invitation.link_copied": return `${actor} copied the link for ${invited} again`;
     case "invitation.extended": return `${actor} extended ${invited}${typeof d.until === "number" ? ` until ${new Date(d.until * 1000).toLocaleString()}` : ""}`;
     case "invitation.accepted": return `${actor} accepted an invitation${as}`;
     case "invitation.claimed": return `${actor} opened an open link and claimed it${as}`;

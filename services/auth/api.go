@@ -177,6 +177,7 @@ func (s *server) handler() http.Handler {
 	mux.Handle("PUT /v1/admin/workspaces/{org}/features/{name}", serve(s.putWorkspaceFeature))
 	mux.Handle("POST /v1/invitations/{id}/resend", serve(s.resendInvitation))
 	mux.Handle("POST /v1/invitations/{id}/extend", serve(s.extendInvitation))
+	mux.Handle("POST /v1/invitations/{id}/link", serve(s.copyInvitationLink))
 	mux.Handle("POST /v1/me/invitations/{id}/decline", serve(s.declineInvitation))
 	mux.Handle("GET /v1/me/blocked-agencies", serve(s.blockedAgencies))
 	mux.Handle("POST /v1/me/blocked-agencies", serve(s.blockAgency))

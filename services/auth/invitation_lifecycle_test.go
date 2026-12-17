@@ -3,6 +3,7 @@ package main
 import (
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"testing"
 
 	"github.com/google/uuid"
@@ -131,6 +132,26 @@ func TestTheSenderSeesAUsedOrEndedInvitation(t *testing.T) {
 	w.exec("UPDATE access_invitations SET expires_at=$1 WHERE id=$2", now()-60, ended)
 	if seen := w.agencySees(owner, ended); seen["status"] != "expired" {
 		t.Fatalf("the sender sees it ended: %v", seen)
+	}
+}
+
+// The sender copies a waiting invitation's link again: a new key each time, nothing for an ended one or one already used.
+func TestTheSenderCopiesTheLinkAgain(t *testing.T) {
+	w, _, owner := lifecycleWorld(t)
+	id := w.inviteInto(owner, "sami@example.com", flowTeam).str("id")
+	first := w.call("POST", "/v1/invitations/"+id+"/link", nil, owner)
+	if first.status != 200 || !strings.Contains(first.str("link"), "invitation="+id) || !strings.Contains(first.str("link"), "key=") {
+		t.Fatalf("copy the link: %d %v", first.status, first.body)
+	}
+	if second := w.call("POST", "/v1/invitations/"+id+"/link", nil, owner); second.str("link") == first.str("link") {
+		t.Fatalf("a random-key link is made anew: %v", second.body)
+	}
+	if a := w.call("POST", "/v1/invitations/"+id+"/link", nil, ""); a.status != 401 {
+		t.Fatalf("signed out: %d", a.status)
+	}
+	w.exec("UPDATE access_invitations SET expires_at=$1 WHERE id=$2", now()-60, id)
+	if a := w.call("POST", "/v1/invitations/"+id+"/link", nil, owner); a.status != 409 {
+		t.Fatalf("an ended invitation has no link to copy: %d %v", a.status, a.body)
 	}
 }
 
