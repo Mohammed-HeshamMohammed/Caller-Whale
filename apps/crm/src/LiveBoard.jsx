@@ -3,8 +3,14 @@ import { api } from "./remote/api.ts";
 import { joinCall, phoneApi, phoneConnected } from "./remote/phone.ts";
 import { Badge, Card } from "./ui.jsx";
 
-const STATUS_WORDS = { available: "Available", break: "On break", off: "Off", on_call: "On a call" };
-const STATUS_TONES = { available: "good", break: "peach", off: "", on_call: "good" };
+const STATUS_WORDS = { available: "Taking calls", break: "On break", meeting: "In a meeting", off: "Off", on_call: "On a call" };
+const STATUS_TONES = { available: "good", break: "peach", meeting: "peach", off: "", on_call: "good" };
+/** How long someone has been in their status, from the phone service's since (D427). */
+const forHowLong = since => {
+  if (!since) return "";
+  const minutes = Math.max(0, Math.round((Date.now() - new Date(since).getTime()) / 60000));
+  return minutes < 60 ? `for ${minutes} min` : `for ${Math.floor(minutes / 60)} h ${minutes % 60} min`;
+};
 const pad = n => String(n).padStart(2, "0");
 const today = () => { const d = new Date(); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`; };
 const since = value => { const seconds = Math.max(0, Math.floor((Date.now() - new Date(value).getTime()) / 1000)); return `${Math.floor(seconds / 60)}:${pad(seconds % 60)}`; };
@@ -45,7 +51,7 @@ export function LiveBoard() {
   };
   const counts = people.reduce((all, person) => ({ ...all, [person.status]: (all[person.status] || 0) + 1 }), {});
   return (
-    <Card title="Live board" subtitle={`${counts.available || 0} available · ${counts.on_call || 0} on a call · ${counts.break || 0} on break`} className="table-card live-board">
+    <Card title="Live board" subtitle={`${counts.available || 0} taking calls · ${counts.on_call || 0} on a call · ${counts.meeting || 0} in a meeting · ${counts.break || 0} on break`} className="table-card live-board">
       {message && <p className="notice" role="status">{message}</p>}
       <div className="table-scroll">
         <table>
@@ -56,7 +62,7 @@ export function LiveBoard() {
               return (
                 <tr key={person.user_id}>
                   <td>{names[person.user_id] || "Member"}</td>
-                  <td><Badge tone={STATUS_TONES[person.status]}>{STATUS_WORDS[person.status] || person.status}</Badge></td>
+                  <td><Badge tone={STATUS_TONES[person.status]}>{STATUS_WORDS[person.status] || person.status}</Badge>{person.since && person.status !== "off" && <small className="status-for"> {forHowLong(person.since)}</small>}</td>
                   <td>{numbers[person.user_id]?.dials ?? 0}</td>
                   <td>{numbers[person.user_id]?.connects ?? 0}</td>
                   <td>{call ? <>{call.answered_at ? "Talking" : "Ringing"} · {since(call.answered_at || call.created_at)}</> : "—"}</td>

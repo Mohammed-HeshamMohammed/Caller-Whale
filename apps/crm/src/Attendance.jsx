@@ -61,9 +61,9 @@ export function Attendance() {
     void act(() => api.setShift(editing, shift), `${name(editing)}'s shift is saved.`).then(() => setEditing(""));
   };
   const download = () => {
-    const lines = [["Person", "Day", "Shift", "Started", "Late (min)", "Worked (min)", "Break (min)", "Corrected (min)", "Note", "Approved"].join(",")];
+    const lines = [["Person", "Day", "Shift", "Started", "Late (min)", "Worked (min)", "Meeting (min)", "Break (min)", "Corrected (min)", "Note", "Approved"].join(",")];
     for (const row of rows) {
-      lines.push([name(row.user_id), row.day, row.shift_start ? `${row.shift_start}-${row.shift_end}` : "", row.first_available ? new Date(row.first_available).toISOString() : "", row.late_minutes, row.worked_minutes, row.break_minutes, row.adjusted_minutes ?? "", (row.note || "").replaceAll('"', "'"), row.approved_at ? "yes" : "no"].map(value => `"${String(value)}"`).join(","));
+      lines.push([name(row.user_id), row.day, row.shift_start ? `${row.shift_start}-${row.shift_end}` : "", row.first_available ? new Date(row.first_available).toISOString() : "", row.late_minutes, row.worked_minutes, row.meeting_minutes || 0, row.break_minutes, row.adjusted_minutes ?? "", (row.note || "").replaceAll('"', "'"), row.approved_at ? "yes" : "no"].map(value => `"${String(value)}"`).join(","));
     }
     const link = document.createElement("a");
     link.href = URL.createObjectURL(new Blob([lines.join("\n") + "\n"], { type: "text/csv" }));
@@ -75,7 +75,7 @@ export function Attendance() {
   return (
     <Card
       title="Attendance and timesheets"
-      subtitle={`Worked time is time set to Available, break time is time on Break (days in ${data?.time_zone || "the agency's time zone"}). A status left on counts at most 12 hours.`}
+      subtitle={`Worked time is time Taking calls or in a Meeting (Meeting is also shown apart), break time is time on Break (days in ${data?.time_zone || "the agency's time zone"}). A status left on counts at most 12 hours.`}
       action={<Segmented label="Range" value={range} options={RANGES} onChange={setRange} />}
       className="table-card attendance-card"
     >
@@ -108,7 +108,7 @@ export function Attendance() {
           {rows.length === 0 ? <p className="muted">No time recorded in these days. Time is counted once people set their status in the menu under their picture.</p> : (
             <div className="table-scroll">
               <table>
-                <thead><tr><th>Day</th><th>Person</th><th>Shift</th><th>Started</th><th>Worked</th><th>Break</th><th>Approved</th><th><span className="sr-only">Action</span></th></tr></thead>
+                <thead><tr><th>Day</th><th>Person</th><th>Shift</th><th>Started</th><th>Worked</th><th>Meeting</th><th>Break</th><th>Approved</th><th><span className="sr-only">Action</span></th></tr></thead>
                 <tbody>
                   {rows.map(row => (
                     <tr key={row.user_id + row.day}>
@@ -117,6 +117,7 @@ export function Attendance() {
                       <td>{row.shift_start ? `${row.shift_start}–${row.shift_end}` : "—"}</td>
                       <td>{row.absent ? <Badge tone="danger">Absent</Badge> : clock(row.first_available)}{row.late_minutes > 0 && <small className="late-flag">{row.late_minutes} min late</small>}</td>
                       <td>{hours(counted(row))}{row.adjusted_minutes != null && <small title={row.note}>corrected from {hours(row.worked_minutes)}</small>}</td>
+                      <td>{hours(row.meeting_minutes || 0)}{row.meeting_over_limit && <small className="late-flag">over the limit</small>}</td>
                       <td>{hours(row.break_minutes)}</td>
                       <td>{row.approved_at ? <Badge tone="good">Approved</Badge> : "—"}</td>
                       <td>{manages(row.user_id) && <span className="row-actions"><button type="button" className="text-button" onClick={() => correct(row)}>Correct</button>{!row.approved_at && <button type="button" className="text-button" onClick={() => void approve(row)}>Approve</button>}</span>}</td>

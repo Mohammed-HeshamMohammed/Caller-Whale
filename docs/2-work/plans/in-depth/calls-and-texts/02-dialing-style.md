@@ -76,6 +76,20 @@ flowchart TB
 - **An incoming call during Meeting** goes straight to everyone on the number, as during Break.
 - **Manual calls need the shift on too**, but no list.
 
+**Four statuses (D427, built 2026-12-18).** Available is now called **Taking calls**, beside **Break**, **Meeting** and **Off**:
+
+| Status | Rung, and can call? | What the person does |
+|---|---|---|
+| Taking calls | Yes | Everything |
+| Meeting | No | Work time: everything but calls (reports, logs, leads, tasks, messages) |
+| Break | No | A "You're on break" screen with "Back to work"; nothing is locked |
+| Off | No | The day is over and time stops counting |
+
+- The phone service refuses a call from someone on Break, in a Meeting or Off, with what to do.
+- **Switching on its own**, by the agency's rules (Settings → Statuses, owner or admin): Taking calls with no activity in the app for 15 minutes (0: never) becomes Break, and a person goes Off as their shift ends (after its grace minutes), once, so they can work late.
+- The live board shows each status and for how long; timesheets show Meeting and Break apart.
+- The four are the standard: agencies do not rename them or add their own.
+
 ## 4. Starting, stopping and a lost connection (D407)
 
 - **To start auto dial:** the shift is on, the voice check has passed ([topic 1](01-how-a-caller-calls.md)) and a list is chosen.

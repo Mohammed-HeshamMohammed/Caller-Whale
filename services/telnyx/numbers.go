@@ -223,7 +223,14 @@ func (s *server) teamStatus(ctx context.Context, sc scope) ([]map[string]any, er
 		if err != nil {
 			return nil, err
 		}
-		out = append(out, map[string]any{"user_id": id, "status": status})
+		// Since when, for the live board's "for 12 min" (D427): the live call's start, else the last status change.
+		var since *time.Time
+		if err := s.st.db.QueryRow(ctx, `SELECT CASE WHEN $3 = 'on_call'
+				THEN (SELECT min(created_at) FROM calls WHERE org_id = $1 AND user_id = $2 AND ended_at IS NULL)
+				ELSE (SELECT updated_at FROM agent_status WHERE org_id = $1 AND user_id = $2) END`, sc.orgID, id, status).Scan(&since); err != nil {
+			return nil, err
+		}
+		out = append(out, map[string]any{"user_id": id, "status": status, "since": since})
 	}
 	return out, nil
 }

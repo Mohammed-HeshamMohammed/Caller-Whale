@@ -9,6 +9,7 @@ import {
   FilePdf,
   GearSix,
   Handshake,
+  Timer,
   HardDrives,
   LockKey,
   ShieldCheck,
@@ -23,6 +24,7 @@ import { activeTeam } from "./team-switch.ts";
 import { LearningChoice } from "./LearningChoice.jsx";
 import { CaptionsChoice } from "./CaptionsChoice.jsx";
 import { HandoffFormBuilder } from "./HandoffFormBuilder.jsx";
+import { StatusRules } from "./StatusRules.jsx";
 import { Badge, Select, Button, Card, Empty, Field, Modal, PageHeader, Person, Segmented, DataTable, Status, count, downloadCsv, money, useTableView } from "./ui.jsx";
 
 export function Reports() {
@@ -388,6 +390,7 @@ export function Settings({ section = "workspace" }) {
     ...(admin
       ? [
           { id: "handoff", label: "Handoff form", icon: Handshake },
+          ...(state.remote ? [{ id: "statuses", label: "Statuses", icon: Timer }] : []),
           { id: "permissions", label: "People & permissions", icon: ShieldCheck },
           { id: "integrations", label: "Communication", icon: Envelope },
           { id: "services", label: "Services & storage", icon: Database },
@@ -407,6 +410,7 @@ export function Settings({ section = "workspace" }) {
         ))}
       </div>
       {section === "handoff" && <HandoffFormBuilder notify={notify} />}
+      {section === "statuses" && state.remote && <StatusRules notify={notify} />}
       {section === "workspace" && state.remote && capability(state, "admin") && <LearningChoice notify={notify} />}
       {section === "workspace" && state.remote && <CaptionsChoice notify={notify} owner={["owner", "solo"].includes(state.role)} />}
       {section === "workspace" && (

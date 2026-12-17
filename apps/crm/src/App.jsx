@@ -21,6 +21,7 @@ import { CrmContext } from "./context.jsx";
 import { Button, CountBadge, Empty, Modal, PageTransition, Search, money, useHeld, usePresence } from "./ui.jsx";
 import { LiveCaptions } from "./LiveCaptions.jsx";
 import { PhoneDialer } from "./PhoneDialer.jsx";
+import { StatusWatch } from "./StatusWatch.jsx";
 import { getCallSession, subscribeCallLog } from "./callSession.ts";
 import { Sidebar } from "./Sidebar.jsx";
 import { WindowStrip, windowDrag } from "./WindowStrip.jsx";
@@ -849,6 +850,7 @@ export function App() {
         {state.remote && state.role !== "client" && (
           <Suspense fallback={null}>
             <PhonePanel />
+            <StatusWatch />
             {goals.editing && <GoalPrompt solo={state.role === "solo"} notify={notify} />}
           </Suspense>
         )}
