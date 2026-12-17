@@ -30,12 +30,17 @@ type PhoneState = {
   device: "off" | "connecting" | "ready" | "simulated" | "error";
   deviceError: string;
   status: string;
+  /** When this device last saw the status change (ms), for the break screen's clock. */
+  statusSince?: number;
   call: PhoneCall | null;
   wrapUp: { id: string; leadName: string } | null;
   incoming: boolean;
   muted: boolean;
   expectRing: number; // until when a ring is ours to answer by itself (our own call, or a supervisor joining)
 };
+
+/** The statuses that take no calls (D427), in words. "available" is shown as Taking calls. */
+export const NOT_CALLING: Record<string, string> = { break: "on Break", meeting: "in a Meeting", off: "Off" };
 
 let state: PhoneState = { device: "off", deviceError: "", status: "off", call: null, wrapUp: null, incoming: false, muted: false, expectRing: 0 };
 // A call of our own, or one answered in the browser phone (incoming, or a team lead listening in), keeps the session from idling out.
@@ -92,12 +97,18 @@ export async function startPhone(): Promise<void> {
 
 export async function setStatus(status: string): Promise<void> {
   await phoneApi.setStatus(status);
-  set({ status });
+  set({ status, statusSince: Date.now() });
   if (status !== "off") void startPhone();
 }
 
 export function answerIncoming() { rtcCall?.answer(); set({ incoming: false }); }
 export function declineIncoming() { rtcCall?.hangup(); rtcCall = null; set({ incoming: false }); }
+/** Mutes or unmutes the browser phone's call, if there is one (the Calls card's Mute). */
+export function setPhoneMuted(on: boolean) {
+  if (!rtcCall) return;
+  if (on) rtcCall.muteAudio(); else rtcCall.unmuteAudio();
+  set({ muted: on });
+}
 export function toggleMute() {
   if (!rtcCall) return;
   if (state.muted) rtcCall.unmuteAudio(); else rtcCall.muteAudio();
@@ -109,6 +120,8 @@ let polling: ReturnType<typeof setInterval> | null = null;
 /** Calls a lead: the phone service dials the CRM's number for them, and puts the call through to this browser when a person answers. */
 export async function dialLead(leadID: string, leadName: string): Promise<void> {
   if (state.call) throw new Error("Finish the call you are on first.");
+  // Only Taking calls places calls (D427); the phone service refuses the others too.
+  if (state.status in NOT_CALLING) throw new Error(`You are ${NOT_CALLING[state.status]}. Choose Taking calls in your menu to call.`);
   if (state.wrapUp) throw new Error("Say how the last call went first.");
   void startPhone();
   const placed = await phoneApi.dial(leadID);

@@ -1,7 +1,14 @@
 import { useState } from "react";
 import { phoneConnected, setStatus, startPhone, usePhone } from "./remote/phone.ts";
 
-const STATUSES = [["available", "Available"], ["break", "Break"], ["off", "Off"]];
+// D427: Taking calls (stored as "available"), Break, Meeting and Off. Only Taking calls is rung or places calls.
+const STATUSES = [["available", "Taking calls"], ["break", "Break"], ["meeting", "Meeting"], ["off", "Off"]];
+const STATUS_HINTS = {
+  available: "You get calls and can call.",
+  break: "A break from everything: no calls.",
+  meeting: "Working, but no calls: reports, logs, leads and the rest are open.",
+  off: "Your shift is over: no calls, and your time stops counting.",
+};
 const DEVICE_WORDS = { off: "Browser phone off", connecting: "Connecting the browser phone…", ready: "Browser phone ready", simulated: "Practice mode (no real calls)", error: "Browser phone not connected" };
 
 /** The dot on the avatar: the person's status without opening the menu. */
@@ -25,6 +32,7 @@ export function PhoneStatus() {
       <div className="phone-statuses" role="group" aria-label="Your status">
         {STATUSES.map(([key, words]) => <button key={key} type="button" aria-pressed={phone.status === key} disabled={Boolean(phone.call)} onClick={() => void choose(key)}>{words}</button>)}
       </div>
+      <p className="phone-status-hint">{STATUS_HINTS[phone.status]}</p>
       <p className={"phone-device" + (phone.device === "error" ? " bad" : "")}>{DEVICE_WORDS[phone.device]}{phone.deviceError ? `: ${phone.deviceError}` : ""}{phone.device === "error" && <button type="button" className="text-button" onClick={() => void startPhone()}>Try again</button>}</p>
       {message && <p className="notice bad" role="alert">{message}</p>}
     </div>

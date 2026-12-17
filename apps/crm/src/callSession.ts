@@ -83,6 +83,7 @@ function startSession(lead, mode, serverCallId) {
     // Nothing rings in a demo call: it is "in progress" at once.
     answeredAt: mode === "demo" ? startedAt : null,
     trouble: "",
+    muted: false,
   });
 }
 
@@ -107,7 +108,7 @@ export function markAnswered(at = Date.now()) {
 /** Both sides hanging up enter the same feedback step, retaining the lead and transcript. */
 export function endDemoCall(endedBy = "agent") {
   if (!session.active) return false;
-  setCallSession({ active: false, awaitingOutcome: true, endedAt: Date.now(), endedBy, trouble: "" });
+  setCallSession({ active: false, awaitingOutcome: true, endedAt: Date.now(), endedBy, trouble: "", muted: false });
   // The dialer records the calls it places in the CRM itself, so only demo and real calls go in the page's call log.
   if (session.mode === "dialer") return true;
   const call = { id: session.callId, leadId: session.lead.adHoc ? null : session.lead.id, name: session.lead.adHoc ? "" : session.lead.name, phone: session.lead.phone, startedAt: session.startedAt, endedAt: session.endedAt, endedBy };
@@ -116,7 +117,7 @@ export function endDemoCall(endedBy = "agent") {
 }
 
 export function clearCallOutcome() {
-  setCallSession({ active: false, awaitingOutcome: false, callId: null, lead: null, transcript: [], startedAt: null, endedAt: null, endedBy: null, mode: "demo", serverCallId: null, answeredAt: null, trouble: "" });
+  setCallSession({ active: false, awaitingOutcome: false, callId: null, lead: null, transcript: [], startedAt: null, endedAt: null, endedBy: null, mode: "demo", serverCallId: null, answeredAt: null, trouble: "", muted: false });
 }
 
 let lineCounter = 0;
