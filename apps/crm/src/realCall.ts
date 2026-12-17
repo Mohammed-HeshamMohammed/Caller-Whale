@@ -93,4 +93,8 @@ export const realCalls = {
     endingHere = true;
     current?.hangup();
   },
+  mute: (on: boolean) => {
+    if (on) current?.muteAudio();
+    else current?.unmuteAudio();
+  },
 };

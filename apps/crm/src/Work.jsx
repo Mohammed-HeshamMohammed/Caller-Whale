@@ -24,6 +24,9 @@ import {
   ChatCircleDots,
   ArrowUUpLeft,
   ClosedCaptioning,
+  ClipboardText,
+  Microphone,
+  MicrophoneSlash,
   PencilSimple,
   X,
 } from "@phosphor-icons/react";
@@ -32,6 +35,7 @@ import { byDue, callbackLabel, canEditLead, dayLabel, capability, uid, visibleLe
 import { useCrm } from "./context.jsx";
 import { CallAssistant } from "./CallAssistant.jsx";
 import { HandoffDialog } from "./HandoffDialog.jsx";
+import { loadDraft } from "./handoff-draft.ts";
 import { CallTimer } from "./CallTimer.jsx";
 import { CallLog } from "./CallLog.jsx";
 import { ReadyModeImport } from "./ReadyModeImport.jsx";
@@ -101,6 +105,9 @@ export function Calls({ target }) {
   const [smsLeadId, setSmsLeadId] = useState("");
   // The handoff window opens here, on the call, so a caller fills the agency's form while still talking to the lead.
   const [handingOff, setHandingOff] = useState(false);
+  // The Handoff form on the card: filled during the call and saved per lead, sent later with Qualify & hand off.
+  const [fillingForm, setFillingForm] = useState(false);
+  const [, setDraftSaved] = useState(0);
   const [smsDrafts, setSmsDrafts] = useState({});
   const [autoDial, setAutoDial] = useState(false);
   const callsView = new URLSearchParams(route.split("?")[1]).get("view") === "log" ? "Call log" : "Call queue";
@@ -431,6 +438,12 @@ export function Calls({ target }) {
                     <div className="call-status-inner">
                       <div className={"call-live" + (awaitingOutcome ? " is-ended" : "")} role="status">
                         <span className="call-live-label"><span className="status-dot" />{awaitingOutcome ? session.endedBy === "contact" ? "Contact ended the call" : "Call ended" : session.answeredAt ? "Call in progress" : "Ringing…"}</span>
+                        {activeCall && (
+                          <button type="button" className={"call-mute" + (session.muted ? " is-muted" : "")} aria-pressed={Boolean(session.muted)} onClick={() => calling.mute(!session.muted)}>
+                            {session.muted ? <MicrophoneSlash size={17} /> : <Microphone size={17} />}
+                            {session.muted ? "Muted · Unmute" : "Mute"}
+                          </button>
+                        )}
                         {callStatus.mounted && <CallTimer key={session.startedAt} startedAt={session.startedAt} endedAt={session.endedAt} />}
                         {activeCall && session.trouble && <span className="call-wrapup-help" role="alert">{session.trouble}</span>}
                         {awaitingOutcome && <span className="call-wrapup-help">{autoDial ? "Auto dial is waiting. Record an outcome below to continue." : "Record an outcome below before starting another call."}</span>}
@@ -448,7 +461,14 @@ export function Calls({ target }) {
                 {!state.online && <p className="notice">Calling needs a connection. You can record a manual outcome below.</p>}
                 {manualDialBusy && <p className="notice">Finish the manual call in the phone dialer before starting a lead call.</p>}
                 <div className="call-actions">
-                  <Button onClick={() => navigate("work/leads/" + lead.id)}>Full lead record</Button>
+                  <div className="call-actions-start">
+                    <Button onClick={() => navigate("work/leads/" + lead.id)}>Full lead record</Button>
+                    {!lead.adHoc && capability(state, "handoff") && canEditLead(state, lead.id) && (
+                      <Button icon={ClipboardText} onClick={() => setFillingForm(true)}>
+                        {loadDraft(lead.id) ? "Handoff form · saved" : "Handoff form"}
+                      </Button>
+                    )}
+                  </div>
                   <Button icon={ClosedCaptioning} aria-pressed={captions} variant={captions ? "is-on" : ""} onClick={() => toggleCaptions()}>
                     Live captions
                   </Button>
@@ -548,7 +568,8 @@ export function Calls({ target }) {
           />
         </aside>
       </div>}
-      {handingOff && lead && <HandoffDialog lead={lead} onClose={() => setHandingOff(false)} onSent={() => setHandingOff(false)} />}
+      {handingOff && lead && <HandoffDialog lead={lead} onClose={() => { setHandingOff(false); setDraftSaved(value => value + 1); }} onSent={() => { setHandingOff(false); setDraftSaved(value => value + 1); }} />}
+      {fillingForm && lead && <HandoffDialog fillOnly lead={lead} onClose={() => setFillingForm(false)} onSent={() => { setFillingForm(false); setDraftSaved(value => value + 1); }} />}
       {smsLead && capability(state, "message") && (
         <Modal title="SMS" onClose={() => setSmsLeadId("")}>
           <p className="muted">To {smsLead.name} · {smsLead.phone}</p>

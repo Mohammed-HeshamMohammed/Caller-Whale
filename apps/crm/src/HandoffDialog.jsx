@@ -1,9 +1,10 @@
 import { useEffect, useState } from "react";
-import { Handshake } from "@phosphor-icons/react";
+import { FloppyDisk, Handshake } from "@phosphor-icons/react";
 import { ROLES } from "./data.ts";
 import { teamNames } from "./model.ts";
 import { useCrm } from "./context.jsx";
 import { api } from "./remote/api.ts";
+import { clearDraft, loadDraft, saveDraft } from "./handoff-draft.ts";
 import { answersInWords, missingAnswers, shownAnswers, shownQuestions } from "./handoff-form.ts";
 import { Field, Modal, Select } from "./ui.jsx";
 
@@ -11,14 +12,16 @@ import { Field, Modal, Select } from "./ui.jsx";
 let knownForm = null;
 
 /** The handoff window: the agency's own form when it made one (calls topic 6), else the free-text note. Opens on the lead page and on
- * the call screen, so a caller can fill it while still talking to the lead. */
-export function HandoffDialog({ lead, onClose, onSent }) {
+ * the call screen. With fillOnly it is the Calls card's Handoff form: the caller fills it during the call and saves it on this device,
+ * and Qualify & hand off later opens with those answers to send. */
+export function HandoffDialog({ lead, onClose, onSent, fillOnly = false }) {
   const { state, dispatch, notify } = useCrm();
   const people = teamNames(state).filter(name => name !== ROLES[state.role].person);
+  const [draft] = useState(() => loadDraft(lead.id));
   const [recipient, setRecipient] = useState(people[0] || "");
-  const [note, setNote] = useState(lead.motivation || "");
-  const [extra, setExtra] = useState("");
-  const [answers, setAnswers] = useState({});
+  const [note, setNote] = useState(draft?.note ?? (lead.motivation || ""));
+  const [extra, setExtra] = useState(draft?.extra || "");
+  const [answers, setAnswers] = useState(draft?.answers || {});
   const [tried, setTried] = useState(false);
   const [form, setForm] = useState(state.remote ? knownForm : state.handoffForm || []);
   useEffect(() => {
@@ -43,13 +46,26 @@ export function HandoffDialog({ lead, onClose, onSent }) {
   const ready = Boolean(recipient) && !open && form !== null && words !== "" && missing.length === 0;
   const set = (id, value) => setAnswers(current => ({ ...current, [id]: value }));
 
+  const keep = () => saveDraft(lead.id, { answers, extra, note });
+
   return (
-    <Modal title="Give the next person a good start." onClose={onClose}>
-      <p className="muted">Request a handoff for {lead.name}. Responsibility changes when the recipient accepts.</p>
+    <Modal title={fillOnly ? "Handoff form" : "Give the next person a good start."} onClose={onClose}>
+      <p className="muted">
+        {fillOnly
+          ? `Fill this in while you talk to ${lead.name}. Save keeps it on this device; Qualify & hand off sends it when you're ready.`
+          : `Request a handoff for ${lead.name}. Responsibility changes when the recipient accepts.`}
+      </p>
+      {!fillOnly && draft && <p className="muted" role="status">Your saved answers from the call are filled in.</p>}
       <form
         className="handoff-form"
         onSubmit={event => {
           event.preventDefault();
+          if (fillOnly) {
+            keep();
+            notify("Handoff answers saved. Send them with Qualify & hand off.");
+            onSent?.();
+            return;
+          }
           setTried(true);
           if (!ready) return;
           const kept = withForm ? shownAnswers(form, answers) : null;
@@ -68,21 +84,24 @@ export function HandoffDialog({ lead, onClose, onSent }) {
                 }
               : {}),
           });
+          clearDraft(lead.id);
           notify("Handoff requested");
           onSent?.();
         }}
       >
-        <Field label="Send to">
-          <Select aria-label="Handoff recipient" value={recipient} onChange={event => setRecipient(event.target.value)}>
-            {people.map(name => (
-              <option key={name}>{name}</option>
-            ))}
-          </Select>
-        </Field>
+        {!fillOnly && (
+          <Field label="Send to">
+            <Select aria-label="Handoff recipient" value={recipient} onChange={event => setRecipient(event.target.value)}>
+              {people.map(name => (
+                <option key={name}>{name}</option>
+              ))}
+            </Select>
+          </Field>
+        )}
         {form === null && <p className="muted" role="status">Loading the agency's handoff form…</p>}
         {form !== null && !withForm && (
           <Field label="Qualification & seller context">
-            <textarea aria-label="Handoff context" required value={note} onChange={event => setNote(event.target.value)} />
+            <textarea aria-label="Handoff context" required={!fillOnly} value={note} onChange={event => setNote(event.target.value)} />
           </Field>
         )}
         {withForm &&
@@ -152,11 +171,33 @@ export function HandoffDialog({ lead, onClose, onSent }) {
             Answer first: {missing.map(label => `“${label}”`).join(", ")}
           </p>
         )}
-        {open && <p className="muted">This lead already has a handoff waiting.</p>}
-        <button className="button primary" type="submit" disabled={open || form === null || !recipient}>
-          <Handshake size={17} />
-          Request handoff
-        </button>
+        {fillOnly ? (
+          <button className="button primary" type="submit" disabled={form === null}>
+            <FloppyDisk size={17} />
+            Save answers
+          </button>
+        ) : (
+          <>
+            {open && <p className="muted">This lead already has a handoff waiting.</p>}
+            <div className="row">
+              <button className="button primary" type="submit" disabled={open || form === null || !recipient}>
+                <Handshake size={17} />
+                Request handoff
+              </button>
+              <button
+                className="button"
+                type="button"
+                onClick={() => {
+                  keep();
+                  notify("Handoff answers saved for later.");
+                  onClose();
+                }}
+              >
+                Save for later
+              </button>
+            </div>
+          </>
+        )}
       </form>
     </Modal>
   );
