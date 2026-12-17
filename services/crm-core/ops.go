@@ -1514,6 +1514,28 @@ func (r *run) handoffRequest(p map[string]any) (any, error) {
 		return nil, err
 	}
 	note := str(p, "note")
+	// An agency that made its own handoff form gets its answers (handoff_form.go); the note then says them in words, with anything
+	// the caller added after. Without a form, the note is the handoff, as before.
+	form, err := r.agencyHandoffForm()
+	if err != nil {
+		return nil, err
+	}
+	answers := []keptAnswer{}
+	if len(form) > 0 {
+		given, _ := p["answers"].(map[string]any)
+		kept, words, err := checkAnswers(form, given)
+		if err != nil {
+			return nil, err
+		}
+		answers = kept
+		if extra := str(p, "extra"); extra != "" {
+			words = strings.TrimSpace(words + "\n" + extra)
+		}
+		note = words
+		if note == "" {
+			return nil, reject("Answer at least one question for the recipient")
+		}
+	}
 	if note == "" {
 		return nil, reject("Say what the recipient needs to know")
 	}
@@ -1556,8 +1578,9 @@ func (r *run) handoffRequest(p map[string]any) (any, error) {
 			return nil, reject("Fill in the qualification details first: %s", strings.Join(missing, ", "))
 		}
 	}
-	handoff, err := r.one(`INSERT INTO handoffs (org_id, lead_id, from_user, to_user, note, due_at) VALUES (cw_org(), $1, $2, $3, $4, now() + interval '2 days')
-		ON CONFLICT (lead_id) WHERE status = 'Requested' DO NOTHING RETURNING to_jsonb(handoffs.*)`, leadID, r.sc.userID, to, note)
+	kept, _ := json.Marshal(answers)
+	handoff, err := r.one(`INSERT INTO handoffs (org_id, lead_id, from_user, to_user, note, answers, due_at) VALUES (cw_org(), $1, $2, $3, $4, $5::jsonb, now() + interval '2 days')
+		ON CONFLICT (lead_id) WHERE status = 'Requested' DO NOTHING RETURNING to_jsonb(handoffs.*)`, leadID, r.sc.userID, to, note, string(kept))
 	if err != nil {
 		return nil, err
 	}

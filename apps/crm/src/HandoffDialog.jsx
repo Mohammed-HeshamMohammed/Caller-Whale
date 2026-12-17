@@ -1,0 +1,163 @@
+import { useEffect, useState } from "react";
+import { Handshake } from "@phosphor-icons/react";
+import { ROLES } from "./data.ts";
+import { teamNames } from "./model.ts";
+import { useCrm } from "./context.jsx";
+import { api } from "./remote/api.ts";
+import { answersInWords, missingAnswers, shownAnswers, shownQuestions } from "./handoff-form.ts";
+import { Field, Modal, Select } from "./ui.jsx";
+
+// The agency's form, kept for the session after the first handoff opens it, and read again in the background each time.
+let knownForm = null;
+
+/** The handoff window: the agency's own form when it made one (calls topic 6), else the free-text note. Opens on the lead page and on
+ * the call screen, so a caller can fill it while still talking to the lead. */
+export function HandoffDialog({ lead, onClose, onSent }) {
+  const { state, dispatch, notify } = useCrm();
+  const people = teamNames(state).filter(name => name !== ROLES[state.role].person);
+  const [recipient, setRecipient] = useState(people[0] || "");
+  const [note, setNote] = useState(lead.motivation || "");
+  const [extra, setExtra] = useState("");
+  const [answers, setAnswers] = useState({});
+  const [tried, setTried] = useState(false);
+  const [form, setForm] = useState(state.remote ? knownForm : state.handoffForm || []);
+  useEffect(() => {
+    if (!state.remote) return undefined;
+    let live = true;
+    api
+      .handoffForm()
+      .then(value => {
+        knownForm = value.questions || [];
+        if (live) setForm(knownForm);
+      })
+      .catch(() => live && setForm(current => current || [])); // the free-text note still works; the server checks the rest
+    return () => {
+      live = false;
+    };
+  }, [state.remote]);
+
+  const open = state.handoffs.some(item => item.leadId === lead.id && item.status === "Requested");
+  const withForm = Boolean(form && form.length);
+  const missing = withForm ? missingAnswers(form, answers) : [];
+  const words = withForm ? [answersInWords(form, answers), extra.trim()].filter(Boolean).join("\n") : note.trim();
+  const ready = Boolean(recipient) && !open && form !== null && words !== "" && missing.length === 0;
+  const set = (id, value) => setAnswers(current => ({ ...current, [id]: value }));
+
+  return (
+    <Modal title="Give the next person a good start." onClose={onClose}>
+      <p className="muted">Request a handoff for {lead.name}. Responsibility changes when the recipient accepts.</p>
+      <form
+        className="handoff-form"
+        onSubmit={event => {
+          event.preventDefault();
+          setTried(true);
+          if (!ready) return;
+          const kept = withForm ? shownAnswers(form, answers) : null;
+          dispatch({
+            type: "HANDOFF",
+            leadId: lead.id,
+            to: recipient,
+            note: words,
+            ...(withForm
+              ? {
+                  answers: kept,
+                  extra: extra.trim(),
+                  answered: shownQuestions(form, answers)
+                    .filter(question => kept[question.id] !== undefined)
+                    .map(question => ({ question: question.label, kind: question.kind, answer: kept[question.id] })),
+                }
+              : {}),
+          });
+          notify("Handoff requested");
+          onSent?.();
+        }}
+      >
+        <Field label="Send to">
+          <Select aria-label="Handoff recipient" value={recipient} onChange={event => setRecipient(event.target.value)}>
+            {people.map(name => (
+              <option key={name}>{name}</option>
+            ))}
+          </Select>
+        </Field>
+        {form === null && <p className="muted" role="status">Loading the agency's handoff form…</p>}
+        {form !== null && !withForm && (
+          <Field label="Qualification & seller context">
+            <textarea aria-label="Handoff context" required value={note} onChange={event => setNote(event.target.value)} />
+          </Field>
+        )}
+        {withForm &&
+          shownQuestions(form, answers).map(question => {
+            const label = question.label + (question.required ? " *" : "");
+            const answer = answers[question.id];
+            const unanswered = tried && missing.includes(question.label);
+            if (question.kind === "yesno")
+              return (
+                <fieldset key={question.id} className={"handoff-question" + (unanswered ? " missing" : "")}>
+                  <legend>{label}</legend>
+                  <div className="handoff-options">
+                    {["yes", "no"].map(value => (
+                      <label key={value} className="handoff-option">
+                        <input type="radio" name={question.id} checked={answer === value} onChange={() => set(question.id, value)} />
+                        <span>{value === "yes" ? "Yes" : "No"}</span>
+                      </label>
+                    ))}
+                  </div>
+                </fieldset>
+              );
+            if (question.kind === "choice") {
+              const picked = Array.isArray(answer) ? answer : [];
+              return (
+                <fieldset key={question.id} className={"handoff-question" + (unanswered ? " missing" : "")}>
+                  <legend>
+                    {label}
+                    {question.many && <small className="muted"> · pick any</small>}
+                  </legend>
+                  <div className="handoff-options">
+                    {(question.options || []).map(option => (
+                      <label key={option} className="handoff-option">
+                        <input
+                          type={question.many ? "checkbox" : "radio"}
+                          name={question.id}
+                          checked={picked.includes(option)}
+                          onChange={event =>
+                            set(question.id, question.many ? (event.target.checked ? [...picked, option] : picked.filter(item => item !== option)) : [option])
+                          }
+                        />
+                        <span>{option}</span>
+                      </label>
+                    ))}
+                  </div>
+                </fieldset>
+              );
+            }
+            return (
+              <div key={question.id} className={unanswered ? "handoff-question missing" : undefined}>
+                <Field label={label}>
+                  {question.long ? (
+                    <textarea value={answer || ""} maxLength={3000} onChange={event => set(question.id, event.target.value)} />
+                  ) : (
+                    <input value={answer || ""} maxLength={300} onChange={event => set(question.id, event.target.value)} />
+                  )}
+                </Field>
+              </div>
+            );
+          })}
+        {withForm && (
+          <Field label="Anything else (optional)">
+            <textarea aria-label="Anything else for the recipient" value={extra} maxLength={2000} onChange={event => setExtra(event.target.value)} />
+          </Field>
+        )}
+        {tried && missing.length > 0 && (
+          <p className="notice bad" role="alert">
+            Answer first: {missing.map(label => `“${label}”`).join(", ")}
+          </p>
+        )}
+        {open && <p className="muted">This lead already has a handoff waiting.</p>}
+        <button className="button primary" type="submit" disabled={open || form === null || !recipient}>
+          <Handshake size={17} />
+          Request handoff
+        </button>
+      </form>
+    </Modal>
+  );
+}

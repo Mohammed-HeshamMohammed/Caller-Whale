@@ -190,6 +190,7 @@ export function handoffFromServer(handoff, directory = []) {
     from: nameOf(directory, handoff.from_user),
     to: nameOf(directory, handoff.to_user),
     note: handoff.note,
+    answers: Array.isArray(handoff.answers) ? handoff.answers : [],
     status: handoff.status,
     at: new Date(handoff.created_at).toLocaleString(),
     createdAt: handoff.created_at,
@@ -404,7 +405,8 @@ export function operationFor(action, before, store) {
       return { ...base, kind: "note.add", payload: { lead_id: lead.id, body: action.text.trim(), visibility: action.visibility || "internal" } };
     case "HANDOFF":
       if (!lead) return null;
-      return { ...base, kind: "handoff.request", payload: { lead_id: lead.id, to_user: idOf(directory, action.to), note: action.note } };
+      // With the agency's form, the server checks the answers and writes the note from them (crm-core handoff_form.go).
+      return { ...base, kind: "handoff.request", payload: { lead_id: lead.id, to_user: idOf(directory, action.to), note: action.note, ...(action.answers ? { answers: action.answers, extra: action.extra || "" } : {}) } };
     case "ACCEPT":
       return { ...base, online: true, kind: "handoff.decide", payload: { id: action.id, decision: action.decline ? "decline" : "accept" } };
     case "TASK": {

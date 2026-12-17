@@ -319,7 +319,7 @@ export function reducer(state, action) {
       return {
         ...state,
         handoffs: [
-          { id: uid(), leadId: lead.id, from: ROLES[state.role].person, to: action.to, note: action.note.trim(), status: "Requested", at: "Just now" },
+          { id: uid(), leadId: lead.id, from: ROLES[state.role].person, to: action.to, note: action.note.trim(), answers: action.answered || [], status: "Requested", at: "Just now" },
           ...state.handoffs,
         ],
         activities: [event(state, lead.id, "Requested a handoff to " + action.to, "Handoff"), ...state.activities],
@@ -757,6 +757,9 @@ export function reducer(state, action) {
         : state;
     case "SETTINGS":
       return capability(state, "admin") || capability(state, "rules") ? { ...state, settings: { ...state.settings, ...action.settings } } : state;
+    // The demo keeps the agency's handoff form here; a real workspace keeps it on the server (crm-core handoff_form.go).
+    case "HANDOFF_FORM":
+      return capability(state, "admin") ? { ...state, handoffForm: action.questions } : state;
     case "INTEGRATION":
       return capability(state, "admin") ? { ...state, integrations: { ...state.integrations, [action.name]: action.connected } } : state;
     case "PERMISSION":

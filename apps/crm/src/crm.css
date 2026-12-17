@@ -8769,3 +8769,111 @@ html:has(.crm-window) {
 @media (max-width: 900px) {
   .main-content:has(.page-content > .inbox-layout) { padding-bottom: 104px; }
 }
+/* The agency's handoff form: the builder in Settings, the questions a caller answers, and the answers a closer reads. */
+.form-builder {
+  display: grid;
+  gap: 14px;
+  margin: 0 0 16px;
+  padding: 0;
+  list-style: none;
+}
+.form-question {
+  display: grid;
+  gap: 12px;
+  padding: 16px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--well);
+}
+.form-question-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.form-question-tools {
+  display: flex;
+  gap: 6px;
+}
+.form-question-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+  gap: 12px;
+  align-items: end;
+}
+.form-choices {
+  display: grid;
+  gap: 8px;
+}
+.form-choice {
+  display: flex;
+  gap: 8px;
+}
+.form-choice input {
+  flex: 1;
+}
+.form-builder-add {
+  flex-wrap: wrap;
+  margin-bottom: 14px;
+}
+.handoff-form {
+  display: grid;
+  gap: 14px;
+}
+.handoff-question {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+.handoff-question legend {
+  margin-bottom: 8px;
+  font-weight: 600;
+}
+.handoff-question.missing legend,
+.handoff-question.missing .field > span {
+  color: var(--danger-ink);
+}
+.handoff-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.handoff-option {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--card);
+  cursor: pointer;
+}
+.handoff-option:has(input:checked) {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  color: var(--accent-ink);
+}
+.handoff-answers {
+  display: grid;
+  gap: 8px;
+  margin: 12px 0;
+}
+.handoff-answers > div {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr);
+  gap: 10px;
+}
+.handoff-answers dt {
+  color: var(--muted);
+}
+.handoff-answers dd {
+  margin: 0;
+  white-space: pre-wrap;
+}
+@media (max-width: 640px) {
+  .form-question-grid,
+  .handoff-answers > div {
+    grid-template-columns: 1fr;
+  }
+}

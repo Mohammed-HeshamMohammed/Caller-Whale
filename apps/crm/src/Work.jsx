@@ -31,6 +31,7 @@ import { CALL_OUTCOMES, DEAL_STAGES, ROLES, today } from "./data.ts";
 import { byDue, callbackLabel, canEditLead, dayLabel, capability, uid, visibleLeads, visibleTasks, visibleThreads, teamNames, assignableNames } from "./model.ts";
 import { useCrm } from "./context.jsx";
 import { CallAssistant } from "./CallAssistant.jsx";
+import { HandoffDialog } from "./HandoffDialog.jsx";
 import { CallTimer } from "./CallTimer.jsx";
 import { CallLog } from "./CallLog.jsx";
 import { ReadyModeImport } from "./ReadyModeImport.jsx";
@@ -98,6 +99,8 @@ export function Calls({ target }) {
   const [askingCallback, setAskingCallback] = useState(false);
   const [detailTab, setDetailTab] = useState("History");
   const [smsLeadId, setSmsLeadId] = useState("");
+  // The handoff window opens here, on the call, so a caller fills the agency's form while still talking to the lead.
+  const [handingOff, setHandingOff] = useState(false);
   const [smsDrafts, setSmsDrafts] = useState({});
   const [autoDial, setAutoDial] = useState(false);
   const callsView = new URLSearchParams(route.split("?")[1]).get("view") === "log" ? "Call log" : "Call queue";
@@ -508,7 +511,10 @@ export function Calls({ target }) {
                   >
                     {autoDial && !["Transfer", "Callback"].includes(selectedOutcome) ? "Save feedback & next call" : "Save feedback"}
                   </Button>}
-                  <Button icon={Handshake} onClick={() => navigate("work/leads/" + lead.id)}>
+                  <Button
+                    icon={Handshake}
+                    onClick={() => (capability(state, "handoff") && canEditLead(state, lead.id) && !lead.adHoc ? setHandingOff(true) : navigate("work/leads/" + lead.id))}
+                  >
                     Qualify & hand off
                   </Button>
                   <Checkbox label="Record demo session" checked={recording} onChange={event => setRecording(event.target.checked)} />
@@ -542,6 +548,7 @@ export function Calls({ target }) {
           />
         </aside>
       </div>}
+      {handingOff && lead && <HandoffDialog lead={lead} onClose={() => setHandingOff(false)} onSent={() => setHandingOff(false)} />}
       {smsLead && capability(state, "message") && (
         <Modal title="SMS" onClose={() => setSmsLeadId("")}>
           <p className="muted">To {smsLead.name} · {smsLead.phone}</p>
@@ -626,6 +633,15 @@ export function CallHistory({ calls }) {
 const PAGE_ROWS = 200;
 const PAGE_MAX = 1000; // the most one answer sends
 
+/** An answer kept on a handoff, in words. */
+const answerText = entry => (entry.kind === "yesno" ? (entry.answer === "yes" ? "Yes" : "No") : Array.isArray(entry.answer) ? entry.answer.join(", ") : String(entry.answer));
+/** What the caller added after the form's answers: the note past the answers' own lines (crm-core writes them first). */
+const extraOf = handoff => {
+  const said = (handoff.answers || []).map(entry => `${entry.question}: ${answerText(entry)}`).join("\n");
+  const note = handoff.note || "";
+  return note.startsWith(said) ? note.slice(said.length).trim() : "";
+};
+
 export function Handoffs() {
   const { state, dispatch, navigate, notify } = useCrm();
   const [filter, setFilter] = useState("All");
@@ -656,7 +672,24 @@ export function Handoffs() {
                 <ArrowRight size={20} />
                 <Person name={item.to} link />
               </div>
-              <p className="body-copy">{item.note}</p>
+              {item.answers?.length ? (
+                <dl className="handoff-answers">
+                  {item.answers.map(entry => (
+                    <div key={entry.question}>
+                      <dt>{entry.question}</dt>
+                      <dd>{answerText(entry)}</dd>
+                    </div>
+                  ))}
+                  {extraOf(item) && (
+                    <div>
+                      <dt>Anything else</dt>
+                      <dd>{extraOf(item)}</dd>
+                    </div>
+                  )}
+                </dl>
+              ) : (
+                <p className="body-copy">{item.note}</p>
+              )}
               <small>{item.at} · Ownership changes on acceptance</small>
               <div className="row">
                 {item.status === "Requested" && canAccept && (
