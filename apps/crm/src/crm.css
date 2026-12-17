@@ -2298,6 +2298,38 @@ textarea {
   font-size: 26px;
   line-height: 1.2;
 }
+.call-actions-start {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 9px;
+}
+.call-person .call-actions > .button:last-child {
+  margin-left: auto;
+}
+/* Mute, in the call bar beside the timer: the call's own control while it runs. */
+.call-live .call-mute {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-left: auto;
+  min-height: 36px;
+  padding: 6px 12px;
+  border: 1px solid currentColor;
+  border-radius: 999px;
+  background: transparent;
+  color: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.call-live .call-mute.is-muted {
+  background: var(--good-ink);
+  border-color: var(--good-ink);
+  color: #fff;
+}
+.call-live .call-mute + .call-timer {
+  margin-left: 0;
+}
 .call-live .demo-note {
   flex-basis: 100%;
   font-size: 12px;

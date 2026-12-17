@@ -103,6 +103,12 @@ export async function setStatus(status: string): Promise<void> {
 
 export function answerIncoming() { rtcCall?.answer(); set({ incoming: false }); }
 export function declineIncoming() { rtcCall?.hangup(); rtcCall = null; set({ incoming: false }); }
+/** Mutes or unmutes the browser phone's call, if there is one (the Calls card's Mute). */
+export function setPhoneMuted(on: boolean) {
+  if (!rtcCall) return;
+  if (on) rtcCall.muteAudio(); else rtcCall.unmuteAudio();
+  set({ muted: on });
+}
 export function toggleMute() {
   if (!rtcCall) return;
   if (state.muted) rtcCall.unmuteAudio(); else rtcCall.muteAudio();

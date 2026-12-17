@@ -8,6 +8,7 @@
 import { beginDemoCall, beginServerCall, canBeginCall, clearCallOutcome, endDemoCall, getCallSession, markAnswered, setCallSession } from "./callSession.ts";
 import { dialer as defaultDialer, dialerBase, toDialerOutcome } from "./remote/dialer.ts";
 import { realCalls } from "./realCall.ts";
+import { setPhoneMuted } from "./remote/phone.ts";
 
 export type CallMode = "demo" | "dialer" | "real";
 type Started = { ok: boolean; mode: CallMode; error?: string };
@@ -16,6 +17,7 @@ type RealCalls = {
   allowed: (phone: string) => boolean;
   start: (lead: any, events: { onAnswered: () => void; onEnded: (by: "agent" | "contact") => void }) => Promise<void>;
   hangup: () => void;
+  mute?: (on: boolean) => void;
 };
 
 type Deps = {
@@ -23,6 +25,8 @@ type Deps = {
   hasDialer: () => boolean;
   every: (ms: number, tick: () => void | Promise<void>) => () => void;
   real: RealCalls;
+  /** The browser phone a dialer call comes through, for Mute. */
+  browserPhone?: { mute: (on: boolean) => void };
 };
 
 const POLL_MS = 1000;
@@ -35,7 +39,7 @@ function everyInterval(ms: number, tick: () => void | Promise<void>) {
   return () => clearInterval(timer);
 }
 
-export function createCalling({ dialer, hasDialer, every, real }: Deps) {
+export function createCalling({ dialer, hasDialer, every, real, browserPhone }: Deps) {
   let stopWatching = () => {};
   // The call being placed now (the dialer or Telnyx has not answered yet). end() waits for it, so none is left running.
   let placing: Promise<Started> | null = null;
@@ -156,8 +160,17 @@ export function createCalling({ dialer, hasDialer, every, real }: Deps) {
     }
   }
 
-  return { modeFor, start, end, wrapUp };
+  /** Mutes or unmutes the caller's microphone on the call in progress. A demo call has no audio, so only the button changes. */
+  function mute(on: boolean): void {
+    const { active, mode } = getCallSession();
+    if (!active) return;
+    if (mode === "real") real.mute?.(on);
+    else if (mode === "dialer") browserPhone?.mute(on);
+    setCallSession({ muted: on });
+  }
+
+  return { modeFor, start, end, wrapUp, mute };
 }
 
 // Real calls happen only in a build with VITE_CALLERWHALE_REAL_CALL_NUMBERS and a login token on the device (realCall.ts).
-export const calling = createCalling({ dialer: defaultDialer, hasDialer: () => Boolean(dialerBase()), every: everyInterval, real: realCalls });
+export const calling = createCalling({ dialer: defaultDialer, hasDialer: () => Boolean(dialerBase()), every: everyInterval, real: realCalls, browserPhone: { mute: setPhoneMuted } });
