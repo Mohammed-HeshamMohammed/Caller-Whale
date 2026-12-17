@@ -13,7 +13,7 @@ import { SourceRows } from "./SourceRows.jsx";
 import { PropertyMap } from "./PropertyMap.jsx";
 import { LeadsMap } from "./LeadsMap.jsx";
 import { useEngine } from "./useEngine.js";
-import { ServerCheckResults, ServerCheckSave, useServerCheck } from "./ServerCheck.jsx";
+import { ServerCheckFiles, ServerCheckResults, ServerCheckSave, useServerCheck } from "./ServerCheck.jsx";
 import { cancelJob, check, checkRepeats, engineConfig, engineExpected, keepDoNotCall, prepare, saveCopy } from "./engine.ts";
 import { api } from "./remote/api.ts";
 import { leadSource } from "./lead-source.ts";
@@ -595,6 +595,8 @@ export function SkipTracing() {
   const web = Boolean(state.remote) && !engineExpected;
   const allowed = capability(state, "review") || capability(state, "import");
   const server = useServerCheck(web && allowed, datasetId);
+  // The person's registry and block files are their agency's, whichever list they check.
+  const [checkFiles, setCheckFiles] = useState({ dnc: [], blocks: [] });
   const online = web && server.ready;
   const leadsById = useMemo(() => new Map(leads.map(lead => [lead.id, lead])), [leads]);
   // Back on a list whose check is running, or has results that are not saved: straight to them.
@@ -702,7 +704,7 @@ export function SkipTracing() {
   async function run() {
     if (online) {
       setStep(3);
-      return server.start({ region, duplicates: signals.duplicates, outcomes: signals.outcomes });
+      return server.start({ region, duplicates: signals.duplicates, outcomes: signals.outcomes, files: checkFiles });
     }
     if (!canRun) return;
     reset();
@@ -1044,6 +1046,7 @@ export function SkipTracing() {
                   );
                 })}
               </div>
+              {online && hasPhones && <ServerCheckFiles files={checkFiles} onChange={setCheckFiles} />}
               {web && !online ? (
                 <p className="notice subtle">Checks run in the Caller Whale desktop app. Original source rows are unchanged.</p>
               ) : (

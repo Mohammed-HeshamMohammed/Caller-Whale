@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { ArrowRight, CheckCircle, ShieldCheck } from "@phosphor-icons/react";
 import { useCrm } from "./context.jsx";
 import { LiquidProgress } from "./LiquidProgress.jsx";
-import { Button, Empty, LeadLink, Status, count, tidyCase } from "./ui.jsx";
+import { Button, Empty, Field, LeadLink, Status, count, tidyCase } from "./ui.jsx";
 import { countsLeads, hasResults, isRunning, progressOf, serverChecks, serviceMissing } from "./remote/server-check.ts";
 
 const checks = serverChecks();
@@ -18,6 +18,7 @@ export function useServerCheck(on, listId) {
   const [rows, setRows] = useState({ list: [], shown: 0 });
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const [sending, setSending] = useState(false);
   const list = useRef(listId);
   list.current = listId;
   // Every answer is for one list: one that arrives after the person picked another is dropped.
@@ -107,7 +108,17 @@ export function useServerCheck(on, listId) {
     busy,
     running: isRunning(check),
     finished: hasResults(check),
-    start: options => act(() => checks.start(listId, options)),
+    sending,
+    start: ({ files, ...options }) =>
+      act(async () => {
+        setCheck(null); // the last check's results are not this one's
+        setSending(Boolean(files.dnc.length || files.blocks.length));
+        try {
+          return await checks.start(listId, { ...options, files: await checks.upload(files) });
+        } finally {
+          setSending(false);
+        }
+      }),
     cancel: () => act(() => checks.cancel(check.id)),
     save: () => act(() => checks.save(check.id)),
     more: () =>
@@ -129,6 +140,15 @@ const Metric = ({ value, label }) => (
 export function ServerCheckResults({ server, leads, onRun, onContinue }) {
   const { navigate } = useCrm();
   const { check, rows, error } = server;
+  if (server.sending)
+    return (
+      <div className="job-progress">
+        <ShieldCheck size={40} weight="light" />
+        <h3>Sending your files</h3>
+        <LiquidProgress value={null} label="Sending your files" />
+        <p>Keep this page open until they are sent.</p>
+      </div>
+    );
   if (server.running) {
     const progress = progressOf(check);
     return (
@@ -203,6 +223,14 @@ export function ServerCheckResults({ server, leads, onRun, onContinue }) {
           owner. Add phone numbers and run the check again to see which are ready to call.
         </p>
       )}
+      {!check.no_phones && (
+        <p className="muted">
+          {check.registry
+            ? `Checked against your do-not-call registry file for area ${check.registry.area_codes.length === 1 ? "code" : "codes"} ${check.registry.area_codes.join(", ")}. Numbers in other area codes were not looked up.`
+            : "No do-not-call registry file was added, so numbers were not looked up on the registry. Do-not-call marks already in the CRM still apply."}
+          {check.blocks > 0 && ` Number blocks were checked for ${count(check.blocks)} area ${check.blocks === 1 ? "code" : "codes"}.`}
+        </p>
+      )}
       <div className="review-rows">
         {rows.list.map(row => {
           const lead = leads.get(row.id);
@@ -236,6 +264,21 @@ export function ServerCheckResults({ server, leads, onRun, onContinue }) {
       <Button variant="primary" onClick={onContinue}>
         {check.state === "saved" ? "See what was saved" : "Continue to save"} <ArrowRight size={16} />
       </Button>
+    </>
+  );
+}
+
+/** The registry and number block files a person brings to a check on the server: used for that check, then deleted there. */
+export function ServerCheckFiles({ files, onChange }) {
+  const picker = (key, title, description, accept) => (
+    <Field label={title} help={(files[key].length ? files[key].map(file => file.name).join(", ") + ". " : "") + description}>
+      <input type="file" multiple accept={accept} onChange={event => onChange({ ...files, [key]: [...event.target.files] })} />
+    </Field>
+  );
+  return (
+    <>
+      {picker("dnc", "National Do Not Call Registry file (optional)", "Your agency's own download from telemarketing.donotcall.gov, no older than 31 days. Used for this check, then deleted.", ".txt,.csv,.zip,.xml,.dat")}
+      {picker("blocks", "NANPA number block file (optional)", "Central office code file from nanpa.com. Marks numbers nobody can have.", ".txt,.csv,.zip,.tsv,.dat")}
     </>
   );
 }

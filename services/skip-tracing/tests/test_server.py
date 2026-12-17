@@ -1,4 +1,5 @@
 """The service against a stand-in crm-core over HTTP, with the real engine (engines/skip-engine)."""
+import io
 import json
 import os
 import sys
@@ -6,6 +7,8 @@ import tempfile
 import threading
 import time
 import unittest
+import uuid
+import zipfile
 import urllib.error
 import urllib.request
 from datetime import date, timedelta
@@ -292,6 +295,51 @@ class TestChecks(unittest.TestCase):
                 break
             time.sleep(0.05)
         self.assertEqual(left, [])
+
+    def send(self, kind, name, data, who="alice", org=ORG, offset=0, key=None):
+        key = key or str(uuid.uuid4())
+        request = urllib.request.Request(f"{self.url}{server.FILES}?id={key}&kind={kind}&name={name}&offset={offset}", method="POST", data=data,
+                                         headers={"x-callerwhale-org": org, "authorization": f"Bearer {who}", "content-type": "application/octet-stream"})
+        try:
+            with urllib.request.urlopen(request, timeout=30) as response:
+                return response.status, {**json.load(response), "key": key}
+        except urllib.error.HTTPError as error:
+            with error:
+                return error.code, json.load(error)
+
+    def test_the_agencys_registry_and_number_blocks_are_checked(self):
+        zipped = io.BytesIO()
+        with zipfile.ZipFile(zipped, "w") as archive:
+            archive.writestr("813.txt", "813,2746610\n")  # Sarah Johnson, whom the call log says can be called
+        data = zipped.getvalue()
+        status, first = self.send("dnc_registry", "registry.zip", data[:20])
+        self.assertEqual(status, 200, first)
+        self.assertEqual(self.send("dnc_registry", "registry.zip", data[20:], offset=20, key=first["key"])[1]["size"], len(data))
+        # Only 813-274 is given out, so 555 and nothing else is flagged; Two Phones' second number is in the block too.
+        blocks = self.send("nanpa_blocks", "blocks.txt", b"NPA-NXX\tUse\n813-555\tUT\n813-274\tVC\n")[1]["key"]
+        check = self.check(PHONES, files=[first["key"], blocks])
+        self.assertEqual(check["state"], "done", check)
+        self.assertEqual((check["registry"], check["blocks"]), ({"area_codes": ["813"], "numbers": 1}, 1))
+        rows = {int(row["id"][-12:]): row for row in self.ask("GET", f"{server.BASE}/{check['id']}/rows")[1]["rows"]}
+        self.assertEqual(rows[1]["verdict"], "Do not call", rows[1])
+        self.assertIn("DNC", rows[1]["why"])
+        self.assertEqual(rows[10]["verdict"], "Ready to call", "a call that reached someone outweighs a block that looks unused")
+        self.assertIn("not assigned to any carrier", rows[9]["why"])
+        # Another check of the same list knows nothing of those files.
+        again = self.check(PHONES)
+        self.assertEqual((again["registry"], again["blocks"]), (None, 0))
+        self.assertEqual(list(Path(tempfile.gettempdir()).glob(checks.FOLDER + "file-*")), [])
+
+    def test_files_belong_to_who_sent_them_and_a_wrong_one_costs_nothing(self):
+        self.assertEqual(self.send("dnc_registry", "a.exe", b"x")[0], 400)
+        self.assertEqual(self.send("dnc_registry", "a.txt", b"x", offset=5)[0], 409)
+        key = self.send("dnc_registry", "a.txt", b"no numbers here\n")[1]["key"]
+        for who, org in (("carol", OTHER_ORG), ("dana", ORG)):
+            self.assertEqual(self.ask("POST", server.BASE, {"project_id": PHONES, "files": [key]}, who=who, org=org)[0], 400)
+            self.assertEqual(self.send("dnc_registry", "a.txt", b"8132746610\n", who=who, org=org, key=key)[0], 404)
+        check = self.check(PHONES, files=[key])
+        self.assertEqual(check["state"], "failed", check)
+        self.assertIn("No ten-digit phone numbers", check["error"])
 
     def test_health_needs_no_sign_in_and_answers_the_page_origin(self):
         self.assertEqual(server.route("GET", "/healthz", {}, {}, b""), (200, {"ok": True, "service": "skip-tracing"}))

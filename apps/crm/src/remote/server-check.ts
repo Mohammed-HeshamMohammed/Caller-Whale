@@ -1,7 +1,7 @@
 // Skip Tracing on Caller Whale's server (services/skip-tracing, DAT-11), for people who have no engine on their own device. The service
 // reads the whole list itself: this page holds at most the 3,000 newest leads.
 
-import { request } from "./api.ts";
+import { request, sendFile } from "./api.ts";
 
 export type ServerCheck = {
   id: string;
@@ -17,15 +17,34 @@ export type ServerCheck = {
   no_phones: boolean;
   owners: Record<string, number> | null;
   saved: { changed: number; kept: number };
+  /** The area codes of the person's registry files, when they brought any; and how many area codes their number block files held. */
+  registry: { area_codes: string[]; numbers: number } | null;
+  blocks: number;
 };
 export type CheckRow = { id: string; name: string; verdict: string; why: string };
 
 const BASE = "/api/v1/skip-tracing/checks";
 type Ask = (method: string, path: string, body?: unknown) => Promise<any>;
 
-export const serverChecks = (ask: Ask = request) => ({
+export type CheckFiles = { dnc: File[]; blocks: File[] };
+const CHUNK = 4 * 1024 * 1024;
+type Send = (method: string, path: string, piece: Blob, type: string) => Promise<unknown>;
+
+export const serverChecks = (ask: Ask = request, send: Send = sendFile) => ({
+  /** Sends the person's registry and number block files, piece by piece, for their next check. Answers the names to start it with. */
+  upload: async (files: CheckFiles): Promise<string[]> => {
+    const ids: string[] = [];
+    for (const [kind, list] of [["dnc_registry", files.dnc], ["nanpa_blocks", files.blocks]] as const)
+      for (const file of list) {
+        const id = crypto.randomUUID();
+        for (let at = 0; at < file.size; at += CHUNK)
+          await send("POST", `/api/v1/skip-tracing/files?id=${id}&kind=${kind}&name=${encodeURIComponent(file.name)}&offset=${at}`, file.slice(at, at + CHUNK), "application/octet-stream");
+        ids.push(id);
+      }
+    return ids;
+  },
   latest: (projectId: string): Promise<ServerCheck | null> => ask("GET", `${BASE}?project_id=${projectId}`).then(answer => answer.check),
-  start: (projectId: string, options: { region: string; duplicates: boolean; outcomes: boolean }): Promise<ServerCheck> =>
+  start: (projectId: string, options: { region: string; duplicates: boolean; outcomes: boolean; files?: string[] }): Promise<ServerCheck> =>
     ask("POST", BASE, { project_id: projectId, ...options }),
   get: (id: string): Promise<ServerCheck> => ask("GET", `${BASE}/${id}`),
   rows: (id: string, offset = 0): Promise<{ rows: CheckRow[]; shown: number; total: number }> => ask("GET", `${BASE}/${id}/rows?offset=${offset}`),
@@ -44,6 +63,8 @@ export const serviceMissing = (reason: { status?: number }) => [0, 404, 502, 503
 const STAGES: Record<string, string> = {
   reading_leads: "Reading the list's leads",
   reading_file: "Preparing the list",
+  reading_registry: "Reading your registry file",
+  reading_blocks: "Reading your number block file",
   comparing_with_lists: "Preparing the list",
   gathering_outcomes: "Gathering known call outcomes",
   checking_phones: "Checking phone numbers",

@@ -32,6 +32,22 @@ paths:
                 properties:
                   service: { type: string }
                   version: { type: string, example: 1.0.0 }
+  /api/v1/skip-tracing/files:
+    post:
+      summary: A piece of the person's own do-not-call registry or NANPA number block file, for their next check
+      security: [{ bearer: [] }]
+      parameters:
+        - { name: x-callerwhale-org, in: header, required: true, schema: { type: string, format: uuid } }
+        - { name: id, in: query, required: true, description: Made by the sender, one for each file, schema: { type: string, format: uuid } }
+        - { name: kind, in: query, required: true, schema: { type: string, enum: [dnc_registry, nanpa_blocks] } }
+        - { name: name, in: query, required: true, description: The file's name; only its ending is used, schema: { type: string } }
+        - { name: offset, in: query, required: true, description: Where this piece belongs, schema: { type: integer, minimum: 0 } }
+      requestBody:
+        required: true
+        content: { application/octet-stream: { schema: { type: string, format: binary, maxLength: 8388608 } } }
+      responses:
+        "200": { description: Kept, content: { application/json: { schema: { type: object, required: [id, size], properties: { id: { type: string, format: uuid }, size: { type: integer } } } } } }
+        default: { description: "Refused, in words for the person", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
   /api/v1/skip-tracing/checks:
     get:
       summary: The person's latest check of a list, or null
@@ -58,6 +74,7 @@ paths:
                 project_id: { type: string, format: uuid }
                 region: { type: string, enum: [US, CA, GB], default: US }
                 duplicates: { type: boolean, default: true, description: Look for leads that repeat another }
+                files: { type: array, maxItems: 10, items: { type: string, format: uuid }, description: "Files sent to /files, used by this check only and then deleted" }
                 outcomes: { type: boolean, default: true, description: Use what the last call to each number came to }
       responses:
         "202": { description: Started, or waiting its turn, content: { application/json: { schema: { $ref: "#/components/schemas/Check" } } } }
@@ -110,7 +127,7 @@ components:
     Error: { type: object, required: [error], properties: { error: { type: object, required: [code, message], properties: { code: { type: string }, message: { type: string } } } } }
     Check:
       type: object
-      required: [id, project_id, state, error, stage, done, total, rows, counts, no_phones, owners, saved]
+      required: [id, project_id, state, error, stage, done, total, rows, counts, no_phones, owners, saved, registry, blocks]
       properties:
         id: { type: string, format: uuid }
         project_id: { type: string, format: uuid }
@@ -125,3 +142,5 @@ components:
         no_phones: { type: boolean, description: The list has no phone numbers; its owners were looked at instead }
         owners: { type: object, nullable: true, additionalProperties: { type: integer } }
         saved: { type: object, properties: { changed: { type: integer }, kept: { type: integer } } }
+        registry: { type: object, nullable: true, description: "What the person's registry files held", properties: { area_codes: { type: array, items: { type: string } }, numbers: { type: integer } } }
+        blocks: { type: integer, description: Area codes in the person's number block files }

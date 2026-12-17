@@ -30,13 +30,20 @@ One check at a time for each workspace, `CHECKS_AT_ONCE` in all; the others wait
 page offers to run them again. A lead's number is never in an answer or a log line, so people who see
 numbers masked (a data researcher) can check lists too.
 
-It finds no new numbers. It also has no FTC registry or NANPA file: numbers blocked in the CRM are respected through each lead's own
-do-not-call mark.
+It finds no new numbers.
+
+**Registry and number block files.** A person may add their agency's own National Do Not Call Registry download and a NANPA central
+office code file to a check. The page sends them in pieces; the engine reads them once, uses them for every part of that check, and they
+are deleted when it ends. Nothing is shared between agencies or kept for the next check (D363). Unzipped, one check takes 500 MB of
+registry (about 40 million numbers) and 100 MB of number blocks; a workspace may have 10 files and 1 GB waiting. Without a registry file,
+only the do-not-call marks already on the leads block a number. The service cannot tell how old a file is, so the page asks for one no
+older than 31 days.
 
 | Route | What it does |
 | --- | --- |
 | `GET /api/v1/skip-tracing/checks?project_id=` | The person's latest check of a list, or `null` |
-| `POST /api/v1/skip-tracing/checks` | Starts one: `project_id`, `region` (US, CA or GB), `duplicates`, `outcomes` |
+| `POST /api/v1/skip-tracing/files?id=&kind=&name=&offset=` | A piece (8 MB at most) of a `dnc_registry` or `nanpa_blocks` file |
+| `POST /api/v1/skip-tracing/checks` | Starts one: `project_id`, `region` (US, CA or GB), `duplicates`, `outcomes`, `files` (the ids sent) |
 | `GET /api/v1/skip-tracing/checks/{id}` | Its state, progress and counts |
 | `GET /api/v1/skip-tracing/checks/{id}/rows?offset=` | Its results, 100 at a time |
 | `POST /api/v1/skip-tracing/checks/{id}/cancel` | Stops it |
