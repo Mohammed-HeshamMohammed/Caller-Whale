@@ -8,6 +8,7 @@ import {
   Envelope,
   FilePdf,
   GearSix,
+  Handshake,
   HardDrives,
   LockKey,
   ShieldCheck,
@@ -21,6 +22,7 @@ import { PageSkeleton } from "./Skeleton.jsx";
 import { activeTeam } from "./team-switch.ts";
 import { LearningChoice } from "./LearningChoice.jsx";
 import { CaptionsChoice } from "./CaptionsChoice.jsx";
+import { HandoffFormBuilder } from "./HandoffFormBuilder.jsx";
 import { Badge, Select, Button, Card, Empty, Field, Modal, PageHeader, Person, Segmented, DataTable, Status, count, downloadCsv, money, useTableView } from "./ui.jsx";
 
 export function Reports() {
@@ -385,6 +387,7 @@ export function Settings({ section = "workspace" }) {
     ...(rules ? [{ id: "rules", label: "Follow-up rules", icon: Clock }] : []),
     ...(admin
       ? [
+          { id: "handoff", label: "Handoff form", icon: Handshake },
           { id: "permissions", label: "People & permissions", icon: ShieldCheck },
           { id: "integrations", label: "Communication", icon: Envelope },
           { id: "services", label: "Services & storage", icon: Database },
@@ -403,6 +406,7 @@ export function Settings({ section = "workspace" }) {
           </Button>
         ))}
       </div>
+      {section === "handoff" && <HandoffFormBuilder notify={notify} />}
       {section === "workspace" && state.remote && capability(state, "admin") && <LearningChoice notify={notify} />}
       {section === "workspace" && state.remote && <CaptionsChoice notify={notify} owner={["owner", "solo"].includes(state.role)} />}
       {section === "workspace" && (

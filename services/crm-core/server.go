@@ -179,6 +179,7 @@ func (s *server) handler() http.Handler {
 	s.qaRoutes(mux)
 	s.workforceRoutes(mux)
 	s.scriptRoutes(mux)
+	s.handoffFormRoutes(mux)
 	s.assistantRoutes(mux)
 	s.commissionRoutes(mux)
 	s.bookingRoutes(mux)

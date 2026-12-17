@@ -161,6 +161,9 @@ export const api = {
   /** The agency's AI switches; only the owner changes whether every call is captioned (crm-core scripts.go). */
   aiSettings: (): Promise<{ captions_required: boolean; ai_suggestions: boolean }> => request("GET", "/api/v1/ai-settings"),
   setCaptionsRequired: (on: boolean): Promise<any> => request("PUT", "/api/v1/ai-settings", { captions_required: on }),
+  /** The agency's own handoff form; empty until the owner or an admin makes one (crm-core handoff_form.go). */
+  handoffForm: (): Promise<{ questions: any[] }> => request("GET", "/api/v1/handoff-form"),
+  saveHandoffForm: (questions: any[]): Promise<{ questions: any[] }> => request("PUT", "/api/v1/handoff-form", { questions }),
   /** My account's picture, kept with my name so the rest of the team sees the same face. */
   setPicture: (avatar: string): Promise<any> => request("PUT", "/api/v1/me/picture", { avatar }, { includeOrganization: false }),
   teams: () => request("GET", "/api/v1/admin/teams"),
