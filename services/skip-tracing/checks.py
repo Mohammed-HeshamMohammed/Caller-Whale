@@ -19,6 +19,7 @@ import tempfile
 import threading
 import time
 import uuid
+import zipfile
 from pathlib import Path
 
 import parts
@@ -36,6 +37,10 @@ BLOCKED = "Do not call"
 
 OUTCOMES = ("wrong_number", "wrong_person", "disconnected", "do_not_call", "reached", "voicemail", "no_answer")  # call_events.meaning
 REGIONS = ("US", "CA", "GB")
+# The files a person may bring to a check, and how big each kind may be once unzipped. A registry number takes the engine 4 bytes while
+# it reads the file; the container has 2 GB.
+EVIDENCE = {"dnc_registry": 500 << 20, "nanpa_blocks": 100 << 20}
+EVIDENCE_KEPT = ("dnc-registry", "nanpa-blocks.json")  # what the engine keeps of them, under its app data folder
 
 
 class CheckError(Exception):
@@ -225,8 +230,22 @@ class Engine:
             store.close()
 
 
+def unpacked(path: Path) -> int:
+    """How big a file is once unzipped, as the zip says; the engine reads no more than that of each member."""
+    if path.suffix != ".zip":
+        return path.stat().st_size
+    try:
+        with zipfile.ZipFile(path) as archive:
+            return sum(member.file_size for member in archive.infolist())
+    except zipfile.BadZipFile:
+        raise CheckError("One of your zip files cannot be opened. Download it again.") from None
+
+
 class Check:
-    def __init__(self, org: str, user: str, project: str, token: str, *, region: str = "US", duplicates: bool = True, outcomes: bool = True) -> None:
+    def __init__(self, org: str, user: str, project: str, token: str, *, region: str = "US", duplicates: bool = True, outcomes: bool = True, files: list[tuple[str, Path]] | None = None) -> None:
+        self.files = files or []  # (kind, path) of the person's registry and block files, each in a folder of its own; gone after the check
+        self.registry: dict | None = None  # which area codes their registry files held
+        self.blocks = 0  # how many area codes their number block files held
         self.id, self.org, self.user, self.project = str(uuid.uuid4()), org, user, project
         self.token = token  # the person's own sign-in, replaced by a newer one each time their page asks; never logged or written
         self.region, self.duplicates, self.outcomes = region, duplicates, outcomes
@@ -244,7 +263,7 @@ class Check:
     def view(self) -> dict:
         return {"id": self.id, "project_id": self.project, "state": self.state, "error": self.error, "stage": self.stage, "done": self.done,
                 "total": self.total, "rows": self.results.count if self.results else 0, "counts": self.results.counts if self.results else {}, "no_phones": self.owners is not None, "owners": self.owners,
-                "saved": self.saved}
+                "saved": self.saved, "registry": self.registry, "blocks": self.blocks}
 
     def rows(self, offset: int, limit: int) -> list[dict]:
         return self.results.rows(offset, limit) if self.results else []
@@ -266,6 +285,11 @@ class Check:
         if engine := self.engine:
             engine.stop()
         return True
+
+    def discard_files(self) -> None:
+        for _, path in self.files:
+            remove(path.parent)
+        self.files = []
 
     def finish(self, state: str, error: str = "") -> None:
         with self.lock:
@@ -325,15 +349,46 @@ def follow(check: Check, engine: Engine, job_id: str, part: tuple[int, int] | No
             raise Cancelled()
 
 
+def read_evidence(check: Check, folder: Path) -> Path:
+    """Reads the person's registry and block files once, with the engine, and keeps what it made of them for each part's engine."""
+    for kind, limit in EVIDENCE.items():
+        if sum(unpacked(path) for found, path in check.files if found == kind) > limit:
+            raise CheckError(f"Those files are too big for one check: {limit >> 20} MB unzipped at most. Choose fewer area codes, or check in the desktop app.")
+    engine = check.engine = Engine()
+    try:
+        check.checkpoint()
+        engine.call("project.open_workspace", {"name": "check"})
+        for kind, path in check.files:
+            follow(check, engine, engine.call(f"{kind}.import", {"path": str(path)})["job_id"])
+        registry = engine.call("dnc_registry.status", {})
+        if registry["area_codes"]:
+            check.registry = {"area_codes": [code["area_code"] for code in registry["area_codes"]], "numbers": registry["numbers"]}
+        check.blocks = engine.call("nanpa_blocks.status", {})["area_codes"]
+        kept = folder / "evidence"
+        kept.mkdir()
+        for name in EVIDENCE_KEPT:
+            source = engine.folder / "Caller Whale" / name
+            if source.is_dir():
+                shutil.copytree(source, kept / name)
+            elif source.is_file():
+                shutil.copy(source, kept / name)
+        return kept
+    finally:
+        engine.close()
+        check.engine = None
+
+
 def run(check: Check, crm) -> None:
     """The whole check, start to end. Never raises: how it went is in the check's state."""
     folder, leads = None, None
     try:
         with check.lock:
             if check.state != "queued":
-                return
+                return  # cancelled while it waited: its files go below
             check.state = "reading"
         folder = Path(tempfile.mkdtemp(prefix=FOLDER))
+        evidence = read_evidence(check, folder) if check.files else None  # first: a wrong file costs no credits
+        check.discard_files()
         leads, phones = read_leads(check, crm, folder)
         if not leads.count:
             raise CheckError("This list has no leads you can see.")
@@ -350,7 +405,7 @@ def run(check: Check, crm) -> None:
             check.step("checking_parts", 0, leads.count)
         before = 0
         for part in range(count):
-            before += run_part(check, leads, part, phones, before if count > 1 else None)
+            before += run_part(check, leads, part, phones, before if count > 1 else None, evidence)
         check.checkpoint()
         # A list without numbers is reviewed best owner first, a phone check with what can be called first.
         order = {verdict: n for n, verdict in enumerate(("Ready to call", "Unverified", "Needs review", "Possible duplicate", "Wrong number", BLOCKED))}
@@ -365,6 +420,7 @@ def run(check: Check, crm) -> None:
         print(json.dumps({"level": "WARN", "message": "a check failed", "check": check.id, "error": type(error).__name__}), flush=True)
         check.finish("failed", "The check could not finish. Try again.")
     finally:
+        check.discard_files()
         if leads:
             leads.close()
         if folder:
@@ -372,7 +428,7 @@ def run(check: Check, crm) -> None:
         check.touched = time.time()
 
 
-def run_part(check: Check, leads: parts.Leads, part: int, phones: bool, before: int | None) -> int:
+def run_part(check: Check, leads: parts.Leads, part: int, phones: bool, before: int | None, evidence: Path | None = None) -> int:
     """Checks one part in an engine of its own and keeps what it found. Answers how many leads it was. `before` is how many were checked
     already, or None when the list is one part."""
     numbers, rows, own = leads.part(part)
@@ -390,6 +446,8 @@ def run_part(check: Check, leads: parts.Leads, part: int, phones: bool, before: 
                 csv.writer(out).writerows([headings, *rows])
             del rows
             here = None if before is None else (before, own)
+            if evidence:
+                shutil.copytree(evidence, engine.folder / "Caller Whale", dirs_exist_ok=True)
             engine.call("project.open_workspace", {"name": "check"})
             dataset = follow(check, engine, engine.call("dataset.import", {"path": str(source), "allow_duplicate": True})["job_id"], here)["dataset_id"]
             config = engine_config(engine.call("skiptrace.suggest", {"dataset_id": dataset, "region": check.region})["config"], filled, check.region, check.duplicates, check.outcomes)

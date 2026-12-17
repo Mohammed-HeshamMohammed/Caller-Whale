@@ -108,7 +108,7 @@ export function fileType(file: { name: string; type?: string }): string {
 }
 
 /** A request whose body or answer is a file rather than JSON (a lead's documents). */
-async function sendFile(method: string, path: string, file?: Blob, type?: string): Promise<Response> {
+export async function sendFile(method: string, path: string, file?: Blob, type?: string): Promise<Response> {
   const token = await auth.accessToken().catch(() => null);
   const org = organization();
   let response;

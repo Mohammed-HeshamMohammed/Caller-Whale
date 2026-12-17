@@ -34,3 +34,15 @@ test("what a check is doing is said in words", () => {
   assert.ok(isRunning(check({})) && !isRunning(null) && !isRunning(check({ state: "saving" })));
   assert.ok(hasResults(check({ state: "saving" })) && !hasResults(check({ state: "failed" })) && !hasResults(null));
 });
+
+test("a registry file is sent in pieces before the check that reads it", async () => {
+  const sent = [];
+  const checks = serverChecks(undefined, async (method, path, piece) => sent.push([method, new URL(path, "http://x").searchParams, piece.size]));
+  const file = Object.assign(new Blob([new Uint8Array(5 * 1024 * 1024)]), { name: "registry 813.zip" });
+  const ids = await checks.upload({ dnc: [file], blocks: [] });
+  assert.equal(ids.length, 1);
+  assert.deepEqual(sent.map(([method, query, size]) => [method, query.get("id"), query.get("kind"), query.get("name"), query.get("offset"), size]), [
+    ["POST", ids[0], "dnc_registry", "registry 813.zip", "0", 4 * 1024 * 1024],
+    ["POST", ids[0], "dnc_registry", "registry 813.zip", String(4 * 1024 * 1024), 1024 * 1024],
+  ]);
+});

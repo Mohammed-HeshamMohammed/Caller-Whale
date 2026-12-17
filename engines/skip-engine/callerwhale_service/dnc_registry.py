@@ -20,6 +20,7 @@ import zipfile
 from array import array
 from bisect import bisect_left
 from collections import defaultdict
+from itertools import compress
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -80,7 +81,7 @@ def _lines(path: Path):
 
 def import_file(path: Path, checkpoint=lambda done: None) -> dict:
     """Reads a registry file and replaces the numbers of every area code it holds."""
-    by_code: dict[str, set[int]] = defaultdict(set)
+    by_code: dict[str, array] = defaultdict(lambda: array("I"))  # 4 bytes a number: a registry file holds millions
     lines = skipped = 0
     for line in _lines(path):
         lines += 1
@@ -90,7 +91,7 @@ def import_file(path: Path, checkpoint=lambda done: None) -> dict:
         for number in found:
             if number[0] in "01":  # no NANP area code starts with 0 or 1
                 continue
-            by_code[number[:3]].add(int(number[3:]))
+            by_code[number[:3]].append(int(number[3:]))
         if lines % 200_000 == 0:
             checkpoint(lines)
     if not by_code:
@@ -99,8 +100,13 @@ def import_file(path: Path, checkpoint=lambda done: None) -> dict:
     folder = _folder()
     folder.mkdir(parents=True, exist_ok=True)
     meta = _meta()
+    total = 0
     for code, numbers in by_code.items():
-        values = array("I", sorted(numbers))
+        seen = bytearray(10_000_000)  # every number an area code can have: sorts and drops repeats in little memory
+        for number in numbers:
+            seen[number] = 1
+        values = array("I", compress(range(10_000_000), seen))
+        total += len(values)
         partial = folder / f"{code}.part"
         partial.write_bytes(values.tobytes())
         partial.replace(folder / f"{code}.bin")
@@ -108,7 +114,7 @@ def import_file(path: Path, checkpoint=lambda done: None) -> dict:
     _write_meta(meta)
     with _lock:
         _loaded.clear()
-    return {"area_codes": sorted(by_code), "numbers": sum(len(numbers) for numbers in by_code.values()), "lines": lines, "skipped_lines": skipped}
+    return {"area_codes": sorted(by_code), "numbers": total, "lines": lines, "skipped_lines": skipped}
 
 
 def remove(code: object) -> dict:

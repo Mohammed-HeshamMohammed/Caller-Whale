@@ -3,10 +3,11 @@
 A signed-in person's page asks through the gateway, which sends /api/v1/skip-tracing/ here. Their own sign-in and agency are passed on
 to crm-core for everything: who they are and whether they may check lists (/api/v1/me), the list's leads (only those they see), and the
 verdicts they save. Nothing is kept: a check's results live in memory for an hour after they were last looked at, and the list's copy is
-removed when the check ends. A restart loses checks that are running or not saved; the page says so and the person runs it again.
+removed when the check ends, and so are the files the person brought: each agency's registry is its own (D363). A restart loses checks that are running or not saved; the page says so and the person runs it again.
 
   GET  /api/v1/skip-tracing/checks?project_id=   the person's latest check of that list: {"check": {...} or null}
-  POST /api/v1/skip-tracing/checks               {project_id, region, duplicates, outcomes}: starts one
+  POST /api/v1/skip-tracing/files?id=&kind=&name=&offset=  a piece (8 MB at most) of the person's own do-not-call registry or NANPA file
+  POST /api/v1/skip-tracing/checks               {project_id, region, duplicates, outcomes, files}: starts one, with those files
   GET  /api/v1/skip-tracing/checks/{id}          how it is going, and its counts
   GET  /api/v1/skip-tracing/checks/{id}/rows?offset=   its results, 100 at a time, 3,000 at most (the rest are on the leads once saved)
   POST /api/v1/skip-tracing/checks/{id}/cancel
@@ -19,11 +20,13 @@ import json
 import os
 import queue
 import re
+import tempfile
 import threading
 import time
 import urllib.error
 import urllib.parse
 import urllib.request
+from pathlib import Path
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 import checks
@@ -31,6 +34,10 @@ import checks
 SERVICE = "skip-tracing"
 VERSION = "1.0.0"
 BASE = "/api/v1/skip-tracing/checks"
+FILES = "/api/v1/skip-tracing/files"
+CHUNK = 8 << 20  # the most of a file one request brings
+MAX_FILES, MAX_UPLOADED = 10, 1 << 30  # what one workspace may have waiting for its next check
+SUFFIXES = {"dnc_registry": (".txt", ".csv", ".zip", ".xml", ".dat"), "nanpa_blocks": (".txt", ".csv", ".zip", ".tsv", ".dat")}
 KEEP_SECONDS = 3600
 MAX_WAITING = 20
 ROWS_PAGE = 100
@@ -81,6 +88,14 @@ def core_for(check: checks.Check, method: str, path: str, body: dict | None = No
     raise AssertionError("unreachable")
 
 
+class Upload:
+    """A registry or number block file a person is bringing to their next check: on disk in a folder of its own, never shared."""
+
+    def __init__(self, org: str, user: str, kind: str, suffix: str) -> None:
+        self.org, self.user, self.kind, self.size, self.touched = org, user, kind, 0, time.time()
+        self.path = Path(tempfile.mkdtemp(prefix=checks.FOLDER + "file-")) / f"upload{suffix}"
+
+
 class Checks:
     """The checks this service knows, and the workers that run them."""
 
@@ -89,6 +104,7 @@ class Checks:
         self.known: dict[str, checks.Check] = {}
         self.waiting: queue.Queue = queue.Queue()
         self.people: dict[str, tuple[float, dict]] = {}
+        self.uploads: dict[str, Upload] = {}
 
     def start_workers(self, count: int) -> None:
         for _ in range(count):
@@ -127,6 +143,9 @@ class Checks:
         options = {name: body.get(name, True) for name in ("duplicates", "outcomes")}
         if any(type(value) is not bool for value in options.values()):
             raise APIError(400, "Say whether to look for repeats and use call outcomes.")
+        files = body.get("files", [])
+        if not isinstance(files, list) or len(files) > MAX_FILES or not all(isinstance(f, str) for f in files):
+            raise APIError(400, "Choose your files again.")
         check = checks.Check(me["organization_id"], me["user"]["id"], project, token, region=region, **options)
         with self.lock:
             self.sweep()
@@ -135,12 +154,18 @@ class Checks:
                 raise APIError(409, "Your workspace already has a check running. Wait for it to finish, or cancel it.", "check_running")
             if len(open_) >= MAX_WAITING:
                 raise APIError(429, "Many checks are waiting right now. Try again in a few minutes.", "busy")
+            mine = [self.uploads.get(f) for f in dict.fromkeys(files)]
+            if any(u is None or (u.org, u.user) != (check.org, check.user) for u in mine):
+                raise APIError(400, "Your files are no longer here. Choose them again.", "files_gone")
             # One result per person and list: the new check replaces the old one, unless that one is being saved.
             for old in [c for c in self.known.values() if (c.org, c.user, c.project) == (check.org, check.user, project)]:
                 if old.state == "saving":
                     raise APIError(409, "The last check of this list is still being saved.", "saving")
                 del self.known[old.id]
             self.known[check.id] = check
+            check.files = [(u.kind, u.path) for u in mine]
+            for f in files:
+                self.uploads.pop(f, None)
         self.waiting.put(check)
         return check
 
@@ -149,6 +174,36 @@ class Checks:
         until = time.time() - KEEP_SECONDS
         for check in [c for c in self.known.values() if c.touched < until and c.state not in (*checks.OPEN, "saving")]:
             del self.known[check.id]
+        for key in [k for k, u in self.uploads.items() if u.touched < until]:
+            checks.remove(self.uploads.pop(key).path.parent)
+
+    def add_chunk(self, me: dict, query: dict, data: bytes) -> dict:
+        """Puts one piece of a file where it belongs; sending a piece again is harmless."""
+        key, kind, offset = query.get("id", "").lower(), query.get("kind", ""), query.get("offset", "")
+        suffix = Path(query.get("name", "")).suffix.lower()
+        if not ID.fullmatch(key) or kind not in SUFFIXES or not offset.isdecimal() or not data:
+            raise APIError(400, "Choose your files again.")
+        if suffix not in SUFFIXES[kind]:
+            raise APIError(400, f"That file should end in {', '.join(SUFFIXES[kind])}.")
+        org, offset = me["organization_id"], int(offset)
+        with self.lock:
+            self.sweep()
+            upload = self.uploads.get(key)
+            if upload and (upload.org, upload.user, upload.kind) != (org, me["user"]["id"], kind):
+                raise APIError(404, "Choose your files again.", "not_found")
+            theirs = [u for u in self.uploads.values() if u.org == org]
+            if offset > (upload.size if upload else 0):
+                raise APIError(409, "A piece of the file went missing. Choose it again.", "files_gone")
+            if (not upload and len(theirs) >= MAX_FILES) or sum(u.size for u in theirs if u is not upload) + offset + len(data) > MAX_UPLOADED:
+                raise APIError(413, "Too many or too large files are waiting. Run a check with fewer.")
+            if not upload:
+                upload = self.uploads[key] = Upload(org, me["user"]["id"], kind, suffix)
+            with open(upload.path, "r+b" if upload.path.exists() else "wb") as out:
+                out.seek(offset)
+                out.write(data)
+                out.truncate()
+            upload.size, upload.touched = offset + len(data), time.time()
+            return {"id": key, "size": upload.size}
 
     def mine(self, me: dict, token: str, check_id: str) -> checks.Check:
         """A check of the person asking, in the workspace they work in; anyone else's does not exist for them."""
@@ -190,10 +245,14 @@ def route(method: str, path: str, query: dict, headers: dict, body: bytes) -> tu
         return 200, {"ok": True, "service": SERVICE}
     if method == "GET" and path == "/version":
         return 200, {"service": SERVICE, "version": VERSION}
-    if path != BASE and not path.startswith(BASE + "/"):
+    if path != FILES and path != BASE and not path.startswith(BASE + "/"):
         raise APIError(404, "Not found.", "not_found")
     token = headers["authorization"]
     me = CHECKS.person(token, headers["x-callerwhale-org"])
+    if path == FILES:
+        if method != "POST":
+            raise APIError(404, "Not found.", "not_found")
+        return 200, CHECKS.add_chunk(me, query, body)
     if path == BASE:
         if method == "GET":
             check = CHECKS.latest(me, token, query.get("project_id", ""))
@@ -251,7 +310,7 @@ class Handler(BaseHTTPRequestHandler):
         query = {k: v[-1] for k, v in urllib.parse.parse_qs(raw_query).items()}
         try:
             length = self.headers.get("content-length") or "0"
-            if not length.isdecimal() or int(length) > 65536:
+            if not length.isdecimal() or int(length) > (CHUNK if path == FILES else 65536):
                 raise APIError(413, "That request is too large.")
             body = self.rfile.read(int(length))
             passed = {name: self.headers.get(name, "") for name in ("authorization", "x-callerwhale-org")}

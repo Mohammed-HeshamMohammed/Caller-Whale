@@ -96,7 +96,7 @@ The Skip Tracing screen goes in five steps:
 
 | Check | What it means |
 | --- | --- |
-| **Do-not-call** | The National Do Not Call Registry file (downloaded by the agency, loaded on the computer) and the agency's own block list. A number on either is always blocked. |
+| **Do-not-call** | The National Do Not Call Registry file (downloaded by the agency, loaded on the computer, or added to a check on the web page and deleted after it) and the agency's own block list. A number on either is always blocked. |
 | **Earlier calls** | Wrong number, disconnected and do-not-call results count against a number. Voicemail and no answer only show activity; they prove nothing. |
 | **Number blocks (NANPA)** | A number in a block that was never handed out is suspicious. |
 | **Line type** | Mobile, landline or VoIP, from the list's headings, or from an optional paid Twilio lookup the agency sets up and pays for itself. |
