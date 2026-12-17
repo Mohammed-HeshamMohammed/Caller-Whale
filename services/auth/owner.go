@@ -8,7 +8,9 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"io"
+	"log"
 	"math"
 	"net/http"
 	"regexp"
@@ -310,29 +312,36 @@ type billingSummary struct {
 	} `json:"top_usage"`
 }
 
-// billing is nil when the billing service is not connected or does not answer: the overview then says so and shows what it has.
+// billing is nil when the billing service is not connected or does not answer: the overview then says so and shows what it has. Why it
+// did not answer goes to the log.
 func (s *server) billing(ctx context.Context) *billingSummary {
-	if s.cfg.billingURL == "" || s.cfg.billingToken == "" {
+	if !s.billingConnected() {
 		return nil
 	}
+	out, err := s.billingSummaryFor(ctx)
+	if err != nil {
+		log.Printf("WARN billing summary: %v", err)
+		return nil
+	}
+	return out
+}
+
+func (s *server) billingSummaryFor(ctx context.Context) (*billingSummary, error) {
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, s.cfg.billingURL+"/v1/admin/summary", nil)
 	if err != nil {
-		return nil
+		return nil, err
 	}
 	req.Header.Set("Authorization", "Bearer "+s.cfg.billingToken)
 	res, err := (&http.Client{Timeout: 5 * time.Second}).Do(req)
 	if err != nil {
-		return nil
+		return nil, err
 	}
 	defer res.Body.Close()
 	if res.StatusCode != http.StatusOK {
-		return nil
+		return nil, fmt.Errorf("billing answered %d", res.StatusCode)
 	}
 	var out billingSummary
-	if err := json.NewDecoder(io.LimitReader(res.Body, 2<<20)).Decode(&out); err != nil {
-		return nil
-	}
-	return &out
+	return &out, json.NewDecoder(io.LimitReader(res.Body, 2<<20)).Decode(&out)
 }
 
 // ---- The overview -----------------------------------------------------------------------------------------------------------
