@@ -131,7 +131,7 @@ export function AccessHistory({ auth, authBase, scope, orgId = "" }: { auth: Aut
       : matching.length === 0 ? <p className="muted">{entries.length ? "Nothing matches." : "Nothing has changed in this time."}</p>
       : <>
         <ol className="access-history-list">{matching.slice(0, shown).map(e => <li key={String(e.id)}>
-          <time dateTime={new Date(e.at * 1000).toISOString()}>{new Date(e.at * 1000).toLocaleString()}</time>
+          <time dateTime={new Date(e.at * 1000).toISOString()}>{new Date(e.at * 1000).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" })}</time>
           <span>{describeEntry(e, scope)}{text(e.detail?.reason) && <small className="muted"> Reason: {text(e.detail?.reason)}</small>}</span>
         </li>)}</ol>
         {matching.length > shown && <button type="button" className="button raised" onClick={() => setShown(n => n + 50)}>Show more ({matching.length - shown} left)</button>}
