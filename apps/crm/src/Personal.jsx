@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
-import { Bell, CalendarBlank, CheckCircle, SlidersHorizontal, Target, UserCircle } from "@phosphor-icons/react";
+import { ArrowSquareOut, Bell, CalendarBlank, CheckCircle, Lifebuoy, ShieldCheck, SignOut, SlidersHorizontal, Target, UserCircle } from "@phosphor-icons/react";
+import { SignInMark } from "./SignInMarks.jsx";
 import { ROLES } from "./data.ts";
 import { AVATAR_PRESETS, squareAvatar } from "./avatars.ts";
 import { EmailChange } from "./EmailChange.jsx";
@@ -12,7 +13,7 @@ import { useCrm } from "./context.jsx";
 import { Avatar, Badge, Breadcrumb, Button, Card, Field, PageHeader, usePresence } from "./ui.jsx";
 
 export function PersonalMenu({ onOpen }) {
-  const { state, navigate } = useCrm();
+  const { state, navigate, signOut } = useCrm();
   const role = ROLES[state.role];
   const profile = personalProfile(state);
   const calls = state.remote && state.role !== "client";
@@ -80,7 +81,10 @@ export function PersonalMenu({ onOpen }) {
           <div className="personal-menu-identity">
             <Avatar name={profile.name} avatar={profile.avatar} />
             <div>
-              <strong>{profile.name}</strong>
+              <strong className="named">
+                {state.remote && <SignInMark method={state.remote.user.sign_in} />}
+                {profile.name}
+              </strong>
               <small>{profile.email}</small>
             </div>
           </div>
@@ -114,9 +118,28 @@ export function PersonalMenu({ onOpen }) {
               </button>
             )}
           </div>
+          {state.remote && (
+            <div className="callerwhale-menu-actions">
+              {/* Password, two-step sign-in and signed-in devices live on the website's account page. */}
+              <a className="menu-link" href={`${SITE}/account`} target="_blank" rel="noopener noreferrer" onClick={() => setOpen(false)}>
+                <ShieldCheck size={19} />
+                <span>Account & security</span>
+                <ArrowSquareOut size={15} aria-label="Opens the website" />
+              </a>
+              <a className="menu-link" href={`${SITE}/help`} target="_blank" rel="noopener noreferrer" onClick={() => setOpen(false)}>
+                <Lifebuoy size={19} />
+                <span>Help</span>
+                <ArrowSquareOut size={15} aria-label="Opens the website" />
+              </a>
+              <button onClick={() => { setOpen(false); signOut(); }}>
+                <SignOut size={19} />
+                <span>Sign out</span>
+              </button>
+            </div>
+          )}
           <div className="personal-menu-footer">
             <Badge>{role.name}</Badge>
-            <span>{state.remote ? "Signed in" : "Sample account"}</span>
+            <span>{state.remote ? state.settings.workspace : "Sample account"}</span>
           </div>
         </div>
       )}
