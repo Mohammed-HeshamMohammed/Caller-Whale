@@ -2,6 +2,7 @@ package telnyx
 
 import (
 	"context"
+	"fmt"
 	"strings"
 	"testing"
 	"time"
@@ -222,5 +223,24 @@ func TestALeadIsCalledFromTheAgencysNumberNearestThem(t *testing.T) {
 	}
 	if got := from("+12125556666"); got != "+15125550200" {
 		t.Fatalf("with local presence off, a New York lead is called from %s, want the default", got)
+	}
+}
+
+// D427: only someone Taking calls places a call. Break, Meeting and Off are refused with what to do; back on Taking calls, it goes.
+func TestOnlySomeoneTakingCallsPlacesACall(t *testing.T) {
+	e := newEnv(t)
+	lead := e.addLead("+15125557777")
+	for _, status := range []string{"break", "meeting", "off"} {
+		if code, _ := e.call("PUT", "/api/v1/status", map[string]any{"status": status}); code != 200 {
+			t.Fatalf("setting %s: %d", status, code)
+		}
+		code, out := e.call("POST", "/api/v1/calls", map[string]any{"lead_id": lead})
+		if code != 409 || !strings.Contains(fmt.Sprint(out), "Taking calls") {
+			t.Fatalf("a call while %s: %d %v", status, code, out)
+		}
+	}
+	e.call("PUT", "/api/v1/status", map[string]any{"status": "available"})
+	if code, out := e.call("POST", "/api/v1/calls", map[string]any{"lead_id": lead}); code != 200 {
+		t.Fatalf("a call while taking calls: %d %v", code, out)
 	}
 }

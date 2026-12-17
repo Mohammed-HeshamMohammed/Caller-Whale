@@ -33,6 +33,8 @@ func (s *server) workforceRoutes(mux *http.ServeMux) {
 	mux.Handle("POST /api/v1/workforce/shift-sessions/{user}/end", s.member(s.endSomeonesShift))
 	mux.Handle("GET /api/v1/workforce/live", s.member(s.liveShifts))
 	mux.Handle("GET /api/v1/workforce/shift-history", s.member(s.shiftHistory))
+	mux.Handle("GET /api/v1/workforce/status-rules", s.member(s.statusRules))
+	mux.Handle("PUT /api/v1/workforce/status-rules", s.member(s.statusRules))
 }
 
 // dialerStatus answers POST /internal/v1/dialer/status {payload: {status, at}}: the phone service tells a status change, and when it

@@ -126,6 +126,10 @@ func (s *server) placeCall(ctx context.Context, sc scope, ask dialAsk) (*callRow
 	if !sc.can("call") {
 		return nil, forbidden("Your role does not allow calls.")
 	}
+	// Only someone Taking calls places one (D427): Break, Meeting and Off do not. Someone who never chose a status is not stopped.
+	if err := s.takingCalls(ctx, sc); err != nil {
+		return nil, err
+	}
 	if !validID(ask.LeadID) {
 		return nil, bad("Choose a lead (lead_id).")
 	}
@@ -842,4 +846,18 @@ func maskNumber(n string) string {
 		return n
 	}
 	return strings.Repeat("*", len(n)-4) + n[len(n)-4:]
+}
+
+// takingCalls refuses a call from someone whose chosen status is Break, Meeting or Off (D427).
+func (s *server) takingCalls(ctx context.Context, sc scope) error {
+	var chosen string
+	err := s.st.db.QueryRow(ctx, `SELECT status FROM agent_status WHERE org_id = $1 AND user_id = $2`, sc.orgID, sc.userID).Scan(&chosen)
+	if err != nil && !errors.Is(err, pgx.ErrNoRows) {
+		return err
+	}
+	words := map[string]string{"break": "on Break", "meeting": "in a Meeting", "off": "Off"}
+	if w, ok := words[chosen]; ok {
+		return conflictErr("You are " + w + ". Choose Taking calls in your menu to call.")
+	}
+	return nil
 }

@@ -89,7 +89,22 @@ func (s *server) myShift(q *req) error {
 	if err != nil {
 		return err
 	}
-	writeJSON(q.w, http.StatusOK, map[string]any{"shift": sh, "idle_minutes": int(shiftIdle.Minutes())})
+	// The app switches the person's status by the agency's rules (D427): Break after idle_break_minutes with no activity, and Off
+	// when their own shift (schedule) ends.
+	rules, err := readStatusRules(ctx, tx)
+	if err != nil {
+		return err
+	}
+	shifts, err := readShifts(ctx, tx, []string{q.sc.userID})
+	if err != nil {
+		return err
+	}
+	var schedule *shift
+	if mine, ok := shifts[q.sc.userID]; ok {
+		schedule = &mine
+	}
+	writeJSON(q.w, http.StatusOK, map[string]any{"shift": sh, "idle_minutes": int(shiftIdle.Minutes()), "schedule": schedule,
+		"idle_break_minutes": rules.IdleBreakMinutes, "off_after_shift": rules.OffAfterShift})
 	return nil
 }
 
