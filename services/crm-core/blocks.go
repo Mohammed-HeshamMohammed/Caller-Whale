@@ -34,6 +34,8 @@ func (s *server) blockRoutes(mux *http.ServeMux) {
 	mux.Handle("POST /api/v1/blocks/review", s.member(s.askReview))
 	mux.Handle("POST /api/v1/projects/{id}/text-consent", s.member(s.listTextConsent))
 	mux.Handle("GET /api/v1/platform/do-not-call", s.user(s.staffBlocks))
+	mux.Handle("GET /api/v1/platform/do-not-call/numbers", s.user(s.staffNumbers))
+	mux.Handle("POST /api/v1/platform/do-not-call/numbers", s.user(s.staffAddNumbers))
 	mux.Handle("POST /api/v1/platform/do-not-call/{id}/confirm", s.user(s.staffConfirm))
 	mux.Handle("POST /api/v1/platform/do-not-call/{id}/remove", s.user(s.staffRemove))
 	mux.Handle("POST /api/v1/platform/do-not-call/reviews/{id}/keep", s.user(s.staffKeep))

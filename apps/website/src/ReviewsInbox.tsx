@@ -2,6 +2,7 @@ import { useEffect, useState, type FormEvent } from "react";
 import type { Auth } from "@callerwhale/auth-client";
 import type { Api } from "./OwnerViews.tsx";
 import { needsSecondStep, useSecondStep } from "./SecondStep.tsx";
+import { SharedNumbers } from "./SharedNumbers.tsx";
 
 const gateway = (import.meta.env.VITE_CALLERWHALE_GATEWAY_URL || "https://gate.callerwhale.com").replace(/\/$/, "");
 const when = (seconds?: number | null) => (seconds ? new Date(seconds * 1000).toLocaleString([], { dateStyle: "medium", timeStyle: "short" }) : "—");
@@ -123,6 +124,7 @@ export function ReviewsInbox({ request, auth, canManage, canAct }: { request: Ap
         </span></td></tr>)}
       </tbody></table></div>}
       {(dnc.heavy_markers || []).length > 0 && <p className="notice" role="note"><strong>Marking unusually many numbers today:</strong> {(dnc.heavy_markers || []).map((row: any) => `${row.marks} by one person`).join(", ")}. Look at their agency before confirming their numbers.</p>}
+      <SharedNumbers auth={auth} canAct={canAct} />
     </>)}
 
     {tab === "status" && <StatusIncidents request={request} status={status} busy={busy || !canAct} act={act} />}

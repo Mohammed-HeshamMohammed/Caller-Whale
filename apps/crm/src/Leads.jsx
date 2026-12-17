@@ -14,7 +14,7 @@ import { useLeadDetails, useLeadPage } from "./useLeadPage.js";
 import { leadSource } from "./lead-source.ts";
 import { activeTeam, hasTeamSwitch } from "./team-switch.ts";
 import { STEP_TYPES, nextStepOf } from "./next-step.ts";
-import { api } from "./remote/api.ts";
+import { api, request } from "./remote/api.ts";
 import { phoneHistory } from "./phone-history.ts";
 import {
   Badge,
@@ -458,6 +458,25 @@ function PropertyRecord({ lead, hideEmpty }) {
   );
 }
 
+/** What may not be done with a lead's number, and why: the agency's block list and Caller Whale's database. The lead stays in its list. */
+function BlockNotice({ phone, doNotCall }) {
+  const [block, setBlock] = useState(null);
+  useEffect(() => {
+    let live = true;
+    setBlock(null);
+    if (phone) request("GET", "/api/v1/blocks/check?phone=" + encodeURIComponent(phone)).then(found => live && setBlock(found), () => {});
+    return () => {
+      live = false;
+    };
+  }, [phone, doNotCall]);
+  if (!block?.calls && !block?.texts) return null;
+  return (
+    <p className="notice" role="note">
+      <strong>{block.calls && block.texts ? "Do not call or text." : block.calls ? "Do not call." : "Do not text."}</strong> {block.why}
+    </p>
+  );
+}
+
 export function LeadDetail({ id }) {
   const { state, dispatch, navigate, notify } = useCrm();
   const lead = scopedLeads(state).find(item => item.id === id);
@@ -573,6 +592,7 @@ export function LeadDetail({ id }) {
           />
         )}
       </PageHeader>
+      {state.remote && !client && <BlockNotice phone={lead.phone} doNotCall={lead.verdict === "Do not call"} />}
       <div className="detail-grid">
         <div>
           <div className="card property-detail">
