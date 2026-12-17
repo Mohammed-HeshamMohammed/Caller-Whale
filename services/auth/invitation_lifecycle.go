@@ -30,7 +30,7 @@ const (
 func (item *invitation) settle() {
 	switch {
 	case item.acceptedAt != nil:
-		item.Status = "accepted"
+		item.Status, item.AcceptedAt = "accepted", *item.acceptedAt
 	case item.revokedAt != nil && (item.revokedReason == "declined" || item.revokedReason == "blocked_agency"):
 		item.Status = "declined"
 	case item.revokedAt != nil:

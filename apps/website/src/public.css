@@ -603,6 +603,8 @@
 .choice small { color: var(--muted); font-size: 13px; }
 .form-note { margin-top: 12px; color: var(--muted); font-size: 13px; text-align: center; }
 .form-note .fine { margin: 0; }
+.form .field-hint { margin: -6px 0 0; font-size: 13px; }
+.admin-table tr.invitation-accepted td, .admin-table tr.invitation-expired td { color: var(--muted); }
 .notice-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
 .two-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
 @media (max-width: 480px) { .two-fields { grid-template-columns: 1fr; } }
