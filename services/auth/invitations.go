@@ -53,6 +53,8 @@ type invitation struct {
 	// An open link was made without an email address: whoever opens it first claims it (open_links.go). Email is '' until then.
 	OpenLink  bool  `json:"open_link"`
 	ClaimedAt int64 `json:"claimed_at,omitempty"`
+	// When it was used. The sender's list keeps a used invitation for a week, so they can see the link worked.
+	AcceptedAt int64 `json:"accepted_at,omitempty"`
 	// The name its sender chose for its link (link_names.go), or ''.
 	LinkName string `json:"link_name,omitempty"`
 	// The invited person's name and a short message, for the link's preview card and its page (invitation_card.go).
@@ -243,11 +245,12 @@ func (s *server) listInvitations(w http.ResponseWriter, r *http.Request, scope, 
 	return nil
 }
 
-// loadInvitations reads the list listInvitations shows, with the waiting ones that could not be accepted now marked blocked.
+// loadInvitations reads the list listInvitations shows, with the waiting ones that could not be accepted now marked blocked. Invitations
+// used, ended, declined or cancelled in the last week stay in it, marked so, so the sender can see what became of each link.
 func (s *server) loadInvitations(r *http.Request, scope, org, by string) ([]invitation, error) {
 	week := now() - int64(7*24*time.Hour/time.Second)
-	rows, err := s.db.Query(r.Context(), `SELECT `+invitationColumns+invitationFrom+`WHERE i.scope=$1 AND i.org_id=$2 AND ($4 = '' OR i.invited_by = $4) AND i.accepted_at IS NULL AND i.revoked_reason NOT IN ('replaced','withdrawn')
-		AND ((i.revoked_at IS NULL AND i.expires_at>$3) OR i.revoked_at>$3) ORDER BY i.created_at DESC LIMIT 200`, scope, org, week, by)
+	rows, err := s.db.Query(r.Context(), `SELECT `+invitationColumns+invitationFrom+`WHERE i.scope=$1 AND i.org_id=$2 AND ($4 = '' OR i.invited_by = $4) AND i.revoked_reason NOT IN ('replaced','withdrawn')
+		AND (i.accepted_at>$3 OR (i.accepted_at IS NULL AND ((i.revoked_at IS NULL AND i.expires_at>$3) OR i.revoked_at>$3))) ORDER BY i.created_at DESC LIMIT 200`, scope, org, week, by)
 	if err != nil {
 		return nil, err
 	}

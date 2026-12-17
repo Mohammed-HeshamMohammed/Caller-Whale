@@ -109,6 +109,31 @@ func TestResendAndExtendAreLimited(t *testing.T) {
 	}
 }
 
+// A used invitation stays in its sender's list for a week, marked used and when; an ended one stays marked ended.
+func TestTheSenderSeesAUsedOrEndedInvitation(t *testing.T) {
+	w, _, owner := lifecycleWorld(t)
+	id := w.inviteInto(owner, "sami@example.com", flowTeam).str("id")
+	sami := w.confirmed("sami@example.com").access()
+	if a := w.call("POST", "/v1/me/invitations/"+id+"/accept", nil, sami); a.status != 200 {
+		t.Fatalf("accept: %d %v", a.status, a.body)
+	}
+	if seen := w.agencySees(owner, id); seen["status"] != "accepted" || seen["accepted_at"] == nil || seen["email"] != "sami@example.com" {
+		t.Fatalf("the sender sees it was used: %v", seen)
+	}
+	w.exec("UPDATE access_invitations SET accepted_at=$1 WHERE id=$2", now()-8*24*60*60, id)
+	for _, item := range w.call("GET", "/v1/orgs/"+flowOrg+"/invitations", nil, owner).body["invitations"].([]any) {
+		if item.(map[string]any)["id"] == id {
+			t.Fatalf("a used invitation leaves the list after a week: %v", item)
+		}
+	}
+
+	ended := w.inviteInto(owner, "nora@example.com", flowTeam).str("id")
+	w.exec("UPDATE access_invitations SET expires_at=$1 WHERE id=$2", now()-60, ended)
+	if seen := w.agencySees(owner, ended); seen["status"] != "expired" {
+		t.Fatalf("the sender sees it ended: %v", seen)
+	}
+}
+
 func TestTheInvitedPersonDeclinesOrBlocksTheAgency(t *testing.T) {
 	w, _, owner := lifecycleWorld(t)
 	id := w.inviteInto(owner, "sami@example.com", flowTeam).str("id")
