@@ -25,6 +25,7 @@ import { LearningChoice } from "./LearningChoice.jsx";
 import { CaptionsChoice } from "./CaptionsChoice.jsx";
 import { HandoffFormBuilder } from "./HandoffFormBuilder.jsx";
 import { StatusRules } from "./StatusRules.jsx";
+import { PhoneNumbers } from "./PhoneNumbers.jsx";
 import { Badge, Select, Button, Card, Empty, Field, Modal, PageHeader, Person, Segmented, DataTable, Status, count, downloadCsv, money, useTableView } from "./ui.jsx";
 
 export function Reports() {
@@ -487,6 +488,8 @@ export function Settings({ section = "workspace" }) {
           ))}
         </Card>
       )}
+      {/* Whole phone numbers or the last four digits, team by team: the agency owner's switch (D163). */}
+      {section === "permissions" && state.remote && state.remote.roles?.includes("owner") && <PhoneNumbers notify={notify} />}
       {section === "permissions" && (
         <>
           <Card

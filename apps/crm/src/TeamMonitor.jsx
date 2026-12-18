@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { api } from "./remote/api.ts";
-import { Badge, Card, Segmented } from "./ui.jsx";
+import { Badge, Card, DataTable, Segmented, useTableView } from "./ui.jsx";
 
 const RANGES = [
   { id: "today", label: "Today", days: 1 },
@@ -72,7 +72,52 @@ export function TeamMonitor() {
   const totals = new Map((data?.totals || []).map(row => [row.user_id, row]));
   const rows = (data?.people || []).map(person => ({ ...person, ...(totals.get(person.user_id) || {}) }));
   const sum = key => rows.reduce((total, row) => total + (row[key] || 0), 0);
-  const name = id => rows.find(row => row.user_id === id)?.name || "Member";
+  const n = value => (value || 0).toLocaleString();
+  const table = useTableView(
+    rows,
+    {
+      person: { value: row => row.name },
+      calls: { value: row => row.dials || 0 },
+      reached: { value: row => row.connects || 0 },
+      qualified: { value: row => row.qualified || 0 },
+      callbacks: { value: row => row.callbacks || 0 },
+      bad: { value: row => (row.bad_numbers || 0) + (row.do_not_call || 0) },
+      worked: { value: row => row.leads_worked || 0 },
+      held: { value: row => row.leads_held || 0 },
+      done: { value: row => row.tasks_done || 0 },
+      open: { value: row => row.tasks_open || 0 },
+      last: { value: row => (row.last_active ? new Date(row.last_active).getTime() : 0) },
+    },
+    "team-activity",
+    // The less used counts start hidden; "Columns" brings them back.
+    ["callbacks", "bad", "worked", "held", "open"],
+  );
+  const recent = row => (
+    <div className="team-activity" aria-live="polite">
+      <h3>Recent activity · {row.name}</h3>
+      {activity.loading ? (
+        <p className="muted">Loading…</p>
+      ) : activity.error ? (
+        <p className="notice bad">{activity.error}</p>
+      ) : activity.events.length === 0 ? (
+        <p className="muted">Nothing recorded yet.</p>
+      ) : (
+        <ul>
+          {activity.events.map(event => (
+            <li key={event.id}>
+              <span>
+                {ACTIONS[event.action] || event.action}
+                {event.outcome ? ` · ${event.outcome}` : ""}
+                {event.stage && event.action === "lead.updated" ? ` · ${event.stage}` : ""}
+                {event.lead_name ? ` · ${event.lead_name}` : ""}
+              </span>
+              <small>{when(event.at)}</small>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
 
   return (
     <Card
@@ -90,84 +135,40 @@ export function TeamMonitor() {
           <p className="muted team-monitor-sum">
             {sum("dials").toLocaleString()} calls · {sum("connects").toLocaleString()} reached ({percent(sum("connects"), sum("dials"))}) · {sum("qualified").toLocaleString()} qualified · {sum("tasks_done").toLocaleString()} tasks done
           </p>
-          <div className="table-scroll">
-            <table>
-              <thead>
-                <tr>
-                  <th>Person</th>
-                  <th>Calls</th>
-                  <th>Reached</th>
-                  <th>Qualified</th>
-                  <th>Callbacks</th>
-                  <th>Wrong / DNC</th>
-                  <th>Leads worked</th>
-                  <th>Leads held</th>
-                  <th>Tasks done</th>
-                  <th>Open tasks</th>
-                  <th>Last active</th>
-                </tr>
-              </thead>
-              <tbody>
-                {rows.map(row => (
-                  <tr key={row.user_id} className={open === row.user_id ? "selected" : ""}>
-                    <td>
-                      <button type="button" className="text-link" onClick={() => setOpen(open === row.user_id ? "" : row.user_id)} aria-expanded={open === row.user_id}>
-                        {row.name}
-                      </button>
-                      <small>
-                        {row.roles.map(role => ROLE_NAMES[role] || role).join(", ")}
-                        {row.team_name ? ` · ${row.team_name}` : ""}
-                      </small>
-                      {row.suspended && <Badge tone="peach">Suspended</Badge>}
-                    </td>
-                    <td>{(row.dials || 0).toLocaleString()}</td>
-                    <td>
-                      {(row.connects || 0).toLocaleString()} <small>{percent(row.connects, row.dials)}</small>
-                    </td>
-                    <td>{(row.qualified || 0).toLocaleString()}</td>
-                    <td>{(row.callbacks || 0).toLocaleString()}</td>
-                    <td>
-                      {(row.bad_numbers || 0).toLocaleString()} / {(row.do_not_call || 0).toLocaleString()}
-                    </td>
-                    <td>{(row.leads_worked || 0).toLocaleString()}</td>
-                    <td>{(row.leads_held || 0).toLocaleString()}</td>
-                    <td>{(row.tasks_done || 0).toLocaleString()}</td>
-                    <td>
-                      {(row.tasks_open || 0).toLocaleString()}
-                      {row.tasks_overdue ? <small> {row.tasks_overdue} overdue</small> : null}
-                    </td>
-                    <td>{when(row.last_active)}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-          {open && (
-            <div className="team-activity" aria-live="polite">
-              <h3>Recent activity · {name(open)}</h3>
-              {activity.loading ? (
-                <p className="muted">Loading…</p>
-              ) : activity.error ? (
-                <p className="notice bad">{activity.error}</p>
-              ) : activity.events.length === 0 ? (
-                <p className="muted">Nothing recorded yet.</p>
-              ) : (
-                <ul>
-                  {activity.events.map(event => (
-                    <li key={event.id}>
-                      <span>
-                        {ACTIONS[event.action] || event.action}
-                        {event.outcome ? ` · ${event.outcome}` : ""}
-                        {event.stage && event.action === "lead.updated" ? ` · ${event.stage}` : ""}
-                        {event.lead_name ? ` · ${event.lead_name}` : ""}
-                      </span>
-                      <small>{when(event.at)}</small>
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </div>
-          )}
+          <DataTable
+            view={table}
+            rowKey={row => row.user_id}
+            rowClass={row => (open === row.user_id ? "selected" : "")}
+            detail={row => (open === row.user_id ? recent(row) : null)}
+            columns={[
+              {
+                id: "person",
+                label: "Person",
+                cell: row => (
+                  <>
+                    <button type="button" className="text-link" onClick={() => setOpen(open === row.user_id ? "" : row.user_id)} aria-expanded={open === row.user_id}>
+                      {row.name}
+                    </button>
+                    <small>
+                      {row.roles.map(role => ROLE_NAMES[role] || role).join(", ")}
+                      {row.team_name ? ` · ${row.team_name}` : ""}
+                    </small>
+                    {row.suspended && <Badge tone="peach">Suspended</Badge>}
+                  </>
+                ),
+              },
+              { id: "calls", label: "Calls", cell: row => n(row.dials) },
+              { id: "reached", label: "Reached", cell: row => <>{n(row.connects)} <small>{percent(row.connects, row.dials)}</small></> },
+              { id: "qualified", label: "Qualified", cell: row => n(row.qualified) },
+              { id: "callbacks", label: "Callbacks", cell: row => n(row.callbacks) },
+              { id: "bad", label: "Wrong / DNC", cell: row => `${n(row.bad_numbers)} / ${n(row.do_not_call)}` },
+              { id: "worked", label: "Leads worked", cell: row => n(row.leads_worked) },
+              { id: "held", label: "Leads held", cell: row => n(row.leads_held) },
+              { id: "done", label: "Tasks done", cell: row => n(row.tasks_done) },
+              { id: "open", label: "Open tasks", cell: row => <>{n(row.tasks_open)}{row.tasks_overdue ? <small> {row.tasks_overdue} overdue</small> : null}</> },
+              { id: "last", label: "Last active", cell: row => when(row.last_active) },
+            ]}
+          />
         </>
       )}
     </Card>

@@ -664,15 +664,17 @@ const extraOf = handoff => {
 };
 
 export function Handoffs() {
-  const { state, dispatch, navigate, notify } = useCrm();
-  const [filter, setFilter] = useState("All");
+  const { state, dispatch, navigate, notify, route } = useCrm();
+  // "?to=Name" (from a person's card on the Team page): only the handoffs sent to that person, waiting ones first.
+  const forPerson = new URLSearchParams((route || "").split("?")[1]).get("to") || "";
+  const [filter, setFilter] = useState(forPerson ? "Requested" : "All");
   const [rows, setRows] = useState(PAGE_ROWS);
   useEffect(() => setRows(PAGE_ROWS), [filter]);
   const { answer, waiting, partial } = usePage("handoffs", { status: filter === "All" ? "" : filter, team_id: activeTeam(state), rows });
   const visible = useMemo(() => new Map(visibleLeads(state).map(item => [item.id, item])), [state]);
   // Those still waiting first, then the latest.
   const items = state.handoffs
-    .filter(item => visible.has(item.leadId) && (filter === "All" || item.status === filter))
+    .filter(item => visible.has(item.leadId) && (filter === "All" || item.status === filter) && (!forPerson || item.to === forPerson))
     .sort((a, b) => Number(b.status === "Requested") - Number(a.status === "Requested") || (b.createdAt || "").localeCompare(a.createdAt || ""));
   const total = partial ? Math.max(answer.total, items.length) : items.length;
   return (
@@ -680,7 +682,13 @@ export function Handoffs() {
       <PageHeader title="Handoffs" description="Leads passed between people, waiting to be accepted or declined." />
       <div className="filter-bar">
         <Segmented label="Handoff status" value={filter} onChange={setFilter} options={["All", "Requested", "Accepted", "Declined"]} />
-        <span className="result-count">{count(total)} handoffs</span>
+        {forPerson && (
+          <span className="filter-chip">
+            For {forPerson}
+            <button type="button" className="text-link" onClick={() => navigate("work/handoffs")}>Show everyone's</button>
+          </span>
+        )}
+        <span className="result-count">{count(forPerson ? items.length : total)} handoffs</span>
       </div>
       <div className="handoff-grid">
         {items.map(item => {
