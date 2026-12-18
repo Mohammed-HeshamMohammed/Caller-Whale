@@ -940,3 +940,16 @@
 .access-review-end { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; }
 /* Phones: each row is a small card, with its buttons in a line under it. */
 @media (max-width: 600px) { .admin-manage .admin-table td { padding: 0; border: 0; } .admin-manage .admin-table td:last-child { grid-column: 1 / -1; width: auto; text-align: left; } .admin-manage .invitation-row-actions { justify-content: flex-start; } .access-review-table td:nth-child(4) { grid-column: 1 / -1; } }
+
+/* Debts on "Costs and income": the status under the due day, the payment form and payments under a row. */
+.debts-table .row-detail > td { background: var(--surface-muted, #f6f7f9); text-align: left; }
+.debts-table .row-detail label, .debts-table .row-detail p { text-align: left; }
+.debt-status { display: block; width: fit-content; margin-top: 4px; padding: 1px 8px; border-radius: 999px; font-size: 12px; font-weight: 600; background: #eef1f5; color: #3c4553; }
+.debt-status.debt-overdue { background: #fde8e7; color: #b3261e; }
+.debt-status.debt-paid { background: #e5f4ea; color: #1e6b3a; }
+.debt-paid td { color: #6b7280; }
+.debt-actions { white-space: nowrap; }
+.debt-actions .staff-text-button + .staff-text-button { margin-left: 12px; }
+.debt-pay .staff-fields { align-items: end; }
+.debt-payments { margin: 0; }
+.debt-payments li { display: flex; justify-content: space-between; gap: 12px; align-items: center; }
