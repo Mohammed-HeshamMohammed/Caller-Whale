@@ -104,10 +104,14 @@ func TestDebtsAreKeptAndPaidOff(t *testing.T) {
 	if list.status != 200 || len(debts) != 2 {
 		t.Fatalf("%d %v", list.status, list.body)
 	}
-	if d := debts[0].(map[string]any); d["paid_minor"] != 40000.0 || d["left_minor"] != 60000.0 || d["status"] != "open" {
+	byID := map[string]map[string]any{} // both may be added in the same second, so the list's order is not fixed
+	for _, d := range debts {
+		byID[d.(map[string]any)["id"].(string)] = d.(map[string]any)
+	}
+	if d := byID[bank.str("id")]; d["paid_minor"] != 40000.0 || d["left_minor"] != 60000.0 || d["status"] != "open" {
 		t.Errorf("the loan: %v", d)
 	}
-	if d := debts[1].(map[string]any); d["status"] != "paid" {
+	if d := byID[advance.str("id")]; d["status"] != "paid" {
 		t.Errorf("the advance: %v", d)
 	}
 	// This month shows the payments on their own lines.
