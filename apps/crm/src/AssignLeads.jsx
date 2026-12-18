@@ -25,7 +25,8 @@ export function AssignLeadsDialog({ state, picked = [], stage = "", onClose, not
   const [howMany, setHowMany] = useState("");
   const [random, setRandom] = useState(false);
   const [to, setTo] = useState([]);
-  const [unassign, setUnassign] = useState(false);
+  const [mode, setMode] = useState("give"); // give: to the people picked; pool: taken back, held by nobody
+  const unassign = mode === "pool";
   const [find, setFind] = useState("");
   const [run, setRun] = useState(null);
   const [error, setError] = useState("");
@@ -75,13 +76,17 @@ export function AssignLeadsDialog({ state, picked = [], stage = "", onClose, not
   // eslint-disable-next-line react-hooks/exhaustive-deps -- tell once when the run finishes, not on every new notify
   }, [run?.status]);
 
-  // Who can receive them: everyone the viewer manages, except the one person whose leads these are (giving them back is no change).
-  const receivers = targets.filter(person => scope === "picked" || held !== person.user_id);
-  const shown = find.trim() ? receivers.filter(person => person.name.toLowerCase().includes(find.trim().toLowerCase())) : receivers;
+  // Who can receive them: everyone the viewer manages. The one person whose leads these are is shown but can't be picked: giving
+  // them their own leads changes nothing.
+  const holderOf = person => scope === "filter" && held === person.user_id;
+  const receivers = targets.filter(person => !holderOf(person));
+  const shown = find.trim() ? targets.filter(person => person.name.toLowerCase().includes(find.trim().toLowerCase())) : targets;
   const poolAllowed = scope === "picked" || held !== "unassigned";
+  // How many of the matching leads a person holds: only meaningful when they come from anyone (else they are all one holder's).
+  const holds = id => (scope === "filter" && held === "anyone" ? people.find(h => h.user_id === id)?.count || 0 : 0);
   useEffect(() => {
     setTo(current => current.filter(id => receivers.some(person => person.user_id === id)));
-    if (!poolAllowed) setUnassign(false);
+    if (!poolAllowed) setMode("give");
   // eslint-disable-next-line react-hooks/exhaustive-deps -- only when the holder changes
   }, [held, scope]);
 
@@ -94,7 +99,7 @@ export function AssignLeadsDialog({ state, picked = [], stage = "", onClose, not
     if (to.length <= 4) return `${number(giving)} leads shared: ${to.map((id, i) => `${targets.find(t => t.user_id === id)?.name || "Member"} ${number(each + (i < extra ? 1 : 0))}`).join(", ")}.`;
     return extra ? `${number(giving)} leads shared: ${number(each + 1)} to ${extra} of them and ${number(each)} to the other ${to.length - extra}.` : `${number(giving)} leads shared: ${number(each)} to each of the ${to.length}.`;
   }, [giving, unassign, to, targets]);
-  const blocked = (!unassign && to.length === 0) ? "Choose who gets them." : giving === 0 ? "No leads match. Change the filters or who holds them." : giving === null && scope === "filter" ? "Counting…" : "";
+  const blocked = (!unassign && to.length === 0) ? (poolAllowed ? "Pick at least one person, or choose Take them back." : "Pick at least one person.") : giving === 0 ? "No leads match. Change the filters or who holds them." : giving === null && scope === "filter" ? "Counting…" : "";
 
   const submit = async event => {
     event.preventDefault();
@@ -122,7 +127,7 @@ export function AssignLeadsDialog({ state, picked = [], stage = "", onClose, not
             {run.status === "running" ? "Giving leads… " : run.status === "done" ? "Done. " : "Stopped. "}
             <strong>{number(run.assigned)}</strong>
             {run.status === "running" && total > 0 ? ` of ${number(total)}` : ""} {run.assigned === 1 && run.status !== "running" ? "lead" : "leads"} given
-            {unassign ? " back to the pool" : ` to ${to.map(nameOf).join(", ")}`}.
+            {unassign ? " back: nobody holds them now" : ` to ${to.map(nameOf).join(", ")}`}.
           </p>
           {run.status === "running" && <p className="muted">You can close this window: the leads keep being given.</p>}
           {run.error && <p className="notice bad">{run.error}</p>}
@@ -201,38 +206,64 @@ export function AssignLeadsDialog({ state, picked = [], stage = "", onClose, not
           )}
           {scope === "picked" && <Checkbox label="Share them in a random order" checked={random} onChange={event => setRandom(event.target.checked)} />}
           <fieldset className="assign-step assign-targets">
-            <legend>Give them to</legend>
-            {receivers.length > 8 && (
-              <div className="assign-find">
-                <input type="search" placeholder="Find a person" aria-label="Find a person" value={find} onChange={event => setFind(event.target.value)} />
-                <button type="button" className="text-button" onClick={() => { setUnassign(false); setTo(to.length === receivers.length ? [] : receivers.map(p => p.user_id)); }}>
-                  {to.length === receivers.length ? "Clear" : "Everyone"}
-                </button>
-              </div>
-            )}
-            {receivers.length === 0 && <p className="muted">There is nobody else you can give these leads to.</p>}
-            <div className="assign-people">
-              {shown.map(person => (
-                <Checkbox
-                  key={person.user_id}
-                  label={label(person)}
-                  checked={to.includes(person.user_id)}
-                  onChange={event => {
-                    setUnassign(false);
-                    setTo(event.target.checked ? [...to, person.user_id] : to.filter(id => id !== person.user_id));
-                  }}
-                />
-              ))}
+            <legend>What to do with them</legend>
+            <div className="assign-choices" role="radiogroup" aria-label="What to do with them">
+              <label className={mode === "give" ? "assign-choice is-on" : "assign-choice"}>
+                <input type="radio" name="assign-mode" checked={mode === "give"} onChange={() => setMode("give")} />
+                <span>
+                  <strong>Give them to people</strong>
+                  <small>Pick one person, or several to share them evenly, one each in turn. Open tasks on those leads move to whoever gets the lead.</small>
+                </span>
+              </label>
+              <label className={[poolAllowed ? "" : "is-disabled", mode === "pool" ? "is-on" : "", "assign-choice"].filter(Boolean).join(" ")}>
+                <input type="radio" name="assign-mode" disabled={!poolAllowed} checked={mode === "pool"} onChange={() => { setMode("pool"); setTo([]); }} />
+                <span>
+                  <strong>Take them back</strong>
+                  <small>
+                    {!poolAllowed
+                      ? "These leads are already in the pool: nobody holds them."
+                      : `${heldName ? `Taken from ${held === me ? "you" : heldName}` : scope === "picked" ? "Taken from whoever holds each one" : "Taken from whoever holds them"} and left in the pool, held by nobody, ready to give out later.`}
+                  </small>
+                </span>
+              </label>
             </div>
-            {heldName && <p className="muted">{held === me ? "You aren't listed: these are your leads already." : `${heldName} isn't listed: these are their leads already.`}</p>}
-            {poolAllowed && <Checkbox label="Nobody: put them back in the pool" checked={unassign} onChange={event => { setUnassign(event.target.checked); if (event.target.checked) setTo([]); }} />}
+            {mode === "give" && (
+              <>
+                {targets.length > 8 && (
+                  <div className="assign-find">
+                    <input type="search" placeholder="Find a person" aria-label="Find a person" value={find} onChange={event => setFind(event.target.value)} />
+                    <button type="button" className="text-button" onClick={() => setTo(to.length === receivers.length ? [] : receivers.map(p => p.user_id))}>
+                      {to.length === receivers.length ? "Clear all" : `Pick all ${receivers.length}`}
+                    </button>
+                  </div>
+                )}
+                {targets.length === 0 && <p className="muted">There is nobody you can give leads to yet. People you manage show here.</p>}
+                <div className="assign-people">
+                  {shown.map(person => {
+                    const theirs = holderOf(person);
+                    const count = holds(person.user_id);
+                    const note = theirs ? (person.user_id === me ? "Your leads: pick someone else" : "Their leads now: pick someone else") : count ? `Holds ${number(count)} of these now` : "";
+                    return (
+                      <Checkbox
+                        key={person.user_id}
+                        disabled={theirs}
+                        label={<span className="assign-person">{label(person)}{note && <small>{note}</small>}</span>}
+                        checked={to.includes(person.user_id)}
+                        onChange={event => setTo(event.target.checked ? [...to, person.user_id] : to.filter(id => id !== person.user_id))}
+                      />
+                    );
+                  })}
+                </div>
+                {find.trim() && shown.length === 0 && <p className="muted">Nobody matches "{find.trim()}".</p>}
+              </>
+            )}
           </fieldset>
           {share && <p className="assign-share">{share}</p>}
-          {unassign && giving > 0 && <p className="assign-share">{leads(giving)} go back to the pool, held by nobody.</p>}
+          {unassign && giving > 0 && <p className="assign-share">{leads(giving)} will be taken back and held by nobody.</p>}
           {error && <p className="notice bad" role="alert">{error}</p>}
           <div className="row assign-actions">
             <Button variant="primary" type="submit" disabled={Boolean(blocked) || busy}>
-              {busy ? "Starting…" : giving ? `Give ${leads(giving)}` : "Give leads"}
+              {busy ? "Starting…" : unassign ? (giving ? `Take back ${leads(giving)}` : "Take them back") : giving ? `Give ${leads(giving)}` : "Give leads"}
             </Button>
             <Button type="button" onClick={onClose}>
               Cancel

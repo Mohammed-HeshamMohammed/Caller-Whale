@@ -625,10 +625,10 @@ export function CountBadge({ count, label = "notifications", className = "" }) {
   );
 }
 /** The one on/off control used everywhere: a switch, with its label to the right. (Selecting rows in a table keeps plain checkboxes.) */
-export function Checkbox({ checked, onChange, label }) {
+export function Checkbox({ checked, onChange, label, disabled = false }) {
   return (
-    <label className="switch-field">
-      <input type="checkbox" role="switch" checked={checked} onChange={onChange} />
+    <label className={disabled ? "switch-field is-disabled" : "switch-field"}>
+      <input type="checkbox" role="switch" checked={checked} onChange={onChange} disabled={disabled} />
       <span className="switch-track" aria-hidden="true" />
       <span>{label}</span>
     </label>
