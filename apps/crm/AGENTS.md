@@ -26,7 +26,7 @@ Build app UI in `src/`. Keep `.openai/hosting.json`, `worker/index.js`, `scripts
 
 The CRM is midnight navy, sapphire, burgundy and emerald on cool pale grey, with the CRM's own rules above and below still in force. The website has its own colours.
 
-- Pale pages (`--page` #f1f5f9) and white cards with a clear edge (`--lp-card`). White fields, search boxes and round buttons on white cards carry the same edge; calendar day tiles take the faint `--shell` fill. The header is white.
+- Pale pages (`--page` #f1f5f9) and white cards with a clear edge (`--lp-card`). White fields, search boxes and round buttons on white cards carry the same edge; calendar day tiles take the faint `--shell` fill. The header is transparent: no background or shadow line, the page shows through.
 - The sidebar, and the phone drawer, are midnight navy (`--sidebar` #0f1926) with white text; the selected page is a sapphire pill. The captions window and toasts are the same navy (`--dark`).
 - Main buttons are sapphire (`--sapphire`, #1e3a8a to #2563eb) with white text, calls included. Burgundy (`--action` #881337) is only a page's "+ New" button (`variant="primary new-action"`), counts, and ending a call. A button that places a call is never red, because a red phone means hang up; give it `variant="primary call-action"`.
 - Light blue (`--accent` #93c5fd) is a fill under dark text or a mark on navy. It is too pale for lines on white, so progress bars and the first chart line use `--sky-strong`; the second chart line is emerald (#059669). `--accent-soft` and `--accent-ink` are the soft and deep blue pair.
