@@ -7,12 +7,38 @@ const RANGES = [
   { id: "week", label: "7 days", days: 7 },
   { id: "two", label: "14 days", days: 14 },
   { id: "month", label: "31 days", days: 31 },
+  { id: "this", label: "This week" },
+  { id: "last", label: "Last week" },
 ];
+/** The first and last day of a range: the last N days, or a week from Monday (this one up to today, or the whole last one). */
+const spanOf = id => {
+  const item = RANGES.find(range => range.id === id);
+  const to = new Date();
+  const from = new Date(to);
+  if (item.days) { from.setDate(to.getDate() - (item.days - 1)); return [from, to]; }
+  from.setDate(to.getDate() - ((to.getDay() + 6) % 7) - (id === "last" ? 7 : 0));
+  if (id === "last") { const end = new Date(from); end.setDate(from.getDate() + 6); return [from, end]; }
+  return [from, to];
+};
+const LONG_BREAK = 360; // minutes: a Break this long on one day is likely a status left on Break
 const DAYS = [["mon", "Mon"], ["tue", "Tue"], ["wed", "Wed"], ["thu", "Thu"], ["fri", "Fri"], ["sat", "Sat"], ["sun", "Sun"]];
 const pad = n => String(n).padStart(2, "0");
 const isoDay = date => `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
 const hours = minutes => (minutes == null ? "—" : `${Math.floor(minutes / 60)}h ${pad(minutes % 60)}m`);
-const clock = value => (value ? new Date(value).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : "—");
+/** A time of day in the agency's time zone, the zone the days are cut in, so a day and its Started time agree. */
+const clock = (value, zone) => {
+  if (!value) return "—";
+  try { return new Date(value).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", timeZone: zone || undefined }); }
+  catch { return new Date(value).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }); }
+};
+/** "Fri, Dec 18" (with the year when it is not this one) from "2026-12-18". */
+const dayWords = iso => {
+  const date = new Date(`${String(iso).slice(0, 10)}T12:00:00`);
+  if (Number.isNaN(date.getTime())) return iso;
+  return date.toLocaleDateString([], date.getFullYear() === new Date().getFullYear() ? { weekday: "short", month: "short", day: "numeric" } : { weekday: "short", month: "short", day: "numeric", year: "numeric" });
+};
+const counted = row => (row.adjusted_minutes ?? row.worked_minutes);
+const dayCount = (n, one) => `${n} ${one}${n === 1 ? "" : "s"}`;
 
 const STANDARD = { mon: ["09:00", "17:00"], tue: ["09:00", "17:00"], wed: ["09:00", "17:00"], thu: ["09:00", "17:00"], fri: ["09:00", "17:00"] };
 const here = () => Intl.DateTimeFormat().resolvedOptions().timeZone || "America/New_York";
@@ -22,13 +48,33 @@ const zones = current => {
   try { all = Intl.supportedValuesOf("timeZone"); } catch { all = [here()]; }
   return current && !all.includes(current) ? [current, ...all] : all;
 };
-const shiftWords = sh => {
-  const on = DAYS.filter(([key]) => sh?.days?.[key]);
-  if (!on.length) return "No shift";
+/** The days and hours of a shift on two short lines: "Mon–Fri · 09:00–17:00" and "America/New_York · 10 min grace". */
+const shiftLines = sh => {
+  if (!sh) return null;
+  const on = DAYS.filter(([key]) => sh.days?.[key]);
+  if (!on.length) return null;
   const first = sh.days[on[0][0]];
   const same = on.every(([key]) => sh.days[key][0] === first[0] && sh.days[key][1] === first[1]);
-  return same ? `${on.map(([, label]) => label).join(", ")} · ${first[0]}–${first[1]}` : `${on.length} days, times vary`;
+  const keys = on.map(([key]) => key);
+  const run = keys.length > 2 && keys.every((key, i) => DAYS.findIndex(([k]) => k === key) === DAYS.findIndex(([k]) => k === keys[0]) + i);
+  const label = run ? `${on[0][1]}–${on[on.length - 1][1]}` : on.map(([, name]) => name).join(", ");
+  return [same ? `${label} · ${first[0]}–${first[1]}` : `${dayCount(on.length, "day")} a week, hours vary`, `${sh.time_zone || "Agency time zone"} · ${sh.grace_minutes ?? 0} min grace`];
 };
+
+/** How a day splits between calls, meetings and break, as one bar. */
+function Split({ row }) {
+  const meeting = row.meeting_minutes || 0;
+  const calls = Math.max(0, (row.worked_minutes || 0) - meeting);
+  const rest = row.break_minutes || 0;
+  const total = calls + meeting + rest;
+  if (!total) return <span className="muted">—</span>;
+  const width = value => `${(value / total) * 100}%`;
+  return (
+    <span className="split-bar" role="img" aria-label={`${hours(calls)} on calls, ${hours(meeting)} in meetings, ${hours(rest)} on break`}>
+      <i className="split-calls" style={{ width: width(calls) }} /><i className="split-meeting" style={{ width: width(meeting) }} /><i className="split-break" style={{ width: width(rest) }} />
+    </span>
+  );
+}
 
 /** The window that sets one person's shift: time zone, grace minutes and the hours of each day. It opens on their current shift. */
 function ShiftForm({ person, current, onSave, onRemove, onClose }) {
@@ -105,13 +151,13 @@ export function Attendance() {
   const [editing, setEditing] = useState("");
   const [correcting, setCorrecting] = useState(null);
   const [again, setAgain] = useState(0);
+  const [by, setBy] = useState("day");
+  const [picked, setPicked] = useState({});
 
   useEffect(() => {
     let live = true;
-    const days = RANGES.find(item => item.id === range).days;
-    const to = new Date();
-    const from = new Date(to);
-    from.setDate(to.getDate() - (days - 1));
+    const [from, to] = spanOf(range);
+    setPicked({});
     api.attendance(isoDay(from), isoDay(to)).then(answer => { if (live) { setData(answer); setError(""); } }, reason => live && setError(reason?.message || "Attendance could not be loaded."));
     api.shifts().then(answer => live && setShifts(Object.fromEntries((answer.shifts || []).map(sh => [sh.user_id, sh]))), () => undefined);
     return () => { live = false; };
@@ -122,13 +168,35 @@ export function Attendance() {
   const rows = (data?.days || []).slice().sort((a, b) => (a.day === b.day ? name(a.user_id).localeCompare(name(b.user_id)) : b.day.localeCompare(a.day)));
   const manages = id => Boolean(data?.can_manage?.[id]);
   const managed = people.filter(person => manages(person.user_id));
-  const counted = row => (row.adjusted_minutes ?? row.worked_minutes);
+  const zone = data?.time_zone;
+  const rowId = row => `${row.user_id}|${row.day}`;
+  const pending = rows.filter(row => manages(row.user_id) && !row.approved_at);
+  const pickedRows = rows.filter(row => picked[rowId(row)]);
+  const togglePick = row => setPicked(list => { const next = { ...list }; if (next[rowId(row)]) delete next[rowId(row)]; else next[rowId(row)] = true; return next; });
+  const totals = rows.reduce((sum, row) => ({
+    worked: sum.worked + (counted(row) || 0), meeting: sum.meeting + (row.meeting_minutes || 0), rest: sum.rest + (row.break_minutes || 0),
+    late: sum.late + (row.late_minutes > 0 ? 1 : 0), absent: sum.absent + (row.absent ? 1 : 0),
+  }), { worked: 0, meeting: 0, rest: 0, late: 0, absent: 0 });
+  const people_rows = Object.values(rows.reduce((groups, row) => {
+    const g = groups[row.user_id] || (groups[row.user_id] = { user_id: row.user_id, days: 0, worked: 0, meeting: 0, rest: 0, late: 0, absent: 0, waiting: 0 });
+    g.days += 1; g.worked += counted(row) || 0; g.meeting += row.meeting_minutes || 0; g.rest += row.break_minutes || 0;
+    g.late += row.late_minutes > 0 ? 1 : 0; g.absent += row.absent ? 1 : 0; g.waiting += row.approved_at ? 0 : 1;
+    return groups;
+  }, {}));
+  const peopleTable = useTableView(
+    people_rows,
+    {
+      person: { value: row => name(row.user_id) }, days: { value: row => row.days }, worked: { value: row => row.worked }, meeting: { value: row => row.meeting },
+      break: { value: row => row.rest }, late: { value: row => row.late }, absent: { value: row => row.absent }, waiting: { value: row => row.waiting },
+    },
+    "team-timesheets-people",
+  );
   const table = useTableView(
     rows,
     {
       day: { value: row => row.day },
       person: { value: row => name(row.user_id) },
-      shift: { value: row => row.shift_start || "" },
+      split: { value: row => (row.worked_minutes || 0) + (row.break_minutes || 0) },
       started: { value: row => (row.first_available ? new Date(row.first_available).getTime() : 0) },
       worked: { value: row => counted(row) || 0 },
       meeting: { value: row => row.meeting_minutes || 0 },
@@ -144,6 +212,8 @@ export function Attendance() {
     catch (reason) { setMessage(reason?.message || "That could not be saved."); return false; }
   };
   const approve = row => act(() => api.setTimesheetDay(row.user_id, row.day, { approved: true, adjusted_minutes: row.adjusted_minutes ?? null, note: row.note || "" }), `${name(row.user_id)}'s ${row.day} is approved.`);
+  const approveMany = list => act(async () => { for (const row of list) await api.setTimesheetDay(row.user_id, row.day, { approved: true, adjusted_minutes: row.adjusted_minutes ?? null, note: row.note || "" }); }, `${dayCount(list.length, "day")} approved.`);
+  const anyShift = Object.keys(shifts).length > 0;
   const download = () => {
     const lines = [["Person", "Day", "Shift", "Started", "Late (min)", "Worked (min)", "Meeting (min)", "Break (min)", "Corrected (min)", "Note", "Approved"].join(",")];
     for (const row of rows) {
@@ -160,53 +230,102 @@ export function Attendance() {
   return (
     <Card
       title="Attendance and timesheets"
-      subtitle={`Worked time is Taking calls plus Meeting; break time is Break. Days in ${data?.time_zone || "the agency's time zone"}.`}
-      action={<Segmented label="Range" value={range} options={RANGES} onChange={setRange} />}
+      subtitle="Worked = Taking calls + Meeting · Break = Break"
+      action={<div className="attendance-actions"><span className="attendance-zone" title="Days start and end at midnight in this zone">Days in {zone || "the agency's time zone"}</span><Segmented label="Range" value={range} options={RANGES} onChange={setRange} />{rows.length > 0 && <Button onClick={download}>Download CSV</Button>}</div>}
       className="table-card attendance-card"
     >
       {error ? <p className="notice bad" role="alert">{error}</p> : !data ? <p className="muted" role="status">Counting…</p> : (
         <>
           {message && <p className="notice" role="status">{message}</p>}
           <p className="muted attendance-rules">
-            Automatic Break after no activity and Off at the end of a shift are set in{" "}
+            Break after no activity, and Off at the end of a shift, are set in{" "}
             <button type="button" className="text-link" onClick={() => navigate("settings/statuses")}>Settings · Statuses</button>.
           </p>
           {managed.length > 0 && (
-            <div className="attendance-shifts">
-              <h3>Shifts</h3>
-              <ul>
-                {managed.map(person => (
-                  <li key={person.user_id}>
-                    <span>{person.name}</span>
-                    <small className="muted">{shiftWords(shifts[person.user_id])}</small>
-                    <button type="button" className="text-button" onClick={() => setEditing(person.user_id)}>{shifts[person.user_id] ? "Change shift" : "Set shift"}</button>
-                  </li>
-                ))}
+            <details className="attendance-shifts" open={managed.some(person => !shifts[person.user_id]) || undefined}>
+              <summary><h3>Shifts</h3><small className="muted">{dayCount(managed.filter(person => shifts[person.user_id]).length, "person")} of {managed.length} {managed.filter(person => shifts[person.user_id]).length === 1 ? "has" : "have"} one</small></summary>
+              <ul className="shift-cards">
+                {managed.map(person => {
+                  const lines = shiftLines(shifts[person.user_id]);
+                  return (
+                    <li key={person.user_id} className={lines ? "shift-card" : "shift-card is-empty"}>
+                      <strong>{person.name}</strong>
+                      {lines ? <><span>{lines[0]}</span><small className="muted">{lines[1]}</small></> : <span className="muted">No shift yet. Without one, Off never happens by itself and lateness is not counted.</span>}
+                      <Button onClick={() => setEditing(person.user_id)}>{shifts[person.user_id] ? "Change shift" : "Set shift"}</Button>
+                    </li>
+                  );
+                })}
               </ul>
+            </details>
+          )}
+          {rows.length > 0 && (
+            <ul className="timesheet-totals" aria-label="Totals for these days">
+              <li><span>Worked</span><strong>{hours(totals.worked)}</strong></li>
+              <li><span>Meeting</span><strong>{hours(totals.meeting)}</strong></li>
+              <li><span>Break</span><strong>{hours(totals.rest)}</strong></li>
+              <li className={totals.late ? "is-warn" : ""}><span>Late days</span><strong>{totals.late}</strong></li>
+              <li className={totals.absent ? "is-warn" : ""}><span>Absent days</span><strong>{totals.absent}</strong></li>
+              <li className={pending.length ? "is-warn" : ""}><span>To approve</span><strong>{pending.length}</strong></li>
+            </ul>
+          )}
+          {rows.length > 0 && (
+            <div className="attendance-tools">
+              <Segmented label="Group" value={by} options={[{ id: "day", label: "By day" }, { id: "person", label: "By person" }]} onChange={setBy} />
+              {pending.length > 0 && by === "day" && pickedRows.length === 0 && <Button onClick={() => setPicked(Object.fromEntries(pending.map(row => [rowId(row), true])))}>Pick all {pending.length} to approve</Button>}
             </div>
           )}
-          {rows.length === 0 ? <p className="muted">No time recorded in these days. Time is counted once people set their status in the menu under their picture.</p> : (
+          {pickedRows.length > 0 && (
+            <div className="attendance-bulk" role="region" aria-label="Picked days">
+              <strong>{dayCount(pickedRows.length, "day")} picked</strong>
+              <Button variant="primary" onClick={() => void approveMany(pickedRows)}>Approve picked</Button>
+              <button type="button" className="text-button" onClick={() => setPicked({})}>Clear</button>
+            </div>
+          )}
+          {rows.length === 0 ? <p className="muted attendance-empty">No time recorded in these days. Time counts once people set their status, in the menu under their picture.</p> : by === "person" ? (
             <DataTable
-              view={table}
-              paged
-              rowKey={row => row.user_id + row.day}
+              view={peopleTable}
+              rowKey={row => row.user_id}
               columns={[
-                { id: "day", label: "Day", cell: row => row.day },
                 { id: "person", label: "Person", cell: row => name(row.user_id) },
-                { id: "shift", label: "Shift", cell: row => (row.shift_start ? `${row.shift_start}–${row.shift_end}` : "—") },
-                { id: "started", label: "Started", cell: row => <>{row.absent ? <Badge tone="danger">Absent</Badge> : clock(row.first_available)}{row.late_minutes > 0 && <small className="late-flag">{row.late_minutes} min late</small>}</> },
-                { id: "worked", label: "Worked", cell: row => <>{hours(counted(row))}{row.adjusted_minutes != null && <small title={row.note}>corrected from {hours(row.worked_minutes)}</small>}</> },
-                { id: "meeting", label: "Meeting", cell: row => <>{hours(row.meeting_minutes || 0)}{row.meeting_over_limit && <small className="late-flag">over the limit</small>}</> },
-                { id: "break", label: "Break", cell: row => hours(row.break_minutes) },
-                { id: "approved", label: "Approved", cell: row => (row.approved_at ? <Badge tone="good">Approved</Badge> : "—") },
+                { id: "days", label: "Days", cell: row => row.days },
+                { id: "worked", label: "Worked", cell: row => hours(row.worked) },
+                { id: "meeting", label: "Meeting", cell: row => hours(row.meeting) },
+                { id: "break", label: "Break", cell: row => hours(row.rest) },
+                { id: "late", label: "Late days", cell: row => (row.late ? <span className="late-flag">{row.late}</span> : 0) },
+                { id: "absent", label: "Absent days", cell: row => (row.absent ? <span className="late-flag">{row.absent}</span> : 0) },
+                { id: "waiting", label: "To approve", cell: row => (row.waiting ? <Badge>{row.waiting}</Badge> : <Badge tone="good">All approved</Badge>) },
               ]}
               trailing={{
                 head: <span className="sr-only">Action</span>,
-                cell: row => manages(row.user_id) && <span className="row-actions"><button type="button" className="text-button" onClick={() => setCorrecting(row)}>Correct</button>{!row.approved_at && <button type="button" className="text-button" onClick={() => void approve(row)}>Approve</button>}</span>,
+                cell: row => manages(row.user_id) && row.waiting > 0 && <Button onClick={() => void approveMany(rows.filter(day => day.user_id === row.user_id && !day.approved_at))}>Approve {row.waiting}</Button>,
+              }}
+            />
+          ) : (
+            <DataTable
+              view={table}
+              paged
+              rowKey={rowId}
+              leading={pending.length > 0 ? {
+                className: "attendance-pick",
+                head: <input type="checkbox" aria-label="Pick every day waiting for approval" checked={pending.length > 0 && pending.every(row => picked[rowId(row)])} onChange={event => setPicked(event.target.checked ? Object.fromEntries(pending.map(row => [rowId(row), true])) : {})} />,
+                cell: row => (manages(row.user_id) && !row.approved_at ? <input type="checkbox" aria-label={`Pick ${name(row.user_id)}'s ${dayWords(row.day)}`} checked={Boolean(picked[rowId(row)])} onChange={() => togglePick(row)} /> : null),
+              } : undefined}
+              columns={[
+                { id: "day", label: "Day", cell: row => dayWords(row.day) },
+                { id: "person", label: "Person", cell: row => name(row.user_id) },
+                { id: "started", label: "Started", cell: row => <>{row.absent ? <Badge tone="danger">Absent</Badge> : clock(row.first_available, zone)}{row.late_minutes > 0 && <small className="late-flag">{row.late_minutes} min late</small>}{anyShift && row.shift_start && <small>shift {row.shift_start}–{row.shift_end}</small>}</> },
+                { id: "worked", label: "Worked", cell: row => <>{hours(counted(row))}{row.adjusted_minutes != null && <small title={row.note}>corrected from {hours(row.worked_minutes)}</small>}</> },
+                { id: "meeting", label: "Meeting", cell: row => <>{hours(row.meeting_minutes || 0)}{row.meeting_over_limit && <small className="late-flag">over the limit</small>}</> },
+                { id: "break", label: "Break", cell: row => <>{hours(row.break_minutes)}{row.break_minutes >= LONG_BREAK && <small className="late-flag" title="Their status may have been left on Break. Correct the day if so.">long break</small>}</> },
+                { id: "split", label: "Split", cell: row => <Split row={row} /> },
+                { id: "approved", label: "Status", cell: row => (row.approved_at ? <><Badge tone="good">Approved</Badge><small>{dayWords(row.approved_at)}</small></> : <Badge>Pending</Badge>) },
+              ]}
+              trailing={{
+                head: <span className="sr-only">Action</span>,
+                cell: row => manages(row.user_id) && <span className="row-actions"><Button onClick={() => setCorrecting(row)}>Correct</Button>{!row.approved_at && <Button variant="primary" onClick={() => void approve(row)}>Approve</Button>}</span>,
               }}
             />
           )}
-          {rows.length > 0 && <div className="attendance-foot"><Button onClick={download}>Download timesheets (CSV)</Button></div>}
         </>
       )}
       {editingPerson && (
