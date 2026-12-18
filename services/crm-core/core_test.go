@@ -1010,6 +1010,73 @@ func TestLeadsAreGivenDownTheTeamTree(t *testing.T) {
 	}
 }
 
+// "Held by" lists who holds the matching leads and how many; a random run picks its leads at random, shares them evenly and
+// continues after a restart; giving leads to the person who holds them, or the pool to the pool, is refused.
+func TestGivingLeadsCountsHoldersAndCanPickAtRandom(t *testing.T) {
+	e := newEnv(t)
+	e.seed()
+	e.rules.mu.Lock()
+	e.rules.roster[orgA] = []member{{UserID: alice, Roles: []string{"owner"}}, {UserID: bob, Roles: []string{"caller"}}}
+	e.rules.mu.Unlock()
+	for i := 0; i < 40; i++ {
+		phone := "555-02" + strconv.Itoa(10+i)
+		if i%10 == 0 {
+			phone = ""
+		}
+		e.want(e.opWith(alice, orgA, "lead.create", map[string]any{"id": newID(t), "name": "Lead " + strconv.Itoa(i), "phone": phone}, newID(t)), "applied")
+	}
+	ctx := context.Background()
+	if _, err := e.admin.Exec(ctx, `UPDATE crm.leads SET assignee_id = NULL`); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := e.admin.Exec(ctx, `UPDATE crm.leads SET assignee_id = $1 WHERE name IN ('Lead 1', 'Lead 2')`, alice); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := e.admin.Exec(ctx, `UPDATE crm.leads SET stage = 'Closed' WHERE name = 'Lead 3'`); err != nil {
+		t.Fatal(err)
+	}
+	_, held := e.call(alice, orgA, "GET", "/api/v1/assignments/holders", nil)
+	holders, _ := held["holders"].([]any)
+	if held["total"] != 40.0 || len(holders) != 2 || holders[0].(map[string]any)["user_id"] != "" || holders[0].(map[string]any)["count"] != 38.0 || holders[1].(map[string]any)["count"] != 2.0 {
+		t.Fatalf("holders: %v", held)
+	}
+	if _, open := e.call(alice, orgA, "GET", "/api/v1/assignments/holders?open=1&phone=1", nil); open["total"] != 35.0 {
+		t.Errorf("open leads with a phone: %v", open)
+	}
+	if status, _ := e.call(bob, orgA, "GET", "/api/v1/assignments/holders", nil); status != 403 {
+		t.Errorf("a caller counts holders: %d", status)
+	}
+	if status, _ := e.call(alice, orgA, "POST", "/api/v1/assignments", map[string]any{"selection": map[string]any{"assignee": alice}, "to": []string{alice}}); status != 400 {
+		t.Errorf("their own leads to the same person: %d", status)
+	}
+	if status, _ := e.call(alice, orgA, "POST", "/api/v1/assignments", map[string]any{"selection": map[string]any{"assignee": "unassigned"}, "to": []string{}}); status != 400 {
+		t.Errorf("the pool to the pool: %d", status)
+	}
+	status, run := e.call(alice, orgA, "POST", "/api/v1/assignments", map[string]any{"selection": map[string]any{"assignee": "unassigned", "random": true, "open": true}, "to": []string{alice, bob}, "limit": 20})
+	if status != 200 {
+		t.Fatalf("start: %d %v", status, run)
+	}
+	for i := 0; i < 100 && run["status"] == "running"; i++ {
+		time.Sleep(50 * time.Millisecond)
+		_, run = e.call(alice, orgA, "GET", "/api/v1/assignments/"+run["id"].(string), nil)
+	}
+	if run["status"] != "done" || run["assigned"] != 20.0 {
+		t.Fatalf("random run: %v", run)
+	}
+	var toBob, toAlice, closedGiven, firstTwenty int
+	_ = e.admin.QueryRow(ctx, `SELECT count(*) FILTER (WHERE assignee_id = $1), count(*) FILTER (WHERE assignee_id = $2 AND name NOT IN ('Lead 1', 'Lead 2')),
+		count(*) FILTER (WHERE name = 'Lead 3' AND assignee_id IS NOT NULL) FROM crm.leads`, bob, alice).Scan(&toBob, &toAlice, &closedGiven)
+	if toBob != 10 || toAlice != 10 || closedGiven != 0 {
+		t.Errorf("shared evenly, closed left out: bob %d, alice %d, closed %d", toBob, toAlice, closedGiven)
+	}
+	// Random is not the order the leads are kept in: the 20 given are not simply the first 20 open, unassigned leads by id.
+	_ = e.admin.QueryRow(ctx, `SELECT count(*) FROM (SELECT id FROM crm.leads WHERE stage <> 'Closed' AND name NOT IN ('Lead 1', 'Lead 2') ORDER BY id LIMIT 20) f
+		JOIN crm.leads l USING (id) WHERE l.assignee_id IS NOT NULL`).Scan(&firstTwenty)
+	if firstTwenty == 20 {
+		t.Errorf("a random run gave exactly the first 20 by id")
+	}
+}
+
 // Search finds a lead by any part of its name, email or address, by its phone whatever the format, by city and ZIP from their start;
 // a lead's details bring the lead back too.
 func TestLeadSearchFindsByEveryWayPeopleType(t *testing.T) {

@@ -175,6 +175,8 @@ export const api = {
   upgradeToAgency: () => request("POST", "/api/v1/workspace/upgrade"),
   // Giving leads to people (crm-core assign.go): who the viewer may give leads to, starting a run, and following it.
   assignTargets: (): Promise<any> => request("GET", "/api/v1/assignments/targets"),
+  assignHolders: ({ stage = "", project = "", open = false, phone = false }: { stage?: string; project?: string; open?: boolean; phone?: boolean }): Promise<any> =>
+    request("GET", `/api/v1/assignments/holders?${new URLSearchParams({ stage, project, ...(open ? { open: "1" } : {}), ...(phone ? { phone: "1" } : {}) })}`),
   startAssignment: (body: unknown): Promise<any> => request("POST", "/api/v1/assignments", body),
   assignment: (id: string): Promise<any> => request("GET", `/api/v1/assignments/${encodeURIComponent(id)}`),
   goals: (): Promise<any> => request("GET", "/api/v1/goals"),

@@ -215,6 +215,7 @@ func (s *server) handler() http.Handler {
 	mux.Handle("PATCH /api/v1/organization", s.member(s.renameOrg))
 	mux.Handle("GET /api/v1/stats/members", s.member(s.memberStats))
 	mux.Handle("GET /api/v1/assignments/targets", s.member(s.listAssignTargets))
+	mux.Handle("GET /api/v1/assignments/holders", s.member(s.listHolders))
 	mux.Handle("POST /api/v1/assignments", s.member(s.startAssignment))
 	mux.Handle("GET /api/v1/assignments/{id}", s.member(s.getAssignment))
 	mux.Handle("GET /api/v1/stats/members/{user}/activity", s.member(s.memberActivity))

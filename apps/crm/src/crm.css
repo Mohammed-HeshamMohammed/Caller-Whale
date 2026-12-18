@@ -8362,11 +8362,28 @@ tbody tr.is-clickable { cursor: pointer; }
 .team-activity li { display: flex; justify-content: space-between; gap: 16px; font-size: 12px; }
 .team-activity li small { color: var(--muted); white-space: nowrap; }
 
-/* Giving leads (AssignLeads.jsx) */
-.assign-form { display: grid; gap: 14px; }
-.assign-targets { display: grid; gap: 8px; border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; max-height: 260px; overflow-y: auto; }
-.assign-targets legend { padding: 0 6px; font-size: 12px; color: var(--muted); }
+/* Giving leads (AssignLeads.jsx): a wider window, the filters in a grid that keeps its rows aligned, then who gets them. */
+.modal:has(.assign-form) { width: min(660px, calc(100vw - 32px)); }
+.assign-form { display: grid; gap: 16px; }
+.assign-step { display: grid; gap: 12px; margin: 0; border: 1px solid var(--line); border-radius: 14px; padding: 14px 16px; min-width: 0; }
+.assign-step h3, .assign-targets legend { margin: 0; padding: 0 6px; font-size: 12px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }
+.assign-step h3 { padding: 0; }
+.assign-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 18px; align-items: start; }
+.assign-grid > .field:first-child:nth-last-child(4) { grid-column: 1 / -1; }
+.assign-grid .field { min-width: 0; margin: 0; }
+.assign-grid .field small { min-height: 1.3em; }
+.assign-switches { display: flex; flex-wrap: wrap; gap: 10px 24px; }
+.assign-note { margin: 0; }
+.assign-targets { max-height: 300px; overflow-y: auto; }
+.assign-people { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 18px; }
+.assign-people .switch-field > span:last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.assign-find { display: flex; gap: 12px; align-items: center; }
+.assign-find input { flex: 1; min-width: 0; }
+.assign-targets > p { margin: 0; }
+.assign-share { margin: 0; font-weight: 500; }
+.assign-actions { align-items: center; flex-wrap: wrap; }
 .assign-progress { display: grid; gap: 12px; min-width: min(420px, 86vw); }
+@media (max-width: 560px) { .assign-grid, .assign-people { grid-template-columns: 1fr; } }
 
 /* Leads page: the search's spinner, refresh controls, and a table that keeps its size (DataTable filler rows) */
 .search-with-state { position: relative; display: flex; align-items: center; flex: 1 1 240px; max-width: 360px; }
