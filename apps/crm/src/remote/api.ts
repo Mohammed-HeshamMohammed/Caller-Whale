@@ -182,6 +182,7 @@ export const api = {
   myShift: (): Promise<any> => request("GET", "/api/v1/workforce/shift"),
   statusRules: (): Promise<any> => request("GET", "/api/v1/workforce/status-rules"),
   saveStatusRules: (rules: Record<string, unknown>): Promise<any> => request("PUT", "/api/v1/workforce/status-rules", rules),
+  shifts: (): Promise<any> => request("GET", "/api/v1/workforce/shifts"),
   setShift: (user: string, body: Record<string, unknown>): Promise<any> => request("PUT", `/api/v1/workforce/shifts/${encodeURIComponent(user)}`, body),
   setTimesheetDay: (user: string, day: string, body: Record<string, unknown>): Promise<any> => request("PUT", `/api/v1/workforce/timesheets/${encodeURIComponent(user)}/${day}`, body),
   qaScorecards: (): Promise<any> => request("GET", "/api/v1/qa/scorecards"),

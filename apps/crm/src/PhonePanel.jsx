@@ -61,7 +61,7 @@ export function PhonePanel() {
               <label>Outcome<Select aria-label="Call outcome" value={outcome} onChange={event => setOutcome(event.target.value)}>{DISPOSITIONS.map(item => <option key={item} value={item}>{item}</option>)}</Select></label>
               {outcome === "Callback" && <label>Call back<input type="datetime-local" value={callbackAt} onChange={event => setCallbackAt(event.target.value)} /></label>}
               <label>Notes<textarea rows={2} maxLength={2000} value={notes} onChange={event => setNotes(event.target.value)} /></label>
-              <div className="phone-actions"><Button variant="primary" disabled={busy}>{busy ? "Saving…" : "Save"}</Button><Button onClick={skipWrapUp}>Later</Button></div>
+              <div className="phone-actions"><Button type="submit" variant="primary" disabled={busy}>{busy ? "Saving…" : "Save"}</Button><Button onClick={skipWrapUp}>Later</Button></div>
               <small className="muted">If you do not say, it counts as Reached after a few minutes.</small>
             </form>
           )}

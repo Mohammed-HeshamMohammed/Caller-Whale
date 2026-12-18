@@ -25,10 +25,17 @@ export function GoalBar({ goal }) {
   );
 }
 
-/** Each person's progress toward their goals this day, week and month. */
+/** Each person's progress toward their goals this day, week and month, and who has none yet. */
 function GoalsProgress({ people }) {
+  const without = people.filter(person => person.goals.length === 0).map(person => person.name);
   return (
     <div className="goals-people">
+      {people.length > 1 && without.length > 0 && (
+        <p className="muted goals-none">
+          No goal yet: {without.slice(0, 8).join(", ")}
+          {without.length > 8 ? ` and ${without.length - 8} more` : ""}
+        </p>
+      )}
       {people.filter(person => person.goals.length > 0).map(person => (
         <div key={person.user_id} className="goals-person">
           <strong>{person.name}{person.team_name ? <small className="muted"> · {person.team_name}</small> : null}</strong>

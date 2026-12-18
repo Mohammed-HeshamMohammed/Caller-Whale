@@ -166,7 +166,7 @@ const readOrder = id => {
  * Sorting and column order for a table. `columns` maps an id to { value(row) }: numbers sort as numbers, text alphabetically.
  * The column order is remembered per `tableId`.
  */
-export function useTableView(rows, columns, tableId) {
+export function useTableView(rows, columns, tableId, startHidden = []) {
   const [sort, setSort] = useState(null);
   const [order, setOrderState] = useState(() => readOrder(tableId));
   function setOrder(next) {
@@ -178,7 +178,8 @@ export function useTableView(rows, columns, tableId) {
     }
   }
   // Columns the person has switched off, remembered per table like the order.
-  const [hidden, setHiddenState] = useState(() => readHidden(tableId));
+  // `startHidden`: columns hidden until the person chooses their own.
+  const [hidden, setHiddenState] = useState(() => readHidden(tableId, startHidden));
   function setHidden(next) {
     setHiddenState(next);
     try {
@@ -205,12 +206,12 @@ export function useTableView(rows, columns, tableId) {
   };
   return { rows: shown, sort, setSort, arrange, setOrder, hidden, setHidden };
 }
-const readHidden = id => {
+const readHidden = (id, fallback = []) => {
   try {
     const saved = JSON.parse(window.localStorage.getItem("callerwhale.hidden-columns." + id));
-    return Array.isArray(saved) ? saved : [];
+    return Array.isArray(saved) ? saved : fallback;
   } catch {
-    return [];
+    return fallback;
   }
 };
 /** "Columns": which of a table's columns are shown. At least one stays; "Show all" brings the rest back. */
@@ -327,7 +328,7 @@ export function useShowMore(items, step = 100) {
  * `paged`: the table shows as many rows as fit the window (never fewer than 5) and pages through the rest with Previous and
  * Next, instead of growing with "Show more". A taller or wider window shows more rows at once.
  */
-export function DataTable({ view, columns, rowKey, leading, trailing, paged = false, remote = null, onRowClick = null, filler = null }) {
+export function DataTable({ view, columns, rowKey, leading, trailing, paged = false, remote = null, onRowClick = null, filler = null, detail = null, rowClass = null }) {
   const arranged = view.arrange(columns);
   const ordered = arranged.filter(column => !(view.hidden || []).includes(column.id));
   const [shown, more] = useShowMore(view.rows);
@@ -476,10 +477,15 @@ export function DataTable({ view, columns, rowKey, leading, trailing, paged = fa
           </tr>
         </thead>
         <tbody>
-          {rows.map(row => (
+          {rows.map(row => {
+            // `detail(row)`: what opens right under a row (its recent activity, say), or null when it is closed.
+            const opened = detail ? detail(row) : null;
+            const span = ordered.length + (leading ? 1 : 0) + (trailing ? 1 : 0);
+            const classes = [onRowClick && "is-clickable", rowClass?.(row)].filter(Boolean).join(" ");
+            return (
+            <Fragment key={rowKey(row)}>
             <tr
-              key={rowKey(row)}
-              className={onRowClick ? "is-clickable" : undefined}
+              className={classes || undefined}
               onClick={onRowClick ? event => !event.target.closest("a, button, input, select, textarea, label, summary, [role=link]") && onRowClick(row) : undefined}
             >
               {leading && <td className={leading.className}>{leading.cell(row)}</td>}
@@ -490,7 +496,14 @@ export function DataTable({ view, columns, rowKey, leading, trailing, paged = fa
               ))}
               {trailing && <td className={trailing.className}>{trailing.cell(row)}</td>}
             </tr>
-          ))}
+            {opened && (
+              <tr className="row-detail">
+                <td colSpan={span}>{opened}</td>
+              </tr>
+            )}
+            </Fragment>
+            );
+          })}
           {/* `filler` keeps a paged table the same size whatever a page holds: empty rows fill it (with a message or loading
               bars), so searching and paging never make the page jump. */}
           {filler && paged &&

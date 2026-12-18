@@ -8980,3 +8980,23 @@ html:has(.crm-window) {
   content: "Nothing here for your role yet.";
   color: var(--muted);
 }
+
+/* Call quality: the new-scorecard window's lines, each with its points */
+.qa-lines { display: grid; gap: 8px; margin: 0; padding: 0; border: 0; }
+.qa-lines legend { margin-bottom: 6px; font-weight: 600; }
+.qa-line { display: grid; grid-template-columns: 1fr 74px auto auto; gap: 8px; align-items: center; }
+.qa-line input { min-height: 41px; padding: 9px 12px; border: 0; border-radius: 12px; background: var(--raised); }
+.qa-line-foot { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.row-detail > td { padding: 4px 8px 14px; background: transparent; }
+.row-detail .qa-review-form, .row-detail .team-activity { margin: 0; }
+.goals-none { margin: 0 0 10px; }
+/* Time & shifts: who has which shift, and the correction window's hours and minutes */
+.attendance-rules { margin: 0 0 12px; }
+.attendance-shifts { margin-bottom: 14px; }
+.attendance-shifts h3 { margin: 0 0 8px; }
+.attendance-shifts ul { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.attendance-shifts li { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.attendance-shifts li > span { min-width: 140px; font-weight: 600; }
+.attendance-shifts li .text-button { margin-left: auto; }
+.correct-time { display: grid; grid-template-columns: repeat(2, minmax(0, 120px)); gap: 10px; }
+.shift-form textarea, .correct-time input { width: 100%; }
