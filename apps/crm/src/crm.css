@@ -8676,8 +8676,10 @@ meter::-moz-meter-bar {
     url("./images/page-waves-low.webp") no-repeat right bottom / max(1100px, 100%) auto,
     var(--page);
 }
+/* The header has no background of its own: the page and its ribbons show through (December 2026). */
 .app-header {
-  background: #ffffffa6;
+  background: transparent;
+  box-shadow: none;
 }
 .app-footer {
   background: #f1f5f9b3;
