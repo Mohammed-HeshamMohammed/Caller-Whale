@@ -394,7 +394,7 @@ func refusal(g grantReply) error {
 
 func label(c authverify.Claims) string {
 	if c.Name != "" {
-		return c.Name
+		return nameCase(c.Name)
 	}
 	return c.Email
 }

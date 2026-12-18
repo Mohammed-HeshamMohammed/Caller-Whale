@@ -286,7 +286,7 @@ func (s *server) signUp(w http.ResponseWriter, r *http.Request) error {
 	if !s.cfg.publicSignup && invited == nil {
 		return forbidden("New accounts are by invitation on this server.")
 	}
-	name := strings.TrimSpace(body.Name)
+	name := nameCase(strings.TrimSpace(body.Name))
 	if n := utf8.RuneCountInString(name); n == 0 || n > 200 {
 		return bad("Enter your name.")
 	}

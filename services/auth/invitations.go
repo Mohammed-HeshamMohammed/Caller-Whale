@@ -359,6 +359,7 @@ func (s *server) createInvitation(w http.ResponseWriter, r *http.Request, scope,
 	if err != nil {
 		return err
 	}
+	cardName = nameCase(cardName)
 	cardMessage, err := cardText(body.CardMessage, cardMessageMax, "The message")
 	if err != nil {
 		return err

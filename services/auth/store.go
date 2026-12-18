@@ -130,7 +130,7 @@ func (s *server) upsertFirebaseUser(ctx context.Context, p fbProfile) (*user, er
 	if p.emailVerified {
 		verified = &t
 	}
-	name := strings.TrimSpace(p.name)
+	name := nameCase(strings.TrimSpace(p.name))
 	existing, err := s.userBy(ctx, "firebase_uid", p.uid)
 	if err != nil {
 		return nil, err

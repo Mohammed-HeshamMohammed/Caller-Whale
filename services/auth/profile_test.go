@@ -77,4 +77,9 @@ func TestProfileNameInParts(t *testing.T) {
 	if bad := w.call("POST", "/v1/me/profile", map[string]any{"name": "x", "phone": "", "avatar": "", "first_name": "  ", "last_name": "Hesham"}, account.access()); bad.status != 400 {
 		t.Fatalf("a missing first name should be refused: %d", bad.status)
 	}
+	// Every word of a name starts with a capital, even typed without one; the rest stays as typed.
+	w.call("POST", "/v1/me/profile", map[string]any{"name": "", "phone": "", "avatar": "", "first_name": "nadra", "last_name": "mcRashad"}, account.access())
+	if named := w.call("GET", "/v1/me", nil, account.access()); named.body["name"] != "Nadra McRashad" || named.body["first_name"] != "Nadra" || named.body["last_name"] != "McRashad" {
+		t.Fatalf("capitals: %v", named.body)
+	}
 }
