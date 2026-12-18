@@ -135,6 +135,140 @@ type assignSelection struct {
 	ProjectID string   `json:"project_id"`
 	Assignee  string   `json:"assignee"` // "unassigned", a person's id, or "" for anyone
 	TeamID    string   `json:"team_id"`
+	Open      bool     `json:"open"`   // leave out Closed leads
+	Phone     bool     `json:"phone"`  // only leads with a phone number
+	Random    bool     `json:"random"` // pick and share the leads in a random order, not the order they are kept in
+}
+
+// check says what is wrong with a selection, if anything.
+func (sel assignSelection) check() error {
+	if len(sel.IDs) > 100000 {
+		return bad("Pick at most 100,000 leads at once, or assign by filter.")
+	}
+	for _, id := range append(slices.Clone(sel.IDs), sel.ProjectID, sel.TeamID) {
+		if id != "" && !validID(id) {
+			return bad("A lead, list or team id is not valid.")
+		}
+	}
+	if sel.Assignee != "" && sel.Assignee != "unassigned" && !validID(sel.Assignee) {
+		return bad("Filter by a person, or by unassigned leads.")
+	}
+	if sel.Stage != "" && !slices.Contains(leadStages, sel.Stage) {
+		return bad("That is not a lead stage.")
+	}
+	return nil
+}
+
+// where is the selection as SQL over leads l, after what the asker may see; holders leaves out who holds them, to count by holder.
+func (sel assignSelection) where(sc scope, holders bool) ([]string, []any) {
+	visible, args := leadVisible(sc, "l", nil)
+	where := []string{visible, "l.archived_at IS NULL"}
+	add := func(v any) string {
+		args = append(args, v)
+		return "$" + strconv.Itoa(len(args))
+	}
+	if len(sel.IDs) > 0 {
+		where = append(where, "l.id = ANY("+add(sel.IDs)+"::uuid[])")
+	}
+	if sel.Stage != "" {
+		where = append(where, "l.stage = "+add(sel.Stage))
+	}
+	if sel.Open {
+		where = append(where, "l.stage <> 'Closed'")
+	}
+	if sel.Phone {
+		where = append(where, "l.phone <> ''")
+	}
+	if sel.ProjectID != "" {
+		where = append(where, "l.project_id = "+add(sel.ProjectID)+"::uuid")
+	}
+	if sel.TeamID != "" {
+		where = append(where, "l.team_id = "+add(sel.TeamID)+"::uuid")
+	}
+	switch {
+	case holders || sel.Assignee == "":
+	case sel.Assignee == "unassigned":
+		where = append(where, "l.assignee_id IS NULL")
+	default:
+		where = append(where, "l.assignee_id = "+add(sel.Assignee)+"::uuid")
+	}
+	return where, args
+}
+
+// listHolders answers GET /api/v1/assignments/holders: who holds the leads matching the filters (the asker sees), and how many
+// each, so "Held by" offers the people who hold some and the window knows how many match before anything is given.
+func (s *server) listHolders(q *req) error {
+	if !q.sc.can("assign") {
+		return forbidden("Your role does not give leads to people.")
+	}
+	query := q.r.URL.Query()
+	sel := assignSelection{Stage: query.Get("stage"), ProjectID: query.Get("project"), TeamID: query.Get("team"), Open: query.Get("open") == "1", Phone: query.Get("phone") == "1"}
+	if err := sel.check(); err != nil {
+		return err
+	}
+	ctx := q.r.Context()
+	where, args := sel.where(q.sc, true)
+	tx, err := s.st.begin(ctx, q.sc)
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback(ctx)
+	rows, err := tx.Query(ctx, `SELECT coalesce(l.assignee_id::text, ''), count(*) FROM leads l WHERE `+strings.Join(where, " AND ")+` GROUP BY 1`, args...)
+	if err != nil {
+		return err
+	}
+	type holder struct {
+		UserID string `json:"user_id"` // empty: nobody (unassigned)
+		Name   string `json:"name"`
+		Count  int64  `json:"count"`
+	}
+	holders, ids, total := []holder{}, []string{}, int64(0)
+	for rows.Next() {
+		var h holder
+		if err := rows.Scan(&h.UserID, &h.Count); err != nil {
+			rows.Close()
+			return err
+		}
+		total += h.Count
+		holders = append(holders, h)
+		if h.UserID != "" {
+			ids = append(ids, h.UserID)
+		}
+	}
+	rows.Close()
+	if err := rows.Err(); err != nil {
+		return err
+	}
+	names := map[string]string{}
+	if len(ids) > 0 {
+		if rows, err := tx.Query(ctx, `SELECT user_id::text, name FROM people WHERE user_id = ANY($1::uuid[])`, ids); err == nil {
+			for rows.Next() {
+				var id, name string
+				if rows.Scan(&id, &name) == nil {
+					names[id] = name
+				}
+			}
+			rows.Close()
+		}
+	}
+	for i := range holders {
+		if holders[i].UserID != "" {
+			if holders[i].Name = names[holders[i].UserID]; holders[i].Name == "" {
+				holders[i].Name = "A former member"
+			}
+		}
+	}
+	slices.SortFunc(holders, func(a, b holder) int {
+		if (a.UserID == "") != (b.UserID == "") {
+			if a.UserID == "" {
+				return -1
+			}
+			return 1
+		}
+		return strings.Compare(a.Name, b.Name)
+	})
+	writeJSON(q.w, http.StatusOK, map[string]any{"holders": holders, "total": total})
+	return nil
 }
 
 type assignScope struct {
@@ -160,19 +294,8 @@ func (s *server) startAssignment(q *req) error {
 		return err
 	}
 	sel := body.Selection
-	if len(sel.IDs) > 100000 {
-		return bad("Pick at most 100,000 leads at once, or assign by filter.")
-	}
-	for _, id := range append(slices.Clone(sel.IDs), sel.ProjectID, sel.TeamID) {
-		if id != "" && !validID(id) {
-			return bad("A lead, list or team id is not valid.")
-		}
-	}
-	if sel.Assignee != "" && sel.Assignee != "unassigned" && !validID(sel.Assignee) {
-		return bad("Filter by a person, or by unassigned leads.")
-	}
-	if sel.Stage != "" && !slices.Contains(leadStages, sel.Stage) {
-		return bad("That is not a lead stage.")
+	if err := sel.check(); err != nil {
+		return err
 	}
 	if body.Limit < 0 || body.Limit > 10000000 {
 		return bad("Choose how many leads to give, or all of them.")
@@ -207,6 +330,12 @@ func (s *server) startAssignment(q *req) error {
 	}
 	if body.To == nil {
 		body.To = []string{}
+	}
+	if len(sel.IDs) == 0 && sel.Assignee != "" && sel.Assignee != "unassigned" && len(body.To) == 1 && body.To[0] == sel.Assignee {
+		return bad("Those leads are already theirs. Choose someone else to give them to.")
+	}
+	if len(sel.IDs) == 0 && sel.Assignee == "unassigned" && len(body.To) == 0 {
+		return bad("Those leads are already in the pool. Choose who to give them to.")
 	}
 	selection, _ := json.Marshal(sel)
 	actor, _ := json.Marshal(assignScope{UserID: q.sc.userID, Scopes: q.sc.scopes, TeamIDs: q.sc.teamIDs, SeeTeams: q.sc.visibleTeams(), ProjectIDs: q.sc.projectIDs, Caps: q.sc.caps})
@@ -298,14 +427,14 @@ func (s *server) assignSlice(ctx context.Context, org, id string, budget time.Du
 	var targets, teams []string
 	var limit *int64
 	var assigned int64
-	var cursor *string
+	var cursor, cursorKey *string
 	tx, err := s.st.begin(ctx, scope{orgID: org})
 	if err != nil {
 		fail(err)
 		return false
 	}
-	err = tx.QueryRow(ctx, `SELECT actor_scope, selection, targets::text[], target_teams::text[], limit_n, assigned, cursor_id::text
-		FROM assignment_runs WHERE id = $1 AND org_id = $2 AND status = 'running'`, id, org).Scan(&actorRaw, &selRaw, &targets, &teams, &limit, &assigned, &cursor)
+	err = tx.QueryRow(ctx, `SELECT actor_scope, selection, targets::text[], target_teams::text[], limit_n, assigned, cursor_id::text, cursor_key
+		FROM assignment_runs WHERE id = $1 AND org_id = $2 AND status = 'running'`, id, org).Scan(&actorRaw, &selRaw, &targets, &teams, &limit, &assigned, &cursor, &cursorKey)
 	tx.Rollback(ctx)
 	if err != nil {
 		if !errors.Is(err, pgx.ErrNoRows) {
@@ -321,6 +450,12 @@ func (s *server) assignSlice(ctx context.Context, org, id string, budget time.Du
 	after := ""
 	if cursor != nil {
 		after = *cursor
+	}
+	if sel.Random {
+		after = ""
+		if cursorKey != nil {
+			after = *cursorKey
+		}
 	}
 	for {
 		n := min(int64(assignBatch), max(int64(assignFirstBatch), assigned))
@@ -353,50 +488,36 @@ func (s *server) assignSlice(ctx context.Context, org, id string, budget time.Du
 }
 
 // assignBatch gives up to n leads after the cursor, sharing them between the targets in turn (counting from `given`, so the
-// shares stay even across batches). It returns how many it gave and the last lead's id.
+// shares stay even across batches). It returns how many it gave and the cursor: the last lead's id, or for a random run the last
+// lead's key (md5 of its id and the run's id: a fixed random order, so a restart continues where it stopped).
 func (s *server) assignBatch(ctx context.Context, sc scope, id string, sel assignSelection, targets, teams []string, given int64, after string, n int64) (int64, string, error) {
 	tx, err := s.st.begin(ctx, sc)
 	if err != nil {
 		return 0, "", err
 	}
 	defer tx.Rollback(ctx)
-	visible, args := leadVisible(sc, "l", nil)
-	where := []string{visible, "l.archived_at IS NULL"}
+	where, args := sel.where(sc, false)
 	add := func(v any) string {
 		args = append(args, v)
 		return "$" + strconv.Itoa(len(args))
 	}
-	if len(sel.IDs) > 0 {
-		where = append(where, "l.id = ANY("+add(sel.IDs)+"::uuid[])")
-	}
-	if sel.Stage != "" {
-		where = append(where, "l.stage = "+add(sel.Stage))
-	}
-	if sel.ProjectID != "" {
-		where = append(where, "l.project_id = "+add(sel.ProjectID)+"::uuid")
-	}
-	if sel.TeamID != "" {
-		where = append(where, "l.team_id = "+add(sel.TeamID)+"::uuid")
-	}
-	switch sel.Assignee {
-	case "":
-	case "unassigned":
-		where = append(where, "l.assignee_id IS NULL")
-	default:
-		where = append(where, "l.assignee_id = "+add(sel.Assignee)+"::uuid")
+	key := "l.id::text"
+	if sel.Random {
+		key = "md5(l.id::text || " + add(id) + ")"
 	}
 	if after != "" {
-		where = append(where, "l.id > "+add(after)+"::uuid")
+		where = append(where, key+" > "+add(after))
 	}
-	rows, err := tx.Query(ctx, `SELECT l.id::text, coalesce(l.assignee_id::text, '') FROM leads l WHERE `+strings.Join(where, " AND ")+
-		` ORDER BY l.id LIMIT `+add(n)+` FOR UPDATE OF l SKIP LOCKED`, args...)
+	rows, err := tx.Query(ctx, `SELECT l.id::text, coalesce(l.assignee_id::text, ''), `+key+` FROM leads l WHERE `+strings.Join(where, " AND ")+
+		` ORDER BY `+key+` LIMIT `+add(n)+` FOR UPDATE OF l SKIP LOCKED`, args...)
 	if err != nil {
 		return 0, "", err
 	}
 	var ids, from, to, team []string
+	last := ""
 	for rows.Next() {
 		var lead, was string
-		if err := rows.Scan(&lead, &was); err != nil {
+		if err := rows.Scan(&lead, &was, &last); err != nil {
 			rows.Close()
 			return 0, "", err
 		}
@@ -436,11 +557,15 @@ func (s *server) assignBatch(ctx context.Context, sc scope, id string, sel assig
 	if _, err := tx.Exec(ctx, `INSERT INTO change_log (org_id, entity, entity_id, lead_id, op) SELECT cw_org(), 'lead', x::uuid, x::uuid, 'upsert' FROM unnest($1::text[]) AS x`, ids); err != nil {
 		return 0, "", err
 	}
-	if _, err := tx.Exec(ctx, `UPDATE assignment_runs SET assigned = assigned + $2, cursor_id = $3::uuid WHERE id = $1`, id, len(ids), ids[len(ids)-1]); err != nil {
+	if sel.Random {
+		if _, err := tx.Exec(ctx, `UPDATE assignment_runs SET assigned = assigned + $2, cursor_key = $3 WHERE id = $1`, id, len(ids), last); err != nil {
+			return 0, "", err
+		}
+	} else if _, err := tx.Exec(ctx, `UPDATE assignment_runs SET assigned = assigned + $2, cursor_id = $3::uuid WHERE id = $1`, id, len(ids), last); err != nil {
 		return 0, "", err
 	}
 	if _, err := tx.Exec(ctx, `SELECT pg_notify('cw_events', jsonb_build_object('org_id', cw_org(), 'kind', 'assignment.batch', 'entity', 'lead', 'seq', 0)::text)`); err != nil {
 		return 0, "", err
 	}
-	return int64(len(ids)), ids[len(ids)-1], tx.Commit(ctx)
+	return int64(len(ids)), last, tx.Commit(ctx)
 }
