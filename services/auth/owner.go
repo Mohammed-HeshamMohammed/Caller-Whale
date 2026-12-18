@@ -173,6 +173,10 @@ type memberRow struct {
 	Disabled   bool     `json:"disabled"`
 	Workspaces int      `json:"workspaces"`
 	Roles      []string `json:"roles"`
+	// Spaces names each workspace and the person's roles there; only the paged list fills it (members_page.go).
+	Spaces []memberSpace `json:"spaces,omitempty"`
+	// Plan is the plan of a workspace the person owns, "" when they own none; only the paged list fills it.
+	Plan string `json:"plan,omitempty"`
 }
 
 const maxMembers = 500
@@ -270,6 +274,9 @@ func (s *server) members(ctx context.Context) ([]memberRow, int, error) {
 func (s *server) adminMembers(w http.ResponseWriter, r *http.Request) error {
 	if _, err := s.staffActor(r, false); err != nil {
 		return err
+	}
+	if r.URL.Query().Has("page") {
+		return s.membersPage(w, r)
 	}
 	list, total, err := s.members(r.Context())
 	if err != nil {

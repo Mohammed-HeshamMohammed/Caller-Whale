@@ -166,6 +166,12 @@ func (s *server) giveMembership(w http.ResponseWriter, r *http.Request) error {
 	if err != nil {
 		return err
 	}
+	// Only the owner and cofounder give memberships (the Members page's controls): it is the business's money, not account safety.
+	if mine, err := readAccess(r.Context(), s.cfg.authzURL, s.cfg.authzToken, actor.Sub); err != nil {
+		return errAccessUnavailable
+	} else if !founderRole(mine.PlatformRole) {
+		return forbidden("Only the owner or cofounder can give a membership.")
+	}
 	var body membershipBody
 	if err := readJSON(w, r, &body); err != nil {
 		return err

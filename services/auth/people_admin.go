@@ -112,9 +112,17 @@ func (s *server) accessLogAbout(ctx context.Context, user string) ([]accessEntry
 // personToActOn is the person an emergency action is for. Nobody acts on themself or on a founder, and only founders act on a system
 // admin: one system admin cannot lock the others out.
 func (s *server) personToActOn(r *http.Request) (actor claims, user, email string, err error) {
-	actor, err = s.ownerActor(r)
-	if err != nil {
+	return s.personToActOnAs(r, true)
+}
+
+// personToActOnAs is personToActOn for an action support may do too (manage false): helping a member back in, never locking them out.
+// It still needs a second step done just now, and a viewer is refused by staffActor.
+func (s *server) personToActOnAs(r *http.Request, manage bool) (actor claims, user, email string, err error) {
+	if actor, err = s.staffActor(r, manage); err != nil {
 		return
+	}
+	if problem := requireFreshSecondStep(actor, now()); problem != nil {
+		return actor, "", "", problem
 	}
 	user = r.PathValue("user")
 	if _, parse := uuid.Parse(user); parse != nil {
@@ -213,7 +221,8 @@ func (s *server) enablePerson(w http.ResponseWriter, r *http.Request) error {
 
 // signOutPerson is POST /v1/admin/people/{user}/sign-out.
 func (s *server) signOutPerson(w http.ResponseWriter, r *http.Request) error {
-	c, user, email, err := s.personToActOn(r)
+	// Support may sign someone out too: it is what to do first when an account looks taken over.
+	c, user, email, err := s.personToActOnAs(r, false)
 	if err != nil {
 		return err
 	}

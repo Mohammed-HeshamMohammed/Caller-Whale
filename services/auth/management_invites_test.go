@@ -51,6 +51,18 @@ func (f *mgmtAuthz) serve(w http.ResponseWriter, r *http.Request) {
 			agencies = append(agencies, map[string]any{"org_id": org, "owner_id": user, "name": "", "members": 1})
 		}
 		_ = json.NewEncoder(w).Encode(map[string]any{"agencies": agencies, "everywhere": []string{}})
+	case r.Method == "GET" && strings.HasPrefix(path, "/v1/orgs/") && strings.HasSuffix(path, "/members"):
+		org := strings.TrimSuffix(strings.TrimPrefix(path, "/v1/orgs/"), "/members")
+		members := []map[string]any{}
+		for user, owned := range f.owns {
+			if owned == org {
+				members = append(members, map[string]any{"user_id": user, "roles": []string{"owner"}})
+			}
+		}
+		for user, roles := range f.members[org] {
+			members = append(members, map[string]any{"user_id": user, "roles": roles})
+		}
+		_ = json.NewEncoder(w).Encode(map[string]any{"members": members, "teams": []any{}})
 	case r.Method == "GET" && path == "/v1/staff":
 		staff := []map[string]any{}
 		for user, role := range f.platform {
