@@ -227,7 +227,7 @@ func TestEachPersonSeesOnlyTheirWorkspaceAndScope(t *testing.T) {
 	}
 	_, snap = e.call(bob, orgA, "GET", "/sync/snapshot", nil)
 	leads := snap["leads"].([]any)
-	if len(leads) != 1 || leads[0].(map[string]any)["name"] != "Bob's lead" {
+	if len(leads) != 1 || leads[0].(map[string]any)["name"] != "Bob's Lead" {
 		t.Fatalf("a caller sees only what is assigned to them: %v", leads)
 	}
 	// Bob cannot edit, or even learn of, Alice's lead.

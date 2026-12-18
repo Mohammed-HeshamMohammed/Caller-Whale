@@ -149,7 +149,7 @@ func TestQAScorecardsAndReviews(t *testing.T) {
 	if d := detailsOf(dave); d["lead_name"] != "" || d["recording_url"] != "" || d["lead_id"] != nil || d["comment"] != "Good." {
 		t.Fatalf("dave's view of the team U call's review: %v", d)
 	}
-	if d := detailsOf(bob); d["lead_name"] != "Team U lead" || d["recording_url"] != "https://rec.example/u.mp3" {
+	if d := detailsOf(bob); d["lead_name"] != "Team U Lead" || d["recording_url"] != "https://rec.example/u.mp3" {
 		t.Fatalf("bob's view of his own call's review: %v", d)
 	}
 

@@ -66,7 +66,7 @@ func (s *server) updateProfile(w http.ResponseWriter, r *http.Request) error {
 			}
 			return strings.Join(strings.Fields(*value), " ")
 		}
-		first, middle, last = clean(body.First), clean(body.Middle), clean(body.Last)
+		first, middle, last = nameCase(clean(body.First)), nameCase(clean(body.Middle)), nameCase(clean(body.Last))
 		for _, part := range []string{first, middle, last} {
 			if utf8.RuneCountInString(part) > 60 {
 				return bad("Each part of your name can be up to 60 characters.")
@@ -80,6 +80,7 @@ func (s *server) updateProfile(w http.ResponseWriter, r *http.Request) error {
 			body.Name = strings.Join(strings.Fields(first+" "+middle+" "+last), " ")
 		}
 	}
+	body.Name = nameCase(body.Name) // every word starts with a capital, even when typed without one
 	body.Phone = strings.TrimSpace(body.Phone)
 	if body.Name == "" || utf8.RuneCountInString(body.Name) > 120 {
 		return bad("Enter a name up to 120 characters.")
