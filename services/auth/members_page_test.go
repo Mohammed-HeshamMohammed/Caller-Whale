@@ -63,8 +63,8 @@ func TestMembersPageSearchesFiltersSortsAndPages(t *testing.T) {
 	if got := names(a); len(got) != 2 || got[0] != "alice@example.com" || got[1] != "bob@example.com" {
 		t.Errorf("one agency: %v", got)
 	}
-	bob := a.body["members"].([]any)[1].(map[string]any)
-	if spaces := bob["spaces"].([]any); len(spaces) != 1 || spaces[0].(map[string]any)["owner_name"] != "Alice" {
+	alice, bob := a.body["members"].([]any)[0].(map[string]any), a.body["members"].([]any)[1].(map[string]any)
+	if spaces := bob["spaces"].([]any); len(spaces) != 1 || spaces[0].(map[string]any)["owner_name"] != alice["name"] || spaces[0].(map[string]any)["owner"] != false {
 		t.Errorf("bob works under alice's agency: %v", bob["spaces"])
 	}
 
