@@ -108,8 +108,13 @@ func (s *server) membersPage(w http.ResponseWriter, r *http.Request) error {
 	args := []any{staffIDs}
 	arg := func(value any) string { args = append(args, value); return "$" + strconv.Itoa(len(args)) }
 	fill := func(cond string) string {
-		cond = strings.ReplaceAll(cond, "{inactive}", arg(inactiveBefore))
-		return strings.ReplaceAll(cond, "{new}", arg(newSince))
+		if strings.Contains(cond, "{inactive}") {
+			cond = strings.ReplaceAll(cond, "{inactive}", arg(inactiveBefore))
+		}
+		if strings.Contains(cond, "{new}") {
+			cond = strings.ReplaceAll(cond, "{new}", arg(newSince))
+		}
+		return cond
 	}
 	base := "FROM users u WHERE NOT (u.id::text = ANY($1::text[]))"
 
