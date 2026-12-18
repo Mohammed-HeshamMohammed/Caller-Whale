@@ -47,7 +47,7 @@ func TestDebtPaymentsShowOnTheirOwnLinesAndLeaveWhatIsLeftAlone(t *testing.T) {
 	}
 }
 
-// The owner keeps debts with a person or someone outside, pays them off and sees what is left; support only reads.
+// The owner keeps debts with a person or someone outside, pays them off and sees what is left; support sees none of it.
 func TestDebtsAreKeptAndPaidOff(t *testing.T) {
 	w, _, token := staffWorld(t, map[string]string{"owner@example.com": "owner", "support@example.com": "support"})
 	owner, support := token["owner@example.com"], token["support@example.com"]
@@ -96,7 +96,10 @@ func TestDebtsAreKeptAndPaidOff(t *testing.T) {
 	if a := pay(advance.str("id"), 1, owner); a.status != http.StatusBadRequest {
 		t.Errorf("paid already: %d", a.status)
 	}
-	list := w.call("GET", "/v1/admin/debts", nil, support)
+	if a := w.call("GET", "/v1/admin/debts", nil, support); a.status != http.StatusForbidden {
+		t.Errorf("support reads: %d", a.status)
+	}
+	list := w.call("GET", "/v1/admin/debts", nil, owner)
 	debts, _ := list.body["debts"].([]any)
 	if list.status != 200 || len(debts) != 2 {
 		t.Fatalf("%d %v", list.status, list.body)
