@@ -227,8 +227,7 @@ export function AssignLeadsDialog({ state, picked = [], stage = "", onClose, not
                 </span>
               </label>
             </div>
-            {mode === "give" && (
-              <>
+            <div className={mode === "give" ? "assign-people-area" : "assign-people-area is-off"} aria-disabled={mode !== "give"} inert={mode !== "give"}>
                 {targets.length > 8 && (
                   <div className="assign-find">
                     <input type="search" placeholder="Find a person" aria-label="Find a person" value={find} onChange={event => setFind(event.target.value)} />
@@ -242,12 +241,13 @@ export function AssignLeadsDialog({ state, picked = [], stage = "", onClose, not
                   {shown.map(person => {
                     const theirs = holderOf(person);
                     const count = holds(person.user_id);
-                    const note = theirs ? (person.user_id === me ? "Your leads: pick someone else" : "Their leads now: pick someone else") : count ? `Holds ${number(count)} of these now` : "";
+                    // Every row keeps its second line, empty or not, so picking a holder doesn't make the list jump.
+                    const note = theirs ? (person.user_id === me ? "Your leads: pick someone else" : "Their leads now: pick someone else") : count ? `Holds ${number(count)} of these now` : "\u00a0";
                     return (
                       <Checkbox
                         key={person.user_id}
                         disabled={theirs}
-                        label={<span className="assign-person">{label(person)}{note && <small>{note}</small>}</span>}
+                        label={<span className="assign-person">{label(person)}<small>{note}</small></span>}
                         checked={to.includes(person.user_id)}
                         onChange={event => setTo(event.target.checked ? [...to, person.user_id] : to.filter(id => id !== person.user_id))}
                       />
@@ -255,12 +255,8 @@ export function AssignLeadsDialog({ state, picked = [], stage = "", onClose, not
                   })}
                 </div>
                 {find.trim() && shown.length === 0 && <p className="muted">Nobody matches "{find.trim()}".</p>}
-              </>
-            )}
+            </div>
           </fieldset>
-          {share && <p className="assign-share">{share}</p>}
-          {unassign && giving > 0 && <p className="assign-share">{leads(giving)} will be taken back and held by nobody.</p>}
-          {error && <p className="notice bad" role="alert">{error}</p>}
           <div className="row assign-actions">
             <Button variant="primary" type="submit" disabled={Boolean(blocked) || busy}>
               {busy ? "Starting…" : unassign ? (giving ? `Take back ${leads(giving)}` : "Take them back") : giving ? `Give ${leads(giving)}` : "Give leads"}
@@ -268,7 +264,10 @@ export function AssignLeadsDialog({ state, picked = [], stage = "", onClose, not
             <Button type="button" onClick={onClose}>
               Cancel
             </Button>
-            {blocked && blocked !== "Counting…" && <span className="muted">{blocked}</span>}
+            {/* One spot for what will happen, what's missing or what went wrong: each replaces the other, so the window keeps its size. */}
+            <p className={error ? "assign-status is-bad" : blocked ? "assign-status muted" : "assign-status"} role={error ? "alert" : "status"} aria-live="polite">
+              {error || blocked || (unassign ? (giving > 0 ? `${leads(giving)} will be taken back and held by nobody.` : "") : share)}
+            </p>
           </div>
         </form>
       )}
