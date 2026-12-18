@@ -18,6 +18,8 @@ type monthMoney struct {
 	CustomerCosts int64  `json:"customer_costs_minor"` // minutes, storage, payment fees and AI
 	RunningCosts  int64  `json:"running_costs_minor"`  // entered by hand
 	Left          int64  `json:"left_minor"`
+	DebtPaid      int64  `json:"debt_paid_minor"`     // paid on what the company owes; not in what is left
+	DebtReceived  int64  `json:"debt_received_minor"` // taken in on what is owed to the company; not in what is left
 }
 
 type moneyAnswer struct {
@@ -143,5 +145,10 @@ func (s *server) money(ctx context.Context, user string, entries []costItem) (mo
 	fx, at := s.fx.rates(ctx), time.Unix(now(), 0).UTC()
 	out := moneyByMonth(b, u, ai, entries, rates, financeFrom(b, entries, rates, fx, main, at).Currency, fx, at)
 	out.BillingSet = s.billingConnected()
+	if debts, err := s.readDebts(ctx); err != nil {
+		log.Printf("WARN money by month, debts: %v", err)
+	} else {
+		debtPaymentsByMonth(&out, debts, fx)
+	}
 	return out, nil
 }

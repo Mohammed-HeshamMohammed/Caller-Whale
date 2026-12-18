@@ -10,13 +10,13 @@ import { SecondStep, needsSecondStep, useSecondStep } from "./SecondStep.tsx";
 /** The dashboard's authed request to the auth service (it adds the token and turns refusals into messages). */
 export type Api = (method: string, path: string, body?: object) => Promise<any>;
 
-const moneyDigits = (currency: string) => new Intl.NumberFormat(undefined, { style: "currency", currency }).resolvedOptions().maximumFractionDigits ?? 2;
+export const moneyDigits = (currency: string) => new Intl.NumberFormat(undefined, { style: "currency", currency }).resolvedOptions().maximumFractionDigits ?? 2;
 export const money = (minor: number, currency: string) => new Intl.NumberFormat(undefined, { style: "currency", currency, maximumFractionDigits: moneyDigits(currency) }).format(minor / 10 ** moneyDigits(currency));
 const when = (seconds: number) => seconds ? new Date(seconds * 1000).toLocaleDateString(undefined, { year: "numeric", month: "short", day: "numeric" }) : "Never";
 const pct = (part: number, whole: number) => whole ? `${Math.round(part / whole * 100)}%` : "0%";
 const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 
-function useLoad<T>(request: Api, path: string, again = 0) {
+export function useLoad<T>(request: Api, path: string, again = 0) {
   const [state, setState] = useState<{ data: T | null; error: string; loading: boolean }>({ data: null, error: "", loading: true });
   useEffect(() => {
     let live = true;
@@ -150,9 +150,9 @@ export function MembersTable({ request, canGive = false, auth, find = "", onOpen
 
 const incomeNames: Record<string, string> = { services: "Services", sales: "Sales", partner: "Partners", other: "Other" };
 type Cost = { id: string; direction?: string; label: string; category: string; amount_minor: number; currency: string; interval: string; day?: string; note: string; created_at: number };
-type MonthMoney = { month: string; customers_minor: number; other_income_minor: number; customer_costs_minor: number; running_costs_minor: number; left_minor: number };
+type MonthMoney = { month: string; customers_minor: number; other_income_minor: number; customer_costs_minor: number; running_costs_minor: number; left_minor: number; debt_paid_minor?: number; debt_received_minor?: number };
 export type Money = { currency: string; months: MonthMoney[]; billing_set: boolean; customers_counted: boolean; minutes_counted: boolean; ai_counted: boolean; other_currency_costs: number };
-const dayText = (day: string, style: Intl.DateTimeFormatOptions) => new Date(`${day}T00:00:00Z`).toLocaleDateString(undefined, { ...style, timeZone: "UTC" });
+export const dayText = (day: string, style: Intl.DateTimeFormatOptions) => new Date(`${day}T00:00:00Z`).toLocaleDateString(undefined, { ...style, timeZone: "UTC" });
 
 /** What is not in the figures, said once under them. */
 function MoneyNotes({ data }: { data: Money }) {
@@ -185,12 +185,14 @@ export function MoneyByMonth({ request, openCosts }: { request: Api; openCosts: 
   if (!data.money) return <p className="muted">The figures are being updated. Try again in a few minutes.</p>;
   const { months, currency } = data.money;
   const show = (minor: number) => money(minor, currency);
+  const debts = months.some(row => row.debt_paid_minor || row.debt_received_minor);
+  const debtText = (row: MonthMoney) => [row.debt_paid_minor ? `${show(row.debt_paid_minor)} paid` : "", row.debt_received_minor ? `${show(row.debt_received_minor)} received` : ""].filter(Boolean).join(", ") || "—";
   return <>
     <MoneyNow data={data.money} />
     <div className="admin-section-heading"><h3>Every month</h3><button type="button" className="button raised" onClick={openCosts}>Add a cost or income</button></div>
-    <div className="admin-table-wrap"><table className="admin-table money-months"><thead><tr><th scope="col">Month</th><th scope="col">Customers paid</th><th scope="col">Other income</th><th scope="col">Customer costs</th><th scope="col">Running costs</th><th scope="col">Left</th></tr></thead><tbody>{[...months].reverse().map(row => <tr key={row.month}>
-      <td data-label="Month"><strong>{dayText(`${row.month}-01`, { month: "short", year: "numeric" })}</strong></td><td data-label="Customers paid">{show(row.customers_minor)}</td><td data-label="Other income">{show(row.other_income_minor)}</td><td data-label="Customer costs">{show(row.customer_costs_minor)}</td><td data-label="Running costs">{show(row.running_costs_minor)}</td><td data-label="Left" className={row.left_minor < 0 ? "reviews-bad" : ""}><strong>{show(row.left_minor)}</strong></td></tr>)}</tbody></table></div>
-    <p className="muted">Something paid by the year is spread over its months. Customer costs use today's rates.</p>
+    <div className="admin-table-wrap"><table className="admin-table money-months"><thead><tr><th scope="col">Month</th><th scope="col">Customers paid</th><th scope="col">Other income</th><th scope="col">Customer costs</th><th scope="col">Running costs</th><th scope="col">Left</th>{debts && <th scope="col">Debt payments</th>}</tr></thead><tbody>{[...months].reverse().map(row => <tr key={row.month}>
+      <td data-label="Month"><strong>{dayText(`${row.month}-01`, { month: "short", year: "numeric" })}</strong></td><td data-label="Customers paid">{show(row.customers_minor)}</td><td data-label="Other income">{show(row.other_income_minor)}</td><td data-label="Customer costs">{show(row.customer_costs_minor)}</td><td data-label="Running costs">{show(row.running_costs_minor)}</td><td data-label="Left" className={row.left_minor < 0 ? "reviews-bad" : ""}><strong>{show(row.left_minor)}</strong></td>{debts && <td data-label="Debt payments">{debtText(row)}</td>}</tr>)}</tbody></table></div>
+    <p className="muted">Something paid by the year is spread over its months. Customer costs use today's rates.{debts && " Debt payments are shown on their own and do not change what is left: borrowing is not income and lending is not a cost."}</p>
     <MoneyNotes data={data.money} />
   </>;
 }
@@ -429,7 +431,7 @@ function GiveMembership({ request, auth, member, onClose, onGiven }: { request: 
 }
 
 /** A cost in another currency also read in the person's main currency, at today's rate, under the amount. */
-function inMain(minor: number, currency: string, main: { currency: string; rates: Rates | null }) {
+export function inMain(minor: number, currency: string, main: { currency: string; rates: Rates | null }) {
   if (currency === main.currency) return null;
   const converted = convertMinor(minor, currency, main.currency, main.rates);
   if (converted !== null) return <small className="owner-sub">≈ {formatMinor(converted, main.currency)}</small>;
