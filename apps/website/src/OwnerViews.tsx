@@ -114,39 +114,7 @@ export function PlatformOverview({ request, openCosts, waiting = 0, openReviews 
   </div>;
 }
 
-type Member = { id: string; name: string; email: string; joined_at: number; last_active: number; email_verified: boolean; two_step: boolean; disabled: boolean; workspaces: number; roles: string[] };
-
-export function MembersTable({ request, canGive = false, auth, find = "", onOpen }: { request: Api; canGive?: boolean; auth?: Auth; find?: string; onOpen?: (user: string) => void }) {
-  const [reload, setReload] = useState(0);
-  const [giving, setGiving] = useState<Member | null>(null);
-  const [given, setGiven] = useState("");
-  const { data, error, loading } = useLoad<{ members: Member[]; total: number; shown: number }>(request, "/v1/admin/members", reload);
-  const [query, setQuery] = useState(find);
-  useEffect(() => { if (find) setQuery(find); }, [find]);
-  const [filter, setFilter] = useState("all");
-  const rows = useMemo(() => (data?.members || []).filter(member => {
-    if (!`${member.name} ${member.email}`.toLowerCase().includes(query.trim().toLowerCase())) return false;
-    if (filter === "no_two_step") return !member.two_step;
-    if (filter === "unconfirmed") return !member.email_verified;
-    if (filter === "no_workspace") return member.workspaces === 0;
-    if (filter === "inactive") return member.last_active < Date.now() / 1000 - 30 * 86400;
-    return true;
-  }), [data, query, filter]);
-  if (loading && !data) return <p role="status" className="muted">Loading members…</p>;
-  if (error || !data) return <div className="admin-feedback card" role="alert"><h2>Members are unavailable</h2><p>{error || "Try again in a moment."}</p></div>;
-  return <section className="admin-team card" aria-labelledby="members-title">
-    <div className="admin-section-heading"><div><h2 id="members-title" className="sr-only">Members</h2><p className="muted">Everyone with an account who is not staff.{data.total > data.shown ? ` Showing the newest ${data.shown} of ${data.total}.` : ""}</p></div><span className="admin-count">{query || filter !== "all" ? `${rows.length} of ${data.members.length}` : data.total} {data.total === 1 ? "member" : "members"}</span></div>
-    <div className="admin-toolbar"><label>Search members<input type="search" placeholder="Name or email" value={query} onChange={event => setQuery(event.target.value)} /></label><label>Show<select value={filter} onChange={event => setFilter(event.target.value)}><option value="all">Everyone</option><option value="no_two_step">Without two-step</option><option value="unconfirmed">Email not confirmed</option><option value="no_workspace">Not in a workspace</option><option value="inactive">Not seen in 30 days</option></select></label></div>
-    {data.members.length === 0 ? <div className="admin-empty"><h3>No members yet</h3><p>People who sign up will appear here.</p></div> : rows.length === 0 ? <div className="admin-empty"><h3>No matches</h3><p>Try a different name, email, or filter.</p><button type="button" className="button raised" onClick={() => { setQuery(""); setFilter("all"); }}>Clear filters</button></div> :
-      <div className="admin-table-wrap"><table className="admin-table"><thead><tr><th scope="col">Member</th><th scope="col">Workspaces</th><th scope="col">Security</th><th scope="col">Joined</th><th scope="col">Last seen</th>{canGive && <th scope="col"><span className="sr-only">Action</span></th>}</tr></thead><tbody>{rows.map(member => <tr key={member.id}>
-        <td data-label="Member"><span className="admin-person"><span className="admin-person-avatar" aria-hidden="true">{(member.name || member.email || "?").charAt(0).toUpperCase()}</span><span><strong>{onOpen ? <button type="button" className="staff-text-button" onClick={() => onOpen(member.id)}>{member.name || member.email}</button> : member.name || member.email}</strong><small>{member.email}</small></span></span></td>
-        <td data-label="Workspaces">{member.workspaces ? <>{plural(member.workspaces, "workspace")}<small className="owner-sub">{[...new Set(member.roles.map(role => workspaceRoleName(role)))].join(", ")}</small></> : <span className="muted">None</span>}</td>
-        <td data-label="Security"><span className={`owner-badge ${member.two_step ? "good" : ""}`}>{member.two_step ? "Two-step on" : "No two-step"}</span> {!member.email_verified && <span className="owner-badge warn">Email not confirmed</span>} {member.disabled && <span className="owner-badge bad">Disabled</span>}</td>
-        <td data-label="Joined">{when(member.joined_at)}</td><td data-label="Last seen">{when(member.last_active)}</td>{canGive && <td data-label="Action"><button type="button" className="staff-text-button" onClick={() => { setGiven(""); setGiving(member); }}>Give membership</button></td>}</tr>)}</tbody></table></div>}
-    {given && <p className="notice" role="status">{given}</p>}
-    {giving && auth && <GiveMembership request={request} auth={auth} member={giving} onClose={() => setGiving(null)} onGiven={text => { setGiving(null); setGiven(text); setReload(count => count + 1); }} />}
-  </section>;
-}
+export type Member = { id: string; name: string; email: string; joined_at: number; last_active: number; email_verified: boolean; two_step: boolean; disabled: boolean; workspaces: number; roles: string[] };
 
 const incomeNames: Record<string, string> = { services: "Services", sales: "Sales", partner: "Partners", other: "Other" };
 type Cost = { id: string; direction?: string; label: string; category: string; amount_minor: number; currency: string; interval: string; day?: string; note: string; created_at: number };
@@ -359,7 +327,7 @@ const limitText = (value: number | null | undefined) => (value === null || value
 
 /** An owner or cofounder gives a person a plan they arranged with them: it opens their own workspace and starts the plan (kept by
  * Caller Whale itself until a payment provider is connected, then by billing). */
-function GiveMembership({ request, auth, member, onClose, onGiven }: { request: Api; auth: Auth; member: Member; onClose: () => void; onGiven: (text: string) => void }) {
+export function GiveMembership({ request, auth, member, onClose, onGiven }: { request: Api; auth: Auth; member: Member; onClose: () => void; onGiven: (text: string) => void }) {
   const { data, error } = useLoad<{ plans: PlanOption[] }>(request, "/v1/admin/plans");
   const { data: catalog } = useLoad<{ workspace: { key: string; name: string; assignable: boolean }[] }>(request, "/v1/roles");
   const [plan, setPlan] = useState("");

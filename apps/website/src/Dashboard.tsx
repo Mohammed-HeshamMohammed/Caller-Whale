@@ -14,7 +14,8 @@ import { RoleBadges, type Access } from "./RoleBadges.tsx";
 import { PLATFORM_ROLES } from "./roles.ts";
 import { ApiError, needsSecondStep, refuseWaiting, useSecondStep } from "./SecondStep.tsx";
 import { AnnouncementManager } from "./AnnouncementManager.tsx";
-import { MembersTable, PlatformOverview } from "./OwnerViews.tsx";
+import { PlatformOverview } from "./OwnerViews.tsx";
+import { MembersPage } from "./Members.tsx";
 import { CostsPage } from "./Debts.tsx";
 import { InviteManager, PendingInvitations, WorkspaceManager, WorkspaceSecondStep, activeWords, askAccessDays, idleDays, isIdle, lengthWords } from "./AccessManagement.tsx";
 import { AccessHistory } from "./AccessHistory.tsx";
@@ -380,8 +381,8 @@ function StaffDashboard({ access, auth, authBase, me, onSaved }: { access: Acces
         </div>
       </>
       : <UsageOverview access={access} auth={auth} authBase={authBase} me={me} />)}
-    {status === "ready" && shownView === "members" && <MembersTable request={request} canGive={canManage} auth={auth} find={findMember} onOpen={showPerson} />}
-    {status === "ready" && shownView === "person" && (openPerson ? <Person request={request} auth={auth} canManage={canManage} user={openPerson} onAgency={org => { setOpenAgency(org); openView("agencies"); }} onBack={() => openView("members")} /> : <MembersTable request={request} canGive={canManage} auth={auth} onOpen={showPerson} />)}
+    {status === "ready" && shownView === "members" && <MembersPage request={request} auth={auth} role={access.platform_role} find={findMember} onOpen={showPerson} onAgency={org => { setOpenAgency(org); openView("agencies"); }} />}
+    {status === "ready" && shownView === "person" && (openPerson ? <Person request={request} auth={auth} role={access.platform_role} canManage={canManage} user={openPerson} onAgency={org => { setOpenAgency(org); openView("agencies"); }} onBack={() => openView("members")} /> : <MembersPage request={request} auth={auth} role={access.platform_role} onOpen={showPerson} onAgency={org => { setOpenAgency(org); openView("agencies"); }} />)}
     {canManage && status === "ready" && shownView === "costs" && <CostsPage openUsage={() => openView("usage")} request={request} auth={auth} saved={String(me.currency || "")} />}
     {canManage && status === "ready" && shownView === "announcement" && <AnnouncementManager request={request} auth={auth} />}
     {status === "ready" && shownView === "help" && <StaffHelp auth={auth} authBase={authBase} canAct={canAct} open={openChat} />}
