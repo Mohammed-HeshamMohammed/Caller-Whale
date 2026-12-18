@@ -8376,11 +8376,23 @@ tbody tr.is-clickable { cursor: pointer; }
 .assign-note { margin: 0; }
 .assign-targets { max-height: 300px; overflow-y: auto; }
 .assign-people { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 18px; }
-.assign-people .switch-field > span:last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.assign-people .switch-field { align-items: flex-start; }
+.assign-people .switch-field .switch-track { margin-top: 2px; }
 .assign-find { display: flex; gap: 12px; align-items: center; }
 .assign-find input { flex: 1; min-width: 0; }
 .assign-targets > p { margin: 0; }
 .assign-share { margin: 0; font-weight: 500; }
+.assign-choices { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.assign-choice { display: flex; gap: 10px; align-items: flex-start; padding: 12px 14px; border: 1px solid var(--line); border-radius: 12px; cursor: pointer; }
+.assign-choice.is-on { border-color: var(--primary); box-shadow: 0 0 0 1px var(--primary) inset; }
+.assign-choice.is-disabled { opacity: .55; cursor: not-allowed; }
+.assign-choice input { margin-top: 3px; accent-color: var(--primary); }
+.assign-choice span { display: grid; gap: 3px; }
+.assign-choice strong { font-size: 13px; font-weight: 600; }
+.assign-choice small, .assign-person small { color: var(--muted); font-size: 12px; line-height: 1.35; }
+.assign-person { display: grid; gap: 1px; min-width: 0; }
+.switch-field.is-disabled { opacity: .55; cursor: not-allowed; }
+@media (max-width: 560px) { .assign-choices { grid-template-columns: 1fr; } }
 .assign-actions { align-items: center; flex-wrap: wrap; }
 .assign-progress { display: grid; gap: 12px; min-width: min(420px, 86vw); }
 @media (max-width: 560px) { .assign-grid, .assign-people { grid-template-columns: 1fr; } }
