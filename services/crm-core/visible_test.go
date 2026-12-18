@@ -131,7 +131,7 @@ func TestADeputySeesTheTeamTheyDeputiseNotTheirOwnTeamsLeads(t *testing.T) {
 		slices.Sort(out)
 		return out
 	}
-	want := []string{"my own lead", "the deputised team's lead"}
+	want := []string{"My Own Lead", "The Deputised Team's Lead"} // lead names start each word with a capital (0081)
 	if got := names(`SELECT l.name FROM leads l WHERE cw_visible_lead(l.id)`); !slices.Equal(got, want) {
 		t.Fatalf("row security shows %v, want %v", got, want)
 	}

@@ -46,10 +46,10 @@ func TestTheTeamSwitchFiltersTheLeadsByTeam(t *testing.T) {
 		}
 		return got
 	}
-	if got := names("&team=" + teamA); len(got) != 1 || got[0] != "Tampa lead" {
+	if got := names("&team=" + teamA); len(got) != 1 || got[0] != "Tampa Lead" {
 		t.Errorf("Tampa only: %v", got)
 	}
-	if got := strings.Join(names(""), ","); !strings.Contains(got, "Tampa lead") || !strings.Contains(got, "Orlando lead") {
+	if got := strings.Join(names(""), ","); !strings.Contains(got, "Tampa Lead") || !strings.Contains(got, "Orlando Lead") {
 		t.Errorf("all my teams: %v", got)
 	}
 	if status, _ := e.call(bob, orgA, "GET", "/api/v1/leads/search?team=not-a-team", nil); status != 400 {
