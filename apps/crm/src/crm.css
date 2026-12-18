@@ -8968,3 +8968,13 @@ html:has(.crm-window) {
   gap: 14px;
   max-width: 560px;
 }
+
+/* The Team page's tabs: the same row of section buttons as Settings, then one section at a time. */
+.team-tab-panel {
+  display: grid;
+  gap: 17px;
+}
+.team-tab-panel:empty::after {
+  content: "Nothing here for your role yet.";
+  color: var(--muted);
+}

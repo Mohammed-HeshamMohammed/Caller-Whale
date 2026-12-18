@@ -653,7 +653,7 @@ export function App() {
       case "settings":
         return <Settings section={parts[1]} />;
       case "team":
-        return <Team />;
+        return <Team section={parts[1]} />;
       case "sync":
         return <Sync />;
       case "personal":

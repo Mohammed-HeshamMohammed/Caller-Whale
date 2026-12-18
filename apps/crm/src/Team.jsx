@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { CheckCircle, Handshake, Phone, UsersThree } from "@phosphor-icons/react";
+import { CheckCircle, Clock, Handshake, Phone, PhoneCall, Pulse, Star, Target, UsersThree } from "@phosphor-icons/react";
 import { ROLES, SIGN_IN } from "./data.ts";
 import { capability, leadCounts, teamNames, visibleLeads, visibleTasks } from "./model.ts";
 
@@ -15,8 +15,9 @@ import { Attendance } from "./Attendance.jsx";
 import { LiveBoard } from "./LiveBoard.jsx";
 import { PhoneNumbers } from "./PhoneNumbers.jsx";
 
-/** Everyone on the team in one place: what they own, what is waiting on them and where to go next. */
-export function Team() {
+/** Everyone on the team, in tabs: the people and what they own (the default), what they are doing now, goals, call quality, time and
+ * shifts, and (for the owner) the phone numbers. The sample workspace has only People, so it shows no tabs. */
+export function Team({ section = "people" }) {
   const { state, navigate, notify } = useCrm();
   const finance = capability(state, "finance");
   // A solo operator who wants to add callers makes the same workspace an agency (D59, D203).
@@ -66,6 +67,20 @@ export function Team() {
   // eslint-disable-next-line react-hooks/exhaustive-deps -- everything counted comes from state
   }, [state]);
 
+  const tabs = [
+    { id: "people", label: "People", icon: UsersThree },
+    ...(state.remote
+      ? [
+          { id: "activity", label: "Activity", icon: Pulse },
+          { id: "goals", label: "Goals", icon: Target },
+          { id: "quality", label: "Call quality", icon: Star },
+          { id: "time", label: "Time & shifts", icon: Clock },
+        ]
+      : []),
+    ...(owner ? [{ id: "numbers", label: "Phone numbers", icon: PhoneCall }] : []),
+  ];
+  const tab = tabs.some(item => item.id === section) ? section : "people";
+
   const unassigned = counts.unassigned;
   const openTasks = people.reduce((sum, person) => sum + person.tasks, 0);
   const activeLeads = people.reduce((sum, person) => sum + person.leads, 0);
@@ -75,12 +90,38 @@ export function Team() {
       <PageHeader title="Team" description="Who owns what, and what is waiting on them.">
         {solo && <Button variant="primary" disabled={upgrading} onClick={upgrade}>{upgrading ? "Upgrading…" : "Make this an agency"}</Button>}
       </PageHeader>
-      {state.remote && <LiveBoard />}
-      {state.remote && <Goals />}
-      {state.remote && <TeamMonitor />}
-      {state.remote && <Quality />}
-      {state.remote && <Attendance />}
-      {owner && <PhoneNumbers notify={notify} />}
+      {tabs.length > 1 && (
+        <div className="settings-tabs team-tabs" role="tablist" aria-label="Team sections">
+          {tabs.map(item => (
+            <Button
+              key={item.id}
+              role="tab"
+              aria-selected={tab === item.id}
+              icon={item.icon}
+              variant={tab === item.id ? "primary" : ""}
+              onClick={() => navigate(item.id === "people" ? "team" : "team/" + item.id)}
+            >
+              {item.label}
+            </Button>
+          ))}
+        </div>
+      )}
+      {tab !== "people" && (
+        // A section with nothing for this role shows a line instead of a blank page (.team-tab-panel:empty).
+        <div className="team-tab-panel" key={tab}>
+          {tab === "activity" && (
+            <>
+              <LiveBoard />
+              <TeamMonitor />
+            </>
+          )}
+          {tab === "goals" && <Goals />}
+          {tab === "quality" && <Quality />}
+          {tab === "time" && <Attendance />}
+          {tab === "numbers" && <PhoneNumbers notify={notify} />}
+        </div>
+      )}
+      {tab === "people" && <>
       <div className="metrics-grid">
         {[
           ["People", people.length, "On this workspace", UsersThree],
@@ -151,6 +192,7 @@ export function Team() {
           </Card>
         ))}
       </div>
+      </>}
     </>
   );
 }
