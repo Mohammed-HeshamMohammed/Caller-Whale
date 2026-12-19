@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { api } from "./remote/api.ts";
-import { Badge, Card, DataTable, Segmented, useTableView } from "./ui.jsx";
+import { Badge, Button, Card, DataTable, Segmented, useTableView } from "./ui.jsx";
 
 const RANGES = [
   { id: "today", label: "Today", days: 1 },
@@ -32,6 +32,14 @@ const day = date => {
 };
 const when = value => (value ? new Date(value).toLocaleString([], { dateStyle: "medium", timeStyle: "short" }) : "—");
 const percent = (part, whole) => (whole ? `${Math.round((part / whole) * 100)}%` : "—");
+/** "Today 14:02", "Yesterday 09:10", or "Dec 17" for older ones. */
+const recently = value => {
+  if (!value) return "—";
+  const date = new Date(value);
+  const days = Math.round((new Date().setHours(0, 0, 0, 0) - new Date(date).setHours(0, 0, 0, 0)) / 86400000);
+  const time = date.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+  return days === 0 ? `Today ${time}` : days === 1 ? `Yesterday ${time}` : date.toLocaleDateString([], { month: "short", day: "numeric", ...(date.getFullYear() === new Date().getFullYear() ? {} : { year: "numeric" }) });
+};
 const ROLE_NAMES = { owner: "Agency owner", solo: "Solo operator", manager: "Team manager", caller: "Caller", closer: "Acquisitions / closer" };
 
 /** What each person the viewer manages did over a range of days, from the server, with their recent activity on demand. An agency
@@ -92,6 +100,16 @@ export function TeamMonitor() {
     // The less used counts start hidden; "Columns" brings them back.
     ["callbacks", "bad", "worked", "held", "open"],
   );
+  const download = () => {
+    const cell = value => `"${String(value ?? "").replaceAll('"', "'")}"`;
+    const lines = [["Person", "Calls", "Reached", "Qualified", "Callbacks", "Wrong numbers", "Do not call", "Leads worked", "Leads held", "Tasks done", "Open tasks", "Overdue tasks", "Last active"].join(",")];
+    for (const row of rows) lines.push([row.name, row.dials, row.connects, row.qualified, row.callbacks, row.bad_numbers, row.do_not_call, row.leads_worked, row.leads_held, row.tasks_done, row.tasks_open, row.tasks_overdue, row.last_active || ""].map(cell).join(","));
+    const link = document.createElement("a");
+    link.href = URL.createObjectURL(new Blob([lines.join("\n") + "\n"], { type: "text/csv" }));
+    link.download = `team-results-${data?.from || ""}-to-${data?.to || ""}.csv`;
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+  };
   const recent = row => (
     <div className="team-activity" aria-live="polite">
       <h3>Recent activity · {row.name}</h3>
@@ -121,9 +139,9 @@ export function TeamMonitor() {
 
   return (
     <Card
-      title="Activity"
+      title="Results"
       subtitle={rows.length > 1 ? "What each person you manage did, counted from their calls, notes and tasks." : "What you did, counted from your calls, notes and tasks."}
-      action={<Segmented label="Range" value={range} options={RANGES} onChange={setRange} />}
+      action={<div className="attendance-actions"><Segmented label="Range" value={range} options={RANGES} onChange={setRange} />{rows.length > 0 && <Button onClick={download}>Download CSV</Button>}</div>}
       className="table-card team-monitor"
     >
       {error ? (
@@ -132,9 +150,13 @@ export function TeamMonitor() {
         <p className="muted" role="status">Counting…</p>
       ) : (
         <>
-          <p className="muted team-monitor-sum">
-            {sum("dials").toLocaleString()} calls · {sum("connects").toLocaleString()} reached ({percent(sum("connects"), sum("dials"))}) · {sum("qualified").toLocaleString()} qualified · {sum("tasks_done").toLocaleString()} tasks done
-          </p>
+          <ul className="stat-strip" aria-label="Totals for these days">
+            <li><span>Calls</span><strong>{n(sum("dials"))}</strong></li>
+            <li><span>Reached</span><strong>{n(sum("connects"))}</strong><small>{percent(sum("connects"), sum("dials"))} of calls</small></li>
+            <li><span>Qualified</span><strong>{n(sum("qualified"))}</strong></li>
+            <li><span>Tasks done</span><strong>{n(sum("tasks_done"))}</strong></li>
+            <li className={sum("tasks_overdue") ? "is-warn" : ""}><span>Overdue tasks</span><strong>{n(sum("tasks_overdue"))}</strong><small>{n(sum("tasks_open"))} open</small></li>
+          </ul>
           <DataTable
             view={table}
             rowKey={row => row.user_id}
@@ -146,8 +168,8 @@ export function TeamMonitor() {
                 label: "Person",
                 cell: row => (
                   <>
-                    <button type="button" className="text-link" onClick={() => setOpen(open === row.user_id ? "" : row.user_id)} aria-expanded={open === row.user_id}>
-                      {row.name}
+                    <button type="button" className="text-link" onClick={() => setOpen(open === row.user_id ? "" : row.user_id)} aria-expanded={open === row.user_id} title="Show their recent activity">
+                      {open === row.user_id ? "▾" : "▸"} {row.name}
                     </button>
                     <small>
                       {row.roles.map(role => ROLE_NAMES[role] || role).join(", ")}
@@ -158,7 +180,7 @@ export function TeamMonitor() {
                 ),
               },
               { id: "calls", label: "Calls", cell: row => n(row.dials) },
-              { id: "reached", label: "Reached", cell: row => <>{n(row.connects)} <small>{percent(row.connects, row.dials)}</small></> },
+              { id: "reached", label: "Reached", cell: row => <>{n(row.connects)} <small>{percent(row.connects, row.dials)}</small>{row.dials > 0 && <span className="pct-bar" aria-hidden="true"><i style={{ width: `${Math.min(100, Math.round((row.connects / row.dials) * 100))}%` }} /></span>}</> },
               { id: "qualified", label: "Qualified", cell: row => n(row.qualified) },
               { id: "callbacks", label: "Callbacks", cell: row => n(row.callbacks) },
               { id: "bad", label: "Wrong / DNC", cell: row => `${n(row.bad_numbers)} / ${n(row.do_not_call)}` },
@@ -166,7 +188,7 @@ export function TeamMonitor() {
               { id: "held", label: "Leads held", cell: row => n(row.leads_held) },
               { id: "done", label: "Tasks done", cell: row => n(row.tasks_done) },
               { id: "open", label: "Open tasks", cell: row => <>{n(row.tasks_open)}{row.tasks_overdue ? <small> {row.tasks_overdue} overdue</small> : null}</> },
-              { id: "last", label: "Last active", cell: row => when(row.last_active) },
+              { id: "last", label: "Last active", cell: row => recently(row.last_active) },
             ]}
           />
         </>
