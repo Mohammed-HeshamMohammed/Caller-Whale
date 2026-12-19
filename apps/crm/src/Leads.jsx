@@ -58,6 +58,8 @@ export function Leads() {
   const [assignee, setAssignee] = useState(assigneeParam);
   useEffect(() => setAssignee(assigneeParam), [assigneeParam]);
   const [hideEmpty, setHideEmpty] = useState(false);
+  const [quality, setQuality] = useState("");
+  const [dueOnly, setDueOnly] = useState(false);
   const [showArchived, setShowArchived] = useState(false);
   const client = state.role === "client";
   // A big workspace sends this device a window of its leads: searching asks the server for the rest.
@@ -96,7 +98,12 @@ export function Leads() {
   );
   // Newest first, so an import's leads show at the top as each batch is added (the table's own sorting still applies on top).
   const newestFirst = useMemo(() => [...windowLeads].sort((a, b) => String(b.createdAt || "").localeCompare(String(a.createdAt || ""))), [windowLeads]);
-  const leads = serverMode ? served.ids.map(id => byId.get(id)).filter(Boolean) : newestFirst;
+  const nowStamp = (() => { const d = new Date(); const pad = n => String(n).padStart(2, "0"); return `${today()}T${pad(d.getHours())}:${pad(d.getMinutes())}`; })();
+  const callbackDue = lead => Boolean(lead.callback) && `${lead.callbackDate || today()}T${lead.callback}` <= nowStamp;
+  const base = serverMode ? served.ids.map(id => byId.get(id)).filter(Boolean) : newestFirst;
+  // Phone quality and "callback due" filter what this device holds; on a big workspace the server pages, so they are not offered there.
+  const leads = serverMode ? base : base.filter(lead => (!quality || lead.verdict === quality) && (!dueOnly || callbackDue(lead)));
+  const qualities = [...new Set(base.map(lead => lead.verdict).filter(Boolean))];
   // Refresh: the newest records now, and again every 15 seconds while the page is open and visible (when "Auto refresh" is on).
   const [autoRefresh, setAutoRefresh] = useState(() => {
     try {
@@ -177,8 +184,22 @@ export function Leads() {
   }
   return (
     <>
-      {/* The page's name is already in the sidebar and the tab, so it is kept for screen readers only. */}
-      <h1 className="sr-only">{client ? "Shared properties" : "Leads"}</h1>
+      <PageHeader
+        title={client ? "Shared properties" : "Leads"}
+        description={
+          (serverMode ? served.total : leads.length).toLocaleString() +
+          (serverMode ? (served.total === 1 ? " lead" : " leads") : leads.length === 1 ? " lead" : " leads") +
+          (!serverMode && !client ? ` · ${leads.filter(callbackDue).length} with a callback due · ${leads.filter(lead => !lead.calls?.length).length} never called` : "")
+        }
+      >
+        {(capability(state, "export") || editable) && (
+          <>
+            {capability(state, "export") && <Button icon={Export} onClick={exportRows}>Export view</Button>}
+            {canAssign && <Button onClick={() => setAssigning(true)}>Give leads</Button>}
+            {editable && <Button variant="primary new-action" icon={Plus} onClick={() => navigate("work/leads/new")}>New lead</Button>}
+          </>
+        )}
+      </PageHeader>
       <div className="filter-bar">
         <div className="search-with-state">
           <Search value={search} onChange={setSearch} placeholder={client ? "Search shared properties" : "Owner, property or phone"} />
@@ -202,6 +223,13 @@ export function Leads() {
             )}
           </>
         )}
+        {!client && !serverMode && qualities.length > 1 && (
+          <Select aria-label="Filter by phone quality" value={quality} onChange={event => setQuality(event.target.value)}>
+            <option value="">All phone quality</option>
+            {qualities.map(item => <option key={item}>{item}</option>)}
+          </Select>
+        )}
+        {!client && !serverMode && <Checkbox label="Callback due" checked={dueOnly} onChange={event => setDueOnly(event.target.checked)} />}
         <Segmented label="Lead view" value={view} options={["List", "Map"]} onChange={setView} />
         <Checkbox label="Hide empty fields" checked={hideEmpty} onChange={event => setHideEmpty(event.target.checked)} />
         {!client && !serverMode && archivedCount > 0 && (
@@ -226,29 +254,25 @@ export function Leads() {
             />
           </div>
         )}
-        {(capability(state, "export") || editable) && (
-          <div className="filter-actions">
-            {capability(state, "export") && (
-              <Button icon={Export} onClick={exportRows}>
-                Export view
-              </Button>
-            )}
-            {canAssign && (
-              <Button onClick={() => setAssigning(true)}>
-                Give leads
-              </Button>
-            )}
-            {editable && (
-              <Button variant="primary new-action" icon={Plus} onClick={() => navigate("work/leads/new")}>
-                New lead
-              </Button>
-            )}
-          </div>
-        )}
       </div>
+      {(stage !== "All stages" || assignee !== "All people" || quality || dueOnly || term) && (
+        <div className="chip-row active-filters" aria-label="Active filters">
+          {term && <button type="button" className="chip" aria-pressed onClick={() => setSearch("")}>Search: {term} ×</button>}
+          {stage !== "All stages" && <button type="button" className="chip" aria-pressed onClick={() => setStage("All stages")}>{stage} ×</button>}
+          {assignee !== "All people" && <button type="button" className="chip" aria-pressed onClick={() => setAssignee("All people")}>{assignee} ×</button>}
+          {quality && <button type="button" className="chip" aria-pressed onClick={() => setQuality("")}>{quality} ×</button>}
+          {dueOnly && <button type="button" className="chip" aria-pressed onClick={() => setDueOnly(false)}>Callback due ×</button>}
+          <button type="button" className="text-button" onClick={() => { setSearch(""); setStage("All stages"); setAssignee("All people"); setQuality(""); setDueOnly(false); }}>Clear all</button>
+        </div>
+      )}
       {selected.length > 0 && (
-        <div className="bulk-bar">
+        <div className={"bulk-bar"}>
           <strong>{selected.length} selected</strong>
+          {!serverMode && leads.filter(lead => canEditLead(state, lead.id)).length > selected.length && (
+            <button type="button" className="text-button" onClick={() => setSelected(leads.filter(lead => canEditLead(state, lead.id)).map(lead => lead.id))}>
+              Select all {leads.filter(lead => canEditLead(state, lead.id)).length} matching
+            </button>
+          )}
           <Select aria-label="Bulk lead stage" value={bulkStage} onChange={event => setBulkStage(event.target.value)}>
             {LEAD_STAGES.map(item => (
               <option key={item}>{item}</option>
@@ -292,7 +316,7 @@ export function Leads() {
           <LeadsMap leads={windowLeads} total={state.remote ? state.leadsTotal : 0} />
         )
       ) : (
-        <div className="card table-card" ref={card}>
+        <div className={"card table-card" + (selected.length ? " has-selection" : "")} ref={card}>
           <DataTable
             paged
             remote={serverMode ? { total: served.total, page, onPage: setPage, onSize: setSize } : null}
@@ -333,6 +357,7 @@ export function Leads() {
                     <strong>{tidyCase(lead.name)}</strong>
                     {markTeams && lead.team && <span className="lead-team-mark">{lead.team}</span>}
                     {!sameSource && lead.source && <small>{lead.source}</small>}
+                    {!client && lead.verdict && lead.verdict !== "Unverified" && <Status value={lead.verdict} />}
                   </button>
                 ),
               },
@@ -352,7 +377,6 @@ export function Leads() {
               ...(hasColumn.email ? [{ id: "email", label: "Email", cell: lead => lead.email || <span className="muted">—</span> }] : []),
               ...(hasColumn.value ? [{ id: "value", label: "Value", className: "num", cell: lead => (lead.value ? money(lead.value) : <span className="muted">—</span>) }] : []),
               ...(hasColumn.priority ? [{ id: "priority", label: "Priority", cell: lead => lead.priority }] : []),
-              ...(!client && hasColumn.verdict ? [{ id: "verdict", label: "Phone quality", cell: lead => (lead.verdict === "Unverified" ? <span className="quiet-value">{lead.verdict}</span> : <Status value={lead.verdict} />) }] : []),
               { id: "stage", label: "Stage", cell: lead => (lead.stage === "New" ? <span className="quiet-value">New</span> : <Status value={lead.stage} />) },
               ...(!client && hasColumn.assignee ? [{ id: "assignee", label: "Responsible person", cell: lead => (sameAssignee ? <Person name={lead.assignee} compact /> : <Person name={lead.assignee} link />) }] : []),
               ...(hasColumn.next
@@ -531,7 +555,7 @@ export function LeadDetail({ id }) {
           ))}
         </p>
       )}
-      <PageHeader title={lead.name} shared="lead-title" description={lead.address + " · " + lead.city}>
+      <PageHeader title={lead.name} shared="lead-title" description={lead.address + " · " + lead.city + (lead.stage ? " · " + lead.stage : "") + (lead.callback && !client ? " · Callback " + callbackLabel(lead.callbackDate, lead.callback) : "")}>
         {state.remote && state.role !== "client" && <CallButton lead={lead} notify={notify} />}
         {pending && <Badge tone="peach">Pending sync</Badge>}
         {lead.archived && <Badge tone="danger">Archived</Badge>}
@@ -631,33 +655,20 @@ export function LeadDetail({ id }) {
               label="Lead record sections"
               value={tab}
               onChange={setTab}
-              options={client ? ["Overview", "Location", "Documents"] : ["Overview", "Activity", "Location", "Documents", "Evidence"]}
+              options={client ? ["Overview", "Location", "Documents"] : [{ id: "Overview", label: "Overview" }, { id: "Activity", label: activities.length ? `Activity ${activities.length}` : "Activity" }, "Location", "Documents", "Evidence"]}
             />
           </div>
           {tab === "Location" && <PropertyMap rows={[lead]} title="Property location" compact />}
           {tab === "Overview" && (
             <>
-              <Card title={client ? "Approved property context" : "The conversation so far"}>
+              <Card title={client ? "Approved property context" : "Summary"}>
                 <p className="body-copy">
                   {client
                     ? "Your team has shared this property for review. Use the approved brief below and ask questions in the shared notes."
                     : lead.motivation}
                 </p>
-                {!client && <Checkbox label="Hide empty fields" checked={hideEmpty} onChange={event => setHideEmpty(event.target.checked)} />}
                 {!client && (
                   <div className="detail-fields">
-                    {!(hideEmpty && !lead.email) && (
-                      <div>
-                        <small>Email</small>
-                        <span>{lead.email || <span className="muted">Not provided</span>}</span>
-                      </div>
-                    )}
-                    {!(hideEmpty && !lead.phone) && (
-                      <div>
-                        <small>Best phone</small>
-                        <span>{lead.phone || <span className="muted">Not provided</span>}</span>
-                      </div>
-                    )}
                     <div>
                       <small>Responsible person</small>
                       <Person name={lead.assignee} />
@@ -669,11 +680,44 @@ export function LeadDetail({ id }) {
                   </div>
                 )}
               </Card>
-              {!client && lead.sourceValues && <PropertyRecord lead={lead} hideEmpty={hideEmpty} />}
+              
               <Card
                 title={client ? "Shared notes" : "Notes & context"}
                 subtitle={client ? "Visible to you and the project team." : "Keep important details attached to the lead."}
               >
+                {(editable || capability(state, "publicComment")) && (
+                  <form
+                    className="note-form"
+                    onSubmit={event => {
+                      event.preventDefault();
+                      dispatch({ type: "NOTE", leadId: id, text: note, visibility });
+                      setNote("");
+                      notify(state.online ? "Note saved" : "Note added to the offline queue");
+                    }}
+                  >
+                    <label className="sr-only" htmlFor="lead-note">
+                      Add a lead note
+                    </label>
+                    <textarea
+                      id="lead-note"
+                      placeholder={client ? "Ask a question about this property…" : "What should the next person know?"}
+                      value={note}
+                      onChange={event => setNote(event.target.value)}
+                      required
+                    />
+                    <div className="row">
+                      {!client && (
+                        <Select aria-label="Note visibility" value={visibility} onChange={event => setVisibility(event.target.value)}>
+                          <option value="internal">Internal note</option>
+                          {lead.shared && <option value="shared">Shared with partner</option>}
+                        </Select>
+                      )}
+                      <Button variant="primary" disabled={!note.trim()} onClick={event => event.currentTarget.closest("form").requestSubmit()}>
+                        Save note
+                      </Button>
+                    </div>
+                  </form>
+                )}
                 {notes.map(item => {
                   // Connected: my note is one I wrote (by account), whatever my role; the demo compares the persona's name.
                   const mine = state.remote ? Boolean(item.authorId) && item.authorId === state.remote.user?.id : item.actor === ROLES[state.role].person;
@@ -737,40 +781,13 @@ export function LeadDetail({ id }) {
                   );
                 })}
                 {!notes.length && <p className="muted">No shared notes yet.</p>}
-                {(editable || capability(state, "publicComment")) && (
-                  <form
-                    className="note-form"
-                    onSubmit={event => {
-                      event.preventDefault();
-                      dispatch({ type: "NOTE", leadId: id, text: note, visibility });
-                      setNote("");
-                      notify(state.online ? "Note saved" : "Note added to the offline queue");
-                    }}
-                  >
-                    <label className="sr-only" htmlFor="lead-note">
-                      Add a lead note
-                    </label>
-                    <textarea
-                      id="lead-note"
-                      placeholder={client ? "Ask a question about this property…" : "What should the next person know?"}
-                      value={note}
-                      onChange={event => setNote(event.target.value)}
-                      required
-                    />
-                    <div className="row">
-                      {!client && (
-                        <Select aria-label="Note visibility" value={visibility} onChange={event => setVisibility(event.target.value)}>
-                          <option value="internal">Internal note</option>
-                          {lead.shared && <option value="shared">Shared with partner</option>}
-                        </Select>
-                      )}
-                      <Button variant="primary" disabled={!note.trim()} onClick={event => event.currentTarget.closest("form").requestSubmit()}>
-                        Save note
-                      </Button>
-                    </div>
-                  </form>
-                )}
               </Card>
+              {!client && lead.sourceValues && (
+                <>
+                  <div className="section-toolbar"><Checkbox label="Hide empty fields" checked={hideEmpty} onChange={event => setHideEmpty(event.target.checked)} /></div>
+                  <PropertyRecord lead={lead} hideEmpty={hideEmpty} />
+                </>
+              )}
             </>
           )}
           {tab === "Activity" && <CallHistory calls={[...(lead.calls || [])].reverse()} />}
@@ -818,52 +835,55 @@ export function LeadDetail({ id }) {
         </div>
         <aside className="detail-aside">
           <Card title="Next step">
+            <NextStepPanel lead={lead} tasks={tasks} client={client} />
             {!client && (
               <>
-                <Field label="Lead stage">
-                  <Select
-                    aria-label="Lead stage"
-                    disabled={!editable}
-                    value={lead.stage}
-                    onChange={event => {
-                      dispatch({ type: "UPDATE_LEAD", id, change: { stage: event.target.value } });
-                      notify("Lead stage updated");
-                    }}
-                  >
+                <div className="field stage-field">
+                  <span>Lead stage</span>
+                  <div className="stage-line" role="group" aria-label="Lead stage">
                     {LEAD_STAGES.map(item => (
-                      <option key={item}>{item}</option>
+                      <button
+                        key={item}
+                        type="button"
+                        className="chip"
+                        aria-pressed={lead.stage === item}
+                        disabled={!editable}
+                        onClick={() => {
+                          if (lead.stage === item) return;
+                          dispatch({ type: "UPDATE_LEAD", id, change: { stage: item } });
+                          notify("Lead stage updated");
+                        }}
+                      >
+                        {item}
+                      </button>
                     ))}
-                  </Select>
-                </Field>
-                <Field label="Callback date">
-                  <DatePicker
-                    aria-label="Callback date"
-                    min={today()}
-                    disabled={!editable}
-                    value={lead.callbackDate || ""}
-                    onChange={event =>
-                      dispatch({
-                        type: "UPDATE_LEAD",
-                        id,
-                        change: { callbackDate: event.target.value, callback: event.target.value ? lead.callback || "10:00" : "" },
-                      })
-                    }
-                  />
-                </Field>
-                <Field label="Callback time">
-                  <TimePicker
-                    aria-label="Callback time"
-                    disabled={!editable}
-                    value={lead.callback}
-                    onChange={event =>
-                      dispatch({
-                        type: "UPDATE_LEAD",
-                        id,
-                        change: { callback: event.target.value, callbackDate: event.target.value ? lead.callbackDate || today() : "" },
-                      })
-                    }
-                  />
-                </Field>
+                  </div>
+                </div>
+                <div className="field stage-field">
+                  <span>Callback</span>
+                  <div className="callback-row">
+                    <DatePicker
+                      aria-label="Callback date"
+                      min={today()}
+                      disabled={!editable}
+                      value={lead.callbackDate || ""}
+                      onChange={event =>
+                        dispatch({ type: "UPDATE_LEAD", id, change: { callbackDate: event.target.value, callback: event.target.value ? lead.callback || "10:00" : "" } })
+                      }
+                    />
+                    <TimePicker
+                      aria-label="Callback time"
+                      disabled={!editable}
+                      value={lead.callback}
+                      onChange={event =>
+                        dispatch({ type: "UPDATE_LEAD", id, change: { callback: event.target.value, callbackDate: event.target.value ? lead.callbackDate || today() : "" } })
+                      }
+                    />
+                    {(lead.callback || lead.callbackDate) && editable && (
+                      <Button onClick={() => dispatch({ type: "UPDATE_LEAD", id, change: { callbackDate: "", callback: "" } })}>Clear</Button>
+                    )}
+                  </div>
+                </div>
                 {capability(state, "assign") && (
                   <Field label="Responsible person" help={!state.online ? "Assignment needs an online connection." : "Changes follow the lead across lists."}>
                     <Select
@@ -883,7 +903,6 @@ export function LeadDetail({ id }) {
                 )}
               </>
             )}
-            <NextStepPanel lead={lead} tasks={tasks} client={client} />
           </Card>
           {!client && capability(state, "finance") && (
             <Card title="Deals" subtitle="Each transaction is tracked on its own.">
@@ -957,8 +976,8 @@ export function LeadDetail({ id }) {
                 "Added manually"
               )}
             </p>
-            {!client && <Person name={lead.assignee} link />}
-            <small>Record version {lead.version}</small>
+            {!client && <span title={"Record version " + lead.version}><Person name={lead.assignee} link /></span>}
+
           </Card>
         </aside>
       </div>
