@@ -38,6 +38,7 @@ import { HandoffDialog } from "./HandoffDialog.jsx";
 import { loadDraft } from "./handoff-draft.ts";
 import { CallTimer } from "./CallTimer.jsx";
 import { CallLog } from "./CallLog.jsx";
+import { visibleCallLog } from "./callLog.ts";
 import { ReadyModeImport } from "./ReadyModeImport.jsx";
 import { smsRecipient } from "./sms.ts";
 import { clearCallOutcome, endDemoCall, getCallSession, setCallSession, useCallSession } from "./callSession.ts";
@@ -77,6 +78,13 @@ import {
   count,
 } from "./ui.jsx";
 
+/** The nine outcomes in three groups, so a caller finds the one that fits without reading all nine. */
+const OUTCOME_GROUPS = [
+  { title: "Reached them", labels: ["Transfer", "Callback", "Not interested", "Language barrier"] },
+  { title: "Did not reach them", labels: ["Voicemail", "Not available", "Dead call"] },
+  { title: "Bad data", labels: ["Wrong number", "Do not call"] },
+];
+
 /** A lead can be called only if it has a phone number with digits in it. */
 // A caller may see only the last digits ("••• 6868", D163): the number is still there, and the dialer dials the real one.
 const hasPhone = lead => {
@@ -110,6 +118,8 @@ export function Calls({ target }) {
   const [, setDraftSaved] = useState(0);
   const [smsDrafts, setSmsDrafts] = useState({});
   const [autoDial, setAutoDial] = useState(false);
+  const [queueSearch, setQueueSearch] = useState("");
+  const [queueFilter, setQueueFilter] = useState("all");
   const callsView = new URLSearchParams(route.split("?")[1]).get("view") === "log" ? "Call log" : "Call queue";
   const autoQueue = useRef([]);
   // One outcome is saved at a time: the ref stops a second click at once, the state greys the buttons.
@@ -174,6 +184,20 @@ export function Calls({ target }) {
       .sort((a, b) => (a.key < b.key ? -1 : a.key > b.key ? 1 : a.index - b.index))
       .map(entry => entry.item);
   }, [callable, activeList, lists]);
+  const nowStamp = (() => { const d = new Date(); const pad = n => String(n).padStart(2, "0"); return `${today()}T${pad(d.getHours())}:${pad(d.getMinutes())}`; })();
+  // A callback is due once its day and time have come; it stays marked until the lead is called again.
+  const callbackDue = item => Boolean(item.callback) && `${item.callbackDate || today()}T${item.callback}` <= nowStamp;
+  const QUEUE_FILTERS = [["all", "All"], ["due", "Due now"], ["callbacks", "Callbacks"], ["new", "Never called"]];
+  const shownLeads = leads.filter(item => {
+    if (queueSearch && ![item.name, item.address, item.phone].join(" ").toLowerCase().includes(queueSearch.toLowerCase())) return false;
+    if (queueFilter === "due") return callbackDue(item);
+    if (queueFilter === "callbacks") return Boolean(item.callback);
+    if (queueFilter === "new") return !item.calls?.length;
+    return true;
+  });
+  const dueCount = leads.filter(callbackDue).length;
+  const todays = visibleCallLog(state).filter(call => new Date(call.startedAt || call.at).toDateString() === new Date().toDateString());
+  const todaysReached = todays.filter(call => CALL_OUTCOMES.find(item => item.label === call.outcome)?.meaning === "reached").length;
   const lead = callLocked ? visibleLeads(state).find(item => item.id === session.lead?.id) : leads.find(item => item.id === chosen) || leads[0];
   // Near the end of what is loaded, the next page comes by itself.
   const position = leads.findIndex(item => item.id === lead?.id);
@@ -312,13 +336,13 @@ export function Calls({ target }) {
   return (
     <>
       <div className="calls-heading">
-        <PageHeader title="Calls" titleAside={<Segmented label="Calls view" value={callsView} options={["Call queue", "Call log"]} onChange={value => navigate(route.split("?")[0] + (value === "Call log" ? "?view=log" : ""))} />}>
+        <PageHeader title="Calls" description={`${leads.length} in your queue${dueCount ? ` · ${dueCount} due now` : ""} · ${todays.length} ${todays.length === 1 ? "call" : "calls"} today${todays.length ? ` · ${todaysReached} reached` : ""}${autoDial ? " · Auto dial is on" : ""}`} titleAside={<Segmented label="Calls view" value={callsView} options={["Call queue", "Call log"]} onChange={value => navigate(route.split("?")[0] + (value === "Call log" ? "?view=log" : ""))} />}>
           <Button
             icon={autoDial ? Pause : Play}
             variant="auto-dial-button"
             aria-pressed={autoDial}
             disabled={manualDialBusy || (!autoDial && (!state.online || !autoEligible.length || (callLocked && !autoEligible.some(item => item.id === lead?.id))))}
-            title="Run through this demo queue. Save an outcome to start the next call. Callbacks and transfers pause auto dial."
+            title="Calls the next lead in the queue after you save each outcome. Callbacks and transfers pause it."
             onClick={toggleAutoDial}
           >
             {autoDial ? "Pause auto dial" : "Auto dial"}
@@ -347,9 +371,15 @@ export function Calls({ target }) {
               </Select>
             </div>
           )}
-          {leads.map((item, position) => (
+          <div className="queue-tools">
+            <Search label="Search the queue" placeholder="Search the queue" value={queueSearch} onChange={setQueueSearch} />
+            <div className="chip-row" role="group" aria-label="Show">
+              {QUEUE_FILTERS.map(([id, label]) => <button key={id} type="button" className="chip" aria-pressed={queueFilter === id} onClick={() => setQueueFilter(id)}>{label}{id === "due" && dueCount > 0 && <small>{dueCount}</small>}</button>)}
+            </div>
+          </div>
+          {shownLeads.map((item, position) => (
             <Fragment key={item.id}>
-              {!activeList && lists.length > 1 && (position === 0 || (leads[position - 1].datasetId || "") !== (item.datasetId || "")) && (
+              {!activeList && lists.length > 1 && (position === 0 || (shownLeads[position - 1].datasetId || "") !== (item.datasetId || "")) && (
                 <div className="queue-group">{lists.find(entry => entry.id === (item.datasetId || ""))?.name}</div>
               )}
               <button
@@ -365,7 +395,7 @@ export function Calls({ target }) {
                 <small>{item.address}</small>
                 <div>
                   <Status value={item.stage} />
-                  <span>{callbackLabel(item.callbackDate, item.callback) || "No time set"}</span>
+                  <span className={callbackDue(item) ? "queue-due" : ""}>{callbackDue(item) ? "Due · " : ""}{callbackLabel(item.callbackDate, item.callback) || "No time set"}</span>
                 </div>
                 <div>
                   <small className="muted">
@@ -382,6 +412,7 @@ export function Calls({ target }) {
               {pulled.busy ? "Loading…" : "More leads"}
             </Button>
           )}
+          {leads.length > 0 && !shownLeads.length && <p className="muted queue-none">No leads match. Change the search or filter.</p>}
           {!leads.length && (bigWorkspace && !pulled.done ? <SkeletonRows rows={5} columns={3} /> : <Empty title="No callable leads">Blocked and closed leads are left out.</Empty>)}
         </Card>
         <div className="call-main">
@@ -395,9 +426,6 @@ export function Calls({ target }) {
                     </Badge>
                     <Status value={lead.stage} />
                   </div>
-                  <Button icon={ChatCircle} disabled={!capability(state, "message") || !lead.phone?.trim()} onClick={() => setSmsLeadId(lead.id)}>
-                    SMS
-                  </Button>
                 </div>
                 <h2>{lead.name}</h2>
                 <p>
@@ -430,7 +458,9 @@ export function Calls({ target }) {
                     <div className="call-status-inner">
                       <div className="row">
                         <Status value={lead.verdict} />
-                        <span className="muted">Check calling permission before a real call</span>
+                        <span className="muted" title="Calling permission is checked again when you start a real call">
+                          {lead.calls?.length ? <>Last call: {lead.calls.at(-1).outcome} · {callTime(lead.calls.at(-1).at)}{lead.calls.at(-1).agent ? " · " + lead.calls.at(-1).agent : ""}</> : "Not called yet"}
+                        </span>
                       </div>
                     </div>
                   </div>
@@ -463,6 +493,9 @@ export function Calls({ target }) {
                 <div className="call-actions">
                   <div className="call-actions-start">
                     <Button onClick={() => navigate("work/leads/" + lead.id)}>Full lead record</Button>
+                    <Button icon={ChatCircle} disabled={!capability(state, "message") || !lead.phone?.trim()} onClick={() => setSmsLeadId(lead.id)}>
+                      SMS
+                    </Button>
                     {!lead.adHoc && capability(state, "handoff") && canEditLead(state, lead.id) && (
                       <Button icon={ClipboardText} onClick={() => setFillingForm(true)}>
                         {loadDraft(lead.id) ? "Handoff form · saved" : "Handoff form"}
@@ -481,20 +514,25 @@ export function Calls({ target }) {
                   awaitingOutcome ? "Quick outcomes save immediately. Conversation outcomes keep " + lead.name + " open for review; notes are optional." : activeCall ? "Quick outcomes save immediately. Conversation outcomes let you review any notes before saving." : "Record an outcome, even for a call made outside the app."
                 }
               >
-                <div className="outcome-grid">
-                  {CALL_OUTCOMES.map(item => (
-                    <Button
-                      key={item.label}
-                      title={item.help + (item.quick ? " · Saves immediately; no written feedback needed" : "")}
-                      disabled={manualDialBusy || saving}
-                      variant={item.label === "Transfer" ? "peach-button" : item.label === "Do not call" ? "danger-button" : ""}
-                      aria-pressed={callLocked ? selectedOutcome === item.label : undefined}
-                      onClick={() => chooseOutcome(item.label)}
-                    >
-                      {item.label} <span className="outcome-code">{item.code}</span>
-                    </Button>
-                  ))}
-                </div>
+                {OUTCOME_GROUPS.map(group => (
+                  <div className="outcome-group" key={group.title}>
+                    <h4>{group.title}</h4>
+                    <div className="outcome-grid">
+                      {CALL_OUTCOMES.filter(item => group.labels.includes(item.label)).map(item => (
+                        <Button
+                          key={item.label}
+                          title={item.help + (item.quick ? " · Saves immediately; no written feedback needed" : "")}
+                          disabled={manualDialBusy || saving}
+                          variant={item.label === "Transfer" ? "peach-button" : item.label === "Do not call" ? "danger-button" : ""}
+                          aria-pressed={callLocked ? selectedOutcome === item.label : undefined}
+                          onClick={() => chooseOutcome(item.label)}
+                        >
+                          {item.label} <kbd className="outcome-code">{item.code}</kbd>
+                        </Button>
+                      ))}
+                    </div>
+                  </div>
+                ))}
                 {askingCallback && (
                   <div className="callback-picker">
                     <Field label="Call back at" help="The callback is added to the lead and your tasks.">
@@ -533,11 +571,12 @@ export function Calls({ target }) {
                   </Button>}
                   <Button
                     icon={Handshake}
+                    variant={awaitingOutcome ? "" : "primary"}
                     onClick={() => (capability(state, "handoff") && canEditLead(state, lead.id) && !lead.adHoc ? setHandingOff(true) : navigate("work/leads/" + lead.id))}
                   >
                     Qualify & hand off
                   </Button>
-                  <Checkbox label="Record demo session" checked={recording} onChange={event => setRecording(event.target.checked)} />
+                  {callMode === "demo" && <Checkbox label="Record demo session" checked={recording} onChange={event => setRecording(event.target.checked)} />}
                 </div>
                 {recording && <small className="demo-note">Recording preview enabled. This prototype does not record microphone audio.</small>}
               </Card>
