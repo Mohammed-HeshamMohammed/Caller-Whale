@@ -152,6 +152,7 @@ export function Attendance() {
   const [correcting, setCorrecting] = useState(null);
   const [again, setAgain] = useState(0);
   const [by, setBy] = useState("day");
+  const [section, setSection] = useState("sheets");
   const [picked, setPicked] = useState({});
 
   useEffect(() => {
@@ -231,100 +232,117 @@ export function Attendance() {
     <Card
       title="Attendance and timesheets"
       subtitle="Worked = Taking calls + Meeting · Break = Break"
-      action={<div className="attendance-actions"><span className="attendance-zone" title="Days start and end at midnight in this zone">Days in {zone || "the agency's time zone"}</span><Segmented label="Range" value={range} options={RANGES} onChange={setRange} />{rows.length > 0 && <Button onClick={download}>Download CSV</Button>}</div>}
+      action={section === "sheets" && <div className="attendance-actions"><span className="attendance-zone" title="Days start and end at midnight in this zone">Days in {zone || "the agency's time zone"}</span><Segmented label="Range" value={range} options={RANGES} onChange={setRange} />{rows.length > 0 && <Button onClick={download}>Download CSV</Button>}</div>}
       className="table-card attendance-card"
     >
       {error ? <p className="notice bad" role="alert">{error}</p> : !data ? <p className="muted" role="status">Counting…</p> : (
         <>
           {message && <p className="notice" role="status">{message}</p>}
-          <p className="muted attendance-rules">
-            Break after no activity, and Off at the end of a shift, are set in{" "}
-            <button type="button" className="text-link" onClick={() => navigate("settings/statuses")}>Settings · Statuses</button>.
-          </p>
           {managed.length > 0 && (
-            <details className="attendance-shifts" open={managed.some(person => !shifts[person.user_id]) || undefined}>
-              <summary><h3>Shifts</h3><small className="muted">{dayCount(managed.filter(person => shifts[person.user_id]).length, "person")} of {managed.length} {managed.filter(person => shifts[person.user_id]).length === 1 ? "has" : "have"} one</small></summary>
-              <ul className="shift-cards">
-                {managed.map(person => {
-                  const lines = shiftLines(shifts[person.user_id]);
-                  return (
-                    <li key={person.user_id} className={lines ? "shift-card" : "shift-card is-empty"}>
-                      <strong>{person.name}</strong>
-                      {lines ? <><span>{lines[0]}</span><small className="muted">{lines[1]}</small></> : <span className="muted">No shift yet. Without one, Off never happens by itself and lateness is not counted.</span>}
-                      <Button onClick={() => setEditing(person.user_id)}>{shifts[person.user_id] ? "Change shift" : "Set shift"}</Button>
-                    </li>
-                  );
-                })}
+            <div className="attendance-tabs" role="tablist" aria-label="Attendance sections">
+              <Button role="tab" aria-selected={section === "sheets"} variant={section === "sheets" ? "primary" : ""} onClick={() => setSection("sheets")}>Timesheets</Button>
+              <Button role="tab" aria-selected={section === "shifts"} variant={section === "shifts" ? "primary" : ""} onClick={() => setSection("shifts")}>
+                Shifts<small>{managed.filter(person => shifts[person.user_id]).length} of {managed.length} set</small>
+              </Button>
+            </div>
+          )}
+          {section === "shifts" && managed.length > 0 && (
+            <div className="attendance-section">
+              <p className="muted attendance-rules">
+                A shift says when someone is expected. Without one, Off never happens by itself and lateness is not counted. Break after no activity, and Off at the end of a shift, are set in{" "}
+                <button type="button" className="text-link" onClick={() => navigate("settings/statuses")}>Settings · Statuses</button>.
+              </p>
+              <div className="table-scroll"><table className="shift-table">
+                <thead><tr><th scope="col">Person</th><th scope="col">Days and hours</th><th scope="col">Time zone</th><th scope="col">Grace</th><th scope="col"><span className="sr-only">Action</span></th></tr></thead>
+                <tbody>
+                  {managed.map(person => {
+                    const lines = shiftLines(shifts[person.user_id]);
+                    const sh = shifts[person.user_id];
+                    return (
+                      <tr key={person.user_id}>
+                        <td><strong>{person.name}</strong></td>
+                        {lines ? <>
+                          <td>{lines[0]}</td><td>{sh.time_zone || "Agency time zone"}</td><td>{sh.grace_minutes ?? 0} min</td>
+                        </> : <td colSpan={3} className="muted">No shift</td>}
+                        <td className="shift-action"><Button variant={lines ? "" : "primary"} onClick={() => setEditing(person.user_id)}>{lines ? "Change shift" : "Set shift"}</Button></td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table></div>
+            </div>
+          )}
+          {section === "sheets" && (
+            <div className="attendance-section">
+            {rows.length > 0 && (
+              <ul className="timesheet-totals" aria-label="Totals for these days">
+                <li><span>Worked</span><strong>{hours(totals.worked)}</strong></li>
+                <li><span>Meeting</span><strong>{hours(totals.meeting)}</strong></li>
+                <li><span>Break</span><strong>{hours(totals.rest)}</strong></li>
+                <li className={totals.late ? "is-warn" : ""}><span>Late days</span><strong>{totals.late}</strong></li>
+                <li className={totals.absent ? "is-warn" : ""}><span>Absent days</span><strong>{totals.absent}</strong></li>
+                <li className={pending.length ? "is-warn" : ""}><span>To approve</span><strong>{pending.length}</strong></li>
               </ul>
-            </details>
-          )}
-          {rows.length > 0 && (
-            <ul className="timesheet-totals" aria-label="Totals for these days">
-              <li><span>Worked</span><strong>{hours(totals.worked)}</strong></li>
-              <li><span>Meeting</span><strong>{hours(totals.meeting)}</strong></li>
-              <li><span>Break</span><strong>{hours(totals.rest)}</strong></li>
-              <li className={totals.late ? "is-warn" : ""}><span>Late days</span><strong>{totals.late}</strong></li>
-              <li className={totals.absent ? "is-warn" : ""}><span>Absent days</span><strong>{totals.absent}</strong></li>
-              <li className={pending.length ? "is-warn" : ""}><span>To approve</span><strong>{pending.length}</strong></li>
-            </ul>
-          )}
-          {rows.length > 0 && (
-            <div className="attendance-tools">
-              <Segmented label="Group" value={by} options={[{ id: "day", label: "By day" }, { id: "person", label: "By person" }]} onChange={setBy} />
-              {pending.length > 0 && by === "day" && pickedRows.length === 0 && <Button onClick={() => setPicked(Object.fromEntries(pending.map(row => [rowId(row), true])))}>Pick all {pending.length} to approve</Button>}
+            )}
+            {rows.length > 0 && (
+              <div className="attendance-tools">
+                <Segmented label="Group" value={by} options={[{ id: "day", label: "By day" }, { id: "person", label: "By person" }]} onChange={setBy} />
+                {pending.length > 0 && by === "day" && pickedRows.length === 0 && <span className="attendance-pending"><span>{dayCount(pending.length, "day")} waiting for approval</span><Button onClick={() => setPicked(Object.fromEntries(pending.map(row => [rowId(row), true])))}>Pick all {pending.length}</Button></span>}
+              </div>
+            )}
+            {pickedRows.length > 0 && (
+              <div className="attendance-bulk" role="region" aria-label="Picked days">
+                <strong>{dayCount(pickedRows.length, "day")} picked</strong>
+                <Button variant="primary" onClick={() => void approveMany(pickedRows)}>Approve picked</Button>
+                <button type="button" className="text-button" onClick={() => setPicked({})}>Clear</button>
+              </div>
+            )}
+            {rows.length === 0 ? <p className="muted attendance-empty">No time recorded in these days. Time counts once people set their status, in the menu under their picture.</p> : by === "person" ? (
+              <DataTable
+                view={peopleTable}
+                rowKey={row => row.user_id}
+                columns={[
+                  { id: "person", label: "Person", cell: row => name(row.user_id) },
+                  { id: "days", label: "Days", cell: row => row.days },
+                  { id: "worked", label: "Worked", cell: row => hours(row.worked) },
+                  { id: "meeting", label: "Meeting", cell: row => hours(row.meeting) },
+                  { id: "break", label: "Break", cell: row => hours(row.rest) },
+                  { id: "late", label: "Late days", cell: row => (row.late ? <span className="late-flag">{row.late}</span> : 0) },
+                  { id: "absent", label: "Absent days", cell: row => (row.absent ? <span className="late-flag">{row.absent}</span> : 0) },
+                  { id: "waiting", label: "To approve", cell: row => (row.waiting ? <Badge>{row.waiting}</Badge> : <Badge tone="good">All approved</Badge>) },
+                ]}
+                trailing={{
+                  head: <span className="sr-only">Action</span>,
+                  cell: row => manages(row.user_id) && row.waiting > 0 && <Button onClick={() => void approveMany(rows.filter(day => day.user_id === row.user_id && !day.approved_at))}>Approve {row.waiting}</Button>,
+                }}
+              />
+            ) : (
+              <DataTable
+                view={table}
+                paged
+                rowKey={rowId}
+                leading={pending.length > 0 ? {
+                  className: "attendance-pick",
+                  head: <input type="checkbox" aria-label="Pick every day waiting for approval" checked={pending.length > 0 && pending.every(row => picked[rowId(row)])} onChange={event => setPicked(event.target.checked ? Object.fromEntries(pending.map(row => [rowId(row), true])) : {})} />,
+                  cell: row => (manages(row.user_id) && !row.approved_at ? <input type="checkbox" aria-label={`Pick ${name(row.user_id)}'s ${dayWords(row.day)}`} checked={Boolean(picked[rowId(row)])} onChange={() => togglePick(row)} /> : null),
+                } : undefined}
+                columns={[
+                  { id: "day", label: "Day", cell: row => dayWords(row.day) },
+                  { id: "person", label: "Person", cell: row => name(row.user_id) },
+                  { id: "started", label: "Started", cell: row => <>{row.absent ? <Badge tone="danger">Absent</Badge> : clock(row.first_available, zone)}{row.late_minutes > 0 && <small className="late-flag">{row.late_minutes} min late</small>}{anyShift && row.shift_start && <small>shift {row.shift_start}–{row.shift_end}</small>}</> },
+                  { id: "worked", label: "Worked", cell: row => <>{hours(counted(row))}{row.adjusted_minutes != null && <small title={row.note}>corrected from {hours(row.worked_minutes)}</small>}</> },
+                  { id: "meeting", label: "Meeting", cell: row => <>{hours(row.meeting_minutes || 0)}{row.meeting_over_limit && <small className="late-flag">over the limit</small>}</> },
+                  { id: "break", label: "Break", cell: row => <>{hours(row.break_minutes)}{row.break_minutes >= LONG_BREAK && <small className="late-flag" title="Their status may have been left on Break. Correct the day if so.">long break</small>}</> },
+                  { id: "split", label: "Split", cell: row => <Split row={row} /> },
+                  { id: "approved", label: "Status", cell: row => (row.approved_at ? <><Badge tone="good">Approved</Badge><small>{dayWords(row.approved_at)}</small></> : <Badge>Pending</Badge>) },
+                ]}
+                trailing={{
+                  head: <span className="sr-only">Action</span>,
+                  cell: row => manages(row.user_id) && <span className="row-actions"><Button onClick={() => setCorrecting(row)}>Correct</Button>{!row.approved_at && <Button variant="primary" onClick={() => void approve(row)}>Approve</Button>}</span>,
+                }}
+              />
+            )}
             </div>
-          )}
-          {pickedRows.length > 0 && (
-            <div className="attendance-bulk" role="region" aria-label="Picked days">
-              <strong>{dayCount(pickedRows.length, "day")} picked</strong>
-              <Button variant="primary" onClick={() => void approveMany(pickedRows)}>Approve picked</Button>
-              <button type="button" className="text-button" onClick={() => setPicked({})}>Clear</button>
-            </div>
-          )}
-          {rows.length === 0 ? <p className="muted attendance-empty">No time recorded in these days. Time counts once people set their status, in the menu under their picture.</p> : by === "person" ? (
-            <DataTable
-              view={peopleTable}
-              rowKey={row => row.user_id}
-              columns={[
-                { id: "person", label: "Person", cell: row => name(row.user_id) },
-                { id: "days", label: "Days", cell: row => row.days },
-                { id: "worked", label: "Worked", cell: row => hours(row.worked) },
-                { id: "meeting", label: "Meeting", cell: row => hours(row.meeting) },
-                { id: "break", label: "Break", cell: row => hours(row.rest) },
-                { id: "late", label: "Late days", cell: row => (row.late ? <span className="late-flag">{row.late}</span> : 0) },
-                { id: "absent", label: "Absent days", cell: row => (row.absent ? <span className="late-flag">{row.absent}</span> : 0) },
-                { id: "waiting", label: "To approve", cell: row => (row.waiting ? <Badge>{row.waiting}</Badge> : <Badge tone="good">All approved</Badge>) },
-              ]}
-              trailing={{
-                head: <span className="sr-only">Action</span>,
-                cell: row => manages(row.user_id) && row.waiting > 0 && <Button onClick={() => void approveMany(rows.filter(day => day.user_id === row.user_id && !day.approved_at))}>Approve {row.waiting}</Button>,
-              }}
-            />
-          ) : (
-            <DataTable
-              view={table}
-              paged
-              rowKey={rowId}
-              leading={pending.length > 0 ? {
-                className: "attendance-pick",
-                head: <input type="checkbox" aria-label="Pick every day waiting for approval" checked={pending.length > 0 && pending.every(row => picked[rowId(row)])} onChange={event => setPicked(event.target.checked ? Object.fromEntries(pending.map(row => [rowId(row), true])) : {})} />,
-                cell: row => (manages(row.user_id) && !row.approved_at ? <input type="checkbox" aria-label={`Pick ${name(row.user_id)}'s ${dayWords(row.day)}`} checked={Boolean(picked[rowId(row)])} onChange={() => togglePick(row)} /> : null),
-              } : undefined}
-              columns={[
-                { id: "day", label: "Day", cell: row => dayWords(row.day) },
-                { id: "person", label: "Person", cell: row => name(row.user_id) },
-                { id: "started", label: "Started", cell: row => <>{row.absent ? <Badge tone="danger">Absent</Badge> : clock(row.first_available, zone)}{row.late_minutes > 0 && <small className="late-flag">{row.late_minutes} min late</small>}{anyShift && row.shift_start && <small>shift {row.shift_start}–{row.shift_end}</small>}</> },
-                { id: "worked", label: "Worked", cell: row => <>{hours(counted(row))}{row.adjusted_minutes != null && <small title={row.note}>corrected from {hours(row.worked_minutes)}</small>}</> },
-                { id: "meeting", label: "Meeting", cell: row => <>{hours(row.meeting_minutes || 0)}{row.meeting_over_limit && <small className="late-flag">over the limit</small>}</> },
-                { id: "break", label: "Break", cell: row => <>{hours(row.break_minutes)}{row.break_minutes >= LONG_BREAK && <small className="late-flag" title="Their status may have been left on Break. Correct the day if so.">long break</small>}</> },
-                { id: "split", label: "Split", cell: row => <Split row={row} /> },
-                { id: "approved", label: "Status", cell: row => (row.approved_at ? <><Badge tone="good">Approved</Badge><small>{dayWords(row.approved_at)}</small></> : <Badge>Pending</Badge>) },
-              ]}
-              trailing={{
-                head: <span className="sr-only">Action</span>,
-                cell: row => manages(row.user_id) && <span className="row-actions"><Button onClick={() => setCorrecting(row)}>Correct</Button>{!row.approved_at && <Button variant="primary" onClick={() => void approve(row)}>Approve</Button>}</span>,
-              }}
-            />
           )}
         </>
       )}
