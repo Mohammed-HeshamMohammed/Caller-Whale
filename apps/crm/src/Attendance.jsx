@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { api } from "./remote/api.ts";
 import { useCrm } from "./context.jsx";
-import { Badge, Button, Card, DataTable, Modal, Segmented, Select, TimePicker, useTableView } from "./ui.jsx";
+import { Badge, Button, Card, DataTable, Modal, Segmented, Select, SubTabs, TimePicker, useTableView } from "./ui.jsx";
 
 const RANGES = [
   { id: "week", label: "7 days", days: 7 },
@@ -239,12 +239,12 @@ export function Attendance() {
         <>
           {message && <p className="notice" role="status">{message}</p>}
           {managed.length > 0 && (
-            <div className="attendance-tabs" role="tablist" aria-label="Attendance sections">
-              <Button role="tab" aria-selected={section === "sheets"} variant={section === "sheets" ? "primary" : ""} onClick={() => setSection("sheets")}>Timesheets</Button>
-              <Button role="tab" aria-selected={section === "shifts"} variant={section === "shifts" ? "primary" : ""} onClick={() => setSection("shifts")}>
-                Shifts<small>{managed.filter(person => shifts[person.user_id]).length} of {managed.length} set</small>
-              </Button>
-            </div>
+            <SubTabs
+              label="Attendance sections"
+              value={section}
+              onChange={setSection}
+              options={[{ id: "sheets", label: "Timesheets" }, { id: "shifts", label: "Shifts", note: `${managed.filter(person => shifts[person.user_id]).length} of ${managed.length} set` }]}
+            />
           )}
           {section === "shifts" && managed.length > 0 && (
             <div className="attendance-section">

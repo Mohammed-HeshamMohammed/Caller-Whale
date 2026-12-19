@@ -3,7 +3,7 @@ import { api } from "./remote/api.ts";
 import { canSetGoals, closeGoals, hasProgress, loadGoals, openGoals, useGoals } from "./remote/goals.ts";
 import { usePhone } from "./remote/phone.ts";
 import { useCallSession } from "./callSession.ts";
-import { Badge, Button, Card, Modal, Select } from "./ui.jsx";
+import { Badge, Button, Card, DataTable, Modal, Segmented, Select, useTableView } from "./ui.jsx";
 
 export const METRIC_NAMES = { dials: "Calls", connects: "Reached", qualified: "Qualified", callbacks: "Callbacks", tasks_done: "Tasks done", leads_worked: "Leads worked" };
 export const PERIOD_NAMES = { day: "today", week: "this week", month: "this month" };
@@ -48,19 +48,117 @@ function GoalsProgress({ people }) {
 
 const progressNote = people => people.length > 1 ? "How far each person has come toward their goals. A person's own goal comes before their team's, then the agency's." : "How far you have come toward your goals.";
 
-/** The Team page's goals card. Everywhere else goals are checked in the pop-up (GoalPrompt), opened from the avatar menu. */
-export function Goals() {
+const PERIODS = [{ id: "day", label: "Today" }, { id: "week", label: "This week" }, { id: "month", label: "This month" }];
+
+/** Who a goal is for, in the form's own words: "agency", "team:<id>" or "user:<id>". */
+const whoOf = goal => (goal.user_id ? "user:" + goal.user_id : goal.team_id ? "team:" + goal.team_id : "agency");
+const whoName = (goal, people, solo) => {
+  if (goal.user_id) return people.find(person => person.user_id === goal.user_id)?.name || "A person";
+  if (goal.team_id) return "Team " + (people.find(person => person.team_id === goal.team_id)?.team_name || "");
+  return solo ? "You" : "The agency";
+};
+/** Where one person stands in a period: every goal reached, one under half way, or on the way. */
+const standing = goals => (goals.every(goal => goal.value >= goal.target) ? "reached" : goals.some(goal => goal.value < goal.target / 2) ? "behind" : "going");
+const STANDING = { reached: ["good", "Reached"], going: ["", "On the way"], behind: ["peach", "Under half way"] };
+
+/** The Team page's goals tab: how far each person has come this day, week or month, who has no goal, and the goals set, which can be
+ * changed or removed here. Everywhere else goals are checked in the pop-up (GoalPrompt), opened from the avatar menu. */
+export function Goals({ solo = false }) {
   const { data, error } = useGoals();
+  const [period, setPeriod] = useState("day");
+  const [message, setMessage] = useState("");
+  const [busy, setBusy] = useState(false);
   useEffect(() => { void loadGoals(); }, []);
   const people = data?.people || [];
+  const can = canSetGoals(data);
+  const mayFor = person => Boolean(data?.can_set_agency || (data?.managed_team_ids || []).includes(person.team_id));
+  const rows = people.map(person => ({ ...person, mine: person.goals.filter(goal => goal.period === period) })).filter(person => person.mine.length > 0);
+  const without = people.filter(person => person.goals.length === 0);
+  const reached = rows.filter(person => standing(person.mine) === "reached").length;
+  const behind = rows.filter(person => standing(person.mine) === "behind").length;
+  const share = person => Math.min(...person.mine.map(goal => goal.value / Math.max(1, goal.target)));
+  const table = useTableView(
+    rows,
+    { person: { value: person => person.name }, progress: { value: share }, status: { value: person => ["behind", "going", "reached"].indexOf(standing(person.mine)) } },
+    "team-goals",
+  );
+  const setTable = useTableView(
+    data?.goals || [],
+    { who: { value: goal => whoName(goal, people, solo) }, what: { value: goal => METRIC_NAMES[goal.metric] }, per: { value: goal => goal.period }, target: { value: goal => goal.target } },
+    "team-goals-set",
+  );
+  const remove = async goal => {
+    if (!confirm(`Remove ${whoName(goal, people, solo)}'s goal of ${goal.target.toLocaleString()} ${METRIC_NAMES[goal.metric].toLowerCase()} ${PER[goal.period]}?`)) return;
+    setBusy(true); setMessage("");
+    try {
+      await api.setGoal({ metric: goal.metric, period: goal.period, target: 0, ...(goal.team_id ? { team_id: goal.team_id } : goal.user_id ? { user_id: goal.user_id } : {}) });
+      await loadGoals();
+      setMessage("The goal is removed.");
+    } catch (reason) { setMessage(reason?.message || "The goal could not be removed."); }
+    setBusy(false);
+  };
   return (
     <Card
       title="Goals"
       subtitle={progressNote(people)}
       className="goals-card"
-      action={canSetGoals(data) && <Button onClick={openGoals}>{data.goals.length ? "Edit goals" : "Set a goal"}</Button>}
+      action={can && <Button variant="primary" onClick={() => openGoals()}>{data.goals.length ? "Add a goal" : "Set a goal"}</Button>}
     >
-      {error && !data ? <p className="notice bad" role="alert">{error}</p> : !data ? <p className="muted" role="status">Loading goals…</p> : hasProgress(data) ? <GoalsProgress people={people} /> : <p className="muted">No goals yet.</p>}
+      {error && !data ? <p className="notice bad" role="alert">{error}</p> : !data ? <p className="muted" role="status">Loading goals…</p> : (
+        <>
+          {message && <p className="notice" role="status">{message}</p>}
+          {hasProgress(data) ? (
+            <>
+              <ul className="stat-strip" aria-label="Where everyone stands">
+                <li><span>Have a goal</span><strong>{people.length - without.length}</strong><small>of {people.length}</small></li>
+                <li><span>All goals met</span><strong>{reached}</strong><small>{PERIODS.find(item => item.id === period).label.toLowerCase()}</small></li>
+                <li className={behind ? "is-warn" : ""}><span>Under half way</span><strong>{behind}</strong></li>
+                <li className={without.length ? "is-warn" : ""}><span>No goal yet</span><strong>{without.length}</strong></li>
+              </ul>
+              <div className="section-toolbar"><Segmented label="Period" value={period} options={PERIODS} onChange={setPeriod} /></div>
+              {rows.length === 0 ? <p className="muted">Nobody has a goal {PERIODS.find(item => item.id === period).label.toLowerCase()}. {can ? "Add one for this period." : ""}</p> : (
+                <DataTable
+                  view={table}
+                  rowKey={person => person.user_id}
+                  columns={[
+                    { id: "person", label: "Person", cell: person => <>{person.name}{person.team_name && <small className="muted"> · {person.team_name}</small>}</> },
+                    { id: "progress", label: "Progress", cell: person => <div className="goal-cell">{person.mine.map(goal => <GoalBar key={goal.metric + goal.period} goal={goal} />)}</div> },
+                    { id: "status", label: "Standing", cell: person => { const [tone, label] = STANDING[standing(person.mine)]; return <Badge tone={tone}>{label}</Badge>; } },
+                  ]}
+                />
+              )}
+            </>
+          ) : <p className="muted">No goals yet.</p>}
+          {without.length > 0 && people.length > 1 && (
+            <>
+              <h3 className="table-title">No goal yet</h3>
+              <div className="goals-none-group">
+                {without.map(person => <span key={person.user_id}>{person.name}{can && mayFor(person) && <Button onClick={() => openGoals({ who: "user:" + person.user_id })}>Set a goal</Button>}</span>)}
+              </div>
+            </>
+          )}
+          {can && data.goals.length > 0 && (
+            <>
+              <h3 className="table-title">Goals set</h3>
+              <DataTable
+                view={setTable}
+                rowKey={goal => goal.id}
+                columns={[
+                  { id: "who", label: "For", cell: goal => whoName(goal, people, solo) },
+                  { id: "what", label: "Count", cell: goal => METRIC_NAMES[goal.metric] },
+                  { id: "per", label: "Each", cell: goal => PER[goal.period] },
+                  { id: "target", label: "Goal", cell: goal => goal.target.toLocaleString() },
+                  { id: "level", label: "Level", cell: goal => (solo ? null : goal.user_id ? <Badge>Person</Badge> : goal.team_id ? <Badge>Team</Badge> : <Badge>Agency</Badge>) },
+                ]}
+                trailing={{
+                  head: <span className="sr-only">Actions</span>,
+                  cell: goal => <span className="row-actions"><Button onClick={() => openGoals({ who: whoOf(goal), metric: goal.metric, period: goal.period, target: goal.target })}>Edit</Button><Button disabled={busy} onClick={() => void remove(goal)}>Remove</Button></span>,
+                }}
+              />
+            </>
+          )}
+        </>
+      )}
     </Card>
   );
 }
@@ -79,7 +177,7 @@ function settableTeams(data) {
 /** The goals pop-up: progress to check, or the form that sets goals. It never covers a call: the form waits until the call and its
  * outcome are done, and progress closes when a call starts. */
 export function GoalPrompt({ solo, notify }) {
-  const { data, editing } = useGoals();
+  const { data, editing, prefill } = useGoals();
   const phone = usePhone();
   const session = useCallSession();
   const onCall = Boolean(phone.call || phone.wrapUp || phone.incoming || session.active || session.awaitingOutcome);
@@ -95,21 +193,21 @@ export function GoalPrompt({ solo, notify }) {
       <GoalsProgress people={data.people || []} />
       <div className="row goals-view-actions">
         <Button onClick={closeGoals}>Close</Button>
-        {canSetGoals(data) && !onCall && <Button variant="primary" onClick={openGoals}>Edit goals</Button>}
+        {canSetGoals(data) && !onCall && <Button variant="primary" onClick={() => openGoals()}>Edit goals</Button>}
       </div>
     </Modal>
   );
   if (onCall) return null;
-  return <GoalEditor data={data} first={editing === "first"} solo={solo} notify={notify} />;
+  return <GoalEditor data={data} first={editing === "first"} solo={solo} notify={notify} prefill={prefill} />;
 }
 
-function GoalEditor({ data, first, solo, notify }) {
+function GoalEditor({ data, first, solo, notify, prefill }) {
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
-  const [who, setWho] = useState("agency");
-  const [metric, setMetric] = useState("dials");
-  const [period, setPeriod] = useState("day");
-  const [target, setTarget] = useState("50");
+  const [who, setWho] = useState(prefill?.who || "agency");
+  const [metric, setMetric] = useState(prefill?.metric || "dials");
+  const [period, setPeriod] = useState(prefill?.period || "day");
+  const [target, setTarget] = useState(String(prefill?.target || 50));
 
   const people = data.people || [];
   const settable = people.filter(person => data.can_set_agency || (data.managed_team_ids || []).includes(person.team_id));

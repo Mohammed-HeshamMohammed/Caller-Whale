@@ -33,12 +33,25 @@ function usePeopleNow(remote) {
 import { useCrm } from "./context.jsx";
 import { SITE, api } from "./remote/api.ts";
 import { phoneApi, phoneConnected } from "./remote/phone.ts";
-import { Avatar, Badge, Button, Card, PageHeader, money } from "./ui.jsx";
+import { Avatar, Badge, Button, Card, PageHeader, SubTabs, money } from "./ui.jsx";
 import { SignInMark } from "./SignInMarks.jsx";
 import { TeamMonitor } from "./TeamMonitor.jsx";
 import { Goals } from "./Goals.jsx";
 import { Quality } from "./Quality.jsx";
 import { Attendance } from "./Attendance.jsx";
+
+/** The Activity tab's two sections: who is where right now (when the phone is connected), and what people got done over a range. */
+function TeamActivity() {
+  const live = phoneConnected();
+  const [section, setSection] = useState(live ? "live" : "results");
+  if (!live) return <TeamMonitor />;
+  return (
+    <>
+      <SubTabs label="Activity sections" value={section} onChange={setSection} options={[{ id: "live", label: "Live now" }, { id: "results", label: "Results" }]} />
+      {section === "live" ? <LiveBoard /> : <TeamMonitor />}
+    </>
+  );
+}
 import { LiveBoard } from "./LiveBoard.jsx";
 
 /** Everyone on the team, in tabs: the people and what they own (the default), what they are doing now, goals, call quality, and time
@@ -147,12 +160,9 @@ export function Team({ section = "people" }) {
         // A section with nothing for this role shows a line instead of a blank page (.team-tab-panel:empty).
         <div className="team-tab-panel" key={tab}>
           {tab === "activity" && (
-            <>
-              <LiveBoard />
-              <TeamMonitor />
-            </>
+            <TeamActivity />
           )}
-          {tab === "goals" && <Goals />}
+          {tab === "goals" && <Goals solo={solo} />}
           {tab === "quality" && <Quality />}
           {tab === "time" && <Attendance />}
         </div>
