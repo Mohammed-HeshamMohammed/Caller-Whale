@@ -9100,3 +9100,16 @@ html:has(.crm-window) {
 .call-log .row-actions { display: flex; gap: 8px; align-items: center; }
 .call-log-note { display: block; margin-top: 2px; }
 .call-log .row-actions .button { min-height: 36px; padding: 6px 12px; font-size: 12px; white-space: nowrap; }
+
+/* Leads page */
+.active-filters { margin: 0 0 12px; align-items: center; }
+.table-card:not(.has-selection) .checkbox-cell input { opacity: 0; }
+.table-card:not(.has-selection) tr:hover .checkbox-cell input, .table-card .checkbox-cell input:checked, .table-card .checkbox-cell input:focus-visible, .table-card:not(.has-selection) th.checkbox-cell input { opacity: 1; }
+.lead-link .status, .lead-link .badge { margin-top: 4px; justify-self: start; }
+.stage-line { display: flex; flex-wrap: wrap; gap: 6px; }
+.callback-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.callback-row > * { min-width: 0; }
+.property-detail .detail-photo { min-height: 0; max-height: 190px; }
+.property-detail:has(.detail-photo) { grid-template-columns: 220px minmax(0, 1fr); gap: 20px; }
+@media (max-width: 760px) { .property-detail:has(.detail-photo) { grid-template-columns: 1fr; } }
+.detail-aside .stage-field { margin-top: 16px; display: grid; gap: 8px; }
