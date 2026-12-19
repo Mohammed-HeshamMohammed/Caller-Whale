@@ -1,10 +1,12 @@
 import { useEffect, useState } from "react";
 import { api } from "./remote/api.ts";
 import { useCrm } from "./context.jsx";
-import { Badge, Button, Card, Checkbox, DataTable, Modal, Select, useTableView } from "./ui.jsx";
+import { Badge, Button, Card, Checkbox, DataTable, Modal, Select, SubTabs, useTableView } from "./ui.jsx";
 
 const when = value => (value ? new Date(value).toLocaleString([], { dateStyle: "medium", timeStyle: "short" }) : "—");
 const percent = (score, max) => (max ? Math.round((score / max) * 100) + "%" : "—");
+const talk = seconds => (seconds ? `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}` : "—");
+const isoToday = () => { const d = new Date(); const pad = n => String(n).padStart(2, "0"); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`; };
 
 /** The checklist of one review: each item ticked or not, with its points. */
 function ReviewItems({ items, answers }) {
@@ -54,13 +56,13 @@ export function MyReviews() {
 const SAMPLE_ITEMS = ["Said who they are and why they called", "Asked for the decision maker", "Confirmed the property", "Set a clear next step"];
 
 /** The window that makes a scorecard: its name, whether it is the agency's or one team's, and its lines with points each. */
-function ScorecardForm({ cards, teams, onSaved, onClose }) {
+function ScorecardForm({ cards, teams, mode = "new", initial = null, onSaved, onClose }) {
   const agency = Boolean(cards?.can_make_agency);
   const managed = teams.filter(team => (cards?.managed_team_ids || []).includes(team.id));
   const choices = agency ? teams : managed;
-  const [name, setName] = useState("");
-  const [teamID, setTeamID] = useState(agency ? "" : managed[0]?.id || "");
-  const [items, setItems] = useState(SAMPLE_ITEMS.map(label => ({ label, points: 1 })));
+  const [name, setName] = useState(initial ? (mode === "copy" ? `${initial.name} (copy)` : initial.name) : "");
+  const [teamID, setTeamID] = useState(initial ? initial.team_id || "" : agency ? "" : managed[0]?.id || "");
+  const [items, setItems] = useState(initial ? (initial.items || []).map(item => ({ label: item.label, points: item.points })) : SAMPLE_ITEMS.map(label => ({ label, points: 1 })));
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const set = (index, change) => setItems(current => current.map((item, at) => (at === index ? { ...item, ...change } : item)));
@@ -73,7 +75,7 @@ function ScorecardForm({ cards, teams, onSaved, onClose }) {
     setBusy(true);
     setError("");
     try {
-      await api.saveQaScorecard({ name: name.trim(), team_id: teamID, items: lines });
+      await api.saveQaScorecard({ name: name.trim(), team_id: teamID, items: lines }, mode === "edit" ? initial.id : "");
       onSaved(`Scorecard "${name.trim()}" saved.`);
     } catch (reason) {
       setError(reason?.message || "The scorecard could not be saved.");
@@ -81,7 +83,7 @@ function ScorecardForm({ cards, teams, onSaved, onClose }) {
     }
   };
   return (
-    <Modal title="New scorecard" onClose={onClose}>
+    <Modal title={mode === "edit" ? "Edit scorecard" : mode === "copy" ? "Copy scorecard" : "New scorecard"} onClose={onClose}>
       <form className="qa-card-form" onSubmit={save}>
         <label>Name<input required maxLength={120} value={name} onChange={event => setName(event.target.value)} placeholder="Opening and qualifying" /></label>
         {(agency || managed.length > 1) && (
@@ -132,21 +134,45 @@ export function Quality() {
   const [comment, setComment] = useState("");
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
-  const [making, setMaking] = useState(false);
+  const [form, setForm] = useState(null); // { mode: "new" | "edit" | "copy", card }
+  const [section, setSection] = useState("review");
+  const [who, setWho] = useState("");
+  const [outcome, setOutcome] = useState("");
+  const [openOnly, setOpenOnly] = useState(false);
+  const [names, setNames] = useState({});
+  const [openReview, setOpenReview] = useState("");
 
   const loadCards = () => api.qaScorecards().then(setCards, () => setCards({ scorecards: [] }));
   const loadCalls = () => api.qaCalls(onlyReached).then(answer => setCalls(answer.calls || []), () => setCalls([]));
   const loadReviews = () => api.qaReviews().then(setReviews, () => setReviews({ reviews: [], averages: [] }));
   useEffect(() => { void loadCards(); void loadReviews(); }, []);
+  useEffect(() => {
+    api.memberStats(isoToday(), isoToday()).then(answer => setNames(Object.fromEntries((answer.people || []).map(person => [person.user_id, person.name]))), () => undefined);
+  }, []);
   // eslint-disable-next-line react-hooks/exhaustive-deps -- reloads when the filter changes
   useEffect(() => { void loadCalls(); }, [onlyReached]);
 
   const scorecards = cards?.scorecards || [];
   const canMake = Boolean(cards?.can_make_agency) || (cards?.managed_team_ids || []).length > 0;
+  const callerName = id => names[id] || (reviews?.reviews || []).find(review => review.agent_id === id)?.agent_name || "Caller";
+  const shown = calls.filter(call => (!who || call.agent_id === who) && (!outcome || call.outcome === outcome) && (!openOnly || !call.reviewed));
+  const callers = [...new Set(calls.map(call => call.agent_id))];
+  const outcomes = [...new Set(calls.map(call => call.outcome).filter(Boolean))];
+  const scoreRows = (reviews?.averages || []).map(row => ({ ...row, name: callerName(row.agent_id) }));
+  const mayManage = item => Boolean(cards?.can_make_agency) || (cards?.managed_team_ids || []).includes(item.team_id);
+  const reviewsTable = useTableView(
+    reviews?.reviews || [],
+    { when: { value: review => new Date(review.created_at).getTime() }, caller: { value: review => review.agent_name || "" }, lead: { value: review => review.lead_name || "" }, score: { value: review => (review.max_score ? review.score / review.max_score : 0) } },
+    "team-qa-reviews",
+  );
+  const scoresTable = useTableView(scoreRows, { caller: { value: row => row.name }, reviews: { value: row => row.reviews }, average: { value: row => row.percent || 0 } }, "team-qa-scores");
+  const cardsTable = useTableView(scorecards, { name: { value: item => item.name }, lines: { value: item => (item.items || []).length } }, "team-qa-cards");
   const table = useTableView(
-    calls,
+    shown,
     {
       when: { value: call => new Date(call.occurred_at).getTime() },
+      caller: { value: call => callerName(call.agent_id) },
+      duration: { value: call => call.talk_seconds || 0 },
       lead: { value: call => call.lead_name },
       outcome: { value: call => call.outcome },
       recording: { value: call => (call.recording_url ? 1 : 0) },
@@ -175,7 +201,6 @@ export function Quality() {
     try { await api.removeQaScorecard(item.id); await loadCards(); } catch (reason) { setMessage(reason?.message || "Could not remove it."); }
   };
   const teamName = id => teams.find(team => team.id === id)?.name || "a team";
-  const averages = new Map((reviews?.averages || []).map(row => [row.agent_id, row]));
   const reviewForm = call => (
     <form className="qa-review-form" onSubmit={submit}>
       <h3>Review: {call.lead_name} · {when(call.occurred_at)} · {call.outcome}</h3>
@@ -189,49 +214,116 @@ export function Quality() {
     </form>
   );
 
+  const unreviewed = calls.filter(call => !call.reviewed).length;
   return (
     <Card title="Call quality" subtitle="Score your callers' calls against a checklist. They see the score and your comment." className="qa-card">
       {message && <p className="notice" role="status">{message}</p>}
-      <div className="qa-section">
-        <div className="qa-section-head">
-          <h3>Calls to review</h3>
-          <Checkbox label="Only calls where someone answered" checked={onlyReached} onChange={event => setOnlyReached(event.target.checked)} />
-        </div>
-        {!scorecards.length && canMake && <p className="muted">Make a scorecard below to start reviewing.</p>}
-        {calls.length === 0 ? <p className="muted">No calls from your people in the last 30 days.</p> : (
-          <DataTable
-            view={table}
-            paged
-            rowKey={call => call.id}
-            rowClass={call => (reviewing?.id === call.id ? "selected" : "")}
-            detail={call => (reviewing?.id === call.id ? reviewForm(call) : null)}
-            columns={[
-              { id: "when", label: "When", cell: call => when(call.occurred_at) },
-              { id: "lead", label: "Lead", cell: call => call.lead_name },
-              { id: "outcome", label: "Outcome", cell: call => call.outcome },
-              { id: "recording", label: "Recording", cell: call => (call.recording_url ? "Yes" : "—") },
-            ]}
-            trailing={{
-              head: <span className="sr-only">Action</span>,
-              cell: call => (call.reviewed ? <Badge tone="good">Reviewed</Badge> : <button type="button" className="text-button" disabled={!scorecards.length} onClick={() => start(call)}>{reviewing?.id === call.id ? "Close" : "Review"}</button>),
-            }}
-          />
-        )}
-      </div>
-      {(reviews?.averages || []).length > 0 && (
-        <div className="qa-section"><h3>Scores, last 30 days</h3>
-          <ul className="qa-averages">{[...averages.values()].map(row => <li key={row.agent_id}><span>{(reviews.reviews.find(review => review.agent_id === row.agent_id) || {}).agent_name || "Caller"}</span> <strong>{row.percent ?? "—"}%</strong> <small className="muted">{row.reviews} reviews</small></li>)}</ul>
-        </div>
-      )}
-      {canMake && (
+      <SubTabs
+        label="Call quality sections"
+        value={section}
+        onChange={setSection}
+        options={[
+          { id: "review", label: "To review", note: unreviewed || "" },
+          { id: "reviews", label: "Reviews and scores", note: (reviews?.reviews || []).length || "" },
+          ...(canMake ? [{ id: "cards", label: "Scorecards", note: scorecards.length || "" }] : []),
+        ]}
+      />
+      {section === "review" && (
         <div className="qa-section">
-          <div className="qa-section-head"><h3>Scorecards</h3><Button onClick={() => setMaking(true)}>New scorecard</Button></div>
-          {scorecards.length === 0 ? <p className="muted">No scorecards yet.</p> : (
-            <ul className="qa-cards">{scorecards.map(item => <li key={item.id}><strong>{item.name}</strong> <small className="muted">{(item.items || []).length} lines · {(item.items || []).reduce((sum, line) => sum + (line.points || 0), 0)} points · {item.team_id ? teamName(item.team_id) : "whole agency"}</small> <button type="button" className="text-button" onClick={() => void removeCard(item)}>Remove</button></li>)}</ul>
+          <div className="section-toolbar">
+            {callers.length > 1 && <Select aria-label="Caller" value={who} onChange={event => setWho(event.target.value)}><option value="">Every caller</option>{callers.map(id => <option key={id} value={id}>{callerName(id)}</option>)}</Select>}
+            {outcomes.length > 1 && <Select aria-label="Outcome" value={outcome} onChange={event => setOutcome(event.target.value)}><option value="">Every outcome</option>{outcomes.map(item => <option key={item} value={item}>{item}</option>)}</Select>}
+            <Checkbox label="Only calls where someone answered" checked={onlyReached} onChange={event => setOnlyReached(event.target.checked)} />
+            <Checkbox label="Not reviewed yet" checked={openOnly} onChange={event => setOpenOnly(event.target.checked)} />
+          </div>
+          {!scorecards.length && canMake && <p className="notice">Make a scorecard first, under Scorecards, to start reviewing.</p>}
+          {calls.length === 0 ? <p className="muted">No calls from your people in the last 30 days.</p> : shown.length === 0 ? <p className="muted">No calls match. Change the filters above.</p> : (
+            <DataTable
+              view={table}
+              paged
+              rowKey={call => call.id}
+              rowClass={call => (reviewing?.id === call.id ? "selected" : "")}
+              detail={call => (reviewing?.id === call.id ? reviewForm(call) : null)}
+              columns={[
+                { id: "when", label: "When", cell: call => when(call.occurred_at) },
+                { id: "caller", label: "Caller", cell: call => callerName(call.agent_id) },
+                { id: "lead", label: "Lead", cell: call => call.lead_name },
+                { id: "outcome", label: "Outcome", cell: call => call.outcome },
+                { id: "duration", label: "Talk time", cell: call => talk(call.talk_seconds) },
+                { id: "recording", label: "Recording", cell: call => (call.recording_url ? "Yes" : "—") },
+              ]}
+              trailing={{
+                head: <span className="sr-only">Action</span>,
+                cell: call => (call.reviewed ? <Badge tone="good">Reviewed</Badge> : <span className="row-actions"><Button variant={reviewing?.id === call.id ? "" : "primary"} disabled={!scorecards.length} onClick={() => start(call)}>{reviewing?.id === call.id ? "Close" : "Review"}</Button></span>),
+              }}
+            />
           )}
         </div>
       )}
-      {making && <ScorecardForm cards={cards} teams={teams} onClose={() => setMaking(false)} onSaved={done => { setMaking(false); setMessage(done); void loadCards(); }} />}
+      {section === "reviews" && (
+        <div className="qa-section">
+          {scoreRows.length > 0 && (
+            <>
+              <h3 className="table-title">Scores, last 30 days</h3>
+              <DataTable
+                view={scoresTable}
+                rowKey={row => row.agent_id}
+                columns={[
+                  { id: "caller", label: "Caller", cell: row => row.name },
+                  { id: "reviews", label: "Reviews", cell: row => row.reviews },
+                  { id: "average", label: "Average", cell: row => <Badge tone={row.percent >= 80 ? "good" : ""}>{row.percent == null ? "—" : `${row.percent}%`}</Badge> },
+                ]}
+              />
+            </>
+          )}
+          <h3 className="table-title">Reviews given</h3>
+          {(reviews?.reviews || []).length === 0 ? <p className="muted">No reviews yet. Review a call under To review.</p> : (
+            <DataTable
+              view={reviewsTable}
+              paged
+              rowKey={review => review.id}
+              onRowClick={review => setOpenReview(openReview === review.id ? "" : review.id)}
+              rowClass={review => (openReview === review.id ? "selected" : "")}
+              detail={review => (openReview === review.id ? (
+                <div className="qa-review-body">
+                  <p className="muted">{review.scorecard_name} · reviewed by {review.reviewer_name || "a team lead"}{review.seen_at ? " · the caller has read it" : " · not read yet"}</p>
+                  <ReviewItems items={review.items} answers={review.answers} />
+                  {review.comment && <blockquote>{review.comment}</blockquote>}
+                  {review.recording_url && <audio controls preload="none" src={review.recording_url} />}
+                </div>
+              ) : null)}
+              columns={[
+                { id: "when", label: "Reviewed", cell: review => when(review.created_at) },
+                { id: "caller", label: "Caller", cell: review => review.agent_name || "Caller" },
+                { id: "lead", label: "Lead", cell: review => review.lead_name || "—" },
+                { id: "score", label: "Score", cell: review => <Badge tone={review.score >= review.max_score * 0.8 ? "good" : ""}>{percent(review.score, review.max_score)}</Badge> },
+                { id: "card", label: "Scorecard", cell: review => review.scorecard_name },
+              ]}
+            />
+          )}
+        </div>
+      )}
+      {section === "cards" && canMake && (
+        <div className="qa-section">
+          <div className="section-toolbar"><span className="muted">A scorecard is the checklist you score a call against.</span><span className="spacer"><Button variant="primary" onClick={() => setForm({ mode: "new" })}>New scorecard</Button></span></div>
+          {scorecards.length === 0 ? <p className="muted">No scorecards yet.</p> : (
+            <DataTable
+              view={cardsTable}
+              rowKey={item => item.id}
+              columns={[
+                { id: "name", label: "Scorecard", cell: item => item.name },
+                { id: "for", label: "For", cell: item => (item.team_id ? teamName(item.team_id) : "The whole agency") },
+                { id: "lines", label: "Lines", cell: item => `${(item.items || []).length} ${(item.items || []).length === 1 ? "line" : "lines"} · ${(item.items || []).reduce((sum, line) => sum + (line.points || 0), 0)} points` },
+              ]}
+              trailing={{
+                head: <span className="sr-only">Actions</span>,
+                cell: item => mayManage(item) && <span className="row-actions"><Button onClick={() => setForm({ mode: "edit", card: item })}>Edit</Button><Button onClick={() => setForm({ mode: "copy", card: item })}>Duplicate</Button><Button onClick={() => void removeCard(item)}>Remove</Button></span>,
+              }}
+            />
+          )}
+        </div>
+      )}
+      {form && <ScorecardForm mode={form.mode} initial={form.card} cards={cards} teams={teams} onClose={() => setForm(null)} onSaved={done => { setForm(null); setMessage(done); void loadCards(); }} />}
     </Card>
   );
 }

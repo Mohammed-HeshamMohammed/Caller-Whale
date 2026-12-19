@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { api } from "./remote/api.ts";
 import { joinCall, phoneApi, phoneConnected } from "./remote/phone.ts";
 import { useCrm } from "./context.jsx";
-import { Badge, Card, DataTable, useTableView } from "./ui.jsx";
+import { Badge, Button, Card, DataTable, useTableView } from "./ui.jsx";
 
 const STATUS_WORDS = { available: "Taking calls", break: "On break", meeting: "In a meeting", off: "Off", on_call: "On a call" };
 const STATUS_TONES = { available: "good", break: "peach", meeting: "peach", off: "", on_call: "good" };
@@ -26,6 +26,7 @@ export function LiveBoard() {
   const [names, setNames] = useState({});
   const [numbers, setNumbers] = useState({});
   const [message, setMessage] = useState("");
+  const [only, setOnly] = useState("");
   const [, tick] = useState(0);
 
   useEffect(() => {
@@ -46,8 +47,11 @@ export function LiveBoard() {
     return () => { live = false; clearInterval(timer); };
   }, []);
 
-  const rows = (people || []).map(person => ({ ...person, name: names[person.user_id] || "Member", call: calls.find(item => item.user_id === person.user_id) }));
   const ORDER = { on_call: 0, available: 1, meeting: 2, break: 3, off: 4 };
+  // On a call first, then taking calls, a meeting, a break and off; a column click re-sorts.
+  const everyone = (people || []).map(person => ({ ...person, name: names[person.user_id] || "Member", call: calls.find(item => item.user_id === person.user_id) }))
+    .sort((a, b) => (ORDER[a.status] ?? 5) - (ORDER[b.status] ?? 5) || a.name.localeCompare(b.name));
+  const rows = only ? everyone.filter(row => row.status === only) : everyone;
   const table = useTableView(
     rows,
     {
@@ -60,14 +64,16 @@ export function LiveBoard() {
     "team-live-board",
   );
   if (!phoneConnected()) return null;
-  if (!people) return null;
+  if (!people) return <p className="muted" role="status">Loading the live board…</p>;
   if (people.length <= 1) {
-    // Callers see only themselves here, so the board is a manager's; a manager is told why it is empty.
-    return manages ? (
+    // Callers see only themselves here, so the board is a manager's; everyone is told why it is empty.
+    return (
       <Card title="Live board" className="live-board">
-        <p className="muted">The live board fills in once two or more of your people are signed in to the phone. Each shows here with their status, today's calls and any call you can listen to.</p>
+        <p className="muted">{manages
+          ? "The live board fills in once two or more of your people are signed in to the phone. Each shows here with their status, today's calls and any call you can listen to."
+          : "The live board shows the people you manage. Nobody else is signed in to the phone right now."}</p>
       </Card>
-    ) : null;
+    );
   }
   const join = async (call, mode) => {
     setMessage("");
@@ -75,8 +81,12 @@ export function LiveBoard() {
     catch (reason) { setMessage(reason?.message || "Could not join the call."); }
   };
   const counts = people.reduce((all, person) => ({ ...all, [person.status]: (all[person.status] || 0) + 1 }), {});
+  const chips = [["", "Everyone", people.length], ["on_call", "On a call", counts.on_call || 0], ["available", "Taking calls", counts.available || 0], ["meeting", "In a meeting", counts.meeting || 0], ["break", "On break", counts.break || 0], ["off", "Off", counts.off || 0]];
   return (
-    <Card title="Live board" subtitle={`${counts.available || 0} taking calls · ${counts.on_call || 0} on a call · ${counts.meeting || 0} in a meeting · ${counts.break || 0} on break`} className="table-card live-board">
+    <Card title="Live board" subtitle="Who is where right now. It refreshes every few seconds." className="table-card live-board team-live">
+      <div className="chip-row" role="group" aria-label="Show">
+        {chips.filter(([id, , n]) => id === "" || n > 0 || only === id).map(([id, label, n]) => <button key={id} type="button" className="chip" aria-pressed={only === id} onClick={() => setOnly(id)}>{label}<small>{n}</small></button>)}
+      </div>
       {message && <p className="notice" role="status">{message}</p>}
       <DataTable
         view={table}
@@ -85,16 +95,16 @@ export function LiveBoard() {
           { id: "person", label: "Person", cell: row => row.name },
           { id: "now", label: "Now", cell: row => <><Badge tone={STATUS_TONES[row.status]}>{STATUS_WORDS[row.status] || row.status}</Badge>{row.since && row.status !== "off" && <small className="status-for"> {forHowLong(row.since)}</small>}</> },
           { id: "calls", label: "Calls today", cell: row => numbers[row.user_id]?.dials ?? 0 },
-          { id: "reached", label: "Reached today", cell: row => numbers[row.user_id]?.connects ?? 0 },
+          { id: "reached", label: "Reached today", cell: row => <>{numbers[row.user_id]?.connects ?? 0}{numbers[row.user_id]?.dials > 0 && <small className="status-for"> {Math.round(((numbers[row.user_id]?.connects ?? 0) / numbers[row.user_id].dials) * 100)}%</small>}</> },
           { id: "live", label: "Live call", cell: row => (row.call ? <>{row.call.answered_at ? "Talking" : "Ringing"} · {since(row.call.answered_at || row.call.created_at)}</> : "—") },
         ]}
         trailing={{
           head: <span className="sr-only">Join</span>,
           cell: row => row.call && row.call.answered_at && (
             <span className="row-actions">
-              <button type="button" className="text-button" onClick={() => void join(row.call, "listen")}>Listen</button>
-              <button type="button" className="text-button" onClick={() => void join(row.call, "whisper")}>Whisper</button>
-              <button type="button" className="text-button" onClick={() => void join(row.call, "takeover")}>Take over</button>
+              <Button onClick={() => void join(row.call, "listen")}>Listen</Button>
+              <Button onClick={() => void join(row.call, "whisper")}>Whisper</Button>
+              <Button variant="primary" onClick={() => void join(row.call, "takeover")}>Take over</Button>
             </span>
           ),
         }}

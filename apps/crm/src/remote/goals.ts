@@ -7,9 +7,12 @@ type GoalsState = {
   data: any;
   error: string;
   editing: "" | "view" | "first" | "edit"; // the pop-up: closed, showing progress, asking for the first goal, or editing the goals
+  prefill: GoalPrefill | null; // what the form opens with: a person to set a goal for, or a goal to change
 };
+/** Who ("agency", "team:<id>" or "user:<id>"), what to count, how often and the target the form starts with. */
+export type GoalPrefill = { who?: string; metric?: string; period?: string; target?: number };
 
-let state: GoalsState = { data: null, error: "", editing: "" };
+let state: GoalsState = { data: null, error: "", editing: "", prefill: null };
 let scope = ""; // whose goals these are: the workspace and the person
 let asked = 0;
 const listeners = new Set<() => void>();
@@ -53,13 +56,14 @@ export async function startGoals(next: string): Promise<void> {
   if (next === scope) return;
   scope = next;
   asked += 1;
-  set({ data: null, error: "", editing: "" });
+  set({ data: null, error: "", editing: "", prefill: null });
   if (!next) return;
   await loadGoals();
   if (scope === next && needsGoal(state.data) && !putOff()) set({ editing: "first" });
 }
 
-export const openGoals = () => set({ editing: needsGoal(state.data) ? "first" : "edit" });
+export const openGoals = (prefill?: GoalPrefill | unknown) =>
+  set({ editing: needsGoal(state.data) ? "first" : "edit", prefill: prefill && typeof prefill === "object" && !("nativeEvent" in prefill) ? (prefill as GoalPrefill) : null });
 
 /** Opens the pop-up to check progress, with fresh numbers; with no goal yet, to set one. */
 export function checkGoals(): void {
@@ -73,5 +77,5 @@ export function closeGoals(): void {
   if (needsGoal(state.data)) {
     try { window.localStorage.setItem(laterKey(), "yes"); } catch { /* It opens again at the next start. */ }
   }
-  set({ editing: "" });
+  set({ editing: "", prefill: null });
 }

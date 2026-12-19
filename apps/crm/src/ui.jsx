@@ -58,6 +58,18 @@ export function Button({ children, variant = "", icon: Icon, ...props }) {
     </button>
   );
 }
+/** The sections inside a page or card, as a row of tabs: options are { id, label, note } (the note is a small count after the label). */
+export function SubTabs({ value, options, onChange, label }) {
+  return (
+    <div className="attendance-tabs sub-tabs" role="tablist" aria-label={label}>
+      {options.map(item => (
+        <Button key={item.id} role="tab" aria-selected={value === item.id} variant={value === item.id ? "primary" : ""} onClick={() => onChange(item.id)}>
+          {item.label}{item.note != null && item.note !== "" && <small>{item.note}</small>}
+        </Button>
+      ))}
+    </div>
+  );
+}
 export function RoundButton({ label, onClick, icon: Icon = ArrowUpRight, ...props }) {
   return (
     <button type="button" className="round-button" aria-label={label} title={label} onClick={onClick} {...props}>
