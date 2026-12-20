@@ -1155,7 +1155,7 @@ export function useBoardColumns(ids, counts, { min = 230, rail = 52, gap = 13 } 
 }
 
 /** One stage of a board: a full column, or a slim rail with its name and count that opens the column. */
-export function BoardColumn({ board, id, count, unit, over, children }) {
+export function BoardColumn({ board, id, count, sub, unit, over, children }) {
   const open = board.isOpen(id);
   const className = "kanban-column" + (open ? "" : " collapsed") + (over ? " drop-target" : "");
   if (!open) {
@@ -1179,6 +1179,7 @@ export function BoardColumn({ board, id, count, unit, over, children }) {
           </button>
         </span>
       </header>
+      {sub && <small className="column-sum">{sub}</small>}
       {children}
     </section>
   );
