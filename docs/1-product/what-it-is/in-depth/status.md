@@ -49,7 +49,10 @@ pie showData
 | Reports and overviews | In progress | |
 | Goals for the agency, a team or a person | Built, to review | |
 | QA scorecards | Built, to review | Beside the older call reviews. |
-| Shifts, attendance, timesheets | Built, to review | Counts once people set their status. |
+| Shifts, attendance, timesheets | Built, to review | Counts once people set their status. Now two sections, Timesheets and Shifts. |
+| Team page: Activity, Goals, Call quality, Time & shifts tabs | Built, to review | Split into sections; the live board needs the phone's address. |
+| Calls page and Leads page (queue, filters, call log, lead page) | Built, to review | |
+| Give leads: who holds them, take back, random | Built, to review | |
 | Website forms, keys, events out | In progress | |
 | Referring a lead to another agency | In progress | |
 | Leads map | In progress | Server lookups are a scaffold. |
@@ -115,6 +118,8 @@ pie showData
 | Part | State | Notes |
 | --- | --- | --- |
 | Staff dashboard: agencies, people, reviews, search, switches, announcements | Built, to review | See [the staff dashboard](staff-dashboard.md). |
+| Staff dashboard: Members page (search, filters, pages, support actions, notes) | Built, to review | |
+| Costs and income: debts, for the company and each person | Built, to review | Owner and cofounders only. |
 | Staff roles Support and Viewer; second approval | Built, to review | |
 | Staff work, customer health, usage and money | Built, to review | Records and reminders; they do not do the thing. |
 | Backups and tests that report in | Built, to review | Off until its token is set. |

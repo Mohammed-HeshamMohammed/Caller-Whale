@@ -21,6 +21,9 @@ When a part is reviewed, write the review in this folder and take its line out o
 | --- | --- | --- |
 | Goals | [#227](https://github.com/Mohammed-HeshamMohammed/Caller-Whale/pull/227) | Who may set what; the numbers against the reports |
 | QA scorecards | [#229](https://github.com/Mohammed-HeshamMohammed/Caller-Whale/pull/229) | Who sees whose reviews; recordings that no longer play |
+| Team page tabs: Activity, Goals, Call quality, Time & shifts | [#753](https://github.com/Mohammed-HeshamMohammed/Caller-Whale/pull/753), [#754](https://github.com/Mohammed-HeshamMohammed/Caller-Whale/pull/754), [#755](https://github.com/Mohammed-HeshamMohammed/Caller-Whale/pull/755) | Each tab's sections; the live board against a real phone service; editing and removing goals; editing a scorecard does not change past reviews |
+| Calls page and Leads page | [#756](https://github.com/Mohammed-HeshamMohammed/Caller-Whale/pull/756), [#757](https://github.com/Mohammed-HeshamMohammed/Caller-Whale/pull/757) | The due-callback marker against the real time; the phone quality and callback-due filters (only where the device holds every lead); a live call with the grouped outcomes |
+| Give leads | [#748](https://github.com/Mohammed-HeshamMohammed/Caller-Whale/pull/748), [#750](https://github.com/Mohammed-HeshamMohammed/Caller-Whale/pull/750), [#751](https://github.com/Mohammed-HeshamMohammed/Caller-Whale/pull/751) | Taking leads back; random picks and restarting a run; that the pool and the holder are refused |
 | Shifts, attendance, timesheets | [#230](https://github.com/Mohammed-HeshamMohammed/Caller-Whale/pull/230) | Worked time, late and absent. The 12-hour cap is replaced by the shift indicator and Meeting (D406, [dialing style](../plans/in-depth/calls-and-texts/02-dialing-style.md#3-shift-break-and-meeting-d406)), not built. Pay may depend on it: ask the lawyer |
 
 ## Invitations and access
@@ -39,6 +42,8 @@ When a part is reviewed, write the review in this folder and take its line out o
 | People, legal hold, traceback, staff work, health, usage and money, heartbeats | [#239](https://github.com/Mohammed-HeshamMohammed/Caller-Whale/pull/239) | Disabling an account; the money numbers against billing; legal hold on every way of deleting |
 | Bulk changes, surveys, help editor, drafted replies, practice agencies | [#240](https://github.com/Mohammed-HeshamMohammed/Caller-Whale/pull/240) | What is sent to the AI; emails that go out by themselves |
 | Monitoring screens | [#242](https://github.com/Mohammed-HeshamMohammed/Caller-Whale/pull/242) | Against the real Prometheus and Loki: only tried with made-up data |
+| Members page, person notes, support actions | [#752](https://github.com/Mohammed-HeshamMohammed/Caller-Whale/pull/752) | Every filter against the real member list; that each role sees only what it may do; the confirmation and reset emails |
+| Costs and income: debts | [#747](https://github.com/Mohammed-HeshamMohammed/Caller-Whale/pull/747) | A debt paid in several currencies; that payments never change "Left"; who can see it |
 
 ## Questions found while writing this
 

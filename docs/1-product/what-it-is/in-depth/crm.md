@@ -132,8 +132,8 @@ flowchart TB
 | Screen | What it is for |
 | --- | --- |
 | **Overview** | "Needs you today": overdue callbacks, work to hand on, emails waiting, lists a client asked to change. Then today's results. |
-| **Leads** | Every lead the person may see, with search, filters, tags and stages. Opening one shows its details, history and next step. |
-| **Calls** | The dialer and the call log. Calls go through the dialer where it is set up (built, to review); see [calling from the CRM](dialer-and-sms.md#calling-from-the-crm). |
+| **Leads** | Every lead the person may see, with counts at the top (callbacks due, never called), search, filters (stage, person, phone quality, callback due) shown as chips that can be cleared, and bulk changes. Opening one shows its heading (stage and callback), summary, notes (the note box is above them), the source record, and a Next step panel: the open task, the stage as a row of buttons, the callback with a Clear button, and the person responsible. Names start every word with a capital letter ([D428](../../../2-work/plans/in-depth/all-in-one.md)). |
+| **Calls** | The dialer and the call log. Calls go through the dialer where it is set up (built, to review); see [calling from the CRM](dialer-and-sms.md#calling-from-the-crm). The header counts the queue, callbacks due and today's calls reached. The queue can be searched and filtered (all, due now, callbacks, never called) and marks a callback whose time has come. The outcomes are grouped: reached them, did not reach them, bad data. The call log is a sortable table with period, outcome and caller filters and a CSV download. |
 | **Deals** | The pipeline: each deal in its stage, up to "Closed won" or "Closed lost". |
 | **Handoffs** | Leads passed between people, waiting to be accepted or declined. |
 | **Tasks** | Callbacks, follow-ups and appointments, with dates. |
@@ -142,7 +142,7 @@ flowchart TB
 | **Mail** | Email with leads. |
 | **Source lists** | The lists that were imported, and their imports. See [lists and importing](lists-and-importing.md). |
 | **Skip Tracing** | Checking a list's numbers. See [skip tracing](skip-tracing.md). |
-| **Team** | People, teams and roles; who is calling now; each person's numbers. |
+| **Team** | Five tabs: People; Activity (Live now, Results); Goals; Call quality; Time & shifts. See [the Team page](#the-team-page). |
 | **Reports** | Calls, people reached, appointments, deals won and their value, by person, team and client. |
 
 ## A lead's life
@@ -190,6 +190,20 @@ An agency often calls for someone else: an investor, a brokerage. Each one is a 
 can belong to a client; scripts and pipeline stages can be the client's own. The agency chooses what to share with the client's
 people: a lead, a call, a deal, a file. A client who wants to approve lists first gets them before anyone calls.
 
+## The Team page
+
+Managers (and a solo caller, for their own part) get these tabs. Each is split into sections so a page is never one long list.
+
+| Tab | Sections | What is in it |
+| --- | --- | --- |
+| **People** | | Each person's leads, open tasks and how they are doing; invitations and members are managed on the website. |
+| **Activity** | Live now, Results | *Live now* is the live board, filtered by status (on a call, taking calls, meeting, break, off), with Listen, Whisper and Take over. It shows only where the phone is connected. *Results* counts calls, people reached (with a percent), qualified, tasks done and overdue tasks per person for today, 7 or 30 days, with each person's recent activity and a CSV download. |
+| **Goals** | | How far each person has come toward their goals today, this week or this month, who has no goal yet (with a button to set one), and every goal set, each changed or removed in place. |
+| **Call quality** | To review, Reviews and scores, Scorecards | *To review*: the calls of the people someone manages (30 days), with caller and talk time, filters by caller, outcome and "not reviewed yet", and a Review button. *Reviews and scores*: reviews given, opening to their checklist and comment, and 30-day averages. *Scorecards*: make, edit, duplicate and remove (only for those who may make them). |
+| **Time & shifts** | Timesheets, Shifts | Worked time, late and absent per day, and each person's shift hours. |
+
+A pace marker ("should be here by now") is not shown on Goals: there are no working hours to measure a day against.
+
 ## For managers
 
 - **Live board:** who is available, on a call or on a break, today's numbers, and live calls to join. Built, to review; it needs the
@@ -199,6 +213,12 @@ people: a lead, a call, a deal, a file. A client who wants to approve lists firs
   callbacks, tasks done, leads worked. A person's goal beats the team's, which beats the agency's. The owner and admins set any;
   team leads set their teams' and their people's. Someone in two teams gets the goal of the first one. Each person sees only the
   goals for them, their teams, the agency and the people they follow. Built, to review.
+- **Give leads:** hand leads to people or take them back (whoever may assign leads). The window first asks which leads (list, stage, only
+  those with a phone number; every stage but Closed by default), then who holds them now (the pool, one person or anyone, with how many
+  each), then what to do: *give them to people* (one person, or several sharing them evenly, open tasks move with the leads) or *take them
+  back* into the pool. They can be picked at random: a fresh random set each run, shared evenly, and a restart continues where it stopped.
+  The holder is never offered as the receiver and the pool is not offered for leads already in it; the server refuses both too
+  ([D430](../../../2-work/plans/in-depth/all-in-one.md)). Runs go in batches in the background, so the window can be closed.
 - **Call reviews:** team leads score a call against the agency's checklist (1 to 5 per item) and leave a comment.
 - **QA scorecards:** a second, newer way to score: a scorecard with points, the recent calls of the people someone manages (30 days,
   with the recording), 30-day averages, and the caller marks each review as seen. Nobody reviews themselves. A call is scored with
