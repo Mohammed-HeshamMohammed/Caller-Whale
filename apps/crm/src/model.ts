@@ -418,15 +418,20 @@ export function reducer(state, action) {
       const deal = state.deals.find(item => item.id === action.id);
       if (!deal || !canEditLead(state, deal.leadId)) return state;
       const owner = state.leads.find(item => item.id === deal.leadId);
-      // Only a stage change is a story worth telling; amount and date edits stay quiet.
-      const moved = action.change.stage && action.change.stage !== deal.stage;
+      const place = owner?.address || "a property";
+      const dollars = value => "$" + Number(value || 0).toLocaleString("en-US");
+      const { reason, ...change } = action.change;
+      const said = [];
+      if (change.stage && change.stage !== deal.stage)
+        said.push("Deal for " + place + " moved to " + change.stage + (reason ? " (" + reason + ")" : ""));
+      if (change.amount !== undefined && change.amount !== deal.amount) said.push("Offer for " + place + " changed from " + dollars(deal.amount) + " to " + dollars(change.amount));
+      if (change.fee !== undefined && change.fee !== deal.fee) said.push("Expected fee for " + place + " changed from " + dollars(deal.fee) + " to " + dollars(change.fee));
+      if (change.closeDate !== undefined && change.closeDate !== deal.closeDate) said.push("Target close for " + place + " set to " + dayLabel(change.closeDate));
       return {
         ...state,
-        deals: state.deals.map(item => (item.id === action.id ? { ...item, ...action.change } : item)),
-        activities: moved
-          ? [event(state, deal.leadId, "Deal for " + (owner?.address || "a property") + " moved to " + action.change.stage, "Deal"), ...state.activities]
-          : state.activities,
-        queue: queued(state, deal.leadId, "Deal moved to " + (action.change.stage || deal.stage), "Deal update"),
+        deals: state.deals.map(item => (item.id === action.id ? { ...item, ...change, ...(reason !== undefined ? { closeReason: reason } : {}) } : item)),
+        activities: [...said.map(text => event(state, deal.leadId, text, "Deal")).reverse(), ...state.activities],
+        queue: queued(state, deal.leadId, "Deal moved to " + (change.stage || deal.stage), "Deal update"),
       };
     }
     case "DELETE_DEAL": {

@@ -9,7 +9,6 @@ import {
   ArrowRight,
   ArrowUpRight,
   CheckCircle,
-  Clock,
   Handshake,
   Plus,
   CalendarBlank,
@@ -74,6 +73,7 @@ import {
   Breadcrumb,
   Checkbox,
   ConfirmDialog,
+  MoreMenu,
   usePresence,
   count,
 } from "./ui.jsx";
@@ -888,6 +888,91 @@ export function NewDealModal({ lead, onClose }) {
   );
 }
 
+const OPEN_DEAL_STAGES = DEAL_STAGES.filter(stage => !stage.startsWith("Closed"));
+const LOST_REASONS = ["Price too high", "Seller went elsewhere", "Seller changed their mind", "Title or legal problem", "Financing fell through", "Could not reach them", "Other"];
+const isClosed = deal => deal.stage.startsWith("Closed");
+const isOverdue = deal => !isClosed(deal) && Boolean(deal.closeDate) && deal.closeDate < today();
+const daysTo = date => (date ? Math.round((new Date(date + "T12:00:00Z") - new Date(today() + "T12:00:00Z")) / 86400000) : null);
+const closesIn = deal => {
+  if (isClosed(deal)) return deal.stage;
+  const days = daysTo(deal.closeDate);
+  if (days === null) return "No date";
+  if (days < 0) return Math.abs(days) + (days === -1 ? " day" : " days") + " late";
+  return days === 0 ? "Today" : days + (days === 1 ? " day" : " days");
+};
+
+/** A number that is saved when the person leaves the field or presses Enter, so one edit is one change in the history. */
+function CommitNumber({ value, onCommit, ...rest }) {
+  const [text, setText] = useState(String(value));
+  useEffect(() => setText(String(value)), [value]);
+  const commit = () => {
+    const next = Math.max(0, Number(text));
+    if (text !== "" && Number.isFinite(next) && next !== value) onCommit(next);
+    else setText(String(value));
+  };
+  return (
+    <input
+      type="number"
+      min="0"
+      value={text}
+      onChange={event => setText(event.target.value)}
+      onBlur={commit}
+      onKeyDown={event => event.key === "Enter" && event.currentTarget.blur()}
+      {...rest}
+    />
+  );
+}
+
+/** Where the deal is on its way: the open stages in order, the current one filled. */
+function StageSteps({ stage }) {
+  const at = OPEN_DEAL_STAGES.indexOf(stage);
+  return (
+    <ol className="stage-steps" aria-label={"Stage: " + stage}>
+      {OPEN_DEAL_STAGES.map((item, index) => (
+        <li key={item} className={stage.startsWith("Closed") ? (stage === "Closed won" ? "is-done" : "is-lost") : index < at ? "is-done" : index === at ? "is-now" : ""}>
+          <i />
+          <span>{item}</span>
+        </li>
+      ))}
+    </ol>
+  );
+}
+
+/** Closing a deal asks why, so the history says more than "closed". */
+function CloseDealDialog({ won, onClose, onSave }) {
+  const [reason, setReason] = useState(won ? "" : LOST_REASONS[0]);
+  const [note, setNote] = useState("");
+  return (
+    <Modal title={won ? "Mark this deal as won." : "Mark this deal as lost."} onClose={onClose}>
+      <form
+        onSubmit={event => {
+          event.preventDefault();
+          onSave([reason, note.trim()].filter(Boolean).join(": "));
+        }}
+      >
+        {!won && (
+          <Field label="Why was it lost?">
+            <Select value={reason} onChange={event => setReason(event.target.value)}>
+              {LOST_REASONS.map(item => (
+                <option key={item}>{item}</option>
+              ))}
+            </Select>
+          </Field>
+        )}
+        <Field label={won ? "Anything worth remembering? (optional)" : "Details (optional)"}>
+          <input value={note} onChange={event => setNote(event.target.value)} placeholder={won ? "Final price, who closed it…" : "What happened?"} />
+        </Field>
+        <div className="form-actions">
+          <Button onClick={onClose}>Cancel</Button>
+          <button className={"button " + (won ? "primary" : "danger-button")} type="submit">
+            {won ? "Mark as won" : "Mark as lost"}
+          </button>
+        </div>
+      </form>
+    </Modal>
+  );
+}
+
 export function Deals({ id }) {
   const { state, dispatch, navigate, notify } = useCrm();
   const [view, setView] = useState("Pipeline");
@@ -895,37 +980,68 @@ export function Deals({ id }) {
   const justDragged = useRef(false);
   const [creating, setCreating] = useState(false);
   const [removing, setRemoving] = useState(false);
+  const [closing, setClosing] = useState(null);
+  const [search, setSearch] = useState("");
+  const [owner, setOwner] = useState("");
+  const [stageFilter, setStageFilter] = useState("");
+  const [lateOnly, setLateOnly] = useState(false);
+  const [history, setHistory] = useState("All");
+  const [allHistory, setAllHistory] = useState(false);
   const leads = visibleLeads(state);
   const leadById = useMemo(() => new Map(leads.map(item => [item.id, item])), [leads]);
   const deals = state.deals.filter(item => leadById.has(item.leadId));
   // One deal, or the board: every deal of the workspace the person sees joins the ones held here. Beyond the most one answer sends, the
   // server's own counts and sums are shown.
   const { answer, waiting, partial } = usePage("deals", !capability(state, "finance") ? null : id ? { id } : { team_id: activeTeam(state), rows: 1000 });
+  const me = ROLES[state.role].person;
+  const owners = [...new Set(deals.map(item => leadById.get(item.leadId).assignee))].sort();
+  const term = search.trim().toLowerCase();
+  const filtering = Boolean(term || owner || stageFilter || lateOnly);
+  const shown = deals.filter(item => {
+    const lead = leadById.get(item.leadId);
+    return (
+      (!term || lead.address.toLowerCase().includes(term) || lead.name.toLowerCase().includes(term)) &&
+      (!owner || lead.assignee === (owner === "mine" ? me : owner)) &&
+      (!stageFilter || item.stage === stageFilter) &&
+      (!lateOnly || isOverdue(item))
+    );
+  });
   const ofStage = stage => {
-    const counted = partial && answer.stages.find(item => item.stage === stage);
-    if (partial) return { count: counted?.count || 0, amount: Number(counted?.amount) || 0, fee: Number(counted?.fee) || 0 };
-    const found = deals.filter(item => item.stage === stage);
+    // The server's counts cover deals this device has not loaded; they cannot follow a filter, so a filter counts what is held.
+    const counted = partial && !filtering && answer.stages.find(item => item.stage === stage);
+    if (partial && !filtering) return { count: counted?.count || 0, amount: Number(counted?.amount) || 0, fee: Number(counted?.fee) || 0 };
+    const found = shown.filter(item => item.stage === stage);
     return { count: found.length, amount: found.reduce((sum, item) => sum + item.amount, 0), fee: found.reduce((sum, item) => sum + item.fee, 0) };
   };
   const totals = DEAL_STAGES.map(stage => ({ stage, ...ofStage(stage) }));
   const sum = (key, among = totals) => among.reduce((all, item) => all + item[key], 0);
+  const openTotals = totals.filter(item => !item.stage.startsWith("Closed"));
+  const wonDeals = shown.filter(item => item.stage === "Closed won");
+  const decided = shown.filter(isClosed).length;
+  const soon = shown.filter(item => !isClosed(item) && item.closeDate && daysTo(item.closeDate) >= 0 && daysTo(item.closeDate) <= 30).length;
+  const late = shown.filter(isOverdue).length;
   // The deal's page also shows the lead's next steps and history.
   useLeadDetails(id ? deals.find(item => item.id === id)?.leadId : "", Boolean(state.remote) && Boolean(id));
   const board = useBoardColumns(DEAL_STAGES, Object.fromEntries(totals.map(item => [item.stage, item.count])));
   const table = useTableView(
-    deals.map(deal => ({ deal, lead: leadById.get(deal.leadId) })),
+    shown.map(deal => ({ deal, lead: leadById.get(deal.leadId) })),
     {
       property: { value: row => row.lead.address },
       stage: { value: row => DEAL_STAGES.indexOf(row.deal.stage) },
+      owner: { value: row => row.lead.assignee },
       amount: { value: row => row.deal.amount },
       fee: { value: row => row.deal.fee },
       close: { value: row => row.deal.closeDate },
     },
     "deals",
   );
+  const change = (deal, changes, message) => {
+    dispatch({ type: "DEAL", id: deal.id, change: changes });
+    if (message) notify(message);
+  };
   // Pointer-based drag so cards move the same way in browsers and the desktop webview, which swallows native drag and drop.
   const startDrag = (event, deal, label) => {
-    if (event.button !== 0 || event.target.closest("select")) return;
+    if (event.button !== 0 || event.target.closest("select, [role='menu'], .card-menu")) return;
     const card = event.currentTarget.getBoundingClientRect();
     const start = { x: event.clientX, y: event.clientY };
     const offset = { x: event.clientX - card.left, y: event.clientY - card.top };
@@ -948,39 +1064,97 @@ export function Deals({ id }) {
       setTimeout(() => (justDragged.current = false), 0);
       const target = e.type === "pointercancel" ? null : over;
       if (target && target !== deal.stage) {
-        dispatch({ type: "DEAL", id: deal.id, change: { stage: target } });
-        notify("Deal moved to " + target);
+        if (target.startsWith("Closed")) setClosing({ deal, won: target === "Closed won" });
+        else change(deal, { stage: target }, "Deal moved to " + target);
       }
     };
     window.addEventListener("pointermove", move);
     window.addEventListener("pointerup", finish);
     window.addEventListener("pointercancel", finish);
   };
+  // Choosing a closed stage asks for the reason first; any other stage moves at once.
+  const moveTo = (deal, stage) => {
+    if (stage === deal.stage) return;
+    if (stage.startsWith("Closed")) setClosing({ deal, won: stage === "Closed won" });
+    else change(deal, { stage }, "Deal moved to " + stage);
+  };
+  const closeDialog = closing && (
+    <CloseDealDialog
+      won={closing.won}
+      onClose={() => setClosing(null)}
+      onSave={reason => {
+        change(closing.deal, { stage: closing.won ? "Closed won" : "Closed lost", reason }, closing.won ? "Deal marked as won" : "Deal marked as lost");
+        setClosing(null);
+      }}
+    />
+  );
   if (!capability(state, "finance")) return <Empty title="Deal financials are outside this role">Your approved records are available in Leads.</Empty>;
   if (id) {
     const deal = deals.find(item => item.id === id);
     if (!deal) return waiting ? <PageSkeleton route="work/deals/one" /> : <Empty title="This deal is outside your view" />;
     const lead = leadById.get(deal.leadId);
+    const editable = canEditLead(state, lead.id);
+    const steps = visibleTasks(state).filter(task => task.leadId === lead.id && !task.done);
+    const events = state.activities.filter(item => item.leadId === lead.id);
+    const kinds = { "Deal changes": ["Deal"], "Calls and notes": ["Call", "Note"] };
+    const listed = events.filter(item => history === "All" || (kinds[history] || []).includes(item.kind));
+    const visible = allHistory ? listed : listed.slice(0, 8);
+    const percent = deal.amount ? Math.round((deal.fee / deal.amount) * 1000) / 10 : 0;
+    const days = daysTo(deal.closeDate);
     return (
       <>
         <Breadcrumb items={[{ label: "Deals", path: "work/deals" }, { label: lead.address }]} />
-        <PageHeader title={lead.address} description={"Acquisition · " + lead.name}>
+        <PageHeader
+          title={lead.address}
+          description={
+            <>
+              Acquisition · {lead.name} · <span className="stage-pill" data-stage={deal.stage}>{deal.stage}</span> · {money(deal.amount)}
+              {!isClosed(deal) && days !== null && <> · {days < 0 ? <span className="deal-late">{Math.abs(days)} {days === -1 ? "day" : "days"} past target close</span> : days === 0 ? "closes today" : "closes in " + days + (days === 1 ? " day" : " days")}</>}
+            </>
+          }
+        >
           <Button onClick={() => navigate("work/leads/" + lead.id)}>
             Open lead <ArrowUpRight size={17} />
           </Button>
+          {editable && (
+            <MoreMenu
+              items={[
+                { label: "Mark as won", icon: CheckCircle, hidden: deal.stage === "Closed won", onClick: () => setClosing({ deal, won: true }) },
+                { label: "Mark as lost", icon: X, hidden: deal.stage === "Closed lost", onClick: () => setClosing({ deal, won: false }) },
+                { label: "Reopen deal", icon: ArrowUUpLeft, hidden: !isClosed(deal), onClick: () => change(deal, { stage: "Negotiation", reason: "" }, "Deal reopened") },
+                { label: "Delete deal", icon: X, danger: true, onClick: () => setRemoving(true) },
+              ]}
+            />
+          )}
         </PageHeader>
+        {closeDialog}
         <div className="two-columns">
           <Card title="The deal, at a glance">
-            <div className="deal-amount">{money(deal.amount)}</div>
+            <ul className="stat-strip deal-figures">
+              <li>
+                <span>Offer</span>
+                <strong>{money(deal.amount)}</strong>
+              </li>
+              <li>
+                <span>Expected fee</span>
+                <strong>{money(deal.fee)}</strong>
+                <small>{percent}% of the offer</small>
+              </li>
+              <li className={isOverdue(deal) ? "is-warn" : ""}>
+                <span>{isClosed(deal) ? "Closed" : "Closes in"}</span>
+                <strong>{closesIn(deal)}</strong>
+              </li>
+            </ul>
+            <StageSteps stage={deal.stage} />
+            {isClosed(deal) && (
+              <p className={"deal-reason" + (deal.stage === "Closed lost" ? " is-lost" : "")}>
+                <strong>{deal.stage === "Closed won" ? "Won" : "Lost"}</strong>
+                {deal.closeReason ? " · " + deal.closeReason : " · no reason recorded"}
+              </p>
+            )}
             <div className="form-grid">
               <Field label="Deal stage">
-                <Select
-                  value={deal.stage}
-                  onChange={event => {
-                    dispatch({ type: "DEAL", id, change: { stage: event.target.value } });
-                    notify("Deal stage updated");
-                  }}
-                >
+                <Select disabled={!editable} value={deal.stage} onChange={event => moveTo(deal, event.target.value)}>
                   {DEAL_STAGES.map(stage => (
                     <option key={stage}>{stage}</option>
                   ))}
@@ -990,36 +1164,48 @@ export function Deals({ id }) {
                 <DatePicker
                   aria-label="Target close date"
                   value={deal.closeDate}
-                  onChange={event => dispatch({ type: "DEAL", id, change: { closeDate: event.target.value } })}
+                  onChange={event => change(deal, { closeDate: event.target.value })}
                 />
               </Field>
               <Field label="Offer amount">
-                <input
-                  type="number"
-                  min="0"
-                  value={deal.amount}
-                  onChange={event => dispatch({ type: "DEAL", id, change: { amount: Math.max(0, Number(event.target.value)) } })}
-                />
+                <CommitNumber value={deal.amount} disabled={!editable} onCommit={amount => change(deal, { amount }, "Offer updated")} />
               </Field>
               <Field label="Expected fee">
-                <input
-                  type="number"
-                  min="0"
-                  value={deal.fee}
-                  onChange={event => dispatch({ type: "DEAL", id, change: { fee: Math.max(0, Number(event.target.value)) } })}
-                />
+                <CommitNumber value={deal.fee} disabled={!editable} onCommit={fee => change(deal, { fee }, "Fee updated")} />
               </Field>
             </div>
-            <p className="muted">These are manually recorded sample amounts, separate from estimated property value.</p>
+            <p className="muted demo-note">These are manually recorded sample amounts, separate from estimated property value.</p>
           </Card>
-          <Card title="Context & next steps">
-            <Person name={lead.assignee} link />
-            <p className="body-copy">{lead.motivation}</p>
-            {visibleTasks(state)
-              .filter(task => task.leadId === lead.id)
-              .map(task => (
+          <div className="deal-side">
+            <Card title="The property">
+              <dl className="deal-property">
+                <div>
+                  <dt>Address</dt>
+                  <dd>{[lead.address, lead.city, lead.region].filter(Boolean).join(", ")}</dd>
+                </div>
+                <div>
+                  <dt>Estimated value</dt>
+                  <dd>{lead.value ? money(lead.value) : "Not in this list"}</dd>
+                </div>
+                <div>
+                  <dt>Owner of the lead</dt>
+                  <dd>
+                    <Person name={lead.assignee} link />
+                  </dd>
+                </div>
+              </dl>
+              {lead.motivation && <p className="body-copy">{lead.motivation}</p>}
+              <div className="deal-links">
+                <Button onClick={() => navigate("work/leads/" + lead.id)}>Documents on the lead page</Button>
+                {capability(state, "message") && <Button onClick={() => navigate("work/inbox?lead=" + lead.id)}>Open conversation in Inbox</Button>}
+              </div>
+            </Card>
+            <Card title="Next steps" subtitle={steps.length ? steps.length + " open" : undefined}>
+              {steps.map(task => (
                 <div className="compact-task" key={task.id}>
-                  <Clock size={18} />
+                  <button type="button" className="task-check" aria-label={"Complete " + task.title} onClick={() => dispatch({ type: "TASK", id: task.id })}>
+                    <CheckCircle size={20} />
+                  </button>
                   <div>
                     <strong>{task.title}</strong>
                     <small>
@@ -1028,15 +1214,12 @@ export function Deals({ id }) {
                   </div>
                 </div>
               ))}
-            <Button onClick={() => navigate("work/tasks/new?lead=" + lead.id)}>Add a next step</Button>
-            <Button onClick={() => navigate("work/leads/" + lead.id)}>Open documents</Button>
-            {capability(state, "message") && <Button onClick={() => navigate("work/inbox?lead=" + lead.id)}>Open conversation</Button>}
-            {canEditLead(state, lead.id) && capability(state, "finance") && (
-              <Button variant="danger-button" onClick={() => setRemoving(true)}>
-                Delete deal
+              {!steps.length && <p className="muted">No open next steps for this lead.</p>}
+              <Button variant="primary" onClick={() => navigate("work/tasks/new?lead=" + lead.id)}>
+                Add a next step
               </Button>
-            )}
-          </Card>
+            </Card>
+          </div>
         </div>
         {removing && (
           <ConfirmDialog
@@ -1057,34 +1240,56 @@ export function Deals({ id }) {
           </ConfirmDialog>
         )}
         <Card title="What has happened" subtitle="Everything recorded on this lead and its deal, newest first.">
-          {state.activities
-            .filter(item => item.leadId === lead.id)
-            .slice(0, 8)
-            .map(item => (
-              <div className="activity-item" key={item.id}>
-                <span className="activity-icon">
-                  <ArrowUpRight size={16} />
-                </span>
-                <div>
-                  <p>{item.text}</p>
-                  <small>
-                    {item.actor} · {item.time}
-                  </small>
-                </div>
-              </div>
+          <div className="chip-row">
+            {["All", "Deal changes", "Calls and notes"].map(name => (
+              <button
+                key={name}
+                type="button"
+                className="chip"
+                aria-pressed={history === name}
+                onClick={() => {
+                  setHistory(name);
+                  setAllHistory(false);
+                }}
+              >
+                {name}
+              </button>
             ))}
-          {!state.activities.some(item => item.leadId === lead.id) && (
-            <Empty title="Nothing yet">Stage changes, notes and calls appear here as they happen.</Empty>
-          )}
-          <Button onClick={() => navigate("work/leads/" + lead.id)}>Full lead history</Button>
+          </div>
+          {visible.map(item => (
+            <div className={"activity-item" + (item.kind === "Deal" ? " is-deal" : "")} key={item.id}>
+              <span className="activity-icon">
+                {item.kind === "Deal" ? <Handshake size={16} /> : <ArrowUpRight size={16} />}
+              </span>
+              <div>
+                <p>{item.text}</p>
+                <small>
+                  {item.actor} · {item.time}
+                </small>
+              </div>
+            </div>
+          ))}
+          {!listed.length && <Empty title="Nothing yet">Stage changes, offers, notes and calls appear here as they happen.</Empty>}
+          <div className="form-actions">
+            {listed.length > 8 && <Button onClick={() => setAllHistory(!allHistory)}>{allHistory ? "Show fewer" : "Show all " + listed.length}</Button>}
+            <Button onClick={() => navigate("work/leads/" + lead.id)}>Full lead history</Button>
+          </div>
         </Card>
       </>
     );
   }
   if (waiting) return <PageSkeleton route="work/deals" />;
+  const nothing = !deals.length;
   return (
     <>
-      <PageHeader title="Deals">
+      <PageHeader
+        title="Deals"
+        description={
+          nothing
+            ? undefined
+            : count(sum("count")) + (sum("count") === 1 ? " deal" : " deals") + " · " + money(sum("amount", openTotals)) + " open" + (late ? " · " + late + " past target close" : "")
+        }
+      >
         {capability(state, "finance") && (!state.remote || leads.length > deals.length) && (
           <Button variant="primary new-action" icon={Plus} onClick={() => setCreating(true)}>
             New deal
@@ -1092,106 +1297,195 @@ export function Deals({ id }) {
         )}
       </PageHeader>
       {creating && <NewDealModal onClose={() => setCreating(false)} />}
-      <div className="pipeline-summary">
-        <div>
-          <small>Active pipeline</small>
-          <strong>{money(sum("amount", totals.filter(item => !item.stage.startsWith("Closed"))))}</strong>
-        </div>
-        <div>
-          <small>Expected fees</small>
-          <strong>{money(sum("fee"))}</strong>
-        </div>
-        <div>
-          <small>Under contract</small>
-          <strong>{ofStage("Under contract").count}</strong>
-        </div>
-        <Segmented label="Deal view" value={view} options={["Pipeline", "List"]} onChange={setView} />
-      </div>
-      {view === "Pipeline" ? (
-        <div className="kanban deal-board view-in" ref={board.ref}>
-          {board.arrange(DEAL_STAGES).map(stage => (
-            <BoardColumn key={stage} board={board} id={stage} count={ofStage(stage).count} unit="deals" over={drag?.over === stage}>
-              {deals
-                .filter(item => item.stage === stage)
-                .map(deal => {
-                  const lead = leadById.get(deal.leadId);
-                  return (
-                    <article
-                      key={deal.id}
-                      className={"kanban-card" + (drag?.id === deal.id ? " dragging" : "")}
-                      onPointerDown={event => startDrag(event, deal, lead.address)}
-                    >
-                      <button
-                        onClick={() => {
-                          if (!justDragged.current) navigate("work/deals/" + deal.id);
-                        }}
-                      >
-                        <strong>{lead.address}</strong>
-                        <span>{lead.name}</span>
-                      </button>
-                      <div className="deal-card-amount">{money(deal.amount)}</div>
-                      <small>
-                        <CalendarBlank size={13} /> {dayLabel(deal.closeDate)}
-                      </small>
-                      <Person name={lead.assignee} />
-                      <Select
-                        aria-label={"Move deal for " + lead.name}
-                        value={deal.stage}
-                        onChange={event => dispatch({ type: "DEAL", id: deal.id, change: { stage: event.target.value } })}
-                      >
-                        {DEAL_STAGES.map(item => (
-                          <option key={item}>{item}</option>
-                        ))}
-                      </Select>
-                    </article>
-                  );
-                })}
-              {!deals.some(item => item.stage === stage) && <p className="column-empty">No deals here</p>}
-            </BoardColumn>
-          ))}
-          {drag && (
-            <div className="kanban-ghost" style={{ width: drag.width, transform: `translate(${drag.x}px, ${drag.y}px)` }}>
-              <strong>{drag.label}</strong>
-              <div className="deal-card-amount">{money(drag.amount)}</div>
-            </div>
-          )}
-        </div>
-      ) : (
-        <Card className="table-card deals-list view-in">
-          <DataTable
-            view={table}
-            rowKey={row => row.deal.id}
-            onRowClick={({ deal }) => navigate("work/deals/" + deal.id)}
-            columns={[
-              { id: "property", label: "Property", cell: ({ lead }) => <LeadLink lead={lead} /> },
-              {
-                id: "stage",
-                label: "Stage",
-                cell: ({ deal }) => (
-                  <span className="stage-pill" data-stage={deal.stage}>
-                    {deal.stage}
-                  </span>
-                ),
-              },
-              { id: "amount", label: "Offer amount", className: "num", cell: ({ deal }) => money(deal.amount) },
-              { id: "fee", label: "Expected fee", className: "num", cell: ({ deal }) => money(deal.fee) },
-              { id: "close", label: "Target close", cell: ({ deal }) => shortDate(deal.closeDate) },
-            ]}
-            trailing={{
-              head: <span className="sr-only">Open</span>,
-              cell: ({ deal, lead }) => <RoundButton label={"Open deal for " + lead.name} onClick={() => navigate("work/deals/" + deal.id)} />,
-            }}
-          />
-          <div className="list-footer">
-            <span>
-              {count(sum("count"))} {sum("count") === 1 ? "deal" : "deals"}
-            </span>
-            <span>{money(sum("amount"))} in offers</span>
-            <span>{money(sum("fee"))} expected fees</span>
-          </div>
+      {closeDialog}
+      {nothing ? (
+        <Card>
+          <Empty title="No deals yet" action={<Button onClick={() => setCreating(true)}>Open the first deal</Button>}>
+            A deal tracks one transaction for a lead. Open one when an offer is being prepared.
+          </Empty>
         </Card>
+      ) : (
+        <>
+          <ul className="stat-strip deal-stats">
+            <li>
+              <span>Active pipeline</span>
+              <strong>{money(sum("amount", openTotals))}</strong>
+              <small>{count(sum("count", openTotals))} open</small>
+            </li>
+            <li>
+              <span>Expected fees</span>
+              <strong>{money(sum("fee", openTotals))}</strong>
+              <small>open deals</small>
+            </li>
+            <li>
+              <span>Under contract</span>
+              <strong>{ofStage("Under contract").count}</strong>
+              <small>{money(ofStage("Under contract").amount)}</small>
+            </li>
+            <li>
+              <span>Next 30 days</span>
+              <strong>{soon}</strong>
+              <small>closing</small>
+            </li>
+            <li className={late ? "is-warn" : ""}>
+              <span>Past close</span>
+              <strong>{late}</strong>
+              <small>{late ? "need a date" : "none"}</small>
+            </li>
+            <li>
+              <span>Won</span>
+              <strong>{wonDeals.length}</strong>
+              <small>{decided ? Math.round((wonDeals.length / decided) * 100) + "% win rate" : "none closed"}</small>
+            </li>
+          </ul>
+          <div className="section-toolbar deal-tools">
+            <Search value={search} onChange={setSearch} placeholder="Search address or seller" />
+            <Select aria-label="Owner" value={owner} onChange={event => setOwner(event.target.value)}>
+              <option value="">All owners</option>
+              <option value="mine">Mine</option>
+              {owners.map(name => (
+                <option key={name}>{name}</option>
+              ))}
+            </Select>
+            {view === "List" && (
+              <Select aria-label="Stage" value={stageFilter} onChange={event => setStageFilter(event.target.value)}>
+                <option value="">All stages</option>
+                {DEAL_STAGES.map(stage => (
+                  <option key={stage}>{stage}</option>
+                ))}
+              </Select>
+            )}
+            <button type="button" className="chip" aria-pressed={lateOnly} onClick={() => setLateOnly(!lateOnly)}>
+              Past target close{late || lateOnly ? <small>{late}</small> : null}
+            </button>
+            {filtering && (
+              <Button
+                onClick={() => {
+                  setSearch("");
+                  setOwner("");
+                  setStageFilter("");
+                  setLateOnly(false);
+                }}
+              >
+                Clear filters
+              </Button>
+            )}
+            <span className="spacer">
+              <Segmented label="Deal view" value={view} options={["Pipeline", "List"]} onChange={setView} />
+            </span>
+          </div>
+          {filtering && !shown.length ? (
+            <Card>
+              <Empty title="No deals match">Change or clear the filters to see the rest.</Empty>
+            </Card>
+          ) : view === "Pipeline" ? (
+            <div className="kanban deal-board view-in" ref={board.ref}>
+              {board.arrange(DEAL_STAGES).map(stage => (
+                <BoardColumn
+                  key={stage}
+                  board={board}
+                  id={stage}
+                  count={ofStage(stage).count}
+                  sub={ofStage(stage).count ? money(ofStage(stage).amount) : ""}
+                  unit="deals"
+                  over={drag?.over === stage}
+                >
+                  {shown
+                    .filter(item => item.stage === stage)
+                    .map(deal => {
+                      const lead = leadById.get(deal.leadId);
+                      const pastClose = isOverdue(deal);
+                      return (
+                        <article
+                          key={deal.id}
+                          className={"kanban-card" + (drag?.id === deal.id ? " dragging" : "")}
+                          onPointerDown={event => startDrag(event, deal, lead.address)}
+                        >
+                          <button
+                            onClick={() => {
+                              if (!justDragged.current) navigate("work/deals/" + deal.id);
+                            }}
+                          >
+                            <strong>{lead.address}</strong>
+                            <span>{lead.name}</span>
+                          </button>
+                          <div className="deal-card-amount">{money(deal.amount)}</div>
+                          <small className="deal-card-fee">{money(deal.fee)} expected fee</small>
+                          <small className={pastClose ? "deal-late" : ""}>
+                            <CalendarBlank size={13} /> {dayLabel(deal.closeDate)}
+                            {pastClose && <Badge tone="danger">Past close</Badge>}
+                          </small>
+                          <div className="deal-card-foot">
+                            <Person name={lead.assignee} compact />
+                            <Select aria-label={"Move deal for " + lead.name} value={deal.stage} onChange={event => moveTo(deal, event.target.value)}>
+                              {DEAL_STAGES.map(item => (
+                                <option key={item}>{item}</option>
+                              ))}
+                            </Select>
+                          </div>
+                        </article>
+                      );
+                    })}
+                  {!shown.some(item => item.stage === stage) && <p className="column-empty">{filtering ? "No matches" : "No deals here"}</p>}
+                </BoardColumn>
+              ))}
+              {drag && (
+                <div className="kanban-ghost" style={{ width: drag.width, transform: `translate(${drag.x}px, ${drag.y}px)` }}>
+                  <strong>{drag.label}</strong>
+                  <div className="deal-card-amount">{money(drag.amount)}</div>
+                </div>
+              )}
+            </div>
+          ) : (
+            <Card className="table-card deals-list view-in">
+              <DataTable
+                view={table}
+                rowKey={row => row.deal.id}
+                onRowClick={({ deal }) => navigate("work/deals/" + deal.id)}
+                columns={[
+                  { id: "property", label: "Property", cell: ({ lead }) => <LeadLink lead={lead} /> },
+                  {
+                    id: "stage",
+                    label: "Stage",
+                    cell: ({ deal }) => (
+                      <span className="stage-pill" data-stage={deal.stage}>
+                        {deal.stage}
+                      </span>
+                    ),
+                  },
+                  { id: "owner", label: "Owner", cell: ({ lead }) => <Person name={lead.assignee} compact /> },
+                  { id: "amount", label: "Offer amount", className: "num", cell: ({ deal }) => money(deal.amount) },
+                  { id: "fee", label: "Expected fee", className: "num", cell: ({ deal }) => money(deal.fee) },
+                  {
+                    id: "close",
+                    label: "Target close",
+                    cell: ({ deal }) => (
+                      <span className={isOverdue(deal) ? "deal-late" : ""}>
+                        {shortDate(deal.closeDate)}
+                        <small className="deal-in">{closesIn(deal)}</small>
+                      </span>
+                    ),
+                  },
+                ]}
+                trailing={{
+                  head: <span className="sr-only">Open</span>,
+                  cell: ({ deal, lead }) => <RoundButton label={"Open deal for " + lead.name} onClick={() => navigate("work/deals/" + deal.id)} />,
+                }}
+              />
+              <div className="list-footer">
+                <span>
+                  {count(sum("count"))} {sum("count") === 1 ? "deal" : "deals"}
+                  {filtering ? " match" : ""}
+                </span>
+                <span>{money(sum("amount"))} in offers</span>
+                <span>{money(sum("fee"))} expected fees</span>
+              </div>
+            </Card>
+          )}
+        </>
       )}
-      {partial && <p className="muted">Showing {count(deals.length)} of {count(answer.total)} deals, open ones first. The totals cover all of them.</p>}
+      {partial && !filtering && <p className="muted">Showing {count(deals.length)} of {count(answer.total)} deals, open ones first. The totals cover all of them.</p>}
+      {partial && filtering && <p className="muted">Filters cover the {count(deals.length)} deals held on this device, not all {count(answer.total)}.</p>}
     </>
   );
 }
