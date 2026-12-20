@@ -753,6 +753,9 @@ Gaps filled in the same review: erasure keeps only the blocked number (D367), re
 | D425 | Voicemail is saved by itself. Every answer is kept (person, machine, not sure, silence, fax, time to connect) and managers see rates per list and number. Abandoned calls are counted per list and per agency over 30 days; the worse one triggers topic 2's warning and drop to one line. | [calls and texts](calls-and-texts/03-when-someone-answers.md) |
 | D426 | Call reviews and QA scorecards stay two ways to score a call. A call review scores each item of the call's script 1 to 5: did the caller follow the script. A QA scorecard is a checklist worth points that the agency or a team writes: did the call do what the team expects. Both show to the caller as their reviews. | [To review](../../reviews/to-review.md) |
 | D427 | Four statuses: **Taking calls**, **Break**, **Meeting** and **Off**. Only Taking calls is rung or places calls (the phone service refuses the others). Meeting is work time with everything but calls; Break stops calls and shows a "You're on break" screen with "Back to work"; Off ends the day and time stops counting. Incoming calls go to whoever is Taking calls. By the agency's rules (owner or admin): Taking calls with no activity for 15 minutes (0: never) becomes Break, and a person goes Off as their shift ends. Managers see each status and for how long live, and Meeting and Break time per day. The four are the standard; agencies do not add their own. *Amends D152 and D406.* | [02-dialing-style](calls-and-texts/02-dialing-style.md#3-shift-break-and-meeting-d406) |
+| D428 | Names start every word with a capital letter, everywhere: "nadra rashad" is shown as "Nadra Rashad". Only the first letter of each word changes, so "McDonald" keeps its capitals; an email shown in place of a name is left alone; usernames stay lower case (they are the address of a person's page). Accounts are fixed at sign-up, sign-in and profile save, and a lead's name by the database itself on every insert and change, so imports, forms and skip tracing are covered. Names saved before were fixed. | [CRM](../../../1-product/what-it-is/in-depth/crm.md) |
+| D429 | Debts, for the company and for each person, are kept on Costs and income (owner and cofounders). Borrowing is not income and lending is not a cost: payments show on their own column and never change "Left". A debt is Paid at zero and Overdue past its due day. Only the owner adds, pays and removes; every change is in the access history. | [staff dashboard](../../../1-product/what-it-is/in-depth/staff-dashboard.md) |
+| D430 | Give leads says what will happen. It lists only who holds matching leads, with how many each; the person giving is shown greyed ("Your leads: pick someone else"). Two choices: give them to people (one, or several sharing evenly; open tasks move with the leads) or take them back into the pool. The current holder is never the receiver and leads already in the pool cannot go to the pool (the server refuses both). Random picks are a fresh set each run, and a restart continues in the same order. Stage defaults to every stage but Closed. | [CRM](../../../1-product/what-it-is/in-depth/crm.md) |
 
 ---
 
@@ -3175,6 +3178,20 @@ flowchart TB
   people under them or leaves it unlimited, and sees the hours calculated.
 - **An incoming call during Meeting** goes straight to everyone on the number, as during Break.
 - **Manual calls need the shift on too**, but no list.
+
+**Four statuses (D427, built 2026-12-18).** Available is now called **Taking calls**, beside **Break**, **Meeting** and **Off**:
+
+| Status | Rung, and can call? | What the person does |
+|---|---|---|
+| Taking calls | Yes | Everything |
+| Meeting | No | Work time: everything but calls (reports, logs, leads, tasks, messages) |
+| Break | No | A "You're on break" screen with "Back to work"; nothing is locked |
+| Off | No | The day is over and time stops counting |
+
+- The phone service refuses a call from someone on Break, in a Meeting or Off, with what to do.
+- **Switching on its own**, by the agency's rules (Settings → Statuses, owner or admin): Taking calls with no activity in the app for 15 minutes (0: never) becomes Break, and a person goes Off as their shift ends (after its grace minutes), once, so they can work late.
+- The live board shows each status and for how long; timesheets show Meeting and Break apart.
+- The four are the standard: agencies do not rename them or add their own.
 
 ### 4. Starting, stopping and a lost connection (D407)
 

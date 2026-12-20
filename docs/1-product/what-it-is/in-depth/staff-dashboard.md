@@ -82,13 +82,15 @@ flowchart TB
 | Part | What it does |
 | --- | --- |
 | **Agencies** | Every agency with search and filters, the ones that may need a call first. Each page: owner, plan, seats, people, teams, support, history, and calls, reached, callers and minutes over 30 days. |
-| **People** | One page per person: account, second steps, devices, agencies. Disable, enable or sign out everywhere; never oneself or a founder. |
+| **People** | One page per person: account, second steps, devices, agencies, and private notes kept by staff. Disable, enable or sign out everywhere; never oneself or a founder. Support can also resend the confirmation email, send a password-reset link (to the person's own email) and sign someone out everywhere; a viewer only looks. |
+| **Members** | Every member, searched, filtered, sorted and paged on the server (50 a page), so all are reachable. Number cards that filter (agency owners, joined this month, not seen in 30 days, two-step off, email not confirmed, not in an agency, disabled), a picker for one agency, columns that can be hidden and dragged, a ⋯ menu per row and a bar for the people picked, each showing only what the signed-in role may do. An owner's row opens their team. Only the owner and cofounder give memberships or export every member; system admins keep disable and enable. Every change is logged. A card per person on a phone. |
 | **Reviews** | Account resets, reported invitations, shared do-not-call, status page incidents and planned maintenance, breach notices, second approvals. |
 | **Second approval** | Pausing an agency, giving a membership, breach notices, making a system admin, and management invitations that give system admin or an agency. |
 | **Calling and data** | Stop an agency's calls or texts, caps, legal hold, calling rules by area code, carrier standing, restores, shared learning, practice agencies (24 made-up leads, calls and texts stopped). |
 | **Work** | The sales inbox (contact form messages come in by themselves, kept 180 days), tasks, renewals, abuse, traceback, privacy requests, business checks, contracts, agencies leaving, number transfers, outage reviews, on call, partner companies, playbooks. These are records and reminders: they do not do the thing. |
 | **Customer health** | A score, the first 90 days, plans ending. |
 | **Usage and money** | Usage by agency and month, profit, payments and failed payments, revenue movement, retention, CSV. |
+| **Costs and income** | Owner and cofounders only. The costs and income entered, and a **Debts** tab: what the company owes and what is owed to it, with an owner, a cofounder, a staff member or someone outside (a bank, a lender, a customer). Each debt has a reason, amount, currency, start day, optional due day and note; payments are added as made, a debt is Paid at zero and Overdue past its due day; totals and a by-person list. Borrowing is not income and lending is not a cost: payments show on their own "Debt payments" column and leave "Left" alone. Every change goes in the access history ([D429](../../../2-work/plans/in-depth/all-in-one.md)). |
 | **Search** | Ctrl+K: agencies, members, staff, invitations, support conversations. |
 | **Feature switches** | Every switch, which agencies have it on, and a change log. |
 | **Announcements** | To everyone, trials, one plan or chosen agencies. |

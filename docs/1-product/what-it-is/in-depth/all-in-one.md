@@ -157,7 +157,7 @@ Checking the phone numbers a list already has, ranking them, and blocking the on
 
 **State:** in progress, not finished in the desktop app, through the Skip Tracing engine (`engines/skip-engine`, Python, shipped inside
 the app). For people on the web page the same engine runs on the server (`services/skip-tracing`): it checks every lead of a list
-already in the CRM, up to 50,000, and saves the verdicts onto the leads.
+already in the CRM, up to 500,000, and saves the verdicts onto the leads.
 
 > **What it is not.** Caller Whale's skip tracing checks the numbers a list already has. It does not find new numbers for an
 > owner. Finding new numbers is planned, and must not be advertised until it is built.
@@ -637,8 +637,8 @@ flowchart TB
 | Screen | What it is for |
 | --- | --- |
 | **Overview** | "Needs you today": overdue callbacks, work to hand on, emails waiting, lists a client asked to change. Then today's results. |
-| **Leads** | Every lead the person may see, with search, filters, tags and stages. Opening one shows its details, history and next step. |
-| **Calls** | The dialer and the call log. Calls go through the dialer where it is set up (built, to review); see [calling from the CRM](dialer-and-sms.md#calling-from-the-crm). |
+| **Leads** | Every lead the person may see, with counts at the top (callbacks due, never called), search, filters (stage, person, phone quality, callback due) shown as chips that can be cleared, and bulk changes. Opening one shows its heading (stage and callback), summary, notes (the note box is above them), the source record, and a Next step panel: the open task, the stage as a row of buttons, the callback with a Clear button, and the person responsible. Names start every word with a capital letter ([D428](../../../2-work/plans/in-depth/all-in-one.md)). |
+| **Calls** | The dialer and the call log. Calls go through the dialer where it is set up (built, to review); see [calling from the CRM](dialer-and-sms.md#calling-from-the-crm). The header counts the queue, callbacks due and today's calls reached. The queue can be searched and filtered (all, due now, callbacks, never called) and marks a callback whose time has come. The outcomes are grouped: reached them, did not reach them, bad data. The call log is a sortable table with period, outcome and caller filters and a CSV download. |
 | **Deals** | The pipeline: each deal in its stage, up to "Closed won" or "Closed lost". |
 | **Handoffs** | Leads passed between people, waiting to be accepted or declined. |
 | **Tasks** | Callbacks, follow-ups and appointments, with dates. |
@@ -647,7 +647,7 @@ flowchart TB
 | **Mail** | Email with leads. |
 | **Source lists** | The lists that were imported, and their imports. See [lists and importing](lists-and-importing.md). |
 | **Skip Tracing** | Checking a list's numbers. See [skip tracing](skip-tracing.md). |
-| **Team** | People, teams and roles; who is calling now; each person's numbers. |
+| **Team** | Five tabs: People; Activity (Live now, Results); Goals; Call quality; Time & shifts. See [the Team page](#the-team-page). |
 | **Reports** | Calls, people reached, appointments, deals won and their value, by person, team and client. |
 
 ### A lead's life
@@ -695,6 +695,20 @@ An agency often calls for someone else: an investor, a brokerage. Each one is a 
 can belong to a client; scripts and pipeline stages can be the client's own. The agency chooses what to share with the client's
 people: a lead, a call, a deal, a file. A client who wants to approve lists first gets them before anyone calls.
 
+### The Team page
+
+Managers (and a solo caller, for their own part) get these tabs. Each is split into sections so a page is never one long list.
+
+| Tab | Sections | What is in it |
+| --- | --- | --- |
+| **People** | | Each person's leads, open tasks and how they are doing; invitations and members are managed on the website. |
+| **Activity** | Live now, Results | *Live now* is the live board, filtered by status (on a call, taking calls, meeting, break, off), with Listen, Whisper and Take over. It shows only where the phone is connected. *Results* counts calls, people reached (with a percent), qualified, tasks done and overdue tasks per person for today, 7 or 30 days, with each person's recent activity and a CSV download. |
+| **Goals** | | How far each person has come toward their goals today, this week or this month, who has no goal yet (with a button to set one), and every goal set, each changed or removed in place. |
+| **Call quality** | To review, Reviews and scores, Scorecards | *To review*: the calls of the people someone manages (30 days), with caller and talk time, filters by caller, outcome and "not reviewed yet", and a Review button. *Reviews and scores*: reviews given, opening to their checklist and comment, and 30-day averages. *Scorecards*: make, edit, duplicate and remove (only for those who may make them). |
+| **Time & shifts** | Timesheets, Shifts | Worked time, late and absent per day, and each person's shift hours. |
+
+A pace marker ("should be here by now") is not shown on Goals: there are no working hours to measure a day against.
+
 ### For managers
 
 - **Live board:** who is available, on a call or on a break, today's numbers, and live calls to join. Built, to review; it needs the
@@ -704,6 +718,12 @@ people: a lead, a call, a deal, a file. A client who wants to approve lists firs
   callbacks, tasks done, leads worked. A person's goal beats the team's, which beats the agency's. The owner and admins set any;
   team leads set their teams' and their people's. Someone in two teams gets the goal of the first one. Each person sees only the
   goals for them, their teams, the agency and the people they follow. Built, to review.
+- **Give leads:** hand leads to people or take them back (whoever may assign leads). The window first asks which leads (list, stage, only
+  those with a phone number; every stage but Closed by default), then who holds them now (the pool, one person or anyone, with how many
+  each), then what to do: *give them to people* (one person, or several sharing them evenly, open tasks move with the leads) or *take them
+  back* into the pool. They can be picked at random: a fresh random set each run, shared evenly, and a restart continues where it stopped.
+  The holder is never offered as the receiver and the pool is not offered for leads already in it; the server refuses both too
+  ([D430](../../../2-work/plans/in-depth/all-in-one.md)). Runs go in batches in the background, so the window can be closed.
 - **Call reviews:** team leads score a call against the agency's checklist (1 to 5 per item) and leave a comment.
 - **QA scorecards:** a second, newer way to score: a scorecard with points, the recent calls of the people someone manages (30 days,
   with the recording), 30-day averages, and the caller marks each review as seen. Nobody reviews themselves. A call is scored with
@@ -1360,13 +1380,15 @@ flowchart TB
 | Part | What it does |
 | --- | --- |
 | **Agencies** | Every agency with search and filters, the ones that may need a call first. Each page: owner, plan, seats, people, teams, support, history, and calls, reached, callers and minutes over 30 days. |
-| **People** | One page per person: account, second steps, devices, agencies. Disable, enable or sign out everywhere; never oneself or a founder. |
+| **People** | One page per person: account, second steps, devices, agencies, and private notes kept by staff. Disable, enable or sign out everywhere; never oneself or a founder. Support can also resend the confirmation email, send a password-reset link (to the person's own email) and sign someone out everywhere; a viewer only looks. |
+| **Members** | Every member, searched, filtered, sorted and paged on the server (50 a page), so all are reachable. Number cards that filter (agency owners, joined this month, not seen in 30 days, two-step off, email not confirmed, not in an agency, disabled), a picker for one agency, columns that can be hidden and dragged, a ⋯ menu per row and a bar for the people picked, each showing only what the signed-in role may do. An owner's row opens their team. Only the owner and cofounder give memberships or export every member; system admins keep disable and enable. Every change is logged. A card per person on a phone. |
 | **Reviews** | Account resets, reported invitations, shared do-not-call, status page incidents and planned maintenance, breach notices, second approvals. |
 | **Second approval** | Pausing an agency, giving a membership, breach notices, making a system admin, and management invitations that give system admin or an agency. |
 | **Calling and data** | Stop an agency's calls or texts, caps, legal hold, calling rules by area code, carrier standing, restores, shared learning, practice agencies (24 made-up leads, calls and texts stopped). |
 | **Work** | The sales inbox (contact form messages come in by themselves, kept 180 days), tasks, renewals, abuse, traceback, privacy requests, business checks, contracts, agencies leaving, number transfers, outage reviews, on call, partner companies, playbooks. These are records and reminders: they do not do the thing. |
 | **Customer health** | A score, the first 90 days, plans ending. |
 | **Usage and money** | Usage by agency and month, profit, payments and failed payments, revenue movement, retention, CSV. |
+| **Costs and income** | Owner and cofounders only. The costs and income entered, and a **Debts** tab: what the company owes and what is owed to it, with an owner, a cofounder, a staff member or someone outside (a bank, a lender, a customer). Each debt has a reason, amount, currency, start day, optional due day and note; payments are added as made, a debt is Paid at zero and Overdue past its due day; totals and a by-person list. Borrowing is not income and lending is not a cost: payments show on their own "Debt payments" column and leave "Left" alone. Every change goes in the access history ([D429](../../../2-work/plans/in-depth/all-in-one.md)). |
 | **Search** | Ctrl+K: agencies, members, staff, invitations, support conversations. |
 | **Feature switches** | Every switch, which agencies have it on, and a change log. |
 | **Announcements** | To everyone, trials, one plan or chosen agencies. |
@@ -1612,7 +1634,10 @@ pie showData
 | Reports and overviews | In progress | |
 | Goals for the agency, a team or a person | Built, to review | |
 | QA scorecards | Built, to review | Beside the older call reviews. |
-| Shifts, attendance, timesheets | Built, to review | Counts once people set their status. |
+| Shifts, attendance, timesheets | Built, to review | Counts once people set their status. Now two sections, Timesheets and Shifts. |
+| Team page: Activity, Goals, Call quality, Time & shifts tabs | Built, to review | Split into sections; the live board needs the phone's address. |
+| Calls page and Leads page (queue, filters, call log, lead page) | Built, to review | |
+| Give leads: who holds them, take back, random | Built, to review | |
 | Website forms, keys, events out | In progress | |
 | Referring a lead to another agency | In progress | |
 | Leads map | In progress | Server lookups are a scaffold. |
@@ -1678,6 +1703,8 @@ pie showData
 | Part | State | Notes |
 | --- | --- | --- |
 | Staff dashboard: agencies, people, reviews, search, switches, announcements | Built, to review | See [the staff dashboard](staff-dashboard.md). |
+| Staff dashboard: Members page (search, filters, pages, support actions, notes) | Built, to review | |
+| Costs and income: debts, for the company and each person | Built, to review | Owner and cofounders only. |
 | Staff roles Support and Viewer; second approval | Built, to review | |
 | Staff work, customer health, usage and money | Built, to review | Records and reminders; they do not do the thing. |
 | Backups and tests that report in | Built, to review | Off until its token is set. |
