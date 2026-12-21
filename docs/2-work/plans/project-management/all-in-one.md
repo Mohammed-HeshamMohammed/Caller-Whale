@@ -36,8 +36,8 @@ Every page in one, made by `tools/docs-pdf.mjs` from the pages themselves: chang
 ```mermaid
 %%{init: {'themeVariables': {'pie1': '#2563EB', 'pie2': '#0D9488', 'pie3': '#16A34A'}}}%%
 pie showData
-    title 279 tasks, 1 done
-    "Not built" : 175
+    title 281 tasks, 1 done
+    "Not built" : 177
     "Built, to review" : 103
     "Done" : 1
 ```
@@ -263,7 +263,7 @@ Each task's **Phase** column says which phase it belongs to: its scope.
 
 | Phase | Tasks not built | Built, to review |
 | --- | --- | --- |
-| [0 Start and decisions](../../tasks/by-phase.md#0-start-and-decisions) | 25 | 7 |
+| [0 Start and decisions](../../tasks/by-phase.md#0-start-and-decisions) | 27 | 7 |
 | [1 Finish the server](../../tasks/by-phase.md#1-finish-the-server) | 26 | 77 |
 | [2 Outside setup and legal](../../tasks/by-phase.md#2-outside-setup-and-legal) | 35 | 0 |
 | [3 Screens and web rebuild](../../tasks/by-phase.md#3-screens-and-web-rebuild) | 49 | 14 |
@@ -485,13 +485,13 @@ mindmap
 | CRM server | Mohammed | [CRM backend](../../tasks/engineering/in-depth/crm-backend.md) | 2 | 46 |
 | Calls and texts | Mohammed | [Calls and texts](../../tasks/engineering/in-depth/calls-and-texts.md) | 29 | 16 |
 | Tech research | Mohammed | [Tech research](../../tasks/engineering/in-depth/tech-research.md) | 2 | 0 |
-| Screens and website | Reem and Nadra | [Web screens](../../tasks/engineering/in-depth/web-frontend.md) | 27 | 10 |
+| Screens and website | Reem and Nadra | [Web screens](../../tasks/engineering/in-depth/web-frontend.md) | 28 | 10 |
 | Lists and skip tracing | Reem and Nadra | [Data and imports](../../tasks/engineering/in-depth/data.md) | 9 | 4 |
 | AI | Ahmed | [AI and connections](../../tasks/engineering/in-depth/ai-and-connections.md) | 12 | 7 |
 | Security | Joe | [Security](../../tasks/engineering/in-depth/security.md) | 13 | 3 |
 | Hosting and releases | Magdy | [Infrastructure](../../tasks/engineering/in-depth/infrastructure.md) | 18 | 9 |
 | Desktop app | Reem and Nadra (screens), Geeha (mobile) | [Mobile and desktop](../../tasks/engineering/in-depth/mobile-and-desktop.md) | 7 | 1 |
-| Checks | Reem and Nadra | [Testing](../../tasks/engineering/in-depth/testing.md) | 7 | 0 |
+| Checks | Reem and Nadra | [Testing](../../tasks/engineering/in-depth/testing.md) | 8 | 0 |
 | Specs | Ahmed | [Product specs](../../tasks/product/in-depth/product-specs.md) | 6 | 0 |
 | Legal | Mohammed, with the lawyer | [Legal and compliance](../../tasks/company/in-depth/legal.md) | 24 | 0 |
 | Business | Mohammed, JooJoo | [Company and business](../../tasks/company/in-depth/business.md) | 16 | 0 |
@@ -701,7 +701,7 @@ Top right: likely and harmful, acted on now.
 | R6 | Calling or texting law changes | Medium | Medium | Rules by state kept in code; the lawyer reviews | Mohammed, with the lawyer | Open |
 | R7 | Telnyx prices or limits differ from its web pages | Medium | Medium | Budgets cap spend; check on our own account | Mohammed | Open |
 | R8 | A security problem found late | Low | High | Security review before the pilot | Joe | Open |
-| R9 | Screens take longer than planned | Medium | Medium | Screens ship one by one; the web rebuild can follow launch | Reem | Open |
+| R9 | Screens take longer than planned | Medium | Medium | Screens ship one by one; the web rebuild can follow launch | Reem and Nadra | Open |
 | R10 | Google verification takes weeks | Medium | Low | Only needed after launch, for AI phase 3 | Ahmed | Open |
 
 ---
@@ -893,7 +893,7 @@ xychart-beta
     title "Share of tasks built, waiting for review, %"
     x-axis ["CRM", "Calls", "Screens", "Lists", "AI", "Security", "Hosting", "Desktop", "Checks", "Legal", "Business"]
     y-axis "Built, %" 0 --> 100
-    bar [94, 36, 27, 31, 37, 19, 33, 12, 0, 0, 0]
+    bar [94, 36, 26, 31, 37, 19, 33, 12, 0, 0, 0]
 ```
 
 ```mermaid
@@ -908,13 +908,13 @@ pie showData
 | --- | --- | --- | --- | --- |
 | CRM server | 46 | 49 | Amber | Personal chats wait for the lawyer; what is built needs review |
 | Calls and texts | 16 | 45 | Amber | Built against the pretend phone company, calling screens included; registration not started |
-| Screens and website | 10 | 37 | Red | Calling, manager and staff screens built and not reviewed; many CRM screens still to come |
+| Screens and website | 10 | 38 | Red | Calling, manager and staff screens built and not reviewed; many CRM screens still to come |
 | Lists and skip tracing | 4 | 13 | Amber | Skip tracing not in budgets |
 | AI | 7 | 19 | Amber | The connector is built but needs work and review; the rest is after launch |
 | Security | 3 | 16 | Amber | Review not started |
 | Hosting and releases | 9 | 27 | Amber | Repository moves built and to review; backups, alerts and the billing restart left |
 | Desktop app | 1 | 8 | Amber | Signing and licence check left |
-| Checks | 0 | 7 | Red | Not started |
+| Checks | 0 | 8 | Red | Not started |
 | Legal | 0 | 24 | Red | Questions not yet sent; blocks launch |
 | Business | 0 | 16 | Red | Not started |
 

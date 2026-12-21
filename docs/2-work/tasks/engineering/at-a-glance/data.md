@@ -41,11 +41,12 @@ mindmap
 ## Who owns what is left
 
 ```mermaid
-%%{init: {'themeVariables': {'pie1': '#2563EB', 'pie2': '#9333EA'}}}%%
+%%{init: {'themeVariables': {'pie1': '#2563EB', 'pie2': '#9333EA', 'pie3': '#DB2777'}}}%%
 pie showData
     title Left, by owner
     "Mohammed" : 5
-    "Reem" : 4
+    "Reem" : 3
+    "Nadra" : 1
 ```
 
 ## Left
@@ -60,10 +61,11 @@ mindmap
       DAT-12 Exact locations and 'leads near here' on the server scaffolds/leads-map
       DAT-13 Finding new numbers for an owner. Must not be advertised until it is built
     Reem
-      DAT-01 Learn the import path end to end
       DAT-02 Turn on the CRM's import check P-5
       DAT-03 US-only phone numbers at import
       DAT-06 Business numbers for Mohammed and JooJoo
+    Nadra
+      DAT-01 Learn the import path end to end
 ```
 
 ## What has to come first

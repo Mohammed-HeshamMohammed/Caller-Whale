@@ -63,6 +63,41 @@ flowchart LR
 
 `main` takes no direct pushes and no force pushes, for anyone. The full rules are in [AGENTS.md](../../../AGENTS.md).
 
+## How Reem and Nadra work together
+
+- One small pull request for each change, and each reviews the other's.
+- Screenshots before and after for anything on screen.
+- Before building something new: research with a time limit (half a day for a small task, two days for a big one), then one page saying
+  what was learned, what will be built and what is still unsure. What is still unknown at the limit does not block: write it down and take
+  the simplest way.
+- Stuck for more than a few hours: say so.
+- The code is public: no passwords, keys, costs or real people's data in it.
+
+## Reem and Nadra: week one
+
+```mermaid
+flowchart LR
+    subgraph D12["Days 1 and 2, together"]
+        S["Set up the project<br/>QA-08"] --> R["The CRM as each role<br/>QA-01"] --> F["One bug report format<br/>QA-03"]
+    end
+    F --> RE["Reem, days 3 to 5<br/>first browser tests<br/>QA-06"]
+    F --> NA["Nadra, day 3<br/>how importing works<br/>DAT-01"]
+    NA --> FX["Nadra, days 4 and 5<br/>one screen fix<br/>WEB-38"]
+    classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
+```
+
+| When | Who | What | Task |
+| --- | --- | --- | --- |
+| Days 1 and 2 | Both | Set up the project and write down what fails | QA-08 |
+| Days 1 and 2 | Both | Go through the CRM as owner, team lead, agent and client, with a test agency | QA-01 |
+| Days 1 and 2 | Both | Agree on one bug report format | QA-03 |
+| Days 3 to 5 | Reem | First browser tests for sign-in and the main pages, run on their own computer, not the live site | QA-06 |
+| Day 3 | Nadra | Learn how importing works and write one page about it | DAT-01 |
+| Days 4 and 5 | Nadra | Fix one screen problem found, with screenshots | WEB-38 |
+
+By the end of the week: both can run the project, there is a list of bugs with the worst first, the first browser tests, Nadra's one page
+and one fix. Before day 1: GitHub access for both, and a test agency with made-up leads.
+
 ## Who decides
 
 | Decision | Who |

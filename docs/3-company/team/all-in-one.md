@@ -57,7 +57,7 @@ xychart-beta
     title "Tasks not built, by owner"
     x-axis ["Mohammed", "Ahmed", "Magdy", "Reem", "Nadra", "JooJoo", "Geeha", "Joe"]
     y-axis "Tasks" 0 --> 77
-    bar [72, 20, 19, 43, 0, 6, 3, 12]
+    bar [72, 20, 19, 42, 3, 6, 3, 12]
 ```
 
 ### The people
@@ -67,12 +67,12 @@ xychart-beta
 | [Mohammed](mohammed.md) | Founder · CEO | All Go code, architecture, production approval; the company, EIN and bank; legal and compliance, with the lawyer; carriers, the Telnyx account, 10DLC, numbers and SIP setup | 72 | 73 | 1 | 64 | 0 |
 | [Ahmed](ahmed.md) | Co-lead with Mohammed · strongest in AI, agentic, CNN | Directs the engineers and builds with them; the customer demo; the dialer security review; checks Reem's and Nadra's pull requests; AI and agentic work, AI prompts; specs and the API contract | 20 | 6 | 0 | 5 | 0 |
 | [Magdy](magdy.md) | Co-founder · COO | Leads engineering day to day; merges pull requests; the servers | 19 | 7 | 0 | 0 | 0 |
-| [Reem](reem.md) | Lead developer · eager to learn | The CRM and website front ends, with Nadra; learning Go; data quality, pre-merge checks, second reviewer on Go pull requests, browser tests | 43 | 14 | 0 | 3 | 0 |
-| [Nadra](nadra.md) | Developer | The CRM and website front ends, with Reem; data quality, pre-merge checks and browser tests, with Reem | 0 | 0 | 0 | 0 | 0 |
+| [Reem](reem.md) | Lead developer · eager to learn | The CRM and website front ends, with Nadra; learning Go; data quality, pre-merge checks, second reviewer on Go pull requests, browser tests | 42 | 14 | 0 | 3 | 0 |
+| [Nadra](nadra.md) | Developer | The CRM and website front ends, with Reem; data quality, pre-merge checks and browser tests, with Reem | 3 | 0 | 0 | 0 | 0 |
 | [JooJoo](joojoo.md) | CRO | Sales, demos, first-line support | 6 | 0 | 0 | 0 | 0 |
 | [Geeha](geeha.md) | Mobile | The mobile app | 3 | 0 | 0 | 0 | 0 |
 | [Joe](joe.md) | Security | Security: reviews, hardening and the security task list | 12 | 3 | 0 | 0 | 0 |
-| **In all** | | | **175** | **103** | **1** | **72** | **0** |
+| **In all** | | | **177** | **103** | **1** | **72** | **0** |
 
 Outside the team: the lawyer (terms, privacy, calling and texting law), the phone company (Telnyx) and the pilot agency.
 
@@ -354,8 +354,8 @@ R does the work, A answers for it, C is asked first, I is told. The whole chart 
 | AI-18 | More accurate captions, all on our own server: (1) each call's own hotwords (the lead's name, street and city, the agency's name and words like 'callback') given to the recogniser with beam search (sherpa-onnx create_stream(hotwords=…), modified_beam_search); (2) a second, more accurate pass over each finished line (sherpa-onnx's two-pass recipe: NVIDIA Parakeet TDT 0.6B int8 for English, CC-BY-4.0; Moonshine or Whisper tiny, MIT, if a core cannot keep up), with the streaming model kept for the words as they are said; (3) punctuation and capitals (sherpa-onnx's online English punctuation model); (4) noise removal for bad lines (sherpa-onnx's GTCRN speech enhancement), kept only if it measures better; (5) a word-error test set of recorded phone audio, run before any model change, with each change kept only if it lowers the error at the same speed. Begun (2026-12-11, #674): (2) is built: each finished English line is heard again by Parakeet TDT 0.6B v2, in the image at /models/en-final; on 25 call-like lines in synthetic voices as noisy 8 kHz phone audio, words wrong fell from 25.2% to 6.7% and names missed from 12 of 18 to 3, at about a quarter of a core per call. Beam search alone did not help (24.8%); the NeMo streaming model helped less (15.2%) at six times the work. The test was in services/captions/eval, now engines/speech-engine/tools/eval; it still needs recorded calls in place of the synthetic voices. Hotwords on the first pass helped little (24.4%, names missed 10 of 18 at best), so (1) is left until it can reach the second pass. Left: (1), (3) punctuation for the words as they are said, (4) noise removal. Engine (2026-12-11, the owner's decision: one engine, a Go core with the C++ model libraries, Python only where it helps): engines/speech-engine replaces services/captions and services/translate. One container hears each side of the call, finishes each line and translates it in one process, then sends the finished line with its translation together. The words shown while someone is still talking are heard again by the accurate model about once a second, so they are as good as the finished line: words wrong while speaking fell from 26.3% to 7.4% on the test set, and every finished line is punctuated (25 of 25). A line arrives about a second after it is said; translation takes 55 to 78 ms a line, against about 200 ms before. Python stays for building the translation models into the image and for the accuracy test (engines/speech-engine/tools), and the Go tool cmd/speech-eval scores the engine's own way of hearing. The owner or an admin picks both languages in Settings, Workspace, Live captions. That settles (3): the live words are punctuated by the second pass. (4) measured (2026-12-11): sherpa-onnx's GTCRN denoiser before the accurate pass made phone audio worse (14.8% words wrong against 7.4%, at more work), so it is left out; another denoiser is worth trying only with recorded calls. Each side of a call is now heard by its own worker and a slow dialer gets only the newest live words, so on a two-sided real-time test the longest wait between the agent's live updates fell from 1.9 s to 1.2 s. Left now: (1), and (5) recorded calls for the test set Spanish (2026-12-11): heard without a streaming model, so no model of unchecked licence is needed: Silero VAD (MIT) finds where each line starts and ends, and NVIDIA Parakeet TDT 0.6B v3 (CC-BY-4.0) hears the line so far about once a second, then the whole line. On 25 Spanish call lines in four synthetic voices: 8.3% of live words and 7.8% of finished words wrong, every line punctuated, against 13.7% and 10.3% for the Kroko streaming model alone (numbers left out of the count). Spanish captions are in the image by default. Bigger and better (2026-12-11): Spanish's accurate model is now Moondream's Parakeet Ultra (CC-BY-4.0, a post-training of Parakeet v3, same size and work): 5.9% of live words and 6.9% of finished words wrong on the same set, against v3's 8.3% and 7.8%. Tried for English too and kept off: as the finished pass it got 9.6% wrong against v2's 7.4%. Full size (2026-12-11): the full-size (fp32) Ultra, fetched from Hugging Face, gets 3.4% of live and 3.9% of finished Spanish words wrong, against int8's 5.9% and 6.9%, at 0.64 s of work per second of call against 0.50 s; it adds about 2.4 GB to the image and memory. Full-size v2 for English did worse than its int8 version (8.5% against 7.4%), so English stays int8. Real-estate words (2026-12-15): the English accurate pass listens for a list of the trade's words (hear/hotwords-en.txt: ARV, escrow, lien, HOA, DocuSign…); on 20 lines full of them, finished words wrong fell from 14.9% to 13.6%, the general set unchanged at 7.4%. Bigger models tried and left out: Whisper large-v3, turbo and distil-large-v3.5 for English (8.1–13.3% wrong, 3–17 s of work per second of call); MADLAD-400 3B, M2M-100 1.2B and Opus-MT big for translation (none better both ways than Mozilla's, chrF 75.3 en→es and 80.1 es→en on 30 call lines). Refreshes of the live words are put off by as long as the last one took (2026-12-15): on a 4-core machine a long Spanish line held its side 8 s behind (the agent's opening line at 15.9 s instead of 8.8 s); accuracy unchanged (Spanish live 3.4%, finished 3.9%; English 7.4%). Twice as long caught up too but made Spanish live words worse (5.9%). | [AI and connections](../../2-work/tasks/engineering/in-depth/ai-and-connections.md) | [1 Finish the server](../../2-work/tasks/by-phase.md#1-finish-the-server) | Not built | — |
 | SEC-03 | Review the dialer before it leaves simulate mode: webhook signatures, budgets, who can call | [Security](../../2-work/tasks/engineering/in-depth/security.md) | [4 Testing and pilot](../../2-work/tasks/by-phase.md#4-testing-and-pilot) | Not built | — |
 | SPEC-01 | Read contracts/api-v1.yaml and contracts/events.md against the running gateway; list what is missing or out of date | [Product specs](../../2-work/tasks/product/in-depth/product-specs.md) | [0 Start and decisions](../../2-work/tasks/by-phase.md#0-start-and-decisions) | Not built | — |
-| SPEC-02 | A spec template: the problem, who it is for, the screens, the API calls, the acceptance checks Reem tests | [Product specs](../../2-work/tasks/product/in-depth/product-specs.md) | [0 Start and decisions](../../2-work/tasks/by-phase.md#0-start-and-decisions) | Not built | — |
-| SPEC-03 | Specs for the next web screens Reem builds, one per screen, from the web rebuild | [Product specs](../../2-work/tasks/product/in-depth/product-specs.md) | [3 Screens and web rebuild](../../2-work/tasks/by-phase.md#3-screens-and-web-rebuild) | Not built | — |
+| SPEC-02 | A spec template: the problem, who it is for, the screens, the API calls, the acceptance checks Reem and Nadra test | [Product specs](../../2-work/tasks/product/in-depth/product-specs.md) | [0 Start and decisions](../../2-work/tasks/by-phase.md#0-start-and-decisions) | Not built | — |
+| SPEC-03 | Specs for the next web screens Reem and Nadra build, one per screen, from the web rebuild | [Product specs](../../2-work/tasks/product/in-depth/product-specs.md) | [3 Screens and web rebuild](../../2-work/tasks/by-phase.md#3-screens-and-web-rebuild) | Not built | — |
 | SPEC-04 | Every new endpoint added to api-v1.yaml before its code, and reviewed in the pull request | [Product specs](../../2-work/tasks/product/in-depth/product-specs.md) | [1 Finish the server](../../2-work/tasks/by-phase.md#1-finish-the-server) | Not built | — |
 | SPEC-05 | The product numbers: sign-ups, active agencies, calls and texts per seat, as SQL queries with Reem, shown in Grafana with Magdy | [Product specs](../../2-work/tasks/product/in-depth/product-specs.md) | [5 Launch](../../2-work/tasks/by-phase.md#5-launch) | Not built | — |
 | SPEC-06 | Learn enough Go to read the assistant and mcp services and change their prompts and tool lists, with Mohammed | [Product specs](../../2-work/tasks/product/in-depth/product-specs.md) | [0 Start and decisions](../../2-work/tasks/by-phase.md#0-start-and-decisions) | Not built | — |
@@ -451,7 +451,7 @@ This page is made by `tools/docs-tasks.py` from the roles page and the task list
 
 ## Reem
 
-**Lead developer · eager to learn.** 57 tasks: 43 not built, 14 built and waiting for work and review; 3 reviewed by AI, 0 by a person.
+**Lead developer · eager to learn.** 56 tasks: 42 not built, 14 built and waiting for work and review; 3 reviewed by AI, 0 by a person.
 
 **Nothing is finished yet.** Caller Whale is still being built: no part of it, the apps and the website included, is finished or launched.
 
@@ -475,7 +475,7 @@ mindmap
 %%{init: {'themeVariables': {'pie1': '#2563EB', 'pie2': '#0D9488'}}}%%
 pie showData
     title Reem's tasks
-    "Not built" : 43
+    "Not built" : 42
     "Built, to review" : 14
 ```
 
@@ -493,16 +493,15 @@ R does the work, A answers for it, C is asked first, I is told. The whole chart 
 
 | ID | Task | Area | Phase | Status | Reviewed by |
 | --- | --- | --- | --- | --- | --- |
-| DAT-01 | Learn the import path end to end: upload, reading, cleaning, matching, the merge into leads | [Data and imports](../../2-work/tasks/engineering/in-depth/data.md) | [0 Start and decisions](../../2-work/tasks/by-phase.md#0-start-and-decisions) | Not built | — |
 | DAT-02 | Turn on the CRM's import check (P-5) | [Data and imports](../../2-work/tasks/engineering/in-depth/data.md) | [1 Finish the server](../../2-work/tasks/by-phase.md#1-finish-the-server) | Not built | — |
 | DAT-03 | US-only phone numbers at import | [Data and imports](../../2-work/tasks/engineering/in-depth/data.md) | [1 Finish the server](../../2-work/tasks/by-phase.md#1-finish-the-server) | Not built | — |
 | DAT-06 | Business numbers for Mohammed and JooJoo: what a sign-up, an import and a call cost us, from the real data | [Data and imports](../../2-work/tasks/engineering/in-depth/data.md) | [2 Outside setup and legal](../../2-work/tasks/by-phase.md#2-outside-setup-and-legal) | Not built | — |
 | DSK-01 | Upgrade the desktop app's glib dependency (still 0.18.5; Tauri is on version 2) | [Mobile and desktop](../../2-work/tasks/engineering/in-depth/mobile-and-desktop.md) | [3 Screens and web rebuild](../../2-work/tasks/by-phase.md#3-screens-and-web-rebuild) | Not built | — |
 | DSK-02 | The older desktop app (apps/lists-desktop): keep or archive | [Mobile and desktop](../../2-work/tasks/engineering/in-depth/mobile-and-desktop.md) | [1 Finish the server](../../2-work/tasks/by-phase.md#1-finish-the-server) | Not built | — |
 | DSK-04 | The desktop app on Mac | [Mobile and desktop](../../2-work/tasks/engineering/in-depth/mobile-and-desktop.md) | [6 After launch](../../2-work/tasks/by-phase.md#6-after-launch) | Not built | — |
-| QA-01 | Learn the CRM as each role sees it (owner, team lead, agent, client) using a test agency | [Testing](../../2-work/tasks/engineering/in-depth/testing.md) | [0 Start and decisions](../../2-work/tasks/by-phase.md#0-start-and-decisions) | Not built | — |
+| QA-01 | Learn the CRM as each role sees it (owner, team lead, agent, client) using a test agency (Reem and Nadra together) | [Testing](../../2-work/tasks/engineering/in-depth/testing.md) | [0 Start and decisions](../../2-work/tasks/by-phase.md#0-start-and-decisions) | Not built | — |
 | QA-02 | Run every check by hand on the current build and report what fails | [Testing](../../2-work/tasks/engineering/in-depth/testing.md) | [4 Testing and pilot](../../2-work/tasks/by-phase.md#4-testing-and-pilot) | Not built | — |
-| QA-03 | A bug report template (steps, expected, actual, screenshot, role, browser) and where bugs go | [Testing](../../2-work/tasks/engineering/in-depth/testing.md) | [0 Start and decisions](../../2-work/tasks/by-phase.md#0-start-and-decisions) | Not built | — |
+| QA-03 | A bug report template (steps, expected, actual, screenshot, role, browser) and where bugs go (Reem and Nadra together) | [Testing](../../2-work/tasks/engineering/in-depth/testing.md) | [0 Start and decisions](../../2-work/tasks/by-phase.md#0-start-and-decisions) | Not built | — |
 | QA-04 | Write the checks for each new screen as it is built (WEB tasks) | [Testing](../../2-work/tasks/engineering/in-depth/testing.md) | [3 Screens and web rebuild](../../2-work/tasks/by-phase.md#3-screens-and-web-rebuild) | Not built | — |
 | QA-05 | The release sign-off: the list that must pass before Mohammed approves a release | [Testing](../../2-work/tasks/engineering/in-depth/testing.md) | [5 Launch](../../2-work/tasks/by-phase.md#5-launch) | Not built | — |
 | QA-06 | First automated browser tests for sign-in and the main CRM pages | [Testing](../../2-work/tasks/engineering/in-depth/testing.md) | [4 Testing and pilot](../../2-work/tasks/by-phase.md#4-testing-and-pilot) | Not built | — |
@@ -557,7 +556,7 @@ This page is made by `tools/docs-tasks.py` from the roles page and the task list
 
 ## Nadra
 
-**Developer.** 0 tasks: 0 not built, 0 built and waiting for work and review; 0 reviewed by AI, 0 by a person.
+**Developer.** 3 tasks: 3 not built, 0 built and waiting for work and review; 0 reviewed by AI, 0 by a person.
 
 **Nothing is finished yet.** Caller Whale is still being built: no part of it, the apps and the website included, is finished or launched.
 
@@ -571,6 +570,15 @@ mindmap
       data quality, pre-merge checks and browser tests, with Reem
 ```
 
+### Where the tasks stand
+
+```mermaid
+%%{init: {'themeVariables': {'pie1': '#2563EB'}}}%%
+pie showData
+    title Nadra's tasks
+    "Not built" : 3
+```
+
 ### In the RACI chart
 
 R does the work, A answers for it, C is asked first, I is told. The whole chart is on the [roles page](../../2-work/plans/project-management/roles.md).
@@ -579,6 +587,14 @@ R does the work, A answers for it, C is asked first, I is told. The whole chart 
 | --- | --- |
 | **Does** | CRM screens and the website; Data quality; Pre-merge checks and browser tests; Merging pull requests; Pilot |
 | **Is asked first** | Server features (Go) and architecture; Specs and the API contract; Go / no-go |
+
+### The tasks
+
+| ID | Task | Area | Phase | Status | Reviewed by |
+| --- | --- | --- | --- | --- | --- |
+| DAT-01 | Learn the import path end to end: upload, reading, cleaning, matching, the merge into leads; end with one page: how it works, what looks weak, what is still unsure | [Data and imports](../../2-work/tasks/engineering/in-depth/data.md) | [0 Start and decisions](../../2-work/tasks/by-phase.md#0-start-and-decisions) | Not built | — |
+| QA-08 | Set up the project on your own computer, write down every step that fails or is not explained, and fix the setup guide (Nadra with Reem) | [Testing](../../2-work/tasks/engineering/in-depth/testing.md) | [0 Start and decisions](../../2-work/tasks/by-phase.md#0-start-and-decisions) | Not built | — |
+| WEB-38 | Fix one screen problem found in week one, on importing or on a phone, with screenshots before and after | [Web screens](../../2-work/tasks/engineering/in-depth/web-frontend.md) | [0 Start and decisions](../../2-work/tasks/by-phase.md#0-start-and-decisions) | Not built | — |
 
 This page is made by `tools/docs-tasks.py` from the roles page and the task lists: change those, then run `python tools/docs-tasks.py`.
 
@@ -804,6 +820,41 @@ flowchart LR
    `node tools/publish-production.mjs --push`, never by hand.
 
 `main` takes no direct pushes and no force pushes, for anyone. The full rules are in [AGENTS.md](../../../AGENTS.md).
+
+### How Reem and Nadra work together
+
+- One small pull request for each change, and each reviews the other's.
+- Screenshots before and after for anything on screen.
+- Before building something new: research with a time limit (half a day for a small task, two days for a big one), then one page saying
+  what was learned, what will be built and what is still unsure. What is still unknown at the limit does not block: write it down and take
+  the simplest way.
+- Stuck for more than a few hours: say so.
+- The code is public: no passwords, keys, costs or real people's data in it.
+
+### Reem and Nadra: week one
+
+```mermaid
+flowchart LR
+    subgraph D12["Days 1 and 2, together"]
+        S["Set up the project<br/>QA-08"] --> R["The CRM as each role<br/>QA-01"] --> F["One bug report format<br/>QA-03"]
+    end
+    F --> RE["Reem, days 3 to 5<br/>first browser tests<br/>QA-06"]
+    F --> NA["Nadra, day 3<br/>how importing works<br/>DAT-01"]
+    NA --> FX["Nadra, days 4 and 5<br/>one screen fix<br/>WEB-38"]
+    classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
+```
+
+| When | Who | What | Task |
+| --- | --- | --- | --- |
+| Days 1 and 2 | Both | Set up the project and write down what fails | QA-08 |
+| Days 1 and 2 | Both | Go through the CRM as owner, team lead, agent and client, with a test agency | QA-01 |
+| Days 1 and 2 | Both | Agree on one bug report format | QA-03 |
+| Days 3 to 5 | Reem | First browser tests for sign-in and the main pages, run on their own computer, not the live site | QA-06 |
+| Day 3 | Nadra | Learn how importing works and write one page about it | DAT-01 |
+| Days 4 and 5 | Nadra | Fix one screen problem found, with screenshots | WEB-38 |
+
+By the end of the week: both can run the project, there is a list of bugs with the worst first, the first browser tests, Nadra's one page
+and one fix. Before day 1: GitHub access for both, and a test agency with made-up leads.
 
 ### Who decides
 

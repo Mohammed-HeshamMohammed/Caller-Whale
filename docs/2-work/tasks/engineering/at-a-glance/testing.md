@@ -1,8 +1,8 @@
 # Testing at a glance
 
-**7 not built, 0 built and waiting for work and review.** **Nothing built is finished yet.** A built task is in the code and tested, but still needs work and review before it is done.
+**8 not built, 0 built and waiting for work and review.** **Nothing built is finished yet.** A built task is in the code and tested, but still needs work and review before it is done.
 
-**Reviewed:** 0 of 7 by AI, 0 by a person. A task's reviews are in its list's **AI review** and **Human review** columns.
+**Reviewed:** 0 of 8 by AI, 0 by a person. A task's reviews are in its list's **AI review** and **Human review** columns.
 
 ## Where the tasks stand
 
@@ -10,7 +10,7 @@
 %%{init: {'themeVariables': {'pie1': '#2563EB'}}}%%
 pie showData
     title Testing
-    "Not built" : 7
+    "Not built" : 8
 ```
 
 ## Not built, by phase
@@ -21,10 +21,20 @@ xychart-beta
     title "Not built, by phase"
     x-axis ["0", "1", "2", "3", "4", "5", "6"]
     y-axis "Tasks" 0 --> 5
-    bar [2, 0, 0, 1, 3, 1, 0]
+    bar [3, 0, 0, 1, 3, 1, 0]
 ```
 
 The phases of the [project plan](../../../plans/project-management/phases.md): **0** Start and decisions · **1** Finish the server · **2** Outside setup and legal · **3** Screens and web rebuild · **4** Testing and pilot · **5** Launch · **6** After launch. Every task by phase: [by phase](../../by-phase.md).
+
+## Who owns what is left
+
+```mermaid
+%%{init: {'themeVariables': {'pie1': '#9333EA', 'pie2': '#DB2777'}}}%%
+pie showData
+    title Left, by owner
+    "Reem" : 7
+    "Nadra" : 1
+```
 
 ## Left
 
@@ -32,13 +42,15 @@ The phases of the [project plan](../../../plans/project-management/phases.md): *
 mindmap
   root((Left))
     Reem
-      QA-01 Learn the CRM as each role sees it owner, team lead, agent, client using a test agency
+      QA-01 Learn the CRM as each role sees it
       QA-02 Run every check by hand on the current build and report what fails
       QA-03 A bug report template
       QA-04 Write the checks for each new screen as it is built WEB tasks
       QA-05 The release sign-off: the list that must pass before Mohammed approves a release
       QA-06 First automated browser tests for sign-in and the main CRM pages
       QA-07 Go through everything in to review by hand, as each role, and write down what fails
+    Nadra
+      QA-08 Set up the project on your own computer
 ```
 
 ## What has to come first

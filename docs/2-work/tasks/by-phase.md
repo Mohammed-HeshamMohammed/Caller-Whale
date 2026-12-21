@@ -10,12 +10,12 @@ xychart-beta
     title "Tasks not built, by phase"
     x-axis ["0", "1", "2", "3", "4", "5", "6"]
     y-axis "Tasks" 0 --> 54
-    bar [25, 26, 35, 49, 18, 6, 16]
+    bar [27, 26, 35, 49, 18, 6, 16]
 ```
 
 | Phase | Not built | Built, to review |
 | --- | --- | --- |
-| [0 Start and decisions](#0-start-and-decisions) | 25 | 7 |
+| [0 Start and decisions](#0-start-and-decisions) | 27 | 7 |
 | [1 Finish the server](#1-finish-the-server) | 26 | 77 |
 | [2 Outside setup and legal](#2-outside-setup-and-legal) | 35 | 0 |
 | [3 Screens and web rebuild](#3-screens-and-web-rebuild) | 49 | 14 |
@@ -33,7 +33,7 @@ xychart-beta
 | BIZ-13 | Team onboarding pack: what Caller Whale is, the repo, the docs, who to ask | [Company and business](company/in-depth/business.md) | [Magdy](../../3-company/team/magdy.md) | Not built | — |
 | BIZ-15 | Weekly meeting and status format between Mohammed and Magdy | [Company and business](company/in-depth/business.md) | [Magdy](../../3-company/team/magdy.md) | Not built | — |
 | BIZ-16 | Hiring: the profile of a Go developer to help with the backend | [Company and business](company/in-depth/business.md) | [Magdy](../../3-company/team/magdy.md) | Not built | — |
-| DAT-01 | Learn the import path end to end: upload, reading, cleaning, matching, the merge into leads | [Data and imports](engineering/in-depth/data.md) | [Reem](../../3-company/team/reem.md) | Not built | — |
+| DAT-01 | Learn the import path end to end: upload, reading, cleaning, matching, the merge into leads; end with one page: how it works, what looks weak, what is still unsure | [Data and imports](engineering/in-depth/data.md) | [Nadra](../../3-company/team/nadra.md) | Not built | — |
 | DOC-09 | Tasks of an early phase that need a later one: move the phase or drop the need (TEL-06, AI-08, AI-10, CRM-17, WEB-34) | [Docs](product/in-depth/docs.md) | [Mohammed](../../3-company/team/mohammed.md) | Not built | — |
 | INF-01 | Learn the setup: production branches, the image swap, each Coolify app | [Infrastructure](engineering/in-depth/infrastructure.md) | [Magdy](../../3-company/team/magdy.md) | Not built | — |
 | INF-22 | Decide whether to retire the three production branches that are left (desktop app, Grafana, skip engine; the app branches were retired), and with them the publish step in AGENTS.md | [Infrastructure](engineering/in-depth/infrastructure.md) | [Mohammed](../../3-company/team/mohammed.md) | Not built | — |
@@ -43,15 +43,17 @@ xychart-beta
 | MOB-01 | Learn Flutter on a small prototype screen of the CRM | [Mobile and desktop](engineering/in-depth/mobile-and-desktop.md) | [Geeha](../../3-company/team/geeha.md) | Not built | — |
 | MOB-02 | Decide the mobile app's first scope (for example: leads, callbacks, calls on the go) | [Mobile and desktop](engineering/in-depth/mobile-and-desktop.md) | [Geeha](../../3-company/team/geeha.md) | Not built | — |
 | MOB-03 | Decide whether the desktop app stays or the mobile app takes its place | [Mobile and desktop](engineering/in-depth/mobile-and-desktop.md) | [Mohammed](../../3-company/team/mohammed.md) | Not built | — |
-| QA-01 | Learn the CRM as each role sees it (owner, team lead, agent, client) using a test agency | [Testing](engineering/in-depth/testing.md) | [Reem](../../3-company/team/reem.md) | Not built | — |
-| QA-03 | A bug report template (steps, expected, actual, screenshot, role, browser) and where bugs go | [Testing](engineering/in-depth/testing.md) | [Reem](../../3-company/team/reem.md) | Not built | — |
+| QA-01 | Learn the CRM as each role sees it (owner, team lead, agent, client) using a test agency (Reem and Nadra together) | [Testing](engineering/in-depth/testing.md) | [Reem](../../3-company/team/reem.md) | Not built | — |
+| QA-03 | A bug report template (steps, expected, actual, screenshot, role, browser) and where bugs go (Reem and Nadra together) | [Testing](engineering/in-depth/testing.md) | [Reem](../../3-company/team/reem.md) | Not built | — |
+| QA-08 | Set up the project on your own computer, write down every step that fails or is not explained, and fix the setup guide (Nadra with Reem) | [Testing](engineering/in-depth/testing.md) | [Nadra](../../3-company/team/nadra.md) | Not built | — |
 | RES-01 | Research the Telnyx setup as it runs today: simulate mode, the six containers, webhooks, budgets | [Tech research](engineering/in-depth/tech-research.md) | [Mohammed](../../3-company/team/mohammed.md) | Not built | — |
 | SEC-01 | Read the security setup: the gateway's shield, sign-in and second step, authz grants, Cloudflare rules | [Security](engineering/in-depth/security.md) | [Joe](../../3-company/team/joe.md) | Not built | — |
 | SEC-12 | Who can read the repository: least access per person, two-factor sign-in on GitHub required, access removed the day someone leaves | [Security](engineering/in-depth/security.md) | [Joe](../../3-company/team/joe.md) | Not built | — |
 | SEC-16 | Decide on the server addresses and security test notes in the public old docs: take them out, or leave them | [Security](engineering/in-depth/security.md) | [Joe](../../3-company/team/joe.md) | Not built | — |
 | SPEC-01 | Read contracts/api-v1.yaml and contracts/events.md against the running gateway; list what is missing or out of date | [Product specs](product/in-depth/product-specs.md) | [Ahmed](../../3-company/team/ahmed.md) | Not built | — |
-| SPEC-02 | A spec template: the problem, who it is for, the screens, the API calls, the acceptance checks Reem tests | [Product specs](product/in-depth/product-specs.md) | [Ahmed](../../3-company/team/ahmed.md) | Not built | — |
+| SPEC-02 | A spec template: the problem, who it is for, the screens, the API calls, the acceptance checks Reem and Nadra test | [Product specs](product/in-depth/product-specs.md) | [Ahmed](../../3-company/team/ahmed.md) | Not built | — |
 | SPEC-06 | Learn enough Go to read the assistant and mcp services and change their prompts and tool lists, with Mohammed | [Product specs](product/in-depth/product-specs.md) | [Ahmed](../../3-company/team/ahmed.md) | Not built | — |
+| WEB-38 | Fix one screen problem found in week one, on importing or on a phone, with screenshots before and after | [Web screens](engineering/in-depth/web-frontend.md) | [Nadra](../../3-company/team/nadra.md) | Not built | — |
 | DOC-01 | The at-a-glance product pages, pictures first, with a PDF each and all in one | [Docs](product/in-depth/docs.md) | [Mohammed](../../3-company/team/mohammed.md) | Built, to review | — |
 | DOC-02 | The in-depth product pages, every rule and its state, pictures first, with a PDF each and all in one | [Docs](product/in-depth/docs.md) | [Mohammed](../../3-company/team/mohammed.md) | Built, to review | — |
 | DOC-03 | Flow charts, at a glance and in depth, each with a PDF and all in one | [Docs](product/in-depth/docs.md) | [Mohammed](../../3-company/team/mohammed.md) | Built, to review | — |
@@ -219,7 +221,7 @@ xychart-beta
 | RES-02 | Research the official area code and time zone list and check our table against it | [Tech research](engineering/in-depth/tech-research.md) | [Mohammed](../../3-company/team/mohammed.md) | Not built | — |
 | SEC-08 | The glib fix with the desktop upgrade | [Security](engineering/in-depth/security.md) | [Joe](../../3-company/team/joe.md) | Not built | — |
 | SEC-11 | The desktop app: code-signed installers, a licence check against the account at start, and Rust built stripped of symbols (updates are already signed) | [Security](engineering/in-depth/security.md) | [Joe](../../3-company/team/joe.md) | Not built | — |
-| SPEC-03 | Specs for the next web screens Reem builds, one per screen, from the web rebuild | [Product specs](product/in-depth/product-specs.md) | [Ahmed](../../3-company/team/ahmed.md) | Not built | — |
+| SPEC-03 | Specs for the next web screens Reem and Nadra build, one per screen, from the web rebuild | [Product specs](product/in-depth/product-specs.md) | [Ahmed](../../3-company/team/ahmed.md) | Not built | — |
 | TEL-14 | Test the microphone and browser calling inside the desktop app's window | [Calls and texts](engineering/in-depth/calls-and-texts.md) | [Reem](../../3-company/team/reem.md) | Not built | — |
 | TEL-27 | Texts with leads in the Inbox, beside the team's chats | [Calls and texts](engineering/in-depth/calls-and-texts.md) | [Mohammed](../../3-company/team/mohammed.md) | Not built | — |
 | TEL-30 | The phone service keeps its own copy of recordings, so older calls can still be played | [Calls and texts](engineering/in-depth/calls-and-texts.md) | [Mohammed](../../3-company/team/mohammed.md) | Not built | — |
