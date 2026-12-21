@@ -45,7 +45,7 @@ xychart-beta
 | MOB-03 | Decide whether the desktop app stays or the mobile app takes its place | [Mobile and desktop](engineering/in-depth/mobile-and-desktop.md) | [Mohammed](../../3-company/team/mohammed.md) | Not built | — |
 | QA-01 | Learn the CRM as each role sees it (owner, team lead, agent, client) using a test agency | [Testing](engineering/in-depth/testing.md) | [Reem](../../3-company/team/reem.md) | Not built | — |
 | QA-03 | A bug report template (steps, expected, actual, screenshot, role, browser) and where bugs go | [Testing](engineering/in-depth/testing.md) | [Reem](../../3-company/team/reem.md) | Not built | — |
-| RES-01 | Research the Telnyx setup as it runs today: simulate mode, the six containers, webhooks, budgets | [Tech research](engineering/in-depth/tech-research.md) | [Rana](../../3-company/team/rana.md) | Not built | — |
+| RES-01 | Research the Telnyx setup as it runs today: simulate mode, the six containers, webhooks, budgets | [Tech research](engineering/in-depth/tech-research.md) | [Mohammed](../../3-company/team/mohammed.md) | Not built | — |
 | SEC-01 | Read the security setup: the gateway's shield, sign-in and second step, authz grants, Cloudflare rules | [Security](engineering/in-depth/security.md) | [Joe](../../3-company/team/joe.md) | Not built | — |
 | SEC-12 | Who can read the repository: least access per person, two-factor sign-in on GitHub required, access removed the day someone leaves | [Security](engineering/in-depth/security.md) | [Joe](../../3-company/team/joe.md) | Not built | — |
 | SEC-16 | Decide on the server addresses and security test notes in the public old docs: take them out, or leave them | [Security](engineering/in-depth/security.md) | [Joe](../../3-company/team/joe.md) | Not built | — |
@@ -216,7 +216,7 @@ xychart-beta
 | DSK-01 | Upgrade the desktop app's glib dependency (still 0.18.5; Tauri is on version 2) | [Mobile and desktop](engineering/in-depth/mobile-and-desktop.md) | [Reem](../../3-company/team/reem.md) | Not built | — |
 | INF-08 | Delete the two old stopped Coolify apps (Landing Web, Dashboard) once the new ones are proven | [Infrastructure](engineering/in-depth/infrastructure.md) | [Magdy](../../3-company/team/magdy.md) | Not built | — |
 | QA-04 | Write the checks for each new screen as it is built (WEB tasks) | [Testing](engineering/in-depth/testing.md) | [Reem](../../3-company/team/reem.md) | Not built | — |
-| RES-02 | Research the official area code and time zone list and check our table against it | [Tech research](engineering/in-depth/tech-research.md) | [Rana](../../3-company/team/rana.md) | Not built | — |
+| RES-02 | Research the official area code and time zone list and check our table against it | [Tech research](engineering/in-depth/tech-research.md) | [Mohammed](../../3-company/team/mohammed.md) | Not built | — |
 | SEC-08 | The glib fix with the desktop upgrade | [Security](engineering/in-depth/security.md) | [Joe](../../3-company/team/joe.md) | Not built | — |
 | SEC-11 | The desktop app: code-signed installers, a licence check against the account at start, and Rust built stripped of symbols (updates are already signed) | [Security](engineering/in-depth/security.md) | [Joe](../../3-company/team/joe.md) | Not built | — |
 | SPEC-03 | Specs for the next web screens Reem builds, one per screen, from the web rebuild | [Product specs](product/in-depth/product-specs.md) | [Ahmed](../../3-company/team/ahmed.md) | Not built | — |

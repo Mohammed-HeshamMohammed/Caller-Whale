@@ -9,10 +9,10 @@
 | Person | Role | Owns |
 | --- | --- | --- |
 | Mohammed | Founder · CEO | All Go code, architecture, production approval; the company, EIN and bank; legal and compliance, with the lawyer; carriers, the Telnyx account, 10DLC, numbers and SIP setup |
-| Ahmed | Co-lead with Mohammed · strongest in AI, agentic, CNN | Directs the engineers and builds with them; the customer demo; the dialer security review; checks Reem's pull requests; AI and agentic work, AI prompts; specs and the API contract |
+| Ahmed | Co-lead with Mohammed · strongest in AI, agentic, CNN | Directs the engineers and builds with them; the customer demo; the dialer security review; checks Reem's and Nadra's pull requests; AI and agentic work, AI prompts; specs and the API contract |
 | Magdy | Co-founder · COO | Leads engineering day to day; merges pull requests; the servers |
-| Reem | Lead developer · eager to learn | The CRM and website front ends; learning Go; data quality, pre-merge checks, second reviewer on Go pull requests, browser tests |
-| Rana | Tech researcher | Research on the tech only: carriers, Telnyx, numbers and SIP, and the tools the product is built on. Nothing else: no legal, business or other work |
+| Reem | Lead developer · eager to learn | The CRM and website front ends, with Nadra; learning Go; data quality, pre-merge checks, second reviewer on Go pull requests, browser tests |
+| Nadra | Developer | The CRM and website front ends, with Reem; data quality, pre-merge checks and browser tests, with Reem |
 | JooJoo | CRO | Sales, demos, first-line support |
 | Geeha | Mobile | The mobile app |
 | Joe | Security | Security: reviews, hardening and the security task list |
@@ -43,8 +43,9 @@ mindmap
       CRM and website screens
       Data quality
       Pre-merge checks, browser tests
-    Rana, tech researcher
-      Research on the tech only
+    Nadra, developer
+      CRM and website screens, with Reem
+      Data quality, checks and tests, with Reem
     JooJoo, CRO
       Sales and demos
       First-line support
@@ -58,9 +59,9 @@ mindmap
 
 ```mermaid
 flowchart LR
-    B["Built<br/>(Reem, Geeha, Mohammed)"] --> C{{"Pre-merge checks<br/>Reem"}}
+    B["Built<br/>(Reem, Nadra, Geeha, Mohammed)"] --> C{{"Pre-merge checks<br/>Reem and Nadra"}}
     C -->|"fail"| B
-    C -->|"pass"| R{{"Review<br/>Ahmed checks Reem's work;<br/>Reem second on Go"}}
+    C -->|"pass"| R{{"Review<br/>Ahmed checks Reem's and Nadra's work;<br/>Reem second on Go"}}
     R -->|"changes asked"| B
     R -->|"approved"| M["Merged<br/>Magdy"]
     M --> P{{"Production approval<br/>Mohammed"}}
@@ -77,28 +78,28 @@ Outside the team: the lawyer (terms, privacy, calling and texting law), the phon
 
 ## The RACI chart
 
-| Work | Mohammed | Ahmed | Magdy | Reem | Rana | JooJoo | Geeha | Joe | Lawyer |
+| Work | Mohammed | Ahmed | Magdy | Reem | Nadra | JooJoo | Geeha | Joe | Lawyer |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | Open decisions | **A, R** | C | C | | | | | | |
-| Server features (Go) and architecture | **A, R** | C | I | C | | | | | |
-| CRM screens and the website | I | **A** | C | **R** | | | | | |
+| Server features (Go) and architecture | **A, R** | C | I | C | C | | | | |
+| CRM screens and the website | I | **A** | C | **R** | R | | | | |
 | Mobile app | I | C | **A** | | | | **R** | | |
 | AI, agentic work and prompts | C | **A, R** | | | | | | | |
-| Specs and the API contract | C | **A, R** | | C | | | | | |
+| Specs and the API contract | C | **A, R** | | C | C | | | | |
 | Carriers, Telnyx, 10DLC, numbers, SIP | **A, R** | | | | | | | | C |
 | Terms, privacy, compliance | **A** | | | | | | | | **R** |
-| Tech research | | | | | **A, R** | | | | |
+| Tech research | **A, R** | | | | | | | | |
 | Security review | I | C | | | | | | **A, R** | |
 | Dialer security review | I | **A, R** | | | | | | R | |
-| Data quality | C | | | **A, R** | | | | | |
-| Pre-merge checks and browser tests | | C | C | **A, R** | | | | | |
-| Merging pull requests | | C | **A, R** | R | | | | | |
+| Data quality | C | | | **A, R** | R | | | | |
+| Pre-merge checks and browser tests | | C | C | **A, R** | R | | | | |
+| Merging pull requests | | C | **A, R** | R | R | | | | |
 | Servers | C | | **A, R** | | | | | | |
 | Customer demo | I | **A, R** | | | | R | | | |
 | Sales and first-line support | I | C | | | | **A, R** | | | |
 | Company, EIN and bank | **A, R** | | | | | | | | |
-| Pilot | **A** | R | R | R | | R | | | |
-| Go / no-go | **A, R** | C | C | C | | C | | C | C |
+| Pilot | **A** | R | R | R | R | R | | | |
+| Go / no-go | **A, R** | C | C | C | C | C | | C | C |
 | Release and publish | **A** (production approval) | | **R** | | | | | | |
 
-One person answers (A) for each row. **Rana does only research, and only on the tech**: carriers, Telnyx, numbers and SIP, and the tools the product is built on. She does no legal, business or other work that is not tech, and she works on her own: she is not paired with anyone, and she is on no other row. The topics are on [tech research topics](../../research/tech-research-topics.md).
+One person answers (A) for each row. The research topics are on [tech research topics](../../research/tech-research-topics.md).

@@ -12,7 +12,7 @@ flowchart LR
     T -->|"No"| B
     T -->|"Yes"| CI{{"CI summary passes on<br/>the pull request?"}}
     CI -->|"No"| B
-    CI -->|"Yes"| RV{{"Review: Ahmed checks<br/>Reem's work; Reem second on Go"}}
+    CI -->|"Yes"| RV{{"Review: Ahmed checks Reem's<br/>and Nadra's work; Reem second on Go"}}
     RV -->|"changes asked"| B
     RV -->|"approved"| OW{{"Mohammed approves it<br/>for production?"}}
     OW -->|"No"| B

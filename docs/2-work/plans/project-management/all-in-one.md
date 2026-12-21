@@ -185,7 +185,7 @@ flowchart TB
 | Answers for the project, approves production, says go or no-go | Mohammed, founder and CEO |
 | Co-leads it and directs the engineers | Ahmed |
 | Runs engineering day to day, merges, the servers | Magdy, co-founder and COO |
-| The team | Eight people: Mohammed, Ahmed, Magdy, Reem, Rana, JooJoo, Geeha and Joe. What each owns is on the [roles](roles.md) page |
+| The team | Eight people: Mohammed, Ahmed, Magdy, Reem, Nadra, JooJoo, Geeha and Joe. What each owns is on the [roles](roles.md) page |
 
 ### Constraints and assumptions
 
@@ -417,8 +417,8 @@ gantt
 | M4 | Server features built | W16 | Every people-plan step built and tested | Mohammed | Not reached |
 | M5 | Legal text approved | W12 | The lawyer signs off terms, privacy and DPA | Mohammed | Not reached |
 | M6 | Real phones work | W09 | A real call and text from the CRM | Mohammed | Not reached |
-| M7 | Screens complete | W18 | Every CRM and web screen on the real server | Reem | Not reached |
-| M8 | Checks passed | W19 | Every check by hand passes | Reem | Not reached |
+| M7 | Screens complete | W18 | Every CRM and web screen on the real server | Reem and Nadra | Not reached |
+| M8 | Checks passed | W19 | Every check by hand passes | Reem and Nadra | Not reached |
 | M9 | Pilot done | W22 | A first agency used it for three weeks | Mohammed | Not reached |
 | M10 | Launch | W24 | Go / no-go says go; released | Mohammed | Not reached |
 
@@ -484,14 +484,14 @@ mindmap
 | --- | --- | --- | --- | --- |
 | CRM server | Mohammed | [CRM backend](../../tasks/engineering/in-depth/crm-backend.md) | 2 | 46 |
 | Calls and texts | Mohammed | [Calls and texts](../../tasks/engineering/in-depth/calls-and-texts.md) | 29 | 16 |
-| Tech research | Rana | [Tech research](../../tasks/engineering/in-depth/tech-research.md) | 2 | 0 |
-| Screens and website | Reem | [Web screens](../../tasks/engineering/in-depth/web-frontend.md) | 27 | 10 |
-| Lists and skip tracing | Reem | [Data and imports](../../tasks/engineering/in-depth/data.md) | 9 | 4 |
+| Tech research | Mohammed | [Tech research](../../tasks/engineering/in-depth/tech-research.md) | 2 | 0 |
+| Screens and website | Reem and Nadra | [Web screens](../../tasks/engineering/in-depth/web-frontend.md) | 27 | 10 |
+| Lists and skip tracing | Reem and Nadra | [Data and imports](../../tasks/engineering/in-depth/data.md) | 9 | 4 |
 | AI | Ahmed | [AI and connections](../../tasks/engineering/in-depth/ai-and-connections.md) | 12 | 7 |
 | Security | Joe | [Security](../../tasks/engineering/in-depth/security.md) | 13 | 3 |
 | Hosting and releases | Magdy | [Infrastructure](../../tasks/engineering/in-depth/infrastructure.md) | 18 | 9 |
-| Desktop app | Reem (screens), Geeha (mobile) | [Mobile and desktop](../../tasks/engineering/in-depth/mobile-and-desktop.md) | 7 | 1 |
-| Checks | Reem | [Testing](../../tasks/engineering/in-depth/testing.md) | 7 | 0 |
+| Desktop app | Reem and Nadra (screens), Geeha (mobile) | [Mobile and desktop](../../tasks/engineering/in-depth/mobile-and-desktop.md) | 7 | 1 |
+| Checks | Reem and Nadra | [Testing](../../tasks/engineering/in-depth/testing.md) | 7 | 0 |
 | Specs | Ahmed | [Product specs](../../tasks/product/in-depth/product-specs.md) | 6 | 0 |
 | Legal | Mohammed, with the lawyer | [Legal and compliance](../../tasks/company/in-depth/legal.md) | 24 | 0 |
 | Business | Mohammed, JooJoo | [Company and business](../../tasks/company/in-depth/business.md) | 16 | 0 |
@@ -563,10 +563,10 @@ Weeks are estimates for planning, not promises. Week 1 (W01) is the week this pl
 | Person | Role | Owns |
 | --- | --- | --- |
 | Mohammed | Founder · CEO | All Go code, architecture, production approval; the company, EIN and bank; legal and compliance, with the lawyer; carriers, the Telnyx account, 10DLC, numbers and SIP setup |
-| Ahmed | Co-lead with Mohammed · strongest in AI, agentic, CNN | Directs the engineers and builds with them; the customer demo; the dialer security review; checks Reem's pull requests; AI and agentic work, AI prompts; specs and the API contract |
+| Ahmed | Co-lead with Mohammed · strongest in AI, agentic, CNN | Directs the engineers and builds with them; the customer demo; the dialer security review; checks Reem's and Nadra's pull requests; AI and agentic work, AI prompts; specs and the API contract |
 | Magdy | Co-founder · COO | Leads engineering day to day; merges pull requests; the servers |
-| Reem | Lead developer · eager to learn | The CRM and website front ends; learning Go; data quality, pre-merge checks, second reviewer on Go pull requests, browser tests |
-| Rana | Tech researcher | Research on the tech only: carriers, Telnyx, numbers and SIP, and the tools the product is built on. Nothing else: no legal, business or other work |
+| Reem | Lead developer · eager to learn | The CRM and website front ends, with Nadra; learning Go; data quality, pre-merge checks, second reviewer on Go pull requests, browser tests |
+| Nadra | Developer | The CRM and website front ends, with Reem; data quality, pre-merge checks and browser tests, with Reem |
 | JooJoo | CRO | Sales, demos, first-line support |
 | Geeha | Mobile | The mobile app |
 | Joe | Security | Security: reviews, hardening and the security task list |
@@ -597,8 +597,9 @@ mindmap
       CRM and website screens
       Data quality
       Pre-merge checks, browser tests
-    Rana, tech researcher
-      Research on the tech only
+    Nadra, developer
+      CRM and website screens, with Reem
+      Data quality, checks and tests, with Reem
     JooJoo, CRO
       Sales and demos
       First-line support
@@ -612,9 +613,9 @@ mindmap
 
 ```mermaid
 flowchart LR
-    B["Built<br/>(Reem, Geeha, Mohammed)"] --> C{{"Pre-merge checks<br/>Reem"}}
+    B["Built<br/>(Reem, Nadra, Geeha, Mohammed)"] --> C{{"Pre-merge checks<br/>Reem and Nadra"}}
     C -->|"fail"| B
-    C -->|"pass"| R{{"Review<br/>Ahmed checks Reem's work;<br/>Reem second on Go"}}
+    C -->|"pass"| R{{"Review<br/>Ahmed checks Reem's and Nadra's work;<br/>Reem second on Go"}}
     R -->|"changes asked"| B
     R -->|"approved"| M["Merged<br/>Magdy"]
     M --> P{{"Production approval<br/>Mohammed"}}
@@ -631,31 +632,31 @@ Outside the team: the lawyer (terms, privacy, calling and texting law), the phon
 
 ### The RACI chart
 
-| Work | Mohammed | Ahmed | Magdy | Reem | Rana | JooJoo | Geeha | Joe | Lawyer |
+| Work | Mohammed | Ahmed | Magdy | Reem | Nadra | JooJoo | Geeha | Joe | Lawyer |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | Open decisions | **A, R** | C | C | | | | | | |
-| Server features (Go) and architecture | **A, R** | C | I | C | | | | | |
-| CRM screens and the website | I | **A** | C | **R** | | | | | |
+| Server features (Go) and architecture | **A, R** | C | I | C | C | | | | |
+| CRM screens and the website | I | **A** | C | **R** | R | | | | |
 | Mobile app | I | C | **A** | | | | **R** | | |
 | AI, agentic work and prompts | C | **A, R** | | | | | | | |
-| Specs and the API contract | C | **A, R** | | C | | | | | |
+| Specs and the API contract | C | **A, R** | | C | C | | | | |
 | Carriers, Telnyx, 10DLC, numbers, SIP | **A, R** | | | | | | | | C |
 | Terms, privacy, compliance | **A** | | | | | | | | **R** |
-| Tech research | | | | | **A, R** | | | | |
+| Tech research | **A, R** | | | | | | | | |
 | Security review | I | C | | | | | | **A, R** | |
 | Dialer security review | I | **A, R** | | | | | | R | |
-| Data quality | C | | | **A, R** | | | | | |
-| Pre-merge checks and browser tests | | C | C | **A, R** | | | | | |
-| Merging pull requests | | C | **A, R** | R | | | | | |
+| Data quality | C | | | **A, R** | R | | | | |
+| Pre-merge checks and browser tests | | C | C | **A, R** | R | | | | |
+| Merging pull requests | | C | **A, R** | R | R | | | | |
 | Servers | C | | **A, R** | | | | | | |
 | Customer demo | I | **A, R** | | | | R | | | |
 | Sales and first-line support | I | C | | | | **A, R** | | | |
 | Company, EIN and bank | **A, R** | | | | | | | | |
-| Pilot | **A** | R | R | R | | R | | | |
-| Go / no-go | **A, R** | C | C | C | | C | | C | C |
+| Pilot | **A** | R | R | R | R | R | | | |
+| Go / no-go | **A, R** | C | C | C | C | C | | C | C |
 | Release and publish | **A** (production approval) | | **R** | | | | | | |
 
-One person answers (A) for each row. **Rana does only research, and only on the tech**: carriers, Telnyx, numbers and SIP, and the tools the product is built on. She does no legal, business or other work that is not tech, and she works on her own: she is not paired with anyone, and she is on no other row. The topics are on [tech research topics](../../research/tech-research-topics.md).
+One person answers (A) for each row. The research topics are on [tech research topics](../../research/tech-research-topics.md).
 
 ---
 
@@ -750,7 +751,7 @@ Each agency's own calls, texts and AI are paid by that agency's plan; budgets st
 | Ahmed | Directing the engineers, AI and agentic work, the dialer security review, the customer demo |
 | Magdy | Engineering day to day, merging, the servers |
 | Reem | The CRM screens, the website, data quality, pre-merge checks, browser tests |
-| Rana | Research on the tech only: carriers, Telnyx, numbers and SIP, and the tools the product is built on |
+| Nadra | The CRM screens, the website, data quality, pre-merge checks, browser tests, with Reem |
 | JooJoo | Sales, demos, first-line support |
 | Geeha | The mobile app |
 | Joe | Security |
@@ -775,7 +776,7 @@ flowchart LR
     T -->|"No"| B
     T -->|"Yes"| CI{{"CI summary passes on<br/>the pull request?"}}
     CI -->|"No"| B
-    CI -->|"Yes"| RV{{"Review: Ahmed checks<br/>Reem's work; Reem second on Go"}}
+    CI -->|"Yes"| RV{{"Review: Ahmed checks Reem's<br/>and Nadra's work; Reem second on Go"}}
     RV -->|"changes asked"| B
     RV -->|"approved"| OW{{"Mohammed approves it<br/>for production?"}}
     OW -->|"No"| B

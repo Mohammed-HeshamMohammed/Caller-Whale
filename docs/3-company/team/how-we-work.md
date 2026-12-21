@@ -39,7 +39,7 @@ flowchart LR
     BR["A branch<br/>named for the change"] --> PR["A pull request<br/>into main"]
     PR --> CI{{"CI summary<br/>passes?"}}
     CI -->|"No"| BR
-    CI -->|"Yes"| RV["Review<br/>Reem's pre-merge checks;<br/>Ahmed checks Reem's work;<br/>Reem second on Go"]
+    CI -->|"Yes"| RV["Review<br/>Reem's and Nadra's pre-merge checks;<br/>Ahmed checks their work;<br/>Reem second on Go"]
     RV -->|"changes asked"| BR
     RV -->|"approved"| MG["Merged<br/>Magdy, with a merge commit"]
     MG --> PA{{"Production approval<br/>Mohammed"}}
@@ -70,9 +70,9 @@ flowchart LR
 | Open decisions, architecture, Go code; carriers; legal and compliance | Mohammed |
 | Production approval, go / no-go | Mohammed |
 | What is merged | Magdy |
-| CRM and website screens | Ahmed answers for them, Reem builds them |
+| CRM and website screens | Ahmed answers for them, Reem and Nadra build them together |
 | Specs and the API contract | Ahmed |
-| Research on the tech (only that) | Rana |
+| Research on the tech (only that) | Mohammed |
 | Security reviews | Joe; the dialer's security review is Ahmed's, with Joe |
 | Sales and first-line support | JooJoo |
 

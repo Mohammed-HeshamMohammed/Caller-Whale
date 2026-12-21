@@ -87,7 +87,7 @@ def stand(left, built, done):
     """The one-line count: not built, built and, when there are any, done."""
     return f"{left} not built, {built} built and waiting for work and review" + (f", {done} done" if done else "")
 OWNER_COLOURS = ["#2563EB", "#0D9488", "#D97706", "#9333EA", "#DB2777", "#16A34A", "#EA580C", "#4F46E5"]
-TEAM = ["Mohammed", "Ahmed", "Magdy", "Reem", "Rana", "JooJoo", "Geeha", "Joe"]  # the roles page of the project plan
+TEAM = ["Mohammed", "Ahmed", "Magdy", "Reem", "Nadra", "JooJoo", "Geeha", "Joe"]  # the roles page of the project plan
 
 DEFS = """    classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
     classDef good fill:#DCFCE7,stroke:#16A34A,color:#14532D
@@ -385,10 +385,10 @@ team = ["# Team", "", "Who is on the team, what each person owns and decides, an
     MO["Mohammed<br/>Founder, CEO<br/>Go code, architecture, production approval,<br/>carriers, legal"]
     AH["Ahmed<br/>Co-lead<br/>directs the engineers, AI, specs"]
     MA["Magdy<br/>Co-founder, COO<br/>engineering day to day, servers"]
-    RA["Rana<br/>Tech researcher<br/>research on the tech only"]
     JJ["JooJoo<br/>CRO<br/>sales, demos, support"]
     subgraph ENG["The engineers"]
         RE["Reem<br/>Lead developer<br/>CRM and website screens"]
+        NA["Nadra<br/>Developer<br/>CRM and website screens"]
         GE["Geeha<br/>Mobile app"]
         JO["Joe<br/>Security"]
     end

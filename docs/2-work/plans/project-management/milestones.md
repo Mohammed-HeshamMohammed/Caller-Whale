@@ -33,8 +33,8 @@ gantt
 | M4 | Server features built | W16 | Every people-plan step built and tested | Mohammed | Not reached |
 | M5 | Legal text approved | W12 | The lawyer signs off terms, privacy and DPA | Mohammed | Not reached |
 | M6 | Real phones work | W09 | A real call and text from the CRM | Mohammed | Not reached |
-| M7 | Screens complete | W18 | Every CRM and web screen on the real server | Reem | Not reached |
-| M8 | Checks passed | W19 | Every check by hand passes | Reem | Not reached |
+| M7 | Screens complete | W18 | Every CRM and web screen on the real server | Reem and Nadra | Not reached |
+| M8 | Checks passed | W19 | Every check by hand passes | Reem and Nadra | Not reached |
 | M9 | Pilot done | W22 | A first agency used it for three weeks | Mohammed | Not reached |
 | M10 | Launch | W24 | Go / no-go says go; released | Mohammed | Not reached |
 
