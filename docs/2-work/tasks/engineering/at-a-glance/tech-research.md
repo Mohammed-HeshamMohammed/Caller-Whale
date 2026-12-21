@@ -31,7 +31,7 @@ The phases of the [project plan](../../../plans/project-management/phases.md): *
 ```mermaid
 mindmap
   root((Left))
-    Rana
+    Mohammed
       RES-01 Research the Telnyx setup as it runs today
       RES-02 Research the official area code and time zone list and check our table against it
 ```

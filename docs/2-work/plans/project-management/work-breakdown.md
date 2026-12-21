@@ -56,14 +56,14 @@ mindmap
 | --- | --- | --- | --- | --- |
 | CRM server | Mohammed | [CRM backend](../../tasks/engineering/in-depth/crm-backend.md) | 2 | 46 |
 | Calls and texts | Mohammed | [Calls and texts](../../tasks/engineering/in-depth/calls-and-texts.md) | 29 | 16 |
-| Tech research | Rana | [Tech research](../../tasks/engineering/in-depth/tech-research.md) | 2 | 0 |
-| Screens and website | Reem | [Web screens](../../tasks/engineering/in-depth/web-frontend.md) | 27 | 10 |
-| Lists and skip tracing | Reem | [Data and imports](../../tasks/engineering/in-depth/data.md) | 9 | 4 |
+| Tech research | Mohammed | [Tech research](../../tasks/engineering/in-depth/tech-research.md) | 2 | 0 |
+| Screens and website | Reem and Nadra | [Web screens](../../tasks/engineering/in-depth/web-frontend.md) | 27 | 10 |
+| Lists and skip tracing | Reem and Nadra | [Data and imports](../../tasks/engineering/in-depth/data.md) | 9 | 4 |
 | AI | Ahmed | [AI and connections](../../tasks/engineering/in-depth/ai-and-connections.md) | 12 | 7 |
 | Security | Joe | [Security](../../tasks/engineering/in-depth/security.md) | 13 | 3 |
 | Hosting and releases | Magdy | [Infrastructure](../../tasks/engineering/in-depth/infrastructure.md) | 18 | 9 |
-| Desktop app | Reem (screens), Geeha (mobile) | [Mobile and desktop](../../tasks/engineering/in-depth/mobile-and-desktop.md) | 7 | 1 |
-| Checks | Reem | [Testing](../../tasks/engineering/in-depth/testing.md) | 7 | 0 |
+| Desktop app | Reem and Nadra (screens), Geeha (mobile) | [Mobile and desktop](../../tasks/engineering/in-depth/mobile-and-desktop.md) | 7 | 1 |
+| Checks | Reem and Nadra | [Testing](../../tasks/engineering/in-depth/testing.md) | 7 | 0 |
 | Specs | Ahmed | [Product specs](../../tasks/product/in-depth/product-specs.md) | 6 | 0 |
 | Legal | Mohammed, with the lawyer | [Legal and compliance](../../tasks/company/in-depth/legal.md) | 24 | 0 |
 | Business | Mohammed, JooJoo | [Company and business](../../tasks/company/in-depth/business.md) | 16 | 0 |

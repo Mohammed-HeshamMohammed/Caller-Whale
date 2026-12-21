@@ -1,6 +1,6 @@
 # Mohammed
 
-**Founder · CEO.** 144 tasks: 70 not built, 73 built and waiting for work and review, 1 done; 64 reviewed by AI, 0 by a person.
+**Founder · CEO.** 146 tasks: 72 not built, 73 built and waiting for work and review, 1 done; 64 reviewed by AI, 0 by a person.
 
 **Nothing is finished yet.** Caller Whale is still being built: no part of it, the apps and the website included, is finished or launched.
 
@@ -19,6 +19,7 @@ mindmap
       Server features Go and architecture
       Carriers, Telnyx, 10DLC, numbers, SIP
       Terms, privacy, compliance
+      Tech research
       Company, EIN and bank
       Pilot
       Go / no-go
@@ -32,7 +33,7 @@ mindmap
 pie showData
     title Mohammed's tasks
     "Built, to review" : 73
-    "Not built" : 70
+    "Not built" : 72
     "Done" : 1
 ```
 
@@ -42,8 +43,8 @@ R does the work, A answers for it, C is asked first, I is told. The whole chart 
 
 | | Work |
 | --- | --- |
-| **Answers for** | Open decisions; Server features (Go) and architecture; Carriers, Telnyx, 10DLC, numbers, SIP; Terms, privacy, compliance; Company, EIN and bank; Pilot; Go / no-go; Release and publish |
-| **Does** | Open decisions; Server features (Go) and architecture; Carriers, Telnyx, 10DLC, numbers, SIP; Company, EIN and bank; Go / no-go |
+| **Answers for** | Open decisions; Server features (Go) and architecture; Carriers, Telnyx, 10DLC, numbers, SIP; Terms, privacy, compliance; Tech research; Company, EIN and bank; Pilot; Go / no-go; Release and publish |
+| **Does** | Open decisions; Server features (Go) and architecture; Carriers, Telnyx, 10DLC, numbers, SIP; Tech research; Company, EIN and bank; Go / no-go |
 | **Is asked first** | AI, agentic work and prompts; Specs and the API contract; Data quality; Servers |
 | **Is told** | CRM screens and the website; Mobile app; Security review; Dialer security review; Customer demo; Sales and first-line support |
 
@@ -96,6 +97,8 @@ R does the work, A answers for it, C is asked first, I is told. The whole chart 
 | LAW-23 | The privacy notice says how long contact form messages are kept (the code keeps them 180 days) | [Legal and compliance](../../2-work/tasks/company/in-depth/legal.md) | [2 Outside setup and legal](../../2-work/tasks/by-phase.md#2-outside-setup-and-legal) | Not built | — |
 | LAW-24 | Timesheets: what may be used for pay, and what people must be told | [Legal and compliance](../../2-work/tasks/company/in-depth/legal.md) | [2 Outside setup and legal](../../2-work/tasks/by-phase.md#2-outside-setup-and-legal) | Not built | — |
 | MOB-03 | Decide whether the desktop app stays or the mobile app takes its place | [Mobile and desktop](../../2-work/tasks/engineering/in-depth/mobile-and-desktop.md) | [0 Start and decisions](../../2-work/tasks/by-phase.md#0-start-and-decisions) | Not built | — |
+| RES-01 | Research the Telnyx setup as it runs today: simulate mode, the six containers, webhooks, budgets | [Tech research](../../2-work/tasks/engineering/in-depth/tech-research.md) | [0 Start and decisions](../../2-work/tasks/by-phase.md#0-start-and-decisions) | Not built | — |
+| RES-02 | Research the official area code and time zone list and check our table against it | [Tech research](../../2-work/tasks/engineering/in-depth/tech-research.md) | [3 Screens and web rebuild](../../2-work/tasks/by-phase.md#3-screens-and-web-rebuild) | Not built | — |
 | TEL-02 | Open the real Telnyx account in the company's name and start 10DLC brand registration | [Calls and texts](../../2-work/tasks/engineering/in-depth/calls-and-texts.md) | [2 Outside setup and legal](../../2-work/tasks/by-phase.md#2-outside-setup-and-legal) | Not built | — |
 | TEL-03 | Decide who registers with the carriers: each customer's business under our account, and what we collect at sign-up | [Calls and texts](../../2-work/tasks/engineering/in-depth/calls-and-texts.md) | [2 Outside setup and legal](../../2-work/tasks/by-phase.md#2-outside-setup-and-legal) | Not built | — |
 | TEL-04 | 10DLC campaign per agency, with the lawyer's wording | [Calls and texts](../../2-work/tasks/engineering/in-depth/calls-and-texts.md) | [2 Outside setup and legal](../../2-work/tasks/by-phase.md#2-outside-setup-and-legal) | Not built | — |

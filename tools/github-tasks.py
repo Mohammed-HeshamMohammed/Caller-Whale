@@ -22,7 +22,7 @@ AREAS = [("crm-backend", "CRM backend"), ("calls-and-texts", "Calls and texts"),
          ("testing", "Testing"), ("tech-research", "Tech research"), ("product-specs", "Product specs"), ("docs", "Docs"), ("business", "Company and business"),
          ("legal", "Legal and compliance")]
 FIELD = lambda a: "product" if a in ("product-specs", "docs") else "company" if a in ("business", "legal") else "engineering"
-TEAM = ["Mohammed", "Ahmed", "Magdy", "Reem", "Rana", "JooJoo", "Geeha", "Joe"]
+TEAM = ["Mohammed", "Ahmed", "Magdy", "Reem", "Nadra", "JooJoo", "Geeha", "Joe"]
 STATUS = {"open": "status: not built", "taken": "status: being worked on", "in review": "status: in review", "built": "status: built"}
 LABELS = {"task": ("5319E7", "A task from the task lists (docs/2-work/tasks)"), "AI reviewed": ("BFD4F2", "An AI went through its code for bugs"),
           "human reviewed": ("0E8A16", "A person reviewed it")}

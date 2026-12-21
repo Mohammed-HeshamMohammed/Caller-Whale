@@ -13,7 +13,7 @@ mindmap
       Directs the engineers and builds with them
       the customer demo
       the dialer security review
-      checks Reem's pull requests
+      checks Reem's and Nadra's pull requests
       AI and agentic work, AI prompts
       specs and the API contract
     Answers for

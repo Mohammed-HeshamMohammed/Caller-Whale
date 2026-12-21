@@ -56,9 +56,9 @@ xychart-beta
 %%{init: {'themeVariables': {'xyChart': {'plotColorPalette': '#2563EB'}}}}%%
 xychart-beta
     title "Tasks not built, by owner"
-    x-axis ["Mohammed", "Ahmed", "Magdy", "Reem", "Rana", "JooJoo", "Geeha", "Joe"]
-    y-axis "Tasks" 0 --> 75
-    bar [70, 20, 19, 43, 2, 6, 3, 12]
+    x-axis ["Mohammed", "Ahmed", "Magdy", "Reem", "Nadra", "JooJoo", "Geeha", "Joe"]
+    y-axis "Tasks" 0 --> 77
+    bar [72, 20, 19, 43, 0, 6, 3, 12]
 ```
 
 ## Each person
@@ -67,11 +67,11 @@ Who owns each kind of work is on the [roles page](../plans/project-management/ro
 
 | Person | Not built | Built, to review | Done | AI reviewed | Human reviewed |
 | --- | --- | --- | --- | --- | --- |
-| Mohammed | 70 | 73 | 1 | 64 | 0 |
+| Mohammed | 72 | 73 | 1 | 64 | 0 |
 | Ahmed | 20 | 6 | 0 | 5 | 0 |
 | Magdy | 19 | 7 | 0 | 0 | 0 |
 | Reem | 43 | 14 | 0 | 3 | 0 |
-| Rana | 2 | 0 | 0 | 0 | 0 |
+| Nadra | 0 | 0 | 0 | 0 | 0 |
 | JooJoo | 6 | 0 | 0 | 0 | 0 |
 | Geeha | 3 | 0 | 0 | 0 | 0 |
 | Joe | 12 | 3 | 0 | 0 | 0 |

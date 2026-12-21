@@ -11,7 +11,7 @@ Every page in one, made by `tools/docs-pdf.mjs` from the pages themselves: chang
 - [Ahmed](#ahmed)
 - [Magdy](#magdy)
 - [Reem](#reem)
-- [Rana](#rana)
+- [Nadra](#nadra)
 - [JooJoo](#joojoo)
 - [Geeha](#geeha)
 - [Joe](#joe)
@@ -32,10 +32,10 @@ flowchart TB
     MO["Mohammed<br/>Founder, CEO<br/>Go code, architecture, production approval,<br/>carriers, legal"]
     AH["Ahmed<br/>Co-lead<br/>directs the engineers, AI, specs"]
     MA["Magdy<br/>Co-founder, COO<br/>engineering day to day, servers"]
-    RA["Rana<br/>Tech researcher<br/>research on the tech only"]
     JJ["JooJoo<br/>CRO<br/>sales, demos, support"]
     subgraph ENG["The engineers"]
         RE["Reem<br/>Lead developer<br/>CRM and website screens"]
+        NA["Nadra<br/>Developer<br/>CRM and website screens"]
         GE["Geeha<br/>Mobile app"]
         JO["Joe<br/>Security"]
     end
@@ -55,20 +55,20 @@ flowchart TB
 %%{init: {'themeVariables': {'xyChart': {'plotColorPalette': '#2563EB'}}}}%%
 xychart-beta
     title "Tasks not built, by owner"
-    x-axis ["Mohammed", "Ahmed", "Magdy", "Reem", "Rana", "JooJoo", "Geeha", "Joe"]
-    y-axis "Tasks" 0 --> 75
-    bar [70, 20, 19, 43, 2, 6, 3, 12]
+    x-axis ["Mohammed", "Ahmed", "Magdy", "Reem", "Nadra", "JooJoo", "Geeha", "Joe"]
+    y-axis "Tasks" 0 --> 77
+    bar [72, 20, 19, 43, 0, 6, 3, 12]
 ```
 
 ### The people
 
 | Person | Role | Owns | Not built | Built, to review | Done | AI reviewed | Human reviewed |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| [Mohammed](mohammed.md) | Founder · CEO | All Go code, architecture, production approval; the company, EIN and bank; legal and compliance, with the lawyer; carriers, the Telnyx account, 10DLC, numbers and SIP setup | 70 | 73 | 1 | 64 | 0 |
-| [Ahmed](ahmed.md) | Co-lead with Mohammed · strongest in AI, agentic, CNN | Directs the engineers and builds with them; the customer demo; the dialer security review; checks Reem's pull requests; AI and agentic work, AI prompts; specs and the API contract | 20 | 6 | 0 | 5 | 0 |
+| [Mohammed](mohammed.md) | Founder · CEO | All Go code, architecture, production approval; the company, EIN and bank; legal and compliance, with the lawyer; carriers, the Telnyx account, 10DLC, numbers and SIP setup | 72 | 73 | 1 | 64 | 0 |
+| [Ahmed](ahmed.md) | Co-lead with Mohammed · strongest in AI, agentic, CNN | Directs the engineers and builds with them; the customer demo; the dialer security review; checks Reem's and Nadra's pull requests; AI and agentic work, AI prompts; specs and the API contract | 20 | 6 | 0 | 5 | 0 |
 | [Magdy](magdy.md) | Co-founder · COO | Leads engineering day to day; merges pull requests; the servers | 19 | 7 | 0 | 0 | 0 |
-| [Reem](reem.md) | Lead developer · eager to learn | The CRM and website front ends; learning Go; data quality, pre-merge checks, second reviewer on Go pull requests, browser tests | 43 | 14 | 0 | 3 | 0 |
-| [Rana](rana.md) | Tech researcher | Research on the tech only: carriers, Telnyx, numbers and SIP, and the tools the product is built on. Nothing else: no legal, business or other work | 2 | 0 | 0 | 0 | 0 |
+| [Reem](reem.md) | Lead developer · eager to learn | The CRM and website front ends, with Nadra; learning Go; data quality, pre-merge checks, second reviewer on Go pull requests, browser tests | 43 | 14 | 0 | 3 | 0 |
+| [Nadra](nadra.md) | Developer | The CRM and website front ends, with Reem; data quality, pre-merge checks and browser tests, with Reem | 0 | 0 | 0 | 0 | 0 |
 | [JooJoo](joojoo.md) | CRO | Sales, demos, first-line support | 6 | 0 | 0 | 0 | 0 |
 | [Geeha](geeha.md) | Mobile | The mobile app | 3 | 0 | 0 | 0 | 0 |
 | [Joe](joe.md) | Security | Security: reviews, hardening and the security task list | 12 | 3 | 0 | 0 | 0 |
@@ -88,7 +88,7 @@ The people pages and the numbers here are made by `tools/docs-tasks.py` from the
 
 ## Mohammed
 
-**Founder · CEO.** 144 tasks: 70 not built, 73 built and waiting for work and review, 1 done; 64 reviewed by AI, 0 by a person.
+**Founder · CEO.** 146 tasks: 72 not built, 73 built and waiting for work and review, 1 done; 64 reviewed by AI, 0 by a person.
 
 **Nothing is finished yet.** Caller Whale is still being built: no part of it, the apps and the website included, is finished or launched.
 
@@ -107,6 +107,7 @@ mindmap
       Server features Go and architecture
       Carriers, Telnyx, 10DLC, numbers, SIP
       Terms, privacy, compliance
+      Tech research
       Company, EIN and bank
       Pilot
       Go / no-go
@@ -120,7 +121,7 @@ mindmap
 pie showData
     title Mohammed's tasks
     "Built, to review" : 73
-    "Not built" : 70
+    "Not built" : 72
     "Done" : 1
 ```
 
@@ -130,8 +131,8 @@ R does the work, A answers for it, C is asked first, I is told. The whole chart 
 
 | | Work |
 | --- | --- |
-| **Answers for** | Open decisions; Server features (Go) and architecture; Carriers, Telnyx, 10DLC, numbers, SIP; Terms, privacy, compliance; Company, EIN and bank; Pilot; Go / no-go; Release and publish |
-| **Does** | Open decisions; Server features (Go) and architecture; Carriers, Telnyx, 10DLC, numbers, SIP; Company, EIN and bank; Go / no-go |
+| **Answers for** | Open decisions; Server features (Go) and architecture; Carriers, Telnyx, 10DLC, numbers, SIP; Terms, privacy, compliance; Tech research; Company, EIN and bank; Pilot; Go / no-go; Release and publish |
+| **Does** | Open decisions; Server features (Go) and architecture; Carriers, Telnyx, 10DLC, numbers, SIP; Tech research; Company, EIN and bank; Go / no-go |
 | **Is asked first** | AI, agentic work and prompts; Specs and the API contract; Data quality; Servers |
 | **Is told** | CRM screens and the website; Mobile app; Security review; Dialer security review; Customer demo; Sales and first-line support |
 
@@ -184,6 +185,8 @@ R does the work, A answers for it, C is asked first, I is told. The whole chart 
 | LAW-23 | The privacy notice says how long contact form messages are kept (the code keeps them 180 days) | [Legal and compliance](../../2-work/tasks/company/in-depth/legal.md) | [2 Outside setup and legal](../../2-work/tasks/by-phase.md#2-outside-setup-and-legal) | Not built | — |
 | LAW-24 | Timesheets: what may be used for pay, and what people must be told | [Legal and compliance](../../2-work/tasks/company/in-depth/legal.md) | [2 Outside setup and legal](../../2-work/tasks/by-phase.md#2-outside-setup-and-legal) | Not built | — |
 | MOB-03 | Decide whether the desktop app stays or the mobile app takes its place | [Mobile and desktop](../../2-work/tasks/engineering/in-depth/mobile-and-desktop.md) | [0 Start and decisions](../../2-work/tasks/by-phase.md#0-start-and-decisions) | Not built | — |
+| RES-01 | Research the Telnyx setup as it runs today: simulate mode, the six containers, webhooks, budgets | [Tech research](../../2-work/tasks/engineering/in-depth/tech-research.md) | [0 Start and decisions](../../2-work/tasks/by-phase.md#0-start-and-decisions) | Not built | — |
+| RES-02 | Research the official area code and time zone list and check our table against it | [Tech research](../../2-work/tasks/engineering/in-depth/tech-research.md) | [3 Screens and web rebuild](../../2-work/tasks/by-phase.md#3-screens-and-web-rebuild) | Not built | — |
 | TEL-02 | Open the real Telnyx account in the company's name and start 10DLC brand registration | [Calls and texts](../../2-work/tasks/engineering/in-depth/calls-and-texts.md) | [2 Outside setup and legal](../../2-work/tasks/by-phase.md#2-outside-setup-and-legal) | Not built | — |
 | TEL-03 | Decide who registers with the carriers: each customer's business under our account, and what we collect at sign-up | [Calls and texts](../../2-work/tasks/engineering/in-depth/calls-and-texts.md) | [2 Outside setup and legal](../../2-work/tasks/by-phase.md#2-outside-setup-and-legal) | Not built | — |
 | TEL-04 | 10DLC campaign per agency, with the lawyer's wording | [Calls and texts](../../2-work/tasks/engineering/in-depth/calls-and-texts.md) | [2 Outside setup and legal](../../2-work/tasks/by-phase.md#2-outside-setup-and-legal) | Not built | — |
@@ -303,7 +306,7 @@ mindmap
       Directs the engineers and builds with them
       the customer demo
       the dialer security review
-      checks Reem's pull requests
+      checks Reem's and Nadra's pull requests
       AI and agentic work, AI prompts
       specs and the API contract
     Answers for
@@ -458,7 +461,7 @@ This page is made by `tools/docs-tasks.py` from the roles page and the task list
 mindmap
   root((Reem))
     Owns
-      The CRM and website front ends
+      The CRM and website front ends, with Nadra
       learning Go
       data quality, pre-merge checks, second reviewer on Go pull requests, browser tests
     Answers for
@@ -552,30 +555,20 @@ This page is made by `tools/docs-tasks.py` from the roles page and the task list
 
 ---
 
-## Rana
+## Nadra
 
-**Tech researcher.** 2 tasks: 2 not built, 0 built and waiting for work and review; 0 reviewed by AI, 0 by a person.
+**Developer.** 0 tasks: 0 not built, 0 built and waiting for work and review; 0 reviewed by AI, 0 by a person.
 
 **Nothing is finished yet.** Caller Whale is still being built: no part of it, the apps and the website included, is finished or launched.
 
-### What Rana owns
+### What Nadra owns
 
 ```mermaid
 mindmap
-  root((Rana))
+  root((Nadra))
     Owns
-      Research on the tech only
-    Answers for
-      Tech research
-```
-
-### Where the tasks stand
-
-```mermaid
-%%{init: {'themeVariables': {'pie1': '#2563EB'}}}%%
-pie showData
-    title Rana's tasks
-    "Not built" : 2
+      The CRM and website front ends, with Reem
+      data quality, pre-merge checks and browser tests, with Reem
 ```
 
 ### In the RACI chart
@@ -584,15 +577,8 @@ R does the work, A answers for it, C is asked first, I is told. The whole chart 
 
 | | Work |
 | --- | --- |
-| **Answers for** | Tech research |
-| **Does** | Tech research |
-
-### The tasks
-
-| ID | Task | Area | Phase | Status | Reviewed by |
-| --- | --- | --- | --- | --- | --- |
-| RES-01 | Research the Telnyx setup as it runs today: simulate mode, the six containers, webhooks, budgets | [Tech research](../../2-work/tasks/engineering/in-depth/tech-research.md) | [0 Start and decisions](../../2-work/tasks/by-phase.md#0-start-and-decisions) | Not built | — |
-| RES-02 | Research the official area code and time zone list and check our table against it | [Tech research](../../2-work/tasks/engineering/in-depth/tech-research.md) | [3 Screens and web rebuild](../../2-work/tasks/by-phase.md#3-screens-and-web-rebuild) | Not built | — |
+| **Does** | CRM screens and the website; Data quality; Pre-merge checks and browser tests; Merging pull requests; Pilot |
+| **Is asked first** | Server features (Go) and architecture; Specs and the API contract; Go / no-go |
 
 This page is made by `tools/docs-tasks.py` from the roles page and the task lists: change those, then run `python tools/docs-tasks.py`.
 
@@ -795,7 +781,7 @@ flowchart LR
     BR["A branch<br/>named for the change"] --> PR["A pull request<br/>into main"]
     PR --> CI{{"CI summary<br/>passes?"}}
     CI -->|"No"| BR
-    CI -->|"Yes"| RV["Review<br/>Reem's pre-merge checks;<br/>Ahmed checks Reem's work;<br/>Reem second on Go"]
+    CI -->|"Yes"| RV["Review<br/>Reem's and Nadra's pre-merge checks;<br/>Ahmed checks their work;<br/>Reem second on Go"]
     RV -->|"changes asked"| BR
     RV -->|"approved"| MG["Merged<br/>Magdy, with a merge commit"]
     MG --> PA{{"Production approval<br/>Mohammed"}}
@@ -826,9 +812,9 @@ flowchart LR
 | Open decisions, architecture, Go code; carriers; legal and compliance | Mohammed |
 | Production approval, go / no-go | Mohammed |
 | What is merged | Magdy |
-| CRM and website screens | Ahmed answers for them, Reem builds them |
+| CRM and website screens | Ahmed answers for them, Reem and Nadra build them together |
 | Specs and the API contract | Ahmed |
-| Research on the tech (only that) | Rana |
+| Research on the tech (only that) | Mohammed |
 | Security reviews | Joe; the dialer's security review is Ahmed's, with Joe |
 | Sales and first-line support | JooJoo |
 

@@ -10,7 +10,7 @@
 mindmap
   root((Reem))
     Owns
-      The CRM and website front ends
+      The CRM and website front ends, with Nadra
       learning Go
       data quality, pre-merge checks, second reviewer on Go pull requests, browser tests
     Answers for
