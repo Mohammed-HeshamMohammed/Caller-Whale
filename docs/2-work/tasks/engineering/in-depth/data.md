@@ -4,7 +4,7 @@
 
 | ID | Task | Phase | Needs | Source | Owner | Taken by | Status | AI review | Human review |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| DAT-01 | Learn the import path end to end: upload, reading, cleaning, matching, the merge into leads | [0](../../../plans/project-management/phases.md#what-each-phase-delivers) | — | `services/importing-*` READMEs | Reem |  | open | — | — |
+| DAT-01 | Learn the import path end to end: upload, reading, cleaning, matching, the merge into leads; end with one page: how it works, what looks weak, what is still unsure | [0](../../../plans/project-management/phases.md#what-each-phase-delivers) | — | `services/importing-*` READMEs | Nadra |  | open | — | — |
 | DAT-02 | Turn on the CRM's import check (P-5) | [1](../../../plans/project-management/phases.md#what-each-phase-delivers) | DAT-01 | [Step 39](../../../plans/in-depth/people-teams-chats-clients/README.md#build-order) | Reem |  | open | — | — |
 | DAT-03 | US-only phone numbers at import | [1](../../../plans/project-management/phases.md#what-each-phase-delivers) | DAT-01 | [Step 25](../../../plans/in-depth/people-teams-chats-clients/README.md#build-order), [D272](../../../plans/in-depth/people-teams-chats-clients/README.md#every-decision), [D273](../../../plans/in-depth/people-teams-chats-clients/README.md#every-decision) | Reem |  | open | — | — |
 | DAT-04 | Skip tracing and its use counted in budgets | [1](../../../plans/project-management/phases.md#what-each-phase-delivers) | CRM-07 | [Step 22](../../../plans/in-depth/people-teams-chats-clients/README.md#build-order), [D218](../../../plans/in-depth/people-teams-chats-clients/README.md#every-decision) | Mohammed |  | open | — | — |

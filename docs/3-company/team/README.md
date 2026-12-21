@@ -36,7 +36,7 @@ xychart-beta
     title "Tasks not built, by owner"
     x-axis ["Mohammed", "Ahmed", "Magdy", "Reem", "Nadra", "JooJoo", "Geeha", "Joe"]
     y-axis "Tasks" 0 --> 77
-    bar [72, 20, 19, 43, 0, 6, 3, 12]
+    bar [72, 20, 19, 42, 3, 6, 3, 12]
 ```
 
 ## The people
@@ -46,12 +46,12 @@ xychart-beta
 | [Mohammed](mohammed.md) | Founder · CEO | All Go code, architecture, production approval; the company, EIN and bank; legal and compliance, with the lawyer; carriers, the Telnyx account, 10DLC, numbers and SIP setup | 72 | 73 | 1 | 64 | 0 |
 | [Ahmed](ahmed.md) | Co-lead with Mohammed · strongest in AI, agentic, CNN | Directs the engineers and builds with them; the customer demo; the dialer security review; checks Reem's and Nadra's pull requests; AI and agentic work, AI prompts; specs and the API contract | 20 | 6 | 0 | 5 | 0 |
 | [Magdy](magdy.md) | Co-founder · COO | Leads engineering day to day; merges pull requests; the servers | 19 | 7 | 0 | 0 | 0 |
-| [Reem](reem.md) | Lead developer · eager to learn | The CRM and website front ends, with Nadra; learning Go; data quality, pre-merge checks, second reviewer on Go pull requests, browser tests | 43 | 14 | 0 | 3 | 0 |
-| [Nadra](nadra.md) | Developer | The CRM and website front ends, with Reem; data quality, pre-merge checks and browser tests, with Reem | 0 | 0 | 0 | 0 | 0 |
+| [Reem](reem.md) | Lead developer · eager to learn | The CRM and website front ends, with Nadra; learning Go; data quality, pre-merge checks, second reviewer on Go pull requests, browser tests | 42 | 14 | 0 | 3 | 0 |
+| [Nadra](nadra.md) | Developer | The CRM and website front ends, with Reem; data quality, pre-merge checks and browser tests, with Reem | 3 | 0 | 0 | 0 | 0 |
 | [JooJoo](joojoo.md) | CRO | Sales, demos, first-line support | 6 | 0 | 0 | 0 | 0 |
 | [Geeha](geeha.md) | Mobile | The mobile app | 3 | 0 | 0 | 0 | 0 |
 | [Joe](joe.md) | Security | Security: reviews, hardening and the security task list | 12 | 3 | 0 | 0 | 0 |
-| **In all** | | | **175** | **103** | **1** | **72** | **0** |
+| **In all** | | | **177** | **103** | **1** | **72** | **0** |
 
 Outside the team: the lawyer (terms, privacy, calling and texting law), the phone company (Telnyx) and the pilot agency.
 

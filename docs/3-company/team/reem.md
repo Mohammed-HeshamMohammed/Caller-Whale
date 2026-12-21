@@ -1,6 +1,6 @@
 # Reem
 
-**Lead developer · eager to learn.** 57 tasks: 43 not built, 14 built and waiting for work and review; 3 reviewed by AI, 0 by a person.
+**Lead developer · eager to learn.** 56 tasks: 42 not built, 14 built and waiting for work and review; 3 reviewed by AI, 0 by a person.
 
 **Nothing is finished yet.** Caller Whale is still being built: no part of it, the apps and the website included, is finished or launched.
 
@@ -24,7 +24,7 @@ mindmap
 %%{init: {'themeVariables': {'pie1': '#2563EB', 'pie2': '#0D9488'}}}%%
 pie showData
     title Reem's tasks
-    "Not built" : 43
+    "Not built" : 42
     "Built, to review" : 14
 ```
 
@@ -42,16 +42,15 @@ R does the work, A answers for it, C is asked first, I is told. The whole chart 
 
 | ID | Task | Area | Phase | Status | Reviewed by |
 | --- | --- | --- | --- | --- | --- |
-| DAT-01 | Learn the import path end to end: upload, reading, cleaning, matching, the merge into leads | [Data and imports](../../2-work/tasks/engineering/in-depth/data.md) | [0 Start and decisions](../../2-work/tasks/by-phase.md#0-start-and-decisions) | Not built | — |
 | DAT-02 | Turn on the CRM's import check (P-5) | [Data and imports](../../2-work/tasks/engineering/in-depth/data.md) | [1 Finish the server](../../2-work/tasks/by-phase.md#1-finish-the-server) | Not built | — |
 | DAT-03 | US-only phone numbers at import | [Data and imports](../../2-work/tasks/engineering/in-depth/data.md) | [1 Finish the server](../../2-work/tasks/by-phase.md#1-finish-the-server) | Not built | — |
 | DAT-06 | Business numbers for Mohammed and JooJoo: what a sign-up, an import and a call cost us, from the real data | [Data and imports](../../2-work/tasks/engineering/in-depth/data.md) | [2 Outside setup and legal](../../2-work/tasks/by-phase.md#2-outside-setup-and-legal) | Not built | — |
 | DSK-01 | Upgrade the desktop app's glib dependency (still 0.18.5; Tauri is on version 2) | [Mobile and desktop](../../2-work/tasks/engineering/in-depth/mobile-and-desktop.md) | [3 Screens and web rebuild](../../2-work/tasks/by-phase.md#3-screens-and-web-rebuild) | Not built | — |
 | DSK-02 | The older desktop app (apps/lists-desktop): keep or archive | [Mobile and desktop](../../2-work/tasks/engineering/in-depth/mobile-and-desktop.md) | [1 Finish the server](../../2-work/tasks/by-phase.md#1-finish-the-server) | Not built | — |
 | DSK-04 | The desktop app on Mac | [Mobile and desktop](../../2-work/tasks/engineering/in-depth/mobile-and-desktop.md) | [6 After launch](../../2-work/tasks/by-phase.md#6-after-launch) | Not built | — |
-| QA-01 | Learn the CRM as each role sees it (owner, team lead, agent, client) using a test agency | [Testing](../../2-work/tasks/engineering/in-depth/testing.md) | [0 Start and decisions](../../2-work/tasks/by-phase.md#0-start-and-decisions) | Not built | — |
+| QA-01 | Learn the CRM as each role sees it (owner, team lead, agent, client) using a test agency (Reem and Nadra together) | [Testing](../../2-work/tasks/engineering/in-depth/testing.md) | [0 Start and decisions](../../2-work/tasks/by-phase.md#0-start-and-decisions) | Not built | — |
 | QA-02 | Run every check by hand on the current build and report what fails | [Testing](../../2-work/tasks/engineering/in-depth/testing.md) | [4 Testing and pilot](../../2-work/tasks/by-phase.md#4-testing-and-pilot) | Not built | — |
-| QA-03 | A bug report template (steps, expected, actual, screenshot, role, browser) and where bugs go | [Testing](../../2-work/tasks/engineering/in-depth/testing.md) | [0 Start and decisions](../../2-work/tasks/by-phase.md#0-start-and-decisions) | Not built | — |
+| QA-03 | A bug report template (steps, expected, actual, screenshot, role, browser) and where bugs go (Reem and Nadra together) | [Testing](../../2-work/tasks/engineering/in-depth/testing.md) | [0 Start and decisions](../../2-work/tasks/by-phase.md#0-start-and-decisions) | Not built | — |
 | QA-04 | Write the checks for each new screen as it is built (WEB tasks) | [Testing](../../2-work/tasks/engineering/in-depth/testing.md) | [3 Screens and web rebuild](../../2-work/tasks/by-phase.md#3-screens-and-web-rebuild) | Not built | — |
 | QA-05 | The release sign-off: the list that must pass before Mohammed approves a release | [Testing](../../2-work/tasks/engineering/in-depth/testing.md) | [5 Launch](../../2-work/tasks/by-phase.md#5-launch) | Not built | — |
 | QA-06 | First automated browser tests for sign-in and the main CRM pages | [Testing](../../2-work/tasks/engineering/in-depth/testing.md) | [4 Testing and pilot](../../2-work/tasks/by-phase.md#4-testing-and-pilot) | Not built | — |

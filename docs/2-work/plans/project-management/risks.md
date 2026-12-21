@@ -39,5 +39,5 @@ Top right: likely and harmful, acted on now.
 | R6 | Calling or texting law changes | Medium | Medium | Rules by state kept in code; the lawyer reviews | Mohammed, with the lawyer | Open |
 | R7 | Telnyx prices or limits differ from its web pages | Medium | Medium | Budgets cap spend; check on our own account | Mohammed | Open |
 | R8 | A security problem found late | Low | High | Security review before the pilot | Joe | Open |
-| R9 | Screens take longer than planned | Medium | Medium | Screens ship one by one; the web rebuild can follow launch | Reem | Open |
+| R9 | Screens take longer than planned | Medium | Medium | Screens ship one by one; the web rebuild can follow launch | Reem and Nadra | Open |
 | R10 | Google verification takes weeks | Medium | Low | Only needed after launch, for AI phase 3 | Ahmed | Open |
