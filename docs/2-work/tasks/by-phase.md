@@ -9,8 +9,8 @@ Every task under the phase of the [project plan](../plans/project-management/pha
 xychart-beta
     title "Tasks not built, by phase"
     x-axis ["0", "1", "2", "3", "4", "5", "6"]
-    y-axis "Tasks" 0 --> 54
-    bar [27, 26, 35, 49, 18, 6, 16]
+    y-axis "Tasks" 0 --> 52
+    bar [27, 26, 35, 47, 18, 6, 15]
 ```
 
 | Phase | Not built | Built, to review |
@@ -18,10 +18,10 @@ xychart-beta
 | [0 Start and decisions](#0-start-and-decisions) | 27 | 7 |
 | [1 Finish the server](#1-finish-the-server) | 26 | 77 |
 | [2 Outside setup and legal](#2-outside-setup-and-legal) | 35 | 0 |
-| [3 Screens and web rebuild](#3-screens-and-web-rebuild) | 49 | 14 |
+| [3 Screens and web rebuild](#3-screens-and-web-rebuild) | 47 | 16 |
 | [4 Testing and pilot](#4-testing-and-pilot) | 18 | 1 |
 | [5 Launch](#5-launch) | 6 | 0 |
-| [6 After launch](#6-after-launch) | 16 | 4 |
+| [6 After launch](#6-after-launch) | 15 | 5 |
 
 ## 0 Start and decisions
 
@@ -228,14 +228,12 @@ xychart-beta
 | TEL-31 | A guard against the same call placed twice (a lost answer, two tabs) | [Calls and texts](engineering/in-depth/calls-and-texts.md) | [Mohammed](../../3-company/team/mohammed.md) | Not built | — |
 | TEL-32 | One way to call from the CRM: the Calls screen and the phone panel use different settings and code | [Calls and texts](engineering/in-depth/calls-and-texts.md) | [Mohammed](../../3-company/team/mohammed.md) | Not built | — |
 | TEL-33 | An incoming call rings the lead's own caller for 12 seconds, then everyone on the number for 20, then voicemail and a callback task (D397, D400; today it rings one person, then ends) | [Calls and texts](engineering/in-depth/calls-and-texts.md) | [Mohammed](../../3-company/team/mohammed.md) | Not built | — |
-| TEL-37 | Limit where a call may be transferred: allowed countries, blocked numbers, and only SIP addresses of the agency's own people | [Calls and texts](engineering/in-depth/calls-and-texts.md) | [Mohammed](../../3-company/team/mohammed.md) | Not built | — |
+| TEL-37 | Limit where a call may be transferred: allowed countries, blocked numbers, and only SIP addresses of the agency's own people. The allowed countries and the workspace's own SIP addresses are checked (TEL-16); blocked numbers are not yet | [Calls and texts](engineering/in-depth/calls-and-texts.md) | [Mohammed](../../3-company/team/mohammed.md) | Not built | — |
 | TEL-38 | Ring only people whose browser phone is connected, and have the browser phone connect again by itself | [Calls and texts](engineering/in-depth/calls-and-texts.md) | [Mohammed](../../3-company/team/mohammed.md) | Not built | — |
 | TEL-39 | A SIP login ends when its person is disabled, removed or loses the calling role (today it is kept) | [Calls and texts](engineering/in-depth/calls-and-texts.md) | [Mohammed](../../3-company/team/mohammed.md) | Not built | — |
 | TEL-40 | The browser phone answers by itself only the leg it expects, not anything that rings in those two minutes | [Calls and texts](engineering/in-depth/calls-and-texts.md) | [Reem](../../3-company/team/reem.md) | Not built | — |
 | TEL-42 | Fix: an incoming call that ends in voicemail, or that nobody picks up, is logged as missed or voicemail, not Reached | [Calls and texts](engineering/in-depth/calls-and-texts.md) | [Mohammed](../../3-company/team/mohammed.md) | Not built | — |
-| TEL-43 | Fix: when machine detection is not sure, treat the call as decided (today a person may answer and hear nobody) | [Calls and texts](engineering/in-depth/calls-and-texts.md) | [Mohammed](../../3-company/team/mohammed.md) | Not built | — |
 | TEL-44 | Fix: a person answered but the caller's browser phone does not pick up: end the call properly and count it as abandoned | [Calls and texts](engineering/in-depth/calls-and-texts.md) | [Mohammed](../../3-company/team/mohammed.md) | Not built | — |
-| TEL-45 | Fix: a scheduled text checks the lead's hours again when it is sent (today only when it is scheduled, so one sent late after an outage can go at night) | [Calls and texts](engineering/in-depth/calls-and-texts.md) | [Mohammed](../../3-company/team/mohammed.md) | Not built | — |
 | WEB-01 | Inbox switch, new-chat search, requests and block screens; per-agency badges in the switcher | [Web screens](engineering/in-depth/web-frontend.md) | [Reem](../../3-company/team/reem.md) | Not built | — |
 | WEB-02 | Notification categories, Read and Unread tabs, per-category settings | [Web screens](engineering/in-depth/web-frontend.md) | [Reem](../../3-company/team/reem.md) | Not built | — |
 | WEB-04 | Lead threads: the CRM's screen for texts with a lead, takeover and reassignment | [Web screens](engineering/in-depth/web-frontend.md) | [Reem](../../3-company/team/reem.md) | Not built | — |
@@ -267,6 +265,8 @@ xychart-beta
 | DAT-09 | Skip tracing on the computer: the engine in the desktop app, verdicts, call statuses, do-not-call. Reviewed (2026-12-10): on the real CRM, saving a check said 'Lead verdicts updated' but its verdicts stayed on that one device (the action was device-only) and went at the next sync, so a lead the check found do-not-call could still be dialled from the server; each changed verdict is now sent to the server as lead.verdict, which a data operator may send without edit rights, only when the person may save a check; Do not call also marks the lead do-not-call and blocks its number, and a verdict never lifts one. Tested in tests/remote.test.mjs (apps/crm) and TestACheckVerdictReachesTheServer (crm-core). The engine's tests marked a number do-not-call until 2026-12-01, so three began failing on that date; the date is now 2099. Checked, not changed: the desktop host and the dev bridge let the window reach only the Skip Tracing commands, and the dev bridge only from this computer and the page's own origin; a do-not-call number is never the best phone. Noted, not changed: a big list sends one change per lead, queued like any other | [Data and imports](engineering/in-depth/data.md) | [Reem](../../3-company/team/reem.md) | Built, to review | AI |
 | DSK-03 | The desktop app wraps the CRM screens and runs the skip tracing engine, with its own updates (apps/crm-desktop) | [Mobile and desktop](engineering/in-depth/mobile-and-desktop.md) | [Reem](../../3-company/team/reem.md) | Built, to review | — |
 | TEL-15 | Wire the CRM's Calls screen to the dialer, so a click calls through it Reviewed (2026-12-10): the app sent the dialer only some of the outcomes both offer; 'Wrong person' and 'Reached' went as 'auto', so a call the caller marked Wrong person was logged as Reached. Every outcome both sides offer now goes as chosen (tested in apps/crm/tests/dialer-client.test.mjs). The rest holds: the browser sends only the lead, never a number; a hangup the dialer refuses keeps the call on screen; an outcome the dialer had already settled is reported, not saved twice. | [Calls and texts](engineering/in-depth/calls-and-texts.md) | [Reem](../../3-company/team/reem.md) | Built, to review | AI |
+| TEL-43 | Fix: when machine detection is not sure, treat the call as decided (today a person may answer and hear nobody). Fixed under TEL-17: an unsure answer is put through to the caller | [Calls and texts](engineering/in-depth/calls-and-texts.md) | [Mohammed](../../3-company/team/mohammed.md) | Built, to review | — |
+| TEL-45 | Fix: a scheduled text checks the lead's hours again when it is sent (today only when it is scheduled, so one sent late after an outage can go at night). Fixed under TEL-21: a due text outside the lead's hours waits for the next hour inside them | [Calls and texts](engineering/in-depth/calls-and-texts.md) | [Mohammed](../../3-company/team/mohammed.md) | Built, to review | — |
 | WEB-03 | The team switch in the CRM for agents in several teams (several team leads, deputies and seat requests are already on the website's access page) | [Web screens](engineering/in-depth/web-frontend.md) | [Reem](../../3-company/team/reem.md) | Built, to review | — |
 | WEB-20 | Files on leads | [Web screens](engineering/in-depth/web-frontend.md) | [Reem](../../3-company/team/reem.md) | Built, to review | — |
 | WEB-25 | Staff screen for incidents and notices | [Web screens](engineering/in-depth/web-frontend.md) | [Reem](../../3-company/team/reem.md) | Built, to review | — |
@@ -324,8 +324,7 @@ xychart-beta
 | AI-15 | AI campaigns: a message per lead, sent in steps, replies read (scaffolds/ai-campaigns) | [AI and connections](engineering/in-depth/ai-and-connections.md) | [Ahmed](../../3-company/team/ahmed.md) | Not built | — |
 | CRM-48 | What the staff dashboard still leaves to build, each part once what it waits for is there. Built so far: the settings check for every service, the real AI cost by agency, and every agency's email standing Reviewed (2026-12-10), what is built so far: crm-core asked the assistant, learning and the dialer for their settings one after another, 5 seconds each, while the sign-in service waits 8 seconds for crm-core's whole answer, so two slow services lost crm-core's own list with theirs; they are now asked at once. Tested in TestTheSettingsCheckGathersThePrivateServices. Noted, not changed: an answer's AI cost is not counted if the person's request is cancelled in the instant after the assistant answers; one answer over $100 is not counted at all. | [CRM backend](engineering/in-depth/crm-backend.md) | [Mohammed](../../3-company/team/mohammed.md) | Not built | AI |
 | DAT-05 | The learning store's switch-on, once the legal checklist is done | [Data and imports](engineering/in-depth/data.md) | [Mohammed](../../3-company/team/mohammed.md) | Not built | — |
-| DAT-11 | Skip tracing on the server (services/skip-tracing) | [Data and imports](engineering/in-depth/data.md) | [Mohammed](../../3-company/team/mohammed.md) | Not built | — |
-| DAT-12 | Exact locations and 'leads near here' on the server (scaffolds/leads-map) | [Data and imports](engineering/in-depth/data.md) | [Mohammed](../../3-company/team/mohammed.md) | Not built | — |
+| DAT-12 | Exact locations and 'leads near here' on the server (scaffolds/leads-map). Exact places are built (crm-places); 'leads near here' is not | [Data and imports](engineering/in-depth/data.md) | [Mohammed](../../3-company/team/mohammed.md) | Not built | — |
 | DAT-13 | Finding new numbers for an owner. Must not be advertised until it is built | [Data and imports](engineering/in-depth/data.md) | [Mohammed](../../3-company/team/mohammed.md) | Not built | — |
 | DSK-04 | The desktop app on Mac | [Mobile and desktop](engineering/in-depth/mobile-and-desktop.md) | [Reem](../../3-company/team/reem.md) | Not built | — |
 | INF-24 | The provisioning service: its plan is reserved, nothing is built | [Infrastructure](engineering/in-depth/infrastructure.md) | [Magdy](../../3-company/team/magdy.md) | Not built | — |
@@ -338,5 +337,6 @@ xychart-beta
 | CRM-37 | A whole workspace download | [CRM backend](engineering/in-depth/crm-backend.md) | [Mohammed](../../3-company/team/mohammed.md) | Built, to review | AI |
 | CRM-38 | A recycle bin for deleted lists (30 days) and point-in-time restore (scaffolds/backup-restore) | [CRM backend](engineering/in-depth/crm-backend.md) | [Mohammed](../../3-company/team/mohammed.md) | Built, to review | AI |
 | CRM-39 | Texts, push and in-app notifications from the notification service | [CRM backend](engineering/in-depth/crm-backend.md) | [Mohammed](../../3-company/team/mohammed.md) | Built, to review | AI |
+| DAT-11 | Skip tracing on the server (services/skip-tracing). Built: the web app's checks run on the server | [Data and imports](engineering/in-depth/data.md) | [Mohammed](../../3-company/team/mohammed.md) | Built, to review | — |
 
 This page is made by `tools/docs-tasks.py` from the task lists.

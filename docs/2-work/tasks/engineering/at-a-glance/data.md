@@ -1,6 +1,6 @@
 # Data and imports at a glance
 
-**9 not built, 4 built and waiting for work and review.** **Nothing built is finished yet.** A built task is in the code and tested, but still needs work and review before it is done.
+**8 not built, 5 built and waiting for work and review.** **Nothing built is finished yet.** A built task is in the code and tested, but still needs work and review before it is done.
 
 **Reviewed:** 4 of 13 by AI, 0 by a person. A task's reviews are in its list's **AI review** and **Human review** columns.
 
@@ -10,8 +10,8 @@
 %%{init: {'themeVariables': {'pie1': '#2563EB', 'pie2': '#0D9488'}}}%%
 pie showData
     title Data and imports
-    "Not built" : 9
-    "Built, to review" : 4
+    "Not built" : 8
+    "Built, to review" : 5
 ```
 
 ## Not built, by phase
@@ -21,8 +21,8 @@ pie showData
 xychart-beta
     title "Not built, by phase"
     x-axis ["0", "1", "2", "3", "4", "5", "6"]
-    y-axis "Tasks" 0 --> 6
-    bar [1, 3, 1, 0, 0, 0, 4]
+    y-axis "Tasks" 0 --> 5
+    bar [1, 3, 1, 0, 0, 0, 3]
 ```
 
 The phases of the [project plan](../../../plans/project-management/phases.md): **0** Start and decisions · **1** Finish the server · **2** Outside setup and legal · **3** Screens and web rebuild · **4** Testing and pilot · **5** Launch · **6** After launch. Every task by phase: [by phase](../../by-phase.md).
@@ -32,6 +32,7 @@ The phases of the [project plan](../../../plans/project-management/phases.md): *
 ```mermaid
 mindmap
   root((Built, to review))
+    DAT-11 Skip tracing on the server services/skip-tracing. Built
     DAT-08 The import path
     DAT-09 Skip tracing on the computer
     DAT-10 The learning store learning
@@ -44,7 +45,7 @@ mindmap
 %%{init: {'themeVariables': {'pie1': '#2563EB', 'pie2': '#9333EA', 'pie3': '#DB2777'}}}%%
 pie showData
     title Left, by owner
-    "Mohammed" : 5
+    "Mohammed" : 4
     "Reem" : 3
     "Nadra" : 1
 ```
@@ -57,8 +58,7 @@ mindmap
     Mohammed
       DAT-04 Skip tracing and its use counted in budgets
       DAT-05 The learning store's switch-on, once the legal checklist is done
-      DAT-11 Skip tracing on the server services/skip-tracing
-      DAT-12 Exact locations and 'leads near here' on the server scaffolds/leads-map
+      DAT-12 Exact locations and 'leads near here' on the server
       DAT-13 Finding new numbers for an owner. Must not be advertised until it is built
     Reem
       DAT-02 Turn on the CRM's import check P-5

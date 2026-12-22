@@ -1,6 +1,6 @@
 # Calls and texts at a glance
 
-**29 not built, 16 built and waiting for work and review.** **Nothing built is finished yet.** A built task is in the code and tested, but still needs work and review before it is done.
+**27 not built, 18 built and waiting for work and review.** **Nothing built is finished yet.** A built task is in the code and tested, but still needs work and review before it is done.
 
 **Reviewed:** 15 of 45 by AI, 0 by a person. A task's reviews are in its list's **AI review** and **Human review** columns.
 
@@ -10,8 +10,8 @@
 %%{init: {'themeVariables': {'pie1': '#2563EB', 'pie2': '#0D9488'}}}%%
 pie showData
     title Calls and texts
-    "Not built" : 29
-    "Built, to review" : 16
+    "Not built" : 27
+    "Built, to review" : 18
 ```
 
 ## Not built, by phase
@@ -21,8 +21,8 @@ pie showData
 xychart-beta
     title "Not built, by phase"
     x-axis ["0", "1", "2", "3", "4", "5", "6"]
-    y-axis "Tasks" 0 --> 16
-    bar [0, 6, 4, 14, 2, 0, 3]
+    y-axis "Tasks" 0 --> 14
+    bar [0, 6, 4, 12, 2, 0, 3]
 ```
 
 The phases of the [project plan](../../../plans/project-management/phases.md): **0** Start and decisions · **1** Finish the server · **2** Outside setup and legal · **3** Screens and web rebuild · **4** Testing and pilot · **5** Launch · **6** After launch. Every task by phase: [by phase](../../by-phase.md).
@@ -32,6 +32,8 @@ The phases of the [project plan](../../../plans/project-management/phases.md): *
 ```mermaid
 mindmap
   root((Built, to review))
+    TEL-43 Fix
+    TEL-45 Fix
     TEL-46 Local presence
     TEL-16 Click to call and auto dialing of one lead with the queue in the browser
     TEL-17 Machine detection, voicemail drops and recording with its spoken notice Reviewed
@@ -56,7 +58,7 @@ mindmap
 %%{init: {'themeVariables': {'pie1': '#2563EB', 'pie2': '#0D9488', 'pie3': '#9333EA'}}}%%
 pie showData
     title Left, by owner
-    "Mohammed" : 25
+    "Mohammed" : 23
     "Ahmed" : 2
     "Reem" : 2
 ```
@@ -105,9 +107,7 @@ mindmap
     Mohammed
       TEL-41 Our own SIP server
       TEL-42 Fix
-      TEL-43 Fix
       TEL-44 Fix
-      TEL-45 Fix
     Ahmed
       TEL-09 Captions on incoming calls; the agent's own words in captions; Spanish
       TEL-13 The AI reading replies and captions for opt-outs today: word rules
@@ -169,6 +169,7 @@ flowchart LR
     classDef good fill:#DCFCE7,stroke:#16A34A,color:#14532D
     classDef wait fill:#FEF3C7,stroke:#D97706,color:#78350F
     classDef built fill:#CCFBF1,stroke:#0D9488,color:#134E4A
+    class TEL_43 built
 ```
 
 ```mermaid

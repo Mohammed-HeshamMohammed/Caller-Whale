@@ -37,8 +37,8 @@ Every page in one, made by `tools/docs-pdf.mjs` from the pages themselves: chang
 %%{init: {'themeVariables': {'pie1': '#2563EB', 'pie2': '#0D9488', 'pie3': '#16A34A'}}}%%
 pie showData
     title 281 tasks, 1 done
-    "Not built" : 177
-    "Built, to review" : 103
+    "Not built" : 174
+    "Built, to review" : 106
     "Done" : 1
 ```
 
@@ -266,10 +266,10 @@ Each task's **Phase** column says which phase it belongs to: its scope.
 | [0 Start and decisions](../../tasks/by-phase.md#0-start-and-decisions) | 27 | 7 |
 | [1 Finish the server](../../tasks/by-phase.md#1-finish-the-server) | 26 | 77 |
 | [2 Outside setup and legal](../../tasks/by-phase.md#2-outside-setup-and-legal) | 35 | 0 |
-| [3 Screens and web rebuild](../../tasks/by-phase.md#3-screens-and-web-rebuild) | 49 | 14 |
+| [3 Screens and web rebuild](../../tasks/by-phase.md#3-screens-and-web-rebuild) | 47 | 16 |
 | [4 Testing and pilot](../../tasks/by-phase.md#4-testing-and-pilot) | 18 | 1 |
 | [5 Launch](../../tasks/by-phase.md#5-launch) | 6 | 0 |
-| [6 After launch](../../tasks/by-phase.md#6-after-launch) | 16 | 4 |
+| [6 After launch](../../tasks/by-phase.md#6-after-launch) | 15 | 5 |
 <!-- /phase counts -->
 
 Phases overlap: the server, outside setup and legal all start in week 1, because the lawyer and the carriers take weeks.
@@ -483,10 +483,10 @@ mindmap
 | Work package | Owner | Task list | Not built | Built, to review |
 | --- | --- | --- | --- | --- |
 | CRM server | Mohammed | [CRM backend](../../tasks/engineering/in-depth/crm-backend.md) | 2 | 46 |
-| Calls and texts | Mohammed | [Calls and texts](../../tasks/engineering/in-depth/calls-and-texts.md) | 29 | 16 |
+| Calls and texts | Mohammed | [Calls and texts](../../tasks/engineering/in-depth/calls-and-texts.md) | 27 | 18 |
 | Tech research | Mohammed | [Tech research](../../tasks/engineering/in-depth/tech-research.md) | 2 | 0 |
 | Screens and website | Reem and Nadra | [Web screens](../../tasks/engineering/in-depth/web-frontend.md) | 28 | 10 |
-| Lists and skip tracing | Reem and Nadra | [Data and imports](../../tasks/engineering/in-depth/data.md) | 9 | 4 |
+| Lists and skip tracing | Reem and Nadra | [Data and imports](../../tasks/engineering/in-depth/data.md) | 8 | 5 |
 | AI | Ahmed | [AI and connections](../../tasks/engineering/in-depth/ai-and-connections.md) | 12 | 7 |
 | Security | Joe | [Security](../../tasks/engineering/in-depth/security.md) | 13 | 3 |
 | Hosting and releases | Magdy | [Infrastructure](../../tasks/engineering/in-depth/infrastructure.md) | 18 | 9 |
@@ -893,7 +893,7 @@ xychart-beta
     title "Share of tasks built, waiting for review, %"
     x-axis ["CRM", "Calls", "Screens", "Lists", "AI", "Security", "Hosting", "Desktop", "Checks", "Legal", "Business"]
     y-axis "Built, %" 0 --> 100
-    bar [94, 36, 26, 31, 37, 19, 33, 12, 0, 0, 0]
+    bar [94, 40, 26, 38, 37, 19, 33, 12, 0, 0, 0]
 ```
 
 ```mermaid
@@ -907,9 +907,9 @@ pie showData
 | Workstream | Built, to review | Of | Status | Why |
 | --- | --- | --- | --- | --- |
 | CRM server | 46 | 49 | Amber | Personal chats wait for the lawyer; what is built needs review |
-| Calls and texts | 16 | 45 | Amber | Built against the pretend phone company, calling screens included; registration not started |
+| Calls and texts | 18 | 45 | Amber | Built against the pretend phone company, calling screens included; registration not started |
 | Screens and website | 10 | 38 | Red | Calling, manager and staff screens built and not reviewed; many CRM screens still to come |
-| Lists and skip tracing | 4 | 13 | Amber | Skip tracing not in budgets |
+| Lists and skip tracing | 5 | 13 | Amber | Skip tracing not in budgets |
 | AI | 7 | 19 | Amber | The connector is built but needs work and review; the rest is after launch |
 | Security | 3 | 16 | Amber | Review not started |
 | Hosting and releases | 9 | 27 | Amber | Repository moves built and to review; backups, alerts and the billing restart left |

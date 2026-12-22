@@ -1,6 +1,6 @@
 # All the tasks at a glance
 
-**177 not built, 103 built and waiting for work and review, 1 done.** **Nothing built is finished yet.** A built task is in the code and tested, but still needs work and review before it is done.
+**174 not built, 106 built and waiting for work and review, 1 done.** **Nothing built is finished yet.** A built task is in the code and tested, but still needs work and review before it is done.
 
 **Reviewed:** 72 of 281 by AI, 0 by a person.
 
@@ -10,8 +10,8 @@
 %%{init: {'themeVariables': {'pie1': '#2563EB', 'pie2': '#0D9488', 'pie3': '#16A34A'}}}%%
 pie showData
     title Every task
-    "Not built" : 177
-    "Built, to review" : 103
+    "Not built" : 174
+    "Built, to review" : 106
     "Done" : 1
 ```
 
@@ -22,8 +22,8 @@ pie showData
 xychart-beta
     title "Tasks not built"
     x-axis ["CRM", "Calls", "Web", "Data", "AI", "Security", "Infra", "Apps", "Testing", "Research", "Specs", "Docs", "Business", "Legal"]
-    y-axis "Tasks" 0 --> 34
-    bar [2, 29, 28, 9, 12, 13, 18, 7, 8, 2, 6, 3, 16, 24]
+    y-axis "Tasks" 0 --> 33
+    bar [2, 27, 28, 8, 12, 13, 18, 7, 8, 2, 6, 3, 16, 24]
 ```
 
 ## Tasks built, waiting for work and review, by area
@@ -33,8 +33,8 @@ xychart-beta
 xychart-beta
     title "Built, to review"
     x-axis ["CRM", "Calls", "Web", "Data", "AI", "Security", "Infra", "Apps", "Testing", "Research", "Specs", "Docs", "Business", "Legal"]
-    y-axis "Tasks" 0 --> 34
-    bar [46, 16, 10, 4, 7, 3, 9, 1, 0, 0, 0, 7, 0, 0]
+    y-axis "Tasks" 0 --> 33
+    bar [46, 18, 10, 5, 7, 3, 9, 1, 0, 0, 0, 7, 0, 0]
 ```
 
 ## Tasks not built, by phase
@@ -44,8 +44,8 @@ xychart-beta
 xychart-beta
     title "Tasks not built, by phase"
     x-axis ["0", "1", "2", "3", "4", "5", "6"]
-    y-axis "Tasks" 0 --> 54
-    bar [27, 26, 35, 49, 18, 6, 16]
+    y-axis "Tasks" 0 --> 52
+    bar [27, 26, 35, 47, 18, 6, 15]
 ```
 
 **0** Start and decisions · **1** Finish the server · **2** Outside setup and legal · **3** Screens and web rebuild · **4** Testing and pilot · **5** Launch · **6** After launch. Every task by phase: [by phase](by-phase.md).
@@ -57,8 +57,8 @@ xychart-beta
 xychart-beta
     title "Tasks not built, by owner"
     x-axis ["Mohammed", "Ahmed", "Magdy", "Reem", "Nadra", "JooJoo", "Geeha", "Joe"]
-    y-axis "Tasks" 0 --> 77
-    bar [72, 20, 19, 42, 3, 6, 3, 12]
+    y-axis "Tasks" 0 --> 74
+    bar [69, 20, 19, 42, 3, 6, 3, 12]
 ```
 
 ## Each person
@@ -67,7 +67,7 @@ Who owns each kind of work is on the [roles page](../plans/project-management/ro
 
 | Person | Not built | Built, to review | Done | AI reviewed | Human reviewed |
 | --- | --- | --- | --- | --- | --- |
-| Mohammed | 72 | 73 | 1 | 64 | 0 |
+| Mohammed | 69 | 76 | 1 | 64 | 0 |
 | Ahmed | 20 | 6 | 0 | 5 | 0 |
 | Magdy | 19 | 7 | 0 | 0 | 0 |
 | Reem | 42 | 14 | 0 | 3 | 0 |
@@ -83,9 +83,9 @@ Who owns each kind of work is on the [roles page](../plans/project-management/ro
 | Field | Area | Not built | Built, to review | Done | AI reviewed | Human reviewed | At a glance | In depth |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | [Engineering](engineering/README.md) | CRM backend | 2 | 46 | 1 | 47 | 0 | [at a glance](engineering/at-a-glance/crm-backend.md) | [in depth](engineering/in-depth/crm-backend.md) |
-| [Engineering](engineering/README.md) | Calls and texts | 29 | 16 | 0 | 15 | 0 | [at a glance](engineering/at-a-glance/calls-and-texts.md) | [in depth](engineering/in-depth/calls-and-texts.md) |
+| [Engineering](engineering/README.md) | Calls and texts | 27 | 18 | 0 | 15 | 0 | [at a glance](engineering/at-a-glance/calls-and-texts.md) | [in depth](engineering/in-depth/calls-and-texts.md) |
 | [Engineering](engineering/README.md) | Web screens | 28 | 10 | 0 | 0 | 0 | [at a glance](engineering/at-a-glance/web-frontend.md) | [in depth](engineering/in-depth/web-frontend.md) |
-| [Engineering](engineering/README.md) | Data and imports | 9 | 4 | 0 | 4 | 0 | [at a glance](engineering/at-a-glance/data.md) | [in depth](engineering/in-depth/data.md) |
+| [Engineering](engineering/README.md) | Data and imports | 8 | 5 | 0 | 4 | 0 | [at a glance](engineering/at-a-glance/data.md) | [in depth](engineering/in-depth/data.md) |
 | [Engineering](engineering/README.md) | AI and connections | 12 | 7 | 0 | 6 | 0 | [at a glance](engineering/at-a-glance/ai-and-connections.md) | [in depth](engineering/in-depth/ai-and-connections.md) |
 | [Engineering](engineering/README.md) | Security | 13 | 3 | 0 | 0 | 0 | [at a glance](engineering/at-a-glance/security.md) | [in depth](engineering/in-depth/security.md) |
 | [Engineering](engineering/README.md) | Infrastructure | 18 | 9 | 0 | 0 | 0 | [at a glance](engineering/at-a-glance/infrastructure.md) | [in depth](engineering/in-depth/infrastructure.md) |
@@ -96,6 +96,6 @@ Who owns each kind of work is on the [roles page](../plans/project-management/ro
 | [Product](product/README.md) | Docs | 3 | 7 | 0 | 0 | 0 | [at a glance](product/at-a-glance/docs.md) | [in depth](product/in-depth/docs.md) |
 | [Company](company/README.md) | Company and business | 16 | 0 | 0 | 0 | 0 | [at a glance](company/at-a-glance/business.md) | [in depth](company/in-depth/business.md) |
 | [Company](company/README.md) | Legal and compliance | 24 | 0 | 0 | 0 | 0 | [at a glance](company/at-a-glance/legal.md) | [in depth](company/in-depth/legal.md) |
-| **In all** | | **177** | **103** | **1** | **72** | **0** | | |
+| **In all** | | **174** | **106** | **1** | **72** | **0** | | |
 
 These pages are made from the in-depth lists by `tools/docs-tasks.py`: change a list, run `python tools/docs-tasks.py`, then `node tools/docs-pdf.mjs`.

@@ -62,10 +62,10 @@ Each task's **Phase** column says which phase it belongs to: its scope.
 | [0 Start and decisions](../../tasks/by-phase.md#0-start-and-decisions) | 27 | 7 |
 | [1 Finish the server](../../tasks/by-phase.md#1-finish-the-server) | 26 | 77 |
 | [2 Outside setup and legal](../../tasks/by-phase.md#2-outside-setup-and-legal) | 35 | 0 |
-| [3 Screens and web rebuild](../../tasks/by-phase.md#3-screens-and-web-rebuild) | 49 | 14 |
+| [3 Screens and web rebuild](../../tasks/by-phase.md#3-screens-and-web-rebuild) | 47 | 16 |
 | [4 Testing and pilot](../../tasks/by-phase.md#4-testing-and-pilot) | 18 | 1 |
 | [5 Launch](../../tasks/by-phase.md#5-launch) | 6 | 0 |
-| [6 After launch](../../tasks/by-phase.md#6-after-launch) | 16 | 4 |
+| [6 After launch](../../tasks/by-phase.md#6-after-launch) | 15 | 5 |
 <!-- /phase counts -->
 
 Phases overlap: the server, outside setup and legal all start in week 1, because the lawyer and the carriers take weeks.
