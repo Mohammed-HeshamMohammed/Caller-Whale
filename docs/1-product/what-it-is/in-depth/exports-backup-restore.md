@@ -62,7 +62,7 @@ flowchart TB
 | **A list's original file and its checked copy** | Whoever works the list, in the desktop app | In progress |
 | **One person's records** (a data request) | The owner or an admin | In progress |
 | **A person's own account data** | Anyone, for themselves | In progress |
-| **Call lists, mail lists, report files (PDF or CSV)** | The same people as leads as CSV; the results report the owner and admins, or a team lead for their team. Do-not-call and blocked numbers are left out of call lists, and every list is recorded | Built, to review (`services/exports`); not deployed yet |
+| **Call lists, mail lists, report files (PDF or CSV)** | The same people as leads as CSV; the results report the owner and admins, or a team lead for their team. Do-not-call and blocked numbers are left out of call lists, and every list is recorded | Built, to review (`services/exports`); no button for them in the apps yet |
 | **A whole workspace download** | The owner, with their second step. One zip: every CRM table as CSV and as JSON, the files on leads, and the calls and texts. Keys, secrets and link addresses are left out; it is ready within about 30 minutes, the owner is told, and it stays 7 days. Every request and download is recorded | Built, to review |
 
 Every export of leads is recorded: who, when, which leads. Cells that look like spreadsheet formulas are written as plain text, so

@@ -3,8 +3,8 @@
 The leads on a map, so a team can plan calls and visits by area.
 
 **State:** in progress, not finished. The map is in the desktop and web apps (`apps/crm/src/LeadsMap.jsx`, `PropertyMap.jsx`), on
-OpenStreetMap's tiles. The server service for exact locations, reverse lookups and "leads near here" (`scaffolds/leads-map`) is a
-scaffold.
+OpenStreetMap's tiles. On the server, `crm-places` finds where each property is from free US Census data (built, to review).
+Reverse lookups and "leads near here" (`scaffolds/leads-map`) are a scaffold.
 
 ## In pictures
 
@@ -14,9 +14,9 @@ scaffold.
 flowchart TB
     L["A lead"] --> A{"Has its own<br/>coordinates?"}
     A -->|"Yes"| P["✅ Placed exactly"]
-    A -->|"No"| B{"Address looked up?<br/>once, when asked"}
+    A -->|"No"| B{"Address found by<br/>the server?"}
     B -->|"Found"| P
-    B -->|"Not found,<br/>or not asked yet"| Q{"A ZIP code?"}
+    B -->|"Not found,<br/>or not yet"| Q{"A ZIP code?"}
     Q -->|"Yes"| Z["ZIP code centre,<br/>marked approximate"]
     Q -->|"No"| N["Counted as without<br/>a location"]
     classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
@@ -42,8 +42,8 @@ mindmap
       The list of what is in view
       Pins grouped when zoomed out
       Do-not-call marked
+      Exact places found on the server
     Not yet
-      Exact locations on the server
       Leads near here
       Draw an area, make a call list
 ```
@@ -56,12 +56,12 @@ mindmap
 - Point at a card to light its pin; pick a pin to bring its card forward: owner, address, stage.
 - On a lead's own page, see where its property is.
 
-A lead is placed from its own coordinates, from its address (looked up once, when asked), or at once and roughly from its ZIP
-code's centre, marked "approximate".
+A lead is placed from its own coordinates, or by the server from its address: at once at its ZIP code's centre, marked
+"approximate", then at its exact place from the US Census Bureau's free geocoder. Only the street, city, state and ZIP are sent.
+Each property is looked up once, again if its address changes.
 
 ## What it does not do yet
 
-- **Exact locations** for every address, worked out on the server: planned (scaffold).
 - **"Leads near here"** search: planned (scaffold).
 - **Drawing an area** and turning it into a call list: planned.
 

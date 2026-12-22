@@ -5,7 +5,7 @@ and it never spends money.
 
 | Part | What it does | State |
 | --- | --- | --- |
-| **Live captions** | The call is written out while it happens, in a window beside the lead. The owner can require it for every call. | Built, to review |
+| **Live captions** | The call is written out while it happens, in a window beside the lead, on Caller Whale's own speech engine: no call audio or text goes to an outside company. The lead's words can be shown in a second language (English and Spanish), and captions can be tried without a call. The owner can require them for every call. | Built, to review |
 | **Suggestions on a call** | The AI suggests what to say next. The owner turns it on; a team lead can turn it off for the team; a person can hide it. | Built, to review |
 | **Lead summary** | A short summary of a lead's history. | Built, to review |
 | **Drafted texts and emails** | The AI drafts; the person reads, changes and sends. Never a text to a blocked number. | Built, to review |

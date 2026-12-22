@@ -311,7 +311,6 @@ mindmap
       Do-not-call
     Decided, not built
       Several lines and predictive, Coming soon
-      Shift indicator and Meeting
       Incoming order, numbers by area code
     Planned
       Number health, a second carrier
@@ -403,21 +402,21 @@ flowchart TB
 | **Click to call** | The caller clicks a lead and hears them through the computer. Caller Whale always dials its own copy of the lead's number, never one the screen sent. | Built, simulator, to review |
 | **Auto dialing** | Today: the next lead is called as soon as the last call is wrapped up, from a queue kept in the browser. The standard: it starts with the shift on, the voice check passed and a list; the server keeps the queue; a 3 second countdown, 25 seconds of ringing, due callbacks first, and at most 2 calls a lead in 24 hours ([dialing style](../../../2-work/plans/in-depth/calls-and-texts/02-dialing-style.md)). | Built, simulator, to review; the standard is decided, not built |
 | **Several lines at once** | Dial 2 or 3 leads together and connect the caller to the first person who answers; predictive dialing for teams of at least 5. Switches the owner, admins and team leads turn on, never callers. Both stay **Coming soon** for everyone until the lawyer has answered. | Decided, not built |
-| **Answering machine detection** | A machine is hung up on, or a recorded voicemail is left after the beep. Today the phone company's standard detection runs on every call. The standard: premium on several lines and predictive, standard on one-line auto dial, none on manual calls, in every plan; a person or a "not sure" is connected within 2 seconds, and if nobody is free they hear a message with an opt-out. Our calls ring at least 15 seconds ([when someone answers](../../../2-work/plans/in-depth/calls-and-texts/03-when-someone-answers.md)). | Built, simulator, to review; the standard is decided, not built |
+| **Answering machine detection** | A machine is hung up on, or a recorded voicemail is left after the beep. Caller Whale's owner picks the detection for every agency: the server's setting (Telnyx standard unless changed), Telnyx standard, Telnyx premium, **our own detector** (our speech engine listens for what voicemails say and for the beep; the caller is connected at once) or off. The standard: premium on several lines and predictive, standard on one-line auto dial, none on manual calls ([when someone answers](../../../2-work/plans/in-depth/calls-and-texts/03-when-someone-answers.md)). | Built, simulator, to review; our own detector not yet proven on real calls |
 | **Voicemail drops** | Record a message once; leave it on any machine in one click. The standard: a default message per list, played by itself after the beep, at most once a week per lead. Behind a platform switch at **Coming soon** until the lawyer answers. | Built, simulator, to review; Coming soon |
 | **Recording** | The owner turns it on for the agency or a team. A spoken notice plays first; the caller can pause it. | Built, simulator, to review |
 | **Listen, whisper, take over** | A team lead joins a live call: listen only, speak to the caller only, or take the call. | Built, simulator, to review |
 | **Transfer** | The caller passes a live lead to a closer. | Built, simulator, to review |
 | **Incoming calls** | Today: a lead calling back rings one person, then the call ends. The standard: their own caller for 12 seconds, then everyone on the number for 20, then voicemail and a callback task ([the chart above](#a-lead-calls-back-the-standard-d397-to-d400)). | Built, simulator, to review; the standard is decided, not built |
-| **Live captions and suggestions** | The call is written out as it happens; the AI may suggest what to say. See [AI](ai.md). | Built, to review |
-| **Status** | Today: each caller is available, on a break or off. "On a call" is worked out by itself. The standard adds a shift indicator that managers see live, and a Meeting status that counts as work ([dialing style](../../../2-work/plans/in-depth/calls-and-texts/02-dialing-style.md#3-shift-break-and-meeting-d406)). | Built, to review; shift and Meeting decided, not built |
+| **Live captions and suggestions** | The call is written out as it happens, on Caller Whale's own speech engine, with a translation if wanted; captions can be tried without a call. The AI may suggest what to say. See [AI](ai.md). | Built, to review |
+| **Status** | Taking calls, Break, Meeting or Off; only Taking calls is rung or can call. "On a call" is worked out by itself. Managers see each status live ([D427](../../../2-work/plans/in-depth/all-in-one.md)). | Built, to review |
 
 #### Calling from the CRM
 
 | Part | What it does | State |
 | --- | --- | --- |
 | **Calls screen** | Places the call through the dialer when the build knows the dialer's address (`VITE_CALLERWHALE_DIALER_URL`), follows it once a second, and saves the result on the dialer, so it is logged once. The sample workspace and numbers that are not a lead stay a demo. | Built, to review |
-| **Phone panel** | On every page, not for clients: status (Available, Break, Off), the browser phone, the call with mute and hang up, incoming calls, and the wrap-up. "Practice mode" while the phone service simulates. | Built, to review; needs its own address (`VITE_CALLERWHALE_PHONE_URL`), until then it says calling is not connected yet |
+| **Phone panel** | Not for clients. The status is set in the menu under your picture, and a dot on the picture shows it. The panel appears for an incoming call, a call in progress (with mute and hang up) and its wrap-up. "Practice mode" while the phone service simulates. | Built, to review; needs its own address (`VITE_CALLERWHALE_PHONE_URL`), until then it says calling is not connected yet |
 | **Call button** | On each lead, calls through the phone panel. | Built, to review; same address |
 | **Live board** | On the Team page, for managers: each person's status, today's calls and reached, live calls with Listen, Whisper and Take over. | Built, to review; same address |
 | **Caller's audio** | When a person answers an outgoing call, the caller's browser phone is joined to it. | Built, to review |
@@ -638,9 +637,9 @@ flowchart TB
 | --- | --- |
 | **Overview** | "Needs you today": overdue callbacks, work to hand on, emails waiting, lists a client asked to change. Then today's results. |
 | **Leads** | Every lead the person may see, with counts at the top (callbacks due, never called), search, filters (stage, person, phone quality, callback due) shown as chips that can be cleared, and bulk changes. Opening one shows its heading (stage and callback), summary, notes (the note box is above them), the source record, and a Next step panel: the open task, the stage as a row of buttons, the callback with a Clear button, and the person responsible. Names start every word with a capital letter ([D428](../../../2-work/plans/in-depth/all-in-one.md)). |
-| **Calls** | The dialer and the call log. Calls go through the dialer where it is set up (built, to review); see [calling from the CRM](dialer-and-sms.md#calling-from-the-crm). The header counts the queue, callbacks due and today's calls reached. The queue can be searched and filtered (all, due now, callbacks, never called) and marks a callback whose time has come. The outcomes are grouped: reached them, did not reach them, bad data. The call log is a sortable table with period, outcome and caller filters and a CSV download. |
+| **Calls** | The dialer and the call log. Calls go through the dialer where it is set up (built, to review); see [calling from the CRM](dialer-and-sms.md#calling-from-the-crm). The header counts the queue, callbacks due and today's calls reached. The queue can be searched and filtered (all, due now, callbacks, never called) and marks a callback whose time has come. The outcomes are grouped: reached them, did not reach them, bad data. During a call there is **Mute** and a **Handoff form** to fill in as the lead talks. The call log is a sortable table with period, outcome and caller filters and a CSV download. |
 | **Deals** | The pipeline: each deal in its stage, up to "Closed won" or "Closed lost". |
-| **Handoffs** | Leads passed between people, waiting to be accepted or declined. |
+| **Handoffs** | Leads passed between people, waiting to be accepted or declined, with the handoff form's questions and answers. |
 | **Tasks** | Callbacks, follow-ups and appointments, with dates. |
 | **Calendar** | Tasks and appointments by day. |
 | **Inbox** | Team chats and groups. See [team chat and inbox](team-chat-and-inbox.md). |
@@ -649,6 +648,9 @@ flowchart TB
 | **Skip Tracing** | Checking a list's numbers. See [skip tracing](skip-tracing.md). |
 | **Team** | Five tabs: People; Activity (Live now, Results); Goals; Call quality; Time & shifts. See [the Team page](#the-team-page). |
 | **Reports** | Calls, people reached, appointments, deals won and their value, by person, team and client. |
+
+The menu under your picture has your status, goals, account and sign-out. The Caller Whale menu has the workspace: overview, lists,
+sidebar, connection, sync and settings.
 
 ### A lead's life
 
@@ -665,7 +667,9 @@ flowchart TB
 ### Handoffs, booking and deals
 
 - **Handoff.** A caller asks to pass a lead to someone else in the team. The lead only moves when that person accepts. Until then
-  it stays with the caller.
+  it stays with the caller. The owner or an admin can build the agency's own **handoff form** (yes or no, multiple choice and text
+  questions, required or shown after an earlier answer); until then it is a note. A later change to the form never changes what a
+  closer was told.
 - **Booking.** A caller books a meeting in a closer's free time. Closers set their hours; with Google Calendar connected, their busy
   times are left out and the booking appears in a "Caller Whale" calendar of their own. Caller Whale never reads their other events.
 - **Deals.** A deal moves through the agency's stages (or a client's own). When it is "Closed won", the closer and the caller who
@@ -711,13 +715,16 @@ A pace marker ("should be here by now") is not shown on Goals: there are no work
 
 ### For managers
 
-- **Live board:** who is available, on a call or on a break, today's numbers, and live calls to join. Built, to review; it needs the
-  phone's address. Who has started their shift and who is in a Meeting is built on the server (D406), not yet on the board
-  ([dialing style](../../../2-work/plans/in-depth/calls-and-texts/02-dialing-style.md#3-shift-break-and-meeting-d406)).
+- **Statuses:** Taking calls, Break, Meeting and Off. Only Taking calls is rung or places calls. Break shows a "You're on break"
+  screen. By the agency's rules (Settings, Statuses), no activity for 15 minutes means Break and the end of a shift means Off
+  ([D427](../../../2-work/plans/in-depth/all-in-one.md)). Built, to review.
+- **Live board:** each person's status and for how long, today's numbers, and live calls to join. Built, to review; it needs the
+  phone's address.
 - **Goals:** a number to reach per day, week or month, for the agency, a team or one person: calls, people reached, qualified,
   callbacks, tasks done, leads worked. A person's goal beats the team's, which beats the agency's. The owner and admins set any;
   team leads set their teams' and their people's. Someone in two teams gets the goal of the first one. Each person sees only the
-  goals for them, their teams, the agency and the people they follow. Built, to review.
+  goals for them, their teams, the agency and the people they follow. Goals open from the menu under your picture; whoever may set
+  the agency's goal is asked once, with a reminder until one is saved. Built, to review.
 - **Give leads:** hand leads to people or take them back (whoever may assign leads). The window first asks which leads (list, stage, only
   those with a phone number; every stage but Closed by default), then who holds them now (the pool, one person or anyone, with how many
   each), then what to do: *give them to people* (one person, or several sharing them evenly, open tasks move with the leads) or *take them
@@ -731,11 +738,8 @@ A pace marker ("should be here by now") is not shown on Goals: there are no work
   Older recordings may not play: the carrier's links can expire.
 - **Shifts, attendance and timesheets:** worked and break minutes per day from each person's status, start time against their shift,
   late minutes, absences; a manager corrects a day with a reason and approves it; CSV download. Built, to review; time only counts once
-  people set their status in the phone panel. Today a status left on counts 12 hours at most. The shift indicator (D406) is built on
-  the server: each person starts and ends their shift; Meeting is a status that counts as work, shown apart, against a daily limit a
-  manager may set; a shift left on ends at the last activity after 30 minutes with the app closed, marked for the manager; managers
-  see who is on shift, late or missing, and each shift's calls, talk time, results, Break, Meeting and idle time. Not yet: the app's
-  screens, Meeting from the calendar, and the phone refusing calls when the shift is off.
+  people set a status. Timesheets show Meeting apart, and over its limit. Today a status left on counts 12 hours at most. Not yet:
+  Meeting from the calendar.
 - **Scripts:** one per client, with a team's own version if it wants one. Callers read them; they don't change them.
 - **Weekly or monthly reports** by email: calls, reached, appointments, deals won. Never a lead's details.
 - **Training material** assigned to people, with a due date and progress.
@@ -889,8 +893,8 @@ at once (live updates through the live server).
 The leads on a map, so a team can plan calls and visits by area.
 
 **State:** in progress, not finished. The map is in the desktop and web apps (`apps/crm/src/LeadsMap.jsx`, `PropertyMap.jsx`), on
-OpenStreetMap's tiles. The server service for exact locations, reverse lookups and "leads near here" (`scaffolds/leads-map`) is a
-scaffold.
+OpenStreetMap's tiles. On the server, `crm-places` finds where each property is from free US Census data (built, to review).
+Reverse lookups and "leads near here" (`scaffolds/leads-map`) are a scaffold.
 
 ### In pictures
 
@@ -900,9 +904,9 @@ scaffold.
 flowchart TB
     L["A lead"] --> A{"Has its own<br/>coordinates?"}
     A -->|"Yes"| P["✅ Placed exactly"]
-    A -->|"No"| B{"Address looked up?<br/>once, when asked"}
+    A -->|"No"| B{"Address found by<br/>the server?"}
     B -->|"Found"| P
-    B -->|"Not found,<br/>or not asked yet"| Q{"A ZIP code?"}
+    B -->|"Not found,<br/>or not yet"| Q{"A ZIP code?"}
     Q -->|"Yes"| Z["ZIP code centre,<br/>marked approximate"]
     Q -->|"No"| N["Counted as without<br/>a location"]
     classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
@@ -928,8 +932,8 @@ mindmap
       The list of what is in view
       Pins grouped when zoomed out
       Do-not-call marked
+      Exact places found on the server
     Not yet
-      Exact locations on the server
       Leads near here
       Draw an area, make a call list
 ```
@@ -942,12 +946,12 @@ mindmap
 - Point at a card to light its pin; pick a pin to bring its card forward: owner, address, stage.
 - On a lead's own page, see where its property is.
 
-A lead is placed from its own coordinates, from its address (looked up once, when asked), or at once and roughly from its ZIP
-code's centre, marked "approximate".
+A lead is placed from its own coordinates, or by the server from its address: at once at its ZIP code's centre, marked
+"approximate", then at its exact place from the US Census Bureau's free geocoder. Only the street, city, state and ZIP are sent.
+Each property is looked up once, again if its address changes.
 
 ### What it does not do yet
 
-- **Exact locations** for every address, worked out on the server: planned (scaffold).
 - **"Leads near here"** search: planned (scaffold).
 - **Drawing an area** and turning it into a call list: planned.
 
@@ -965,7 +969,7 @@ and it never spends money.
 
 | Part | What it does | State |
 | --- | --- | --- |
-| **Live captions** | The call is written out while it happens, in a window beside the lead. The owner can require it for every call. | Built, to review |
+| **Live captions** | The call is written out while it happens, in a window beside the lead, on Caller Whale's own speech engine: no call audio or text goes to an outside company. The lead's words can be shown in a second language (English and Spanish), and captions can be tried without a call. The owner can require them for every call. | Built, to review |
 | **Suggestions on a call** | The AI suggests what to say next. The owner turns it on; a team lead can turn it off for the team; a person can hide it. | Built, to review |
 | **Lead summary** | A short summary of a lead's history. | Built, to review |
 | **Drafted texts and emails** | The AI drafts; the person reads, changes and sends. Never a text to a blocked number. | Built, to review |
@@ -1121,7 +1125,7 @@ flowchart TB
 | **A list's original file and its checked copy** | Whoever works the list, in the desktop app | In progress |
 | **One person's records** (a data request) | The owner or an admin | In progress |
 | **A person's own account data** | Anyone, for themselves | In progress |
-| **Call lists, mail lists, report files (PDF or CSV)** | The same people as leads as CSV; the results report the owner and admins, or a team lead for their team. Do-not-call and blocked numbers are left out of call lists, and every list is recorded | Built, to review (`services/exports`); not deployed yet |
+| **Call lists, mail lists, report files (PDF or CSV)** | The same people as leads as CSV; the results report the owner and admins, or a team lead for their team. Do-not-call and blocked numbers are left out of call lists, and every list is recorded | Built, to review (`services/exports`); no button for them in the apps yet |
 | **A whole workspace download** | The owner, with their second step. One zip: every CRM table as CSV and as JSON, the files on leads, and the calls and texts. Keys, secrets and link addresses are left out; it is ready within about 30 minutes, the owner is told, and it stays 7 days. Every request and download is recorded | Built, to review |
 
 Every export of leads is recorded: who, when, which leads. Cells that look like spreadsheet formulas are written as plain text, so
@@ -1236,7 +1240,8 @@ flowchart TB
   phone. Owners, admins, team leads and staff give it again every 7 days. The owner can require it of everyone.
 - **Sessions** last 30 days, or 12 hours on a shared computer. The owner sets an idle limit (8 hours by default). A caller on a
   call is never signed out.
-- **Signing out of the website** signs the CRM out too.
+- **One sign-in** for callerwhale.com and app.callerwhale.com: signing in on either signs the same person in on the other, and
+  signing out of either signs both out. The desktop app, and a sign-in without "Keep me signed in", stay on their own.
 - **One person, several agencies:** a person can belong to more than one agency and pick which one to work in.
 - **Ownership** can be handed to another member, who must accept.
 - **Support access:** Caller Whale's support can only look into an agency the owner opened to them, for the hours the owner chose.
@@ -1253,6 +1258,8 @@ flowchart TB
 | **Open links** | A management invitation without an email: the first person to open it and sign in gets it, once, within 24 hours. A new account confirms its email first. |
 | **Link name, card, message** | The link can carry a name; the preview in a chat shows the person's name and a message. A named link shows the invited address masked, since a name can be guessed. |
 | **Withdrawing** | The invitation leaves the list and its link is wiped. |
+| **Copy link** | A waiting invitation's link can be copied again. A link with a random key is made anew, so the one sent before stops working. |
+| **Used and ended links** | Used invitations stay listed for a week, saying who used them; an ended link says it no longer works. |
 | **Team leads' invitations** | The owner can make them wait for an approval before they are sent. |
 | **Access that ends** | An invitation, a staff role or a place in an agency can end after 1 to 365 days. Both people are emailed two days before. It ends even if whoever set it has since left. Never the owner or a founder. |
 | **Second approval** | A management invitation that gives system admin or an agency does nothing until another founder approves it. |
@@ -1382,14 +1389,14 @@ flowchart TB
 | **Agencies** | Every agency with search and filters, the ones that may need a call first. Each page: owner, plan, seats, people, teams, support, history, and calls, reached, callers and minutes over 30 days. |
 | **People** | One page per person: account, second steps, devices, agencies, and private notes kept by staff. Disable, enable or sign out everywhere; never oneself or a founder. Support can also resend the confirmation email, send a password-reset link (to the person's own email) and sign someone out everywhere; a viewer only looks. |
 | **Members** | Every member, searched, filtered, sorted and paged on the server (50 a page), so all are reachable. Number cards that filter (agency owners, joined this month, not seen in 30 days, two-step off, email not confirmed, not in an agency, disabled), a picker for one agency, columns that can be hidden and dragged, a ⋯ menu per row and a bar for the people picked, each showing only what the signed-in role may do. An owner's row opens their team. Only the owner and cofounder give memberships or export every member; system admins keep disable and enable. Every change is logged. A card per person on a phone. |
-| **Reviews** | Account resets, reported invitations, shared do-not-call, status page incidents and planned maintenance, breach notices, second approvals. |
+| **Reviews** | Account resets, reported invitations, shared do-not-call (staff search, add and download the shared numbers; a confirmed number is marked on every agency's leads within a minute), status page incidents and planned maintenance, breach notices, second approvals. |
 | **Second approval** | Pausing an agency, giving a membership, breach notices, making a system admin, and management invitations that give system admin or an agency. |
-| **Calling and data** | Stop an agency's calls or texts, caps, legal hold, calling rules by area code, carrier standing, restores, shared learning, practice agencies (24 made-up leads, calls and texts stopped). |
+| **Calling and data** | Stop an agency's calls or texts, caps, legal hold, calling rules by area code, carrier standing, restores, shared learning, practice agencies (24 made-up leads, calls and texts stopped). **Captions and voicemail:** the owner picks, for every agency, how captions trade speed for accuracy (automatic, fastest, balanced, most accurate) and who tells a voicemail from a person (the server's setting, Telnyx standard or premium, our own detector, or off). Other staff see the choice. |
 | **Work** | The sales inbox (contact form messages come in by themselves, kept 180 days), tasks, renewals, abuse, traceback, privacy requests, business checks, contracts, agencies leaving, number transfers, outage reviews, on call, partner companies, playbooks. These are records and reminders: they do not do the thing. |
 | **Customer health** | A score, the first 90 days, plans ending. |
-| **Usage and money** | Usage by agency and month, profit, payments and failed payments, revenue movement, retention, CSV. |
-| **Costs and income** | Owner and cofounders only. The costs and income entered, and a **Debts** tab: what the company owes and what is owed to it, with an owner, a cofounder, a staff member or someone outside (a bank, a lender, a customer). Each debt has a reason, amount, currency, start day, optional due day and note; payments are added as made, a debt is Paid at zero and Overdue past its due day; totals and a by-person list. Borrowing is not income and lending is not a cost: payments show on their own "Debt payments" column and leave "Left" alone. Every change goes in the access history ([D429](../../../2-work/plans/in-depth/all-in-one.md)). |
-| **Search** | Ctrl+K: agencies, members, staff, invitations, support conversations. |
+| **Usage and money** | Money by month (income and costs together, and what is left), usage by agency and month, profit, payments and failed payments, revenue movement, retention, CSV. |
+| **Costs and income** | Owner and cofounders only. Add a cost or other income with the day it is from, costs per customer, and a **Debts** tab: what the company owes and what is owed to it, with an owner, a cofounder, a staff member or someone outside (a bank, a lender, a customer). Each debt has a reason, amount, currency, start day, optional due day and note; payments are added as made, a debt is Paid at zero and Overdue past its due day; totals and a by-person list. Borrowing is not income and lending is not a cost: payments show on their own "Debt payments" column and leave "Left" alone. Every change goes in the access history ([D429](../../../2-work/plans/in-depth/all-in-one.md)). |
+| **Search** | The top bar, or Ctrl+K: every page, tab and setting, open work, help articles, agencies, members, staff, invitations and support conversations. |
 | **Feature switches** | Every switch, which agencies have it on, and a change log. |
 | **Announcements** | To everyone, trials, one plan or chosen agencies. |
 | **Connections and checks** | Keys, webhooks and connected apps across agencies with an off switch, shared devices, terms accepted, the sign-in service's missing settings. |
@@ -1600,12 +1607,13 @@ state.
 
 ```mermaid
 pie showData
-    title The 65 parts on this page, none done
-    "Built, to review" : 25
+    title The 76 parts on this page, none done
+    "Built, to review" : 38
     "In progress" : 21
-    "Planned" : 9
+    "Planned" : 8
     "Built, simulator, to review" : 5
-    "Scaffold" : 4
+    "Decided, not built" : 2
+    "Scaffold" : 1
     "Built, parked, to review" : 1
 ```
 
@@ -1625,7 +1633,7 @@ pie showData
 | --- | --- | --- |
 | Importing lists | In progress | Upload, column mapping, tidying, repeats. |
 | Skip tracing (on the computer) | In progress | Desktop app. |
-| Skip tracing (on the server) | Scaffold | |
+| Skip tracing (on the server) | Built, to review | For the web app; checks a whole CRM list. |
 | Finding new numbers for an owner | Planned | Must not be advertised. |
 | Leads, tasks, notes, tags, files | In progress | |
 | Handoffs, booking, deals, commissions | In progress | |
@@ -1634,13 +1642,15 @@ pie showData
 | Reports and overviews | In progress | |
 | Goals for the agency, a team or a person | Built, to review | |
 | QA scorecards | Built, to review | Beside the older call reviews. |
-| Shifts, attendance, timesheets | Built, to review | Counts once people set their status. Now two sections, Timesheets and Shifts. |
+| Shifts, attendance, timesheets | Built, to review | Counts once people set a status. Two sections, Timesheets and Shifts. |
+| Statuses: Taking calls, Break, Meeting, Off | Built, to review | |
+| The agency's own handoff form, filled during the call | Built, to review | |
 | Team page: Activity, Goals, Call quality, Time & shifts tabs | Built, to review | Split into sections; the live board needs the phone's address. |
 | Calls page and Leads page (queue, filters, call log, lead page) | Built, to review | |
 | Give leads: who holds them, take back, random | Built, to review | |
 | Website forms, keys, events out | In progress | |
 | Referring a lead to another agency | In progress | |
-| Leads map | In progress | Server lookups are a scaffold. |
+| Leads map | In progress | The server finds each property's place from US Census data. |
 
 ### Calls and texts
 
@@ -1652,8 +1662,9 @@ pie showData
 | Phone panel, Call button, live board | Built, to review | Says "not connected yet" until its own address is set. |
 | Real calls to the team's own phones (Option B) | Built, to review | A demo shortcut, off until its numbers are set. |
 | Several lines at once, predictive dialing | Decided, not built | Switches managers turn on; "Coming soon" for everyone until the lawyer answers ([dialing style](../../../2-work/plans/in-depth/calls-and-texts/02-dialing-style.md)). |
-| Shift indicator, Meeting, the agreed incoming order and limits per lead | Decided, not built | The [calls and texts standard](../../../2-work/plans/in-depth/calls-and-texts/README.md), topics 1 and 2. |
-| Recording, voicemail drops, machine detection | Built, simulator, to review | Voicemail drops Coming soon until the lawyer answers; the detection standard is decided, not built ([when someone answers](../../../2-work/plans/in-depth/calls-and-texts/03-when-someone-answers.md)). |
+| The agreed incoming order and limits per lead | Decided, not built | The [calls and texts standard](../../../2-work/plans/in-depth/calls-and-texts/README.md), topics 1 and 2. |
+| Recording, voicemail drops, machine detection | Built, simulator, to review | Voicemail drops Coming soon until the lawyer answers. |
+| Our own voicemail detector, picked by the owner | Built, to review | Not yet proven on real calls. |
 | Listen, whisper, take over, transfer | Built, simulator, to review | |
 | Texts, threads, templates, scheduled and bulk | Built, simulator, to review | |
 | Do-not-call | In progress | |
@@ -1675,7 +1686,7 @@ pie showData
 | Email with leads (Mail) | Built, to review | Needs Amazon SES set up. |
 | Caller Whale's own emails (codes, invites, reports) | In progress | |
 | Texts, push and in-app notifications | Planned | |
-| Live captions, suggestions, summaries, drafts | Built, to review | |
+| Live captions, suggestions, summaries, drafts | Built, to review | Captions and translation run on our own speech engine. |
 | Website helper chat | In progress | |
 | Drafted support replies | Built, to review | For staff. Off until set up. |
 | AI assistants (MCP) | Built, to review | |
@@ -1686,12 +1697,13 @@ pie showData
 | Part | State | Notes |
 | --- | --- | --- |
 | Sign-in, second step, sessions, invitations | In progress | |
+| One sign-in for the website and the web app | Built, to review | |
 | Invitation links, open links, names and cards | Built, to review | |
 | Access history, end dates, requests, check-up | Built, to review | |
 | Roles and what each may see | In progress | |
 | Masked numbers, who-opened-what, unusual access | In progress | |
 | Leads as CSV | In progress | |
-| Call lists, mail lists, PDF reports | Scaffold | |
+| Call lists, mail lists, PDF reports | Built, to review | No button in the apps yet. |
 | Restoring one agency (by staff) | Built, to review | |
 | Recycle bin, restoring to a day the owner picks | Built, to review | |
 | Data requests (access and delete) | In progress | |
@@ -1704,7 +1716,8 @@ pie showData
 | --- | --- | --- |
 | Staff dashboard: agencies, people, reviews, search, switches, announcements | Built, to review | See [the staff dashboard](staff-dashboard.md). |
 | Staff dashboard: Members page (search, filters, pages, support actions, notes) | Built, to review | |
-| Costs and income: debts, for the company and each person | Built, to review | Owner and cofounders only. |
+| Costs and income: costs, other income, money by month, debts | Built, to review | Owner and cofounders only. |
+| Shared do-not-call: staff list, add and download | Built, to review | |
 | Staff roles Support and Viewer; second approval | Built, to review | |
 | Staff work, customer health, usage and money | Built, to review | Records and reminders; they do not do the thing. |
 | Backups and tests that report in | Built, to review | Off until its token is set. |

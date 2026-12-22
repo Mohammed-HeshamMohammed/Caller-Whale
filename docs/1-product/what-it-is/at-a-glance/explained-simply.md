@@ -525,7 +525,7 @@ mindmap
       Leads to share out
       Unanswered texts
     Live team
-      Who started their shift
+      Each person's status
       Who is calling
       Who is on a break or in a meeting
     Goals and attendance
@@ -538,7 +538,7 @@ mindmap
 ```
 
 - **"Needs you today":** overdue callbacks, leads waiting to be shared out, emails and texts waiting for an answer.
-- **Live team:** who started their shift, who is calling, who is on a break or in a meeting (the shift and Meeting are decided, not built).
+- **Live team:** who is calling, and who is on a break, in a meeting or off (built, to review).
 - **Goals:** a number to reach each day, week or month (built, to review).
 - **Call reviews:** score a call against the agency's checklist or a scorecard and leave a comment (scorecards are built, to review).
 - **Attendance:** shifts, worked time and timesheets (built, to review).
