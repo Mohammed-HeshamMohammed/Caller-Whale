@@ -100,7 +100,7 @@ mindmap
       Live board
     ❌ Decided, not built
       Several lines at once, Coming soon
-      Shift indicator and Meeting
+      The agreed incoming order
 ```
 
 A **simulator** is a pretend phone company. Real phone lines come next, through Telnyx. The calling screens are built and wait for review and their settings.

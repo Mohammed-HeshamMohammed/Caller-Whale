@@ -91,7 +91,8 @@ flowchart TB
   phone. Owners, admins, team leads and staff give it again every 7 days. The owner can require it of everyone.
 - **Sessions** last 30 days, or 12 hours on a shared computer. The owner sets an idle limit (8 hours by default). A caller on a
   call is never signed out.
-- **Signing out of the website** signs the CRM out too.
+- **One sign-in** for callerwhale.com and app.callerwhale.com: signing in on either signs the same person in on the other, and
+  signing out of either signs both out. The desktop app, and a sign-in without "Keep me signed in", stay on their own.
 - **One person, several agencies:** a person can belong to more than one agency and pick which one to work in.
 - **Ownership** can be handed to another member, who must accept.
 - **Support access:** Caller Whale's support can only look into an agency the owner opened to them, for the hours the owner chose.
@@ -108,6 +109,8 @@ flowchart TB
 | **Open links** | A management invitation without an email: the first person to open it and sign in gets it, once, within 24 hours. A new account confirms its email first. |
 | **Link name, card, message** | The link can carry a name; the preview in a chat shows the person's name and a message. A named link shows the invited address masked, since a name can be guessed. |
 | **Withdrawing** | The invitation leaves the list and its link is wiped. |
+| **Copy link** | A waiting invitation's link can be copied again. A link with a random key is made anew, so the one sent before stops working. |
+| **Used and ended links** | Used invitations stay listed for a week, saying who used them; an ended link says it no longer works. |
 | **Team leads' invitations** | The owner can make them wait for an approval before they are sent. |
 | **Access that ends** | An invitation, a staff role or a place in an agency can end after 1 to 365 days. Both people are emailed two days before. It ends even if whoever set it has since left. Never the owner or a founder. |
 | **Second approval** | A management invitation that gives system admin or an agency does nothing until another founder approves it. |

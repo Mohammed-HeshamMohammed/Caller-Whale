@@ -15,12 +15,13 @@ state.
 
 ```mermaid
 pie showData
-    title The 65 parts on this page, none done
-    "Built, to review" : 25
+    title The 76 parts on this page, none done
+    "Built, to review" : 38
     "In progress" : 21
-    "Planned" : 9
+    "Planned" : 8
     "Built, simulator, to review" : 5
-    "Scaffold" : 4
+    "Decided, not built" : 2
+    "Scaffold" : 1
     "Built, parked, to review" : 1
 ```
 
@@ -40,7 +41,7 @@ pie showData
 | --- | --- | --- |
 | Importing lists | In progress | Upload, column mapping, tidying, repeats. |
 | Skip tracing (on the computer) | In progress | Desktop app. |
-| Skip tracing (on the server) | Scaffold | |
+| Skip tracing (on the server) | Built, to review | For the web app; checks a whole CRM list. |
 | Finding new numbers for an owner | Planned | Must not be advertised. |
 | Leads, tasks, notes, tags, files | In progress | |
 | Handoffs, booking, deals, commissions | In progress | |
@@ -49,13 +50,15 @@ pie showData
 | Reports and overviews | In progress | |
 | Goals for the agency, a team or a person | Built, to review | |
 | QA scorecards | Built, to review | Beside the older call reviews. |
-| Shifts, attendance, timesheets | Built, to review | Counts once people set their status. Now two sections, Timesheets and Shifts. |
+| Shifts, attendance, timesheets | Built, to review | Counts once people set a status. Two sections, Timesheets and Shifts. |
+| Statuses: Taking calls, Break, Meeting, Off | Built, to review | |
+| The agency's own handoff form, filled during the call | Built, to review | |
 | Team page: Activity, Goals, Call quality, Time & shifts tabs | Built, to review | Split into sections; the live board needs the phone's address. |
 | Calls page and Leads page (queue, filters, call log, lead page) | Built, to review | |
 | Give leads: who holds them, take back, random | Built, to review | |
 | Website forms, keys, events out | In progress | |
 | Referring a lead to another agency | In progress | |
-| Leads map | In progress | Server lookups are a scaffold. |
+| Leads map | In progress | The server finds each property's place from US Census data. |
 
 ## Calls and texts
 
@@ -67,8 +70,9 @@ pie showData
 | Phone panel, Call button, live board | Built, to review | Says "not connected yet" until its own address is set. |
 | Real calls to the team's own phones (Option B) | Built, to review | A demo shortcut, off until its numbers are set. |
 | Several lines at once, predictive dialing | Decided, not built | Switches managers turn on; "Coming soon" for everyone until the lawyer answers ([dialing style](../../../2-work/plans/in-depth/calls-and-texts/02-dialing-style.md)). |
-| Shift indicator, Meeting, the agreed incoming order and limits per lead | Decided, not built | The [calls and texts standard](../../../2-work/plans/in-depth/calls-and-texts/README.md), topics 1 and 2. |
-| Recording, voicemail drops, machine detection | Built, simulator, to review | Voicemail drops Coming soon until the lawyer answers; the detection standard is decided, not built ([when someone answers](../../../2-work/plans/in-depth/calls-and-texts/03-when-someone-answers.md)). |
+| The agreed incoming order and limits per lead | Decided, not built | The [calls and texts standard](../../../2-work/plans/in-depth/calls-and-texts/README.md), topics 1 and 2. |
+| Recording, voicemail drops, machine detection | Built, simulator, to review | Voicemail drops Coming soon until the lawyer answers. |
+| Our own voicemail detector, picked by the owner | Built, to review | Not yet proven on real calls. |
 | Listen, whisper, take over, transfer | Built, simulator, to review | |
 | Texts, threads, templates, scheduled and bulk | Built, simulator, to review | |
 | Do-not-call | In progress | |
@@ -90,7 +94,7 @@ pie showData
 | Email with leads (Mail) | Built, to review | Needs Amazon SES set up. |
 | Caller Whale's own emails (codes, invites, reports) | In progress | |
 | Texts, push and in-app notifications | Planned | |
-| Live captions, suggestions, summaries, drafts | Built, to review | |
+| Live captions, suggestions, summaries, drafts | Built, to review | Captions and translation run on our own speech engine. |
 | Website helper chat | In progress | |
 | Drafted support replies | Built, to review | For staff. Off until set up. |
 | AI assistants (MCP) | Built, to review | |
@@ -101,12 +105,13 @@ pie showData
 | Part | State | Notes |
 | --- | --- | --- |
 | Sign-in, second step, sessions, invitations | In progress | |
+| One sign-in for the website and the web app | Built, to review | |
 | Invitation links, open links, names and cards | Built, to review | |
 | Access history, end dates, requests, check-up | Built, to review | |
 | Roles and what each may see | In progress | |
 | Masked numbers, who-opened-what, unusual access | In progress | |
 | Leads as CSV | In progress | |
-| Call lists, mail lists, PDF reports | Scaffold | |
+| Call lists, mail lists, PDF reports | Built, to review | No button in the apps yet. |
 | Restoring one agency (by staff) | Built, to review | |
 | Recycle bin, restoring to a day the owner picks | Built, to review | |
 | Data requests (access and delete) | In progress | |
@@ -119,7 +124,8 @@ pie showData
 | --- | --- | --- |
 | Staff dashboard: agencies, people, reviews, search, switches, announcements | Built, to review | See [the staff dashboard](staff-dashboard.md). |
 | Staff dashboard: Members page (search, filters, pages, support actions, notes) | Built, to review | |
-| Costs and income: debts, for the company and each person | Built, to review | Owner and cofounders only. |
+| Costs and income: costs, other income, money by month, debts | Built, to review | Owner and cofounders only. |
+| Shared do-not-call: staff list, add and download | Built, to review | |
 | Staff roles Support and Viewer; second approval | Built, to review | |
 | Staff work, customer health, usage and money | Built, to review | Records and reminders; they do not do the thing. |
 | Backups and tests that report in | Built, to review | Off until its token is set. |

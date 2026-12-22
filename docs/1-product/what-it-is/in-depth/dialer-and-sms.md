@@ -38,7 +38,6 @@ mindmap
       Do-not-call
     Decided, not built
       Several lines and predictive, Coming soon
-      Shift indicator and Meeting
       Incoming order, numbers by area code
     Planned
       Number health, a second carrier
@@ -130,21 +129,21 @@ flowchart TB
 | **Click to call** | The caller clicks a lead and hears them through the computer. Caller Whale always dials its own copy of the lead's number, never one the screen sent. | Built, simulator, to review |
 | **Auto dialing** | Today: the next lead is called as soon as the last call is wrapped up, from a queue kept in the browser. The standard: it starts with the shift on, the voice check passed and a list; the server keeps the queue; a 3 second countdown, 25 seconds of ringing, due callbacks first, and at most 2 calls a lead in 24 hours ([dialing style](../../../2-work/plans/in-depth/calls-and-texts/02-dialing-style.md)). | Built, simulator, to review; the standard is decided, not built |
 | **Several lines at once** | Dial 2 or 3 leads together and connect the caller to the first person who answers; predictive dialing for teams of at least 5. Switches the owner, admins and team leads turn on, never callers. Both stay **Coming soon** for everyone until the lawyer has answered. | Decided, not built |
-| **Answering machine detection** | A machine is hung up on, or a recorded voicemail is left after the beep. Today the phone company's standard detection runs on every call. The standard: premium on several lines and predictive, standard on one-line auto dial, none on manual calls, in every plan; a person or a "not sure" is connected within 2 seconds, and if nobody is free they hear a message with an opt-out. Our calls ring at least 15 seconds ([when someone answers](../../../2-work/plans/in-depth/calls-and-texts/03-when-someone-answers.md)). | Built, simulator, to review; the standard is decided, not built |
+| **Answering machine detection** | A machine is hung up on, or a recorded voicemail is left after the beep. Caller Whale's owner picks the detection for every agency: the server's setting (Telnyx standard unless changed), Telnyx standard, Telnyx premium, **our own detector** (our speech engine listens for what voicemails say and for the beep; the caller is connected at once) or off. The standard: premium on several lines and predictive, standard on one-line auto dial, none on manual calls ([when someone answers](../../../2-work/plans/in-depth/calls-and-texts/03-when-someone-answers.md)). | Built, simulator, to review; our own detector not yet proven on real calls |
 | **Voicemail drops** | Record a message once; leave it on any machine in one click. The standard: a default message per list, played by itself after the beep, at most once a week per lead. Behind a platform switch at **Coming soon** until the lawyer answers. | Built, simulator, to review; Coming soon |
 | **Recording** | The owner turns it on for the agency or a team. A spoken notice plays first; the caller can pause it. | Built, simulator, to review |
 | **Listen, whisper, take over** | A team lead joins a live call: listen only, speak to the caller only, or take the call. | Built, simulator, to review |
 | **Transfer** | The caller passes a live lead to a closer. | Built, simulator, to review |
 | **Incoming calls** | Today: a lead calling back rings one person, then the call ends. The standard: their own caller for 12 seconds, then everyone on the number for 20, then voicemail and a callback task ([the chart above](#a-lead-calls-back-the-standard-d397-to-d400)). | Built, simulator, to review; the standard is decided, not built |
-| **Live captions and suggestions** | The call is written out as it happens; the AI may suggest what to say. See [AI](ai.md). | Built, to review |
-| **Status** | Today: each caller is available, on a break or off. "On a call" is worked out by itself. The standard adds a shift indicator that managers see live, and a Meeting status that counts as work ([dialing style](../../../2-work/plans/in-depth/calls-and-texts/02-dialing-style.md#3-shift-break-and-meeting-d406)). | Built, to review; shift and Meeting decided, not built |
+| **Live captions and suggestions** | The call is written out as it happens, on Caller Whale's own speech engine, with a translation if wanted; captions can be tried without a call. The AI may suggest what to say. See [AI](ai.md). | Built, to review |
+| **Status** | Taking calls, Break, Meeting or Off; only Taking calls is rung or can call. "On a call" is worked out by itself. Managers see each status live ([D427](../../../2-work/plans/in-depth/all-in-one.md)). | Built, to review |
 
 ### Calling from the CRM
 
 | Part | What it does | State |
 | --- | --- | --- |
 | **Calls screen** | Places the call through the dialer when the build knows the dialer's address (`VITE_CALLERWHALE_DIALER_URL`), follows it once a second, and saves the result on the dialer, so it is logged once. The sample workspace and numbers that are not a lead stay a demo. | Built, to review |
-| **Phone panel** | On every page, not for clients: status (Available, Break, Off), the browser phone, the call with mute and hang up, incoming calls, and the wrap-up. "Practice mode" while the phone service simulates. | Built, to review; needs its own address (`VITE_CALLERWHALE_PHONE_URL`), until then it says calling is not connected yet |
+| **Phone panel** | Not for clients. The status is set in the menu under your picture, and a dot on the picture shows it. The panel appears for an incoming call, a call in progress (with mute and hang up) and its wrap-up. "Practice mode" while the phone service simulates. | Built, to review; needs its own address (`VITE_CALLERWHALE_PHONE_URL`), until then it says calling is not connected yet |
 | **Call button** | On each lead, calls through the phone panel. | Built, to review; same address |
 | **Live board** | On the Team page, for managers: each person's status, today's calls and reached, live calls with Listen, Whisper and Take over. | Built, to review; same address |
 | **Caller's audio** | When a person answers an outgoing call, the caller's browser phone is joined to it. | Built, to review |

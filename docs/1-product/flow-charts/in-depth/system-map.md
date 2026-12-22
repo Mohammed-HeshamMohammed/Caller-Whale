@@ -155,7 +155,8 @@ flowchart LR
 
 | Part | What it is | State |
 | --- | --- | --- |
-| ai-campaigns, exports, backup-restore, leads-map, skip-tracing (server) | Future services in `scaffolds/` | Scaffolds, never deployed |
+| crm-places, skip-tracing | Servers beside crm-core: one places leads on the map from US Census data, one checks a CRM list's numbers | Built, to review |
+| ai-campaigns, backup-restore, leads-map | Future services in `scaffolds/` | Scaffolds, never deployed |
 | Grafana, Prometheus, Loki, grafana-proxy, alert-relay | Watching the system run; staff only, behind their own sign-in check. The staff dashboard's monitoring screens read through alert-relay | Built, to review |
 
 ## The rules the map follows

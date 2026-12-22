@@ -133,9 +133,9 @@ flowchart TB
 | --- | --- |
 | **Overview** | "Needs you today": overdue callbacks, work to hand on, emails waiting, lists a client asked to change. Then today's results. |
 | **Leads** | Every lead the person may see, with counts at the top (callbacks due, never called), search, filters (stage, person, phone quality, callback due) shown as chips that can be cleared, and bulk changes. Opening one shows its heading (stage and callback), summary, notes (the note box is above them), the source record, and a Next step panel: the open task, the stage as a row of buttons, the callback with a Clear button, and the person responsible. Names start every word with a capital letter ([D428](../../../2-work/plans/in-depth/all-in-one.md)). |
-| **Calls** | The dialer and the call log. Calls go through the dialer where it is set up (built, to review); see [calling from the CRM](dialer-and-sms.md#calling-from-the-crm). The header counts the queue, callbacks due and today's calls reached. The queue can be searched and filtered (all, due now, callbacks, never called) and marks a callback whose time has come. The outcomes are grouped: reached them, did not reach them, bad data. The call log is a sortable table with period, outcome and caller filters and a CSV download. |
+| **Calls** | The dialer and the call log. Calls go through the dialer where it is set up (built, to review); see [calling from the CRM](dialer-and-sms.md#calling-from-the-crm). The header counts the queue, callbacks due and today's calls reached. The queue can be searched and filtered (all, due now, callbacks, never called) and marks a callback whose time has come. The outcomes are grouped: reached them, did not reach them, bad data. During a call there is **Mute** and a **Handoff form** to fill in as the lead talks. The call log is a sortable table with period, outcome and caller filters and a CSV download. |
 | **Deals** | The pipeline: each deal in its stage, up to "Closed won" or "Closed lost". |
-| **Handoffs** | Leads passed between people, waiting to be accepted or declined. |
+| **Handoffs** | Leads passed between people, waiting to be accepted or declined, with the handoff form's questions and answers. |
 | **Tasks** | Callbacks, follow-ups and appointments, with dates. |
 | **Calendar** | Tasks and appointments by day. |
 | **Inbox** | Team chats and groups. See [team chat and inbox](team-chat-and-inbox.md). |
@@ -144,6 +144,9 @@ flowchart TB
 | **Skip Tracing** | Checking a list's numbers. See [skip tracing](skip-tracing.md). |
 | **Team** | Five tabs: People; Activity (Live now, Results); Goals; Call quality; Time & shifts. See [the Team page](#the-team-page). |
 | **Reports** | Calls, people reached, appointments, deals won and their value, by person, team and client. |
+
+The menu under your picture has your status, goals, account and sign-out. The Caller Whale menu has the workspace: overview, lists,
+sidebar, connection, sync and settings.
 
 ## A lead's life
 
@@ -160,7 +163,9 @@ flowchart TB
 ## Handoffs, booking and deals
 
 - **Handoff.** A caller asks to pass a lead to someone else in the team. The lead only moves when that person accepts. Until then
-  it stays with the caller.
+  it stays with the caller. The owner or an admin can build the agency's own **handoff form** (yes or no, multiple choice and text
+  questions, required or shown after an earlier answer); until then it is a note. A later change to the form never changes what a
+  closer was told.
 - **Booking.** A caller books a meeting in a closer's free time. Closers set their hours; with Google Calendar connected, their busy
   times are left out and the booking appears in a "Caller Whale" calendar of their own. Caller Whale never reads their other events.
 - **Deals.** A deal moves through the agency's stages (or a client's own). When it is "Closed won", the closer and the caller who
@@ -206,13 +211,16 @@ A pace marker ("should be here by now") is not shown on Goals: there are no work
 
 ## For managers
 
-- **Live board:** who is available, on a call or on a break, today's numbers, and live calls to join. Built, to review; it needs the
-  phone's address. Who has started their shift and who is in a Meeting is built on the server (D406), not yet on the board
-  ([dialing style](../../../2-work/plans/in-depth/calls-and-texts/02-dialing-style.md#3-shift-break-and-meeting-d406)).
+- **Statuses:** Taking calls, Break, Meeting and Off. Only Taking calls is rung or places calls. Break shows a "You're on break"
+  screen. By the agency's rules (Settings, Statuses), no activity for 15 minutes means Break and the end of a shift means Off
+  ([D427](../../../2-work/plans/in-depth/all-in-one.md)). Built, to review.
+- **Live board:** each person's status and for how long, today's numbers, and live calls to join. Built, to review; it needs the
+  phone's address.
 - **Goals:** a number to reach per day, week or month, for the agency, a team or one person: calls, people reached, qualified,
   callbacks, tasks done, leads worked. A person's goal beats the team's, which beats the agency's. The owner and admins set any;
   team leads set their teams' and their people's. Someone in two teams gets the goal of the first one. Each person sees only the
-  goals for them, their teams, the agency and the people they follow. Built, to review.
+  goals for them, their teams, the agency and the people they follow. Goals open from the menu under your picture; whoever may set
+  the agency's goal is asked once, with a reminder until one is saved. Built, to review.
 - **Give leads:** hand leads to people or take them back (whoever may assign leads). The window first asks which leads (list, stage, only
   those with a phone number; every stage but Closed by default), then who holds them now (the pool, one person or anyone, with how many
   each), then what to do: *give them to people* (one person, or several sharing them evenly, open tasks move with the leads) or *take them
@@ -226,11 +234,8 @@ A pace marker ("should be here by now") is not shown on Goals: there are no work
   Older recordings may not play: the carrier's links can expire.
 - **Shifts, attendance and timesheets:** worked and break minutes per day from each person's status, start time against their shift,
   late minutes, absences; a manager corrects a day with a reason and approves it; CSV download. Built, to review; time only counts once
-  people set their status in the phone panel. Today a status left on counts 12 hours at most. The shift indicator (D406) is built on
-  the server: each person starts and ends their shift; Meeting is a status that counts as work, shown apart, against a daily limit a
-  manager may set; a shift left on ends at the last activity after 30 minutes with the app closed, marked for the manager; managers
-  see who is on shift, late or missing, and each shift's calls, talk time, results, Break, Meeting and idle time. Not yet: the app's
-  screens, Meeting from the calendar, and the phone refusing calls when the shift is off.
+  people set a status. Timesheets show Meeting apart, and over its limit. Today a status left on counts 12 hours at most. Not yet:
+  Meeting from the calendar.
 - **Scripts:** one per client, with a team's own version if it wants one. Callers read them; they don't change them.
 - **Weekly or monthly reports** by email: calls, reached, appointments, deals won. Never a lead's details.
 - **Training material** assigned to people, with a due date and progress.

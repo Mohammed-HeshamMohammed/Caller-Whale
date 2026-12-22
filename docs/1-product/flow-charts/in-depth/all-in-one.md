@@ -2109,7 +2109,7 @@ Nothing is deleted by itself.
 
 How a lead gets its place on the map, and what the map shows. The product side is in [leads map](../../what-it-is/in-depth/leads-map.md).
 
-**State:** in progress, not finished. The server's exact locations and "leads near here" are a scaffold.
+**State:** in progress, not finished. The server finds exact locations from US Census data (built, to review); "leads near here" is a scaffold.
 
 ### Placing a lead
 
@@ -2117,9 +2117,9 @@ How a lead gets its place on the map, and what the map shows. The product side i
 flowchart TB
     L["A lead"] --> A{"Its own<br/>coordinates?"}
     A -->|"Yes"| P["✅ Placed exactly"]
-    A -->|"No"| B{"Address looked up,<br/>once, when asked?"}
+    A -->|"No"| B{"Address found by<br/>the server?"}
     B -->|"Found"| P
-    B -->|"Not found,<br/>or not asked yet"| Q{"A ZIP code?"}
+    B -->|"Not found,<br/>or not yet"| Q{"A ZIP code?"}
     Q -->|"Yes"| Z["At the ZIP code's centre,<br/>marked approximate"]
     Q -->|"No"| N["Not on the map: counted<br/>as without a location"]
     classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
@@ -2367,7 +2367,8 @@ flowchart LR
 
 | Part | What it is | State |
 | --- | --- | --- |
-| ai-campaigns, exports, backup-restore, leads-map, skip-tracing (server) | Future services in `scaffolds/` | Scaffolds, never deployed |
+| crm-places, skip-tracing | Servers beside crm-core: one places leads on the map from US Census data, one checks a CRM list's numbers | Built, to review |
+| ai-campaigns, backup-restore, leads-map | Future services in `scaffolds/` | Scaffolds, never deployed |
 | Grafana, Prometheus, Loki, grafana-proxy, alert-relay | Watching the system run; staff only, behind their own sign-in check. The staff dashboard's monitoring screens read through alert-relay | Built, to review |
 
 ### The rules the map follows
