@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { onlyWords, registrationBody, registrationForm, registrationView } from "../src/carrierRegistration.ts";
+import { mayAddCompany, onlyWords, registrationBody, registrationForm, registrationView, textsCode, wasTaken } from "../src/carrierRegistration.ts";
 import { dialerClient } from "../src/remote/dialer.ts";
 
 const carrier = (state, more = {}) => ({
@@ -34,11 +34,30 @@ test("when only the texts were turned down, the business is not sent again", () 
   assert.equal(registrationBody(failed, form).business, undefined);
   assert.equal(registrationBody(failed, { ...form, individual: false }).business.entity_type, "PRIVATE_PROFIT");
   assert.equal(registrationView(failed).text, "Too vague");
+  assert.equal(textsCode(failed, form), false, "no code is texted when only the texts are sent again");
+  assert.equal(textsCode(carrier("not_submitted"), registrationForm(carrier("not_submitted"))), true);
+});
+
+test("a company is offered to an approved individual only, also while a company's numbers are still moving", () => {
+  assert.equal(mayAddCompany(carrier("approved", { registration: { brand_entity: "SOLE_PROPRIETOR" } })), true);
+  assert.equal(mayAddCompany(carrier("approved", { moving: true, registration: { brand_entity: "PRIVATE_PROFIT" } })), false);
+  assert.equal(mayAddCompany(carrier("brand_failed", { moving: true, registration: { brand_entity: "PRIVATE_PROFIT" } })), false);
+});
+
+test("nobody is told a code is on its way when it could not be sent, or that a refused registration was submitted", () => {
+  assert.equal(wasTaken(carrier("code_needed", { code: { to: "", sent_at: null, failure: "" } })), true);
+  assert.equal(wasTaken(carrier("code_needed", { code: { to: "", sent_at: null, failure: "The carriers could not text the code" } })), false);
+  assert.equal(wasTaken(carrier("brand_failed")), false);
+  assert.equal(wasTaken(carrier("campaign_pending")), true);
+});
+
+test("a kind of business the carriers would not take is not kept in the form", () => {
+  assert.equal(registrationForm(carrier("brand_failed", { registration: { business: { entity_type: "PUBLIC_PROFIT" } } })).business.entity_type, "PRIVATE_PROFIT");
 });
 
 test("each state says what happens next", () => {
   assert.equal(registrationView(carrier("not_submitted")).form, true);
-  assert.equal(registrationView(carrier("code_needed")).waiting, false);
+  assert.equal(registrationView(carrier("code_needed")).waiting, true, "a refusal meanwhile is seen");
   assert.equal(registrationView(carrier("campaign_pending")).waiting, true);
   assert.match(registrationView(carrier("brand_pending", { moving: true })).text, /individual registration/);
   assert.match(registrationView(carrier("brand_failed", { registration: { brand_entity: "PRIVATE_PROFIT" } })).text, /EIN/);

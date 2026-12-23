@@ -94,7 +94,7 @@ func (r role) serves(path string) bool {
 		return under("/api/v1/calls", "/api/v1/budgets", "/api/v1/recording", "/api/v1/voicemail-drops", "/api/v1/status",
 			"/api/v1/leads", "/api/v1/numbers", "/telnyx-sim")
 	case roleSMSAPI:
-		return under("/api/v1/sms", "/telnyx-sim")
+		return under("/api/v1/sms", "/api/v1/carrier", "/telnyx-sim") // the registration is for texts, and its webhooks and timer run on this side
 	case rolePhoneWebhooks, roleSMSWebhooks:
 		// Either takes any Telnyx event (the same checks and the same code), so a webhook sent to the wrong address is not lost;
 		// Telnyx is set up to send calls to one and texts to the other.

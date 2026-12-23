@@ -94,7 +94,17 @@ func (s *server) sendScheduled(ctx context.Context, sc scope, id string, ask tex
 	if err := s.mayUse(ctx, sc.orgID, sc.userID, lead, "texts"); err != nil {
 		return nil, err
 	}
-	m, err := s.deliver(ctx, sc.orgID, ask.LeadID, id, ask.From, to, ask.Text, "")
+	// The number chosen when it was written may have stopped texting since, or be off the agency's campaign: then another sends it.
+	from, err := s.numberFor(ctx, sc, lead, ask.From, "texts")
+	if err != nil {
+		return nil, err
+	}
+	if from != ask.From {
+		if _, err := s.st.db.Exec(ctx, `UPDATE sms_messages SET from_number = $2 WHERE id = $1`, id, from); err != nil {
+			return nil, err
+		}
+	}
+	m, err := s.deliver(ctx, sc.orgID, ask.LeadID, id, from, to, ask.Text, "")
 	if err == nil {
 		s.charge(ctx, sc.orgID, sc.userID, lead, "texts", 1, id)
 	}

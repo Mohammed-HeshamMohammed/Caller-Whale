@@ -6,7 +6,6 @@ import type { Carrier, CarrierBusiness, CarrierWords } from "./remote/dialer.ts"
 export const INDIVIDUAL = "SOLE_PROPRIETOR";
 export const COMPANY_KINDS: [string, string][] = [
   ["PRIVATE_PROFIT", "Private company (LLC or corporation)"],
-  ["PUBLIC_PROFIT", "Public company"],
   ["NON_PROFIT", "Non-profit"],
 ];
 
@@ -18,7 +17,7 @@ export function registrationView({ state, registration, moving }: Carrier): Regi
   const meanwhile = moving ? " Meanwhile your texts keep going out from your individual registration." : "";
   switch (state) {
     case "code_needed":
-      return { badge: "Enter the code", tone: "peach", text: "The carriers confirm that the mobile number is yours.", form: false, waiting: false };
+      return { badge: "Enter the code", tone: "peach", text: "The carriers confirm that the mobile number is yours.", form: false, waiting: true };
     case "brand_pending":
       return { badge: "Being checked", tone: "peach", text: "The carriers are checking your details." + meanwhile, form: false, waiting: true };
     case "campaign_pending":
@@ -50,9 +49,9 @@ export function registrationForm({ registration }: Carrier, toCompany = false): 
   const written = registration.campaign;
   return {
     individual: !toCompany && (!business.entity_type || business.entity_type === INDIVIDUAL),
-    business: { ...business, entity_type: business.entity_type && business.entity_type !== INDIVIDUAL ? business.entity_type : "PRIVATE_PROFIT" },
+    business: { ...business, entity_type: COMPANY_KINDS.some(([kind]) => kind === business.entity_type) ? business.entity_type : "PRIVATE_PROFIT" },
     campaign: {
-      description: written.description || null, message_flow: written.message_flow || null, sample1: written.sample1 || null, sample2: written.sample2 || null,
+      description: written.description || null, message_flow: written.message_flow || null, sample1: written.sample1 || null, sample2: written.sample2 || null, sample3: written.sample3 || null,
       privacy_link: written.privacy_link || null, terms_link: written.terms_link || null,
     },
   };
@@ -61,6 +60,21 @@ export function registrationForm({ registration }: Carrier, toCompany = false): 
 /** The carriers accepted the details and turned down only the description of the texts: the details are not asked for again. */
 export function onlyWords({ state, registration }: Carrier, form: RegistrationForm): boolean {
   return state === "campaign_failed" && form.individual === (registration.brand_entity === INDIVIDUAL);
+}
+
+/** Sending this form makes the carriers text a code: an individual's details, not only their texts. */
+export function textsCode(carrier: Carrier, form: RegistrationForm): boolean {
+  return form.individual && !onlyWords(carrier, form);
+}
+
+/** An approved individual may register a company. While a company's numbers are still moving to it, there is nothing to offer. */
+export function mayAddCompany({ state, registration }: Carrier): boolean {
+  return state === "approved" && registration.brand_entity === INDIVIDUAL;
+}
+
+/** What the owner sent was taken: neither turned down at once nor a code that could not be texted. */
+export function wasTaken({ state, code }: Carrier): boolean {
+  return state !== "brand_failed" && state !== "campaign_failed" && !code?.failure;
 }
 
 /** The form as the server takes it: only the fields of the kind chosen. */

@@ -243,7 +243,7 @@ func newServer(cfg config, st *store, keys *authverify.Keyset, r rules, c crm) (
 		}
 		s.webhookKey = pub
 	}
-	s.carrier, s.reg = t, t
+	s.carrier, s.reg = t, t.registrar()
 	return s, nil
 }
 

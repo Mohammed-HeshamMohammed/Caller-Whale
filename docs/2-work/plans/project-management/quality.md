@@ -37,7 +37,7 @@ flowchart LR
 | The pretend phone company | Calls and texts work without a real carrier | Every pull request |
 | CI summary | Every check passed; nothing merges without it | Every pull request |
 | Checks by hand | A person can do each step in the web app | Before the next step starts |
-| Real phone tests | Real calls and texts through Telnyx | After carrier registration |
+| Real phone tests | Real calls and texts through Telnyx | Calls once the Telnyx key is in; texts after carrier registration |
 | Security review | No high-severity problem is open | Weeks 17 to 18 |
 | Accessibility | WCAG 2.2 AA: keyboard, focus, both themes, 200% zoom | Web rebuild |
 | Speed | Public pages: LCP 2.5 s or less, INP 200 ms or less, CLS 0.1 or less | Web rebuild |

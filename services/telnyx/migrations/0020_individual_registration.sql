@@ -16,7 +16,14 @@ ALTER TABLE carrier_registrations
 -- The individual registration that keeps texts going while a company's is with the carriers; empty once the numbers have moved.
 ALTER TABLE carrier_registrations ADD COLUMN old_brand_id text, ADD COLUMN old_campaign_id text;
 
+-- The company brand an agency had before it registered as an individual: the carriers take one brand per EIN, so it is taken up again.
+ALTER TABLE carrier_registrations ADD COLUMN company_brand_id text;
+
+-- When a brand or campaign was asked for and no answer came back: it may exist, so it is looked for before another is paid for.
+ALTER TABLE carrier_registrations ADD COLUMN brand_asked_at timestamptz, ADD COLUMN campaign_asked_at timestamptz;
+
 -- The campaign each number is on: an individual's takes one number, and a move to a company takes them all to another.
-ALTER TABLE numbers ADD COLUMN campaign_id text NOT NULL DEFAULT '';
+ALTER TABLE numbers ADD COLUMN campaign_id text NOT NULL DEFAULT '',
+  ADD COLUMN campaign_refused_at timestamptz;           -- when the carriers last refused to put it on the campaign; tried again hours later
 UPDATE numbers n SET campaign_id = r.campaign_id FROM carrier_registrations r
   WHERE r.org_id = n.org_id AND r.campaign_id IS NOT NULL AND n.campaign_status IN ('ADDED', 'ASSIGNED');

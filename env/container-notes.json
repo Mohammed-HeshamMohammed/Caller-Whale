@@ -613,7 +613,7 @@
       }
     },
     "telnyx-sms-api": {
-      "description": "The browser's texts: sending, threads, consent, opt-outs, templates, bulk, settings and alerts. Hosts the texts simulator in simulate mode. One of six containers from services/telnyx (roles.go); network alias telnyx-sms-api, port 8124, no domain of its own.",
+      "description": "The browser's texts: sending, threads, consent, opt-outs, templates, bulk, settings and alerts, and the carrier registration. Hosts the texts simulator in simulate mode. One of six containers from services/telnyx (roles.go); network alias telnyx-sms-api, port 8124, no domain of its own.",
       "sources": [
         "services/telnyx/main.go",
         "services/telnyx/roles.go"

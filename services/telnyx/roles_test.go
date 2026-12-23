@@ -14,13 +14,13 @@ import (
 func TestEachContainerAnswersOnlyItsOwnRoutes(t *testing.T) {
 	cases := map[role][]string{
 		rolePhoneAPI:      {"/api/v1/calls", "/api/v1/calls/x/hangup", "/api/v1/numbers/+1", "/api/v1/budgets", "/api/v1/status", "/telnyx-sim/v2/calls"},
-		roleSMSAPI:        {"/api/v1/sms", "/api/v1/sms/threads/x", "/telnyx-sim/v2/messages"},
+		roleSMSAPI:        {"/api/v1/sms", "/api/v1/sms/threads/x", "/api/v1/carrier", "/api/v1/carrier/submit", "/telnyx-sim/v2/messages"},
 		rolePhoneWebhooks: {"/webhooks/telnyx"},
 		roleSMSWebhooks:   {"/webhooks/telnyx"},
 		rolePhoneJobs:     {},
 		roleSMSJobs:       {},
 	}
-	all := []string{"/api/v1/calls", "/api/v1/sms", "/webhooks/telnyx", "/api/v1/numbers/+1", "/telnyx-sim/v2/calls", "/api/v1/smsx"}
+	all := []string{"/api/v1/calls", "/api/v1/sms", "/api/v1/carrier/submit", "/webhooks/telnyx", "/api/v1/numbers/+1", "/telnyx-sim/v2/calls", "/api/v1/smsx"}
 	for r, own := range cases {
 		for _, p := range []string{"/healthz", "/version", "/status"} {
 			if !r.serves(p) {

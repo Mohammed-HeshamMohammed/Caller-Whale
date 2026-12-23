@@ -213,7 +213,7 @@ func ptr[T any](v T) *T { return &v }
 // What the carriers say about a number counts only for the campaign it is on.
 func TestNumberEventsFollowTheCampaign(t *testing.T) {
 	for _, c := range []struct{ kind, status, want string }{
-		{"ASSIGNMENT", "success", "ASSIGNED"}, {"ASSIGNMENT", "failed", "FAILED"}, {"STATUS_UPDATE", "ADDED", "ADDED"},
+		{"ASSIGNMENT", "success", "ASSIGNED"}, {"ASSIGNMENT", "failed", "PENDING"}, {"STATUS_UPDATE", "ADDED", "ADDED"},
 		{"STATUS_UPDATE", "PENDING", "PENDING"}, {"DELETION", "success", "DELETED"}, {"DELETION", "failed", ""},
 	} {
 		ev := event{EventType: "10dlc.phone_number.update", Payload: map[string]any{"type": c.kind, "status": c.status}}
@@ -250,7 +250,11 @@ func TestAnUnmatchedCompanyCanBeCorrected(t *testing.T) {
 	if r.state() != "brand_failed" {
 		t.Fatal(r.state())
 	}
-	r.BrandStatus = "REGISTRATION_PENDING"
+	r.justSent = true
+	if r.state() != "brand_pending" { // the check has not had time to end
+		t.Fatal(r.state())
+	}
+	r.justSent, r.BrandStatus = false, "REGISTRATION_PENDING"
 	if r.state() != "brand_pending" {
 		t.Fatal(r.state())
 	}
@@ -262,7 +266,7 @@ func TestAnUnmatchedCompanyCanBeCorrected(t *testing.T) {
 
 // The owner reads the carrier's own reason, whichever way it is written, and never our request.
 func TestCarrierReasonsAreReadable(t *testing.T) {
-	bodies := []string{`{"errors":[{"code":"10001","title":"Bad","detail":"The mobile number is not valid"}]}`, `{"detail":[{"loc":["body"],"msg":"The mobile number is not valid","type":"x"}]}`}
+	bodies := []string{`{"code":"10001","title":"Bad","detail":"The mobile number is not valid"}`, `{"errors":[{"code":"10001","title":"Bad","detail":"The mobile number is not valid"}]}`, `{"detail":[{"loc":["body"],"msg":"The mobile number is not valid","type":"x"}]}`}
 	for _, body := range bodies {
 		ts := newAnswer(t, http.StatusUnprocessableEntity, body)
 		tx := &telnyx{base: ts, key: "k", http: http.DefaultClient}
@@ -270,9 +274,21 @@ func TestCarrierReasonsAreReadable(t *testing.T) {
 			t.Errorf("%s: %q", body, got)
 		}
 	}
-	tx := &telnyx{base: newAnswer(t, http.StatusBadGateway, "<html>"), key: "k", http: http.DefaultClient}
-	if got := carrierDetail(tx.sendCode(t.Context(), "b")); !strings.HasPrefix(got, "it gave no reason") {
-		t.Errorf("no reason: %q", got)
+	for status, want := range map[int]string{http.StatusBadRequest: "they gave no reason", http.StatusBadGateway: "they did not answer", http.StatusUnauthorized: "they did not answer"} {
+		tx := &telnyx{base: newAnswer(t, status, "<html>"), key: "k", http: http.DefaultClient}
+		if got := carrierDetail(tx.sendCode(t.Context(), "b")); !strings.HasPrefix(got, want) {
+			t.Errorf("%d: %q", status, got)
+		}
+	}
+	// Neither a refusal nor a request that never got through puts a whole phone number in the log.
+	for _, base := range []string{newAnswer(t, http.StatusBadRequest, "{}"), "http://127.0.0.1:1"} {
+		tx := &telnyx{base: base, key: "k", http: http.DefaultClient}
+		if _, _, err := tx.moveNumber(t.Context(), "+15125550177", "c"); err == nil || strings.Contains(err.Error(), "5550177") {
+			t.Errorf("logged: %v", err)
+		}
+		if _, err := tx.accountNumbers(t.Context(), "+15125550177"); err == nil || strings.Contains(err.Error(), "5550177") {
+			t.Errorf("logged: %v", err)
+		}
 	}
 }
 

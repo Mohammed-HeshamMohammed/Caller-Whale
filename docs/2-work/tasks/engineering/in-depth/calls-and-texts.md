@@ -1,7 +1,7 @@
 # Calls and texts
 
 `dialer-sms`, the six `telnyx-*` containers, `centrifugo`. Plan: [messaging, texting and calling](../../../plans/in-depth/messaging-sms-voice.md).
-Nothing calls or texts a real lead until the dialer leaves simulate mode and 10DLC is approved.
+Nothing calls or texts a real lead until the dialer leaves simulate mode. Texts also wait for the carrier registration (10DLC); calls do not (D431).
 
 | ID | Task | Phase | Needs | Source | Owner | Taken by | Status | AI review | Human review |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |

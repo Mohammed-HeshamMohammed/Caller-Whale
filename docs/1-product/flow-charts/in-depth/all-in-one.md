@@ -1121,6 +1121,7 @@ stateDiagram-v2
     campaign_failed --> campaign_pending: Corrected and sent again
     campaign_pending --> approved: Campaign provisioned
     approved --> brand_pending: An individual registers a company
+    approved --> campaign_failed: Suspended by the carriers
     approved --> [*]
 ```
 

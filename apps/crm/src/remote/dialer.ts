@@ -52,7 +52,7 @@ export type CarrierBusiness = {
   entity_type: string; legal_name: string; display_name: string; ein: string; first_name: string; last_name: string;
   email: string; phone: string; street: string; city: string; state: string; postal_code: string; website: string;
 };
-export type CarrierWords = { description: string; message_flow: string; sample1: string; sample2: string; privacy_link: string; terms_link: string };
+export type CarrierWords = { description: string; message_flow: string; sample1: string; sample2: string; sample3: string; privacy_link: string; terms_link: string };
 export type Carrier = {
   state: "not_submitted" | "code_needed" | "brand_pending" | "brand_failed" | "campaign_pending" | "campaign_failed" | "approved";
   registration: { business: Partial<CarrierBusiness>; campaign: Partial<CarrierWords>; brand_entity: string; brand_failure: string; campaign_failure: string };

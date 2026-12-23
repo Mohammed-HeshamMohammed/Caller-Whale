@@ -12,6 +12,7 @@ package telnyx
 
 import (
 	"bytes"
+	"cmp"
 	"crypto/ed25519"
 	"crypto/hmac"
 	"encoding/base64"
@@ -53,6 +54,8 @@ type simulator struct {
 	brands          map[string]*simBrand // 10DLC
 	campaigns       map[string]string    // campaign -> its brand
 	onCampaign      map[string]string    // number -> its campaign
+	campaignSaid    map[string]string    // campaign -> its status, when a test gave it one
+	numberSaid      map[string]string    // number -> its assignment's status, when a test gave it one
 }
 
 type simStep struct {
@@ -114,14 +117,20 @@ func (s *simulator) handler() http.Handler {
 			"outbound": map[string]any{"outbound_voice_profile_id": profile}}})
 	}))
 	mux.HandleFunc("POST /v2/10dlc/brand", s.auth(s.brand))
+	mux.HandleFunc("GET /v2/10dlc/brand", s.auth(s.listBrands))
 	mux.HandleFunc("GET /v2/10dlc/brand/{id}", s.auth(s.brand))
+	mux.HandleFunc("PUT /v2/10dlc/brand/{id}", s.auth(s.brand))
+	mux.HandleFunc("PUT /v2/10dlc/brand/{id}/revet", s.auth(s.brand))
 	mux.HandleFunc("POST /v2/10dlc/brand/{id}/smsOtp", s.auth(s.brandCode))
 	mux.HandleFunc("PUT /v2/10dlc/brand/{id}/smsOtp", s.auth(s.brandCode))
 	mux.HandleFunc("POST /v2/10dlc/campaignBuilder", s.auth(s.newCampaign))
+	mux.HandleFunc("GET /v2/10dlc/campaign", s.auth(s.listCampaigns))
 	mux.HandleFunc("GET /v2/10dlc/campaign/{id}", s.auth(s.campaign))
 	mux.HandleFunc("DELETE /v2/10dlc/campaign/{id}", s.auth(s.endCampaign))
 	mux.HandleFunc("POST /v2/10dlc/phone_number_campaigns", s.auth(s.numberCampaign))
 	mux.HandleFunc("PUT /v2/10dlc/phone_number_campaigns/{phone}", s.auth(s.numberCampaign))
+	mux.HandleFunc("GET /v2/10dlc/phone_number_campaigns/{phone}", s.auth(s.whichCampaign))
+	mux.HandleFunc("DELETE /v2/10dlc/phone_number_campaigns/{phone}", s.auth(s.whichCampaign))
 	mux.HandleFunc("POST /sim/inbound-call", s.auth(s.inboundCall))
 	mux.HandleFunc("POST /sim/inbound-sms", s.auth(s.inboundText))
 	mux.HandleFunc("POST /sim/say", s.auth(s.say))
@@ -811,43 +820,81 @@ func (s *simulator) say(w http.ResponseWriter, r *http.Request) {
 }
 
 type simBrand struct {
-	name, entity  string
-	texted, right bool // an individual's code
+	name, entity, ein, mobile string
+	corrected                 string // the name it was corrected to, until it is checked again
+	made                      time.Time
+	texted, right             bool // an individual's code
 }
 
-// brand answers 10DLC brand registration and reading: pending when created, verified when read (an individual's once their code was
-// entered), refused when the display name says "Refused".
+// brand answers 10DLC brand registration, reading, correcting and checking again: pending when created, verified when read (an
+// individual's once their code was entered), refused when the display name says "Refused", not matched to its EIN when it says "Unmatched".
 func (s *simulator) brand(w http.ResponseWriter, r *http.Request) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	if r.Method == http.MethodPost {
-		var ask struct{ DisplayName, EntityType, MobilePhone string }
-		if err := json.NewDecoder(r.Body).Decode(&ask); err != nil || ask.DisplayName == "" || ask.EntityType == "" || ask.EntityType == individual && ask.MobilePhone == "" {
+	id := r.PathValue("id")
+	b := s.brands[id]
+	var ask struct{ DisplayName, EntityType, EIN, Phone, MobilePhone string }
+	_ = json.NewDecoder(r.Body).Decode(&ask)
+	switch {
+	case r.Method == http.MethodPost:
+		if ask.DisplayName == "" || ask.EntityType == "" || ask.EntityType == individual && ask.MobilePhone == "" {
 			telnyxError(w, http.StatusBadRequest, "10001", "Invalid brand", "entityType, displayName and an individual's mobilePhone are required")
 			return
 		}
 		if s.brands == nil {
 			s.brands = map[string]*simBrand{}
 		}
-		id, identity := "B"+strings.ToUpper(newUUID()[:6]), "UNVERIFIED"
-		if ask.EntityType == individual {
-			identity = "PENDING"
+		id, b = "B"+strings.ToUpper(newUUID()[:6]), &simBrand{name: ask.DisplayName, entity: ask.EntityType, ein: ask.EIN, mobile: ask.MobilePhone, made: s.now()}
+		s.brands[id] = b
+		answer := b.says(id)
+		answer["status"] = "REGISTRATION_PENDING"
+		if b.entity != individual {
+			answer["identityStatus"] = "UNVERIFIED"
 		}
-		s.brands[id] = &simBrand{name: ask.DisplayName, entity: ask.EntityType}
-		writeJSON(w, http.StatusOK, map[string]any{"brandId": id, "identityStatus": identity, "status": "REGISTRATION_PENDING"})
+		writeJSON(w, http.StatusOK, answer)
 		return
-	}
-	b := s.brands[r.PathValue("id")]
-	switch {
 	case b == nil:
 		telnyxError(w, http.StatusNotFound, "10004", "Not found", "no such brand")
-	case strings.Contains(b.name, "Refused"):
-		writeJSON(w, http.StatusOK, map[string]any{"brandId": r.PathValue("id"), "identityStatus": "UNVERIFIED", "status": "REGISTRATION_FAILED", "failureReasons": "The EIN does not match the legal name (simulated)."})
-	case b.entity == individual && !b.right:
-		writeJSON(w, http.StatusOK, map[string]any{"brandId": r.PathValue("id"), "identityStatus": "PENDING", "status": "OK"})
-	default:
-		writeJSON(w, http.StatusOK, map[string]any{"brandId": r.PathValue("id"), "identityStatus": "VERIFIED", "status": "OK"})
+		return
+	case r.Method == http.MethodPut && ask.DisplayName != "": // a correction; it counts once the brand is checked again
+		b.corrected = ask.DisplayName
+		if b.entity == individual {
+			b.name = ask.DisplayName
+		}
+	case r.Method == http.MethodPut && strings.HasSuffix(r.URL.Path, "/revet") && b.corrected != "":
+		b.name, b.corrected = b.corrected, ""
 	}
+	writeJSON(w, http.StatusOK, b.says(id))
+}
+
+// says is what the simulator answers about a brand, with the fields both the list and the single brand have.
+func (b *simBrand) says(id string) map[string]any {
+	answer := map[string]any{"brandId": id, "entityType": b.entity, "displayName": b.name, "ein": b.ein, "mobilePhone": b.mobile,
+		"createdAt": b.made.UTC().Format("2006-01-02T15:04:05.000000"), "identityStatus": "VERIFIED", "status": "OK"}
+	switch {
+	case strings.Contains(b.name, "Refused"):
+		answer["identityStatus"], answer["status"], answer["failureReasons"] = "UNVERIFIED", "REGISTRATION_FAILED", "The EIN does not match the legal name (simulated)."
+	case strings.Contains(b.name, "Unmatched"):
+		answer["identityStatus"] = "UNVERIFIED"
+	case b.entity == individual && !b.right:
+		answer["identityStatus"] = "PENDING"
+	}
+	return answer
+}
+
+func (s *simulator) listBrands(w http.ResponseWriter, r *http.Request) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	list := []map[string]any{}
+	for id, b := range s.brands {
+		if b.entity == r.URL.Query().Get("entityType") {
+			answer := b.says(id)
+			delete(answer, "ein") // the list leaves these out
+			delete(answer, "mobilePhone")
+			list = append(list, answer)
+		}
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"records": list, "page": 1, "totalRecords": len(list)})
 }
 
 // brandCode texts an individual's code (POST) and checks it (PUT). No text is sent: the code is always practiceCode.
@@ -914,7 +961,38 @@ func (s *simulator) newCampaign(w http.ResponseWriter, r *http.Request) {
 
 // campaign answers reading one: provisioned.
 func (s *simulator) campaign(w http.ResponseWriter, r *http.Request) {
-	writeJSON(w, http.StatusOK, map[string]any{"campaignId": r.PathValue("id"), "campaignStatus": "MNO_PROVISIONED"})
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	id := r.PathValue("id")
+	writeJSON(w, http.StatusOK, map[string]any{"campaignId": id, "status": "ACTIVE", "campaignStatus": cmp.Or(s.campaignSaid[id], campaignLive)})
+}
+
+func (s *simulator) listCampaigns(w http.ResponseWriter, r *http.Request) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	list := []map[string]any{}
+	for id, brand := range s.campaigns {
+		if brand == r.URL.Query().Get("brandId") {
+			list = append(list, map[string]any{"campaignId": id, "brandId": brand, "status": "ACTIVE", "campaignStatus": cmp.Or(s.campaignSaid[id], "TCR_PENDING")})
+		}
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"records": list, "page": 1, "totalRecords": len(list)})
+}
+
+// whichCampaign answers which campaign a number is on (GET) or takes it off (DELETE).
+func (s *simulator) whichCampaign(w http.ResponseWriter, r *http.Request) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	phone := r.PathValue("phone")
+	campaign := s.onCampaign[phone]
+	if campaign == "" {
+		telnyxError(w, http.StatusNotFound, "10004", "Not found", "the number is not on a campaign")
+		return
+	}
+	if r.Method == http.MethodDelete {
+		delete(s.onCampaign, phone)
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"phoneNumber": phone, "campaignId": campaign, "assignmentStatus": cmp.Or(s.numberSaid[phone], "ASSIGNED")})
 }
 
 func (s *simulator) endCampaign(w http.ResponseWriter, r *http.Request) {
@@ -946,5 +1024,5 @@ func (s *simulator) numberCampaign(w http.ResponseWriter, r *http.Request) {
 		s.onCampaign = map[string]string{}
 	}
 	s.onCampaign[ask.PhoneNumber] = ask.CampaignID
-	writeJSON(w, http.StatusOK, map[string]any{"phoneNumber": ask.PhoneNumber, "campaignId": ask.CampaignID, "assignmentStatus": "ASSIGNED"})
+	writeJSON(w, http.StatusOK, map[string]any{"phoneNumber": ask.PhoneNumber, "campaignId": ask.CampaignID, "assignmentStatus": cmp.Or(s.numberSaid[ask.PhoneNumber], "ASSIGNED")})
 }
