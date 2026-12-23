@@ -2,7 +2,7 @@
 
 **Being split (2026-11-22, D389):** this folder (package `telnyx`) becomes six containers, named for what they do and the carrier they use: `telnyx-phone-api` (8113), `telnyx-phone-webhooks` (8122), `telnyx-phone-jobs` (8123) for calls and `telnyx-sms-api` (8124), `telnyx-sms-webhooks` (8125), `telnyx-sms-jobs` (8126) for texts. Until the new Coolify apps run, `cmd/dialer-sms` runs every part in one program, as deployed (image `cw-dialer-sms`, network name `dialer-sms`, which is also its caller name in authz's and billing's token lists).
 
-Feature 3: calling and texting leads through **Telnyx** (Voice API / Call Control, SIP for browser calling, Messaging API), the carrier's webhooks, and logging every finished call in the CRM. With `TELNYX_MODE=simulate` (the default) it talks to a **built-in Telnyx simulator** instead, so the CRM's calling and texting rules can be tried end to end before any minute is bought.
+Feature 3: calling and texting leads through **Telnyx** (Voice API / Call Control, SIP for browser calling, Messaging API), the carrier's webhooks, and logging every finished call in the CRM. Without a real Telnyx key it talks to a **built-in Telnyx simulator** instead, so the CRM's calling and texting rules can be tried end to end before any minute is bought.
 
 | | |
 | --- | --- |
@@ -10,7 +10,7 @@ Feature 3: calling and texting leads through **Telnyx** (Voice API / Call Contro
 | Language | Go |
 | Default port | 8113 |
 | Owns data | Yes, its own PostgreSQL schema (`dialer_sms`) |
-| Status | Built and tested against the simulator (2026-11-15). Not deployed: it needs its own Coolify application (ask the owner first). Never run against real Telnyx yet |
+| Status | Built and tested against the simulator (2026-11-15). Deployed on the simulator. Never run against real Telnyx yet |
 
 ## The six containers
 
@@ -117,10 +117,23 @@ It can also run on its own: `go run . sim` (`SIM_PORT`, `SIM_WEBHOOK_URL`, `TELN
 
 ## Switching from simulate to live Telnyx
 
-1. In the Telnyx portal: buy a number; make a **Call Control application** (its id is `TELNYX_CONNECTION_ID`) with its webhook URL set to `https://<the dialer's public host>/webhooks/telnyx`, and give it an **outbound voice profile** (without one it cannot dial out); make a **messaging profile** with the same webhook URL (`TELNYX_MESSAGING_PROFILE_ID`) and register it for 10DLC (takes days to weeks); for browser calling, a **credential SIP connection** (`TELNYX_SIP_CONNECTION_ID`). Give that connection **no outbound voice profile**: it should only take the calls the dialer puts through to it. With one, a browser could dial any number itself, past the dialer's hours, do-not-call list, allowed countries and budgets, so the dialer refuses calling tokens until it is removed. On the same connection, set **SIP URI calling** to **internal** only, so the dialer can put a call through to a browser at `sip:<login>@sip.telnyx.com` and nobody outside the account can. Copy the **API key** and the **public key** (Keys & Credentials).
-2. Give the dialer a public address for `/webhooks/telnyx` only (a gateway route, like `voice.callerwhale.com=http://dialer-sms:8113`, with Cloudflare challenges off for it).
-3. Set `TELNYX_MODE=live`, `TELNYX_API_KEY`, `TELNYX_CONNECTION_ID`, `TELNYX_PUBLIC_KEY`, `TELNYX_MESSAGING_PROFILE_ID`, and redeploy. The service refuses to start in live mode without the first three. Nothing else changes: the same code path ran against the simulator.
-4. Assign the number to the workspace (`PUT /api/v1/numbers/{number}`) and make one real call to a phone of your own before anyone else uses it.
+1. Put the Telnyx **API key** in `TELNYX_API_KEY` (`env/dialer-sms.production`, then the application in Coolify), leave `TELNYX_MODE` empty, and redeploy. That is the only setting. With a real key (they start with `KEY`) the service goes live; `TELNYX_MODE=simulate` keeps the simulator.
+2. In the Telnyx portal, add money and buy a US number. The first workspace to call or text gets it, with nothing to set up. Other workspaces get theirs from an admin (`PUT /api/v1/numbers/{number}`).
+3. The owner submits the agency's business under Settings → Carrier registration: calls open once it is verified, texts once its campaign is approved (`CARRIER_CHECK`). A registration made while simulating does not count.
+4. Make one real call to a phone of your own before anyone else uses it.
+
+**What the service does at start (`setup.go`).** It finds these in the Telnyx account by name, or makes them, and puts right only what calls and texts need:
+
+| In the account | Name | Set so that |
+| --- | --- | --- |
+| Outbound voice profile | Caller Whale outgoing calls | Calls can go out, to the United States and Canada (change the countries in the portal; that stays) |
+| Call Control application | Caller Whale calls | It uses that profile, and sends version 2 webhooks here |
+| Credential SIP connection | Caller Whale browser phone | Only calls from this account reach it, and it has no outbound voice profile: with one, a browser could dial any number itself, past the hours, do-not-call list, allowed countries and budgets, so the dialer refuses calling tokens until it is removed |
+| Messaging profile | Caller Whale texts | Lead texts and delivery reports come here |
+
+It also reads the webhooks' public key, sends the workspaces' numbers here, and forgets the simulator's browser logins and "verified" registrations. Webhooks go to `https://dialer.callerwhale.com/webhooks/telnyx`. An id given in `TELNYX_CONNECTION_ID`, `TELNYX_SIP_CONNECTION_ID` or `TELNYX_MESSAGING_PROFILE_ID`, or a `TELNYX_PUBLIC_KEY` or `TELNYX_WEBHOOK_URL`, is used instead. Two installations on one Telnyx account must give their own ids, or they share these.
+
+If Telnyx refuses (a wrong key, an account not verified yet), the service does not start and its log says why.
 
 ## Coolify
 

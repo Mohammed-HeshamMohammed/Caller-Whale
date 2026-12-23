@@ -294,3 +294,19 @@ test("an outcome the dialer had already logged differently says so instead of cl
   dialer.get = async () => ({ id: "call-1", outcome: "Not interested" });
   assert.deepEqual(await calling.wrapUp({ outcome: "Not interested" }), { logHere: false });
 });
+
+test("the browser phone picks up the call it placed by itself, and nothing after it ends", async () => {
+  const { dialer } = fakeDialer([{ id: "call-1", answered_at: "2026-11-27T15:00:04Z", ended_at: "2026-11-27T15:00:49Z", hangup_source: "callee" }]);
+  const expected = [];
+  const browserPhone = { mute: () => {}, expect: on => expected.push(on) };
+  const clock = manualClock();
+  const calling = createCalling({ dialer, hasDialer: () => true, every: clock.every, real: noReal, browserPhone });
+  await calling.start(signedIn, lead);
+  assert.deepEqual(expected, [true]);
+  await clock.run();
+  assert.deepEqual(expected, [true, false]);
+  clearCallOutcome();
+  const refused = createCalling({ dialer: { ...dialer, place: async () => Promise.reject(new Error("no")) }, hasDialer: () => true, every: clock.every, real: noReal, browserPhone });
+  await refused.start(signedIn, lead);
+  assert.deepEqual(expected, [true, false, true, false], "a refused call leaves nothing to pick up");
+});

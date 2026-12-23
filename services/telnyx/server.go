@@ -697,8 +697,8 @@ func (s *server) listNumbers(q *req) error {
 	return rows.Err()
 }
 
-// putNumber gives one of the workspace's carrier numbers to a person (who takes its inbound calls and texts). Renting the
-// number is done on the carrier's side first; a number another workspace has is refused.
+// putNumber gives one of the workspace's carrier numbers to a person (who takes its inbound calls and texts). The number is bought
+// on the carrier's side first; its calls and texts are then sent here. A number another workspace has is refused.
 func (s *server) putNumber(q *req) error {
 	if !q.sc.can("admin") {
 		return forbidden("Only a workspace admin can set up phone numbers.")
@@ -730,6 +730,14 @@ func (s *server) putNumber(q *req) error {
 		return bad("Choose a team.")
 	}
 	ctx := q.r.Context()
+	if !s.cfg.simulate {
+		if err := s.carrier.attachNumber(ctx, phone); errors.Is(err, errNotOurNumber) {
+			return conflictErr("That number is not on the Telnyx account yet. Buy it there first.")
+		} else if err != nil {
+			log.Printf("WARN setting up %s: %v", maskNumber(phone), err)
+			return &apiError{http.StatusBadGateway, "carrier", "The carrier did not set the number up. Try again in a moment."}
+		}
+	}
 	if ask.Default {
 		if _, err := s.st.db.Exec(ctx, `UPDATE numbers SET is_default = false WHERE org_id = $1 AND phone_number <> $2`, q.sc.orgID, phone); err != nil {
 			return err
@@ -775,8 +783,8 @@ func (s *server) callingToken(q *req) error {
 			log.Printf("WARN making a calling login: %v", err)
 			return &apiError{502, "carrier", "The carrier did not make a calling login. Try again in a moment."}
 		}
-		if _, err = s.st.db.Exec(ctx, `INSERT INTO agent_credentials (user_id, credential_id, sip_username) VALUES ($1, $2, $3) ON CONFLICT (user_id) DO NOTHING`,
-			q.sc.userID, id, username); err != nil {
+		if _, err = s.st.db.Exec(ctx, `INSERT INTO agent_credentials (user_id, credential_id, sip_username, connection_id) VALUES ($1, $2, $3, $4) ON CONFLICT (user_id) DO NOTHING`,
+			q.sc.userID, id, username, s.cfg.sipConnectionID); err != nil {
 			return err
 		}
 		if err = s.st.db.QueryRow(ctx, `SELECT credential_id FROM agent_credentials WHERE user_id = $1`, q.sc.userID).Scan(&credID); err != nil {

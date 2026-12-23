@@ -115,6 +115,12 @@ export function toggleMute() {
   set({ muted: !state.muted });
 }
 
+/** A call the Calls page placed: while it goes on, the browser phone answers the ring that puts the lead through. */
+export function expectOwnCall(on: boolean): void {
+  set({ expectRing: on ? Date.now() + 120000 : 0 });
+  if (on) void startPhone();
+}
+
 let polling: ReturnType<typeof setInterval> | null = null;
 
 /** Calls a lead: the phone service dials the CRM's number for them, and puts the call through to this browser when a person answers. */
