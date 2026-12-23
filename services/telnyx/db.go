@@ -10,6 +10,7 @@ import (
 	"io/fs"
 	"log"
 	"sort"
+	"strings"
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -31,6 +32,11 @@ func openStore(ctx context.Context, url string) (*store, error) {
 		return nil, fmt.Errorf("DATABASE_URL: %w", err)
 	}
 	cfg.ConnConfig.RuntimeParams["search_path"] = "dialer_sms,public"
+	// Many people call at once, and every carrier event, screen refresh and finished call needs a connection for a moment. The default
+	// is as few as four. Six containers on one database stay under PostgreSQL's usual 100.
+	if !strings.Contains(url, "pool_max_conns") {
+		cfg.MaxConns = 16
+	}
 	db, err := pgxpool.NewWithConfig(ctx, cfg)
 	if err != nil {
 		return nil, err

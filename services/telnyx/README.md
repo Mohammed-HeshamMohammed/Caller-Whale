@@ -29,6 +29,7 @@ port, settings (`env/<name>.production.example`, the same on all six except `POR
 - **Why calls and texts apart:** Telnyx sends a call's webhooks to the call's webhook URL and texts' to the messaging profile's, and
   wants each answered within about two seconds. A texting burst, a bulk send or a slow CRM never delays a call's reaction (answer,
   machine hang-up, the voicemail at the beep).
+- **Many people at once:** each person has one call at a time (a second tab is refused, `oneCallAtATime`); an agency has as many as staff allow. At most four finished calls are saved to the CRM at a time (`settling`), so a slow CRM never uses up the 16 database connections and stops calling. `TestThirtyPeopleCallAtOnce` plays thirty.
 - **Two copies of anything are safe:** settling and scheduled texts lock their rows (`SKIP LOCKED`); every other timed pass takes an
   advisory lock for its length (`onlyOne`), so one copy does it and the other skips the round. Webhooks are stored once by event id.
 - **A webhook at the wrong address is not lost:** either webhooks container takes any Telnyx event with the same checks and code.

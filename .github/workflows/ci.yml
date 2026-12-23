@@ -214,6 +214,8 @@ jobs:
         --- PASS: TestAnUnsureAnswerIsPutThroughToTheCaller
         --- PASS: TestGoingLiveForgetsTheSimulator
         --- PASS: TestTheFirstAgencyGetsTheNumberTheOwnerBought
+        --- PASS: TestThirtyPeopleCallAtOnce
+        --- PASS: TestOnePersonHasOneCallAtATime
 
   auth:
     needs: changes
