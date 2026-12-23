@@ -13,6 +13,7 @@ package telnyx
 
 import (
 	"bytes"
+	"cmp"
 	"context"
 	"crypto/ed25519"
 	"encoding/base64"
@@ -75,6 +76,15 @@ type telnyx struct {
 
 var errCarrier = errors.New("the carrier refused the request")
 
+// refusal is Telnyx's answer to a request it did not take: errCarrier, with the HTTP status and the reason in its words.
+type refusal struct {
+	status       int
+	what, reason string
+}
+
+func (r *refusal) Error() string { return errCarrier.Error() + ": " + r.what }
+func (r *refusal) Unwrap() error { return errCarrier }
+
 func (t *telnyx) do(ctx context.Context, method, path string, body any, scenario string, into any) error {
 	var reader io.Reader
 	if body != nil {
@@ -102,13 +112,17 @@ func (t *telnyx) do(ctx context.Context, method, path string, body any, scenario
 	if res.StatusCode/100 != 2 {
 		var e struct {
 			Errors []struct{ Code, Title, Detail string } `json:"errors"`
+			Detail []struct{ Msg string }                 `json:"detail"` // how 10DLC says a field is wrong
 		}
 		_ = json.Unmarshal(data, &e)
-		detail := strconv.Itoa(res.StatusCode)
+		detail, reason := strconv.Itoa(res.StatusCode), ""
 		if len(e.Errors) > 0 {
 			detail += " " + e.Errors[0].Code + " " + e.Errors[0].Title + ": " + e.Errors[0].Detail
+			reason = cmp.Or(e.Errors[0].Detail, e.Errors[0].Title)
+		} else if len(e.Detail) > 0 {
+			detail, reason = detail+" "+e.Detail[0].Msg, e.Detail[0].Msg
 		}
-		return fmt.Errorf("%w: %s %s: %s", errCarrier, method, path, detail)
+		return &refusal{res.StatusCode, method + " " + path + ": " + detail, reason}
 	}
 	if into == nil {
 		return nil

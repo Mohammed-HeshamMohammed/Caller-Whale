@@ -11,6 +11,7 @@ import {
   Handshake,
   Timer,
   HardDrives,
+  IdentificationCard,
   LockKey,
   ShieldCheck,
   WarningCircle,
@@ -24,6 +25,8 @@ import { activeTeam } from "./team-switch.ts";
 import { LearningChoice } from "./LearningChoice.jsx";
 import { CaptionsChoice } from "./CaptionsChoice.jsx";
 import { HandoffFormBuilder } from "./HandoffFormBuilder.jsx";
+import { CarrierRegistration } from "./CarrierRegistration.jsx";
+import { dialerBase } from "./remote/dialer.ts";
 import { StatusRules } from "./StatusRules.jsx";
 import { PhoneNumbers } from "./PhoneNumbers.jsx";
 import { Badge, Select, Button, Card, Empty, Field, Modal, PageHeader, Person, Segmented, DataTable, Status, count, downloadCsv, money, useTableView } from "./ui.jsx";
@@ -392,6 +395,7 @@ export function Settings({ section = "workspace" }) {
       ? [
           { id: "handoff", label: "Handoff form", icon: Handshake },
           ...(state.remote ? [{ id: "statuses", label: "Statuses", icon: Timer }] : []),
+          ...(state.remote && dialerBase() ? [{ id: "carrier", label: "Carrier registration", icon: IdentificationCard }] : []),
           { id: "permissions", label: "People & permissions", icon: ShieldCheck },
           { id: "integrations", label: "Communication", icon: Envelope },
           { id: "services", label: "Services & storage", icon: Database },
@@ -411,6 +415,7 @@ export function Settings({ section = "workspace" }) {
         ))}
       </div>
       {section === "handoff" && <HandoffFormBuilder notify={notify} />}
+      {section === "carrier" && <CarrierRegistration notify={notify} />}
       {section === "statuses" && state.remote && <StatusRules notify={notify} />}
       {section === "workspace" && state.remote && capability(state, "admin") && <LearningChoice notify={notify} />}
       {section === "workspace" && state.remote && <CaptionsChoice notify={notify} owner={["owner", "solo"].includes(state.role)} />}

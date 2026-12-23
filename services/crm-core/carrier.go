@@ -185,20 +185,21 @@ func (s *server) staffClearTexting(q *req) error {
 	return nil
 }
 
-// carrierFor is what /api/v1/me says about calling, texting and importing for the agency (D314). Without the check every one is open.
+// carrierFor is what /api/v1/me says about calling, texting and importing for the agency (D314). Without the check every one is open;
+// calling always is (D431), so importing goes by the verified brand itself.
 func (s *server) carrierFor(ctx context.Context, org string) map[string]any {
 	out := map[string]any{"state": "", "may_call": true, "may_text": true, "may_import": true, "step": "ok"}
-	var state, step string
+	var state, step, identity string
 	var call, text bool
-	err := s.st.db.QueryRow(ctx, `SELECT state, may_call, may_text, step FROM carrier_standing WHERE org_id = $1`, org).Scan(&state, &call, &text, &step)
+	err := s.st.db.QueryRow(ctx, `SELECT state, may_call, may_text, step, brand_identity FROM carrier_standing WHERE org_id = $1`, org).Scan(&state, &call, &text, &step, &identity)
 	switch {
 	case err == nil:
 		out["state"], out["may_call"], out["may_text"], out["step"] = state, call, text, step
 		if s.cfg.carrierCheck {
-			out["may_import"] = call
+			out["may_import"] = identity == "VERIFIED" || identity == "VETTED_VERIFIED"
 		}
 	case s.cfg.carrierCheck:
-		out["state"], out["may_call"], out["may_text"], out["may_import"] = "not_submitted", false, false, false
+		out["state"], out["may_text"], out["may_import"] = "not_submitted", false, false
 	}
 	return out
 }

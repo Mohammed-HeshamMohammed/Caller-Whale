@@ -4,7 +4,7 @@ export type HelpArticle = { slug: string; title: string; topic: string; roles: s
 export const helpArticles: HelpArticle[] = [
   { slug: "start", title: "Getting started as an owner", topic: "Setup", roles: ["owner"], body: [
     "Open the CRM from your dashboard. Invite your people from Dashboard → Invitations, then upload your first list under Source lists.",
-    "Before real calls and texts, your business has to be registered with the phone carriers. That screen is not in the app yet: owners and admins can write to us from the dashboard.",
+    "Before you text people in the United States, register with the phone carriers in the CRM under Settings → Carrier registration, as an individual or as a company. Calls do not need it.",
   ] },
   { slug: "invite", title: "Inviting people and roles", topic: "People", roles: ["owner", "admin", "manager"], body: [
     "Invite by email from Dashboard → Invitations. Choose the role (caller, closer, researcher, team lead, admin or client) and the team.",

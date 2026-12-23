@@ -37,10 +37,16 @@ func TestCarrierStandingFromTheDialer(t *testing.T) {
 	// With the check on, nothing is open before the dialer reports a verified brand.
 	e.s.cfg.carrierCheck = true
 	_, me := e.call(alice, orgA, "GET", "/api/v1/me", nil)
-	if c := me["carrier"].(map[string]any); c["may_import"] != false || c["state"] != "not_submitted" {
+	if c := me["carrier"].(map[string]any); c["may_import"] != false || c["may_call"] != true || c["state"] != "not_submitted" {
 		t.Fatalf("before any report: %v", c)
 	}
-	report(map[string]any{"org_id": orgA, "state": "campaign_pending", "check_required": true, "may_call": true, "may_text": false, "step": "ok"}, token)
+	// Calls are open without a registration (D431); importing still waits for the verified brand.
+	report(map[string]any{"org_id": orgA, "state": "brand_pending", "check_required": true, "may_call": true, "may_text": false, "brand_identity": "UNVERIFIED", "step": "ok"}, token)
+	_, me = e.call(alice, orgA, "GET", "/api/v1/me", nil)
+	if c := me["carrier"].(map[string]any); c["may_import"] != false || c["may_call"] != true {
+		t.Fatalf("a brand on its way: %v", c)
+	}
+	report(map[string]any{"org_id": orgA, "state": "campaign_pending", "check_required": true, "may_call": true, "may_text": false, "brand_identity": "VERIFIED", "step": "ok"}, token)
 	_, me = e.call(alice, orgA, "GET", "/api/v1/me", nil)
 	if c := me["carrier"].(map[string]any); c["may_import"] != true || c["may_text"] != false {
 		t.Fatalf("a verified brand: %v", c)

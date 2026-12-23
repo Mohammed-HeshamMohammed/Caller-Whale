@@ -641,7 +641,7 @@ Gaps filled in the same review: erasure keeps only the blocked number (D367), re
 | D311 | A Caller Whale account needs its holder to be 18 or older, confirmed at sign-up, as the terms say today. Personal chats follow the same rule. | [07-platform-and-rollout](people-teams-chats-clients/07-platform-and-rollout.md) |
 | D312 | One agency is built and tested to stay fast up to 200 people, 50 teams and 1 million leads. Larger agencies talk to Caller Whale first. | [07-platform-and-rollout](people-teams-chats-clients/07-platform-and-rollout.md) |
 | D313 | Anyone can open a sample agency with made-up teams, leads and chats to explore every screen. Real calling, texting and imports need a paid plan and the carrier check. | [07-platform-and-rollout](people-teams-chats-clients/07-platform-and-rollout.md) |
-| D314 | Before paying, an owner can create teams and clients and invite people. Nobody can call, text or import real leads until the plan is paid and the carrier check passes. | [07-platform-and-rollout](people-teams-chats-clients/07-platform-and-rollout.md) |
+| D314 | Before paying, an owner can create teams and clients and invite people. Nobody can call, text or import real leads until the plan is paid and the carrier check passes. *Amended by D431: calls do not wait for the carrier check.* | [07-platform-and-rollout](people-teams-chats-clients/07-platform-and-rollout.md) |
 | D315 | The sample agency runs on made-up data inside the person's own tab, as the CRM's sample workspace does today. Nothing from it ever reaches the real databases. | [07-platform-and-rollout](people-teams-chats-clients/07-platform-and-rollout.md) |
 | D316 | Link clicks in emails to leads are recorded on the lead. Email opens are not tracked. | [05-calls-and-budgets](people-teams-chats-clients/05-calls-and-budgets.md) |
 | D317 | Every email to a lead carries an unsubscribe link and the agency's address. Unsubscribing blocks email to that address for the agency, like a text opt-out. | [05-calls-and-budgets](people-teams-chats-clients/05-calls-and-budgets.md) |
@@ -756,6 +756,7 @@ Gaps filled in the same review: erasure keeps only the blocked number (D367), re
 | D428 | Names start every word with a capital letter, everywhere: "nadra rashad" is shown as "Nadra Rashad". Only the first letter of each word changes, so "McDonald" keeps its capitals; an email shown in place of a name is left alone; usernames stay lower case (they are the address of a person's page). Accounts are fixed at sign-up, sign-in and profile save, and a lead's name by the database itself on every insert and change, so imports, forms and skip tracing are covered. Names saved before were fixed. | [CRM](../../../1-product/what-it-is/in-depth/crm.md) |
 | D429 | Debts, for the company and for each person, are kept on Costs and income (owner and cofounders). Borrowing is not income and lending is not a cost: payments show on their own column and never change "Left". A debt is Paid at zero and Overdue past its due day. Only the owner adds, pays and removes; every change is in the access history. | [staff dashboard](../../../1-product/what-it-is/in-depth/staff-dashboard.md) |
 | D430 | Give leads says what will happen. It lists only who holds matching leads, with how many each; the person giving is shown greyed ("Your leads: pick someone else"). Two choices: give them to people (one, or several sharing evenly; open tasks move with the leads) or take them back into the pool. The current holder is never the receiver and leads already in the pool cannot go to the pool (the server refuses both). Random picks are a fresh set each run, and a restart continues in the same order. Stage defaults to every stage but Closed. | [CRM](../../../1-product/what-it-is/in-depth/crm.md) |
+| D431 | Calls do not wait for the carrier registration: the carriers ask for it for texts only. Texts still wait. An owner registers as a company (EIN) or as an individual without one, confirmed with a code texted to their US or Canadian mobile; the carriers allow an individual one number. An individual can register a company later: texts go on from the old registration until the new one is approved, then every number moves to it. *Amends D314: calling no longer waits for the carrier check.* | [Getting ready to text](../../../1-product/flow-charts/in-depth/carrier-registration.md) |
 
 ---
 
@@ -1380,7 +1381,7 @@ The web cache, shared devices, what plans and billing do to people, support acce
 | D311 | A Caller Whale account needs its holder to be 18 or older, confirmed at sign-up, as the terms say today. Personal chats follow the same rule. | - |
 | D312 | One agency is built and tested to stay fast up to 200 people, 50 teams and 1 million leads. Larger agencies talk to Caller Whale first. | all |
 | D313 | Anyone can open a sample agency with made-up teams, leads and chats to explore every screen. Real calling, texting and imports need a paid plan and the carrier check. | 31 |
-| D314 | Before paying, an owner can create teams and clients and invite people. Nobody can call, text or import real leads until the plan is paid and the carrier check passes. | 31 |
+| D314 | Before paying, an owner can create teams and clients and invite people. Nobody can call, text or import real leads until the plan is paid and the carrier check passes. *Amended by D431: calls do not wait for the carrier check.* | 31 |
 | D315 | The sample agency runs on made-up data inside the person's own tab, as the CRM's sample workspace does today. Nothing from it ever reaches the real databases. | 31 |
 | D328 | Teams, members, invitations, clients and agency settings move into the CRM at app.callerwhale.com, where the work is. The website Dashboard keeps sign-up, the person's account, plans and billing. | 3, 11 |
 | D329 | The invitation link opens the CRM, which shows and accepts it. The website Dashboard still lists pending invitations too, so nobody gets stuck. | 1, 3 |
@@ -2232,8 +2233,8 @@ Use throwaway agencies and the dialer's simulator (not yet deployed: run it loca
 
 | # | Do | Expect |
 |---|---|---|
-| C1 | As a throwaway agency's owner, try a call and a text | Both refused: "opens once the carriers verify…". |
-| C2 | Enter the business details (`PUT /api/v1/carrier`) and submit (`POST /api/v1/carrier/submit`) | In simulate mode the brand is verified and the campaign follows within minutes; calling opens first, then texting. Live, expect days. |
+| C1 | As a throwaway agency's owner, try a call and a text | The call is placed; the text is refused: "Texting opens once the carriers approve…". |
+| C2 | Settings → Carrier registration: submit as an individual, enter the code (in simulate mode 123456), then register a company | In simulate mode each is approved within a minute; texting opens, and keeps working while the company is checked. Live, expect days. |
 | C3 | Simulate mode: submit with a display name containing "Refused" | The state is brand_failed with the reason; correct it and submit again. |
 | C4 | With crm-core `CARRIER_CHECK=on`, start an import in an agency not yet verified | Refused with the carrier message; allowed once verified. |
 | C5 | As the platform owner with your second step, `GET /api/v1/platform/carrier` | Every agency's state and rates; support staff are refused. |

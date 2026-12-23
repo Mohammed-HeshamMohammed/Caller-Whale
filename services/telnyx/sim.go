@@ -50,7 +50,9 @@ type simulator struct {
 	// OutboundProfile: the credential SIP connection has an outbound voice profile (TEL-34), so browsers could dial out.
 	OutboundProfile bool
 	journal         []simEntry
-	brands          map[string]string // 10DLC brands: id -> display name
+	brands          map[string]*simBrand // 10DLC
+	campaigns       map[string]string    // campaign -> its brand
+	onCampaign      map[string]string    // number -> its campaign
 }
 
 type simStep struct {
@@ -113,13 +115,13 @@ func (s *simulator) handler() http.Handler {
 	}))
 	mux.HandleFunc("POST /v2/10dlc/brand", s.auth(s.brand))
 	mux.HandleFunc("GET /v2/10dlc/brand/{id}", s.auth(s.brand))
-	mux.HandleFunc("POST /v2/10dlc/campaignBuilder", s.auth(s.campaign))
+	mux.HandleFunc("POST /v2/10dlc/brand/{id}/smsOtp", s.auth(s.brandCode))
+	mux.HandleFunc("PUT /v2/10dlc/brand/{id}/smsOtp", s.auth(s.brandCode))
+	mux.HandleFunc("POST /v2/10dlc/campaignBuilder", s.auth(s.newCampaign))
 	mux.HandleFunc("GET /v2/10dlc/campaign/{id}", s.auth(s.campaign))
-	mux.HandleFunc("POST /v2/10dlc/phone_number_campaigns", s.auth(func(w http.ResponseWriter, r *http.Request) {
-		var ask struct{ PhoneNumber, CampaignID string }
-		_ = json.NewDecoder(r.Body).Decode(&ask)
-		writeJSON(w, http.StatusOK, map[string]any{"phoneNumber": ask.PhoneNumber, "campaignId": ask.CampaignID, "assignmentStatus": "ASSIGNED"})
-	}))
+	mux.HandleFunc("DELETE /v2/10dlc/campaign/{id}", s.auth(s.endCampaign))
+	mux.HandleFunc("POST /v2/10dlc/phone_number_campaigns", s.auth(s.numberCampaign))
+	mux.HandleFunc("PUT /v2/10dlc/phone_number_campaigns/{phone}", s.auth(s.numberCampaign))
 	mux.HandleFunc("POST /sim/inbound-call", s.auth(s.inboundCall))
 	mux.HandleFunc("POST /sim/inbound-sms", s.auth(s.inboundText))
 	mux.HandleFunc("POST /sim/say", s.auth(s.say))
@@ -808,46 +810,141 @@ func (s *simulator) say(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, map[string]any{"ok": true})
 }
 
-// brand answers 10DLC brand registration and reading: pending when created, verified when read, refused when the display
-// name says "Refused".
+type simBrand struct {
+	name, entity  string
+	texted, right bool // an individual's code
+}
+
+// brand answers 10DLC brand registration and reading: pending when created, verified when read (an individual's once their code was
+// entered), refused when the display name says "Refused".
 func (s *simulator) brand(w http.ResponseWriter, r *http.Request) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	if s.brands == nil {
-		s.brands = map[string]string{}
-	}
 	if r.Method == http.MethodPost {
-		var ask struct{ DisplayName, EntityType string }
-		if err := json.NewDecoder(r.Body).Decode(&ask); err != nil || ask.DisplayName == "" || ask.EntityType == "" {
-			telnyxError(w, http.StatusBadRequest, "10001", "Invalid brand", "entityType and displayName are required")
+		var ask struct{ DisplayName, EntityType, MobilePhone string }
+		if err := json.NewDecoder(r.Body).Decode(&ask); err != nil || ask.DisplayName == "" || ask.EntityType == "" || ask.EntityType == individual && ask.MobilePhone == "" {
+			telnyxError(w, http.StatusBadRequest, "10001", "Invalid brand", "entityType, displayName and an individual's mobilePhone are required")
 			return
 		}
-		id := "B" + strings.ToUpper(newUUID()[:6])
-		s.brands[id] = ask.DisplayName
-		writeJSON(w, http.StatusOK, map[string]any{"brandId": id, "identityStatus": "UNVERIFIED", "status": "REGISTRATION_PENDING"})
+		if s.brands == nil {
+			s.brands = map[string]*simBrand{}
+		}
+		id, identity := "B"+strings.ToUpper(newUUID()[:6]), "UNVERIFIED"
+		if ask.EntityType == individual {
+			identity = "PENDING"
+		}
+		s.brands[id] = &simBrand{name: ask.DisplayName, entity: ask.EntityType}
+		writeJSON(w, http.StatusOK, map[string]any{"brandId": id, "identityStatus": identity, "status": "REGISTRATION_PENDING"})
 		return
 	}
-	name, ok := s.brands[r.PathValue("id")]
+	b := s.brands[r.PathValue("id")]
 	switch {
-	case !ok:
+	case b == nil:
 		telnyxError(w, http.StatusNotFound, "10004", "Not found", "no such brand")
-	case strings.Contains(name, "Refused"):
+	case strings.Contains(b.name, "Refused"):
 		writeJSON(w, http.StatusOK, map[string]any{"brandId": r.PathValue("id"), "identityStatus": "UNVERIFIED", "status": "REGISTRATION_FAILED", "failureReasons": "The EIN does not match the legal name (simulated)."})
+	case b.entity == individual && !b.right:
+		writeJSON(w, http.StatusOK, map[string]any{"brandId": r.PathValue("id"), "identityStatus": "PENDING", "status": "OK"})
 	default:
 		writeJSON(w, http.StatusOK, map[string]any{"brandId": r.PathValue("id"), "identityStatus": "VERIFIED", "status": "OK"})
 	}
 }
 
-// campaign answers 10DLC campaigns: pending when created, provisioned when read.
-func (s *simulator) campaign(w http.ResponseWriter, r *http.Request) {
-	if r.Method == http.MethodPost {
-		var ask struct{ BrandID, Usecase, Description string }
-		if err := json.NewDecoder(r.Body).Decode(&ask); err != nil || ask.BrandID == "" || ask.Usecase == "" || ask.Description == "" {
-			telnyxError(w, http.StatusBadRequest, "10002", "Invalid campaign", "brandId, usecase and description are required")
-			return
-		}
-		writeJSON(w, http.StatusOK, map[string]any{"campaignId": newUUID(), "brandId": ask.BrandID, "campaignStatus": "TCR_PENDING"})
+// brandCode texts an individual's code (POST) and checks it (PUT). No text is sent: the code is always practiceCode.
+func (s *simulator) brandCode(w http.ResponseWriter, r *http.Request) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	var ask struct{ PinSms, SuccessSms, OtpPin string }
+	_ = json.NewDecoder(r.Body).Decode(&ask)
+	b := s.brands[r.PathValue("id")]
+	switch {
+	case b == nil:
+		telnyxError(w, http.StatusNotFound, "10004", "Not found", "no such brand")
+	case b.entity != individual:
+		telnyxError(w, http.StatusBadRequest, "10001", "Invalid brand", "Only a Sole Proprietor brand is confirmed with a code")
+	case r.Method == http.MethodPost && (!strings.Contains(ask.PinSms, "@OTP_PIN@") || ask.SuccessSms == ""):
+		telnyxError(w, http.StatusUnprocessableEntity, "10002", "Invalid text", "pinSms with @OTP_PIN@ and successSms are required")
+	case r.Method == http.MethodPost:
+		b.texted = true
+		writeJSON(w, http.StatusOK, map[string]any{"brandId": r.PathValue("id"), "referenceId": "OTP" + strings.ToUpper(newUUID()[:6])})
+	case !b.texted || ask.OtpPin != practiceCode:
+		writeJSON(w, http.StatusBadRequest, map[string]any{"detail": []map[string]any{{"loc": []string{"otpPin"}, "msg": "Invalid OTP PIN", "type": "value_error"}}})
+	default:
+		b.right = true
+		w.WriteHeader(http.StatusNoContent)
+	}
+}
+
+// newCampaign answers a new 10DLC campaign: pending, and a few seconds later a webhook says it changed. An individual has one.
+func (s *simulator) newCampaign(w http.ResponseWriter, r *http.Request) {
+	var ask struct{ BrandID, Usecase, Description string }
+	if err := json.NewDecoder(r.Body).Decode(&ask); err != nil || ask.BrandID == "" || ask.Usecase == "" || ask.Description == "" {
+		telnyxError(w, http.StatusBadRequest, "10002", "Invalid campaign", "brandId, usecase and description are required")
 		return
 	}
+	id, refused := newUUID(), ""
+	s.mu.Lock()
+	if b := s.brands[ask.BrandID]; b != nil && b.entity == individual {
+		if !b.right || ask.Usecase != individual {
+			refused = "Cannot associate campaign with brand in pending or failed status"
+		}
+		for _, brand := range s.campaigns {
+			if brand == ask.BrandID {
+				refused = "Sole Proprietor brands can only have one active campaign"
+			}
+		}
+	}
+	if s.campaigns == nil {
+		s.campaigns = map[string]string{}
+	}
+	if refused == "" {
+		s.campaigns[id] = ask.BrandID
+	}
+	s.mu.Unlock()
+	if refused != "" {
+		telnyxError(w, http.StatusBadRequest, "10002", "Invalid campaign", refused)
+		return
+	}
+	c := &simCall{t: s.now()}
+	s.after(c, 8*time.Second, func() {
+		s.send([][]byte{s.envelope("10dlc.campaign.update", c.t, map[string]any{"brandId": ask.BrandID, "campaignId": id, "type": "MNO_REVIEW", "status": "ACCEPTED"})})
+	})
+	writeJSON(w, http.StatusOK, map[string]any{"campaignId": id, "brandId": ask.BrandID, "campaignStatus": "TCR_PENDING"})
+}
+
+// campaign answers reading one: provisioned.
+func (s *simulator) campaign(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, map[string]any{"campaignId": r.PathValue("id"), "campaignStatus": "MNO_PROVISIONED"})
+}
+
+func (s *simulator) endCampaign(w http.ResponseWriter, r *http.Request) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if _, ok := s.campaigns[r.PathValue("id")]; !ok {
+		telnyxError(w, http.StatusNotFound, "10004", "Not found", "no such campaign")
+		return
+	}
+	delete(s.campaigns, r.PathValue("id"))
+	writeJSON(w, http.StatusOK, map[string]any{"time": s.now().UnixMilli()})
+}
+
+// numberCampaign puts a number on a campaign (POST) or moves it to another (PUT). An individual's campaign takes one number.
+func (s *simulator) numberCampaign(w http.ResponseWriter, r *http.Request) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	var ask struct{ PhoneNumber, CampaignID string }
+	_ = json.NewDecoder(r.Body).Decode(&ask)
+	if b := s.brands[s.campaigns[ask.CampaignID]]; b != nil && b.entity == individual {
+		for phone, campaign := range s.onCampaign {
+			if campaign == ask.CampaignID && phone != ask.PhoneNumber {
+				telnyxError(w, http.StatusBadRequest, "10002", "Invalid number", "Sole Proprietor campaigns can only have one phone number assigned")
+				return
+			}
+		}
+	}
+	if s.onCampaign == nil {
+		s.onCampaign = map[string]string{}
+	}
+	s.onCampaign[ask.PhoneNumber] = ask.CampaignID
+	writeJSON(w, http.StatusOK, map[string]any{"phoneNumber": ask.PhoneNumber, "campaignId": ask.CampaignID, "assignmentStatus": "ASSIGNED"})
 }

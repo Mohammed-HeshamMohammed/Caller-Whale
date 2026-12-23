@@ -534,8 +534,8 @@ Use throwaway agencies and the dialer's simulator (not yet deployed: run it loca
 
 | # | Do | Expect |
 |---|---|---|
-| C1 | As a throwaway agency's owner, try a call and a text | Both refused: "opens once the carriers verify…". |
-| C2 | Enter the business details (`PUT /api/v1/carrier`) and submit (`POST /api/v1/carrier/submit`) | In simulate mode the brand is verified and the campaign follows within minutes; calling opens first, then texting. Live, expect days. |
+| C1 | As a throwaway agency's owner, try a call and a text | The call is placed; the text is refused: "Texting opens once the carriers approve…". |
+| C2 | Settings → Carrier registration: submit as an individual, enter the code (in simulate mode 123456), then register a company | In simulate mode each is approved within a minute; texting opens, and keeps working while the company is checked. Live, expect days. |
 | C3 | Simulate mode: submit with a display name containing "Refused" | The state is brand_failed with the reason; correct it and submit again. |
 | C4 | With crm-core `CARRIER_CHECK=on`, start an import in an agency not yet verified | Refused with the carrier message; allowed once verified. |
 | C5 | As the platform owner with your second step, `GET /api/v1/platform/carrier` | Every agency's state and rates; support staff are refused. |

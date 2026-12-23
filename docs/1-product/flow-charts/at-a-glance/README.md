@@ -16,7 +16,7 @@ the system are in [in depth](../in-depth/README.md).
 | [The phone in the app](the-browser-phone.md) | How your voice gets on a call. | [PDF](../../../pdf-library/flow-charts/at-a-glance/the-browser-phone.pdf) |
 | [A text](a-text.md) | What happens before a text goes, and when a reply comes. | [PDF](../../../pdf-library/flow-charts/at-a-glance/a-text.pdf) |
 | [When a lead says stop](stopping-texts.md) | A lead who says stop is never bothered again. | [PDF](../../../pdf-library/flow-charts/at-a-glance/stopping-texts.pdf) |
-| [Getting ready to call and text](ready-to-text.md) | Phone companies want every business that texts to register first. | [PDF](../../../pdf-library/flow-charts/at-a-glance/ready-to-text.pdf) |
+| [Getting ready to text](ready-to-text.md) | Phone companies want everyone who texts for business to register first. Calls do not need it. | [PDF](../../../pdf-library/flow-charts/at-a-glance/ready-to-text.pdf) |
 | [Budgets](budgets.md) | Each month's calls and texts stay inside a budget. | [PDF](../../../pdf-library/flow-charts/at-a-glance/budgets.pdf) |
 | [Passing a lead on](passing-a-lead-on.md) | A ready lead goes to a closer, and is never lost on the way. | [PDF](../../../pdf-library/flow-charts/at-a-glance/passing-a-lead-on.pdf) |
 | [A deal](a-deal.md) | A deal moves stage by stage until it is won or lost. | [PDF](../../../pdf-library/flow-charts/at-a-glance/a-deal.pdf) |

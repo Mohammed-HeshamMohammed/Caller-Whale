@@ -456,7 +456,7 @@
         "ASSISTANT_TOKEN": "Secret: the same value as the assistant's AGENT_TOKEN, 32+ characters.",
         "CAPTIONS_STREAM_URL": "Our own speech engine's public wss:// address, like wss://captions.callerwhale.com/media: Telnyx streams answered calls' audio there (AI-11). Empty: no captions.",
         "CAPTIONS_TOKEN": "Secret: the same value as the speech engine's CAPTIONS_TOKEN, 32+ characters. It signs each call's stream address and checks the lines that come back.",
-        "CARRIER_CHECK": "Step 39: calls wait until the carriers verify the agency's brand and texts until its 10DLC campaign is provisioned. On unless set to off; off only for local work and tests."
+        "CARRIER_CHECK": "Step 39: texts wait until the carriers approve the agency's 10DLC registration (calls do not wait, D431). On unless set to off; off only for local work and tests."
       }
     },
     "messaging": {
@@ -534,7 +534,7 @@
         "ASSISTANT_TOKEN": "Secret: the same value as the assistant's AGENT_TOKEN, 32+ characters.",
         "CAPTIONS_STREAM_URL": "Our own speech engine's public wss:// address, like wss://captions.callerwhale.com/media: Telnyx streams answered calls' audio there (AI-11). Empty: no captions.",
         "CAPTIONS_TOKEN": "Secret: the same value as the speech engine's CAPTIONS_TOKEN, 32+ characters. It signs each call's stream address and checks the lines that come back.",
-        "CARRIER_CHECK": "Step 39: calls wait until the carriers verify the agency's brand and texts until its 10DLC campaign is provisioned. On unless set to off; off only for local work and tests.",
+        "CARRIER_CHECK": "Step 39: texts wait until the carriers approve the agency's 10DLC registration (calls do not wait, D431). On unless set to off; off only for local work and tests.",
         "TELNYX_SIM_PRIVATE_KEY": "Simulate mode: one base64 Ed25519 seed (32 bytes), the same on all six telnyx containers; it signs and checks the simulated webhooks. Make it once (openssl rand -base64 32). Not used in live mode."
       }
     },
@@ -571,7 +571,7 @@
         "ASSISTANT_TOKEN": "Secret: the same value as the assistant's AGENT_TOKEN, 32+ characters.",
         "CAPTIONS_STREAM_URL": "Our own speech engine's public wss:// address, like wss://captions.callerwhale.com/media: Telnyx streams answered calls' audio there (AI-11). Empty: no captions.",
         "CAPTIONS_TOKEN": "Secret: the same value as the speech engine's CAPTIONS_TOKEN, 32+ characters. It signs each call's stream address and checks the lines that come back.",
-        "CARRIER_CHECK": "Step 39: calls wait until the carriers verify the agency's brand and texts until its 10DLC campaign is provisioned. On unless set to off; off only for local work and tests.",
+        "CARRIER_CHECK": "Step 39: texts wait until the carriers approve the agency's 10DLC registration (calls do not wait, D431). On unless set to off; off only for local work and tests.",
         "TELNYX_SIM_PRIVATE_KEY": "Simulate mode: one base64 Ed25519 seed (32 bytes), the same on all six telnyx containers; it signs and checks the simulated webhooks. Make it once (openssl rand -base64 32). Not used in live mode."
       }
     },
@@ -608,7 +608,7 @@
         "ASSISTANT_TOKEN": "Secret: the same value as the assistant's AGENT_TOKEN, 32+ characters.",
         "CAPTIONS_STREAM_URL": "Our own speech engine's public wss:// address, like wss://captions.callerwhale.com/media: Telnyx streams answered calls' audio there (AI-11). Empty: no captions.",
         "CAPTIONS_TOKEN": "Secret: the same value as the speech engine's CAPTIONS_TOKEN, 32+ characters. It signs each call's stream address and checks the lines that come back.",
-        "CARRIER_CHECK": "Step 39: calls wait until the carriers verify the agency's brand and texts until its 10DLC campaign is provisioned. On unless set to off; off only for local work and tests.",
+        "CARRIER_CHECK": "Step 39: texts wait until the carriers approve the agency's 10DLC registration (calls do not wait, D431). On unless set to off; off only for local work and tests.",
         "TELNYX_SIM_PRIVATE_KEY": "Simulate mode: one base64 Ed25519 seed (32 bytes), the same on all six telnyx containers; it signs and checks the simulated webhooks. Make it once (openssl rand -base64 32). Not used in live mode."
       }
     },
@@ -645,7 +645,7 @@
         "ASSISTANT_TOKEN": "Secret: the same value as the assistant's AGENT_TOKEN, 32+ characters.",
         "CAPTIONS_STREAM_URL": "Our own speech engine's public wss:// address, like wss://captions.callerwhale.com/media: Telnyx streams answered calls' audio there (AI-11). Empty: no captions.",
         "CAPTIONS_TOKEN": "Secret: the same value as the speech engine's CAPTIONS_TOKEN, 32+ characters. It signs each call's stream address and checks the lines that come back.",
-        "CARRIER_CHECK": "Step 39: calls wait until the carriers verify the agency's brand and texts until its 10DLC campaign is provisioned. On unless set to off; off only for local work and tests.",
+        "CARRIER_CHECK": "Step 39: texts wait until the carriers approve the agency's 10DLC registration (calls do not wait, D431). On unless set to off; off only for local work and tests.",
         "TELNYX_SIM_PRIVATE_KEY": "Simulate mode: one base64 Ed25519 seed (32 bytes), the same on all six telnyx containers; it signs and checks the simulated webhooks. Make it once (openssl rand -base64 32). Not used in live mode."
       }
     },
@@ -682,7 +682,7 @@
         "ASSISTANT_TOKEN": "Secret: the same value as the assistant's AGENT_TOKEN, 32+ characters.",
         "CAPTIONS_STREAM_URL": "Our own speech engine's public wss:// address, like wss://captions.callerwhale.com/media: Telnyx streams answered calls' audio there (AI-11). Empty: no captions.",
         "CAPTIONS_TOKEN": "Secret: the same value as the speech engine's CAPTIONS_TOKEN, 32+ characters. It signs each call's stream address and checks the lines that come back.",
-        "CARRIER_CHECK": "Step 39: calls wait until the carriers verify the agency's brand and texts until its 10DLC campaign is provisioned. On unless set to off; off only for local work and tests.",
+        "CARRIER_CHECK": "Step 39: texts wait until the carriers approve the agency's 10DLC registration (calls do not wait, D431). On unless set to off; off only for local work and tests.",
         "TELNYX_SIM_PRIVATE_KEY": "Simulate mode: one base64 Ed25519 seed (32 bytes), the same on all six telnyx containers; it signs and checks the simulated webhooks. Make it once (openssl rand -base64 32). Not used in live mode."
       }
     },
@@ -719,7 +719,7 @@
         "ASSISTANT_TOKEN": "Secret: the same value as the assistant's AGENT_TOKEN, 32+ characters.",
         "CAPTIONS_STREAM_URL": "Our own speech engine's public wss:// address, like wss://captions.callerwhale.com/media: Telnyx streams answered calls' audio there (AI-11). Empty: no captions.",
         "CAPTIONS_TOKEN": "Secret: the same value as the speech engine's CAPTIONS_TOKEN, 32+ characters. It signs each call's stream address and checks the lines that come back.",
-        "CARRIER_CHECK": "Step 39: calls wait until the carriers verify the agency's brand and texts until its 10DLC campaign is provisioned. On unless set to off; off only for local work and tests.",
+        "CARRIER_CHECK": "Step 39: texts wait until the carriers approve the agency's 10DLC registration (calls do not wait, D431). On unless set to off; off only for local work and tests.",
         "TELNYX_SIM_PRIVATE_KEY": "Simulate mode: one base64 Ed25519 seed (32 bytes), the same on all six telnyx containers; it signs and checks the simulated webhooks. Make it once (openssl rand -base64 32). Not used in live mode."
       }
     },

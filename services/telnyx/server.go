@@ -753,6 +753,9 @@ func (s *server) putNumber(q *req) error {
 	if tag.RowsAffected() == 0 {
 		return conflictErr("That number belongs to another workspace.")
 	}
+	if texts {
+		s.registerNumber(ctx, q.sc.orgID)
+	}
 	writeJSON(q.w, http.StatusOK, map[string]any{"phone_number": phone, "user_id": ask.UserID, "calls": calls, "texts": texts, "team_id": ask.TeamID, "default": ask.Default})
 	return nil
 }

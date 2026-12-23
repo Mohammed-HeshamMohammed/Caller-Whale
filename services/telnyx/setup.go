@@ -244,6 +244,9 @@ func (s *server) claimNumber(ctx context.Context, sc scope) (string, error) {
 	if errors.Is(err, pgx.ErrNoRows) {
 		return "", nil
 	}
+	if err == nil {
+		s.registerNumber(ctx, sc.orgID)
+	}
 	return phone, err
 }
 
@@ -324,9 +327,10 @@ func (s *store) forgetSimulated(ctx context.Context, sipConnection string) ([]st
 	}
 	rows, err := s.db.Query(ctx, `WITH gone AS (
 			UPDATE carrier_registrations SET brand_id = NULL, brand_identity = '', brand_status = '', brand_failure = '', campaign_id = NULL,
-				campaign_status = '', campaign_failure = '', submitted_by = NULL, submitted_at = NULL, updated_at = now()
+				campaign_status = '', campaign_failure = '', submitted_by = NULL, submitted_at = NULL, brand_entity = '', old_brand_id = NULL, old_campaign_id = NULL,
+				code_sent_at = NULL, code_first_at = NULL, code_sends = 0, code_tries = 0, code_failure = '', code_right_at = NULL, updated_at = now()
 			WHERE simulated AND brand_id IS NOT NULL RETURNING org_id),
-		cleared AS (UPDATE numbers SET campaign_status = '' WHERE org_id IN (SELECT org_id FROM gone))
+		cleared AS (UPDATE numbers SET campaign_status = '', campaign_id = '' WHERE org_id IN (SELECT org_id FROM gone))
 		SELECT org_id::text FROM gone`)
 	if err != nil {
 		return nil, err

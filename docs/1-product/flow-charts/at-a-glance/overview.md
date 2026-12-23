@@ -93,7 +93,7 @@ Blue: in progress. Amber: built and tested with a pretend phone company. Teal: b
 | | [The phone in the app](the-browser-phone.md) | Built, tested with a pretend phone company, to review |
 | | [A text](a-text.md) | Built, tested with a pretend phone company, to review |
 | | [When a lead says stop](stopping-texts.md) | Built, tested with a pretend phone company, to review |
-| | [Getting ready to call and text](ready-to-text.md) | Built, tested with a pretend phone company, to review |
+| | [Getting ready to text](ready-to-text.md) | Built, tested with a pretend phone company, to review |
 | | [Budgets](budgets.md) | Built, not switched on yet, to review |
 | Closing | [Passing a lead on](passing-a-lead-on.md) | In progress |
 | | [A deal](a-deal.md) | In progress |

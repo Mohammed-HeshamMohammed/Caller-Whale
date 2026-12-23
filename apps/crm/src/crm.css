@@ -9009,6 +9009,13 @@ html:has(.crm-window) {
   max-width: 560px;
 }
 
+/* Settings → Carrier registration */
+.carrier-details, .carrier-code, .carrier-company { display: grid; gap: 14px; justify-items: start; margin-top: 14px; max-width: 760px; }
+.carrier-details > .form-grid, .carrier-code > .notice { width: 100%; }
+.carrier-details > h3 { margin: 8px 0 -8px; }
+.carrier-details .field { align-content: start; } /* a box keeps its height beside one with a line of help */
+.carrier-code > .field { width: min(260px, 100%); }
+
 /* The Team page's tabs: the same row of section buttons as Settings, then one section at a time. */
 .team-tab-panel {
   display: grid;

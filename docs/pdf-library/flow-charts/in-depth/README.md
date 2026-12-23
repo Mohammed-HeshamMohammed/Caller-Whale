@@ -14,7 +14,7 @@
 | [a-text.pdf](a-text.pdf) | A text. Made from [a-text.md](../../../1-product/flow-charts/in-depth/a-text.md). |
 | [a-text-thread.pdf](a-text-thread.pdf) | A text thread. Made from [a-text-thread.md](../../../1-product/flow-charts/in-depth/a-text-thread.md). |
 | [stopping-texts-and-calls.pdf](stopping-texts-and-calls.pdf) | Stopping texts and calls. Made from [stopping-texts-and-calls.md](../../../1-product/flow-charts/in-depth/stopping-texts-and-calls.md). |
-| [carrier-registration.pdf](carrier-registration.pdf) | Getting ready to call and text. Made from [carrier-registration.md](../../../1-product/flow-charts/in-depth/carrier-registration.md). |
+| [carrier-registration.pdf](carrier-registration.pdf) | Getting ready to text. Made from [carrier-registration.md](../../../1-product/flow-charts/in-depth/carrier-registration.md). |
 | [budgets.pdf](budgets.pdf) | Budgets for calls and texts. Made from [budgets.md](../../../1-product/flow-charts/in-depth/budgets.md). |
 | [a-handoff.pdf](a-handoff.pdf) | A handoff, and booking a meeting. Made from [a-handoff.md](../../../1-product/flow-charts/in-depth/a-handoff.md). |
 | [a-deal.pdf](a-deal.pdf) | A deal. Made from [a-deal.md](../../../1-product/flow-charts/in-depth/a-deal.md). |
