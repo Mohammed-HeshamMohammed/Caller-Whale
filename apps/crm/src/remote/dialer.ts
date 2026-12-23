@@ -47,6 +47,24 @@ export type CallCaptions = {
 export type CaptionsTry = { url: string; language: string; translate_to: string; seconds: number };
 export type CaptionsSettings = { language: string; translate_to: string; languages: string[]; can_change: boolean };
 
+/** The agency's registration for texts with the phone carriers (GET /api/v1/carrier in services/telnyx/carrier.go). */
+export type CarrierBusiness = {
+  entity_type: string; legal_name: string; display_name: string; ein: string; first_name: string; last_name: string;
+  email: string; phone: string; street: string; city: string; state: string; postal_code: string; website: string;
+};
+export type CarrierWords = { description: string; message_flow: string; sample1: string; sample2: string; sample3: string; privacy_link: string; terms_link: string };
+export type Carrier = {
+  state: "not_submitted" | "code_needed" | "brand_pending" | "brand_failed" | "campaign_pending" | "campaign_failed" | "approved";
+  registration: { business: Partial<CarrierBusiness>; campaign: Partial<CarrierWords>; brand_entity: string; brand_failure: string; campaign_failure: string };
+  /** Where an individual's code went (all but the last digits hidden), and why it could not be sent; null when none is needed. */
+  code: { to: string; sent_at: string | null; failure: string } | null;
+  may_text: boolean;
+  moving: boolean; // texts still go out on the individual's registration while the company's is checked
+  can_submit: boolean;
+  practice: boolean;
+  words: CarrierWords; // what the carriers are told unless the owner writes their own; {agency} is the business's name
+};
+
 type Send = (method: string, path: string, body?: unknown, options?: { base?: string }) => Promise<any>;
 
 // What the person may choose after a call (dispositions in services/telnyx/outcome.go) that the CRM also offers.
@@ -71,6 +89,10 @@ export function dialerClient(send: Send = request, base: () => string = dialerBa
     tryCaptions: (language = ""): Promise<CaptionsTry> => call("POST", "/api/v1/calls/captions-try", { language }),
     setCaptionsLanguage: (language: string): Promise<unknown> => call("PUT", "/api/v1/calls/captions-language", { language }),
     setCaptionsTranslation: (to: string): Promise<unknown> => call("PUT", "/api/v1/calls/captions-translation", { to }),
+    carrier: (): Promise<Carrier> => call("GET", "/api/v1/carrier"),
+    submitCarrier: (details: { business?: CarrierBusiness; campaign: CarrierWords }): Promise<Carrier> => call("POST", "/api/v1/carrier/submit", details),
+    confirmCarrierCode: (code: string): Promise<Carrier> => call("POST", "/api/v1/carrier/code", { code }),
+    resendCarrierCode: (): Promise<Carrier> => call("POST", "/api/v1/carrier/code/resend", {}),
     hangup: (id: string): Promise<DialerCall> => call("POST", `/api/v1/calls/${encodeURIComponent(id)}/hangup`, {}),
     wrapUp: (id: string, { outcome, callbackAt = "", notes = "" }: { outcome: string; callbackAt?: string; notes?: string }): Promise<DialerCall> =>
       call("POST", `/api/v1/calls/${encodeURIComponent(id)}/disposition`, {
