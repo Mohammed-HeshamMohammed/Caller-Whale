@@ -99,12 +99,19 @@ func loadConfigFor(r role, getenv func(string) string) (config, error) {
 		return c, err
 	}
 	switch mode := strings.ToLower(trim("TELNYX_MODE")); mode {
-	case "", "simulate":
+	case "": // live as soon as a real Telnyx key is there
+		c.simulate = !looksLive(c.apiKey) || c.apiURL != ""
+	case "simulate":
 		c.simulate = true
-		c.anyHours = strings.EqualFold(trim("SIM_ANY_HOURS"), "true")
 	case "live":
 	default:
 		return c, fmt.Errorf("TELNYX_MODE is simulate or live, not %q", mode)
+	}
+	if c.simulate {
+		c.anyHours = strings.EqualFold(trim("SIM_ANY_HOURS"), "true")
+		if c.fromNumber == "" {
+			c.fromNumber = "+15125550100"
+		}
 	}
 	c.allowedPrefixes = []string{"+1"} // the United States and Canada
 	if given := trim("TELNYX_ALLOWED_PREFIXES"); given != "" {
@@ -174,13 +181,29 @@ func loadConfigFor(r role, getenv func(string) string) (config, error) {
 	if err := checkCaptions(c); err != nil {
 		return c, err
 	}
-	if !c.simulate && (c.apiKey == "" || c.connectionID == "" || c.publicKey == "") {
-		return c, errors.New("TELNYX_MODE=live needs TELNYX_API_KEY, TELNYX_CONNECTION_ID and TELNYX_PUBLIC_KEY")
+	if !c.simulate && c.apiKey == "" {
+		return c, errors.New("TELNYX_MODE=live needs TELNYX_API_KEY")
+	}
+	if !c.simulate && c.webhookURL == "" && c.connectionID == "" {
+		if r != roleAll {
+			return c, errors.New("the split containers need TELNYX_WEBHOOK_URL in live mode: the webhooks container's public address")
+		}
+		c.webhookURL = ownWebhookURL
 	}
 	if c.simulate && c.apiURL != "" && c.publicKey == "" {
 		return c, errors.New("with an outside simulator (TELNYX_API_URL), set TELNYX_PUBLIC_KEY to the key it prints")
 	}
 	return c, nil
+}
+
+// client is the Telnyx client these settings describe.
+func (c config) client() *telnyx {
+	t := &telnyx{base: c.apiURL, key: c.apiKey, connectionID: c.connectionID, sipConnID: c.sipConnectionID,
+		profileID: c.profileID, webhookURL: c.webhookURL, simulate: c.simulate, http: &http.Client{Timeout: 10 * time.Second}}
+	if t.base == "" {
+		t.base = "https://api.telnyx.com/v2"
+	}
+	return t
 }
 
 // newServer puts the parts together. In simulate mode without TELNYX_API_URL the simulator runs inside this service: the
@@ -190,11 +213,7 @@ func newServer(cfg config, st *store, keys *authverify.Keyset, r rules, c crm) (
 	if cfg.billingURL != "" && cfg.billingToken != "" {
 		s.budget = &billingClient{base: cfg.billingURL, token: cfg.billingToken, http: &http.Client{Timeout: 5 * time.Second}}
 	}
-	t := &telnyx{base: cfg.apiURL, key: cfg.apiKey, connectionID: cfg.connectionID, sipConnID: cfg.sipConnectionID,
-		profileID: cfg.profileID, webhookURL: cfg.webhookURL, simulate: cfg.simulate, http: &http.Client{Timeout: 10 * time.Second}}
-	if t.base == "" {
-		t.base = "https://api.telnyx.com/v2"
-	}
+	t := cfg.client()
 	if cfg.simulate && cfg.apiURL == "" {
 		key, err := simKey(cfg.simPrivateKey)
 		if err != nil {
@@ -276,15 +295,29 @@ func MainRole(name string) {
 		log.Fatal(err)
 	}
 	defer st.close()
+	var startOver []string
+	if !cfg.simulate {
+		if startOver, err = goLive(ctx, st, &cfg); err != nil {
+			log.Fatal(err)
+		}
+	}
 	s, err := newServer(cfg, st, authverify.NewKeyset(cfg.jwksURL), newAuthz(cfg.authzURL, cfg.authzToken, cfg.grantTTL),
 		&crmClient{base: cfg.crmURL, token: cfg.crmToken, http: &http.Client{Timeout: 10 * time.Second}})
 	if err != nil {
 		log.Fatal(err)
 	}
 	if cfg.simulate {
-		log.Printf("WARN TELNYX_MODE=simulate: calls and texts go to the Telnyx simulator (speed %vx); nothing reaches a phone", cfg.simSpeed)
+		log.Printf("WARN simulating: calls and texts go to the Telnyx simulator (speed %vx); nothing reaches a phone", cfg.simSpeed)
 	} else {
-		log.Print("INFO TELNYX_MODE=live: calls and texts go to Telnyx and cost money")
+		log.Print("INFO live: calls and texts go to Telnyx and cost money")
+		go func() {
+			for _, org := range startOver {
+				s.tellCRM(ctx, org)
+			}
+			if r == roleAll || r == rolePhoneAPI {
+				s.attachAll(ctx)
+			}
+		}()
 	}
 	s.startLoops(ctx, r)
 	srv := &http.Server{Addr: ":" + cfg.port, Handler: s.handler(), ReadHeaderTimeout: 10 * time.Second, ReadTimeout: time.Minute, WriteTimeout: time.Minute, IdleTimeout: 2 * time.Minute}

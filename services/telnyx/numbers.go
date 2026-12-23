@@ -34,10 +34,14 @@ func (s *server) numberFor(ctx context.Context, sc scope, lead leadInfo, asked, 
 			n.is_default DESC, (n.user_id = $2) DESC, n.created_at
 		LIMIT 1`, sc.orgID, sc.userID, e164(asked), to, lead.TeamID, code, near).Scan(&from)
 	if errors.Is(err, pgx.ErrNoRows) {
-		if s.cfg.fromNumber == "" {
-			return "", conflictErr("This workspace has no phone number yet.")
+		if s.cfg.fromNumber != "" {
+			return s.cfg.fromNumber, nil
 		}
-		return s.cfg.fromNumber, nil
+		claimed, err := s.claimNumber(ctx, sc)
+		if err == nil && claimed == "" {
+			err = conflictErr("This workspace has no phone number yet.")
+		}
+		return claimed, err
 	}
 	return from, err
 }

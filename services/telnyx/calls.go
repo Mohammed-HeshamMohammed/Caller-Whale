@@ -202,12 +202,23 @@ func (s *server) placeCall(ctx context.Context, sc scope, ask dialAsk) (*callRow
 		scenario = strings.TrimSpace(ask.Scenario)
 	}
 	id := newUUID()
+	tx, err := s.st.db.Begin(ctx)
+	if err != nil {
+		return nil, err
+	}
+	defer tx.Rollback(ctx)
+	if err = s.oneCallAtATime(ctx, tx, sc.userID); err != nil {
+		return nil, err
+	}
 	// Captions when the agency requires them or the AI's suggestions are on for this person (D148).
-	if _, err = s.st.db.Exec(ctx, `INSERT INTO calls (id, org_id, user_id, lead_id, direction, from_number, to_number, route, scenario, amd_mode, record, voicemail_drop_url,
+	if _, err = tx.Exec(ctx, `INSERT INTO calls (id, org_id, user_id, lead_id, direction, from_number, to_number, route, scenario, amd_mode, record, voicemail_drop_url,
 			captions, suggestions)
 		VALUES ($1, $2, $3, $4, 'outgoing', $5, $6, $7, $8, $9, $10, $11, $12, $13)`,
 		id, sc.orgID, sc.userID, ask.LeadID, from, to, s.route(), scenario, amd, ask.Record || s.cfg.recordCalls, ask.VoicemailDropURL,
 		lead.CaptionsRequired || lead.AISuggestions, lead.AISuggestions); err != nil {
+		return nil, err
+	}
+	if err = tx.Commit(ctx); err != nil {
 		return nil, err
 	}
 	if amd == amdOwn {
@@ -226,6 +237,26 @@ func (s *server) placeCall(ctx context.Context, sc scope, ask dialAsk) (*callRow
 		return nil, err
 	}
 	return s.loadCall(ctx, nil, `id = $1`, id)
+}
+
+// oneCallAtATime refuses a call to someone who has one going, so two tabs, or a click sent twice, never ring two leads for one person.
+// The lock makes two at the same moment take turns. A call handed to someone else is no longer theirs. One that was never answered
+// counts only while it can still be ringing, so a lost event from the carrier does not stop the person for long.
+func (s *server) oneCallAtATime(ctx context.Context, tx pgx.Tx, user string) error {
+	if _, err := tx.Exec(ctx, `SELECT pg_advisory_xact_lock(hashtext('dial:' || $1))`, user); err != nil {
+		return err
+	}
+	var going bool
+	if err := tx.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM calls WHERE user_id = $1 AND direction = 'outgoing' AND report_state = 'live'
+			AND ended_at IS NULL AND transfer_to = ''
+			AND created_at > now() - CASE WHEN answered_at IS NULL THEN make_interval(secs => $2) ELSE interval '4 hours' END)`,
+		user, float64(s.cfg.ringSeconds+60)).Scan(&going); err != nil {
+		return err
+	}
+	if going {
+		return conflictErr("You already have a call going. Hang it up first.")
+	}
+	return nil
 }
 
 // callerID is the number a call or text goes out from: the one asked for if it is the workspace's, else the person's own,
@@ -436,7 +467,7 @@ func (s *server) react(ctx context.Context, ev event, c *callRow) {
 		do("answer", map[string]any{"client_state": base64.StdEncoding.EncodeToString([]byte(c.ID))})
 	case ev.EventType == "call.answered" && leg == "" && live && c.Record:
 		// The lead hears that the call is recorded before it is (D276; the wording per state is the lawyer's).
-		do("speak", map[string]any{"payload": recordingNotice, "voice": "female", "language": "en-US"})
+		do("speak", map[string]any{"payload": recordingNotice, "voice": "female", "service_level": "basic", "language": "en-US"})
 		do("record_start", map[string]any{"format": "mp3", "channels": "single"})
 	case ev.EventType == "call.answered" && leg == "" && live && c.Direction == "incoming":
 		// Ring the lead's agent, else the team's available agents, then its leads (D150); nobody available: the caller leaves
@@ -447,7 +478,7 @@ func (s *server) react(ctx context.Context, ev event, c *callRow) {
 			_ = s.st.db.QueryRow(ctx, `SELECT sip_username FROM agent_credentials WHERE user_id = $1`, target).Scan(&username)
 		}
 		if username != "" {
-			do("transfer", map[string]any{"to": "sip:" + username + "@sip.telnyx.com", "client_state": base64.StdEncoding.EncodeToString([]byte(c.ID + ":agent"))})
+			do("transfer", map[string]any{"to": "sip:" + username + "@sip.telnyx.com", "target_leg_client_state": base64.StdEncoding.EncodeToString([]byte(c.ID + ":agent"))})
 		} else {
 			do("record_start", map[string]any{"format": "mp3", "channels": "single"})
 		}
@@ -472,7 +503,7 @@ func (s *server) react(ctx context.Context, ev event, c *callRow) {
 			log.Printf("WARN call %s: the caller has no browser phone login, so nobody hears the lead", c.ID)
 			return
 		}
-		do("transfer", map[string]any{"to": "sip:" + username + "@sip.telnyx.com", "client_state": base64.StdEncoding.EncodeToString([]byte(c.ID + ":agent"))})
+		do("transfer", map[string]any{"to": "sip:" + username + "@sip.telnyx.com", "target_leg_client_state": base64.StdEncoding.EncodeToString([]byte(c.ID + ":agent"))})
 	}
 }
 
@@ -527,7 +558,7 @@ func (s *server) transferCall(ctx context.Context, sc scope, id, to string) (*ca
 		return nil, err
 	}
 	if err = s.carrier.action(ctx, c.ccid(), "transfer", map[string]any{"to": target, "from": c.FromNumber,
-		"client_state": base64.StdEncoding.EncodeToString([]byte(c.ID + ":transfer"))}); err != nil {
+		"target_leg_client_state": base64.StdEncoding.EncodeToString([]byte(c.ID + ":transfer"))}); err != nil {
 		log.Printf("WARN transferring call %s: %v", id, err)
 		return nil, &apiError{502, "carrier", "The carrier did not transfer the call. Try again in a moment."}
 	}
@@ -646,9 +677,26 @@ func (s *server) settlePeriodically(ctx context.Context) {
 	}
 }
 
+// settling holds a place for each call being settled now; settleWait is how long one waits for a place.
+var settling = make(chan struct{}, 4)
+
+const settleWait = 5 * time.Second
+
 // settleCall decides a finished call's outcome and logs it in the CRM. One copy works on a call at a time (the row lock);
 // the CRM's operation id is the call id, so even a report sent twice is logged once.
 func (s *server) settleCall(ctx context.Context, id string) {
+	// Settling keeps a database connection while the CRM answers. A few at a time: when the CRM is slow, the rest wait here without
+	// one, and calls go on. One that waits too long is taken by a later pass of settleDue.
+	wait := time.NewTimer(settleWait)
+	defer wait.Stop()
+	select {
+	case settling <- struct{}{}:
+		defer func() { <-settling }()
+	case <-wait.C:
+		return
+	case <-ctx.Done():
+		return
+	}
 	if err := s.settle(ctx, id); err != nil {
 		log.Printf("ERROR settle call %s: %v", id, err)
 	}

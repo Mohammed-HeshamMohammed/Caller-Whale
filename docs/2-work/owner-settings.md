@@ -43,9 +43,11 @@ Enter the lawyer's list under Calling and data. Until then no area code has rule
 
 ## Live Telnyx
 
-Follow "Switching from simulate to live Telnyx" in [services/telnyx/README.md](../../services/telnyx/README.md). For the browser phone, also make a
-**credential SIP connection** at Telnyx and set `TELNYX_SIP_CONNECTION_ID`: without it a live phone service gives nobody a SIP login, so nobody can
-hear a lead.
+1. Put the Telnyx API key in `TELNYX_API_KEY` on Caller Whale Dialer in Coolify, clear `TELNYX_MODE` and `TELNYX_FROM_NUMBER`, and redeploy. The service sets up the rest of the Telnyx account itself.
+2. In the Telnyx portal, add money and buy a US number. The first workspace to call gets it.
+3. Submit the agency's business under Settings → Carrier registration. Calls open once it is verified.
+
+More: "Switching from simulate to live Telnyx" in [services/telnyx/README.md](../../services/telnyx/README.md).
 
 ## Backups and tests that report in
 

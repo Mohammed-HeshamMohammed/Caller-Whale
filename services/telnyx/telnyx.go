@@ -37,6 +37,9 @@ type carrier interface {
 	webrtcToken(ctx context.Context, credentialID string) (string, error)
 	// browserDialsOut is whether a browser login could place calls on its own, around the dialer and its checks.
 	browserDialsOut(ctx context.Context) (bool, error)
+	// attachNumber sends a number's incoming calls and texts here; freeNumber is one of the account's that nothing uses yet (setup.go).
+	attachNumber(ctx context.Context, phone string) error
+	freeNumber(ctx context.Context) (string, error)
 }
 
 type dialRequest struct {

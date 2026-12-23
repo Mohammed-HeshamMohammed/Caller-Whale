@@ -352,8 +352,8 @@ func (s *server) submitCarrier(q *req) error {
 			return &apiError{http.StatusBadGateway, "carrier", "The carrier did not take the registration: " + carrierDetail(err)}
 		}
 		if _, err := s.st.db.Exec(ctx, `UPDATE carrier_registrations SET brand_id = $2, brand_identity = $3, brand_status = $4, brand_failure = $5,
-			campaign_id = NULL, campaign_status = '', campaign_failure = '', submitted_by = $6, submitted_at = now(), checked_at = now(), updated_at = now() WHERE org_id = $1`,
-			q.sc.orgID, str(brand, "brandId"), str(brand, "identityStatus"), str(brand, "status"), str(brand, "failureReasons"), q.sc.userID); err != nil {
+			campaign_id = NULL, campaign_status = '', campaign_failure = '', submitted_by = $6, submitted_at = now(), checked_at = now(), updated_at = now(), simulated = $7 WHERE org_id = $1`,
+			q.sc.orgID, str(brand, "brandId"), str(brand, "identityStatus"), str(brand, "status"), str(brand, "failureReasons"), q.sc.userID, s.cfg.simulate); err != nil {
 			return err
 		}
 	case "campaign_failed":

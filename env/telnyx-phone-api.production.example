@@ -16,24 +16,24 @@ CRM_URL=http://crm-core:8107
 CRM_TOKEN=<the same value as crm-core's DIALER_TOKEN>
 # Pages that may call this service from a browser. Keep it the same as the gateway's CORS_ORIGINS.
 CORS_ORIGINS=https://app.callerwhale.com
-# simulate (default: the built-in Telnyx simulator, nothing reaches a phone, no cost) or live (real Telnyx, costs money).
-TELNYX_MODE=simulate
+# Leave empty: live (real calls and texts, which cost money) once TELNYX_API_KEY is a real Telnyx key, else the built-in simulator. simulate or live forces one.
+TELNYX_MODE=
 # Simulate mode: how many times faster than real time the simulator runs; default 1. 10 makes a 45-second call take 4.5 seconds.
 SIM_SPEED=1
-# Secret Telnyx API key; in simulate mode any value, the same on all six telnyx containers (the simulator checks it).
-TELNYX_API_KEY=<simulate: any long random value; live: the Telnyx API key>
-# Live: the Call Control application (Voice API) that outbound calls use.
+# Secret: the Telnyx API key (portal, Keys & Credentials), starting with KEY; the service sets up the rest of the account itself. Simulating: any value, the same on all six.
+TELNYX_API_KEY=<the Telnyx API key, KEY...; the same on all six>
+# Live, optional: a Call Control application of your own. Empty: the service finds or makes one named Caller Whale calls.
 TELNYX_CONNECTION_ID=
-# Live: the base64 Ed25519 public key from the Telnyx portal; webhooks not signed with it are refused.
+# Live, optional: the public key webhooks are signed with (portal, Keys & Credentials). Empty: read from the Telnyx account.
 TELNYX_PUBLIC_KEY=
-# Live: where Telnyx sends events, like https://voice.callerwhale.com/webhooks/telnyx. Empty: the application's own setting on the portal.
+# Live: the public address of the webhooks container for this side (calls or texts), ending /webhooks/telnyx. Needed: Telnyx sends events there.
 TELNYX_WEBHOOK_URL=
-# Live: the messaging profile texts go out on (its webhook must point at /webhooks/telnyx too).
+# Live, optional: a messaging profile of your own. Empty: the service finds or makes one named Caller Whale texts.
 TELNYX_MESSAGING_PROFILE_ID=
-# Live: the credential SIP connection the browser's calling kit signs in to (WebRTC). Empty turns browser calling tokens off.
+# Live, optional: a credential SIP connection of your own for the browser phones. Empty: the service finds or makes one named Caller Whale browser phone.
 TELNYX_SIP_CONNECTION_ID=
-# A number calls and texts go out from when the workspace has none set up (E.164, like +15125550100).
-TELNYX_FROM_NUMBER=+15125550100
+# Optional: a number on the Telnyx account shared by workspaces that have none. Empty: the first workspace to call gets the number bought at Telnyx.
+TELNYX_FROM_NUMBER=
 # Answering machine detection: detect (default), detect_beep, premium or off. Telnyx charges per answered call for it.
 TELNYX_AMD=detect
 # Number prefixes that may be called and texted, like +1,+44. Empty: +1 (the United States and Canada). Caribbean and premium +1 codes stay closed unless their own prefix is listed, like +1876.
