@@ -255,10 +255,10 @@ func TestGoingLiveForgetsTheSimulator(t *testing.T) {
 		t.Fatalf("the settings: %q %q %q, own key %v, from %q", cfg.connectionID, cfg.sipConnectionID, cfg.profileID, cfg.publicKey == a.key, cfg.fromNumber)
 	}
 	sim, err := e.s.loadRegistration(ctx, e.org)
-	if err != nil || sim.mayCall() || sim.state() != "not_submitted" || sim.Business.LegalName != "Oak LLC" {
+	if err != nil || sim.verified() || sim.state() != "not_submitted" || sim.Business.LegalName != "Oak LLC" {
 		t.Fatalf("the simulated registration: %+v %v", sim, err)
 	}
-	if real, err := e.s.loadRegistration(ctx, other); err != nil || !real.mayCall() {
+	if real, err := e.s.loadRegistration(ctx, other); err != nil || !real.verified() {
 		t.Fatalf("the real registration: %+v %v", real, err)
 	}
 	var logins, assigned int

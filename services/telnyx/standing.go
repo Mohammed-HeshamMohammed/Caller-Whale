@@ -204,9 +204,13 @@ func (s *server) tellCRM(ctx context.Context, org string) {
 	if err != nil {
 		return
 	}
+	identity := r.BrandIdentity
+	if r.oldCampaign != nil { // moving to a company: the individual was verified, and still is
+		identity = brandVerified[0]
+	}
 	reply, err := s.crm.carrier(ctx, org, map[string]any{"state": r.state(), "check_required": s.cfg.carrierCheck,
-		"may_call": !s.cfg.carrierCheck || r.mayCall(), "may_text": !s.cfg.carrierCheck || r.mayText(),
-		"brand_identity": r.BrandIdentity, "campaign_status": r.CampaignStatus, "step": st.Step, "since": st.Since, "reason": st.Reason,
+		"may_call": true, "may_text": !s.cfg.carrierCheck || r.mayText(),
+		"brand_identity": identity, "campaign_status": r.CampaignStatus, "step": st.Step, "since": st.Since, "reason": st.Reason,
 		"texts": st.Texts, "opt_outs": st.OptOuts, "complaints": st.Complaints, "appeal": st.Appeal, "appeal_at": st.AppealAt})
 	if err != nil {
 		log.Printf("WARN telling the CRM the carrier standing of %s: %v", org, err)

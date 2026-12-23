@@ -15,7 +15,7 @@ Every page in one, made by `tools/docs-pdf.mjs` from the pages themselves: chang
 - [The phone in the app](#the-phone-in-the-app)
 - [A text](#a-text)
 - [When a lead says stop](#when-a-lead-says-stop)
-- [Getting ready to call and text](#getting-ready-to-call-and-text)
+- [Getting ready to text](#getting-ready-to-text)
 - [Budgets](#budgets)
 - [Passing a lead on](#passing-a-lead-on)
 - [A deal](#a-deal)
@@ -130,7 +130,7 @@ Blue: in progress. Amber: built and tested with a pretend phone company. Teal: b
 | | [The phone in the app](the-browser-phone.md) | Built, tested with a pretend phone company, to review |
 | | [A text](a-text.md) | Built, tested with a pretend phone company, to review |
 | | [When a lead says stop](stopping-texts.md) | Built, tested with a pretend phone company, to review |
-| | [Getting ready to call and text](ready-to-text.md) | Built, tested with a pretend phone company, to review |
+| | [Getting ready to text](ready-to-text.md) | Built, tested with a pretend phone company, to review |
 | | [Budgets](budgets.md) | Built, not switched on yet, to review |
 | Closing | [Passing a lead on](passing-a-lead-on.md) | In progress |
 | | [A deal](a-deal.md) | In progress |
@@ -435,16 +435,15 @@ flowchart TB
 
 ---
 
-## Getting ready to call and text
+## Getting ready to text
 
-**Phone companies want every business that texts to register first.**
+**Phone companies want everyone who texts for business to register first. Calls do not need it.**
 
 ```mermaid
 flowchart TB
-    O["The owner sends<br/>the business details"] --> B{"The brand"}
+    O["The owner registers<br/>as an individual or a company"] --> B{"The details"}
     B -->|"refused"| F["Fix and send again"] --> B
-    B -->|"approved"| C["✅ The agency may call"]
-    C --> P{"The texting campaign"}
+    B -->|"approved"| P{"The texting campaign"}
     P -->|"refused"| G["Fix and send again"] --> P
     P -->|"approved"| T["✅ The agency may text"]
     classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
@@ -454,12 +453,12 @@ flowchart TB
     classDef ask fill:#EDE9FE,stroke:#7C3AED,color:#4C1D95
     classDef person fill:#CCFBF1,stroke:#0D9488,color:#134E4A
     classDef hub fill:#1E3A8A,stroke:#172554,color:#FFFFFF
-    class C,T good
+    class T good
     class F,G wait
     class B,P ask
 ```
 
-**Where it stands:** built and tested with a pretend phone company, needs work and review. More detail: [getting ready to call and text, in depth](../in-depth/carrier-registration.md).
+**Where it stands:** built and tested with a pretend phone company, needs work and review. More detail: [getting ready to text, in depth](../in-depth/carrier-registration.md).
 
 ---
 

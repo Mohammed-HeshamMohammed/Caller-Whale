@@ -45,7 +45,7 @@ Enter the lawyer's list under Calling and data. Until then no area code has rule
 
 1. Put the Telnyx API key in `TELNYX_API_KEY` on Caller Whale Dialer in Coolify, clear `TELNYX_MODE` and `TELNYX_FROM_NUMBER`, and redeploy. The service sets up the rest of the Telnyx account itself.
 2. In the Telnyx portal, add money and buy a US number. The first workspace to call gets it.
-3. Submit the agency's business under Settings → Carrier registration. Calls open once it is verified.
+3. Calls work now. For texts, register under Settings → Carrier registration in the CRM: as an individual (a US address and a US or Canadian mobile that gets a code; one number) or as a company (EIN). An individual can register a company there later.
 
 More: "Switching from simulate to live Telnyx" in [services/telnyx/README.md](../../services/telnyx/README.md).
 

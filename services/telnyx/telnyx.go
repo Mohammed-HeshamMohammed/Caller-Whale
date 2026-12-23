@@ -13,6 +13,7 @@ package telnyx
 
 import (
 	"bytes"
+	"cmp"
 	"context"
 	"crypto/ed25519"
 	"encoding/base64"
@@ -21,6 +22,8 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"net/url"
+	"regexp"
 	"strconv"
 	"strings"
 	"sync"
@@ -75,6 +78,15 @@ type telnyx struct {
 
 var errCarrier = errors.New("the carrier refused the request")
 
+// refusal is Telnyx's answer to a request it did not take: errCarrier, with the HTTP status and the reason in its words.
+type refusal struct {
+	status       int
+	what, reason string
+}
+
+func (r *refusal) Error() string { return errCarrier.Error() + ": " + r.what }
+func (r *refusal) Unwrap() error { return errCarrier }
+
 func (t *telnyx) do(ctx context.Context, method, path string, body any, scenario string, into any) error {
 	var reader io.Reader
 	if body != nil {
@@ -95,20 +107,17 @@ func (t *telnyx) do(ctx context.Context, method, path string, body any, scenario
 	}
 	res, err := t.http.Do(req)
 	if err != nil {
-		return fmt.Errorf("telnyx %s %s: %w", method, path, err)
+		var u *url.Error // it repeats the address, phone number and all
+		if errors.As(err, &u) {
+			err = u.Err
+		}
+		return fmt.Errorf("telnyx %s %s: %w", method, noNumbers(path), err)
 	}
 	defer res.Body.Close()
 	data, _ := io.ReadAll(io.LimitReader(res.Body, 1<<20))
 	if res.StatusCode/100 != 2 {
-		var e struct {
-			Errors []struct{ Code, Title, Detail string } `json:"errors"`
-		}
-		_ = json.Unmarshal(data, &e)
-		detail := strconv.Itoa(res.StatusCode)
-		if len(e.Errors) > 0 {
-			detail += " " + e.Errors[0].Code + " " + e.Errors[0].Title + ": " + e.Errors[0].Detail
-		}
-		return fmt.Errorf("%w: %s %s: %s", errCarrier, method, path, detail)
+		detail, reason := refusalText(data)
+		return &refusal{res.StatusCode, method + " " + noNumbers(path) + ": " + strings.TrimSpace(strconv.Itoa(res.StatusCode)+" "+detail), reason}
 	}
 	if into == nil {
 		return nil
@@ -118,6 +127,37 @@ func (t *telnyx) do(ctx context.Context, method, path string, body any, scenario
 		return nil
 	}
 	return json.Unmarshal(data, into)
+}
+
+// refusalText reads why Telnyx refused, for the log and for the person: a list of errors, one error on its own, or 10DLC's list of what
+// is wrong with the fields.
+func refusalText(data []byte) (detail, reason string) {
+	type said struct{ Code, Title, Detail string }
+	var list struct{ Errors []said }
+	if _ = json.Unmarshal(data, &list); len(list.Errors) > 0 {
+		e := list.Errors[0]
+		return e.Code + " " + e.Title + ": " + e.Detail, cmp.Or(e.Detail, e.Title)
+	}
+	var fields struct{ Detail []struct{ Msg string } }
+	if _ = json.Unmarshal(data, &fields); len(fields.Detail) > 0 {
+		return fields.Detail[0].Msg, fields.Detail[0].Msg
+	}
+	var one said
+	_ = json.Unmarshal(data, &one)
+	reason = cmp.Or(one.Detail, one.Title)
+	return strings.TrimSpace(one.Code + " " + reason), reason
+}
+
+var numbersInPath = regexp.MustCompile(`(\+|%2B|=)\d{8,}`)
+
+// noNumbers hides the phone numbers in a request's address before it is logged.
+func noNumbers(path string) string {
+	return numbersInPath.ReplaceAllStringFunc(path, func(n string) string {
+		if digits, asked := strings.CutPrefix(n, "="); asked {
+			return "=" + maskNumber(digits)
+		}
+		return maskNumber(strings.Replace(n, "%2B", "+", 1))
+	})
 }
 
 func (t *telnyx) dial(ctx context.Context, d dialRequest) (dialAnswer, error) {

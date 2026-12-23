@@ -16,7 +16,8 @@ import (
 
 // numberFor is the number to call or text a lead from: the one asked for, if it is the agency's; the one the lead already knows,
 // so their replies still arrive after a move (D117); the lead's team's; with local presence on, the agency's number with the lead's
-// area code, then one in the lead's time zone, so more people answer; the agency's default; then any of the agency's (D116).
+// area code, then one in the lead's time zone, so more people answer; the agency's default; then any of the agency's (D116). A text goes
+// from a number on the agency's campaign before all of that: the carriers block the others.
 func (s *server) numberFor(ctx context.Context, sc scope, lead leadInfo, asked, kind string) (string, error) {
 	to := e164(lead.Phone)
 	code, near := "", []string{}
@@ -25,14 +26,14 @@ func (s *server) numberFor(ctx context.Context, sc scope, lead leadInfo, asked, 
 	}
 	var from string
 	err := s.st.db.QueryRow(ctx, `SELECT n.phone_number FROM numbers n WHERE n.org_id = $1 AND n.`+kind+`
-		ORDER BY (n.phone_number = $3) DESC,
+		ORDER BY ($8 AND n.campaign_status = ANY($9)) DESC, (n.phone_number = $3) DESC,
 			EXISTS (SELECT 1 FROM sms_messages m WHERE m.org_id = n.org_id AND ((m.from_number = n.phone_number AND m.to_number = $4) OR (m.to_number = n.phone_number AND m.from_number = $4)))
 			OR EXISTS (SELECT 1 FROM calls c WHERE c.org_id = n.org_id AND ((c.from_number = n.phone_number AND c.to_number = $4) OR (c.to_number = n.phone_number AND c.from_number = $4))) DESC,
 			(n.team_id IS NOT NULL AND n.team_id::text = $5) DESC,
 			(n.phone_number LIKE '+1%' AND substr(n.phone_number, 3, 3) = $6) DESC,
 			(n.phone_number LIKE '+1%' AND substr(n.phone_number, 3, 3) = ANY($7::text[])) DESC,
 			n.is_default DESC, (n.user_id = $2) DESC, n.created_at
-		LIMIT 1`, sc.orgID, sc.userID, e164(asked), to, lead.TeamID, code, near).Scan(&from)
+		LIMIT 1`, sc.orgID, sc.userID, e164(asked), to, lead.TeamID, code, near, kind == "texts" && s.cfg.carrierCheck, onCampaign).Scan(&from)
 	if errors.Is(err, pgx.ErrNoRows) {
 		if s.cfg.fromNumber != "" {
 			return s.cfg.fromNumber, nil

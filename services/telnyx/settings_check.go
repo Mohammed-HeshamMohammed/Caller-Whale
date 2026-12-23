@@ -27,7 +27,7 @@ func settingsOf(c config) []settingCheck {
 		check(c.billingURL != "" && c.billingToken != "", "Nothing is limited: no budget stops calls or texts.", "BILLING_URL", "BILLING_TOKEN"),
 		check(c.assistantURL != "" && c.assistantToken != "", "No call summaries from the assistant.", "ASSISTANT_URL", "ASSISTANT_TOKEN"),
 		check(c.amdMode != "", "Answering machines are not detected.", "TELNYX_AMD"),
-		check(c.carrierCheck, "It is off: calls and texts do not wait for the agency's carrier registration.", "CARRIER_CHECK"),
+		check(c.carrierCheck, "It is off: texts do not wait for the agency's carrier registration, and the carriers block the ones that are not registered.", "CARRIER_CHECK"),
 	}
 }
 

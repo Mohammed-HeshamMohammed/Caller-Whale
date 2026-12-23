@@ -244,6 +244,9 @@ func (s *server) claimNumber(ctx context.Context, sc scope) (string, error) {
 	if errors.Is(err, pgx.ErrNoRows) {
 		return "", nil
 	}
+	if err == nil {
+		s.registerNumber(ctx, sc.orgID)
+	}
 	return phone, err
 }
 
@@ -316,7 +319,7 @@ func goLive(ctx context.Context, st *store, cfg *config) ([]string, error) {
 }
 
 // forgetSimulated removes what real Telnyx does not know: browser logins made on another connection (the simulator's), which are made
-// again when each person's phone next starts, and carrier registrations the simulator "verified", which would let an agency call
+// again when each person's phone next starts, and carrier registrations the simulator "verified", which would let an agency text
 // without a real one. The business details the owner typed stay, ready to submit.
 func (s *store) forgetSimulated(ctx context.Context, sipConnection string) ([]string, error) {
 	if _, err := s.db.Exec(ctx, `DELETE FROM agent_credentials WHERE connection_id <> $1`, sipConnection); err != nil {
@@ -324,9 +327,10 @@ func (s *store) forgetSimulated(ctx context.Context, sipConnection string) ([]st
 	}
 	rows, err := s.db.Query(ctx, `WITH gone AS (
 			UPDATE carrier_registrations SET brand_id = NULL, brand_identity = '', brand_status = '', brand_failure = '', campaign_id = NULL,
-				campaign_status = '', campaign_failure = '', submitted_by = NULL, submitted_at = NULL, updated_at = now()
+				campaign_status = '', campaign_failure = '', submitted_by = NULL, submitted_at = NULL, brand_entity = '', old_brand_id = NULL, old_campaign_id = NULL,
+				code_sent_at = NULL, code_first_at = NULL, code_sends = 0, code_tries = 0, code_failure = '', code_right_at = NULL, brand_asked_at = NULL, campaign_asked_at = NULL, company_brand_id = NULL, updated_at = now()
 			WHERE simulated AND brand_id IS NOT NULL RETURNING org_id),
-		cleared AS (UPDATE numbers SET campaign_status = '' WHERE org_id IN (SELECT org_id FROM gone))
+		cleared AS (UPDATE numbers SET campaign_status = '', campaign_id = '', campaign_refused_at = NULL WHERE org_id IN (SELECT org_id FROM gone))
 		SELECT org_id::text FROM gone`)
 	if err != nil {
 		return nil, err

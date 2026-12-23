@@ -16,7 +16,7 @@ are in [at a glance](../at-a-glance/README.md).
 | [A text](a-text.md) | Sending a text to a lead, and what happens when the lead replies. The product side is in [dialer and SMS](../../what-it-is/in-depth/dialer-and-sms.md). | [PDF](../../../pdf-library/flow-charts/in-depth/a-text.pdf) |
 | [A text thread](a-text-thread.md) | Who sends a lead's texts, who may take the thread over, and what happens to a reply nobody answers. | [PDF](../../../pdf-library/flow-charts/in-depth/a-text-thread.pdf) |
 | [Stopping texts and calls](stopping-texts-and-calls.md) | What a lead's "stop" does, and how an agency's texting standing is kept. | [PDF](../../../pdf-library/flow-charts/in-depth/stopping-texts-and-calls.pdf) |
-| [Getting ready to call and text](carrier-registration.md) | Every agency registers its texting brand and campaign with the US carriers (10DLC) through Telnyx before it calls or texts. | [PDF](../../../pdf-library/flow-charts/in-depth/carrier-registration.pdf) |
+| [Getting ready to text](carrier-registration.md) | Every agency registers its texting brand and campaign with the US carriers (10DLC) through Telnyx before it texts. Calls do not need it. | [PDF](../../../pdf-library/flow-charts/in-depth/carrier-registration.pdf) |
 | [Budgets for calls and texts](budgets.md) | How a call or a text is checked against the month's budgets before it goes, and charged after. | [PDF](../../../pdf-library/flow-charts/in-depth/budgets.pdf) |
 | [A handoff, and booking a meeting](a-handoff.md) | Two ways a caller passes a ready lead to a closer. | [PDF](../../../pdf-library/flow-charts/in-depth/a-handoff.pdf) |
 | [A deal](a-deal.md) | A deal from the first stage to won or lost, and who is credited. | [PDF](../../../pdf-library/flow-charts/in-depth/a-deal.pdf) |

@@ -744,7 +744,7 @@ func (s *server) putNumber(q *req) error {
 		}
 	}
 	tag, err := s.st.db.Exec(ctx, `INSERT INTO numbers (phone_number, org_id, user_id, calls, texts, team_id, is_default) VALUES ($1, $2, $3, $4, $5, nullif($6, '')::uuid, $7)
-		ON CONFLICT (phone_number) DO UPDATE SET user_id = EXCLUDED.user_id, calls = EXCLUDED.calls, texts = EXCLUDED.texts, team_id = EXCLUDED.team_id, is_default = EXCLUDED.is_default
+		ON CONFLICT (phone_number) DO UPDATE SET user_id = EXCLUDED.user_id, calls = EXCLUDED.calls, texts = EXCLUDED.texts, team_id = EXCLUDED.team_id, is_default = EXCLUDED.is_default, campaign_refused_at = NULL
 		WHERE numbers.org_id = EXCLUDED.org_id`,
 		phone, q.sc.orgID, ask.UserID, calls, texts, ask.TeamID, ask.Default)
 	if err != nil {
@@ -753,6 +753,7 @@ func (s *server) putNumber(q *req) error {
 	if tag.RowsAffected() == 0 {
 		return conflictErr("That number belongs to another workspace.")
 	}
+	s.registerNumber(ctx, q.sc.orgID)
 	writeJSON(q.w, http.StatusOK, map[string]any{"phone_number": phone, "user_id": ask.UserID, "calls": calls, "texts": texts, "team_id": ask.TeamID, "default": ask.Default})
 	return nil
 }

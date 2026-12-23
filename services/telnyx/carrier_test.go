@@ -6,9 +6,9 @@ import (
 	"time"
 )
 
-// Step 39: with the carrier check on, nobody calls before the agency's brand is verified or texts before its campaign is provisioned;
-// the owner enters the business and submits; the brand, then the campaign, then the numbers follow; the CRM is told (D268, D314).
-func TestCarrierRegistrationOpensCallingThenTexting(t *testing.T) {
+// Step 39: with the carrier check on, nobody texts before the agency's campaign is provisioned, while calls never wait (D431); the owner
+// enters the business and submits; the brand, then the campaign, then the numbers follow; the CRM is told (D268, D314).
+func TestCarrierRegistrationOpensTextingAndCallsNeverWait(t *testing.T) {
 	e := newEnv(t)
 	ctx := context.Background()
 	e.s.cfg.carrierCheck = true
@@ -19,8 +19,11 @@ func TestCarrierRegistrationOpensCallingThenTexting(t *testing.T) {
 	lead := e.addLead("+15125554444")
 	e.s.st.db.Exec(ctx, `INSERT INTO sms_consents (org_id, client_key, phone_number, source) VALUES ($1, '', '+15125554444', 'form')`, e.org)
 
-	if status, out := e.call("POST", "/api/v1/calls", map[string]any{"lead_id": lead}); status != 403 || out["error"].(map[string]any)["code"] != "carrier_check" {
-		t.Fatalf("a call before the carrier check: %d %v", status, out)
+	if status, out := e.call("POST", "/api/v1/calls", map[string]any{"lead_id": lead}); status != 200 {
+		t.Fatalf("a call without a registration: %d %v", status, out)
+	}
+	if _, out := e.call("GET", "/api/v1/carrier", nil); out["may_call"] != true || out["may_text"] != false || out["state"] != "not_submitted" {
+		t.Fatalf("before anything is submitted: %v", out)
 	}
 	if status, out := e.call("POST", "/api/v1/sms", map[string]any{"lead_id": lead, "text": "Hi"}); status != 403 || out["error"].(map[string]any)["code"] != "carrier_check" {
 		t.Fatalf("a text before the carrier check: %d %v", status, out)

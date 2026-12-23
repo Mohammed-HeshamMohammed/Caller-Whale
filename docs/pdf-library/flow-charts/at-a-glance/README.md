@@ -14,7 +14,7 @@
 | [the-browser-phone.pdf](the-browser-phone.pdf) | The phone in the app. Made from [the-browser-phone.md](../../../1-product/flow-charts/at-a-glance/the-browser-phone.md). |
 | [a-text.pdf](a-text.pdf) | A text. Made from [a-text.md](../../../1-product/flow-charts/at-a-glance/a-text.md). |
 | [stopping-texts.pdf](stopping-texts.pdf) | When a lead says stop. Made from [stopping-texts.md](../../../1-product/flow-charts/at-a-glance/stopping-texts.md). |
-| [ready-to-text.pdf](ready-to-text.pdf) | Getting ready to call and text. Made from [ready-to-text.md](../../../1-product/flow-charts/at-a-glance/ready-to-text.md). |
+| [ready-to-text.pdf](ready-to-text.pdf) | Getting ready to text. Made from [ready-to-text.md](../../../1-product/flow-charts/at-a-glance/ready-to-text.md). |
 | [budgets.pdf](budgets.pdf) | Budgets. Made from [budgets.md](../../../1-product/flow-charts/at-a-glance/budgets.md). |
 | [passing-a-lead-on.pdf](passing-a-lead-on.pdf) | Passing a lead on. Made from [passing-a-lead-on.md](../../../1-product/flow-charts/at-a-glance/passing-a-lead-on.md). |
 | [a-deal.pdf](a-deal.pdf) | A deal. Made from [a-deal.md](../../../1-product/flow-charts/at-a-glance/a-deal.md). |

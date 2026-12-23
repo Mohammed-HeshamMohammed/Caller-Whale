@@ -58,7 +58,7 @@ type config struct {
 	simPrivateKey   string
 	noTimers        bool // tests: settle only when asked
 	anyHours        bool // simulate mode only (SIM_ANY_HOURS=true): try calls and texts at any hour; live always keeps the hours
-	carrierCheck    bool // calls and texts wait for the agency's carrier registration (CARRIER_CHECK, on unless "off")
+	carrierCheck    bool // texts wait for the agency's carrier registration (CARRIER_CHECK, on unless "off")
 }
 
 func loadConfig(getenv func(string) string) (config, error) { return loadConfigFor(roleAll, getenv) }
@@ -243,7 +243,7 @@ func newServer(cfg config, st *store, keys *authverify.Keyset, r rules, c crm) (
 		}
 		s.webhookKey = pub
 	}
-	s.carrier, s.reg = t, t
+	s.carrier, s.reg = t, t.registrar()
 	return s, nil
 }
 
