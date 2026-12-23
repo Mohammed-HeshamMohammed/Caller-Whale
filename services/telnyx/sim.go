@@ -556,7 +556,13 @@ func (s *simulator) action(w http.ResponseWriter, r *http.Request) {
 		})
 	case "transfer":
 		to, _ := body["to"].(string)
-		state, _ := body["client_state"].(string)
+		// As Telnyx: client_state stays on the call being transferred, target_leg_client_state goes on the new leg.
+		state, _ := body["target_leg_client_state"].(string)
+		if own, _ := body["client_state"].(string); own != "" {
+			s.mu.Lock()
+			c.state = own
+			s.mu.Unlock()
+		}
 		leg := s.newCall("outgoing", c.to, to, state, "closer")
 		leg.parent, leg.t, leg.start = c, c.t, c.t
 		s.mu.Lock()
@@ -589,7 +595,16 @@ func (s *simulator) action(w http.ResponseWriter, r *http.Request) {
 		if detecting {
 			s.after(c, 2*time.Second, func() { s.detect(c) })
 		}
-	case "speak", "record_stop", "playback_stop", "bridge", "record_pause", "record_resume":
+	case "speak":
+		// As Telnyx: the plain "male" and "female" voices belong to the basic service; a request that does not ask for it gets premium.
+		if v, _ := body["voice"].(string); (v == "female" || v == "male") && body["service_level"] != "basic" {
+			telnyxError(w, http.StatusUnprocessableEntity, "90015", "Invalid parameters", "This voice needs service_level basic")
+			return
+		}
+		s.mu.Lock()
+		s.actions = append(s.actions, c.ccid+"|speak")
+		s.mu.Unlock()
+	case "record_stop", "playback_stop", "bridge", "record_pause", "record_resume":
 		s.mu.Lock()
 		s.actions = append(s.actions, c.ccid+"|"+r.PathValue("action"))
 		s.mu.Unlock()

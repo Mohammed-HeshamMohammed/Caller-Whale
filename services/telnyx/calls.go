@@ -436,7 +436,7 @@ func (s *server) react(ctx context.Context, ev event, c *callRow) {
 		do("answer", map[string]any{"client_state": base64.StdEncoding.EncodeToString([]byte(c.ID))})
 	case ev.EventType == "call.answered" && leg == "" && live && c.Record:
 		// The lead hears that the call is recorded before it is (D276; the wording per state is the lawyer's).
-		do("speak", map[string]any{"payload": recordingNotice, "voice": "female", "language": "en-US"})
+		do("speak", map[string]any{"payload": recordingNotice, "voice": "female", "service_level": "basic", "language": "en-US"})
 		do("record_start", map[string]any{"format": "mp3", "channels": "single"})
 	case ev.EventType == "call.answered" && leg == "" && live && c.Direction == "incoming":
 		// Ring the lead's agent, else the team's available agents, then its leads (D150); nobody available: the caller leaves
@@ -447,7 +447,7 @@ func (s *server) react(ctx context.Context, ev event, c *callRow) {
 			_ = s.st.db.QueryRow(ctx, `SELECT sip_username FROM agent_credentials WHERE user_id = $1`, target).Scan(&username)
 		}
 		if username != "" {
-			do("transfer", map[string]any{"to": "sip:" + username + "@sip.telnyx.com", "client_state": base64.StdEncoding.EncodeToString([]byte(c.ID + ":agent"))})
+			do("transfer", map[string]any{"to": "sip:" + username + "@sip.telnyx.com", "target_leg_client_state": base64.StdEncoding.EncodeToString([]byte(c.ID + ":agent"))})
 		} else {
 			do("record_start", map[string]any{"format": "mp3", "channels": "single"})
 		}
@@ -472,7 +472,7 @@ func (s *server) react(ctx context.Context, ev event, c *callRow) {
 			log.Printf("WARN call %s: the caller has no browser phone login, so nobody hears the lead", c.ID)
 			return
 		}
-		do("transfer", map[string]any{"to": "sip:" + username + "@sip.telnyx.com", "client_state": base64.StdEncoding.EncodeToString([]byte(c.ID + ":agent"))})
+		do("transfer", map[string]any{"to": "sip:" + username + "@sip.telnyx.com", "target_leg_client_state": base64.StdEncoding.EncodeToString([]byte(c.ID + ":agent"))})
 	}
 }
 
@@ -527,7 +527,7 @@ func (s *server) transferCall(ctx context.Context, sc scope, id, to string) (*ca
 		return nil, err
 	}
 	if err = s.carrier.action(ctx, c.ccid(), "transfer", map[string]any{"to": target, "from": c.FromNumber,
-		"client_state": base64.StdEncoding.EncodeToString([]byte(c.ID + ":transfer"))}); err != nil {
+		"target_leg_client_state": base64.StdEncoding.EncodeToString([]byte(c.ID + ":transfer"))}); err != nil {
 		log.Printf("WARN transferring call %s: %v", id, err)
 		return nil, &apiError{502, "carrier", "The carrier did not transfer the call. Try again in a moment."}
 	}
