@@ -1,0 +1,18 @@
+html, body { margin: 0; height: 100%; background: #050203; overflow: hidden; }
+body { color: #f3c9c2; font: italic 400 17px/1.4 Lora, Georgia, serif; }
+#scene { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; cursor: grab; }
+#scene:active { cursor: grabbing; }
+#line {
+  position: fixed; left: 0; right: 0; bottom: calc(26px + env(safe-area-inset-bottom)); margin: 0 72px; text-align: center;
+  pointer-events: none; opacity: 0; transition: opacity 1.6s ease; text-shadow: 0 0 12px #050203, 0 0 4px #050203;
+}
+.open #line { opacity: 0.9; }
+#controls { position: fixed; right: calc(10px + env(safe-area-inset-right)); top: calc(10px + env(safe-area-inset-top)); display: flex; }
+button { width: 44px; height: 44px; padding: 11px; border: 0; border-radius: 50%; background: none; color: inherit; opacity: 0.55; cursor: pointer; transition: opacity 0.2s, background 0.2s; }
+button:hover, button:focus-visible { opacity: 1; background: #3a0b10; }
+button:focus-visible { outline: 2px solid #ff8a80; outline-offset: -2px; }
+svg { display: block; width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.when-paused, .paused .when-playing { display: none; }
+.paused .when-paused { display: inline; }
+#unsupported { position: fixed; inset: 0; margin: auto; width: min(420px, 100% - 48px); height: fit-content; text-align: center; }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
