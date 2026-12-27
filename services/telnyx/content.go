@@ -6,6 +6,7 @@ package telnyx
 
 import (
 	"regexp"
+	"slices"
 	"strings"
 )
 
@@ -42,11 +43,18 @@ var caribbean = map[string]bool{"242": true, "246": true, "264": true, "268": tr
 // premium are +1 area codes that charge the caller.
 var premium = map[string]bool{"900": true, "976": true}
 
+// maxPrefix is the longest prefix, with its plus sign; anything longer is a whole number.
+const maxPrefix = 8
+
 // numberAllowed is whether a number may be dialled or texted: the prefixes the server allows (the United States and Canada unless
-// TELNYX_ALLOWED_PREFIXES says otherwise; a longer prefix such as +1876 opens one place).
+// TELNYX_ALLOWED_PREFIXES says otherwise; a longer prefix such as +1876 opens one place). An entry of 8 digits or more is one whole
+// number, and opens nothing else.
 func numberAllowed(to string, prefixes []string) bool {
 	if len(prefixes) == 0 {
 		prefixes = []string{"+1"}
+	}
+	if slices.Contains(prefixes, to) {
+		return true
 	}
 	if strings.HasPrefix(to, "+1") && len(to) >= 5 && (caribbean[to[2:5]] || premium[to[2:5]]) {
 		for _, p := range prefixes {
@@ -57,7 +65,7 @@ func numberAllowed(to string, prefixes []string) bool {
 		return false
 	}
 	for _, p := range prefixes {
-		if strings.HasPrefix(to, p) {
+		if len(p) <= maxPrefix && strings.HasPrefix(to, p) {
 			return true
 		}
 	}
