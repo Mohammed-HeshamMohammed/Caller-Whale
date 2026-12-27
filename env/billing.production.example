@@ -1,4 +1,4 @@
-# The billing service on Coolify (application "billing", port 8103, no domain: the gateway routes /api/v1/plans and /api/v1/billing/webhook). Paste into Developer View; secrets in Coolify only.
+# The billing service on Coolify (application "billing", port 8103, no domain: the gateway routes /api/v1/plans, /api/v1/billing/webhook and /api/v1/billing/webhook/stripe). Paste into Developer View; secrets in Coolify only.
 # HTTP port; default 8103. Match Coolify's container port.
 PORT=8103
 # Secret PostgreSQL URI of billing's own database and login (callerwhale_billing). No other service uses it.
@@ -14,6 +14,14 @@ BILLING_TOKEN_DIALER_SMS=<32+ random characters>
 PADDLE_WEBHOOK_SECRET=<Paddle notification destination secret>
 # How old a signed webhook may be, 5 to 3600 seconds; default 300. Redeliveries are harmless: each event applies once.
 PADDLE_WEBHOOK_TOLERANCE_SECONDS=300
+# Secret Stripe key, a restricted one (rk_) with only the permissions in services/billing/README.md. Set with STRIPE_WEBHOOK_SECRET and STRIPE_RETURN_URL. All three empty: Stripe is off.
+STRIPE_SECRET_KEY=<Stripe restricted key, rk_...>
+# Secret signing key (whsec_) of Stripe's webhook endpoint /api/v1/billing/webhook/stripe.
+STRIPE_WEBHOOK_SECRET=<Stripe webhook signing secret, whsec_...>
+# The page Stripe sends people back to after paying or managing their plan, an https address.
+STRIPE_RETURN_URL=https://callerwhale.com/account
+# true: Stripe Tax works out the tax at checkout. Keep false until the tax registrations are added in Stripe; without them it collects nothing.
+STRIPE_AUTOMATIC_TAX=false
 # The authorization service's private address, like http://authz:8104, told of every standing change. Set with AUTHZ_TOKEN.
 AUTHZ_URL=http://authz:8104
 # Secret: the same value as authz's AUTHZ_TOKEN_BILLING. Set with AUTHZ_URL.

@@ -59,7 +59,7 @@ flowchart LR
     CW --> As["assistant"] -->|"drafts, summaries"| AI["AI providers"]
     CW --> Notif["notifications"] -->|"Caller Whale's emails"| SMTP["Mail server"]
     CW --> Bill["billing"]
-    Paddle["Paddle"] -->|"signed messages<br/>about payments"| Bill
+    Paddle["Paddle and Stripe"] -->|"signed messages<br/>about payments"| Bill
     classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
     classDef good fill:#DCFCE7,stroke:#16A34A,color:#14532D
     classDef stop fill:#FEE2E2,stroke:#DC2626,color:#7F1D1D
@@ -70,7 +70,7 @@ flowchart LR
     class CW hub
 ```
 
-Paddle also sends billing signed messages about payments, through the gateway.
+Paddle and Stripe also send billing signed messages about payments, through the gateway.
 
 ## Who talks to whom inside
 
@@ -165,6 +165,6 @@ flowchart LR
 2. **Each part owns its data.** Its own database or schema, and its own login. No part reads another's tables.
 3. **Tokens, not calls.** Every part checks a person's token with auth's public keys, instead of asking auth each time.
 4. **One sender of Caller Whale's emails.** Only notifications holds a mail login.
-5. **Money never passes through.** Paddle takes payments; billing records what Paddle's signed messages say.
+5. **Money never passes through.** Paddle or Stripe takes payments; billing records what their signed messages say.
 6. **Separate on purpose.** Calls and texts each get their own containers when the split is finished, so a burst of texts never
    delays a call.

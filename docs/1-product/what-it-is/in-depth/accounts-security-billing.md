@@ -57,9 +57,9 @@ mindmap
 
 ```mermaid
 flowchart TB
-    A["The agency pays"] --> P["Paddle,<br/>the payment provider"]
+    A["The agency pays"] --> P["Paddle or Stripe,<br/>the payment provider"]
     P --> Q{"Paid?"}
-    Q -->|"Yes"| T["Paddle tells Caller Whale,<br/>in a signed message"]
+    Q -->|"Yes"| T["The provider tells Caller Whale,<br/>in a signed message"]
     T --> C["✅ The plan is on. Money never<br/>passes through Caller Whale"]
     Q -->|"No"| G["7 days of grace,<br/>owner and admins warned"]
     G -->|"paid"| T
@@ -140,7 +140,9 @@ only one. Built, to review: see [the staff dashboard](staff-dashboard.md).
 
 **State:** built (`services/billing`), needs work and review, and parked until the main steps are done. Checkout is not open.
 
-- **Money never passes through Caller Whale.** The payment provider (Paddle) takes it; Caller Whale records what the provider says.
+- **Money never passes through Caller Whale.** The payment provider (Paddle or Stripe) takes it; Caller Whale records what the provider says.
+- **Stripe** is built in the billing service beside Paddle: a payment page, a page to manage the card and invoices, and plans paid by an
+  emailed invoice. It is off, no screen opens it yet, and it has not been tried with a real Stripe account.
 - **Plans** are planned as Solo, Duo, Team and Pro, with a trial for a new agency. Prices are drafts: see
   [pricing and market](../../pricing-and-market/README.md).
 - **Call minutes, texts and AI use** are counted against the plan and against monthly budgets per team, person or client.

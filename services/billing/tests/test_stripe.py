@@ -1,0 +1,286 @@
+"""Stripe, through its real library against a stand-in for Stripe's address, and the real SQL (skipped without TEST_DATABASE_URL)."""
+
+import hashlib
+import hmac
+import json
+import os
+import time
+import unittest
+from datetime import UTC, datetime, timedelta
+from urllib.parse import parse_qsl
+from uuid import UUID, uuid4
+
+import stripe
+from fastapi.testclient import TestClient
+
+from callerwhale_billing import config, db, stripe_provider
+from callerwhale_billing.app import create_app
+from callerwhale_billing.store import Refused, Store
+
+URL = os.environ.get("TEST_DATABASE_URL", "")
+AUTH = "auth-token-0123456789abcdef0123456789abcd"
+CRM = "crm-token-0123456789abcdef0123456789abcde"
+HOOK = "whsec_test_secret"
+START = datetime(2026, 12, 1, tzinfo=UTC)
+SETTINGS = config.Settings(database_url="postgres://x", tokens={AUTH: "auth", CRM: "crm-core"}, stripe_webhook_secret=HOOK)
+
+
+class FakeStripe(stripe.HTTPClient):
+    """Answers like Stripe and keeps what was asked."""
+
+    name = "fake"
+
+    def __init__(self):
+        super().__init__()
+        self.asked, self.subscriptions, self.open_pages, self.down, self.made = [], {}, [], False, 0
+
+    def request(self, method, url, headers, post_data=None, *, _usage=None):
+        if self.down:
+            raise stripe.APIConnectionError("no answer")
+        address, _, query = url.partition("?")
+        path = address.split("api.stripe.com")[1]
+        sent = dict(parse_qsl(post_data or query))
+        self.asked.append((method, path, sent, dict(headers)))
+        self.made += 1
+        if path.startswith("/v1/subscriptions/"):
+            found = self.subscriptions.get(path.rsplit("/", 1)[1])
+            return (json.dumps(found), 200, {}) if found else (json.dumps({"error": {"type": "invalid_request_error", "code": "resource_missing"}}), 404, {})
+        if method == "get" and path.startswith("/v1/prices/"):
+            return json.dumps({"id": path.rsplit("/", 1)[1], "object": "price", "product": "prod_kept"}), 200, {}
+        if method == "get" and path == "/v1/subscriptions":
+            mine = [s for s in self.subscriptions.values() if s["customer"] == sent["customer"]]
+            return json.dumps({"object": "list", "data": mine, "has_more": False}), 200, {}
+        if method == "get" and path == "/v1/checkout/sessions":
+            return json.dumps({"object": "list", "data": self.open_pages, "has_more": False}), 200, {}
+        name = {"/v1/customers": "cus", "/v1/products": "prod", "/v1/prices": "price", "/v1/subscriptions": "sub"}.get(path, "obj")
+        return json.dumps({"id": f"{name}_{uuid4().hex[:12]}", "object": name, "status": "active", "url": "https://checkout.stripe.com/c/pay"}), 200, {}
+
+    def close(self):
+        pass
+
+    def calls(self, method, path):
+        return [sent for m, p, sent, _ in self.asked if (m, p) == (method, path)]
+
+
+def subscription(sub_id, customer, price, status="active", start=START, payer=None):
+    return {"id": sub_id, "object": "subscription", "customer": customer, "status": status, "metadata": {"payer_id": str(payer)} if payer else {},
+            "items": {"object": "list", "data": [{"object": "subscription_item", "price": {"id": price, "object": "price"},
+                      "current_period_start": int(start.timestamp()), "current_period_end": int((start + timedelta(days=31)).timestamp())}]}}
+
+
+def event(kind, thing, **data):
+    return {"id": f"evt_{uuid4().hex}", "object": "event", "type": kind, "created": int(START.timestamp()), "data": {"object": thing, **data}}
+
+
+def signed(body, secret=HOOK, at=None):
+    at = int(time.time()) if at is None else at
+    return f"t={at},v1=" + hmac.new(secret.encode(), f"{at}.".encode() + body, hashlib.sha256).hexdigest()
+
+
+class SignatureAndSettingsTest(unittest.TestCase):
+    def test_only_what_stripe_signed_recently_is_accepted(self):
+        body = b'{"id": "evt_1"}'
+        self.assertTrue(stripe_provider.verified(signed(body), body, HOOK))
+        self.assertFalse(stripe_provider.verified(signed(body), body + b" ", HOOK))
+        self.assertFalse(stripe_provider.verified(signed(body, "whsec_other"), body, HOOK))
+        self.assertFalse(stripe_provider.verified(signed(body, at=int(time.time()) - 301), body, HOOK))
+        for header, secret in ((None, HOOK), ("", HOOK), ("nonsense", HOOK), (signed(body), "")):
+            self.assertFalse(stripe_provider.verified(header, body, secret))
+        self.assertFalse(stripe_provider.verified(signed(b"\xff"), b"\xff", HOOK), "a body that is not text is refused, not an error")
+
+    def test_stripe_is_off_until_all_three_settings_are_there(self):
+        base = {"DATABASE_URL": "postgres://x"}
+        whole = base | {"STRIPE_SECRET_KEY": "rk_test_1", "STRIPE_WEBHOOK_SECRET": "whsec_1", "STRIPE_RETURN_URL": "https://callerwhale.com/account"}
+        self.assertEqual(config.load(base).stripe_secret_key, "")
+        loaded = config.load(whole)
+        self.assertFalse(loaded.stripe_automatic_tax)
+        self.assertNotIn("rk_test_1", repr(loaded), "a key is never printed with the settings")
+        for wrong in ({"STRIPE_WEBHOOK_SECRET": ""}, {"STRIPE_SECRET_KEY": "pk_test_1"}, {"STRIPE_WEBHOOK_SECRET": "rk_test_1"}, {"STRIPE_RETURN_URL": "http://callerwhale.com"}):
+            with self.assertRaises(config.SettingsError):
+                config.load(whole | wrong)
+
+    def test_with_stripe_off_nothing_is_sold(self):
+        client = TestClient(create_app(SETTINGS, None))
+        res = client.post(f"/v1/orgs/{uuid4()}/billing-portal", headers={"Authorization": f"Bearer {AUTH}"})
+        self.assertEqual((res.status_code, res.json()["code"]), (503, "payments_off"))
+
+
+@unittest.skipUnless(URL, "TEST_DATABASE_URL is not set")
+class StripeStoreTest(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.pool = db.open_pool(URL)
+        db.apply_setup(cls.pool)
+        cls.store = Store(cls.pool)
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.pool.close()
+
+    def setUp(self):
+        self.clock = START + timedelta(days=2)
+        self.told = []
+        self.web = FakeStripe()
+        self.pay = stripe_provider.Stripe("rk_test_x", "https://callerwhale.com/account", http_client=self.web)
+        app = create_app(SETTINGS, self.store, now=lambda: self.clock, notify=lambda s, org, standing: self.told.append((org, standing["payment_required"])), pay=self.pay)
+        self.client = TestClient(app)
+        self.org, self.payer = uuid4(), uuid4()
+        self.pay.make_prices(self.store)
+        self.price = self.store.stripe_price("solo")
+
+    def ask(self, path, body=None, token=AUTH):
+        return self.client.post(path, json=body, headers={"Authorization": f"Bearer {token}"})
+
+    def buy(self, plan="solo"):
+        return self.ask(f"/v1/orgs/{self.org}/checkout", {"plan": plan, "payer_id": str(self.payer), "email": "owner@example.com"})
+
+    def hook(self, sent):
+        body = json.dumps(sent).encode()
+        return self.client.post("/api/v1/billing/webhook/stripe", content=body, headers={"Stripe-Signature": signed(body)})
+
+    def paid(self, sub_id="sub_a", **more):
+        """The workspace bought the plan and Stripe said so."""
+        customer = self.store.customer("stripe", self.org) or self.store.keep_customer("stripe", self.org, f"cus_{uuid4().hex}")
+        sub_id = f"{sub_id}_{self.org.hex}"
+        self.web.subscriptions[sub_id] = subscription(sub_id, customer, more.pop("price", self.price), payer=self.payer, **more)
+        return customer, sub_id, self.hook(event("customer.subscription.updated", {"id": sub_id, "customer": customer}))
+
+    def payments(self):
+        with self.pool.connection() as conn:
+            return conn.execute("SELECT status, amount_minor, currency FROM billing.payments WHERE org_id = %s ORDER BY id", (self.org,)).fetchall()
+
+    def test_checkout_opens_stripes_page_for_the_plans_price_and_changes_nothing_here(self):
+        res = self.buy()
+        self.assertEqual((res.status_code, res.json()["url"]), (200, "https://checkout.stripe.com/c/pay"))
+        sent = self.web.calls("post", "/v1/checkout/sessions")[0]
+        self.assertEqual((sent["mode"], sent["line_items[0][price]"], sent["line_items[0][quantity]"]), ("subscription", self.price, "1"))
+        self.assertEqual(sent["subscription_data[metadata][payer_id]"], str(self.payer))
+        self.assertEqual(sent["customer"], self.store.customer("stripe", self.org))
+        self.assertFalse([key for key in sent if key.startswith("payment_method_types") or key.startswith("automatic_tax")])
+        self.assertIsNone(self.store.standing(self.org, self.clock)["plan"], "only a signed webhook gives the plan")
+        self.buy()
+        self.assertEqual(len(self.web.calls("post", "/v1/customers")), 1, "one customer for a workspace")
+
+    def test_checkout_closes_a_page_left_open_so_nobody_pays_twice(self):
+        self.web.open_pages = [{"id": "cs_old", "object": "checkout.session"}]
+        self.assertEqual(self.buy().status_code, 200)
+        self.assertEqual(len(self.web.calls("post", "/v1/checkout/sessions/cs_old/expire")), 1)
+
+    def test_a_workspace_that_pays_already_cannot_buy_again(self):
+        self.paid()
+        self.assertEqual(self.buy().status_code, 409)
+        self.org = uuid4()  # paid at Stripe, and its webhook is still on the way
+        customer = self.store.keep_customer("stripe", self.org, f"cus_{uuid4().hex}")
+        for status, answer in (("past_due", 409), ("unpaid", 409), ("canceled", 200), ("incomplete_expired", 200)):
+            self.web.subscriptions = {"sub_x": subscription("sub_x", customer, self.price, status)}
+            self.assertEqual(self.buy().status_code, answer, status)
+
+    def test_plans_without_a_price_are_not_for_sale_and_only_the_auth_service_may_ask(self):
+        self.assertEqual(self.buy("custom").json()["code"], "not_for_sale")
+        self.assertEqual(self.buy("nothing").json()["code"], "not_for_sale")
+        body = {"plan": "solo", "payer_id": str(self.payer), "email": "owner@example.com"}
+        self.assertEqual(self.ask(f"/v1/orgs/{self.org}/checkout", body, CRM).status_code, 403)
+        self.assertEqual(self.ask(f"/v1/orgs/{self.org}/checkout", body | {"email": "nobody"}).status_code, 400)
+
+    def test_a_paid_subscription_gives_the_plan_and_tells_authorization(self):
+        _, _, res = self.paid()
+        self.assertEqual((res.status_code, self.told), (200, [(str(self.org), False)]))
+        standing = self.store.standing(self.org, self.clock)
+        self.assertEqual((standing["plan"], standing["status"], standing["provider_paid"], standing["payer_id"]), ("solo", "active", True, str(self.payer)))
+        self.assertEqual(datetime.fromisoformat(standing["period_end"]), START + timedelta(days=31))
+
+    def test_an_event_that_comes_late_applies_what_is_true_now(self):
+        customer, sub_id, _ = self.paid()
+        self.web.subscriptions[sub_id]["status"] = "canceled"
+        self.clock += timedelta(minutes=1)
+        self.hook(event("customer.subscription.deleted", {"id": sub_id, "customer": customer}))
+        self.clock += timedelta(minutes=1)
+        late = event("customer.subscription.updated", {"id": sub_id, "customer": customer, "status": "active"})
+        self.hook(late)
+        self.assertEqual(self.store.standing(self.org, self.clock)["status"], "canceled", "the old 'active' in the event is not believed")
+        self.assertTrue(self.hook(late).json()["duplicate"])
+
+    def test_an_unpaid_subscription_needs_paying_and_an_unfinished_one_opens_nothing(self):
+        self.paid(status="incomplete")
+        self.assertIsNone(self.store.standing(self.org, self.clock)["plan"])
+        self.paid(status="unpaid")
+        self.assertTrue(self.store.standing(self.org, self.clock)["payment_required"])
+
+    def test_when_stripe_does_not_answer_the_event_is_not_lost(self):
+        customer = self.store.keep_customer("stripe", self.org, f"cus_{uuid4().hex}")
+        self.web.subscriptions["sub_d"] = subscription("sub_d", customer, self.price)
+        sent = event("customer.subscription.created", {"id": "sub_d", "customer": customer})
+        self.web.down = True
+        self.assertEqual(self.hook(sent).status_code, 503)
+        self.web.down = False
+        self.assertEqual(self.hook(sent).json(), {"ok": True, "duplicate": False}, "Stripe sends it again, and it is applied")
+        self.assertEqual(self.store.standing(self.org, self.clock)["plan"], "solo")
+
+    def test_payments_failures_and_refunds_are_recorded_once(self):
+        customer = self.store.keep_customer("stripe", self.org, f"cus_{uuid4().hex}")
+        invoice = {"id": f"in_{uuid4().hex}", "customer": customer, "currency": "usd", "amount_due": 17900, "amount_paid": 0, "attempt_count": 1}
+        self.hook(event("invoice.payment_failed", invoice))
+        paid = invoice | {"amount_paid": 17900, "status_transitions": {"paid_at": int(START.timestamp())}}
+        self.hook(event("invoice.paid", paid))
+        self.hook(event("invoice.paid", paid))  # another event about the same invoice
+        self.hook(event("invoice.paid", invoice | {"id": "in_trial"}))  # paid with nothing: no payment
+        charge = {"id": f"ch_{uuid4().hex}", "customer": customer, "currency": "usd", "amount_refunded": 5000}
+        self.hook(event("charge.refunded", charge, previous_attributes={"amount_refunded": 0}))
+        self.hook(event("charge.refunded", charge | {"amount_refunded": 17900}, previous_attributes={"amount_refunded": 5000}))
+        self.assertEqual(self.payments(), [("failed", 17900, "USD"), ("completed", 17900, "USD"), ("completed", -5000, "USD"), ("completed", -12900, "USD")])
+
+    def test_a_dispute_is_kept_and_said_loudly(self):
+        with self.assertLogs("billing", "ERROR") as said:
+            self.assertEqual(self.hook(event("charge.dispute.created", {"id": "dp_1", "charge": "ch_9"})).status_code, 200)
+        self.assertIn("ch_9", said.output[0])
+
+    def test_an_unsigned_event_and_a_strangers_customer_change_nothing(self):
+        body = json.dumps(event("customer.subscription.created", {"id": "sub_z"})).encode()
+        self.assertEqual(self.client.post("/api/v1/billing/webhook/stripe", content=body, headers={"Stripe-Signature": signed(body, "whsec_no")}).status_code, 401)
+        self.web.subscriptions["sub_s"] = subscription("sub_s", "cus_stranger", self.price)
+        self.assertEqual(self.hook(event("customer.subscription.created", {"id": "sub_s"})).status_code, 200)
+        self.assertEqual(self.told, [])
+
+    def test_a_new_price_is_sold_and_agencies_on_the_old_one_keep_their_plan(self):
+        with self.pool.connection() as conn:
+            conn.execute("INSERT INTO billing.plans (key, name, seats, monthly_minutes, price_minor, currency) VALUES ('stripe_test', 'Test', 1, 10, 1000, 'USD') "
+                         "ON CONFLICT (key) DO UPDATE SET price_minor = 1000")
+        self.pay.make_prices(self.store)
+        old = self.store.stripe_price("stripe_test")
+        self.assertEqual(self.pay.make_prices(self.store), [], "run again, it makes nothing")
+        with self.pool.connection() as conn:
+            conn.execute("UPDATE billing.plans SET price_minor = 2000 WHERE key = 'stripe_test'")
+        made = self.pay.make_prices(self.store)
+        self.assertEqual(len(made), 1)
+        self.assertNotEqual(self.store.stripe_price("stripe_test"), old)
+        sent = self.web.calls("post", "/v1/prices")[-1]
+        self.assertEqual((sent["unit_amount"], sent["product"]), ("2000", "prod_kept"), "the plan stays one product")
+        self.paid(price=old)
+        self.assertEqual(self.store.standing(self.org, self.clock)["plan"], "stripe_test")
+
+    def test_an_invoiced_plan_is_emailed_and_the_portal_needs_a_customer(self):
+        self.assertEqual(self.ask(f"/v1/orgs/{self.org}/billing-portal").status_code, 404)
+        body = {"plan": "team", "email": "accounts@example.com", "days_until_due": 30, "request_id": str(uuid4())}
+        self.assertEqual(self.ask(f"/v1/admin/orgs/{self.org}/invoiced-plan", body, CRM).status_code, 403)
+        self.assertEqual(self.ask(f"/v1/admin/orgs/{self.org}/invoiced-plan", body).json()["status"], "active")
+        sent = self.web.calls("post", "/v1/subscriptions")[0]
+        self.assertEqual((sent["collection_method"], sent["days_until_due"]), ("send_invoice", "30"))
+        self.assertEqual(self.ask(f"/v1/orgs/{self.org}/billing-portal").status_code, 200)
+
+    def test_two_customers_made_at_once_become_one(self):
+        first = self.store.keep_customer("stripe", self.org, f"cus_{uuid4().hex}")
+        self.assertEqual(self.store.keep_customer("stripe", self.org, f"cus_{uuid4().hex}"), first)
+        with self.assertRaises(Refused):
+            self.store.keep_customer("stripe", uuid4(), first)
+
+    def test_automatic_tax_asks_for_the_address_and_is_refused_for_invoices(self):
+        self.pay.automatic_tax = True
+        self.buy()
+        sent = self.web.calls("post", "/v1/checkout/sessions")[0]
+        self.assertEqual((sent["automatic_tax[enabled]"], sent["billing_address_collection"], sent["customer_update[address]"]), ("true", "required", "auto"))
+        with self.assertRaises(Refused):
+            self.pay.invoice_plan(self.store, self.org, "team", "a@example.com", 14, uuid4())
+
+
+if __name__ == "__main__":
+    unittest.main()

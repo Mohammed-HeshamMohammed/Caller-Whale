@@ -9,7 +9,7 @@ signed webhooks say.
 | Language | Python 3.13 (FastAPI). Chosen for exact money in the standard library and official Paddle and Stripe libraries |
 | Port | 8103 |
 | Owns data | Yes: its own PostgreSQL database and login, tables in the `billing` schema (`database_setup/`) |
-| Public address | None of its own. The gateway sends `/api/v1/plans` and `/api/v1/billing/webhook` here (path routes, still to build in the gateway) |
+| Public address | None of its own. The gateway sends `/api/v1/plans` `/api/v1/billing/webhook` and `/api/v1/billing/webhook/stripe` here once its `BILLING_URL` is set |
 | Status | First version. Not yet used by the core API (shadow mode is the next step) |
 
 ## Coolify
@@ -31,6 +31,10 @@ signed webhooks say.
 | --- | --- | --- |
 | `GET /api/v1/plans` | anyone (through the gateway) | The plans on sale, prices as exact decimals |
 | `POST /api/v1/billing/webhook` | Paddle (through the gateway) | Checks `Paddle-Signature`, stores the event once by its id, applies subscription and payment events; a redelivery changes nothing, and an event that happened before the last one applied (Paddle does not deliver in order) or that would end the workspace's subscription in use from another one is kept, not applied |
+| `POST /api/v1/billing/webhook/stripe` | Stripe (through the gateway) | Checks `Stripe-Signature`, stores the event once. A subscription event makes billing read the subscription again from Stripe, so late or out-of-order events never undo a newer state. Also records paid and failed invoices and refunds; disputes and fraud warnings are stored and logged as errors for a person to handle |
+| `POST /v1/orgs/{org}/checkout` | auth | The address of Stripe's payment page for a plan. `409` when the workspace already has a subscription. Auth must check that the person is the workspace's owner |
+| `POST /v1/orgs/{org}/billing-portal` | auth | The address of Stripe's page to change the card, read invoices or cancel |
+| `POST /v1/admin/orgs/{org}/invoiced-plan` | auth (staff) | Starts a plan paid by an emailed monthly invoice, due in `days_until_due` days |
 | `POST /v1/reservations` | core API | Takes call minutes or skip tracing credits (account = workspace) or desktop credits (account = person) from this period's allowance, once per `request_id`; `402 limit_reached` or `402 payment_required` when it cannot |
 | `GET /v1/orgs/{org}/standing` | core API, worker, auth | Plan, status, period, seats, minutes used, whether the plan needs paying, and whether it is paid through the provider and by whom (`provider_paid`, `payer_id`, from the checkout's `custom_data.payer_id`; a handover of ownership waits for the new owner to pay) |
 | `PUT /v1/orgs/{org}/trial` | core API | Opens a trial for a new workspace (once) |
@@ -41,6 +45,27 @@ signed webhooks say.
 
 Private requests need `Authorization: Bearer <token>` from `BILLING_TOKEN_<CALLER>`. When a workspace's standing changes, billing tells
 the authorization service (`AUTHZ_URL`, `AUTHZ_TOKEN`), so every grant there follows the plan.
+
+## Stripe
+
+Beside Paddle, and off until its settings are in Coolify. Nothing calls the checkout, portal and invoice requests yet: the auth service's
+routes and the website's buttons are still to build.
+
+1. In a Stripe sandbox, make a restricted key (`rk_`) with write access to Customers, Checkout Sessions, Customer portal, Subscriptions,
+   Products and Prices, and nothing else.
+2. Add a webhook endpoint, `https://gate.callerwhale.com/api/v1/billing/webhook/stripe`, on API version `2026-12-16.endive` (the SDK's), with
+   these events: `customer.subscription.created`, `.updated`, `.deleted`, `.paused`, `.resumed`, `invoice.paid`, `invoice.payment_failed`,
+   `charge.refunded`, `charge.dispute.created`, `radar.early_fraud_warning.created`.
+3. Set `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET` and `STRIPE_RETURN_URL` in Coolify, and the gateway's `BILLING_URL`.
+4. Run `python -m callerwhale_billing stripe-prices` in the container. It makes a product and a monthly price for each plan that has a price.
+   Run it again after a plan's price changes: agencies on the old price keep it.
+5. Save the customer portal's settings in Stripe. Leave changing plans there off until it is decided how changes are charged.
+
+- **Tax:** Stripe is not the seller, so Caller Whale owes the sales tax or VAT (Paddle handles that itself). `STRIPE_AUTOMATIC_TAX` stays
+  `false` until the registrations are in Stripe; an accountant says where they are needed.
+- **Invoiced plans** open the plan at once and are refused while automatic tax is on, as no address is collected.
+- **Changing who pays:** a handover of ownership of an agency that pays through Stripe cannot finish yet, as nothing moves the subscription
+  to the new owner.
 
 ## Money rules
 
@@ -57,7 +82,7 @@ python -m venv .venv
 .venv/Scripts/python -m unittest discover -s tests
 ```
 
-The database tests (`tests/test_store_db.py`) run against a real, empty PostgreSQL database: set `TEST_DATABASE_URL`.
+The database tests (`tests/test_store_db.py`, `tests/test_stripe.py`) run against a real, empty PostgreSQL database: set `TEST_DATABASE_URL`.
 
 `openapi.yaml` is generated from the code, and a test fails when it is out of date. Regenerate it with:
 

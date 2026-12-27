@@ -387,6 +387,7 @@ jobs:
         ^test_skip_tracing_is_charged_to_the_client_and_team_within_the_plans_credits .* \.\.\. ok$
         ^test_paddle_events_out_of_order_never_undo_a_later_one .* \.\.\. ok$
         ^test_a_call_that_ran_past_a_budget_is_still_charged_in_full .* \.\.\. ok$
+        ^test_an_event_that_comes_late_applies_what_is_true_now .* \.\.\. ok$
 
   exports:
     needs: changes

@@ -22,7 +22,7 @@ The one public entry point for Caller Whale's servers. It routes by host name to
 | An address that asks for too many things that are not there (`SCAN_LIMIT` in `SCAN_WINDOW_MINUTES`) is paused for `SCAN_PAUSE_MINUTES` | every host |
 | `/healthz` and `/version` (the gateway's and the core API's) are not reachable through the public proxy; the container's own health check still works | every host |
 | `/internal/*` and `/readyz` are never reachable: not found | core API host |
-| A Caller Whale token from the auth service (EdDSA signature with its public keys, issuer, audience, expiry) on everything under `/api/v1`, `/sync` and `/events` except the public list (`/api/v1/auth/service`, `/api/v1/plans`, `/api/v1/download/*`, the billing webhook) | core API host |
+| A Caller Whale token from the auth service (EdDSA signature with its public keys, issuer, audience, expiry) on everything under `/api/v1`, `/sync` and `/events` except the public list (`/api/v1/auth/service`, `/api/v1/plans`, `/api/v1/download/*`, the billing webhooks). With `BILLING_URL` set, the plans and the webhooks go to billing | core API host |
 | The authenticator step (the token's `mfa` claim) on `/api/v1/platform/*` | core API host |
 | `X-WEBAUTH-*`, `X-Real-IP` and the caller's own `X-Forwarded-*` headers are dropped; the real address is set | every request |
 | Everything else (Grafana's login proxy): passed on after the limits | other hosts |

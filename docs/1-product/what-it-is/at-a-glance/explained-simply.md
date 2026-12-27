@@ -684,7 +684,7 @@ flowchart TB
 
 Plans are planned as **Solo, Duo, Team and Pro**, with a free trial for a new agency. Calling minutes, texts and AI use are
 counted against the plan, and the owner can set monthly limits per team or person. Payments go through a payment company
-(Paddle); money never passes through Caller Whale itself.
+(Paddle or Stripe); money never passes through Caller Whale itself.
 
 **State:** built, needs work and review, and waiting: payments are not open yet, and prices are not final.
 
