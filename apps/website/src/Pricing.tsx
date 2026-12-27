@@ -97,7 +97,7 @@ export function Pricing() {
           {EXTRAS.map(e => <div key={e.name}><dt>{e.name}</dt><dd>{money(e.price)} <span>{e.per}</span></dd></div>)}
         </dl>
         <ul className="fine-list">
-          <li>Unlimited calling is for one person on each seat, dialing one line at a time. Fair use applies: we may check that a seat is not shared or dialed by a robot.</li>
+          <li>Unlimited calling is for one person on each seat, dialing one line at a time. Fair use is up to 3,000 minutes a month for each caller, and we may check that a seat is not shared or dialed by a robot.</li>
           <li>Texts are for people who agreed to hear from you. Your business must be registered before it can text.</li>
           <li>You can try everything free for 7 days at small limits.</li>
           <li>Clients and partners you share properties with are free.</li>
