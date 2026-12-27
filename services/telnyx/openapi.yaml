@@ -14,11 +14,18 @@ paths:
       responses: { "200": { description: Taken (a repeat included) }, "401": { description: Not signed by Telnyx, or older than 5 minutes } }
   /api/v1/calls:
     post:
-      summary: Call a lead. Body lead_id, record, detect_machine (default true), voicemail_drop_url (https), scenario (simulate mode only)
-      responses: { "200": { description: The call }, "409": { description: The lead may not be called (do-not-call, not assigned, no number) }, "502": { description: The carrier refused } }
+      summary: Call a lead, or a number that is not one when a manager has turned that on (dial-pad). Body lead_id or phone, record, detect_machine (default true), voicemail_drop_url (https), scenario (simulate mode only)
+      responses: { "200": { description: The call }, "403": { description: "dial_pad_off: calls to numbers that are not leads are off for this person" }, "409": { description: The lead or number may not be called (do-not-call, not assigned, no number, calling hours, a daily limit) }, "502": { description: The carrier refused } }
     get:
       summary: Recent calls (the person's own, or the workspace's for a wide role); lead_id filters
       responses: { "200": { description: "{calls: [...]}" } }
+  /api/v1/calls/dial-pad:
+    get:
+      summary: Whether the person may call numbers that are not leads (D402, off to begin with), and what they may change
+      responses: { "200": { description: "{on, can_change, can_change_everyone, everyone, me, teams: [team_id], leads: [team_id]}" } }
+    put:
+      summary: "Turn it on or off. Body for (everyone: owner and admins; team: those who lead it; me: any manager), team_id, on"
+      responses: { "200": { description: As the get }, "403": { description: Not theirs to change } }
   /api/v1/calls/{id}: { get: { summary: One call, its facts and where its report stands, responses: { "200": { description: The call } } } }
   /api/v1/calls/{id}/hangup: { post: { summary: End or cancel the call, responses: { "200": { description: Asked } } } }
   /api/v1/calls/{id}/transfer: { post: { summary: "Transfer to a closer. Body {to: number or sip: address}", responses: { "200": { description: Asked } } } }

@@ -113,6 +113,7 @@ func (s *server) loadCall(ctx context.Context, q pgx.Tx, where string, args ...a
 
 type dialAsk struct {
 	LeadID           string `json:"lead_id"`
+	Phone            string `json:"phone"` // instead of a lead: a number typed on the dial pad (dial_pad.go)
 	From             string `json:"from"`
 	DetectMachine    *bool  `json:"detect_machine"` // default true: the dialer skips machines
 	Record           bool   `json:"record"`
@@ -130,14 +131,7 @@ func (s *server) placeCall(ctx context.Context, sc scope, ask dialAsk) (*callRow
 	if err := s.takingCalls(ctx, sc); err != nil {
 		return nil, err
 	}
-	if !validID(ask.LeadID) {
-		return nil, bad("Choose a lead (lead_id).")
-	}
-	lead, err := s.crm.lead(ctx, sc.orgID, sc.userID, ask.LeadID)
-	var refused errCRMRefused
-	if errors.As(err, &refused) {
-		return nil, notFound(refused.message)
-	}
+	lead, err := s.whoToCall(ctx, sc, &ask)
 	if err != nil {
 		return nil, err
 	}
@@ -150,6 +144,9 @@ func (s *server) placeCall(ctx context.Context, sc scope, ask dialAsk) (*callRow
 	}
 	if !numberAllowed(to, s.cfg.allowedPrefixes) {
 		return nil, conflictErr("Calls to this country are switched off.")
+	}
+	if err := s.withinCaps(ctx, sc, lead, to); err != nil {
+		return nil, err
 	}
 	if lead.CallsAtOnce > 0 {
 		var live int
@@ -210,7 +207,7 @@ func (s *server) placeCall(ctx context.Context, sc scope, ask dialAsk) (*callRow
 	if _, err = tx.Exec(ctx, `INSERT INTO calls (id, org_id, user_id, lead_id, direction, from_number, to_number, route, scenario, amd_mode, record, voicemail_drop_url,
 			captions, suggestions)
 		VALUES ($1, $2, $3, $4, 'outgoing', $5, $6, $7, $8, $9, $10, $11, $12, $13)`,
-		id, sc.orgID, sc.userID, ask.LeadID, from, to, s.route(), scenario, amd, ask.Record || s.cfg.recordCalls, ask.VoicemailDropURL,
+		id, sc.orgID, sc.userID, optional(ask.LeadID), from, to, s.route(), scenario, amd, ask.Record || s.cfg.recordCalls, ask.VoicemailDropURL,
 		lead.CaptionsRequired || lead.AISuggestions, lead.AISuggestions); err != nil {
 		return nil, err
 	}
@@ -731,6 +728,8 @@ func (s *server) settle(ctx context.Context, id string) error {
 	lead := ""
 	if c.LeadID != nil {
 		lead = *c.LeadID
+	} else if c.Direction == "outgoing" {
+		return s.settleTyped(ctx, tx, c, label)
 	} else {
 		found, err := s.crm.findLead(ctx, c.OrgID, c.UserID, c.FromNumber)
 		if err != nil || !found.Found {
@@ -775,6 +774,31 @@ func (s *server) settle(ctx context.Context, id string) error {
 		return err
 	}
 	// The talk time is charged to the lead's team and the caller, once.
+	s.chargeCall(ctx, c)
+	return nil
+}
+
+// settleTyped finishes a call to a number that is not a lead (dial_pad.go): there is no lead to log it on, so it stays here. When the
+// person asked for no more calls, their number goes on the agency's do-not-call list, which waits here while the CRM is away.
+func (s *server) settleTyped(ctx context.Context, tx pgx.Tx, c *callRow, label string) error {
+	if _, err := tx.Exec(ctx, `UPDATE calls SET report_state = 'skipped', outcome = $2, crm_message = 'The number is not a lead', updated_at = now() WHERE id = $1`, c.ID, label); err != nil {
+		return err
+	}
+	block := label == "Do not call"
+	if block {
+		if _, err := queueBlock(ctx, tx, c.OrgID, c.UserID, c.ToNumber, map[string]any{"calls": true, "texts": true, "asked_on_call": true,
+			"kind": c.DNCKind, "note": truncate(c.Notes, 500)}); err != nil {
+			return err
+		}
+	}
+	if err := tx.Commit(ctx); err != nil {
+		return err
+	}
+	if block {
+		if err := s.sendBlocks(ctx, c.OrgID, c.ToNumber); err != nil {
+			log.Printf("WARN call %s: the do-not-call request waits for the CRM: %v", c.ID, err)
+		}
+	}
 	s.chargeCall(ctx, c)
 	return nil
 }

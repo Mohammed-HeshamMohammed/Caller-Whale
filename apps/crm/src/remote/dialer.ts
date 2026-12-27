@@ -47,6 +47,10 @@ export type CallCaptions = {
 export type CaptionsTry = { url: string; language: string; translate_to: string; seconds: number };
 export type CaptionsSettings = { language: string; translate_to: string; languages: string[]; can_change: boolean };
 
+/** Calls to numbers that are not leads (dialPad in services/telnyx/dial_pad.go): whether they are on for this person, and, for someone who
+ * manages callers, who they are on for: `teams` and `leads` are team ids, those it is on for and those the person leads. */
+export type DialPad = { on: boolean; can_change: boolean; can_change_everyone?: boolean; everyone?: boolean; me?: boolean; teams?: string[]; leads?: string[] };
+
 /** The agency's registration for texts with the phone carriers (GET /api/v1/carrier in services/telnyx/carrier.go). */
 export type CarrierBusiness = {
   entity_type: string; legal_name: string; display_name: string; ein: string; first_name: string; last_name: string;
@@ -78,8 +82,13 @@ export function toDialerOutcome(label: string): string {
 export function dialerClient(send: Send = request, base: () => string = dialerBase) {
   const call = (method: string, path: string, body?: unknown) => send(method, path, body, { base: base() });
   return {
-    /** The server dials the lead's number from the CRM; the browser never sends a number. `scenario` works in simulate mode only. */
+    /** The server dials the lead's number from the CRM; the browser sends no number. `scenario` works in simulate mode only. */
     place: (leadId: string, scenario = ""): Promise<DialerCall> => call("POST", "/api/v1/calls", { lead_id: leadId, ...(scenario ? { scenario } : {}) }),
+    /** Calls a number typed on the dial pad. The server checks it like a lead's, and answers with a lead_id when it is one of theirs. */
+    placeNumber: (phone: string): Promise<DialerCall> => call("POST", "/api/v1/calls", { phone }),
+    /** Whether this person may call numbers that are not leads, and who managers turned it on for (GET, PUT /api/v1/calls/dial-pad). */
+    dialPad: (): Promise<DialPad> => call("GET", "/api/v1/calls/dial-pad"),
+    setDialPad: (who: "everyone" | "team" | "me", on: boolean, teamId = ""): Promise<DialPad> => call("PUT", "/api/v1/calls/dial-pad", { for: who, team_id: teamId, on }),
     get: (id: string): Promise<DialerCall> => call("GET", `/api/v1/calls/${encodeURIComponent(id)}`),
     /** The call's captions after line `after` (0: all of them), what each side is still saying, and the signals read from them. */
     captions: (id: string, after = 0): Promise<CallCaptions> => call("GET", `/api/v1/calls/${encodeURIComponent(id)}/captions${after ? `?after=${after}` : ""}`),

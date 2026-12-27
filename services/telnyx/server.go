@@ -320,6 +320,28 @@ func (s *server) handler() http.Handler {
 		}
 		return err
 	}))
+	mux.Handle("GET /api/v1/calls/dial-pad", s.member(func(q *req) error {
+		out, err := s.dialPad(q.r.Context(), q.sc)
+		if err == nil {
+			writeJSON(q.w, http.StatusOK, out)
+		}
+		return err
+	}))
+	mux.Handle("PUT /api/v1/calls/dial-pad", s.member(func(q *req) error {
+		var ask dialPadSet
+		if err := readJSON(q.w, q.r, &ask); err != nil {
+			return err
+		}
+		err := s.putDialPad(q.r.Context(), q.sc, ask)
+		if err != nil {
+			return err
+		}
+		out, err := s.dialPad(q.r.Context(), q.sc)
+		if err == nil {
+			writeJSON(q.w, http.StatusOK, out)
+		}
+		return err
+	}))
 	mux.Handle("GET /api/v1/calls/captions-settings", s.member(func(q *req) error {
 		writeJSON(q.w, http.StatusOK, s.captionsSettings(q.r.Context(), q.sc))
 		return nil
@@ -660,7 +682,7 @@ func (s *server) enter(w http.ResponseWriter, r *http.Request) (*req, error) {
 		}
 		return nil, &apiError{status, g.Code, g.Reason}
 	}
-	return &req{w: w, r: r, sc: scope{userID: c.Sub, orgID: org, scopes: g.Scopes, caps: g.Capabilities, roles: g.Roles, managed: g.ManagedTeamIDs}}, nil
+	return &req{w: w, r: r, sc: scope{userID: c.Sub, orgID: org, scopes: g.Scopes, caps: g.Capabilities, roles: g.Roles, managed: g.ManagedTeamIDs, teams: g.TeamIDs}}, nil
 }
 
 func (s *server) listCalls(q *req) error {

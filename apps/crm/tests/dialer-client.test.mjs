@@ -48,3 +48,15 @@ test("a callback is the workspace's wall-clock time sent as RFC 3339, and do-not
   assert.equal(sent[1].body.dnc_kind, "agency");
   assert.equal(sent[1].body.callback_at, "");
 });
+
+test("a typed number is sent as a number, and the dial pad's switch says who it is for", async () => {
+  const { sent, client } = recorder();
+  await client.placeNumber("+20 10 1234 5678");
+  await client.dialPad();
+  await client.setDialPad("team", true, "team-1");
+  assert.deepEqual(sent.map(item => [item.method, item.path, item.body]), [
+    ["POST", "/api/v1/calls", { phone: "+20 10 1234 5678" }],
+    ["GET", "/api/v1/calls/dial-pad", undefined],
+    ["PUT", "/api/v1/calls/dial-pad", { for: "team", team_id: "team-1", on: true }],
+  ]);
+});

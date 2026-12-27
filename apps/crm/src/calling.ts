@@ -1,8 +1,9 @@
 // One way for every page to start, end and wrap up a call, whichever kind it is:
 //   "dialer"  the dialer service places it (a signed-in workspace in a build with VITE_CALLERWHALE_DIALER_URL);
 //   "real"    Option B: the browser calls one of the team's own phones through Telnyx (realCall.ts);
-//   "demo"    nothing is dialled (the sample workspace, dial-pad numbers, or a build without a dialer).
-// The dialer logs its calls in crm-core itself, so after a dialer call the page must not dispatch its own CALL.
+//   "demo"    nothing is dialled (the sample workspace, or a build without a dialer).
+// A number typed on the dial pad that is not a lead (lead.adHoc) goes through the dialer too, which decides whether it may be called.
+// The dialer logs its calls to leads in crm-core itself, so after a dialer call the page must not dispatch its own CALL.
 // Every page (the Calls page, the phone pad, the call log) starts and ends calls here, never with callSession.ts directly.
 
 import { beginDemoCall, beginServerCall, canBeginCall, clearCallOutcome, endDemoCall, getCallSession, markAnswered, setCallSession } from "./callSession.ts";
@@ -45,9 +46,9 @@ export function createCalling({ dialer, hasDialer, every, real, browserPhone }: 
   let placing: Promise<Started> | null = null;
 
   function modeFor(state, lead): CallMode {
-    // The sample workspace and numbers that are not a lead never dial anything.
-    if (!lead || lead.adHoc || !state?.remote) return "demo";
-    if (real.allowed(lead.phone)) return "real";
+    // The sample workspace never dials anything.
+    if (!lead || !state?.remote) return "demo";
+    if (!lead.adHoc && real.allowed(lead.phone)) return "real";
     return hasDialer() ? "dialer" : "demo";
   }
 
@@ -88,7 +89,7 @@ export function createCalling({ dialer, hasDialer, every, real, browserPhone }: 
     if (mode === "demo") return { ok: beginDemoCall(lead), mode };
     // The call rings on screen before the network answers, so no other call can start meanwhile.
     beginServerCall(lead, null, mode);
-    placing = place(mode, lead, getCallSession().callId);
+    placing = place(mode, lead, getCallSession().callId, id => state.leads?.find(item => item.id === id));
     try {
       return await placing;
     } finally {
@@ -96,7 +97,7 @@ export function createCalling({ dialer, hasDialer, every, real, browserPhone }: 
     }
   }
 
-  async function place(mode: CallMode, lead, callId: string): Promise<Started> {
+  async function place(mode: CallMode, lead, callId: string, leadOf: (id: string) => any): Promise<Started> {
     const ours = () => getCallSession().callId === callId;
     try {
       if (mode === "real") {
@@ -112,8 +113,10 @@ export function createCalling({ dialer, hasDialer, every, real, browserPhone }: 
       }
       // The lead is put through to this browser the moment they answer, so its phone must be ready to pick up by itself.
       browserPhone?.expect?.(true);
-      const call = await dialer.place(lead.id);
-      setCallSession({ serverCallId: call.id });
+      const call = lead.adHoc ? await dialer.placeNumber(lead.phone) : await dialer.place(lead.id);
+      // Someone who sees only a number's last digits types a lead's without the page knowing: the server does, and calls it as that lead.
+      const known = lead.adHoc && call.lead_id ? leadOf(call.lead_id) : null;
+      setCallSession({ serverCallId: call.id, ...(known && ours() ? { lead: { id: known.id, name: known.name, phone: known.phone, address: known.address, motivation: known.motivation, adHoc: false } } : {}) });
       watch(call.id);
       return { ok: true, mode };
     } catch (error: any) {

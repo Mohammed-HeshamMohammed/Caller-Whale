@@ -36,6 +36,9 @@ type leadInfo struct {
 	ListConsent  bool   `json:"list_consent"`
 	TextsWait    string `json:"texts_wait"`    // a calling rule of the number's area code: why a text may not go now
 	CallsAtOnce  int    `json:"calls_at_once"` // staff's cap on the agency's calls in the air; 0 for none
+	// How many calls the staff's caps and the area's rules leave today, for the agency and to this number; nil when none counts them.
+	CallsLeftToday  *int `json:"calls_left_today"`
+	CallsLeftNumber *int `json:"calls_left_number"`
 	// The AI's call suggestions for the asker on this lead's team, and whether captions must run (D148).
 	AISuggestions    bool     `json:"ai_suggestions"`
 	CaptionsRequired bool     `json:"captions_required"`
@@ -56,6 +59,8 @@ type opAnswer struct {
 
 type crm interface {
 	lead(ctx context.Context, org, user, lead string) (leadInfo, error)
+	// number says whether the person may call a number typed on the dial pad; LeadID names the lead it is, if it is one of theirs.
+	number(ctx context.Context, org, user, phone string) (leadInfo, error)
 	findLead(ctx context.Context, org, user, phone string) (leadInfo, error)
 	recordCall(ctx context.Context, org, user, operationID string, payload map[string]any) (opAnswer, error)
 	addRecording(ctx context.Context, org, user, operationID string, payload map[string]any) (opAnswer, error)
@@ -157,6 +162,12 @@ func (c *crmClient) lead(ctx context.Context, org, user, lead string) (leadInfo,
 	var out leadInfo
 	err := c.post(ctx, "/internal/v1/dialer/lead", map[string]any{"org_id": org, "user_id": user, "lead_id": lead}, &out)
 	out.Found = err == nil
+	return out, err
+}
+
+func (c *crmClient) number(ctx context.Context, org, user, phone string) (leadInfo, error) {
+	var out leadInfo
+	err := c.post(ctx, "/internal/v1/dialer/number", map[string]any{"org_id": org, "user_id": user, "phone": phone}, &out)
 	return out, err
 }
 
