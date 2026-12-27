@@ -1,5 +1,6 @@
 import { useSyncExternalStore } from "react";
 import { request, setCallCheck } from "./api.ts";
+import { checkMicrophone, chosenMic, chosenSpeaker } from "../callSound.ts";
 
 /** The phone service (calls, texts, statuses), fixed when the app is built (VITE_CALLERWHALE_PHONE_URL). Unset: calling is not
  * connected yet, and the status in the avatar menu and the Call buttons are not shown. */
@@ -36,13 +37,15 @@ type PhoneState = {
   wrapUp: { id: string; leadName: string } | null;
   incoming: boolean;
   muted: boolean;
+  /** The microphone of the call in progress, for the bar that shows it is heard. */
+  mic: MediaStream | null;
   expectRing: number; // until when a ring is ours to answer by itself (our own call, or a supervisor joining)
 };
 
 /** The statuses that take no calls (D427), in words. "available" is shown as Taking calls. */
 export const NOT_CALLING: Record<string, string> = { break: "on Break", meeting: "in a Meeting", off: "Off" };
 
-let state: PhoneState = { device: "off", deviceError: "", status: "off", call: null, wrapUp: null, incoming: false, muted: false, expectRing: 0 };
+let state: PhoneState = { device: "off", deviceError: "", status: "off", call: null, wrapUp: null, incoming: false, muted: false, mic: null, expectRing: 0 };
 // A call of our own, or one answered in the browser phone (incoming, or a team lead listening in), keeps the session from idling out.
 setCallCheck(() => Boolean(state.call || rtcCall));
 const listeners = new Set<() => void>();
@@ -59,8 +62,17 @@ let client: any = null;
 let rtcCall: any = null;
 let audio: HTMLAudioElement | null = null;
 
+/** Picks a call up on the microphone and headphones chosen on this computer. */
+function pickUp(call: any): void {
+  const out: any = audio;
+  void out?.setSinkId?.(chosenSpeaker()).catch(() => undefined); // unplugged: the computer's usual one stays
+  call.answer(chosenMic() ? { micId: chosenMic() } : {});
+}
+
 /** Starts the browser phone: a short-lived login from the phone service, never the account key. In simulate mode there is no audio. */
 export async function startPhone(): Promise<void> {
+  // One that failed is started afresh.
+  if (state.device === "error" && !rtcCall) { const failed = client; client = null; failed?.disconnect?.(); }
   if (!phoneConnected() || client || state.device === "connecting") return;
   set({ device: "connecting", deviceError: "" });
   try {
@@ -71,24 +83,26 @@ export async function startPhone(): Promise<void> {
     if (login.simulated) { set({ device: "simulated" }); return; }
     const { TelnyxRTC } = await import("@telnyx/webrtc");
     audio = audio || Object.assign(document.createElement("audio"), { autoplay: true });
-    client = new TelnyxRTC({ login_token: login.token });
-    client.remoteElement = audio;
-    client.on("telnyx.ready", () => set({ device: "ready" }));
-    client.on("telnyx.error", (error: any) => set({ device: "error", deviceError: error?.message || "The browser phone could not connect." }));
-    client.on("telnyx.socket.close", () => { client = null; set({ device: "off" }); });
-    client.on("telnyx.notification", (note: any) => {
+    const rtc: any = new TelnyxRTC({ login_token: login.token });
+    client = rtc;
+    rtc.remoteElement = audio;
+    const ours = () => client === rtc; // not one that was replaced
+    rtc.on("telnyx.ready", () => { if (ours()) set({ device: "ready", deviceError: "" }); });
+    rtc.on("telnyx.error", (error: any) => { if (ours()) set({ device: "error", deviceError: error?.message || "The browser phone could not connect." }); });
+    rtc.on("telnyx.socket.close", () => { if (ours()) { client = null; set({ device: "off" }); } });
+    rtc.on("telnyx.notification", (note: any) => {
       if (note?.type !== "callUpdate" || !note.call) return;
       const call = note.call;
       if (call.state === "ringing") {
         rtcCall = call;
         // Our own call being put through, or a supervisor joining: answer by itself. Anything else rings.
-        if (Date.now() < state.expectRing) call.answer();
+        if (Date.now() < state.expectRing) pickUp(call);
         else set({ incoming: true });
       }
-      if (call.state === "active") set({ incoming: false });
-      if (["hangup", "destroy"].includes(call.state)) { rtcCall = null; set({ incoming: false, muted: false }); }
+      if (call.state === "active") set({ incoming: false, mic: call.localStream || null });
+      if (["hangup", "destroy"].includes(call.state)) { rtcCall = null; set({ incoming: false, muted: false, mic: null }); }
     });
-    client.connect();
+    rtc.connect();
   } catch (error: any) {
     client = null;
     set({ device: "error", deviceError: error?.message || "The browser phone could not start." });
@@ -101,7 +115,7 @@ export async function setStatus(status: string): Promise<void> {
   if (status !== "off") void startPhone();
 }
 
-export function answerIncoming() { rtcCall?.answer(); set({ incoming: false }); }
+export function answerIncoming() { if (rtcCall) pickUp(rtcCall); set({ incoming: false }); }
 export function declineIncoming() { rtcCall?.hangup(); rtcCall = null; set({ incoming: false }); }
 /** Mutes or unmutes the browser phone's call, if there is one (the Calls card's Mute). */
 export function setPhoneMuted(on: boolean) {
@@ -121,6 +135,23 @@ export function expectOwnCall(on: boolean): void {
   if (on) void startPhone();
 }
 
+const CONNECT_MS = 10000;
+
+/** Why this person could not talk on a call right now, or "": their microphone, then the browser phone. A practice call needs neither. */
+export async function phoneProblem(): Promise<string> {
+  if (state.device === "simulated") return "";
+  const microphone = await checkMicrophone();
+  if (microphone || !phoneConnected()) return microphone;
+  void startPhone();
+  for (let waited = 0; waited < CONNECT_MS; waited += 100) {
+    const { device, deviceError } = state as PhoneState;
+    if (device === "ready" || device === "simulated") return "";
+    if (device === "error") return `Nothing was dialed: your browser phone is not connected. ${deviceError}`.trim();
+    await new Promise(resolve => setTimeout(resolve, 100));
+  }
+  return "Nothing was dialed: your browser phone did not connect. Check your internet, then try again.";
+}
+
 let polling: ReturnType<typeof setInterval> | null = null;
 
 /** Calls a lead: the phone service dials the CRM's number for them, and puts the call through to this browser when a person answers. */
@@ -129,7 +160,9 @@ export async function dialLead(leadID: string, leadName: string): Promise<void> 
   // Only Taking calls places calls (D427); the phone service refuses the others too.
   if (state.status in NOT_CALLING) throw new Error(`You are ${NOT_CALLING[state.status]}. Choose Taking calls in your menu to call.`);
   if (state.wrapUp) throw new Error("Say how the last call went first.");
-  void startPhone();
+  // Nobody's phone rings for a caller who could not talk (D394).
+  const problem = await phoneProblem();
+  if (problem) throw new Error(problem);
   const placed = await phoneApi.dial(leadID);
   set({ call: { id: placed.id, leadID, leadName, state: "dialing", startedAt: Date.now(), answered: false }, expectRing: Date.now() + 120000 });
   if (polling) clearInterval(polling);

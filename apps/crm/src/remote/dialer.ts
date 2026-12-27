@@ -25,6 +25,7 @@ export type DialerCall = {
   answered_at: string | null;
   ended_at: string | null;
   hangup_source: string; // "caller" (our side), "callee" (the lead) or "unknown"
+  hangup_cause: string; // the carrier's reason, such as "user_busy"
   outcome: string;
   report_state: string;
 };

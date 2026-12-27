@@ -895,7 +895,7 @@ export function Select({ children, value, defaultValue, onChange, name, id, disa
   const listId = useId();
   const presence = usePresence(open);
   const hostRef = useRef(null);
-  if (open) hostRef.current = trigger.current?.closest("dialog, .callerwhale-menu, .personal-menu") || document.body;
+  if (open) hostRef.current = trigger.current?.closest("dialog, .callerwhale-menu, .personal-menu, .phone-panel") || document.body;
   const host = presence.mounted ? hostRef.current : null;
 
   function choose(option) {
