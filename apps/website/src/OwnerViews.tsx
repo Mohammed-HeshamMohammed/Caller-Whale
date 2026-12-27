@@ -315,7 +315,7 @@ type PlanOption = { key: string; name: string; price_minor: number; currency: st
 const paymentNames: Record<string, string> = { trial: "Trial", free: "Free", manual: "Paid manually" };
 /** The limits staff can set with a membership, in the order the form shows them. Empty means unlimited. */
 const limitFields: { key: string; label: string }[] = [
-  { key: "seats", label: "Seats (clients not counted)" },
+  { key: "seats", label: "Seats (people who call)" },
   { key: "clients", label: "Clients" },
   { key: "active_leads", label: "Active leads stored" },
   { key: "imports_monthly", label: "Imports per month" },

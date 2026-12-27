@@ -2,9 +2,9 @@
 // drafts: each feature is priced alone and a plan is their sum. src/pricing/plan.js does the arithmetic.
 export const tiers = [
   { id: "trial", name: "Free trial", who: "Anyone, 7 days", text: "Try everything at small limits." },
-  { id: "solo", name: "Solo", who: "1 person", text: "You do everything: lists, skip tracing, calls and deals.", unit: "month" },
-  { id: "duo", name: "Duo", who: "Exactly 2 people", text: "Two partners, or a caller and a closer. Both see everything, with nothing to set up.", unit: "month for both" },
-  { id: "team", name: "Team", who: "3 or more people", text: "Roles for owners, team leads, callers, closers and researchers, with assignments and reports.", unit: "seat / month" },
+  { id: "solo", name: "Solo", who: "1 person who calls", text: "You do everything yourself, or you manage one caller.", unit: "month" },
+  { id: "duo", name: "Duo", who: "2 people who call", text: "Two partners, or two callers and the managers above them.", unit: "month for both" },
+  { id: "team", name: "Team", who: "3 or more people who call", text: "Roles for owners, team leads, callers, closers and researchers, with assignments and reports.", unit: "seat / month" },
   {
     id: "pro", name: "Pro", who: "Teams with power features", text: "For teams that work leads all day and need more than the standard plan includes.", unit: "seat / month",
     includes: [
@@ -54,11 +54,15 @@ export const faqs = [
   },
   {
     q: "How many people can use one account?",
-    a: "Solo is one person and Duo is exactly two. Team starts at three and gives each person a role. Clients and partners you share properties with are free seats.",
+    a: "You pay for people who work leads and make calls: one on Solo, two on Duo, three or more on Team. The owner, admins and team leads who don't make calls are free on every plan, and so are clients and partners. So Solo fits you alone, or one caller with you managing.",
+  },
+  {
+    q: "Can I move to a bigger plan later?",
+    a: "Yes, at any time, from your dashboard. You keep your leads, calls and people, and pay only the difference for the rest of that month.",
   },
   {
     q: "What does it cost?",
-    a: "Solo is $199 a month, Duo is $299 for both people and Team is $139 a person, with every feature in each. Paying yearly costs less. Pro comes later. These prices are drafts until launch: pick a plan and we arrange a meeting to set you up.",
+    a: "Solo is $199 a month, Duo is $299 for two callers and Team is $139 for each person who calls, with every feature in each. Paying yearly costs less. Pro comes later. These prices are drafts until launch: pick a plan and we arrange a meeting to set you up.",
   },
   {
     q: "Can I take my data with me?",

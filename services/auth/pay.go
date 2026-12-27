@@ -1,7 +1,7 @@
 package main
 
 // Paying for the agency's plan online. The owner opens the payment provider's own pages from their dashboard: one to buy a plan, one
-// to change the card, read invoices or cancel. Billing makes the page and answers its address; auth checks who is asking and says who
+// to move to a bigger one, one to change the card, read invoices or cancel. Billing makes the page and answers its address; auth checks who is asking and says who
 // they are. Who pays and where the receipt goes come from the signed-in person, never from the request. Nothing changes here: the plan
 // follows the provider's signed message to billing.
 
@@ -32,6 +32,12 @@ type planForSale struct {
 	PerPerson  bool   `json:"per_person"`
 	People     int    `json:"people"`  // how many it covers; when PerPerson, the fewest it is sold for
 	Minutes    int64  `json:"minutes"` // calling minutes a month; for one person when PerPerson
+}
+
+// planPaidFor is the plan an agency pays for, and for how many people.
+type planPaidFor struct {
+	Plan   string `json:"plan"`
+	People int    `json:"people"`
 }
 
 // askBilling makes a call to billing. Its refusals about the request keep their words; anything else is "not available", and logged.
@@ -99,10 +105,12 @@ func (s *server) workspaceBilling(w http.ResponseWriter, r *http.Request) error 
 		return err
 	}
 	out := struct {
-		Open   bool          `json:"open"`   // some plan can be bought online
-		Buy    bool          `json:"buy"`    // this workspace can buy one: it does not pay through a provider already
-		Manage bool          `json:"manage"` // it pays, or paid, through Stripe: its page can be opened
-		Plans  []planForSale `json:"plans"`
+		Open   bool `json:"open"`   // some plan can be bought online
+		Buy    bool `json:"buy"`    // this workspace can buy one: it does not pay through a provider already
+		Manage bool `json:"manage"` // it pays, or paid, through Stripe: its page can be opened
+		// The plan it pays for through Stripe, which it can move up from (billing refuses anything not bigger); left out otherwise.
+		Has   *planPaidFor  `json:"has,omitempty"`
+		Plans []planForSale `json:"plans"`
 	}{Plans: []planForSale{}}
 	if !s.billingConnected() { // plans are kept here, and staff give them (membership_local.go)
 		writeJSON(w, http.StatusOK, out)
@@ -111,6 +119,9 @@ func (s *server) workspaceBilling(w http.ResponseWriter, r *http.Request) error 
 	var standing struct {
 		Provider     string `json:"provider"`
 		ProviderPaid bool   `json:"provider_paid"`
+		Plan         string `json:"plan"`
+		People       int    `json:"people"`
+		Status       string `json:"status"`
 	}
 	if err := s.askBilling(r.Context(), http.MethodGet, "/v1/orgs/"+org+"/standing", nil, &standing); err != nil {
 		return err
@@ -136,6 +147,9 @@ func (s *server) workspaceBilling(w http.ResponseWriter, r *http.Request) error 
 	}
 	paysOnline := standing.ProviderPaid && (standing.Provider == "stripe" || standing.Provider == "paddle")
 	out.Open, out.Buy, out.Manage = len(out.Plans) > 0, !paysOnline, standing.Provider == "stripe"
+	if out.Manage && paysOnline && (standing.Status == "active" || standing.Status == "trialing") {
+		out.Has = &planPaidFor{Plan: standing.Plan, People: standing.People}
+	}
 	writeJSON(w, http.StatusOK, out)
 	return nil
 }
@@ -176,25 +190,41 @@ func (s *server) openPayPage(w http.ResponseWriter, r *http.Request, page string
 // openCheckout answers POST /v1/orgs/{org}/checkout {plan, people}: the address of the page where the owner pays for that plan.
 func (s *server) openCheckout(w http.ResponseWriter, r *http.Request) error {
 	return s.openPayPage(w, r, "checkout", func(c claims) (any, error) {
-		var body struct {
-			Plan   string `json:"plan"`
-			People int    `json:"people"` // on a plan sold per person; left out, the fewest it is sold for
-		}
-		if err := readJSON(w, r, &body); err != nil {
+		asked, err := chosenPlan(w, r)
+		if err != nil {
 			return nil, err
 		}
-		if body.Plan = strings.TrimSpace(body.Plan); body.Plan == "" || len(body.Plan) > 40 {
-			return nil, bad("Choose a plan.")
-		}
-		if body.People < 0 || body.People > mostPeople {
-			return nil, bad("For more than 1,000 people, contact Caller Whale.")
-		}
-		asked := map[string]any{"plan": body.Plan, "payer_id": c.Sub, "email": c.Email}
-		if body.People > 0 {
-			asked["people"] = body.People
-		}
+		asked["payer_id"], asked["email"] = c.Sub, c.Email
 		return asked, nil
 	})
+}
+
+// openUpgrade answers POST /v1/orgs/{org}/plan-upgrade {plan, people}: the address of the page that shows what moving to that bigger
+// plan, or to more people on the same one, costs now, and does it once the owner agrees.
+func (s *server) openUpgrade(w http.ResponseWriter, r *http.Request) error {
+	return s.openPayPage(w, r, "plan-upgrade", func(claims) (any, error) { return chosenPlan(w, r) })
+}
+
+// chosenPlan reads the plan the owner chose, and for how many people on a plan sold per person; left out, the fewest it is sold for.
+func chosenPlan(w http.ResponseWriter, r *http.Request) (map[string]any, error) {
+	var body struct {
+		Plan   string `json:"plan"`
+		People int    `json:"people"`
+	}
+	if err := readJSON(w, r, &body); err != nil {
+		return nil, err
+	}
+	if body.Plan = strings.TrimSpace(body.Plan); body.Plan == "" || len(body.Plan) > 40 {
+		return nil, bad("Choose a plan.")
+	}
+	if body.People < 0 || body.People > mostPeople {
+		return nil, bad("For more than 1,000 people, contact Caller Whale.")
+	}
+	asked := map[string]any{"plan": body.Plan}
+	if body.People > 0 {
+		asked["people"] = body.People
+	}
+	return asked, nil
 }
 
 // openBillingPortal answers POST /v1/orgs/{org}/billing-portal: the address of the page to change the card, read invoices or cancel.

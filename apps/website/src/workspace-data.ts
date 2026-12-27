@@ -4,7 +4,7 @@ import type { Auth } from "@callerwhale/auth-client";
 const gateway = (import.meta.env?.VITE_CALLERWHALE_GATEWAY_URL || "https://gate.callerwhale.com").replace(/\/$/, "");
 
 export type Plan = { plan: string; plan_name?: string; status?: string; period_end?: string; seats?: number; minutes_allowed?: number; minutes_used?: number; limited: boolean; payment_required: boolean };
-export type Members = { members: { roles: string[]; suspended_at?: number }[]; teams: unknown[] };
+export type Members = { members: { user_id?: string; roles: string[]; restrictions?: string[]; suspended_at?: number }[]; teams: unknown[] };
 export type Person = { user_id: string; name: string; roles: string[]; team_name: string; suspended: boolean };
 export type Totals = { user_id: string; dials: number; connects: number; qualified: number; callbacks: number; bad_numbers: number; do_not_call: number; leads_worked: number; leads_held: number; tasks_done: number; tasks_open: number; tasks_overdue: number; notes: number; last_active?: string };
 
@@ -32,4 +32,9 @@ export async function loadActivity(auth: Auth, orgId: string, days: number): Pro
 /** How a plan stands. canPay: the person can pay for it here, so they are not sent to ask. */
 export const planWords = (plan: Plan, canPay = false) => `${plan.payment_required ? canPay ? "Needs paying" : "Ended: ask Caller Whale to renew it" : plan.status === "trialing" ? "Trial" : "Active"}${plan.period_end ? ` · until ${new Date(plan.period_end).toLocaleDateString()}` : ""}`;
 export const isWorking = (person: { roles: string[] }) => !(person.roles.length === 1 && person.roles[0] === "client");
+/** Someone whose every role runs the workspace: the owner, an admin or a team lead. They take a seat only while they make calls. */
+export const onlyManages = (roles: string[]) => roles.some(role => role !== "client") && roles.every(role => ["owner", "admin", "manager", "client"].includes(role));
+export const makesCalls = (person: { restrictions?: string[] }) => !person.restrictions?.includes("call");
+/** Whether someone uses one of the plan's seats, by the same rule as the server (services/authz/seats.go). */
+export const takesSeat = (person: { roles: string[]; restrictions?: string[]; suspended_at?: number }) => !person.suspended_at && person.roles.length > 0 && isWorking(person) && (!onlyManages(person.roles) || makesCalls(person));
 export const percent = (part: number, whole: number) => (whole ? `${Math.round((part / whole) * 100)}%` : "—");

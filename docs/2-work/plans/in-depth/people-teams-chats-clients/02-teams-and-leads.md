@@ -11,7 +11,7 @@ How teams are built (managers, deputies, admins, agents in several teams), who h
 | D43 | A team can have no manager, one, or several equal managers. Each manager can also name deputies, who can read and take over threads but not invite or change people. | - |
 | D44 | A caller or closer can be in several teams of one agency and switches the view to the team they want to work in. The switch is a filter, not a lock: alerts for another team's lead still arrive, and opening one switches the view. | - |
 | D45 | One person can hold several roles in an agency, for example a manager who also closes. One invitation can carry them. | - |
-| D46 | A seat is one person in one agency, however many teams or roles they have. The same person in two agencies is one seat in each. | - |
+| D46 | A seat is one person in one agency, however many teams or roles they have. The same person in two agencies is one seat in each. *Amended by D432: someone who only manages takes no seat.* | - |
 | D49 | A lead belongs to one team and is assigned to one agent of that team. That team's managers see it; the agent's other teams do not. | - |
 | D54 | Every member sees who is in the agency, with role and team. Contact details follow each person's own settings. *Email visibility: D371.* | - |
 | D59 | A solo operator who adds callers upgrades in place: the same workspace becomes an agency and keeps its leads, clients and history. | - |
@@ -25,7 +25,7 @@ How teams are built (managers, deputies, admins, agents in several teams), who h
 | D97 | An agent can be in at most 5 teams of an agency (a starting number). | 11 |
 | D98 | With several roles, including an agency's custom roles, a person can do what any of their roles allows. A restriction placed on the person always wins over a role. | 11 |
 | D100 | An owner can name admins. An admin can do everything the owner can with people, teams and settings, but cannot change the plan, hand over or close the agency, or remove the owner. Wherever this plan says "the owner" for people, teams and settings, an admin can too. | 11 |
-| D101 | The owner and admins can be assigned leads in any team without being added to it, and then take a seat like anyone who works leads. | 11 |
+| D101 | The owner and admins can be assigned leads in any team without being added to it, and then take a seat like anyone who works leads. *Amended by D432: they take one only while they make calls.* | 11 |
 | D102 | Handing on a person's work covers their leads and lead threads, open tasks and callbacks (due times kept), open deals at their stage, and notes (which stay on the lead). Unsent drafts are discarded. | 12 |
 | D108 | The owner and admins move a lead between any teams. A manager moves a lead only between teams they run. | - |
 | D109 | A handoff from a caller to a closer stays inside one team. Sending a lead to another team's closer is a team move (D108). | - |
@@ -88,8 +88,9 @@ How teams are built (managers, deputies, admins, agents in several teams), who h
 | D283 | When a deal closes, its lead is marked "won" and leaves the calling queues. Follow-ups happen only through tasks someone creates. It still counts for credit, reports and any commission. | 28 |
 | D337 | The researcher role is switched on in step 11. A researcher prepares leads in their teams (import, clean, merge, skip-trace within budget, tag) and hands them to the team's unassigned pool. They never call or text and never see deal money. | 11 |
 | D339 | A researcher takes a cheaper seat than callers and closers, since they never call or text. Its price is set with the step, from its real cost (D291). | 11, 22 |
-| D369 | Team leads can invite researchers into teams they run, as they do callers and closers. A person with several roles takes the most expensive of their roles' seats, once per workspace (D46). | 3, 11 |
+| D369 | Team leads can invite researchers into teams they run, as they do callers and closers. A person with several roles takes the most expensive of their roles' seats, once per workspace (D46). *Amended by D432: a team lead takes one only while they make calls.* | 3, 11 |
 | D371 | In the directory everyone sees names, roles and teams. A member's email is visible only to the owner, admins and that person's own team leads. | 16 |
+| D432 | A seat is for someone who makes calls or works leads. Callers, closers, researchers, a person working alone and any role the agency made always take one. The owner, admins and team leads take one only while they make calls; without calls they are free, on every plan and in any number, and still read, assign, coach and answer texts. So Solo fits one person who does everything, or one caller with managers above; Duo the same with two callers; Team is for 3 or more people who call. The owner turns anyone's calls on or off, an admin their own and the team leads'; turning them on needs a free seat. When a plan shrinks, managers who are not kept stop calling and are not suspended. *Changes D46, D340 and D369 on who takes a seat; builds on D101.* | 11 |
 
 ## Notes
 

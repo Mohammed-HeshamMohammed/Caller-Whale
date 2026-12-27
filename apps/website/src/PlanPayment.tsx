@@ -3,10 +3,10 @@ import type { Auth } from "@callerwhale/auth-client";
 import { ApiError, needsSecondStep, useSecondStep } from "./SecondStep.tsx";
 import { Link } from "./nav.tsx";
 import type { Plan } from "./workspace-data.ts";
-import { cameBack, minutesWords, order, priceWords, seatWarning, startPeople, whoFor, type Billing } from "./pay.ts";
+import { cameBack, minutesWords, order, priceWords, seatWarning, startPeople, upgrades, whoFor, type Billing } from "./pay.ts";
 
-// Paying for the agency's plan. Its owner chooses a plan here and pays on Stripe's own page; no card is ever typed on this site. The plan
-// changes when Stripe tells the billing service, not when the person comes back.
+// Paying for the agency's plan. Its owner chooses a plan here, or a bigger one later, and pays on Stripe's own page; no card is ever typed
+// on this site. The plan changes when Stripe tells the billing service, not when the person comes back.
 
 const LOOK_AGAIN_MS = 3000;
 const LOOKS = 20;
@@ -37,7 +37,8 @@ export function usePayment(auth: Auth, authBase: string, orgId: string, owner: b
 
   // Stripe tells billing about the payment on its own, usually within seconds: look again until it has.
   const paid = Boolean(billing?.manage && plan?.plan && !plan.payment_required);
-  const waiting = back === "done" && !paid && looks < LOOKS;
+  // After an upgrade the old plan is still a paid one, so there is nothing to wait for but the time it usually takes.
+  const waiting = (back === "changed" || (back === "done" && !paid)) && looks < LOOKS;
   useEffect(() => {
     if (!waiting) return;
     const timer = setTimeout(() => { setLooks(looks + 1); load(); reloadPlan(); }, LOOK_AGAIN_MS);
@@ -53,12 +54,14 @@ export function usePayment(auth: Auth, authBase: string, orgId: string, owner: b
       setProblem(error instanceof Error ? error.message : "That did not work. Try again in a moment.");
     } finally { setBusy(false); }
   });
+  const chosen = (key: string, people?: number) => ({ plan: key, ...(people ? { people } : {}) });
   const said = back === "cancelled" ? "You left the payment page. Nothing was charged."
+    : back === "changed" ? "Thank you. Your new plan shows here as soon as Stripe confirms it, usually within a minute."
     : back !== "done" ? ""
     : paid ? `Your ${plan?.plan_name || plan?.plan} plan is on.`
     : waiting ? "Thank you. Your plan changes here as soon as Stripe confirms the payment, usually within a minute."
     : "Stripe has not confirmed the payment yet. If you were charged and this does not change soon, contact us.";
-  return { billing, busy, problem, prompt, said, dismiss: () => setBack(""), manage: () => open("billing-portal", {}), buy: (key: string, people?: number) => open("checkout", { plan: key, ...(people ? { people } : {}) }) };
+  return { billing, busy, problem, prompt, said, dismiss: () => setBack(""), manage: () => open("billing-portal", {}), buy: (key: string, people?: number) => open("checkout", chosen(key, people)), upgrade: (key: string, people?: number) => open("plan-upgrade", chosen(key, people)) };
 }
 
 export type Payment = ReturnType<typeof usePayment>;
@@ -74,51 +77,59 @@ export function PaymentNotes({ payment }: { payment: Payment }) {
   </>;
 }
 
-/** Under the owner's plan: Stripe's page when they pay there, the way to the plans when they can buy one, or that it is not open. */
+/** The plans the owner can choose from now: every plan on sale, or the bigger ones when they pay for one already. */
+export const plansToChoose = ({ billing }: Payment) => (!billing ? [] : billing.has ? upgrades(billing.plans, billing.has) : billing.buy ? billing.plans : []);
+
+/** Under the owner's plan: the way to the plans they can buy or move up to, Stripe's page when they pay there, or that it is not open. */
 export function PlanActions({ payment, choosing, onChoose }: { payment: Payment; choosing: boolean; onChoose: () => void }) {
   const { billing, busy } = payment;
   if (!billing) return null;
   if (!billing.open && !billing.manage) return <p className="muted">Paying online is not open yet. To change your plan, <Link to="/contact">contact us</Link>.</p>;
+  const canChoose = !choosing && plansToChoose(payment).length > 0;
   return <>
+    {canChoose && billing.has && <button type="button" className="button primary" onClick={onChoose}>Upgrade</button>}
     {billing.manage && <><button type="button" className="button raised" disabled={busy} onClick={() => void payment.manage()}>{busy ? "Opening…" : "Manage payment"}</button><small className="muted">Change your card, see invoices or cancel, on Stripe's page.</small></>}
-    {billing.buy && billing.open && !choosing && <button type="button" className="staff-text-button" onClick={onChoose}>Choose a plan and pay →</button>}
+    {canChoose && !billing.has && <button type="button" className="staff-text-button" onClick={onChoose}>Choose a plan and pay →</button>}
   </>;
 }
 
-/** The plans on sale. The owner picks one, and how many people when it is sold per person, sees the month's total, and goes on to pay.
- * `asked`: they pressed the button in the plan's card, so the plans are brought into view. */
-export function ChoosePlan({ payment, plan, working, asked }: { payment: Payment; plan: Plan | null; working: number; asked: boolean }) {
+/** The plans on sale, or the bigger ones for an agency that pays for a plan. The owner picks one, and how many people call when it is sold
+ * per person, sees the month's total, and goes on to pay. `calling`: the people using a seat now. `asked`: they pressed the button in the
+ * plan's card, so the plans are brought into view. */
+export function ChoosePlan({ payment, plan, calling, asked }: { payment: Payment; plan: Plan | null; calling: number; asked: boolean }) {
   const heading = useRef<HTMLHeadingElement>(null);
   useEffect(() => { if (asked) { heading.current?.focus({ preventScroll: true }); heading.current?.scrollIntoView({ block: "center" }); } }, [asked]);
-  const plans = payment.billing?.plans || [];
+  const plans = plansToChoose(payment);
+  const has = payment.billing?.has;
   const [picked, setPicked] = useState("");
   const [typed, setTyped] = useState<string | null>(null);
-  // The plan they have, otherwise the first that covers everyone working now.
-  const chosen = plans.find(item => item.key === picked) || plans.find(item => item.key === plan?.plan) || plans.find(item => item.per_person || item.people >= working) || plans[0];
+  // The plan they have, otherwise the first that covers everyone who calls now. An upgrade starts at the next one up.
+  const chosen = plans.find(item => item.key === picked) || (has ? undefined : plans.find(item => item.key === plan?.plan)) || plans.find(item => item.per_person || item.people >= calling) || plans[0];
   if (!chosen) return null;
-  const people = typed ?? String(startPeople(chosen, working));
-  const sum = order(chosen, people);
-  const warning = sum.problem ? "" : seatWarning(sum.people, working);
+  const people = typed ?? String(startPeople(chosen, calling));
+  const sum = order(chosen, people, Boolean(has));
+  const warning = sum.problem ? "" : seatWarning(sum.people, calling);
   const given = Boolean(plan?.plan && !plan.payment_required && !payment.billing?.manage);
-  const submit = (event: FormEvent) => { event.preventDefault(); if (!sum.problem) void payment.buy(chosen.key, chosen.per_person ? sum.people : undefined); };
+  const submit = (event: FormEvent) => { event.preventDefault(); if (!sum.problem) void (has ? payment.upgrade : payment.buy)(chosen.key, chosen.per_person ? sum.people : undefined); };
   return <section className="card pay-plans" aria-labelledby="ws-pay">
-    <h2 id="ws-pay" ref={heading} tabIndex={-1}>Choose a plan</h2>
+    <h2 id="ws-pay" ref={heading} tabIndex={-1}>{has ? "Upgrade your plan" : "Choose a plan"}</h2>
+    <p className="muted">Pay only for people who make calls. The owner, admins and team leads who don't are free on every plan, and so are clients.</p>
     <form onSubmit={submit}>
       <fieldset className="pay-options"><legend className="sr-only">Plan</legend>
         {plans.map(item => <label key={item.key} className={item === chosen ? "is-picked" : ""}>
-          <input type="radio" name="plan" value={item.key} checked={item === chosen} onChange={() => setPicked(item.key)} />
-          <span><strong>{item.name}</strong><small>{whoFor(item)}{minutesWords(item) ? ` · ${minutesWords(item)}` : ""}</small></span>
+          <input type="radio" name="plan" value={item.key} checked={item === chosen} onChange={() => { setPicked(item.key); setTyped(null); }} />
+          <span><strong>{item.name}{item.key === has?.plan ? ", with more people" : ""}</strong><small>{whoFor(item)}{minutesWords(item) ? ` · ${minutesWords(item)}` : ""}</small></span>
           <span className="pay-price">{priceWords(item)}</span>
         </label>)}
       </fieldset>
-      {chosen.per_person && <label className="pay-people">How many people?
+      {chosen.per_person && <label className="pay-people">How many people make calls?
         <input type="number" inputMode="numeric" min={chosen.people} step={1} required value={people} aria-invalid={Boolean(sum.problem)} aria-describedby="pay-people-note" onChange={event => setTyped(event.target.value)} />
-        <small id="pay-people-note" className={sum.problem ? "pay-problem" : "muted"} role={sum.problem ? "alert" : undefined}>{sum.problem || "Clients are free and not counted."}</small>
+        <small id="pay-people-note" className={sum.problem ? "pay-problem" : "muted"} role={sum.problem ? "alert" : undefined}>{sum.problem || (has ? `You pay for ${has.people.toLocaleString()} now.` : "You can add more later.")}</small>
       </label>}
       {warning && <p className="notice">{warning}</p>}
       {given && <p className="notice">This replaces the plan Caller Whale gave you, and the first month is charged today.</p>}
-      <div className="pay-total"><p><strong>{sum.total}</strong> a month{chosen.per_person ? ` for ${sum.people.toLocaleString()} people` : ""}<small className="muted">Renews every month until you cancel. Any tax is shown before you pay.</small></p>
-        <button className="button primary" disabled={payment.busy || Boolean(sum.problem)}>{payment.busy ? "Opening…" : "Continue to payment"}</button></div>
+      <div className="pay-total"><p><strong>{sum.total}</strong> a month{chosen.per_person ? ` for ${sum.people.toLocaleString()} people` : ""}<small className="muted">{has ? "Today you pay only the difference for the rest of this month. Stripe shows the exact amount before you agree." : "Renews every month until you cancel. Any tax is shown before you pay."}</small></p>
+        <button className="button primary" disabled={payment.busy || Boolean(sum.problem)}>{payment.busy ? "Opening…" : has ? "Continue to upgrade" : "Continue to payment"}</button></div>
       <p className="muted">You pay on Stripe's secure page. Caller Whale never sees your card.</p>
     </form>
   </section>;

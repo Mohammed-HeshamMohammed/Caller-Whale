@@ -145,11 +145,23 @@ only one. Built, to review: see [the staff dashboard](staff-dashboard.md).
   connected to a Stripe test account only; nothing is on sale yet.
 - **Paying:** the agency's owner chooses a plan in the dashboard on the website, enters a fresh sign-in code and pays on Stripe's own page.
   Nobody else in the agency can open it. Built, to review.
-- **Team is for 3 people or more.** The owner says how many people, and pays for each; seats, minutes and the other limits follow that number.
+- **Only people who call are paid for (D432).** Callers, closers and researchers always take a seat. The owner, admins and team leads take one
+  only while they make calls; without calls they are free on every plan, in any number, and still read, assign, coach and answer texts.
+
+  | Plan | Fits |
+  | --- | --- |
+  | Solo | One person who does everything, or one caller with managers above them |
+  | Duo | Two partners who both call, or two callers with managers above them |
+  | Team | 3 or more people who call, with managers above them |
+
+- **Team is for 3 people who call, or more.** The owner says how many, and pays for each; seats, minutes and the other limits follow that number.
+- **Moving to a bigger plan (D433):** the owner presses **Upgrade** on the dashboard, chooses any bigger plan, or more people on Team, and agrees
+  on Stripe's page, which shows the difference to pay today. Moving to a smaller plan goes through staff for now. Built, to review.
 - **Plans** are planned as Solo, Duo, Team and Pro, with a trial for a new agency. Prices are drafts: see
   [pricing and market](../../pricing-and-market/README.md).
 - **Call minutes, texts and AI use** are counted against the plan and against monthly budgets per team, person or client.
-- **Seats:** when a smaller plan leaves more people than seats, the owner picks who stays.
+- **Seats:** when a smaller plan leaves more people than seats, the owner picks who keeps one. Managers not picked stop making calls; the others
+  are suspended, not removed.
 - **Usage alerts:** the founders are emailed when an agency passes 80% or all of its minutes. Built, to review.
 - **Closing an agency** (by the owner) can be undone within 30 days.
 

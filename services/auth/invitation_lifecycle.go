@@ -75,7 +75,7 @@ func (s *server) markBlocked(r *http.Request, items []invitation) {
 		asked++
 		var earlier int
 		if err := s.db.QueryRow(r.Context(), `SELECT count(*) FROM access_invitations WHERE scope='workspace' AND org_id=$1 AND accepted_at IS NULL AND revoked_at IS NULL AND expires_at>$2
-			AND (role='client') = $3 AND (created_at < $4 OR (created_at = $4 AND id < $5))`, item.OrgID, now(), item.Role == "client", item.CreatedAt, item.ID).Scan(&earlier); err != nil {
+			AND (role='client') = $3 AND calls AND (created_at < $4 OR (created_at = $4 AND id < $5))`, item.OrgID, now(), item.Role == "client", item.CreatedAt, item.ID).Scan(&earlier); err != nil {
 			return
 		}
 		var verdict struct {

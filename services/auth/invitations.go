@@ -62,6 +62,8 @@ type invitation struct {
 	CardMessage string `json:"card_message,omitempty"`
 	// A team lead's invitation waiting for the owner's approval (invite_requests.go).
 	AwaitingApproval bool `json:"awaiting_approval,omitempty"`
+	// Whether they will make calls, which takes a seat (D432). Only an admin or team lead can be invited without.
+	Calls bool `json:"calls"`
 
 	revokedReason   string
 	resent          int
@@ -75,14 +77,14 @@ type invitation struct {
 // invitationColumns are read for every invitation shown; scanInvitation fills them in the same order.
 const invitationColumns = `i.id,i.scope,i.org_id,i.email,i.role,i.team_id,i.invited_by,i.expires_at,i.created_at,i.delivery_state,i.org_name,i.owner_name,coalesce(u.display_name,''),` +
 	`i.revoked_reason,i.resent_count,i.extended_count,coalesce(i.last_sent_at,i.created_at),i.accepted_at,i.revoked_at,coalesce(u.disabled_at IS NOT NULL,false),` +
-	`i.roles,i.team_ids,i.lead_team_ids,i.join_org_id,i.join_org_name,i.join_roles,i.join_team_ids,i.give_agency,i.open_link,coalesce(i.claimed_at,0),coalesce(i.link_name,''),i.card_name,i.card_message,i.awaiting_approval`
+	`i.roles,i.team_ids,i.lead_team_ids,i.join_org_id,i.join_org_name,i.join_roles,i.join_team_ids,i.give_agency,i.open_link,coalesce(i.claimed_at,0),coalesce(i.link_name,''),i.card_name,i.card_message,i.awaiting_approval,i.calls`
 const invitationFrom = ` FROM access_invitations i LEFT JOIN users u ON u.id = i.invited_by `
 
 func scanInvitation(row pgx.Row) (invitation, error) {
 	var item invitation
 	err := row.Scan(&item.ID, &item.Scope, &item.OrgID, &item.Email, &item.Role, &item.TeamID, &item.InvitedBy, &item.ExpiresAt, &item.CreatedAt, &item.DeliveryState, &item.OrgName, &item.OwnerName, &item.InviterName,
 		&item.revokedReason, &item.resent, &item.extended, &item.lastSentAt, &item.acceptedAt, &item.revokedAt, &item.inviterDisabled,
-		&item.Roles, &item.TeamIDs, &item.LeadTeamIDs, &item.AgencyOrgID, &item.AgencyName, &item.AgencyRoles, &item.AgencyTeamIDs, &item.OwnAgency, &item.OpenLink, &item.ClaimedAt, &item.LinkName, &item.CardName, &item.CardMessage, &item.AwaitingApproval)
+		&item.Roles, &item.TeamIDs, &item.LeadTeamIDs, &item.AgencyOrgID, &item.AgencyName, &item.AgencyRoles, &item.AgencyTeamIDs, &item.OwnAgency, &item.OpenLink, &item.ClaimedAt, &item.LinkName, &item.CardName, &item.CardMessage, &item.AwaitingApproval, &item.Calls)
 	if err == nil {
 		// Written before invitations carried lists: the one role and team. A management invitation may give no staff role.
 		if len(item.Roles) == 0 && item.Role != "" {
@@ -107,7 +109,7 @@ func scanInvitation(row pgx.Row) (invitation, error) {
 // with the invitations sent before it holding their seats.
 func invitationCheck(inviter string, secondStep bool, item invitation, pending int) map[string]any {
 	return map[string]any{"actor_id": inviter, "actor_second_step": secondStep, "action": "invite", "role": item.Role, "team_id": item.TeamID,
-		"roles": item.Roles, "team_ids": item.TeamIDs, "lead_team_ids": item.LeadTeamIDs, "pending": pending}
+		"roles": item.Roles, "team_ids": item.TeamIDs, "lead_team_ids": item.LeadTeamIDs, "calls": item.Calls, "pending": pending}
 }
 
 // maskEmail shows an address by its first letter and its domain, m•••••@gmail.com, so a person signed in with another address
@@ -307,6 +309,8 @@ func (s *server) createInvitation(w http.ResponseWriter, r *http.Request, scope,
 		CardMessage string `json:"card_message"`
 		// How many days the access lasts once accepted (access_ends.go); 0 for no end.
 		AccessDays int `json:"access_days"`
+		// Whether an admin or team lead will make calls themselves, which takes a seat (D432). Everyone else always takes one.
+		Calls bool `json:"calls"`
 		managementExtras
 	}
 	if err := readJSON(w, r, &body); err != nil {
@@ -403,6 +407,7 @@ func (s *server) createInvitation(w http.ResponseWriter, r *http.Request, scope,
 	if len(body.TeamIDs) > 0 {
 		teamID = body.TeamIDs[0]
 	}
+	calls := body.Calls || !onlyManages(body.Roles)
 	var extras managementPlan
 	if scope == "platform" {
 		if !assignableStaffRole(role) || len(body.Roles) > 1 || len(body.TeamIDs) > 0 || len(body.LeadTeamIDs) > 0 {
@@ -411,7 +416,7 @@ func (s *server) createInvitation(w http.ResponseWriter, r *http.Request, scope,
 		if extras, err = s.checkManagementInvite(r, c, email, role, body.managementExtras); err != nil {
 			return err
 		}
-	} else if err := s.checkWorkspaceInvite(r, org, c, email, body.Roles, body.TeamIDs, body.LeadTeamIDs); err != nil {
+	} else if err := s.checkWorkspaceInvite(r, org, c, email, body.Roles, body.TeamIDs, body.LeadTeamIDs, calls); err != nil {
 		return err
 	}
 	var existing string
@@ -502,9 +507,9 @@ func (s *server) createInvitation(w http.ResponseWriter, r *http.Request, scope,
 		}
 	}
 	_, err = s.db.Exec(r.Context(), `INSERT INTO access_invitations (id,scope,org_id,email,role,team_id,invited_by,created_at,expires_at,org_name,owner_name,last_sent_at,roles,team_ids,lead_team_ids,
-		join_org_id,join_org_name,join_roles,join_team_ids,give_agency,open_link,link_name,card_name,card_message,awaiting_approval)
-		VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$8,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21,$22,$23,$24)`, id, scope, org, email, role, teamID, c.Sub, createdAt, expires, orgName, ownerName, nonNilStrings(body.Roles), nonNilStrings(body.TeamIDs), body.LeadTeamIDs,
-		extras.orgID, extras.orgName, nonNilStrings(extras.roles), nonNilStrings(extras.teamIDs), extras.gift, open, linkName, cardName, cardMessage, needsApproval)
+		join_org_id,join_org_name,join_roles,join_team_ids,give_agency,open_link,link_name,card_name,card_message,awaiting_approval,calls)
+		VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$8,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21,$22,$23,$24,$25)`, id, scope, org, email, role, teamID, c.Sub, createdAt, expires, orgName, ownerName, nonNilStrings(body.Roles), nonNilStrings(body.TeamIDs), body.LeadTeamIDs,
+		extras.orgID, extras.orgName, nonNilStrings(extras.roles), nonNilStrings(extras.teamIDs), extras.gift, open, linkName, cardName, cardMessage, needsApproval, calls)
 	if err != nil {
 		if strings.Contains(err.Error(), "access_invitations_open") {
 			return conflict("An invitation is already pending for this email.")
@@ -579,7 +584,7 @@ func (s *server) createInvitation(w http.ResponseWriter, r *http.Request, scope,
 
 // checkWorkspaceInvite asks whether this person may invite these roles into these teams of the workspace (and to lead those): each
 // role once, one the workspace has, and authz's rule for the inviter, with the invitations already waiting holding their seats.
-func (s *server) checkWorkspaceInvite(r *http.Request, org string, c claims, email string, roles, teamIDs, leadTeamIDs []string) error {
+func (s *server) checkWorkspaceInvite(r *http.Request, org string, c claims, email string, roles, teamIDs, leadTeamIDs []string, calls bool) error {
 	role, teamID := "", ""
 	if len(roles) > 0 {
 		role = strings.TrimSpace(roles[0])
@@ -618,7 +623,7 @@ func (s *server) checkWorkspaceInvite(r *http.Request, org string, c claims, ema
 	// lead those), counting the invitations already waiting as taken seats.
 	var pending int
 	clientOnly := len(roles) == 1 && role == "client"
-	if err := s.db.QueryRow(r.Context(), `SELECT count(*) FROM access_invitations WHERE scope='workspace' AND org_id=$1 AND accepted_at IS NULL AND revoked_at IS NULL AND expires_at>$2 AND (role='client' AND cardinality(roles) <= 1) = $3`, org, now(), clientOnly).Scan(&pending); err != nil {
+	if err := s.db.QueryRow(r.Context(), `SELECT count(*) FROM access_invitations WHERE scope='workspace' AND org_id=$1 AND accepted_at IS NULL AND revoked_at IS NULL AND expires_at>$2 AND (role='client' AND cardinality(roles) <= 1) = $3 AND calls`, org, now(), clientOnly).Scan(&pending); err != nil {
 		return err
 	}
 	var verdict struct {
@@ -626,7 +631,7 @@ func (s *server) checkWorkspaceInvite(r *http.Request, org string, c claims, ema
 		Code    string `json:"code"`
 		Reason  string `json:"reason"`
 	}
-	asked := invitation{Role: role, TeamID: teamID, Roles: roles, TeamIDs: teamIDs, LeadTeamIDs: leadTeamIDs}
+	asked := invitation{Role: role, TeamID: teamID, Roles: roles, TeamIDs: teamIDs, LeadTeamIDs: leadTeamIDs, Calls: calls}
 	if _, err := s.authzCall(r, http.MethodPost, "/v1/orgs/"+org+"/relations/check", invitationCheck(c.Sub, c.MFA, asked, pending), &verdict); err != nil {
 		return err
 	}
@@ -933,6 +938,9 @@ func (s *server) acceptInvitation(w http.ResponseWriter, r *http.Request) error 
 		actor["roles"] = item.Roles
 		if len(item.TeamIDs) > 0 && slices.ContainsFunc(item.Roles, func(r string) bool { return r == "caller" || r == "closer" || r == "researcher" }) {
 			actor["team_ids"] = item.TeamIDs
+		}
+		if !item.Calls && onlyManages(item.Roles) {
+			actor["restrictions"] = []string{"call"}
 		}
 	}
 	if !alreadyApplied {
@@ -1498,6 +1506,39 @@ func (s *server) changeWorkspaceMember(w http.ResponseWriter, r *http.Request) e
 		s.cancelInvitationsBy(r.Context(), org, user)
 	}
 	writeJSON(w, http.StatusOK, map[string]any{"ok": true})
+	return nil
+}
+
+// onlyManages is true for roles that only run a workspace, who take a seat on the plan only while they make calls (authz/seats.go).
+func onlyManages(roles []string) bool {
+	return len(roles) > 0 && !slices.ContainsFunc(roles, func(r string) bool { return r != "admin" && r != "manager" })
+}
+
+// setCalls answers PUT /v1/orgs/{org}/members/{user}/calls {calls}: the owner, an admin or a team lead starts making calls, which
+// takes a seat, or stops, which frees it (D432). authz says who may decide it for whom and whether a seat is free.
+func (s *server) setCalls(w http.ResponseWriter, r *http.Request) error {
+	org, user := r.PathValue("org"), r.PathValue("user")
+	c, err := s.workspaceActor(r, org)
+	if err != nil {
+		return err
+	}
+	if _, err := uuid.Parse(user); err != nil {
+		return bad("Choose a valid member.")
+	}
+	var body struct {
+		Calls *bool `json:"calls"`
+	}
+	if err := readJSON(w, r, &body); err != nil {
+		return err
+	}
+	if body.Calls == nil {
+		return bad("Say whether they make calls.")
+	}
+	change := map[string]any{"actor_id": c.Sub, "actor_second_step": c.MFA, "calls": *body.Calls}
+	if _, err := s.authzCall(r, http.MethodPut, "/v1/orgs/"+org+"/members/"+user+"/calls", change, nil); err != nil {
+		return err
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"ok": true, "calls": *body.Calls})
 	return nil
 }
 

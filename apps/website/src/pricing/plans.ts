@@ -19,18 +19,18 @@ export interface Plan {
 
 export const PLANS: Plan[] = [
   {
-    id: "solo", name: "Solo", who: "1 person", text: "You do everything: lists, skip tracing, calls, texts and deals.", open: true,
+    id: "solo", name: "Solo", who: "1 person who calls", text: "You do everything yourself, or you manage one caller.", open: true,
     price: { monthly: 199, yearly: 175 }, unit: "month",
-    includes: ["Unlimited calling for one person, on one line", "4,000 credits a month for texts, lookups, AI and the map", "5 phone numbers", "Lists, skip tracing, leads map and AI campaigns", "The CRM, exports and backups"],
+    includes: ["Unlimited calling for one person, on one line", "Owners and managers who don't call are free", "4,000 credits a month for texts, lookups, AI and the map", "5 phone numbers", "Lists, skip tracing, leads map and AI campaigns", "The CRM, exports and backups"],
   },
   {
-    id: "duo", name: "Duo", who: "Exactly 2 people", text: "Two partners, or a caller and a closer. Both see everything.", open: true,
-    price: { monthly: 299, yearly: 265 }, unit: "month", covers: "for both of you",
+    id: "duo", name: "Duo", who: "2 people who call", text: "Two partners, or two callers and the managers above them.", open: true,
+    price: { monthly: 299, yearly: 265 }, unit: "month", covers: "for both callers",
     includes: ["Everything in Solo, for two", "Unlimited calling, one line each", "6,500 credits a month, shared", "10 phone numbers"],
   },
   {
-    id: "team", name: "Team", who: "3 or more people", text: "Roles for owners, team leads, callers, closers and researchers.", open: true,
-    price: { monthly: 139, yearly: 122 }, unit: "person", covers: "a month for each person", from: 3,
+    id: "team", name: "Team", who: "3 or more people who call", text: "Roles for owners, team leads, callers, closers and researchers.", open: true,
+    price: { monthly: 139, yearly: 122 }, unit: "person", covers: "a month for each person who calls", from: 3,
     includes: ["Everything in Duo, for each person", "3,500 credits a person a month, shared", "Roles, assignments and reports", "Free seats for clients and partners"],
   },
   {
@@ -43,8 +43,10 @@ export const PLANS: Plan[] = [
 export const COMPARE: { what: string; plans: Record<string, string> }[] = [
   { what: "Calling", plans: { solo: "Unlimited, one line", duo: "Unlimited, one line each", team: "Unlimited, one line each" } },
   { what: "Credits a month", plans: { solo: "4,000", duo: "6,500, shared", team: "3,500 a person, shared" } },
-  { what: "Who sees what", plans: { solo: "You see everything", duo: "Both see everything", team: "Roles, assignments and reports" } },
-  { what: "Clients and partners", plans: { solo: "—", duo: "—", team: "Free seats" } },
+  { what: "Owners and managers who don't call", plans: { solo: "Free", duo: "Free", team: "Free" } },
+  { what: "Who sees what", plans: { solo: "You see everything, or roles once you add people", duo: "Both see everything, or roles", team: "Roles, assignments and reports" } },
+  { what: "Clients and partners", plans: { solo: "Free", duo: "Free", team: "Free" } },
+  { what: "Moving to a bigger plan", plans: { solo: "Any time", duo: "Any time", team: "Any time" } },
   { what: "Lists, skip tracing, map, campaigns and CRM", plans: { solo: "Included", duo: "Included", team: "Included" } },
 ];
 

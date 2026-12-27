@@ -33,6 +33,7 @@ class FakeStripe(stripe.HTTPClient):
     def __init__(self):
         super().__init__()
         self.asked, self.subscriptions, self.open_pages, self.down, self.made = [], {}, [], False, 0
+        self.portals = []  # the portal settings made here
 
     def request(self, method, url, headers, post_data=None, *, _usage=None):
         if self.down:
@@ -52,6 +53,11 @@ class FakeStripe(stripe.HTTPClient):
             return json.dumps({"object": "list", "data": mine, "has_more": False}), 200, {}
         if method == "get" and path == "/v1/checkout/sessions":
             return json.dumps({"object": "list", "data": self.open_pages, "has_more": False}), 200, {}
+        if path == "/v1/billing_portal/configurations":
+            if method == "get":
+                return json.dumps({"object": "list", "data": self.portals, "has_more": False}), 200, {}
+            self.portals.append({"id": f"bpc_{self.made}", "object": "billing_portal.configuration", "metadata": {"upgrade_to": sent["metadata[upgrade_to]"]}})
+            return json.dumps(self.portals[-1]), 200, {}
         name = {"/v1/customers": "cus", "/v1/products": "prod", "/v1/prices": "price", "/v1/subscriptions": "sub"}.get(path, "obj")
         return json.dumps({"id": f"{name}_{uuid4().hex[:12]}", "object": name, "status": "active", "url": "https://checkout.stripe.com/c/pay"}), 200, {}
 
@@ -64,7 +70,7 @@ class FakeStripe(stripe.HTTPClient):
 
 def subscription(sub_id, customer, price, status="active", start=START, payer=None, quantity=1):
     return {"id": sub_id, "object": "subscription", "customer": customer, "status": status, "metadata": {"payer_id": str(payer)} if payer else {},
-            "items": {"object": "list", "data": [{"object": "subscription_item", "price": {"id": price, "object": "price"}, "quantity": quantity,
+            "items": {"object": "list", "data": [{"id": f"si_{sub_id}", "object": "subscription_item", "price": {"id": price, "object": "price"}, "quantity": quantity,
                       "current_period_start": int(start.timestamp()), "current_period_end": int((start + timedelta(days=31)).timestamp())}]}}
 
 
@@ -324,6 +330,86 @@ class StripeStoreTest(unittest.TestCase):
         self.assertEqual(self.store.keep_customer("stripe", self.org, f"cus_{uuid4().hex}"), first)
         with self.assertRaises(Refused):
             self.store.keep_customer("stripe", uuid4(), first)
+
+    def upgrade(self, plan, **more):
+        return self.ask(f"/v1/orgs/{self.org}/plan-upgrade", {"plan": plan} | more)
+
+    def test_every_plan_moves_up_to_any_bigger_one_on_stripes_page(self):
+        price = {plan: self.store.stripe_price(plan) for plan in ("solo", "duo", "team", "pro")}
+        for now, held, to, people, quantity in (
+            ("solo", 1, "duo", None, "1"), ("solo", 1, "team", 3, "3"), ("solo", 1, "pro", None, "1"), ("duo", 1, "team", None, "3"),
+            ("duo", 1, "team", 8, "8"), ("team", 3, "team", 4, "4"), ("team", 3, "pro", None, "1"),
+        ):
+            with self.subTest(now=now, to=to, people=people):
+                self.org = uuid4()
+                customer, sub_id, _ = self.paid(price=price[now], quantity=held)
+                before = self.store.standing(self.org, self.clock)
+                res = self.upgrade(to, **({"people": people} if people else {}))
+                self.assertEqual((res.status_code, res.json().get("url")), (200, "https://checkout.stripe.com/c/pay"), res.json())
+                sent = self.web.calls("post", "/v1/billing_portal/sessions")[-1]
+                confirm = "flow_data[subscription_update_confirm]"
+                self.assertEqual((sent["customer"], sent["flow_data[type]"], sent[f"{confirm}[subscription]"], sent[f"{confirm}[items][0][id]"]),
+                                 (customer, "subscription_update_confirm", sub_id, f"si_{sub_id}"))
+                self.assertEqual((sent[f"{confirm}[items][0][price]"], sent[f"{confirm}[items][0][quantity]"]), (price[to], quantity))
+                self.assertEqual(sent["flow_data[after_completion][redirect][return_url]"], "https://callerwhale.com/account?checkout=changed")
+                self.assertEqual(self.store.standing(self.org, self.clock), before, "only a signed webhook changes the plan")
+        # Once agreed to, Stripe says so, and the plan follows.
+        self.paid(price=price["team"], quantity=5)
+        standing = self.store.standing(self.org, self.clock)
+        self.assertEqual((standing["plan"], standing["people"], standing["seats"]), ("team", 5, 5))
+
+    def test_the_upgrade_page_allows_that_plan_only_and_is_set_up_once(self):
+        team = self.store.stripe_price("team")
+        self.paid()
+        for people in (3, 6):
+            self.assertEqual(self.upgrade("team", people=people).status_code, 200)
+        made = self.web.calls("post", "/v1/billing_portal/configurations")
+        self.assertEqual(len(made), 1)
+        update = "features[subscription_update]"
+        self.assertEqual((made[0][f"{update}[products][0][prices][0]"], made[0][f"{update}[proration_behavior]"]), (team, "always_invoice"))
+        self.assertEqual((made[0][f"{update}[products][0][adjustable_quantity][minimum]"], made[0]["metadata[upgrade_to]"]), ("3", team))
+        self.assertNotIn(f"{update}[products][1][product]", made[0])
+        self.assertEqual(made[0]["features[payment_method_update][enabled]"], "true", "Stripe refuses a page that changes plans but not the card")
+        self.assertEqual(self.web.calls("post", "/v1/billing_portal/sessions")[-1]["configuration"], self.web.portals[0]["id"])
+        self.ask(f"/v1/orgs/{self.org}/billing-portal")
+        self.assertNotIn("configuration", self.web.calls("post", "/v1/billing_portal/sessions")[-1], "the page for the card keeps its own settings")
+
+    def test_only_a_bigger_plan_is_an_upgrade(self):
+        for now, held, to, people in (("solo", 1, "solo", None), ("duo", 1, "solo", None), ("team", 5, "team", 5), ("team", 5, "team", 4),
+                                      ("team", 3, "duo", None), ("team", 5, "pro", None), ("pro", 1, "team", 3)):
+            with self.subTest(now=now, to=to, people=people):
+                self.org = uuid4()
+                self.paid(price=self.store.stripe_price(now), quantity=held)
+                res = self.upgrade(to, **({"people": people} if people else {}))
+                self.assertEqual((res.status_code, res.json()["code"]), (409, "not_bigger"))
+        self.assertEqual(self.upgrade("team", people=2).json()["code"], "too_few_people")
+        self.assertEqual(self.upgrade("custom").json()["code"], "not_for_sale")
+        self.assertEqual(self.web.calls("post", "/v1/billing_portal/sessions"), [])
+
+    def test_an_upgrade_waits_for_what_stands_in_its_way(self):
+        self.assertEqual(self.upgrade("duo").status_code, 404, "nothing is paid through Stripe")
+        customer, sub_id, _ = self.paid()
+        has = self.web.subscriptions[sub_id]
+        for change, code in (({"status": "past_due"}, "payment_due"), ({"status": "unpaid"}, "payment_due"), ({"cancel_at_period_end": True}, "plan_ending"),
+                             ({"cancel_at": 1}, "plan_ending"), ({"collection_method": "send_invoice"}, "change_with_staff"), ({"schedule": "sub_sched_1"}, "change_with_staff"),
+                             ({"items": subscription("x", customer, "price_unknown")["items"]}, "change_with_staff")):
+            with self.subTest(change=change):
+                self.web.subscriptions[sub_id] = has | change
+                res = self.upgrade("duo")
+                self.assertEqual((res.status_code, res.json()["code"]), (409, code))
+        self.web.subscriptions[sub_id] = has | {"status": "canceled"}
+        self.assertEqual(self.upgrade("duo").status_code, 404, "one that is over is bought again, not upgraded")
+        self.assertEqual(self.ask(f"/v1/orgs/{self.org}/plan-upgrade", {"plan": "duo"}, CRM).status_code, 403)
+
+    def test_a_team_on_an_older_price_keeps_it_when_people_join(self):
+        old = f"price_old_{self.org.hex}"
+        now = self.store.stripe_price("team")
+        with self.pool.connection() as conn:
+            conn.execute("INSERT INTO billing.stripe_prices (price_id, plan_key, amount_minor, currency, on_sale) VALUES (%s, 'team', 9900, 'USD', false)", (old,))
+        self.paid(price=old, quantity=4)
+        self.assertEqual(self.upgrade("team", people=5).status_code, 200)
+        self.assertEqual(self.web.calls("post", "/v1/billing_portal/sessions")[-1]["flow_data[subscription_update_confirm][items][0][price]"], old)
+        self.assertEqual(self.store.stripe_price("team"), now)
 
     def test_automatic_tax_asks_for_the_address_and_is_refused_for_invoices(self):
         self.pay.automatic_tax = True
