@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"strings"
 	"testing"
+	"time"
 )
 
 // typed places a call to a typed number as the person, and lets it end; wrap is how they say it went ("" leaves it to the carrier).
@@ -156,6 +157,28 @@ func TestATypedNumberFollowsEveryCallingRule(t *testing.T) {
 	refused("+15125550001", 409, "as often as allowed")
 	plenty = 3
 	refused("+15125550003", 409, "as many calls as allowed")
+}
+
+// A number outside +1 that the server lists whole is called at any hour. Its neighbours in a country opened by its prefix keep the
+// agency's hours, and so does a US number listed whole.
+func TestANumberListedWholeHasNoHours(t *testing.T) {
+	e := newEnv(t)
+	e.turnOnDialPad()
+	e.s.cfg.allowedPrefixes = []string{"+1", "+20", "+201012345678", "+15125550001"}
+	day := e.now()
+	e.setClock(time.Date(day.Year(), day.Month(), day.Day(), 23, 30, 0, 0, time.UTC).AddDate(0, 0, 1))
+	if c := e.typed("+20 10 1234 5678", "auto"); c.ToNumber != "+201012345678" {
+		t.Fatalf("listed whole: %s", c.ToNumber)
+	}
+	status, out := e.call("POST", "/api/v1/calls", map[string]any{"phone": "+201012345679"})
+	if status != 409 || !strings.Contains(fmt.Sprint(out), "outside_hours") || !strings.Contains(fmt.Sprint(out), "in your agency's time zone") {
+		t.Fatalf("only its country is open: %d %v", status, out)
+	}
+	chicago, _ := time.LoadLocation("America/Chicago")
+	e.setClock(time.Date(day.Year(), day.Month(), day.Day(), 23, 30, 0, 0, chicago).AddDate(0, 0, 2))
+	if status, out = e.call("POST", "/api/v1/calls", map[string]any{"phone": "+15125550001"}); status != 409 || !strings.Contains(fmt.Sprint(out), "where this lead lives") {
+		t.Fatalf("a US number listed whole: %d %v", status, out)
+	}
 }
 
 // A number that is a lead's is called as that lead, dial pad on or off, and logged on it.
