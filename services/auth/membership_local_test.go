@@ -81,7 +81,7 @@ func TestAMembershipIsKeptHereWhileNoBillingRuns(t *testing.T) {
 	}
 	// Giving the membership again opens a new period and clears the ended mark.
 	body.Payment, body.Months = "manual", 3
-	if again, err := s.assignHere(ctx, org, user, body, "cofounder@example.com"); err != nil || again["paid_minor"] != int64(43800*3) {
+	if again, err := s.assignHere(ctx, org, user, body, "cofounder@example.com"); err != nil || again["paid_minor"] != int64(41700*3) {
 		t.Fatalf("given again: %v %v", again, err)
 	}
 	if plan, _ := s.standingHere(ctx, org); plan.PaymentRequired {
@@ -91,7 +91,7 @@ func TestAMembershipIsKeptHereWhileNoBillingRuns(t *testing.T) {
 
 func TestTheBuiltInPlansMatchWhatTheDashboardOffers(t *testing.T) {
 	plans := plansHere()
-	if len(plans) != 6 || plans[1].Key != "solo" || plans[1].DisplayPrice != "179.00" || *plans[1].Limits["active_leads"] != 1000000 || plans[1].Limits["clients"] != nil {
+	if len(plans) != 6 || plans[1].Key != "solo" || plans[1].DisplayPrice != "199.00" || *plans[1].Limits["active_leads"] != 1000000 || plans[1].Limits["clients"] != nil {
 		t.Fatalf("plans: %+v", plans)
 	}
 	for _, p := range plans {

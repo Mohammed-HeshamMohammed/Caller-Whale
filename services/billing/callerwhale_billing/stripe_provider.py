@@ -236,7 +236,7 @@ class Stripe:
         made = []
         for plan in store.plans():
             amount, currency = plan["price_minor"] // (plan["seats"] if plan["per_person"] else 1), plan["currency"]
-            if amount <= 0 or store.stripe_price(plan["key"], amount, currency):
+            if amount <= 0 or not plan["sold_online"] or store.stripe_price(plan["key"], amount, currency):
                 continue
             sold = store.stripe_price(plan["key"])  # at another amount: the same product gets one more price
             product = self._ask(self.client.v1.prices.retrieve, sold).product if sold else self._ask(

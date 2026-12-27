@@ -10,7 +10,7 @@ its sell price); plan prices come after that. The work is task [BIZ-08](../../2-
 | Looking for | Where | Trust it? |
 | --- | --- | --- |
 | [Features](features/README.md) | One page per feature, as each is priced again | Not written yet |
-| The draft prices the website shows | `apps/website/src/pricing/` | Drafts |
+| The prices the website shows | `apps/website/src/pricing/plans.ts` | Solo, Duo and Team are the ones billing charges (2026-12-27); not on sale yet |
 | Plans and seats | [old docs: pricing and market](../../4-history/old-docs/pricing-and-market/README.md) | Older draft |
 | Building a plan from pieces | [custom plans](../../4-history/old-docs/pricing-and-market/custom-plans.md) | Older draft |
 | Competitors and where Caller Whale sits | [positioning](../../4-history/old-docs/pricing-and-market/positioning.md) | Check the prices again |
