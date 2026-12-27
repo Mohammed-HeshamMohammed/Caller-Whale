@@ -1246,7 +1246,7 @@ flowchart TB
 
 | Part | What it does | State |
 | --- | --- | --- |
-| **Calls screen** | Places the call through the dialer when the build knows the dialer's address (`VITE_CALLERWHALE_DIALER_URL`), follows it once a second, and saves the result on the dialer, so it is logged once. The sample workspace and numbers that are not a lead stay a demo. | Built, to review |
+| **Calls screen** | Places the call through the dialer when the build knows the dialer's address (`VITE_CALLERWHALE_DIALER_URL`), follows it once a second, and saves the result on the dialer, so it is logged once. A number that is not a lead can be called from the dial pad once a manager turns it on (Settings, Workspace, Dial pad: everyone, a team, or themselves); it is off to begin with. The sample workspace stays a demo. | Built, to review |
 | **Phone panel** | Not for clients. The status is set in the menu under your picture, and a dot on the picture shows it. The panel appears for an incoming call, a call in progress (with mute and hang up) and its wrap-up. "Practice mode" while the phone service simulates. | Built, to review; needs its own address (`VITE_CALLERWHALE_PHONE_URL`), until then it says calling is not connected yet |
 | **Call button** | On each lead, calls through the phone panel. | Built, to review; same address |
 | **Live board** | On the Team page, for managers: each person's status, today's calls and reached, live calls with Listen, Whisper and Take over. | Built, to review; same address |

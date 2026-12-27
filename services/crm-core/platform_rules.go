@@ -122,6 +122,7 @@ func ruleLead(ctx context.Context, tx pgx.Tx, phone string, reply map[string]any
 			if err := tx.QueryRow(ctx, `SELECT count(*) FROM call_events WHERE org_id = cw_org() AND crm.phone_key(phone) = crm.phone_key($1) AND occurred_at > $2::timestamptz - interval '24 hours'`, phone, now).Scan(&made); err != nil {
 				return err
 			}
+			leaves(reply, "calls_left_number", r.PerDay-made)
 			if made >= r.PerDay {
 				why = fmt.Sprintf("%s: this number was called as often as allowed in 24 hours.", r.Name)
 			}

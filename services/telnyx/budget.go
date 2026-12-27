@@ -196,15 +196,18 @@ func (s *server) sendCharges(ctx context.Context) error {
 	return first
 }
 
-// chargeCall charges a finished call's talk time, rounded up to the minute, to the lead's team and the person who called.
+// chargeCall charges a finished call's talk time, rounded up to the minute, to the lead's team and the person who called. A call to a
+// number that is not a lead has no team: it counts for the person and the agency.
 func (s *server) chargeCall(ctx context.Context, c *callRow) {
-	if s.budget == nil || c.AnsweredAt == nil || c.EndedAt == nil || c.LeadID == nil {
+	if s.budget == nil || c.AnsweredAt == nil || c.EndedAt == nil || (c.LeadID == nil && c.Direction != "outgoing") {
 		return
 	}
 	minutes := int(math.Ceil(c.EndedAt.Sub(*c.AnsweredAt).Minutes()))
-	lead, err := s.crm.lead(ctx, c.OrgID, c.UserID, *c.LeadID)
-	if err != nil {
-		lead = leadInfo{}
+	var lead leadInfo
+	if c.LeadID != nil {
+		if found, err := s.crm.lead(ctx, c.OrgID, c.UserID, *c.LeadID); err == nil {
+			lead = found
+		}
 	}
 	s.charge(ctx, c.OrgID, c.UserID, lead, "minutes", max(minutes, 1), c.ID)
 }

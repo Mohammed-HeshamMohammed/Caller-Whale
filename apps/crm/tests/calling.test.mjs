@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { afterEach, test } from "node:test";
 import { createCalling } from "../src/calling.ts";
-import { beginDemoCall, clearCallOutcome, getCallSession } from "../src/callSession.ts";
+import { beginDemoCall, clearCallOutcome, getCallSession, subscribeCallLog } from "../src/callSession.ts";
 
 const lead = { id: "lead-1", name: "Sarah Johnson", phone: "+1 (813) 555-0001" };
 const signedIn = { remote: { id: "org-1" } };
@@ -142,15 +142,16 @@ test("a refused real call is taken off the screen, and a pending outcome from an
   assert.equal(getCallSession().serverCallId, "call-1");
 });
 
-test("the sample workspace, builds without a dialer and dial-pad numbers stay demo calls the page logs itself", async () => {
+test("the sample workspace and builds without a dialer stay demo calls the page logs itself", async () => {
   const { dialer, log } = fakeDialer();
   const calling = createCalling({ dialer, hasDialer: () => true, every: manualClock().every, real: noReal });
   assert.deepEqual(await calling.start(sample, lead), { ok: true, mode: "demo" });
   assert.deepEqual(await calling.wrapUp({ outcome: "Voicemail" }), { logHere: true });
   clearCallOutcome();
-  assert.equal(calling.modeFor(signedIn, { ...lead, adHoc: true }), "demo");
+  assert.equal(calling.modeFor(sample, { ...lead, adHoc: true }), "demo");
   const noDialer = createCalling({ dialer, hasDialer: () => false, every: manualClock().every, real: noReal });
   assert.equal(noDialer.modeFor(signedIn, lead), "demo");
+  assert.equal(noDialer.modeFor(signedIn, { ...lead, adHoc: true }), "demo");
   assert.deepEqual(log.placed, []);
 });
 
@@ -309,4 +310,55 @@ test("the browser phone picks up the call it placed by itself, and nothing after
   const refused = createCalling({ dialer: { ...dialer, place: async () => Promise.reject(new Error("no")) }, hasDialer: () => true, every: clock.every, real: noReal, browserPhone });
   await refused.start(signedIn, lead);
   assert.deepEqual(expected, [true, false, true, false], "a refused call leaves nothing to pick up");
+});
+
+// D402: a number typed on the dial pad that is not a lead is a real call too; the dialer decides whether it may be placed.
+const typed = { id: "manual-1", name: "Dialed number", phone: "+15125550123", address: "", adHoc: true };
+
+test("a typed number is dialled, logged by the page and wrapped up without an outcome", async () => {
+  const { dialer, log } = fakeDialer([
+    { id: "call-1", lead_id: null, answered_at: "2026-12-27T15:00:04Z", ended_at: null, hangup_source: "" },
+    { id: "call-1", lead_id: null, answered_at: "2026-12-27T15:00:04Z", ended_at: "2026-12-27T15:00:49Z", hangup_source: "callee" },
+  ]);
+  dialer.placeNumber = async phone => {
+    log.placed.push(phone);
+    return { id: "call-1", lead_id: null };
+  };
+  const clock = manualClock();
+  const logged = [];
+  const stop = subscribeCallLog(call => logged.push(call));
+  // A listed team phone is Option B's only as a lead: a typed number always goes through the dialer.
+  const calling = createCalling({ dialer, hasDialer: () => true, every: clock.every, real: { ...noReal, allowed: () => true } });
+  assert.deepEqual(await calling.start(signedIn, typed), { ok: true, mode: "dialer" });
+  assert.deepEqual(log.placed, ["+15125550123"]);
+  await clock.run();
+  await clock.run();
+  stop();
+  assert.equal(getCallSession().awaitingOutcome, true);
+  assert.equal(logged.length, 1, "the CRM keeps calls on leads only, so the page's own log has this one");
+  assert.equal(logged[0].leadId, null);
+  assert.equal(logged[0].answered, true);
+  assert.deepEqual(await calling.wrapUp({ outcome: "Done" }), { logHere: false });
+  assert.equal(log.wrapped[0].outcome, "Done");
+});
+
+test("a typed number the server knows as a lead becomes that lead's call", async () => {
+  const { dialer } = fakeDialer([{ id: "call-1", lead_id: "lead-1", answered_at: null, ended_at: null, hangup_source: "" }]);
+  dialer.placeNumber = async () => ({ id: "call-1", lead_id: "lead-1" });
+  const calling = createCalling({ dialer, hasDialer: () => true, every: manualClock().every, real: noReal });
+  // Its number is masked for this caller, so the page took the typed one for a stranger's.
+  await calling.start({ ...signedIn, leads: [{ ...lead, phone: "••• 0001" }] }, typed);
+  assert.equal(getCallSession().lead.name, "Sarah Johnson");
+  assert.equal(getCallSession().lead.adHoc, false);
+  assert.equal(getCallSession().serverCallId, "call-1");
+});
+
+test("a typed number the server refuses leaves no call on screen and says why", async () => {
+  const { dialer } = fakeDialer();
+  dialer.placeNumber = async () => {
+    throw Object.assign(new Error("Calls to numbers that are not leads are off."), { status: 403 });
+  };
+  const calling = createCalling({ dialer, hasDialer: () => true, every: manualClock().every, real: noReal });
+  assert.deepEqual(await calling.start(signedIn, typed), { ok: false, mode: "dialer", error: "Calls to numbers that are not leads are off." });
+  assert.equal(getCallSession().active, false);
 });

@@ -109,9 +109,9 @@ export function markAnswered(at = Date.now()) {
 export function endDemoCall(endedBy = "agent") {
   if (!session.active) return false;
   setCallSession({ active: false, awaitingOutcome: true, endedAt: Date.now(), endedBy, trouble: "", muted: false });
-  // The dialer records the calls it places in the CRM itself, so only demo and real calls go in the page's call log.
-  if (session.mode === "dialer") return true;
-  const call = { id: session.callId, leadId: session.lead.adHoc ? null : session.lead.id, name: session.lead.adHoc ? "" : session.lead.name, phone: session.lead.phone, startedAt: session.startedAt, endedAt: session.endedAt, endedBy };
+  // The dialer records its calls to leads in the CRM itself, so those do not go in the page's call log.
+  if (session.mode === "dialer" && !session.lead.adHoc) return true;
+  const call = { id: session.callId, leadId: session.lead.adHoc ? null : session.lead.id, name: session.lead.adHoc ? "" : session.lead.name, phone: session.lead.phone, startedAt: session.startedAt, endedAt: session.endedAt, endedBy, answered: Boolean(session.answeredAt) };
   logListeners.forEach(listener => listener(call));
   return true;
 }

@@ -107,6 +107,7 @@ type scope struct {
 	userID, orgID  string
 	scopes, caps   []string
 	roles, managed []string
+	teams          []string // the teams they are in
 }
 
 func (s scope) can(capability string) bool { return slices.Contains(s.caps, capability) }

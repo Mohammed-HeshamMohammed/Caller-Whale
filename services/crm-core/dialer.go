@@ -23,6 +23,7 @@ func (s *server) dialerRoutes(mux *http.ServeMux) {
 		return
 	}
 	mux.Handle("POST /internal/v1/dialer/lead", s.dialerOnly(s.dialerLead))
+	mux.Handle("POST /internal/v1/dialer/number", s.dialerOnly(s.dialerNumber))
 	mux.Handle("POST /internal/v1/dialer/find-lead", s.dialerOnly(s.dialerFindLead))
 	mux.Handle("POST /internal/v1/dialer/calls", s.dialerOnly(s.dialerOp("call.record")))
 	mux.Handle("POST /internal/v1/dialer/recording", s.dialerOnly(s.dialerOp("call.recording")))
@@ -207,6 +208,84 @@ func (s *server) dialerLead(w http.ResponseWriter, r *http.Request, ask dialerAs
 	return nil
 }
 
+// dialerNumber answers "may this person call this number", for one typed on the dial pad (D402). A number that is a lead is called as
+// that lead: the answer names it (lead_id) and the dialer asks about the lead. Any other number has the same blocks, staff limits and
+// area rules as a lead's.
+func (s *server) dialerNumber(w http.ResponseWriter, r *http.Request, ask dialerAsk, sc scope) error {
+	key := phoneKey(ask.Phone)
+	if key == "" {
+		return bad("phone is required.")
+	}
+	reply := map[string]any{"phone": ask.Phone, "may_call": true, "reason": ""}
+	refuse := func(why string) error {
+		reply["may_call"], reply["reason"] = false, why
+		writeJSON(w, http.StatusOK, reply)
+		return nil
+	}
+	if !sc.can("call") {
+		return refuse("This person's role does not allow calls.")
+	}
+	ctx := r.Context()
+	tx, err := s.st.begin(ctx, sc)
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback(ctx)
+	// Every lead of the agency with this number, also those this person may not see: typing a number is not a way around who works it.
+	rows, err := tx.Query(ctx, `SELECT to_jsonb(l), cw_visible_lead(l.id) FROM leads l WHERE l.org_id = cw_org() AND l.deleted_at IS NULL
+		AND crm.phone_key(l.phone) = $1 ORDER BY l.updated_at DESC LIMIT 50`, key)
+	if err != nil {
+		return err
+	}
+	var found, stopped bool
+	var lead map[string]any
+	for rows.Next() {
+		var row map[string]any
+		var visible bool
+		if err = rows.Scan(&row, &visible); err != nil {
+			rows.Close()
+			return err
+		}
+		found, stopped = true, stopped || row["do_not_call"] == true
+		if lead == nil && visible && dialerLeadReply(row, sc)["may_call"] == true {
+			lead = row
+		}
+	}
+	if err = rows.Err(); err != nil {
+		return err
+	}
+	b, err := numberBlocked(ctx, tx, ask.Phone)
+	if err != nil {
+		return err
+	}
+	switch {
+	case b.Calls:
+		return refuse(b.Why)
+	case stopped: // a lead marked before blocks were kept by number
+		return refuse("This number is do-not-call.")
+	case lead != nil:
+		reply["lead_id"] = lead["id"]
+		writeJSON(w, http.StatusOK, reply)
+		return nil
+	case found:
+		return refuse("This number is a lead that is not assigned to you. Ask your manager for it.")
+	}
+	if suggest, captions, err := callAI(ctx, tx, sc.userID, ""); err == nil {
+		reply["ai_suggestions"], reply["captions_required"] = suggest, captions
+	}
+	if err := limitLead(ctx, tx, sc.orgID, "", ask.Phone, reply); err != nil {
+		return err
+	}
+	// The rules go by US and Canadian area codes: another country's number is none of theirs.
+	if strings.HasPrefix(ask.Phone, "+1") {
+		if err := ruleLead(ctx, tx, ask.Phone, reply, time.Now()); err != nil {
+			return err
+		}
+	}
+	writeJSON(w, http.StatusOK, reply)
+	return nil
+}
+
 // threadRank is the asker's place toward a lead's text thread, highest first (D76): the owner or an admin, a lead of the lead's team,
 // its deputy, the agent it is assigned to; "" for anyone else who may see it.
 func threadRank(sc scope, lead map[string]any) string {
@@ -323,6 +402,7 @@ func (r *run) callRecording(p map[string]any) (any, error) {
 
 // dialerBlock is a lead's own opt-out reply (D207, D209): payload {calls, texts, note} blocks the number for the agency, as
 // the lead's doing (no person marked it); {lift: true} is the lead texting START, which lifts only a block their own reply made.
+// {asked_on_call: true, kind} is someone on a dial-pad call asking it, marked by the person who called them (D351, D402).
 func (s *server) dialerBlock(w http.ResponseWriter, r *http.Request, ask dialerAsk, sc scope) error {
 	if phoneKey(ask.Phone) == "" {
 		return bad("phone is required.")
@@ -361,7 +441,12 @@ func (s *server) dialerBlock(w http.ResponseWriter, r *http.Request, ask dialerA
 		if validID(ask.LeadID) {
 			lead = ask.LeadID
 		}
-		if err = block(ctx, tx, scope{orgID: sc.orgID}, blockAsk{Phone: ask.Phone, Calls: calls, Texts: texts, Reason: "opt_out_reply", Source: "text", Note: note, LeadID: lead}); err != nil {
+		by, a := scope{orgID: sc.orgID}, blockAsk{Phone: ask.Phone, Calls: calls, Texts: texts, Reason: "opt_out_reply", Source: "text", Note: note, LeadID: lead}
+		if ask.Payload["asked_on_call"] == true {
+			by, a.Reason, a.Source = sc, "asked_agency", "call"
+			a.Kind, _ = ask.Payload["kind"].(string)
+		}
+		if err = block(ctx, tx, by, a); err != nil {
 			return err
 		}
 	}

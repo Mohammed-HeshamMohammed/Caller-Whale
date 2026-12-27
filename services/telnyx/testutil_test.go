@@ -37,6 +37,7 @@ type fakeCRM struct {
 	mu         sync.Mutex
 	ranks      map[string]string // user|lead -> rank toward the lead's thread
 	leads      map[string]*leadInfo
+	numbers    map[string]leadInfo       // what the CRM says of a typed number that is not a lead
 	logged     map[string]map[string]any // operation id -> payload
 	reports    int                       // every recordCall, repeats included
 	recordings map[string]map[string]any
@@ -179,6 +180,24 @@ func (f *fakeCRM) lead(_ context.Context, _, user, id string) (leadInfo, error) 
 		out.Reason, out.BlockReason = "This lead is do-not-call.", "This number asked this agency to stop."
 	}
 	return out, nil
+}
+
+// number answers for a typed number: the lead it is, else whatever the test set for it (numbers), else that it may be called.
+func (f *fakeCRM) number(_ context.Context, _, _, phone string) (leadInfo, error) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	if b := f.blocks[e164(phone)]; b["calls"] == true {
+		return leadInfo{Phone: phone, Reason: "This number asked this agency to stop."}, nil
+	}
+	for id, l := range f.leads {
+		if e164(l.Phone) == e164(phone) {
+			return leadInfo{LeadID: id, Phone: phone, MayCall: true}, nil
+		}
+	}
+	if n, ok := f.numbers[phone]; ok {
+		return n, nil
+	}
+	return leadInfo{Phone: phone, MayCall: true}, nil
 }
 
 func (f *fakeCRM) findLead(_ context.Context, _, _, phone string) (leadInfo, error) {

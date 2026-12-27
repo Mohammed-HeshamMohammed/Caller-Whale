@@ -191,7 +191,8 @@ func (s *server) staffSetLimits(q *req) error {
 
 // limitLead adds the staff's limits to what the dialer is told about a lead: stops and caps refuse here, so the dialer needs no copy of
 // them. calls_at_once is the dialer's own to count. The cap on one lead counts the calls to the lead and to its number, so a second
-// record of the same person is not a way around it.
+// record of the same person is not a way around it. lead is "" for a number that is not one. How many calls each cap leaves is told too:
+// the dialer counts its calls to numbers that are not leads, which the CRM has no record of.
 func limitLead(ctx context.Context, tx pgx.Tx, org, lead, phone string, reply map[string]any) error {
 	l, err := limitsOf(ctx, tx, org)
 	if err != nil {
@@ -215,11 +216,17 @@ func limitLead(ctx context.Context, tx pgx.Tx, org, lead, phone string, reply ma
 		var toLead, all int
 		if err := tx.QueryRow(ctx, `SELECT count(*) FILTER (WHERE lead_id = $1 OR ($2 <> '' AND (crm.phone_key(phone) = crm.phone_key($2)
 				OR lead_id IN (SELECT id FROM leads WHERE org_id = cw_org() AND crm.phone_key(phone) = crm.phone_key($2))))), count(*)
-			FROM call_events WHERE org_id = cw_org() AND occurred_at > now() - interval '24 hours'`, lead, phone).Scan(&toLead, &all); err != nil {
+			FROM call_events WHERE org_id = cw_org() AND occurred_at > now() - interval '24 hours'`, nullID(lead), phone).Scan(&toLead, &all); err != nil {
 			return err
 		}
 		if l.CallsPerLead > 0 && toLead >= l.CallsPerLead {
 			refuse("This lead was called as often as allowed in 24 hours.")
+		}
+		if l.CallsPerLead > 0 {
+			leaves(reply, "calls_left_number", l.CallsPerLead-toLead)
+		}
+		if l.CallsPerDay > 0 {
+			leaves(reply, "calls_left_today", l.CallsPerDay-all)
 		}
 		if l.CallsPerDay > 0 && all >= l.CallsPerDay {
 			refuse("This agency made as many calls as allowed in 24 hours.")
@@ -227,6 +234,13 @@ func limitLead(ctx context.Context, tx pgx.Tx, org, lead, phone string, reply ma
 	}
 	reply["calls_at_once"] = l.CallsAtOnce
 	return nil
+}
+
+// leaves keeps the smallest number of calls that any limit still allows.
+func leaves(reply map[string]any, key string, left int) {
+	if had, ok := reply[key].(int); !ok || left < had {
+		reply[key] = left
+	}
 }
 
 // held is whether an agency's data is under a legal hold: nothing of it is deleted until staff lift it.
