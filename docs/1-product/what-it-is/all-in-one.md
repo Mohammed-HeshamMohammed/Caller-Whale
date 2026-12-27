@@ -1250,7 +1250,7 @@ flowchart TB
 | **Phone panel** | Not for clients. The status is set in the menu under your picture, and a dot on the picture shows it. The panel appears for an incoming call, a call in progress (with mute and hang up) and its wrap-up. "Practice mode" while the phone service simulates. | Built, to review; needs its own address (`VITE_CALLERWHALE_PHONE_URL`), until then it says calling is not connected yet |
 | **Call button** | On each lead, calls through the phone panel. | Built, to review; same address |
 | **Live board** | On the Team page, for managers: each person's status, today's calls and reached, live calls with Listen, Whisper and Take over. | Built, to review; same address |
-| **Caller's audio** | When a person answers an outgoing call, the caller's browser phone is joined to it. | Built, to review |
+| **Caller's audio** | When a person answers an outgoing call, the caller's browser phone is joined to it. Until then the CRM plays the ring itself, so a message from the phone company (a phone that is switched off) is not heard. Before anything is dialed the microphone and the browser phone are checked, and a call the caller could not talk on is not placed. **Check sound** on the dial pad shows the microphone moving, plays a ring and chooses the microphone and headphones for that computer. | Built, to review |
 | **Option B** | A demo shortcut: the browser itself calls one of the team's own phones through a Telnyx trial account. Only numbers listed when the app is built. | Built, to review |
 
 The two ways use different settings and different code (`calling.ts` and `remote/phone.ts`). Decided: both screens stay, with one
@@ -1308,7 +1308,7 @@ had been logged by hand: stage, next step, callback task, do-not-call, the team'
 | **Contact hours** | Calls and texts only between 8:00 and 21:00, or shorter hours the agency sets. | Built, to review |
 | **The lead's own time zone** | The hours are counted in the lead's time, from the number's area code. An area code in two time zones must fit both; an unknown one uses the agency's. It goes by the number, not by where the person lives. | Built, to review |
 | **Calling rules by area code** | Staff enter hours, days and calls in a day for an area code, and texts too if wanted. The list is empty until someone enters the lawyer's. | Built, to review |
-| **Other countries** | Numbers outside the US and Canada, and Caribbean and premium codes, are never called or texted unless opened (`TELNYX_ALLOWED_PREFIXES`). | Built, to review |
+| **Other countries** | Numbers outside the US and Canada, and Caribbean and premium codes, are never called or texted unless opened (`TELNYX_ALLOWED_PREFIXES`), by place or one whole number at a time. | Built, to review |
 | **Texts that may not go out** | A public link shortener, a topic carriers refuse, or a request for secrets stops the text. | Built, to review |
 | **Stops and caps by staff** | Staff can stop one agency's calls or texts, or cap its calls per lead, per day and at once. The owner is told. | Built, to review |
 | **How often a lead is called** | At most 2 calls in 24 hours, 6 in total, 4 hours apart; then the lead is Tried enough. The owner adjusts these inside fixed ranges (3 in 24 hours is the most), team leads only stricter ([dialing style](../../2-work/plans/in-depth/calls-and-texts/02-dialing-style.md#7-how-often-a-lead-is-called-d410)). | Decided, not built |

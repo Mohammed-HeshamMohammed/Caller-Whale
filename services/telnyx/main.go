@@ -117,8 +117,8 @@ func loadConfigFor(r role, getenv func(string) string) (config, error) {
 	if given := trim("TELNYX_ALLOWED_PREFIXES"); given != "" {
 		c.allowedPrefixes = nil
 		for _, p := range strings.Split(given, ",") {
-			if p = strings.TrimSpace(p); !regexp.MustCompile(`^\+[1-9][0-9]{0,6}$`).MatchString(p) {
-				return c, fmt.Errorf("TELNYX_ALLOWED_PREFIXES is like +1,+44, not %q", p)
+			if p = strings.TrimSpace(p); !regexp.MustCompile(`^\+[1-9][0-9]{0,14}$`).MatchString(p) {
+				return c, fmt.Errorf("TELNYX_ALLOWED_PREFIXES is like +1,+44 or a whole number like +442079460958, not %q", p)
 			}
 			c.allowedPrefixes = append(c.allowedPrefixes, p)
 		}

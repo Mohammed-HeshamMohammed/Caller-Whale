@@ -54,6 +54,8 @@ flowchart TB
 - **When:** as soon as the shift indicator is turned on, and again **every time the headset or the active place changes**. The connection is
   watched during calls.
 - **No microphone:** calling is blocked before anything is dialed, and the screen says why.
+  Built (December 2026): each call checks the microphone and the browser phone first, and the dial pad has a sound check. Not built yet: the
+  check when the shift starts, and the warnings for weak sound below.
 - **Weak voice or internet:** a warning, not a block. The owner can make it a block.
 
 | Measured | Warns when |

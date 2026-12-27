@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { DISPOSITIONS, answerIncoming, declineIncoming, dialLead, hangUp, phoneConnected, skipWrapUp, startPhone, toggleMute, usePhone, wrapUp } from "./remote/phone.ts";
+import { useRing } from "./SoundCheck.jsx";
 import { Button, Select } from "./ui.jsx";
 
 function Elapsed({ since }) {
@@ -18,6 +19,7 @@ export function PhonePanel() {
   const [callbackAt, setCallbackAt] = useState("");
   const [notes, setNotes] = useState("");
   const [busy, setBusy] = useState(false);
+  useRing(Boolean(phone.call && !phone.call.answered));
   useEffect(() => { if (phoneConnected()) void startPhone(); }, []);
   useEffect(() => { if (phone.call || phone.wrapUp || phone.incoming) setOpen(true); }, [phone.call, phone.wrapUp, phone.incoming]);
 

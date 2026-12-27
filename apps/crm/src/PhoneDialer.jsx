@@ -2,11 +2,13 @@ import { useEffect, useRef, useState } from "react";
 import { Backspace, Microphone, MicrophoneSlash, Phone, PhoneDisconnect, X } from "@phosphor-icons/react";
 import { useCrm } from "./context.jsx";
 import { capability, visibleLeads } from "./model.ts";
-import { clearCallOutcome, useCallSession } from "./callSession.ts";
+import { clearCallOutcome, isRinging, useCallSession, waitingLabel } from "./callSession.ts";
 import { calling } from "./calling.ts";
 import { dialerTarget } from "./dialer.ts";
 import { CallTimer } from "./CallTimer.jsx";
 import { dialer, dialerBase } from "./remote/dialer.ts";
+import { usePhone } from "./remote/phone.ts";
+import { MicMeter, SoundCheck, SoundRow, useMicAccess, useRing } from "./SoundCheck.jsx";
 import { Button, usePresence } from "./ui.jsx";
 
 const KEYS = [["1", ""], ["2", "ABC"], ["3", "DEF"], ["4", "GHI"], ["5", "JKL"], ["6", "MNO"], ["7", "PQRS"], ["8", "TUV"], ["9", "WXYZ"], ["*", ""], ["0", ""], ["#", ""]];
@@ -29,13 +31,22 @@ export function PhoneDialer() {
   // Calls to numbers that are not leads are off until a manager turns them on (D402). Until the server has said, it is left to answer.
   const [pad, setPad] = useState(null);
   const [saving, setSaving] = useState(false);
+  const [checking, setChecking] = useState(false);
+  const phone = usePhone();
   const signedIn = Boolean(state.remote && dialerBase());
   const padOff = Boolean(number && target.lead?.adHoc && padMode === "dialer" && pad && !pad.on);
+  const micAccess = useMicAccess(open && signedIn && allowed);
+  // Whichever page placed the call, it is heard ringing from here.
+  useRing(isRinging(session));
 
   useEffect(() => {
     setOpen(false);
     setNumber("");
   }, [state.role, allowed]);
+  // The sound check closes its microphone with the pad, and gives way to a call.
+  useEffect(() => {
+    if (!open || busy) setChecking(false);
+  }, [open, busy]);
   useEffect(() => {
     if (!open || !signedIn || !allowed) return undefined;
     let live = true;
@@ -119,18 +130,19 @@ export function PhoneDialer() {
     <div className="phone-dialer" ref={root}>
       {presence.mounted && <section id="phone-dial-pad" className={"phone-panel" + (presence.leaving ? " leaving" : "")} role="dialog" aria-label="Phone dial pad" aria-hidden={!open} inert={!open}>
         <header className="phone-panel-head">
-          <h2>{busy ? session.active ? "On a call" : "Call ended" : "Dial pad"}</h2>
+          <h2>{busy ? session.active ? (session.answeredAt ? "On a call" : "Calling") : "Call ended" : checking ? "Sound check" : "Dial pad"}</h2>
           <button type="button" className="phone-close" aria-label="Close dial pad" onClick={close}><X size={18} /></button>
         </header>
         {busy ? <div className="phone-current-call">
           <span className={"phone-call-icon" + (session.awaitingOutcome ? " is-ended" : "")}><Phone size={25} weight="fill" /></span>
           <strong>{contactVisible ? session.lead?.adHoc ? session.lead.phone : linkedLead?.name : "Current call"}</strong>
           {linkedLead && <p>{linkedLead.phone}</p>}
-          {session.active && !session.answeredAt ? <p className="muted" role="status">Ringing…</p> : <CallTimer key={session.startedAt} startedAt={session.answeredAt || session.startedAt} endedAt={session.endedAt} />}
+          {!session.answeredAt ? <p className="muted" role="status">{session.active ? waitingLabel(session) : session.unanswered}</p> : <CallTimer key={session.startedAt} startedAt={session.answeredAt} endedAt={session.endedAt} />}
+          {session.active && session.answeredAt && phone.mic && !session.muted && <span className="phone-call-mic"><Microphone size={15} /><MicMeter stream={phone.mic} /></span>}
           {session.active && session.trouble && <p className="muted" role="alert">{session.trouble}</p>}
           {session.lead?.adHoc && <small className="muted">This number is not linked to a lead.</small>}
           {session.active ? <>
-            {session.mode !== "demo" && <Button icon={session.muted ? MicrophoneSlash : Microphone} aria-pressed={Boolean(session.muted)} onClick={() => calling.mute(!session.muted)}>{session.muted ? "Muted · Unmute" : "Mute"}</Button>}
+            {session.mode !== "demo" && session.answeredAt && <Button icon={session.muted ? MicrophoneSlash : Microphone} aria-pressed={Boolean(session.muted)} onClick={() => calling.mute(!session.muted)}>{session.muted ? "Muted · Unmute" : "Mute"}</Button>}
             <Button variant="danger-button" icon={PhoneDisconnect} onClick={hangUp}>{session.mode === "demo" ? "End demo call" : "End call"}</Button>
           </> : session.lead?.adHoc ? <>
             <Button variant="primary" disabled={saving} onClick={() => finish("Done")}>Done</Button>
@@ -140,7 +152,7 @@ export function PhoneDialer() {
             <Button variant="primary" onClick={workspace}>Record call outcome</Button>
           </>}
           {session.active && linkedLead && <button type="button" className="text-button" onClick={workspace}>Open call workspace</button>}
-        </div> : <form onSubmit={start}>
+        </div> : checking ? <SoundCheck onDone={() => setChecking(false)} /> : <form onSubmit={start}>
           <div className="phone-number-entry">
             <input ref={input} aria-label="Phone number" inputMode="tel" autoComplete="off" placeholder="Enter a number" maxLength={28} value={number} onChange={event => setNumber(event.target.value.replace(/[^\d+*# ()-]/g, ""))} />
             <button type="button" className="phone-close" aria-label="Delete last digit" disabled={!number} onClick={() => setNumber(value => value.slice(0, -1))}><Backspace size={20} /></button>
@@ -156,6 +168,7 @@ export function PhoneDialer() {
               : <button type="submit" className="button primary" disabled={!state.online || Boolean(target.error) || padOff}><Phone size={18} />{padMode === "demo" ? "Start demo call" : "Start call"}</button>}
             <button type="button" className="phone-clear" disabled={!number} onClick={() => setNumber("")}>Clear</button>
           </div>
+          {padMode === "dialer" && <SoundRow access={micAccess} onCheck={() => setChecking(true)} />}
           {padMode === "demo" && <p className="demo-note">No number is dialed and no microphone is used.</p>}
         </form>}
       </section>}

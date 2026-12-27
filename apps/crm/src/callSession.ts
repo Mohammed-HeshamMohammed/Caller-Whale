@@ -39,6 +39,10 @@ let session = {
   answeredAt: null,
   // Why the call's status is unknown right now (the dialer stopped answering), or "".
   trouble: "",
+  // True while the microphone is being checked, before anything is dialed.
+  checkingMic: false,
+  // What a call nobody answered came to ("Nobody answered."), or "".
+  unanswered: "",
   lead: null,
   // Settled lines, oldest first: { id, who, side, text }.
   transcript: [],
@@ -83,6 +87,8 @@ function startSession(lead, mode, serverCallId) {
     // Nothing rings in a demo call: it is "in progress" at once.
     answeredAt: mode === "demo" ? startedAt : null,
     trouble: "",
+    checkingMic: false,
+    unanswered: "",
     muted: false,
   });
 }
@@ -117,7 +123,16 @@ export function endDemoCall(endedBy = "agent") {
 }
 
 export function clearCallOutcome() {
-  setCallSession({ active: false, awaitingOutcome: false, callId: null, lead: null, transcript: [], startedAt: null, endedAt: null, endedBy: null, mode: "demo", serverCallId: null, answeredAt: null, trouble: "", muted: false });
+  setCallSession({ active: false, awaitingOutcome: false, callId: null, lead: null, transcript: [], startedAt: null, endedAt: null, endedBy: null, mode: "demo", serverCallId: null, answeredAt: null, trouble: "", checkingMic: false, unanswered: "", muted: false });
+}
+
+/** The call rings at the other end, so the caller hears it ring. */
+export const isRinging = call => Boolean(call.active && call.mode === "dialer" && call.serverCallId && !call.answeredAt);
+
+/** What a call that has not been answered yet is doing. */
+export function waitingLabel(call): string {
+  if (call.checkingMic) return "Checking your microphone. If your browser asks, choose Allow.";
+  return call.mode === "dialer" && !call.serverCallId ? "Calling…" : "Ringing…";
 }
 
 let lineCounter = 0;
