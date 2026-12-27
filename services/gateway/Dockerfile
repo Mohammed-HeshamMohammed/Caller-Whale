@@ -16,5 +16,7 @@ COPY --from=build /out/service /service
 ENV PORT=8100
 EXPOSE 8100
 USER nonroot
-HEALTHCHECK --interval=30s --timeout=5s CMD ["/service", "health"]
+# Checked every second while it starts: the proxy sends nobody here until the first check passes, and Coolify removes the old
+# container about 5 seconds after this one starts. A first check at 30 seconds took every address behind the gateway down.
+HEALTHCHECK --interval=30s --timeout=5s --start-period=30s --start-interval=1s CMD ["/service", "health"]
 ENTRYPOINT ["/usr/local/bin/callerwhale-log","/service"]
