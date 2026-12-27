@@ -61,6 +61,11 @@ func TestAMembershipIsKeptHereWhileNoBillingRuns(t *testing.T) {
 		t.Error("an unknown plan is refused")
 	}
 
+	two := int64(2)
+	if _, err := s.assignHere(ctx, org, user, membershipBody{UserID: user, Plan: "team", Payment: "free", Months: 1, Limits: map[string]*int64{"seats": &two}}, "x"); err == nil || err.Error() != "Team is for 3 people or more." {
+		t.Errorf("Team for two people: %v", err)
+	}
+
 	// The period ends: authorization hears it once.
 	if _, err := db.Exec(ctx, `UPDATE workspace_memberships SET period_end = 1 WHERE org_id = $1`, org); err != nil {
 		t.Fatal(err)

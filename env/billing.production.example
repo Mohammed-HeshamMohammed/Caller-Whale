@@ -19,7 +19,7 @@ STRIPE_SECRET_KEY=<Stripe restricted key, rk_...>
 # Secret signing key (whsec_) of Stripe's webhook endpoint /api/v1/billing/webhook/stripe.
 STRIPE_WEBHOOK_SECRET=<Stripe webhook signing secret, whsec_...>
 # The page Stripe sends people back to after paying or managing their plan, an https address.
-STRIPE_RETURN_URL=https://callerwhale.com/account
+STRIPE_RETURN_URL=https://callerwhale.com/dashboard
 # true: Stripe Tax works out the tax at checkout. Keep false until the tax registrations are added in Stripe; without them it collects nothing.
 STRIPE_AUTOMATIC_TAX=false
 # The authorization service's private address, like http://authz:8104, told of every standing change. Set with AUTHZ_TOKEN.

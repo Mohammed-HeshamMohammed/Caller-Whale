@@ -73,6 +73,13 @@ class StoreTest(unittest.TestCase):
         with self.assertRaises(Refused):
             self.store.set_discount(org, "a friend", "ai", 50)
 
+    def test_staff_cannot_give_team_to_fewer_than_three_people(self):
+        with self.assertRaises(Refused) as told:
+            self.store.assign_membership(uuid4(), "team", "free", 14, 12, None, NOW, {"seats": 2})
+        self.assertEqual(told.exception.code, "too_few_people")
+        given = self.store.assign_membership(uuid4(), "team", "free", 14, 12, None, NOW, {"seats": 8})
+        self.assertEqual((given["limits"]["seats"], given["limits"]["monthly_minutes"]), (8, 9000), "staff type the other limits themselves")
+
     def test_the_ready_made_plans_are_there_and_a_membership_keeps_only_the_limits_that_differ(self):
         keys = {p["key"]: p for p in self.store.plans()}
         self.assertTrue({"solo", "duo", "team", "pro", "custom"} <= set(keys))

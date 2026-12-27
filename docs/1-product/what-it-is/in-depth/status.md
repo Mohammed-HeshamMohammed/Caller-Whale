@@ -116,7 +116,7 @@ pie showData
 | Recycle bin, restoring to a day the owner picks | Built, to review | |
 | Data requests (access and delete) | In progress | |
 | Legal hold | Built, to review | |
-| Billing, plans, budgets | Built, parked, to review | Checkout is not open. Stripe is built beside Paddle, off, and not yet tried with a real Stripe account. |
+| Billing, plans, budgets | Built, parked, to review | Checkout is not open: nothing is on sale yet. Stripe is built beside Paddle with the owner's payment buttons on the website, and connected to a test account only. |
 
 ## Looking after the agencies
 

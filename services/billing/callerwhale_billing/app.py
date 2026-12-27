@@ -87,6 +87,7 @@ class CheckoutBody(BaseModel):
     plan: str = Field(min_length=1, max_length=40)
     payer_id: UUID  # the person paying: a handover of ownership waits for the new owner to pay (D70)
     email: str = Field(max_length=254, pattern=EMAIL)
+    people: int | None = Field(default=None, ge=1, le=1000)  # on a plan sold per person; left out, the fewest it is sold for
 
 
 class InvoicedPlanBody(BaseModel):
@@ -94,6 +95,7 @@ class InvoicedPlanBody(BaseModel):
     email: str = Field(max_length=254, pattern=EMAIL)  # where the invoices go
     days_until_due: int = Field(default=14, ge=1, le=90)
     request_id: UUID
+    people: int | None = Field(default=None, ge=1, le=1000)
 
 
 class TrialBody(BaseModel):
@@ -173,7 +175,7 @@ def create_app(settings: Settings, store, now: Callable[[], datetime] = lambda: 
 
     @app.get("/api/v1/plans")
     def plans():
-        return {"plans": store.plans()}
+        return {"plans": [plan | {"on_sale": pay is not None and plan["on_sale"]} for plan in store.plans()]}
 
     @app.post("/api/v1/billing/webhook")
     async def paddle_webhook(request: Request, paddle_signature: str | None = Header(default=None)):
@@ -216,7 +218,7 @@ def create_app(settings: Settings, store, now: Callable[[], datetime] = lambda: 
     # Stripe's own pages, for the workspace's owner. The auth service checks who is asking; billing answers only an address to open.
     @app.post("/v1/orgs/{org_id}/checkout")
     def checkout(org_id: UUID, body: CheckoutBody, _: str = caller("pay")):
-        return {"url": stripe_on().checkout(store, org_id, body.plan, body.payer_id, body.email)}
+        return {"url": stripe_on().checkout(store, org_id, body.plan, body.payer_id, body.email, body.people)}
 
     @app.post("/v1/orgs/{org_id}/billing-portal")
     def billing_portal(org_id: UUID, _: str = caller("pay")):
@@ -225,7 +227,7 @@ def create_app(settings: Settings, store, now: Callable[[], datetime] = lambda: 
     # A plan paid by emailed invoices, for an agency that staff arranged it with.
     @app.post("/v1/admin/orgs/{org_id}/invoiced-plan")
     def invoiced_plan(org_id: UUID, body: InvoicedPlanBody, _: str = caller("assign")):
-        return stripe_on().invoice_plan(store, org_id, body.plan, body.email, body.days_until_due, body.request_id)
+        return stripe_on().invoice_plan(store, org_id, body.plan, body.email, body.days_until_due, body.request_id, body.people)
 
     @app.post("/v1/reservations")
     def reserve(body: ReserveBody, _: str = caller("reserve")):

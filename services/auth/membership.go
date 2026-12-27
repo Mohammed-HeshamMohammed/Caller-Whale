@@ -26,6 +26,8 @@ type offeredPlan struct {
 	PriceMinor   int64  `json:"price_minor"`
 	Currency     string `json:"currency"`
 	DisplayPrice string `json:"price"`
+	// PerPerson: sold for Seats people or more, and the price is for that many.
+	PerPerson bool `json:"per_person,omitempty"`
 	// What the plan allows (seats, clients, active_leads, imports_monthly, monthly_minutes, skiptrace_credits, file_storage_mb); null is unlimited.
 	Limits map[string]*int64 `json:"limits,omitempty"`
 }

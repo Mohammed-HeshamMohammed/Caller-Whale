@@ -311,7 +311,7 @@ function RatesManager({ request, auth, main, changed }: { changed: () => void; r
   </section>;
 }
 
-type PlanOption = { key: string; name: string; price_minor: number; currency: string; price: string; limits?: Record<string, number | null> };
+type PlanOption = { key: string; name: string; price_minor: number; currency: string; price: string; per_person?: boolean; limits?: Record<string, number | null> };
 const paymentNames: Record<string, string> = { trial: "Trial", free: "Free", manual: "Paid manually" };
 /** The limits staff can set with a membership, in the order the form shows them. Empty means unlimited. */
 const limitFields: { key: string; label: string }[] = [
@@ -388,7 +388,7 @@ export function GiveMembership({ request, auth, member, onClose, onGiven }: { re
       </div>
       {chosen?.limits && <fieldset className="staff-fields" aria-describedby="limits-note">
         <legend>Limits for this workspace</legend>
-        {limitFields.map(field => <label key={field.key}>{field.label}<input inputMode="numeric" value={limits[field.key] ?? ""} placeholder="Unlimited" onChange={event => setLimits(current => ({ ...current, [field.key]: event.target.value.replace(/\D/g, "") }))} /></label>)}
+        {limitFields.map(field => <label key={field.key}>{field.label}{field.key === "seats" && chosen.per_person ? ` · ${chosen.limits?.seats} or more` : ""}<input inputMode="numeric" value={limits[field.key] ?? ""} placeholder="Unlimited" onChange={event => setLimits(current => ({ ...current, [field.key]: event.target.value.replace(/\D/g, "") }))} /></label>)}
         <button type="button" className="button raised" disabled={busy || changed.length === 0} onClick={() => setLimits(Object.fromEntries(limitFields.map(field => [field.key, limitText(chosen.limits?.[field.key])])))}>Use the plan's limits</button>
       </fieldset>}
       {chosen?.limits && <p className="muted" id="limits-note">These start from the {chosen.name} plan. Leave a box empty for unlimited.{changed.length > 0 ? ` Changed from the plan: ${changed.map(field => field.label.replace(/ \(.*\)/, "").toLowerCase()).join(", ")}.` : ""}</p>}

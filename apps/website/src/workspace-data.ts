@@ -29,6 +29,7 @@ export async function loadActivity(auth: Auth, orgId: string, days: number): Pro
   return (body?.people || []).map(person => ({ ...person, ...(totals.get(person.user_id) || {}) }));
 }
 
-export const planWords = (plan: Plan) => `${plan.payment_required ? "Ended: ask Caller Whale to renew it" : plan.status === "trialing" ? "Trial" : "Active"}${plan.period_end ? ` · until ${new Date(plan.period_end).toLocaleDateString()}` : ""}`;
+/** How a plan stands. canPay: the person can pay for it here, so they are not sent to ask. */
+export const planWords = (plan: Plan, canPay = false) => `${plan.payment_required ? canPay ? "Needs paying" : "Ended: ask Caller Whale to renew it" : plan.status === "trialing" ? "Trial" : "Active"}${plan.period_end ? ` · until ${new Date(plan.period_end).toLocaleDateString()}` : ""}`;
 export const isWorking = (person: { roles: string[] }) => !(person.roles.length === 1 && person.roles[0] === "client");
 export const percent = (part: number, whole: number) => (whole ? `${Math.round((part / whole) * 100)}%` : "—");

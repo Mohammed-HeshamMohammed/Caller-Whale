@@ -39,7 +39,7 @@ After a list is added to a workspace, Caller Whale keeps a scrambled copy of som
 
 ## 4. Who handles information for us
 
-We use providers to run Caller Whale. They may handle information only to provide their service to us: hosting (our server host), sign-in and identity (Google Firebase Authentication), bot protection (Google reCAPTCHA), network protection (Cloudflare), payments (Paddle), email delivery, the website assistant (OpenRouter and the AI model it uses), GIF search in the chat (GIPHY), and the code host (GitHub, which does not receive customer data). We may disclose information when the law requires it, or to protect people and the service.
+We use providers to run Caller Whale. They may handle information only to provide their service to us: hosting (our server host), sign-in and identity (Google Firebase Authentication), bot protection (Google reCAPTCHA), network protection (Cloudflare), payments (Stripe or Paddle), email delivery, the website assistant (OpenRouter and the AI model it uses), GIF search in the chat (GIPHY), and the code host (GitHub, which does not receive customer data). We may disclose information when the law requires it, or to protect people and the service.
 
 ## 5. Your choices and rights
 

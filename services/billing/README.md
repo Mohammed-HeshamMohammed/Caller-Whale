@@ -21,7 +21,7 @@ signed webhooks say.
 | Base directory | `/` |
 | Dockerfile location | `/Dockerfile` |
 | Port | 8103 |
-| Network alias | `billing` |
+| Network alias | `billing`. On the server it is only `billing-for-gateway` so far (the gateway's `BILLING_URL`), so no other service reaches it yet: check their billing settings before adding `billing` |
 | Domain | none |
 | Settings | every key in `env/billing.production.example`, in Coolify only |
 
@@ -29,12 +29,12 @@ signed webhooks say.
 
 | Request | Who | Answer |
 | --- | --- | --- |
-| `GET /api/v1/plans` | anyone (through the gateway) | The plans on sale, prices as exact decimals |
+| `GET /api/v1/plans` | anyone (through the gateway) | The plans offered, prices as exact decimals. `per_person`: sold for `seats` people or more, and the price is for that many. `on_sale`: Stripe is on and has a price for exactly what the plan costs now |
 | `POST /api/v1/billing/webhook` | Paddle (through the gateway) | Checks `Paddle-Signature`, stores the event once by its id, applies subscription and payment events; a redelivery changes nothing, and an event that happened before the last one applied (Paddle does not deliver in order) or that would end the workspace's subscription in use from another one is kept, not applied |
 | `POST /api/v1/billing/webhook/stripe` | Stripe (through the gateway) | Checks `Stripe-Signature`, stores the event once. A subscription event makes billing read the subscription again from Stripe, so late or out-of-order events never undo a newer state. Also records paid and failed invoices and refunds; disputes and fraud warnings are stored and logged as errors for a person to handle |
-| `POST /v1/orgs/{org}/checkout` | auth | The address of Stripe's payment page for a plan. `409` when the workspace already has a subscription. Auth must check that the person is the workspace's owner |
+| `POST /v1/orgs/{org}/checkout` | auth | The address of Stripe's payment page for a plan, for `people` people when it is sold per person (`400 too_few_people` under its fewest). `409` when the workspace already has a subscription. Auth checks that the person is the workspace's owner (`services/auth/pay.go`) |
 | `POST /v1/orgs/{org}/billing-portal` | auth | The address of Stripe's page to change the card, read invoices or cancel |
-| `POST /v1/admin/orgs/{org}/invoiced-plan` | auth (staff) | Starts a plan paid by an emailed monthly invoice, due in `days_until_due` days |
+| `POST /v1/admin/orgs/{org}/invoiced-plan` | auth (staff) | Starts a plan paid by an emailed monthly invoice, due in `days_until_due` days, for `people` people when the plan is sold per person |
 | `POST /v1/reservations` | core API | Takes call minutes or skip tracing credits (account = workspace) or desktop credits (account = person) from this period's allowance, once per `request_id`; `402 limit_reached` or `402 payment_required` when it cannot |
 | `GET /v1/orgs/{org}/standing` | core API, worker, auth | Plan, status, period, seats, minutes used, whether the plan needs paying, and whether it is paid through the provider and by whom (`provider_paid`, `payer_id`, from the checkout's `custom_data.payer_id`; a handover of ownership waits for the new owner to pay) |
 | `PUT /v1/orgs/{org}/trial` | core API | Opens a trial for a new workspace (once) |
@@ -48,18 +48,27 @@ the authorization service (`AUTHZ_URL`, `AUTHZ_TOKEN`), so every grant there fol
 
 ## Stripe
 
-Beside Paddle, and off until its settings are in Coolify. Nothing calls the checkout, portal and invoice requests yet: the auth service's
-routes and the website's buttons are still to build.
+Beside Paddle, and off until its settings are in Coolify. The agency's owner opens the payment page and the page for their card and invoices
+from their dashboard on the website (`apps/website/src/PlanPayment.tsx`), through the auth service (`services/auth/pay.go`). Nothing calls the
+invoiced plan yet.
+
+**Team is sold per person, for 3 or more** (`plans.per_person`, `0011_per_person.sql`). Its row holds the fewest people, and the price and the
+limits for that many; Stripe's price is for one person, and the quantity is how many are paid for. Seats, minutes and the other limits follow the
+quantity in Stripe. Fewer than 3 is refused at checkout, for invoiced plans and when staff give the plan. When an owner buys a plan, limits staff gave
+with an earlier membership end.
 
 1. In a Stripe sandbox, make a restricted key (`rk_`) with write access to Customers, Checkout Sessions, Customer portal, Subscriptions,
    Products and Prices, and nothing else.
 2. Add a webhook endpoint, `https://gate.callerwhale.com/api/v1/billing/webhook/stripe`, on API version `2026-12-16.endive` (the SDK's), with
    these events: `customer.subscription.created`, `.updated`, `.deleted`, `.paused`, `.resumed`, `invoice.paid`, `invoice.payment_failed`,
    `charge.refunded`, `charge.dispute.created`, `radar.early_fraud_warning.created`.
-3. Set `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET` and `STRIPE_RETURN_URL` in Coolify, and the gateway's `BILLING_URL`.
+3. Set `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET` and `STRIPE_RETURN_URL` (`https://callerwhale.com/dashboard`, where the owner's plan is) in Coolify, and
+   the gateway's `BILLING_URL`. Auth also needs `AUTH_BILLING_URL` and `AUTH_BILLING_TOKEN`; from then on it reads every plan from billing, and no
+   longer from the memberships it kept itself, so those must be given again in billing.
 4. Run `python -m callerwhale_billing stripe-prices` in the container. It makes a product and a monthly price for each plan that has a price.
-   Run it again after a plan's price changes: agencies on the old price keep it.
-5. Save the customer portal's settings in Stripe. Leave changing plans there off until it is decided how changes are charged.
+   Run it again after a plan's price changes: agencies on the old price keep it. Until then the plan is not on sale.
+5. Save the customer portal's settings in Stripe. Leave changing plans there off until it is decided how changes are charged. To let
+   an agency add people by itself, allow changing the quantity of Team only, with a minimum of 3.
 
 - **Tax:** Stripe is not the seller, so Caller Whale owes the sales tax or VAT (Paddle handles that itself). `STRIPE_AUTOMATIC_TAX` stays
   `false` until the registrations are in Stripe; an accountant says where they are needed.

@@ -31,7 +31,7 @@ var builtInPlans = []offeredPlan{
 		Limits: map[string]*int64{"seats": limit(1), "clients": nil, "active_leads": limit(1000000), "imports_monthly": nil, "monthly_minutes": limit(3000), "skiptrace_credits": limit(1000000), "file_storage_mb": limit(2048)}},
 	{Key: "duo", Name: "Duo", Seats: 2, Minutes: 6000, PriceMinor: 28800, Currency: "USD",
 		Limits: map[string]*int64{"seats": limit(2), "clients": nil, "active_leads": limit(2000000), "imports_monthly": nil, "monthly_minutes": limit(6000), "skiptrace_credits": limit(2000000), "file_storage_mb": limit(4096)}},
-	{Key: "team", Name: "Team", Seats: 3, Minutes: 9000, PriceMinor: 43800, Currency: "USD",
+	{Key: "team", Name: "Team", Seats: 3, PerPerson: true, Minutes: 9000, PriceMinor: 43800, Currency: "USD",
 		Limits: map[string]*int64{"seats": limit(3), "clients": nil, "active_leads": limit(3000000), "imports_monthly": nil, "monthly_minutes": limit(9000), "skiptrace_credits": limit(3000000), "file_storage_mb": limit(6144)}},
 	{Key: "pro", Name: "Pro", Seats: 3, Minutes: 24000, PriceMinor: 90000, Currency: "USD",
 		Limits: map[string]*int64{"seats": limit(3), "clients": nil, "active_leads": limit(7500000), "imports_monthly": nil, "monthly_minutes": limit(24000), "skiptrace_credits": limit(9000000), "file_storage_mb": limit(15360)}},
@@ -67,6 +67,9 @@ func (s *server) assignHere(ctx context.Context, org, user string, body membersh
 	plan, ok := builtInPlan(body.Plan)
 	if !ok {
 		return nil, bad(body.Plan + " is not a plan.")
+	}
+	if seats := body.Limits["seats"]; plan.PerPerson && seats != nil && *seats < int64(plan.Seats) {
+		return nil, newError(http.StatusBadRequest, "too_few_people", fmt.Sprintf("%s is for %d people or more.", plan.Name, plan.Seats))
 	}
 	limits := map[string]*int64{}
 	for k, v := range plan.Limits {
