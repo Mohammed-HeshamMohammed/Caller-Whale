@@ -100,6 +100,8 @@ func (s *server) seatUse(w http.ResponseWriter, r *http.Request) error {
 		Used  int      `json:"used"`
 		Over  int      `json:"over"`
 		Using []string `json:"using"`
+		// Those of them who only manage, so can stop making calls instead of being suspended (D432).
+		Managing []string `json:"managing"`
 	}
 	if _, err := s.authzCall(r, http.MethodGet, "/v1/orgs/"+org+"/seats", nil, &use); err != nil {
 		return err
@@ -108,15 +110,15 @@ func (s *server) seatUse(w http.ResponseWriter, r *http.Request) error {
 	for _, id := range use.Using {
 		var name, email string
 		_ = s.db.QueryRow(r.Context(), "SELECT display_name, email FROM users WHERE id=$1", id).Scan(&name, &email)
-		people = append(people, map[string]any{"user_id": id, "name": name, "email": email, "you": id == c.Sub})
+		people = append(people, map[string]any{"user_id": id, "name": name, "email": email, "you": id == c.Sub, "manages": slices.Contains(use.Managing, id)})
 	}
 	writeJSON(w, http.StatusOK, map[string]any{"seats": use.Seats, "used": use.Used, "over": use.Over, "people": people})
 	return nil
 }
 
 // keepSeats answers POST /v1/orgs/{org}/seats/keep {keep}: after the plan was lowered, the owner (with their second step) chooses who
-// keeps a seat. Everyone else using one is suspended, not removed: their team leads hold their work, and they come back when a seat
-// does (D81, D365).
+// keeps a seat, themselves included. Everyone else using one is suspended, not removed: their team leads hold their work, and they come
+// back when a seat does (D81, D365). Someone who only manages stops making calls instead, and keeps everything else (D432).
 func (s *server) keepSeats(w http.ResponseWriter, r *http.Request) error {
 	org := r.PathValue("org")
 	if _, err := uuid.Parse(org); err != nil {
@@ -143,24 +145,35 @@ func (s *server) keepSeats(w http.ResponseWriter, r *http.Request) error {
 		return err
 	}
 	var use struct {
-		Seats *int     `json:"seats"`
-		Using []string `json:"using"`
+		Seats    *int     `json:"seats"`
+		Using    []string `json:"using"`
+		Managing []string `json:"managing"`
 	}
 	if _, err := s.authzCall(r, http.MethodGet, "/v1/orgs/"+org+"/seats", nil, &use); err != nil {
 		return err
 	}
-	keep := map[string]bool{c.Sub: true} // the owner always keeps theirs
+	keep := map[string]bool{}
+	if slices.Contains(use.Using, c.Sub) && !slices.Contains(use.Managing, c.Sub) {
+		keep[c.Sub] = true // a solo operator: the one who calls
+	}
 	for _, id := range body.Keep {
 		if slices.Contains(use.Using, id) {
 			keep[id] = true
 		}
 	}
 	if use.Seats != nil && len(keep) > *use.Seats {
-		return bad("Keep as many people as the plan has seats, you included.")
+		return bad("Keep as many people as the plan has seats, you included when you make calls.")
 	}
-	suspended := []string{}
+	suspended, stopped := []string{}, []string{}
 	for _, id := range use.Using {
 		if keep[id] {
+			continue
+		}
+		if slices.Contains(use.Managing, id) {
+			if _, err := s.authzCall(r, http.MethodPut, "/v1/orgs/"+org+"/members/"+id+"/calls", map[string]any{"actor_id": c.Sub, "actor_second_step": c.MFA, "calls": false}, nil); err != nil {
+				return err
+			}
+			stopped = append(stopped, id)
 			continue
 		}
 		change := map[string]any{"actor_id": c.Sub, "actor_second_step": c.MFA, "reason": "The plan was lowered. Your work is held by your team until a seat is free again."}
@@ -170,6 +183,6 @@ func (s *server) keepSeats(w http.ResponseWriter, r *http.Request) error {
 		s.cancelInvitationsBy(r.Context(), org, id)
 		suspended = append(suspended, id)
 	}
-	writeJSON(w, http.StatusOK, map[string]any{"ok": true, "suspended": suspended})
+	writeJSON(w, http.StatusOK, map[string]any{"ok": true, "suspended": suspended, "stopped_calls": stopped})
 	return nil
 }

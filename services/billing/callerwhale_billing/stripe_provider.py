@@ -21,6 +21,7 @@ from .store import Refused
 log = logging.getLogger("billing")
 
 TOLERANCE_SECONDS = 300
+MOST_PEOPLE = 1000  # on a plan sold per person; a larger team is arranged with Caller Whale
 # "Software as a service (SaaS) - business use", from https://docs.stripe.com/tax/tax-codes
 SAAS_TAX_CODE = "txcd_10103001"
 # Stripe's statuses, in the store's words. The first payment of an `incomplete` one has not gone through, so it opens nothing.
@@ -114,9 +115,8 @@ class Stripe:
                          {"idempotency_key": f"customer:{org_id}:{address}"})
         return store.keep_customer("stripe", org_id, made.id)
 
-    def _ready_to_buy(self, store, org_id: UUID, plan: str, email: str, people: int | None) -> tuple[str, dict]:
-        """(customer, what they buy), or a refusal. Stripe is asked for a subscription in use, not only our own records: its webhook may still
-        be on the way, and paying twice is the one mistake an agency would not forgive."""
+    def _on_sale(self, store, plan: str, people: int | None) -> tuple[dict, str, int]:
+        """(the plan, its price at Stripe, how many of it), or a refusal."""
         sold = next((found for found in store.plans() if found["key"] == plan and found["on_sale"]), None)
         price = store.stripe_price(plan) if sold else None
         if price is None:
@@ -124,11 +124,21 @@ class Stripe:
         quantity = (people or sold["seats"]) if sold["per_person"] else 1
         if sold["per_person"] and quantity < sold["seats"]:
             raise Refused(400, "too_few_people", f"{sold['name']} is for {sold['seats']} people or more.")
+        return sold, price, quantity
+
+    def _in_use(self, customer: str) -> list[dict]:
+        """The customer's subscriptions that are not over."""
+        listed = self._ask(self.client.v1.subscriptions.list, {"customer": customer, "status": "all", "limit": 100}).data
+        return [found.to_dict() for found in listed if found.status in STATUSES and found.status != "canceled"]
+
+    def _ready_to_buy(self, store, org_id: UUID, plan: str, email: str, people: int | None) -> tuple[str, dict]:
+        """(customer, what they buy), or a refusal. Stripe is asked for a subscription in use, not only our own records: its webhook may still
+        be on the way, and paying twice is the one mistake an agency would not forgive."""
+        _, price, quantity = self._on_sale(store, plan, people)
         store.refuse_if_provider_paid(org_id)
         customer = self._customer(store, org_id, email)
-        for found in self._ask(self.client.v1.subscriptions.list, {"customer": customer, "status": "all", "limit": 100}).data:
-            if found.status in STATUSES and found.status != "canceled":
-                raise Refused(409, "conflict", "This workspace already has a subscription. Change it in the billing portal.")
+        if self._in_use(customer):
+            raise Refused(409, "conflict", "This workspace already has a subscription. Change it in the billing portal.")
         return customer, {"price": price, "quantity": quantity}
 
     def checkout(self, store, org_id: UUID, plan: str, payer_id: UUID, email: str, people: int | None = None) -> str:
@@ -147,6 +157,59 @@ class Stripe:
             params |= {"automatic_tax": {"enabled": True}, "billing_address_collection": "required", "customer_update": {"address": "auto", "name": "auto"},
                        "tax_id_collection": {"enabled": True}}
         return self._ask(self.client.v1.checkout.sessions.create, params).url
+
+    def upgrade(self, store, org_id: UUID, plan: str, people: int | None = None) -> str:
+        """The address of Stripe's own page that shows what moving to a bigger plan (or more people on the same one) costs now, and does it
+        once the payer agrees. Nothing changes here: the plan follows the webhook, as after a checkout."""
+        sold, price, quantity = self._on_sale(store, plan, people)
+        customer = store.customer("stripe", org_id)
+        in_use = self._in_use(customer) if customer else []
+        if not in_use:
+            raise Refused(404, "not_found", "This workspace does not pay through Stripe.")
+        now = in_use[0]
+        items = now["items"]["data"]
+        has = store.sold_as(items[0]["price"]["id"])
+        # Stripe's page changes only a subscription with one plan, paid by card and with nothing planned for it.
+        if len(in_use) > 1 or len(items) != 1 or has is None or now.get("collection_method") == "send_invoice" or now.get("schedule"):
+            raise Refused(409, "change_with_staff", "This plan was arranged with Caller Whale. Contact us to change it.")
+        if now["status"] not in ("active", "trialing"):
+            raise Refused(409, "payment_due", "Pay what is due first, under Manage payment. Then you can upgrade.")
+        if now.get("cancel_at_period_end") or now.get("cancel_at"):
+            raise Refused(409, "plan_ending", "Your plan is set to end. Keep it first, under Manage payment. Then you can upgrade.")
+        held = items[0].get("quantity") or 1
+        people_now = held if has["per_person"] else has["seats"]
+        people_then = quantity if sold["per_person"] else sold["seats"]
+        cost = sold["price_minor"] // sold["seats"] if sold["per_person"] else sold["price_minor"]
+        if has["key"] == plan:  # more people on the plan they have, at the price they bought it at
+            price, cost = items[0]["price"]["id"], has["amount_minor"]
+        if people_then < people_now or cost * quantity <= has["amount_minor"] * held:
+            raise Refused(409, "not_bigger", f"Choose a plan bigger than the one you have, for {people_now} {'person' if people_now == 1 else 'people'} or more.")
+        return self._ask(self.client.v1.billing_portal.sessions.create, {
+            "customer": customer, "return_url": self.return_url, "configuration": self._upgrade_page(price, sold),
+            "flow_data": {
+                "type": "subscription_update_confirm",
+                "subscription_update_confirm": {"subscription": now["id"], "items": [{"id": items[0]["id"], "price": price, "quantity": quantity}]},
+                "after_completion": {"type": "redirect", "redirect": {"return_url": f"{self.return_url}?checkout=changed"}},
+            },
+        }).url
+
+    def _upgrade_page(self, price: str, sold: dict) -> str:
+        """The portal settings that allow moving to this price and nothing else; made once for each price. The portal's own settings, which
+        the page for the card and invoices uses, keep plan changes off."""
+        for found in self._ask(self.client.v1.billing_portal.configurations.list, {"active": True, "limit": 100}).data:
+            if (found.to_dict().get("metadata") or {}).get("upgrade_to") == price:
+                return found.id
+        product = {"product": self._ask(self.client.v1.prices.retrieve, price).product, "prices": [price]}
+        if sold["per_person"]:
+            product["adjustable_quantity"] = {"enabled": True, "minimum": sold["seats"], "maximum": MOST_PEOPLE}
+        return self._ask(self.client.v1.billing_portal.configurations.create, {
+            # Stripe refuses plan changes on a page where the card cannot be changed.
+            "features": {"payment_method_update": {"enabled": True}, "subscription_update": {
+                "enabled": True, "default_allowed_updates": ["price", "quantity"], "products": [product],
+                "proration_behavior": "always_invoice",  # the rest of this month's difference is paid now, not found on the next bill
+            }},
+            "metadata": {"upgrade_to": price},
+        }, {"idempotency_key": f"upgrade-page:{price}"}).id
 
     def portal(self, store, org_id: UUID) -> str:
         """The address of Stripe's own page where the payer changes the card, reads invoices or cancels."""

@@ -90,6 +90,11 @@ class CheckoutBody(BaseModel):
     people: int | None = Field(default=None, ge=1, le=1000)  # on a plan sold per person; left out, the fewest it is sold for
 
 
+class PlanUpgradeBody(BaseModel):
+    plan: str = Field(min_length=1, max_length=40)
+    people: int | None = Field(default=None, ge=1, le=stripe_provider.MOST_PEOPLE)  # on a plan sold per person; left out, the fewest it is sold for
+
+
 class InvoicedPlanBody(BaseModel):
     plan: str = Field(min_length=1, max_length=40)
     email: str = Field(max_length=254, pattern=EMAIL)  # where the invoices go
@@ -219,6 +224,10 @@ def create_app(settings: Settings, store, now: Callable[[], datetime] = lambda: 
     @app.post("/v1/orgs/{org_id}/checkout")
     def checkout(org_id: UUID, body: CheckoutBody, _: str = caller("pay")):
         return {"url": stripe_on().checkout(store, org_id, body.plan, body.payer_id, body.email, body.people)}
+
+    @app.post("/v1/orgs/{org_id}/plan-upgrade")
+    def plan_upgrade(org_id: UUID, body: PlanUpgradeBody, _: str = caller("pay")):
+        return {"url": stripe_on().upgrade(store, org_id, body.plan, body.people)}
 
     @app.post("/v1/orgs/{org_id}/billing-portal")
     def billing_portal(org_id: UUID, _: str = caller("pay")):

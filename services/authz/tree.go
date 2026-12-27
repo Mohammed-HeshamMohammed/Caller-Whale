@@ -158,7 +158,7 @@ func mayAct(a place, action string, target *membership, role, teamID string) (bo
 			if role == "client" {
 				return true, ""
 			}
-			return false, "A solo operator can invite clients only."
+			return false, "This workspace is set up for one person, so it invites clients only. Make it an agency in the CRM to add a caller or a manager; your plan stays the same."
 		}
 		if target != nil && onlyClient(target.Roles) {
 			return true, ""
@@ -274,8 +274,12 @@ func checkPlacement(roles, teamIDs []string, teams []team, newTeam bool) error {
 	return nil
 }
 
-// seatsFree refuses adding someone when the workspace's seats (or clients) are taken. pending counts invitations not yet accepted.
-func (s *server) seatsFree(ctx context.Context, org string, roles []string, pending int) error {
+// seatsFree refuses adding someone when the workspace's seats (or clients) are taken: who takes one is in seats.go. pending counts
+// the invitations not yet accepted that hold one.
+func (s *server) seatsFree(ctx context.Context, org string, roles, restrictions []string, pending int) error {
+	if !onlyClient(roles) && !takesSeat(roles, restrictions) {
+		return nil
+	}
 	seats, clients, err := s.rules.seatLimits(ctx, org)
 	if err != nil {
 		return store(err)
@@ -288,7 +292,7 @@ func (s *server) seatsFree(ctx context.Context, org string, roles []string, pend
 	for _, m := range members {
 		if onlyClient(m.Roles) {
 			usedClients++
-		} else if len(m.Roles) > 0 && m.SuspendedAt == nil { // a suspended person keeps their place but not a seat (D81, D365)
+		} else if m.usesSeat() {
 			usedSeats++
 		}
 	}
@@ -299,7 +303,7 @@ func (s *server) seatsFree(ctx context.Context, org string, roles []string, pend
 		return nil
 	}
 	if seats != nil && usedSeats+pending+1 > *seats {
-		return newError(http.StatusConflict, "seats_full", "Every seat on this plan is taken. Remove someone or ask Caller Whale for more seats.")
+		return newError(http.StatusConflict, "seats_full", "Every seat on this plan is taken. Move to a bigger plan, or free a seat: a manager who makes no calls does not need one.")
 	}
 	return nil
 }
@@ -542,7 +546,7 @@ func (s *server) suspendMember(restore bool) handler {
 		if restore {
 			// Coming back needs a free seat: after the plan was lowered, the owner adds one first (D365).
 			if target.SuspendedAt != nil && !onlyClient(target.Roles) {
-				if err := s.seatsFree(r.Context(), org, target.Roles, 0); err != nil {
+				if err := s.seatsFree(r.Context(), org, target.Roles, target.Restrictions, 0); err != nil {
 					return err
 				}
 			}
@@ -579,6 +583,7 @@ func (s *server) checkRelation(w http.ResponseWriter, r *http.Request) error {
 		Role     string `json:"role"`
 		TeamID   string `json:"team_id"`
 		Pending  int    `json:"pending"` // invitations already waiting, which hold a seat each
+		Calls    *bool  `json:"calls"`   // false: an admin or team lead who will not make calls, so takes no seat
 		// An invitation that carries everything (D45): several roles, several teams, and for a team lead the teams they
 		// will lead. Left out, role and team_id are the whole invitation.
 		Roles       []string `json:"roles"`
@@ -589,7 +594,7 @@ func (s *server) checkRelation(w http.ResponseWriter, r *http.Request) error {
 		return err
 	}
 	if body.Action == actInvite && (len(body.Roles) > 0 || len(body.TeamIDs) > 0 || len(body.LeadTeamIDs) > 0) {
-		return s.checkInvitation(w, r, org, body.actor, body.Roles, body.TeamIDs, body.LeadTeamIDs, body.Role, body.TeamID, max(body.Pending, 0))
+		return s.checkInvitation(w, r, org, body.actor, body.Roles, body.TeamIDs, body.LeadTeamIDs, body.Role, body.TeamID, body.Calls, max(body.Pending, 0))
 	}
 	refuse := func(e error) error {
 		var api *apiError
@@ -629,7 +634,7 @@ func (s *server) checkRelation(w http.ResponseWriter, r *http.Request) error {
 		if err := checkPlacement([]string{body.Role}, teamIDs, teams, a.NewTeam); err != nil {
 			return refuse(err)
 		}
-		if err := s.seatsFree(r.Context(), org, []string{body.Role}, max(body.Pending, 0)); err != nil {
+		if err := s.seatsFree(r.Context(), org, []string{body.Role}, withoutCalls([]string{body.Role}, body.Calls), max(body.Pending, 0)); err != nil {
 			return refuse(err)
 		}
 	}
@@ -792,7 +797,7 @@ func (s *server) putFeature(w http.ResponseWriter, r *http.Request) error {
 // checkInvitation answers whether an invitation carrying several roles, teams and teams to lead may be sent now, and would be
 // accepted: the same rules as each change on its own (who may invite which role into which team, the team tree, the seats), and a
 // team to lead must exist and, under the old team rules, have no lead yet. Only the owner, an admin or staff name team leads.
-func (s *server) checkInvitation(w http.ResponseWriter, r *http.Request, org string, who actor, roles, teamIDs, leadTeams []string, role, teamID string, pending int) error {
+func (s *server) checkInvitation(w http.ResponseWriter, r *http.Request, org string, who actor, roles, teamIDs, leadTeams []string, role, teamID string, calls *bool, pending int) error {
 	refuse := func(e error) error {
 		var api *apiError
 		if ok := asAPI(e, &api); ok && api.status < 500 {
@@ -851,7 +856,7 @@ func (s *server) checkInvitation(w http.ResponseWriter, r *http.Request, org str
 			}
 		}
 	}
-	if err := s.seatsFree(r.Context(), org, roles, pending); err != nil {
+	if err := s.seatsFree(r.Context(), org, roles, withoutCalls(roles, calls), pending); err != nil {
 		return refuse(err)
 	}
 	writeJSON(w, http.StatusOK, map[string]any{"allowed": true})

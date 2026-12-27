@@ -82,6 +82,8 @@ export function describeEntry(e: HistoryEntry, scope: "platform" | "workspace"):
     case "joined": return `${actor} added ${target}${list(d.roles).length ? ` as ${roleWords(list(d.roles))}` : ""}`;
     case "changed": return `${actor} changed ${target}'s access${list(d.roles).length ? ` to ${roleWords(list(d.roles))}` : ""}`;
     case "restricted": return `${actor} changed what ${target} may do`;
+    case "calls_on": return e.target_id && e.target_id === e.actor_id ? `${actor} started making calls, which takes a seat` : `${actor} let ${target} make calls, which takes a seat`;
+    case "calls_off": return e.target_id && e.target_id === e.actor_id ? `${actor} stopped making calls, which freed a seat` : `${actor} turned off ${target}'s calls, which freed a seat`;
     case "removed": return `${actor} removed ${target}`;
     case "left": return `${target} left`;
     case "suspended": return `${actor} suspended ${target}`;

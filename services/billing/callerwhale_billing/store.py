@@ -246,7 +246,8 @@ class Store:
     def standing(self, org_id: UUID, now: datetime) -> dict:
         with self.pool.connection() as conn, conn.cursor(row_factory=dict_row) as cur:
             cur.execute(
-                "SELECT s.plan_key, s.status, s.period_start, s.period_end, s.provider, s.payer_id, p.seats, p.monthly_minutes FROM billing.subscriptions s "
+                "SELECT s.plan_key, s.status, s.period_start, s.period_end, s.provider, s.payer_id, coalesce(s.people, p.seats) AS people "
+                "FROM billing.subscriptions s "
                 "JOIN billing.plans p ON p.key = s.plan_key WHERE s.org_id = %s",
                 (org_id,),
             )
@@ -268,6 +269,7 @@ class Store:
             "provider_paid": sub["provider"] is not None and sub["status"] not in ("canceled",),
             "payer_id": str(sub["payer_id"]) if sub["payer_id"] else None,
             "provider": sub["provider"],  # stripe or paddle; manual, comp or None when staff gave the plan
+            "people": sub["people"],  # how many the plan is paid for, whatever limits staff set
         }
 
     def reserve(self, kind: str, account_id: UUID, amount: int, request_id: UUID, detail: str, now: datetime) -> Reservation:
@@ -398,6 +400,13 @@ class Store:
                 "SELECT s.price_id, s.amount_minor, s.currency FROM billing.stripe_prices s JOIN billing.plans p ON p.key = s.plan_key AND p.active "
                 "WHERE s.plan_key = %s AND s.on_sale", (plan_key,)).fetchone()
         return row[0] if row and amount_minor in (None, row[1]) and currency in (None, row[2]) else None
+
+    def sold_as(self, price_id: str) -> dict | None:
+        """The plan someone at this Stripe price has, and what they pay for one of it; also at a price no longer on sale."""
+        with self.pool.connection() as conn, conn.cursor(row_factory=dict_row) as cur:
+            cur.execute("SELECT p.key, p.seats, p.per_person, s.amount_minor FROM billing.stripe_prices s JOIN billing.plans p ON p.key = s.plan_key "
+                        "WHERE s.price_id = %s", (price_id,))
+            return cur.fetchone()
 
     def sell_stripe_price(self, price_id: str, plan_key: str, amount_minor: int, currency: str) -> None:
         """Puts a plan on sale at a new Stripe price. The older ones stay known, for the agencies who still pay them."""

@@ -179,26 +179,29 @@ export function AgencyStanding({ auth, authBase, orgId }: { auth: Auth; authBase
   </section>;
 }
 
-/** After the plan was lowered, the owner chooses who keeps a seat; the others are suspended, their work held (D81, D365). */
+/** After the plan was lowered, the owner chooses who keeps a seat. Whoever only manages stops making calls and stays; the others are
+ * suspended, their work held (D81, D365, D432). */
 export function SeatChoice({ auth, authBase, orgId }: { auth: Auth; authBase: string; orgId: string }) {
   const request = useRequest(auth, authBase);
-  const [use, setUse] = useState<{ seats: number | null; over: number; people: { user_id: string; name: string; email: string; you: boolean }[] } | null>(null);
+  const [use, setUse] = useState<{ seats: number | null; over: number; people: { user_id: string; name: string; email: string; you: boolean; manages?: boolean }[] } | null>(null);
   const [keep, setKeep] = useState<string[]>([]);
   const [message, setMessage] = useState("");
   const load = useCallback(() => request(`/v1/orgs/${orgId}/seats`).then(setUse, () => setUse(null)), [request, orgId]);
   useEffect(() => { void load(); }, [load]);
   if (!use || !use.over || use.seats === null) return message ? <p className="notice" role="status">{message}</p> : null;
-  const room = use.seats - 1; // the owner keeps theirs
+  const mustKeep = (person: { you: boolean; manages?: boolean }) => person.you && !person.manages; // someone alone, who does the calling
+  const room = use.seats - use.people.filter(mustKeep).length;
+  const named = (count: number, words: string) => (count ? `${count} ${words}` : "");
   const save = async () => {
-    if (!confirm("Suspend everyone you did not tick? Their work is held by their team, and they come back when you add a seat.")) return;
-    try { const result = await request(`/v1/orgs/${orgId}/seats/keep`, "POST", { keep }); setMessage(`${result.suspended.length} suspended until a seat is free.`); await load(); }
+    if (!confirm("Take the seat of everyone you did not tick? Managers stop making calls and keep everything else. The others are suspended, their work is held by their team, and they come back when you add a seat.")) return;
+    try { const result = await request(`/v1/orgs/${orgId}/seats/keep`, "POST", { keep }); setMessage(`${[named(result.stopped_calls?.length || 0, "stopped making calls"), named(result.suspended.length, "suspended until a seat is free")].filter(Boolean).join(", ") || "Everyone keeps a seat"}.`); await load(); }
     catch (error) { setMessage(error instanceof Error ? error.message : "That did not work."); }
   };
   return <section className="card" aria-labelledby={`seats-${orgId}`}>
     <h2 id={`seats-${orgId}`}>Choose who keeps a seat</h2>
-    <p className="notice bad" role="status">Your plan has {use.seats} {use.seats === 1 ? "seat" : "seats"} and {use.people.length} people use one. Keep up to {room} besides you; the others are suspended, not removed.</p>
+    <p className="notice bad" role="status">Your plan has {use.seats} {use.seats === 1 ? "seat" : "seats"} and {use.people.length} people use one. Choose up to {room} to keep one. Managers you do not tick stop making calls and keep everything else; the others are suspended, not removed.</p>
     <ul className="membership-list">
-      {use.people.filter(person => !person.you).map(person => <li key={person.user_id}><label className="check"><input type="checkbox" checked={keep.includes(person.user_id)} disabled={!keep.includes(person.user_id) && keep.length >= room} onChange={event => setKeep(event.target.checked ? [...keep, person.user_id] : keep.filter(id => id !== person.user_id))} /> <span>{person.name || person.email}</span></label></li>)}
+      {use.people.filter(person => !mustKeep(person)).map(person => <li key={person.user_id}><label className="check"><input type="checkbox" checked={keep.includes(person.user_id)} disabled={!keep.includes(person.user_id) && keep.length >= room} onChange={event => setKeep(event.target.checked ? [...keep, person.user_id] : keep.filter(id => id !== person.user_id))} /> <span>{person.name || person.email}{person.you ? " (you)" : ""}{person.manages ? <small className="muted"> · manages</small> : null}</span></label></li>)}
     </ul>
     <button type="button" className="button primary" onClick={() => void save()}>Keep these people</button>
     {message && <p className="notice" role="status">{message}</p>}

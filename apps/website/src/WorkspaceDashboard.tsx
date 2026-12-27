@@ -6,12 +6,12 @@ import { InviteManager, PendingInvitations, WorkspaceManager } from "./AccessMan
 import { AccessHistory } from "./AccessHistory.tsx";
 import { Settings } from "./Settings.tsx";
 import { chooseWorkspace, chosenWorkspace, useAsked } from "./dashboard-link.ts";
-import { authCall, isWorking, loadActivity, percent, planWords, type Members, type Person, type Plan, type Totals } from "./workspace-data.ts";
+import { authCall, isWorking, loadActivity, makesCalls, percent, planWords, takesSeat, type Members, type Person, type Plan, type Totals } from "./workspace-data.ts";
 import { profilePath } from "./profile-path.ts";
 import { crmUrl, openCrm } from "./crm-url.ts";
 import { SurveyCard } from "./StaffTools.tsx";
 import { SeatChoice } from "./Ownership.tsx";
-import { ChoosePlan, PaymentNotes, PlanActions, usePayment } from "./PlanPayment.tsx";
+import { ChoosePlan, PaymentNotes, PlanActions, plansToChoose, usePayment } from "./PlanPayment.tsx";
 import { EarlyFeatures, FeedbackButton, SupportChats, WhatsNew } from "./Help.tsx";
 
 type View = "overview" | "team" | "invitations" | "activity" | "support" | "account";
@@ -35,23 +35,28 @@ function WorkspaceOverview({ auth, authBase, orgId, owner, pays, open }: { auth:
   }, [auth, authBase, orgId, loadPlan]);
   const payment = usePayment(auth, authBase, orgId, pays, plan, loadPlan);
   const canBuy = Boolean(payment.billing?.open && payment.billing.buy);
-  // The plans open by themselves for an agency that has none, is on a trial or needs to pay; otherwise when asked for.
-  const choosing = canBuy && Boolean(plan) && (asked || !plan?.plan || plan.payment_required || plan.status === "trialing");
+  // The plans open by themselves for an agency that has none, is on a trial or needs to pay; otherwise when asked for, as the bigger ones are.
+  const choosing = Boolean(plan) && plansToChoose(payment).length > 0 && (asked || (canBuy && (!plan?.plan || plan.payment_required || plan.status === "trialing")));
   const working = people?.members.filter(isWorking) || [];
+  const calling = working.filter(takesSeat).length;
+  const free = working.filter(person => !person.suspended_at && !takesSeat(person)).length;
+  // A plan for one caller, held by an owner who would rather give the seat to a caller.
+  const holdsSeat = pays && Boolean(plan?.seats) && calling >= (plan?.seats || 0) && Boolean(people?.members.some(person => person.roles.includes("owner") && makesCalls(person)));
   const clients = (people?.members.length || 0) - working.length;
   const suspended = people?.members.filter(person => person.suspended_at).length || 0;
   return <div className="dashboard-page">
     <PendingInvitations auth={auth} authBase={authBase} />
     <PaymentNotes payment={payment} />
     {pays && <SeatChoice key={plan?.seats} auth={auth} authBase={authBase} orgId={orgId} />}
-    {choosing && <ChoosePlan payment={payment} plan={plan} working={working.length} asked={asked} />}
+    {choosing && <ChoosePlan payment={payment} plan={plan} calling={calling} asked={asked} />}
     {owner && <SurveyCard auth={auth} authBase={authBase} orgId={orgId} />}
     <div className="dashboard-panels">
       <section className="card" aria-labelledby="ws-plan">
         <h2 id="ws-plan">Plan</h2>
         {planError ? <p className="muted">{planError}</p> : !plan ? <p className="muted" role="status">Loading…</p> : !plan.plan ? <p className="muted">{canBuy ? "No plan yet. Choose one above to start." : "No plan yet. Caller Whale gives your workspace its plan."}</p> : <>
           <p><strong>{plan.plan_name || plan.plan}</strong><br /><span className="muted">{planWords(plan, canBuy || payment.billing?.manage)}</span></p>
-          <p className="muted">{plan.seats ? `${working.length} of ${plan.seats} seats used` : `${working.length} people`}{plan.minutes_allowed ? ` · ${plan.minutes_allowed.toLocaleString()} calling minutes a month` : ""}</p>
+          <p className="muted">{plan.seats ? `${calling} of ${plan.seats} ${plan.seats === 1 ? "seat" : "seats"} used` : `${calling} ${calling === 1 ? "person makes" : "people make"} calls`}{free ? ` · ${free} ${free === 1 ? "manages" : "manage"} without a seat` : ""}{plan.minutes_allowed ? ` · ${plan.minutes_allowed.toLocaleString()} calling minutes a month` : ""}</p>
+          {holdsSeat && <p className="muted">You use a seat because you make calls. If you only manage, <button type="button" className="staff-text-button" onClick={() => open("team")}>stop making calls</button> to give it to a caller.</p>}
         </>}
         <PlanActions payment={payment} choosing={choosing} onChoose={() => setAsked(true)} />
       </section>
@@ -128,7 +133,7 @@ export function WorkspaceDashboard({ access, auth, authBase, me, onSaved }: { ac
       {!space ? <p className="muted">You do not run a workspace yet.</p> : <>
         {view === "overview" && <WhatsNew key={`news-${space.org_id}`} auth={auth} authBase={authBase} orgId={space.org_id} />}
         {view === "overview" && <WorkspaceOverview key={space.org_id} auth={auth} authBase={authBase} orgId={space.org_id} owner={owner} pays={Boolean(space.business_owner)} open={open} />}
-        {view === "team" && <WorkspaceManager key={space.org_id} auth={auth} authBase={authBase} orgId={space.org_id} />}
+        {view === "team" && <WorkspaceManager key={space.org_id} auth={auth} authBase={authBase} orgId={space.org_id} myId={me.id} />}
         {view === "invitations" && canInvite && <InviteManager key={space.org_id} auth={auth} authBase={authBase} scope="workspace" orgId={space.org_id} />}
         {view === "invitations" && canInvite && <AccessHistory key={`history-${space.org_id}`} auth={auth} authBase={authBase} scope="workspace" orgId={space.org_id} />}
         {view === "activity" && <TeamActivity key={space.org_id} auth={auth} orgId={space.org_id} />}

@@ -117,7 +117,7 @@ func (s *server) checkManagementInvite(r *http.Request, c claims, email, role st
 			return plan, bad("You have no agency of your own to add them to.")
 		}
 		roles := slices.Clone(extras.AgencyRoles)
-		if err := s.checkWorkspaceInvite(r, plan.orgID, c, email, roles, extras.AgencyTeamIDs, nil); err != nil {
+		if err := s.checkWorkspaceInvite(r, plan.orgID, c, email, roles, extras.AgencyTeamIDs, nil, true); err != nil {
 			return plan, err
 		}
 		plan.roles, plan.teamIDs = roles, nonNilStrings(extras.AgencyTeamIDs)

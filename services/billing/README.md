@@ -33,6 +33,7 @@ signed webhooks say.
 | `POST /api/v1/billing/webhook` | Paddle (through the gateway) | Checks `Paddle-Signature`, stores the event once by its id, applies subscription and payment events; a redelivery changes nothing, and an event that happened before the last one applied (Paddle does not deliver in order) or that would end the workspace's subscription in use from another one is kept, not applied |
 | `POST /api/v1/billing/webhook/stripe` | Stripe (through the gateway) | Checks `Stripe-Signature`, stores the event once. A subscription event makes billing read the subscription again from Stripe, so late or out-of-order events never undo a newer state. Also records paid and failed invoices and refunds; disputes and fraud warnings are stored and logged as errors for a person to handle |
 | `POST /v1/orgs/{org}/checkout` | auth | The address of Stripe's payment page for a plan, for `people` people when it is sold per person (`400 too_few_people` under its fewest). `409` when the workspace already has a subscription. Auth checks that the person is the workspace's owner (`services/auth/pay.go`) |
+| `POST /v1/orgs/{org}/plan-upgrade` | auth | The address of Stripe's page to confirm a move to a bigger plan (`plan`, and `people` when it is sold per person). `409`: `not_bigger`, `payment_due`, `plan_ending` or `change_with_staff` (invoiced, or changed by hand in Stripe). Only Stripe's webhook changes the plan |
 | `POST /v1/orgs/{org}/billing-portal` | auth | The address of Stripe's page to change the card, read invoices or cancel |
 | `POST /v1/admin/orgs/{org}/invoiced-plan` | auth (staff) | Starts a plan paid by an emailed monthly invoice, due in `days_until_due` days, for `people` people when the plan is sold per person |
 | `POST /v1/reservations` | core API | Takes call minutes or skip tracing credits (account = workspace) or desktop credits (account = person) from this period's allowance, once per `request_id`; `402 limit_reached` or `402 payment_required` when it cannot |
@@ -54,7 +55,7 @@ invoiced plan yet.
 
 **Team is sold per person, for 3 or more** (`plans.per_person`, `0011_per_person.sql`). Its row holds the fewest people, and the price and the
 limits for that many; Stripe's price is for one person, and the quantity is how many are paid for. Seats, minutes and the other limits follow the
-quantity in Stripe. Fewer than 3 is refused at checkout, for invoiced plans and when staff give the plan. When an owner buys a plan, limits staff gave
+quantity in Stripe. People means people who make calls: managers who do not are free on every plan (D432). Fewer than 3 is refused at checkout, for invoiced plans and when staff give the plan. When an owner buys a plan, limits staff gave
 with an earlier membership end.
 
 1. In a Stripe sandbox, make a restricted key (`rk_`) with write access to Customers, Checkout Sessions, Customer portal, Subscriptions,
@@ -67,8 +68,9 @@ with an earlier membership end.
    longer from the memberships it kept itself, so those must be given again in billing.
 4. Run `python -m callerwhale_billing stripe-prices` in the container. It makes a product and a monthly price for each plan that has a price.
    Run it again after a plan's price changes: agencies on the old price keep it. Until then the plan is not on sale.
-5. Save the customer portal's settings in Stripe. Leave changing plans there off until it is decided how changes are charged. To let
-   an agency add people by itself, allow changing the quantity of Team only, with a minimum of 3.
+5. Save the customer portal's settings in Stripe, and leave changing plans there off. Upgrades (D433) have a page of their own: billing makes a
+   second set of portal settings for each price the first time someone moves to it (`_upgrade_page`), which allows that price only and takes the
+   difference for the rest of the month at once. Leave those as they are in Stripe.
 
 - **Tax:** Stripe is not the seller, so Caller Whale owes the sales tax or VAT (Paddle handles that itself). `STRIPE_AUTOMATIC_TAX` stays
   `false` until the registrations are in Stripe; an accountant says where they are needed.

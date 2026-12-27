@@ -10,7 +10,7 @@ import { RoleBadges } from "../RoleBadges.tsx";
 import { workspaceRoleName } from "../roles.ts";
 import { loadStatus, STATE_WORDS } from "../Status.tsx";
 import { StatusBadge } from "../ui.tsx";
-import { authCall, isWorking, loadActivity, percent, planWords, type Members, type Plan } from "../workspace-data.ts";
+import { authCall, isWorking, loadActivity, percent, planWords, takesSeat, type Members, type Plan } from "../workspace-data.ts";
 import type { Room } from "./a2ui.ts";
 
 // The parts of a surface that hold something of this page's: prices, features, help, and the signed-in person's own account. The
@@ -180,14 +180,15 @@ export function WorkspaceCard() {
   if (!me) return <SignedOut />;
   if (!space) return access ? <p className="fine">You do not run a workspace.</p> : <Waiting />;
   const working = people.data?.members.filter(isWorking).length ?? 0;
+  const calling = people.data?.members.filter(takesSeat).length ?? 0;
   const clients = (people.data?.members.length ?? 0) - working;
   const seats = plan.data?.seats;
   return (
     <div className="a2ui-grid a2ui-tiles" style={{ "--min": "140px" } as React.CSSProperties}>
       <div><span>Plan</span>{plan.data ? plan.data.plan ? <><strong>{plan.data.plan_name || plan.data.plan}</strong><small>{planWords(plan.data)}</small></> : <strong>No plan yet</strong> : <Waiting error={plan.error} />}</div>
       <div><span>People</span>{people.data ? <>
-        <strong>{seats ? `${working} of ${seats} seats` : working}</strong>
-        {seats ? <meter min={0} max={seats} value={Math.min(working, seats)} aria-label="Seats used" /> : null}
+        <strong>{seats ? `${calling} of ${seats} ${seats === 1 ? "seat" : "seats"}` : working}</strong>
+        {seats ? <meter min={0} max={seats} value={Math.min(calling, seats)} aria-label="Seats used" /> : null}
         <small>{[audienceOf({ me, access }, space.org_id) === "owner" ? `${people.data.teams.length} ${people.data.teams.length === 1 ? "team" : "teams"}` : "", clients ? `${clients} ${clients === 1 ? "client" : "clients"}` : ""].filter(Boolean).join(" · ")}</small>
       </> : <Waiting error={people.error} />}</div>
     </div>

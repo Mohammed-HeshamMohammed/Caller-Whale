@@ -48,7 +48,7 @@ func TestTheOwnerPaysForThePlanOnline(t *testing.T) {
 				{"key":"trial","name":"Free trial","seats":1,"monthly_minutes":30,"price_minor":0,"currency":"USD","per_person":false,"on_sale":false},
 				{"key":"solo","name":"Solo","seats":1,"monthly_minutes":3000,"price_minor":17900,"currency":"USD","per_person":false,"on_sale":true},
 				{"key":"team","name":"Team","seats":3,"monthly_minutes":9000,"price_minor":43800,"currency":"USD","per_person":true,"on_sale":true}]}`))
-		case "POST " + base + "/checkout", "POST " + base + "/billing-portal":
+		case "POST " + base + "/checkout", "POST " + base + "/plan-upgrade", "POST " + base + "/billing-portal":
 			body := map[string]any{"page": r.URL.Path[strings.LastIndex(r.URL.Path, "/")+1:]}
 			_ = json.NewDecoder(r.Body).Decode(&body)
 			asked = append(asked, body)
@@ -76,7 +76,7 @@ func TestTheOwnerPaysForThePlanOnline(t *testing.T) {
 	}
 
 	// Not an admin of the agency, nor its owner without a fresh code.
-	for path, method := range map[string]string{"/billing": "GET", "/checkout": "POST", "/billing-portal": "POST"} {
+	for path, method := range map[string]string{"/billing": "GET", "/checkout": "POST", "/plan-upgrade": "POST", "/billing-portal": "POST"} {
 		if a := w.call(method, base+path, map[string]any{"plan": "solo"}, member); a.status != 403 || a.str("code") != "forbidden" {
 			t.Errorf("a member, %s: %d %v", path, a.status, a.body)
 		}
@@ -87,7 +87,7 @@ func TestTheOwnerPaysForThePlanOnline(t *testing.T) {
 	fake.mu.Lock()
 	fake.owner = w.idOf("owner@example.com")
 	fake.mu.Unlock()
-	for _, path := range []string{"/checkout", "/billing-portal"} {
+	for _, path := range []string{"/checkout", "/plan-upgrade", "/billing-portal"} {
 		if a := w.call("POST", base+path, map[string]any{"plan": "solo"}, plain); a.status != 403 || a.str("code") != "step_up_required" {
 			t.Errorf("the owner without a code, %s: %d %v", path, a.status, a.body)
 		}
@@ -96,8 +96,10 @@ func TestTheOwnerPaysForThePlanOnline(t *testing.T) {
 	fake.owner = boss
 	fake.mu.Unlock()
 	for _, body := range []map[string]any{{}, {"plan": strings.Repeat("x", 41)}, {"plan": "team", "people": -1}, {"plan": "team", "people": 1001}} {
-		if a := w.call("POST", base+"/checkout", body, owner); a.status != 400 {
-			t.Errorf("%v: %d", body, a.status)
+		for _, path := range []string{"/checkout", "/plan-upgrade"} {
+			if a := w.call("POST", base+path, body, owner); a.status != 400 {
+				t.Errorf("%s %v: %d", path, body, a.status)
+			}
 		}
 	}
 	if len(asked) != 0 {
@@ -128,15 +130,32 @@ func TestTheOwnerPaysForThePlanOnline(t *testing.T) {
 	}
 
 	// Who pays through Stripe manages it and cannot buy a second plan; after it is canceled they can do both.
-	set(`{"provider":"stripe","provider_paid":true}`, 200, `{"url":"https://billing.stripe.com/p/session/1"}`)
-	if a := w.call("GET", base+"/billing", nil, owner); a.body["buy"] != false || a.body["manage"] != true {
+	set(`{"provider":"stripe","provider_paid":true,"plan":"team","people":4,"status":"active"}`, 200, `{"url":"https://billing.stripe.com/p/session/1"}`)
+	a = w.call("GET", base+"/billing", nil, owner)
+	if has, _ := a.body["has"].(map[string]any); a.body["buy"] != false || a.body["manage"] != true || has["plan"] != "team" || has["people"] != 4.0 {
 		t.Fatalf("paying through Stripe: %v", a.body)
+	}
+	// They move to a bigger plan on Stripe's page, and are told when a choice is not one.
+	if a := w.call("POST", base+"/plan-upgrade", map[string]any{"plan": "team", "people": 6}, owner); a.status != 200 || a.str("url") != "https://billing.stripe.com/p/session/1" {
+		t.Fatalf("upgrade: %d %v", a.status, a.body)
+	}
+	if got := asked[len(asked)-1]; got["page"] != "plan-upgrade" || got["plan"] != "team" || got["people"] != 6.0 || got["payer_id"] != nil {
+		t.Fatalf("billing was asked for: %v", got)
+	}
+	paying := `{"provider":"stripe","provider_paid":true,"plan":"team","people":4,"status":"active"}`
+	set(paying, 409, `{"error":"Choose a plan bigger than the one you have, for 4 people or more.","code":"not_bigger"}`)
+	if a := w.call("POST", base+"/plan-upgrade", map[string]any{"plan": "solo"}, owner); a.status != 409 || a.str("code") != "not_bigger" {
+		t.Fatalf("a smaller plan: %d %v", a.status, a.body)
+	}
+	set(strings.Replace(paying, "active", "past_due", 1), 200, `{"url":"https://billing.stripe.com/p/session/1"}`)
+	if a := w.call("GET", base+"/billing", nil, owner); a.body["has"] != nil || a.body["manage"] != true {
+		t.Fatalf("what is due is paid before an upgrade: %v", a.body)
 	}
 	if a := w.call("POST", base+"/billing-portal", nil, owner); a.status != 200 || a.str("url") != "https://billing.stripe.com/p/session/1" {
 		t.Fatalf("the portal: %d %v", a.status, a.body)
 	}
 	set(`{"provider":"stripe","provider_paid":false}`, 200, "{}")
-	if a := w.call("GET", base+"/billing", nil, owner); a.body["buy"] != true || a.body["manage"] != true {
+	if a := w.call("GET", base+"/billing", nil, owner); a.body["buy"] != true || a.body["manage"] != true || a.body["has"] != nil {
 		t.Fatalf("canceled: %v", a.body)
 	}
 }

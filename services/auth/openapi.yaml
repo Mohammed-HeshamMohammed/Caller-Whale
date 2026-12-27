@@ -283,7 +283,7 @@ paths:
       responses: { "200": { description: Plan and usage }, "403": { description: Not your workspace }, "503": { description: Billing not available } }
   /v1/orgs/{org}/billing:
     get:
-      summary: "What the agency's owner can pay for online: `open` (some plan is on sale), `buy` and `manage` (what this workspace can do now), and the plans with exactly what the payment page charges a month; `price_minor` is for one person when `per_person`, and `people` is then the fewest the plan is sold for"
+      summary: "What the agency's owner can pay for online: `open` (some plan is on sale), `buy` and `manage` (what this workspace can do now), and the plans with exactly what the payment page charges a month; `price_minor` is for one person when `per_person`, and `people` is then the fewest the plan is sold for. `has` is the plan and people it pays for through Stripe, when it can move up from it"
       security: [{ bearer: [] }]
       parameters: [{ name: org, in: path, required: true, schema: { type: string, format: uuid } }]
       responses: { "200": { description: What can be paid online }, "403": { description: Agency owner only }, "503": { description: Billing not available } }
@@ -294,6 +294,13 @@ paths:
       parameters: [{ name: org, in: path, required: true, schema: { type: string, format: uuid } }]
       requestBody: { content: { application/json: { schema: { type: object, required: [plan], properties: { plan: { type: string, maxLength: 40 }, people: { type: integer, minimum: 1, maximum: 1000, description: "On a plan sold per person; left out, the fewest it is sold for" } } } } } }
       responses: { "200": { description: "`url` of the page to open" }, "400": { description: "The plan is not on sale, or `too_few_people`" }, "403": { description: Agency owner only, or `step_up_required` }, "409": { description: The workspace already has a subscription }, "503": { description: Paying online is not open or not available } }
+  /v1/orgs/{org}/plan-upgrade:
+    post:
+      summary: The address of the page that shows what a bigger plan, or more people on the same one, costs now and makes the change; agency owner with a second step from the last 5 minutes
+      security: [{ bearer: [] }]
+      parameters: [{ name: org, in: path, required: true, schema: { type: string, format: uuid } }]
+      requestBody: { content: { application/json: { schema: { type: object, required: [plan], properties: { plan: { type: string, maxLength: 40 }, people: { type: integer, minimum: 1, maximum: 1000, description: "On a plan sold per person; left out, the fewest it is sold for" } } } } } }
+      responses: { "200": { description: "`url` of the page to open" }, "400": { description: "The plan is not on sale, or `too_few_people`" }, "403": { description: Agency owner only, or `step_up_required` }, "404": { description: The workspace does not pay through Stripe }, "409": { description: "`not_bigger`, `payment_due`, `plan_ending` or `change_with_staff`" }, "503": { description: Paying online is not open or not available } }
   /v1/orgs/{org}/billing-portal:
     post:
       summary: The address of the page to change the card, read invoices or cancel; agency owner with a second step from the last 5 minutes
@@ -320,6 +327,12 @@ paths:
       summary: Remove a member from the workspace; agency owner or platform owner and cofounder. A manager who still runs a team stays until the team is handed over
       security: [{ bearer: [] }]
       responses: { "200": { description: Removed }, "403": { description: Not allowed }, "409": { description: The member still runs a team } }
+  /v1/orgs/{org}/members/{user}/calls:
+    put:
+      summary: The owner, an admin or a team lead starts making calls, which takes a seat, or stops, which frees it. The owner decides for anyone, an admin for themselves and team leads
+      security: [{ bearer: [] }]
+      requestBody: { content: { application/json: { schema: { type: object, required: [calls], properties: { calls: { type: boolean } } } } } }
+      responses: { "200": { description: Saved }, "403": { description: Not allowed }, "409": { description: "`seats_full`, or someone who always takes a seat" } }
   /v1/orgs/{org}/members/{user}/suspend:
     post:
       summary: Suspend a member (their place and history stay, every grant is refused); the agency owner for anyone, a team manager for the callers and closers of their own teams
@@ -354,7 +367,7 @@ paths:
     post:
       summary: Invite a person; the owner, an admin, staff, or a team lead into the teams they lead (authz decides)
       security: [{ bearer: [] }]
-      requestBody: { content: { application/json: { schema: { type: object, required: [email], properties: { email: { type: string, format: email }, role: { type: string }, team_id: { type: string, description: The team a caller or closer joins (required for them) }, roles: { type: array, items: { type: string }, description: Several roles (in place of role) }, team_ids: { type: array, items: { type: string }, description: Several teams (in place of team_id) }, lead_team_ids: { type: array, items: { type: string }, description: Teams a team lead will lead once they accept } } } } } }
+      requestBody: { content: { application/json: { schema: { type: object, required: [email], properties: { email: { type: string, format: email }, role: { type: string }, team_id: { type: string, description: The team a caller or closer joins (required for them) }, roles: { type: array, items: { type: string }, description: Several roles (in place of role) }, team_ids: { type: array, items: { type: string }, description: Several teams (in place of team_id) }, lead_team_ids: { type: array, items: { type: string }, description: Teams a team lead will lead once they accept }, calls: { type: boolean, description: "An admin or team lead who will make calls, which takes a seat. Left out: they will not. Everyone else but a client always takes one" } } } } } }
       responses: { "201": { description: Invitation saved with delivery state }, "409": { description: Duplicate or existing member } }
   /v1/invitations/{id}:
     delete:

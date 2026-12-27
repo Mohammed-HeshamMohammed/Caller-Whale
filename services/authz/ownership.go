@@ -58,6 +58,9 @@ func (s *server) handOver(w http.ResponseWriter, r *http.Request) error {
 	// The new owner sees the whole agency: their teams stay (they may still lead or call in them), their roles become the owner's.
 	taker.Roles = []string{ownerRole}
 	taker.SuspendedAt = nil
+	if ownerRole == "solo" { // who makes the calls there, also when they made none as a manager
+		taker.Restrictions = slices.DeleteFunc(slices.Clone(taker.Restrictions), func(x string) bool { return x == "call" })
+	}
 	if err := store(s.rules.setMembership(r.Context(), org, taker)); err != nil {
 		return err
 	}

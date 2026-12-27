@@ -80,6 +80,7 @@ func (s *server) handler() http.Handler {
 	mux.Handle("PUT /v1/orgs/{org}/members/{user}", s.only("manage_members", s.putMember))
 	mux.Handle("DELETE /v1/orgs/{org}/members/{user}", s.only("manage_members", s.deleteMember))
 	mux.Handle("PUT /v1/orgs/{org}/members/{user}/client", s.only("manage_members", s.putClient))
+	mux.Handle("PUT /v1/orgs/{org}/members/{user}/calls", s.only("manage_members", s.putCalls))
 	mux.Handle("POST /v1/orgs/{org}/members/{user}/suspend", s.only("manage_members", s.suspendMember(false)))
 	mux.Handle("POST /v1/orgs/{org}/members/{user}/restore", s.only("manage_members", s.suspendMember(true)))
 	mux.Handle("GET /v1/orgs/{org}/teams", s.only("read", s.listTeams))
@@ -537,9 +538,13 @@ func (s *server) putMember(w http.ResponseWriter, r *http.Request) error {
 			return err
 		}
 	}
-	// A new seat (or a client becoming a worker) needs a free seat on the plan.
-	if !isMember || (onlyClient(current.Roles) && !onlyClient(body.Roles)) {
-		if err := s.seatsFree(ctx, org, body.Roles, 0); err != nil {
+	// A manager who made no calls and now works leads makes them again: the calls were only off to go without a seat.
+	if isMember && onlyManages(current.Roles) && !onlyManages(body.Roles) && slices.Contains(current.Restrictions, "call") {
+		body.Restrictions = slices.DeleteFunc(body.Restrictions, func(x string) bool { return x == "call" })
+	}
+	// Someone new, or someone who starts taking a seat, needs a free one on the plan.
+	if !isMember || (current.SuspendedAt == nil && !current.usesSeat() && takesSeat(body.Roles, body.Restrictions)) {
+		if err := s.seatsFree(ctx, org, body.Roles, body.Restrictions, 0); err != nil {
 			return err
 		}
 	}

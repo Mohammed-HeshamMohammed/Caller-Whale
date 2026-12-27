@@ -36,6 +36,12 @@ type fakeWorkspaceAuthz struct {
 	// Step 18, part B: the plan's seats and who was suspended.
 	seats     int
 	suspended []string
+	// D432: who uses a seat but only manages, whose calls were switched on or off, what was taken away from each member who joined,
+	// and how many waiting invitations the last question about an invitation counted.
+	managing     []string
+	callsSet     map[string]bool
+	restrictions map[string][]string
+	askedPending int
 	// Step 19: support access, until when (0: closed).
 	supportUntil int64
 	// Step 35: the agency requires an authenticator of everyone.
@@ -167,7 +173,17 @@ func (f *fakeWorkspaceAuthz) serve(w http.ResponseWriter, r *http.Request) {
 			}
 		}
 		over := max(len(using)-f.seats, 0)
-		_ = json.NewEncoder(w).Encode(map[string]any{"seats": f.seats, "used": len(using), "over": over, "using": using})
+		_ = json.NewEncoder(w).Encode(map[string]any{"seats": f.seats, "used": len(using), "over": over, "using": using, "managing": append([]string{}, f.managing...)})
+	case r.Method == "PUT" && strings.HasSuffix(r.URL.Path, "/calls") && strings.HasPrefix(r.URL.Path, "/v1/orgs/"+flowOrg+"/members/"):
+		var body struct {
+			Calls bool `json:"calls"`
+		}
+		_ = json.NewDecoder(r.Body).Decode(&body)
+		if f.callsSet == nil {
+			f.callsSet = map[string]bool{}
+		}
+		f.callsSet[strings.TrimSuffix(strings.TrimPrefix(r.URL.Path, "/v1/orgs/"+flowOrg+"/members/"), "/calls")] = body.Calls
+		_, _ = w.Write([]byte(`{"ok":true}`))
 	case r.Method == "POST" && strings.HasSuffix(r.URL.Path, "/suspend") && strings.HasPrefix(r.URL.Path, "/v1/orgs/"+flowOrg+"/members/"):
 		f.suspended = append(f.suspended, strings.TrimSuffix(strings.TrimPrefix(r.URL.Path, "/v1/orgs/"+flowOrg+"/members/"), "/suspend"))
 		_, _ = w.Write([]byte(`{"ok":true}`))
@@ -177,10 +193,13 @@ func (f *fakeWorkspaceAuthz) serve(w http.ResponseWriter, r *http.Request) {
 		_, _ = w.Write([]byte(`{"roles":[{"key":"caller","assignable":true},{"key":"closer","assignable":true},{"key":"manager","assignable":true}]}`))
 	case r.Method == "POST" && r.URL.Path == "/v1/orgs/"+flowOrg+"/relations/check":
 		var asked struct {
-			TeamID string `json:"team_id"`
+			TeamID  string `json:"team_id"`
+			Calls   bool   `json:"calls"`
+			Pending int    `json:"pending"`
 		}
 		_ = json.NewDecoder(r.Body).Decode(&asked)
-		if f.seatsFull {
+		f.askedPending = asked.Pending
+		if f.seatsFull && asked.Calls {
 			_, _ = w.Write([]byte(`{"allowed":false,"code":"seats_full","reason":"Every seat on this plan is taken."}`))
 			return
 		}
@@ -221,14 +240,18 @@ func (f *fakeWorkspaceAuthz) serve(w http.ResponseWriter, r *http.Request) {
 	case r.Method == "PUT" && strings.HasPrefix(r.URL.Path, "/v1/orgs/"+flowOrg+"/members/"):
 		user := strings.TrimPrefix(r.URL.Path, "/v1/orgs/"+flowOrg+"/members/")
 		var body struct {
-			Roles []string `json:"roles"`
+			Roles        []string `json:"roles"`
+			Restrictions []string `json:"restrictions"`
 		}
 		_ = json.NewDecoder(r.Body).Decode(&body)
 		f.joined[user] = true
 		if f.roles == nil {
 			f.roles = map[string][]string{}
 		}
-		f.roles[user] = body.Roles
+		if f.restrictions == nil {
+			f.restrictions = map[string][]string{}
+		}
+		f.roles[user], f.restrictions[user] = body.Roles, body.Restrictions
 		_, _ = w.Write([]byte(`{"ok":true}`))
 	case r.Method == "GET" && r.URL.Path == "/v1/orgs/"+flowOrg+"/people-log":
 		viewer := r.URL.Query().Get("viewer")

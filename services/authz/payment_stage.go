@@ -90,8 +90,9 @@ func (s *server) planStage(w http.ResponseWriter, r *http.Request) error {
 	return nil
 }
 
-// seatUse answers GET /v1/orgs/{org}/seats: the plan's seats and the people using one (everyone but clients and the suspended). When a
-// lowered plan leaves more people than seats, the owner chooses who keeps one and the others are suspended (D81, D365).
+// seatUse answers GET /v1/orgs/{org}/seats: the plan's seats, the people using one (seats.go) and those of them who only manage, who can
+// stop making calls to free theirs. When a lowered plan leaves more people than seats, the owner chooses who keeps one and the others are
+// suspended (D81, D365).
 func (s *server) seatUse(w http.ResponseWriter, r *http.Request) error {
 	org, err := s.workspace(r)
 	if err != nil {
@@ -105,16 +106,19 @@ func (s *server) seatUse(w http.ResponseWriter, r *http.Request) error {
 	if err != nil {
 		return store(err)
 	}
-	using := []string{}
+	using, managing := []string{}, []string{}
 	for _, m := range members {
-		if len(m.Roles) > 0 && !onlyClient(m.Roles) && m.SuspendedAt == nil {
+		if m.usesSeat() {
 			using = append(using, m.UserID)
+			if onlyManages(m.Roles) {
+				managing = append(managing, m.UserID)
+			}
 		}
 	}
 	over := 0
 	if seats != nil && len(using) > *seats {
 		over = len(using) - *seats
 	}
-	writeJSON(w, http.StatusOK, map[string]any{"seats": seats, "used": len(using), "over": over, "using": using})
+	writeJSON(w, http.StatusOK, map[string]any{"seats": seats, "used": len(using), "over": over, "using": using, "managing": managing})
 	return nil
 }
