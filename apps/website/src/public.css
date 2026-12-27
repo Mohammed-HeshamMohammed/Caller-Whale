@@ -1036,3 +1036,27 @@
   .members-team li { flex-wrap: wrap; }
   .person-note { grid-template-columns: 1fr; }
 }
+
+/* Paying for the plan: one row for each plan, the number of people where a plan is sold per person, then the total and the button. */
+.pay-plans form { display: grid; gap: 16px; }
+.pay-plans h2 { margin: 0 0 16px; font-size: 24px; }
+.pay-options { display: grid; gap: 10px; margin: 0; padding: 0; border: 0; min-width: 0; }
+.pay-options label { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 4px 14px; padding: 14px 16px; border: 1px solid var(--line); border-radius: 12px; background: var(--raised); cursor: pointer; }
+.pay-options label.is-picked { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
+.pay-options label:focus-within { outline: 2px solid var(--accent); outline-offset: 2px; }
+.pay-options input { width: 18px; height: 18px; margin: 0; accent-color: var(--accent); }
+.pay-options span { min-width: 0; }
+.pay-options small, .pay-total small { display: block; margin-top: 2px; color: var(--muted); }
+.pay-price { font-weight: 600; text-align: right; }
+.pay-people { display: grid; justify-items: start; gap: 6px; font-weight: 550; }
+.pay-people input { width: 120px; min-height: 44px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 9px; background: var(--raised); color: var(--ink); font: inherit; }
+.pay-people small { font-weight: 400; }
+.pay-problem { color: var(--danger-ink); }
+.pay-total { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 24px; }
+.pay-total p strong { font-size: 24px; }
+.pay-plans form p { margin: 0; }
+@media (max-width: 560px) {
+  .pay-options label { grid-template-columns: auto minmax(0, 1fr); }
+  .pay-price { grid-column: 2; text-align: left; }
+  .pay-total .button { width: 100%; }
+}

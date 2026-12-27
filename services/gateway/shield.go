@@ -47,6 +47,7 @@ var authRoutes = []string{
 	"POST /v1/orgs/{org}/members/{user}/suspend", "POST /v1/orgs/{org}/members/{user}/restore",
 	"GET /v1/orgs/{org}/teams", "PUT /v1/orgs/{org}/teams/{team}", "DELETE /v1/orgs/{org}/teams/{team}",
 	"GET /v1/orgs/{org}/roles", "GET /v1/orgs/{org}/standing",
+	"GET /v1/orgs/{org}/billing", "POST /v1/orgs/{org}/checkout", "POST /v1/orgs/{org}/billing-portal",
 	"GET /v1/orgs/{org}/invitations", "POST /v1/orgs/{org}/invitations",
 	"DELETE /v1/invitations/{id}",
 	"GET /v1/me/invitations", "POST /v1/me/invitations/{id}/accept", "POST /v1/me/invitations/{id}/claim", "GET /v1/invitations/{id}/card",

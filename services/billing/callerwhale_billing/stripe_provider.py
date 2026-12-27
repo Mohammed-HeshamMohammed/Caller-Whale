@@ -15,6 +15,7 @@ from uuid import UUID
 
 import stripe
 
+from . import money
 from .store import Refused
 
 log = logging.getLogger("billing")
@@ -59,7 +60,7 @@ def translate(event: dict, subscription: Callable[[str], dict], now: Callable[[]
         item = (((found.get("items") or {}).get("data")) or [{}])[0]  # the billing period is on the item
         out |= {"event_type": "subscription.updated", "occurred_at": asked.isoformat(), "data": {
             "id": found.get("id"), "customer_id": found.get("customer"), "status": STATUSES.get(str(found.get("status"))),
-            "items": [{"price": {"id": (item.get("price") or {}).get("id")}}],
+            "items": [{"price": {"id": (item.get("price") or {}).get("id")}, "quantity": item.get("quantity")}],
             "current_billing_period": {"starts_at": _moment(item.get("current_period_start")), "ends_at": _moment(item.get("current_period_end"))},
             "custom_data": {"payer_id": (found.get("metadata") or {}).get("payer_id")},
         }}
@@ -113,27 +114,31 @@ class Stripe:
                          {"idempotency_key": f"customer:{org_id}:{address}"})
         return store.keep_customer("stripe", org_id, made.id)
 
-    def _ready_to_buy(self, store, org_id: UUID, plan: str, email: str) -> tuple[str, str]:
-        """(customer, price), or a refusal. Stripe is asked for a subscription in use, not only our own records: its webhook may still
+    def _ready_to_buy(self, store, org_id: UUID, plan: str, email: str, people: int | None) -> tuple[str, dict]:
+        """(customer, what they buy), or a refusal. Stripe is asked for a subscription in use, not only our own records: its webhook may still
         be on the way, and paying twice is the one mistake an agency would not forgive."""
-        price = store.stripe_price(plan)
+        sold = next((found for found in store.plans() if found["key"] == plan and found["on_sale"]), None)
+        price = store.stripe_price(plan) if sold else None
         if price is None:
             raise Refused(400, "not_for_sale", "This plan cannot be bought online yet.")
+        quantity = (people or sold["seats"]) if sold["per_person"] else 1
+        if sold["per_person"] and quantity < sold["seats"]:
+            raise Refused(400, "too_few_people", f"{sold['name']} is for {sold['seats']} people or more.")
         store.refuse_if_provider_paid(org_id)
         customer = self._customer(store, org_id, email)
         for found in self._ask(self.client.v1.subscriptions.list, {"customer": customer, "status": "all", "limit": 100}).data:
             if found.status in STATUSES and found.status != "canceled":
                 raise Refused(409, "conflict", "This workspace already has a subscription. Change it in the billing portal.")
-        return customer, price
+        return customer, {"price": price, "quantity": quantity}
 
-    def checkout(self, store, org_id: UUID, plan: str, payer_id: UUID, email: str) -> str:
-        """The address of Stripe's own payment page for this plan."""
-        customer, price = self._ready_to_buy(store, org_id, plan, email)
+    def checkout(self, store, org_id: UUID, plan: str, payer_id: UUID, email: str, people: int | None = None) -> str:
+        """The address of Stripe's own payment page for this plan; people is how many, on a plan sold per person."""
+        customer, item = self._ready_to_buy(store, org_id, plan, email, people)
         # A page opened earlier and left could still be paid, which would make two subscriptions: only the newest one stays open.
         for old in self._ask(self.client.v1.checkout.sessions.list, {"customer": customer, "status": "open", "limit": 100}).data:
             self._ask(self.client.v1.checkout.sessions.expire, old.id)
         params = {
-            "mode": "subscription", "customer": customer, "line_items": [{"price": price, "quantity": 1}],
+            "mode": "subscription", "customer": customer, "line_items": [item],
             "client_reference_id": str(org_id), "subscription_data": {"metadata": {"org_id": str(org_id), "payer_id": str(payer_id)}},
             "success_url": f"{self.return_url}?checkout=done", "cancel_url": f"{self.return_url}?checkout=cancelled",
             "integration_identifier": "callerwhale_plan_qzhvkwmt",
@@ -150,14 +155,14 @@ class Stripe:
             raise Refused(404, "not_found", "This workspace does not pay through Stripe.")
         return self._ask(self.client.v1.billing_portal.sessions.create, {"customer": customer, "return_url": self.return_url}).url
 
-    def invoice_plan(self, store, org_id: UUID, plan: str, email: str, days_until_due: int, request_id: UUID) -> dict:
+    def invoice_plan(self, store, org_id: UUID, plan: str, email: str, days_until_due: int, request_id: UUID, people: int | None = None) -> dict:
         """Starts a plan paid by an emailed invoice each month instead of a saved card. The agency can work while the invoice is open;
         Stripe calls the subscription past due once the invoice is."""
         if self.automatic_tax:
             raise Refused(409, "conflict", "Invoiced plans need the agency's address for tax, which is not collected here yet. Use checkout.")
-        customer, price = self._ready_to_buy(store, org_id, plan, email)
+        customer, item = self._ready_to_buy(store, org_id, plan, email, people)
         made = self._ask(self.client.v1.subscriptions.create, {
-            "customer": customer, "items": [{"price": price, "quantity": 1}], "collection_method": "send_invoice", "days_until_due": days_until_due,
+            "customer": customer, "items": [item], "collection_method": "send_invoice", "days_until_due": days_until_due,
             "metadata": {"org_id": str(org_id)},
         }, {"idempotency_key": f"invoice-plan:{request_id}"})
         return {"subscription_id": made.id, "status": made.status}
@@ -167,7 +172,7 @@ class Stripe:
         bought at an older price keep it. Returns what was made. Run by hand: python -m callerwhale_billing stripe-prices"""
         made = []
         for plan in store.plans():
-            amount, currency = plan["price_minor"], plan["currency"]
+            amount, currency = plan["price_minor"] // (plan["seats"] if plan["per_person"] else 1), plan["currency"]
             if amount <= 0 or store.stripe_price(plan["key"], amount, currency):
                 continue
             sold = store.stripe_price(plan["key"])  # at another amount: the same product gets one more price
@@ -179,5 +184,5 @@ class Stripe:
                 "tax_behavior": "exclusive", "metadata": {"plan": plan["key"]},
             }, {"idempotency_key": f"price:{product}:{amount}:{currency}"})
             store.sell_stripe_price(price.id, plan["key"], amount, currency)
-            made.append(f"{plan['name']}: {plan['price']} {currency} a month ({price.id})")
+            made.append(f"{plan['name']}: {money.from_minor(amount, currency)} {currency} a month{' for each person' if plan['per_person'] else ''} ({price.id})")
         return made

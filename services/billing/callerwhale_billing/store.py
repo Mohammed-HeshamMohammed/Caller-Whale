@@ -25,20 +25,24 @@ DISCOUNT_KINDS = ("ai", "minutes", "texts")
 LIMIT_KEYS = ("seats", "clients", "active_leads", "imports_monthly", "monthly_minutes", "skiptrace_credits", "file_storage_mb")
 
 
-def plan_limits(conn, plan_key: str) -> dict:
-    """What a plan allows, every key present."""
-    row = conn.execute("SELECT seats, monthly_minutes FROM billing.plans WHERE key = %s", (plan_key,)).fetchone()
+def plan_limits(conn, plan_key: str, people: int | None = None) -> dict:
+    """What a plan allows, every key present. A plan sold per person allows more for each person paid for."""
+    row = conn.execute("SELECT seats, monthly_minutes, per_person FROM billing.plans WHERE key = %s", (plan_key,)).fetchone()
     limits = {key: None for key in LIMIT_KEYS}
     if row is not None:
         limits["seats"], limits["monthly_minutes"] = _first(row, "seats", 0), _first(row, "monthly_minutes", 1)
     for found in conn.execute("SELECT key, value FROM billing.plan_limits WHERE plan_key = %s", (plan_key,)).fetchall():
         limits[_first(found, "key", 0)] = _first(found, "value", 1)
+    if people and row is not None and _first(row, "per_person", 2):
+        fewest = _first(row, "seats", 0)
+        limits = {key: None if value is None else value * people // fewest for key, value in limits.items()}
     return limits
 
 
 def effective_limits(conn, org_id: UUID, plan_key: str) -> tuple[dict, dict]:
     """(the workspace's limits, the overrides among them)."""
-    limits = plan_limits(conn, plan_key)
+    paid_for = conn.execute("SELECT people FROM billing.subscriptions WHERE org_id = %s", (org_id,)).fetchone()
+    limits = plan_limits(conn, plan_key, _first(paid_for, "people", 0) if paid_for else None)
     overrides = {_first(r, "key", 0): _first(r, "value", 1)
                  for r in conn.execute("SELECT key, value FROM billing.org_limit_overrides WHERE org_id = %s", (org_id,)).fetchall()}
     limits.update(overrides)
@@ -109,8 +113,14 @@ class Store:
         self.pool = pool
 
     def plans(self) -> list[dict]:
+        """The plans offered. per_person: sold for `seats` people or more, and the price is for that many. on_sale: Stripe has a
+        price for exactly what the plan costs now."""
         with self.pool.connection() as conn, conn.cursor(row_factory=dict_row) as cur:
-            cur.execute("SELECT key, name, seats, monthly_minutes, price_minor, currency FROM billing.plans WHERE active ORDER BY price_minor, key")
+            cur.execute(
+                "SELECT p.key, p.name, p.seats, p.monthly_minutes, p.price_minor, p.currency, p.per_person, EXISTS (SELECT 1 FROM billing.stripe_prices s "
+                "WHERE s.plan_key = p.key AND s.on_sale AND s.currency = p.currency "
+                "AND s.amount_minor = p.price_minor / CASE WHEN p.per_person THEN p.seats ELSE 1 END) AS on_sale "
+                "FROM billing.plans p WHERE p.active ORDER BY p.price_minor, p.key")
             rows = cur.fetchall()
             for row in rows:
                 row["limits"] = plan_limits(conn, row["key"])
@@ -177,7 +187,8 @@ class Store:
         start, end = month_of(now)
         with self.pool.connection() as conn, conn.cursor(row_factory=dict_row) as cur:
             cur.execute(
-                "SELECT s.plan_key, p.name, p.currency, p.price_minor, s.status, count(*)::int AS workspaces "
+                "SELECT s.plan_key, p.name, p.currency, CASE WHEN p.per_person AND s.people IS NOT NULL THEN p.price_minor / p.seats * s.people "
+                "ELSE p.price_minor END AS price_minor, s.status, count(*)::int AS workspaces "
                 "FROM billing.subscriptions s JOIN billing.plans p ON p.key = s.plan_key GROUP BY 1, 2, 3, 4, 5 ORDER BY workspaces DESC"
             )
             subscriptions = cur.fetchall()
@@ -201,7 +212,8 @@ class Store:
             # dashboard uses it to show who needs extra minutes bought for them, and what the minutes past the allowance cost.
             cur.execute(
                 "SELECT org_id, plan_key, allowed, status, used FROM ("
-                "SELECT s.org_id::text AS org_id, s.plan_key, p.monthly_minutes AS allowed, s.status, "
+                "SELECT s.org_id::text AS org_id, s.plan_key, CASE WHEN p.per_person AND s.people IS NOT NULL THEN p.monthly_minutes * s.people / p.seats "
+                "ELSE p.monthly_minutes END AS allowed, s.status, "
                 "coalesce((SELECT sum(l.amount) FROM billing.ledger l WHERE l.account_id = s.org_id AND l.kind = 'minutes' "
                 "AND l.at >= s.period_start AND l.at < s.period_end), 0)::bigint AS used "
                 "FROM billing.subscriptions s JOIN billing.plans p ON p.key = s.plan_key "
@@ -255,6 +267,7 @@ class Store:
             # Paid through the payment provider, and by whom: a handover of ownership waits for the new owner to pay (D70).
             "provider_paid": sub["provider"] is not None and sub["status"] not in ("canceled",),
             "payer_id": str(sub["payer_id"]) if sub["payer_id"] else None,
+            "provider": sub["provider"],  # stripe or paddle; manual, comp or None when staff gave the plan
         }
 
     def reserve(self, kind: str, account_id: UUID, amount: int, request_id: UUID, detail: str, now: datetime) -> Reservation:
@@ -315,10 +328,13 @@ class Store:
         if limits is not None and limits.get("seats") == 0:
             raise Refused(400, "bad_request", "A workspace needs at least one seat.")
         with self.pool.connection() as conn, conn.transaction():
-            plan = conn.execute("SELECT key, name, price_minor, currency FROM billing.plans WHERE key = %s AND active", (plan_key,)).fetchone()
+            plan = conn.execute("SELECT key, name, price_minor, currency, per_person, seats FROM billing.plans WHERE key = %s AND active", (plan_key,)).fetchone()
             if plan is None:
                 raise Refused(400, "bad_request", f"{plan_key} is not a plan.")
-            key, name, price_minor, currency = plan
+            key, name, price_minor, currency, per_person, fewest = plan
+            seats = (limits or {}).get("seats")
+            if per_person and seats is not None and seats < fewest:
+                raise Refused(400, "too_few_people", f"{name} is for {fewest} people or more.")
             current = conn.execute("SELECT provider, provider_subscription_id, status, period_end FROM billing.subscriptions WHERE org_id = %s FOR UPDATE", (org_id,)).fetchone()
             if current is not None and current[1] is not None and current[2] in GOOD_STANDING and current[3] > now:
                 raise Refused(409, "conflict", "This workspace pays through the payment provider already. Change that plan there.")
@@ -330,7 +346,7 @@ class Store:
                 "INSERT INTO billing.subscriptions (org_id, plan_key, status, period_start, period_end, provider, provider_subscription_id, provider_event_at, updated_at) "
                 "VALUES (%s, %s, %s, %s, %s, %s, NULL, %s, now()) ON CONFLICT (org_id) DO UPDATE SET plan_key = EXCLUDED.plan_key, status = EXCLUDED.status, "
                 "period_start = EXCLUDED.period_start, period_end = EXCLUDED.period_end, provider = EXCLUDED.provider, provider_subscription_id = NULL, "
-                "provider_event_at = EXCLUDED.provider_event_at, updated_at = now()",
+                "provider_event_at = EXCLUDED.provider_event_at, people = NULL, updated_at = now()",
                 (org_id, key, status, now, ends, provider, now),
             )
             paid = 0
@@ -433,7 +449,8 @@ class Store:
             status = STATUSES.get(str(data.get("status")))
             period = data.get("current_billing_period") or {}
             items = data.get("items") or []
-            price = ((items[0] if items else {}).get("price") or {}).get("id")
+            item = items[0] if items else {}
+            price, quantity = (item.get("price") or {}).get("id"), item.get("quantity")
             if not org or status is None:
                 log.warning("subscription event %s without a workspace or a known status: kept, not applied", event_type)
                 return None
@@ -441,11 +458,13 @@ class Store:
                 # Paddle always says when an event happened; without it the event cannot be put in order (CRM-32 review).
                 log.warning("subscription event %s without a time it happened: kept, not applied", event_type)
                 return None
-            sold_as = "SELECT plan_key FROM billing.stripe_prices WHERE price_id = %s" if provider == "stripe" else "SELECT key FROM billing.plans WHERE provider_price_id = %s"
+            sold_as = ("SELECT p.key, p.per_person FROM billing.stripe_prices s JOIN billing.plans p ON p.key = s.plan_key WHERE s.price_id = %s" if provider == "stripe"
+                       else "SELECT key, per_person FROM billing.plans WHERE provider_price_id = %s")
             plan = conn.execute(sold_as, (price,)).fetchone()
             if plan is None:
                 log.warning("subscription event %s names a price that is no plan here: kept, not applied", event_type)
                 return None
+            people = quantity if plan[1] and isinstance(quantity, int) and quantity > 0 else None
             # One event about a workspace at a time, also before it has a subscription row to lock (CRM-32 review).
             conn.execute("SELECT pg_advisory_xact_lock(hashtextextended('billing.subscription:' || %s, 0))", (org,))
             # Paddle does not deliver in order (CRM-32 review). An event that happened before the one applied last is kept, not applied;
@@ -481,14 +500,18 @@ class Store:
                     "provider_event_at = %s, updated_at = now() WHERE org_id = %s",
                     (status, provider, data.get("id"), payer, occurred, org),
                 )
-            return self._write_subscription(conn, event_type, org,
-                "INSERT INTO billing.subscriptions (org_id, plan_key, status, period_start, period_end, provider, provider_subscription_id, payer_id, provider_event_at) "
-                "VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s) ON CONFLICT (org_id) DO UPDATE SET plan_key = excluded.plan_key, status = excluded.status, "
+            written = self._write_subscription(conn, event_type, org,
+                "INSERT INTO billing.subscriptions (org_id, plan_key, status, period_start, period_end, provider, provider_subscription_id, payer_id, provider_event_at, people) "
+                "VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s) ON CONFLICT (org_id) DO UPDATE SET plan_key = excluded.plan_key, status = excluded.status, "
                 "period_start = excluded.period_start, period_end = excluded.period_end, provider = excluded.provider, "
                 "provider_subscription_id = excluded.provider_subscription_id, payer_id = coalesce(excluded.payer_id, billing.subscriptions.payer_id), "
-                "provider_event_at = excluded.provider_event_at, updated_at = now()",
-                (org, plan[0], status, starts, ends, provider, data.get("id"), payer, occurred),
+                "provider_event_at = excluded.provider_event_at, people = excluded.people, updated_at = now()",
+                (org, plan[0], status, starts, ends, provider, data.get("id"), payer, occurred, people),
             )
+            if written and payer and (current is None or current[2] != data.get("id")):
+                # Its owner bought this one, so they get what the payment page said: limits staff gave with an earlier membership end.
+                conn.execute("DELETE FROM billing.org_limit_overrides WHERE org_id = %s", (org,))
+            return written
         if event_type == "transaction.completed":
             totals = (data.get("details") or {}).get("totals") or {}
             currency = str(data.get("currency_code") or "").upper()

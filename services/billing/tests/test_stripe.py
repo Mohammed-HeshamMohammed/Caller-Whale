@@ -62,9 +62,9 @@ class FakeStripe(stripe.HTTPClient):
         return [sent for m, p, sent, _ in self.asked if (m, p) == (method, path)]
 
 
-def subscription(sub_id, customer, price, status="active", start=START, payer=None):
+def subscription(sub_id, customer, price, status="active", start=START, payer=None, quantity=1):
     return {"id": sub_id, "object": "subscription", "customer": customer, "status": status, "metadata": {"payer_id": str(payer)} if payer else {},
-            "items": {"object": "list", "data": [{"object": "subscription_item", "price": {"id": price, "object": "price"},
+            "items": {"object": "list", "data": [{"object": "subscription_item", "price": {"id": price, "object": "price"}, "quantity": quantity,
                       "current_period_start": int(start.timestamp()), "current_period_end": int((start + timedelta(days=31)).timestamp())}]}}
 
 
@@ -131,8 +131,8 @@ class StripeStoreTest(unittest.TestCase):
     def ask(self, path, body=None, token=AUTH):
         return self.client.post(path, json=body, headers={"Authorization": f"Bearer {token}"})
 
-    def buy(self, plan="solo"):
-        return self.ask(f"/v1/orgs/{self.org}/checkout", {"plan": plan, "payer_id": str(self.payer), "email": "owner@example.com"})
+    def buy(self, plan="solo", **more):
+        return self.ask(f"/v1/orgs/{self.org}/checkout", {"plan": plan, "payer_id": str(self.payer), "email": "owner@example.com"} | more)
 
     def hook(self, sent):
         body = json.dumps(sent).encode()
@@ -181,6 +181,51 @@ class StripeStoreTest(unittest.TestCase):
         body = {"plan": "solo", "payer_id": str(self.payer), "email": "owner@example.com"}
         self.assertEqual(self.ask(f"/v1/orgs/{self.org}/checkout", body, CRM).status_code, 403)
         self.assertEqual(self.ask(f"/v1/orgs/{self.org}/checkout", body | {"email": "nobody"}).status_code, 400)
+
+    def test_team_is_sold_for_each_person_and_for_three_or_more(self):
+        sold = {plan["key"]: plan for plan in self.client.get("/api/v1/plans").json()["plans"]}
+        self.assertEqual((sold["team"]["per_person"], sold["team"]["seats"], sold["solo"]["per_person"]), (True, 3, False))
+        with self.pool.connection() as conn:
+            self.assertEqual(conn.execute("SELECT amount_minor FROM billing.stripe_prices WHERE plan_key = 'team' AND on_sale").fetchone(), (14600,), "one person's price")
+        for people in (1, 2):
+            res = self.buy("team", people=people)
+            self.assertEqual((res.status_code, res.json()["code"], res.json()["error"]), (400, "too_few_people", "Team is for 3 people or more."))
+        self.assertEqual(self.web.calls("post", "/v1/customers"), [], "refused before Stripe hears of it")
+        self.assertEqual(self.buy("team", people=0).status_code, 400)
+        for asked, quantity in (({}, "3"), ({"people": 5}, "5")):
+            self.assertEqual(self.buy("team", **asked).status_code, 200)
+            self.assertEqual(self.web.calls("post", "/v1/checkout/sessions")[-1]["line_items[0][quantity]"], quantity)
+        self.buy("solo", people=9)
+        self.assertEqual(self.web.calls("post", "/v1/checkout/sessions")[-1]["line_items[0][quantity]"], "1", "Solo is one price")
+
+    def test_a_team_gets_the_seats_and_limits_of_the_people_it_pays_for(self):
+        # Limits staff gave with an earlier membership end when the owner buys a plan.
+        self.store.assign_membership(self.org, "team", "trial", 14, 1, None, START - timedelta(days=30), {"seats": 4, "active_leads": 10})
+        price = self.store.stripe_price("team")
+        self.paid(price=price, quantity=5)
+        self.assertEqual(self.told[-1], (str(self.org), False))
+        standing = self.store.standing(self.org, self.clock)
+        self.assertEqual((standing["plan"], standing["seats"], standing["minutes_allowed"], standing["provider"]), ("team", 5, 15000, "stripe"))
+        self.assertEqual((standing["limits"]["active_leads"], standing["limits"]["clients"]), (5_000_000, None))
+        rows = [row for row in self.store.summary(self.clock)["subscriptions"] if row["plan_key"] == "team"]
+        self.assertIn(5 * 14600, [row["price_minor"] for row in rows], "what five people pay counts as revenue")
+        self.paid(price=price, quantity=6)  # one more person, added at Stripe
+        self.assertEqual(self.store.standing(self.org, self.clock)["seats"], 6)
+
+    def test_a_plan_is_on_sale_only_at_what_stripe_charges_for_it(self):
+        def solo(client):
+            return next(plan["on_sale"] for plan in client.get("/api/v1/plans").json()["plans"] if plan["key"] == "solo")
+
+        self.assertTrue(solo(self.client))
+        self.assertFalse(solo(TestClient(create_app(SETTINGS, self.store))), "Stripe is off")
+        with self.pool.connection() as conn:
+            conn.execute("UPDATE billing.plans SET price_minor = price_minor + 100 WHERE key = 'solo'")
+        try:
+            self.assertFalse(solo(self.client), "the new amount has no price at Stripe yet")
+            self.assertEqual(self.buy().json()["code"], "not_for_sale")
+        finally:
+            with self.pool.connection() as conn:
+                conn.execute("UPDATE billing.plans SET price_minor = price_minor - 100 WHERE key = 'solo'")
 
     def test_a_paid_subscription_gives_the_plan_and_tells_authorization(self):
         _, _, res = self.paid()
@@ -271,7 +316,7 @@ class StripeStoreTest(unittest.TestCase):
         self.assertEqual(self.ask(f"/v1/admin/orgs/{self.org}/invoiced-plan", body, CRM).status_code, 403)
         self.assertEqual(self.ask(f"/v1/admin/orgs/{self.org}/invoiced-plan", body).json()["status"], "active")
         sent = self.web.calls("post", "/v1/subscriptions")[0]
-        self.assertEqual((sent["collection_method"], sent["days_until_due"]), ("send_invoice", "30"))
+        self.assertEqual((sent["collection_method"], sent["days_until_due"], sent["items[0][quantity]"]), ("send_invoice", "30", "3"))
         self.assertEqual(self.ask(f"/v1/orgs/{self.org}/billing-portal").status_code, 200)
 
     def test_two_customers_made_at_once_become_one(self):

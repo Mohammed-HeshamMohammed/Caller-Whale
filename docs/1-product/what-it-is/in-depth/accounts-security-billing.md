@@ -141,8 +141,11 @@ only one. Built, to review: see [the staff dashboard](staff-dashboard.md).
 **State:** built (`services/billing`), needs work and review, and parked until the main steps are done. Checkout is not open.
 
 - **Money never passes through Caller Whale.** The payment provider (Paddle or Stripe) takes it; Caller Whale records what the provider says.
-- **Stripe** is built in the billing service beside Paddle: a payment page, a page to manage the card and invoices, and plans paid by an
-  emailed invoice. It is off, no screen opens it yet, and it has not been tried with a real Stripe account.
+- **Stripe** is built beside Paddle: a payment page, a page to manage the card and invoices, and plans paid by an emailed invoice. It is
+  connected to a Stripe test account only; nothing is on sale yet.
+- **Paying:** the agency's owner chooses a plan in the dashboard on the website, enters a fresh sign-in code and pays on Stripe's own page.
+  Nobody else in the agency can open it. Built, to review.
+- **Team is for 3 people or more.** The owner says how many people, and pays for each; seats, minutes and the other limits follow that number.
 - **Plans** are planned as Solo, Duo, Team and Pro, with a trial for a new agency. Prices are drafts: see
   [pricing and market](../../pricing-and-market/README.md).
 - **Call minutes, texts and AI use** are counted against the plan and against monthly budgets per team, person or client.

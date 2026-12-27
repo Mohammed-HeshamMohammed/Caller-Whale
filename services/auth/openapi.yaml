@@ -281,6 +281,25 @@ paths:
       security: [{ bearer: [] }]
       parameters: [{ name: org, in: path, required: true, schema: { type: string, format: uuid } }]
       responses: { "200": { description: Plan and usage }, "403": { description: Not your workspace }, "503": { description: Billing not available } }
+  /v1/orgs/{org}/billing:
+    get:
+      summary: "What the agency's owner can pay for online: `open` (some plan is on sale), `buy` and `manage` (what this workspace can do now), and the plans with exactly what the payment page charges a month; `price_minor` is for one person when `per_person`, and `people` is then the fewest the plan is sold for"
+      security: [{ bearer: [] }]
+      parameters: [{ name: org, in: path, required: true, schema: { type: string, format: uuid } }]
+      responses: { "200": { description: What can be paid online }, "403": { description: Agency owner only }, "503": { description: Billing not available } }
+  /v1/orgs/{org}/checkout:
+    post:
+      summary: The address of the payment page for a plan; agency owner with a second step from the last 5 minutes. The payer and the receipt's email are the signed-in person
+      security: [{ bearer: [] }]
+      parameters: [{ name: org, in: path, required: true, schema: { type: string, format: uuid } }]
+      requestBody: { content: { application/json: { schema: { type: object, required: [plan], properties: { plan: { type: string, maxLength: 40 }, people: { type: integer, minimum: 1, maximum: 1000, description: "On a plan sold per person; left out, the fewest it is sold for" } } } } } }
+      responses: { "200": { description: "`url` of the page to open" }, "400": { description: "The plan is not on sale, or `too_few_people`" }, "403": { description: Agency owner only, or `step_up_required` }, "409": { description: The workspace already has a subscription }, "503": { description: Paying online is not open or not available } }
+  /v1/orgs/{org}/billing-portal:
+    post:
+      summary: The address of the page to change the card, read invoices or cancel; agency owner with a second step from the last 5 minutes
+      security: [{ bearer: [] }]
+      parameters: [{ name: org, in: path, required: true, schema: { type: string, format: uuid } }]
+      responses: { "200": { description: "`url` of the page to open" }, "403": { description: Agency owner only, or `step_up_required` }, "404": { description: The workspace does not pay through Stripe }, "503": { description: Paying online is not open or not available } }
   /v1/orgs/{org}/members:
     get:
       summary: List workspace members; agency owner with a second step only
