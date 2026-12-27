@@ -9,7 +9,8 @@
 import { beginDemoCall, beginServerCall, canBeginCall, clearCallOutcome, endDemoCall, getCallSession, markAnswered, setCallSession } from "./callSession.ts";
 import { dialer as defaultDialer, dialerBase, toDialerOutcome } from "./remote/dialer.ts";
 import { realCalls } from "./realCall.ts";
-import { expectOwnCall, setPhoneMuted } from "./remote/phone.ts";
+import { expectOwnCall, phoneProblem, setPhoneMuted } from "./remote/phone.ts";
+import { unansweredReason } from "./callSound.ts";
 
 export type CallMode = "demo" | "dialer" | "real";
 type Started = { ok: boolean; mode: CallMode; error?: string };
@@ -26,8 +27,8 @@ type Deps = {
   hasDialer: () => boolean;
   every: (ms: number, tick: () => void | Promise<void>) => () => void;
   real: RealCalls;
-  /** The browser phone a dialer call comes through, for Mute. */
-  browserPhone?: { mute: (on: boolean) => void; expect?: (on: boolean) => void };
+  /** The browser phone a dialer call comes through: Mute, and why the caller could not talk on it right now ("" when they can). */
+  browserPhone?: { mute: (on: boolean) => void; expect?: (on: boolean) => void; problem?: () => Promise<string> };
 };
 
 const POLL_MS = 1000;
@@ -70,6 +71,7 @@ export function createCalling({ dialer, hasDialer, every, real, browserPhone }: 
         if (call.ended_at) {
           stop();
           browserPhone?.expect?.(false);
+          if (!getCallSession().answeredAt) setCallSession({ unanswered: unansweredReason(call.hangup_cause) });
           endDemoCall(call.hangup_source === "callee" ? "contact" : "agent");
         }
       } catch {
@@ -85,6 +87,8 @@ export function createCalling({ dialer, hasDialer, every, real, browserPhone }: 
 
   async function start(state, lead): Promise<Started> {
     const mode = modeFor(state, lead);
+    // A call ended while the browser was still asking about the microphone: that question is still open.
+    if (placing && !getCallSession().active) return { ok: false, mode, error: "Answer your browser's question about the microphone first." };
     if (placing || !canBeginCall(lead)) return { ok: false, mode, error: "Finish the current call first." };
     if (mode === "demo") return { ok: beginDemoCall(lead), mode };
     // The call rings on screen before the network answers, so no other call can start meanwhile.
@@ -111,6 +115,14 @@ export function createCalling({ dialer, hasDialer, every, real, browserPhone }: 
         });
         return { ok: true, mode };
       }
+      // Nobody's phone rings for a caller who could not talk (D394).
+      if (browserPhone?.problem) {
+        setCallSession({ checkingMic: true });
+        const problem = await browserPhone.problem();
+        if (!ours()) return { ok: false, mode, error: "The call was not placed." };
+        setCallSession({ checkingMic: false });
+        if (problem) throw new Error(problem);
+      }
       // The lead is put through to this browser the moment they answer, so its phone must be ready to pick up by itself.
       browserPhone?.expect?.(true);
       const call = lead.adHoc ? await dialer.placeNumber(lead.phone) : await dialer.place(lead.id);
@@ -129,6 +141,11 @@ export function createCalling({ dialer, hasDialer, every, real, browserPhone }: 
 
   /** Hangs up. A hangup the dialer refuses leaves the call on screen and followed, and says why. */
   async function end(): Promise<{ ok: boolean; error?: string }> {
+    // Nothing was dialed yet.
+    if (getCallSession().checkingMic) {
+      clearCallOutcome();
+      return { ok: true };
+    }
     // A call still being placed is hung up once it exists.
     if (placing) await placing;
     const { active, mode, serverCallId } = getCallSession();
@@ -143,6 +160,7 @@ export function createCalling({ dialer, hasDialer, every, real, browserPhone }: 
     if (mode === "real") real.hangup();
     if (mode === "dialer") browserPhone?.expect?.(false);
     stopWatching();
+    if (!getCallSession().answeredAt) setCallSession({ unanswered: "You ended the call before it was answered." });
     endDemoCall("agent");
     return { ok: true };
   }
@@ -181,4 +199,4 @@ export function createCalling({ dialer, hasDialer, every, real, browserPhone }: 
 }
 
 // Real calls happen only in a build with VITE_CALLERWHALE_REAL_CALL_NUMBERS and a login token on the device (realCall.ts).
-export const calling = createCalling({ dialer: defaultDialer, hasDialer: () => Boolean(dialerBase()), every: everyInterval, real: realCalls, browserPhone: { mute: setPhoneMuted, expect: expectOwnCall } });
+export const calling = createCalling({ dialer: defaultDialer, hasDialer: () => Boolean(dialerBase()), every: everyInterval, real: realCalls, browserPhone: { mute: setPhoneMuted, expect: expectOwnCall, problem: phoneProblem } });

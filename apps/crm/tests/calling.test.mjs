@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { afterEach, test } from "node:test";
 import { createCalling } from "../src/calling.ts";
-import { beginDemoCall, clearCallOutcome, getCallSession, subscribeCallLog } from "../src/callSession.ts";
+import { beginDemoCall, clearCallOutcome, getCallSession, isRinging, subscribeCallLog, waitingLabel } from "../src/callSession.ts";
 
 const lead = { id: "lead-1", name: "Sarah Johnson", phone: "+1 (813) 555-0001" };
 const signedIn = { remote: { id: "org-1" } };
@@ -310,6 +310,63 @@ test("the browser phone picks up the call it placed by itself, and nothing after
   const refused = createCalling({ dialer: { ...dialer, place: async () => Promise.reject(new Error("no")) }, hasDialer: () => true, every: clock.every, real: noReal, browserPhone });
   await refused.start(signedIn, lead);
   assert.deepEqual(expected, [true, false, true, false], "a refused call leaves nothing to pick up");
+});
+
+// D394: the microphone and the browser phone are checked before anything is dialed.
+test("nothing is dialed for a caller whose microphone does not work", async () => {
+  const { dialer, log } = fakeDialer();
+  const browserPhone = { mute: () => {}, problem: async () => "No microphone was found." };
+  const calling = createCalling({ dialer, hasDialer: () => true, every: manualClock().every, real: noReal, browserPhone });
+  assert.deepEqual(await calling.start(signedIn, lead), { ok: false, mode: "dialer", error: "No microphone was found." });
+  assert.deepEqual(log.placed, []);
+  assert.equal(getCallSession().active, false);
+});
+
+test("a call ended while the browser asks about the microphone is never dialed", async () => {
+  const { dialer, log } = fakeDialer([{ id: "call-1", answered_at: null, ended_at: null, hangup_source: "" }]);
+  let allow = () => {};
+  const browserPhone = { mute: () => {}, problem: () => new Promise(resolve => { allow = () => resolve(""); }) };
+  const calling = createCalling({ dialer, hasDialer: () => true, every: manualClock().every, real: noReal, browserPhone });
+  const starting = calling.start(signedIn, lead);
+  assert.equal(getCallSession().checkingMic, true);
+  assert.match(waitingLabel(getCallSession()), /choose Allow/);
+  assert.equal(isRinging(getCallSession()), false);
+  assert.deepEqual(await calling.end(), { ok: true });
+  assert.equal(getCallSession().awaitingOutcome, false, "nothing was called, so there is no outcome to ask for");
+  assert.match((await calling.start(signedIn, lead)).error, /question about the microphone/);
+  allow();
+  assert.equal((await starting).ok, false);
+  assert.deepEqual(log.placed, []);
+  const again = calling.start(signedIn, lead);
+  allow();
+  assert.equal((await again).ok, true, "the next call is not held up");
+  assert.deepEqual(log.placed, ["lead-1"]);
+});
+
+test("the caller hears it ring from when it is placed until it is answered, and is told why nobody was reached", async () => {
+  const { dialer } = fakeDialer([
+    { id: "call-1", answered_at: null, ended_at: null, hangup_source: "", hangup_cause: "" },
+    { id: "call-1", answered_at: null, ended_at: "2026-12-27T20:20:00Z", hangup_source: "callee", hangup_cause: "user_busy" },
+  ]);
+  const clock = manualClock();
+  const calling = createCalling({ dialer, hasDialer: () => true, every: clock.every, real: noReal });
+  const starting = calling.start(signedIn, lead);
+  assert.equal(isRinging(getCallSession()), false, "not before the dialer has placed it");
+  assert.equal(waitingLabel(getCallSession()), "Calling…");
+  await starting;
+  assert.equal(isRinging(getCallSession()), true);
+  assert.equal(waitingLabel(getCallSession()), "Ringing…");
+  await clock.run();
+  await clock.run();
+  assert.equal(isRinging(getCallSession()), false);
+  assert.equal(getCallSession().unanswered, "The line was busy, or they declined the call.");
+  clearCallOutcome();
+  const answered = createCalling({ dialer: fakeDialer([{ id: "call-1", answered_at: "2026-12-27T20:20:04Z", ended_at: null, hangup_source: "", hangup_cause: "" }]).dialer, hasDialer: () => true, every: clock.every, real: noReal });
+  await answered.start(signedIn, lead);
+  await clock.run();
+  assert.equal(isRinging(getCallSession()), false);
+  await answered.end();
+  assert.equal(getCallSession().unanswered, "");
 });
 
 // D402: a number typed on the dial pad that is not a lead is a real call too; the dialer decides whether it may be placed.

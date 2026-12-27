@@ -419,7 +419,7 @@ flowchart TB
 | **Phone panel** | Not for clients. The status is set in the menu under your picture, and a dot on the picture shows it. The panel appears for an incoming call, a call in progress (with mute and hang up) and its wrap-up. "Practice mode" while the phone service simulates. | Built, to review; needs its own address (`VITE_CALLERWHALE_PHONE_URL`), until then it says calling is not connected yet |
 | **Call button** | On each lead, calls through the phone panel. | Built, to review; same address |
 | **Live board** | On the Team page, for managers: each person's status, today's calls and reached, live calls with Listen, Whisper and Take over. | Built, to review; same address |
-| **Caller's audio** | When a person answers an outgoing call, the caller's browser phone is joined to it. | Built, to review |
+| **Caller's audio** | When a person answers an outgoing call, the caller's browser phone is joined to it. Until then the CRM plays the ring itself, so a message from the phone company (a phone that is switched off) is not heard. Before anything is dialed the microphone and the browser phone are checked, and a call the caller could not talk on is not placed. **Check sound** on the dial pad shows the microphone moving, plays a ring and chooses the microphone and headphones for that computer. | Built, to review |
 | **Option B** | A demo shortcut: the browser itself calls one of the team's own phones through a Telnyx trial account. Only numbers listed when the app is built. | Built, to review |
 
 The two ways use different settings and different code (`calling.ts` and `remote/phone.ts`). Decided: both screens stay, with one

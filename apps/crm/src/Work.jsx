@@ -40,7 +40,7 @@ import { CallLog } from "./CallLog.jsx";
 import { visibleCallLog } from "./callLog.ts";
 import { ReadyModeImport } from "./ReadyModeImport.jsx";
 import { smsRecipient } from "./sms.ts";
-import { clearCallOutcome, endDemoCall, getCallSession, setCallSession, useCallSession } from "./callSession.ts";
+import { clearCallOutcome, endDemoCall, getCallSession, setCallSession, useCallSession, waitingLabel } from "./callSession.ts";
 import { calling } from "./calling.ts";
 import { PageSkeleton, SkeletonRows } from "./Skeleton.jsx";
 import { useLeadDetails } from "./useLeadPage.js";
@@ -467,8 +467,8 @@ export function Calls({ target }) {
                   <div className="call-status-live" aria-hidden={!callLocked}>
                     <div className="call-status-inner">
                       <div className={"call-live" + (awaitingOutcome ? " is-ended" : "")} role="status">
-                        <span className="call-live-label"><span className="status-dot" />{awaitingOutcome ? session.endedBy === "contact" ? "Contact ended the call" : "Call ended" : session.answeredAt ? "Call in progress" : "Ringing…"}</span>
-                        {activeCall && (
+                        <span className="call-live-label"><span className="status-dot" />{awaitingOutcome ? session.unanswered || (session.endedBy === "contact" ? "Contact ended the call" : "Call ended") : session.answeredAt ? "Call in progress" : waitingLabel(session)}</span>
+                        {activeCall && session.answeredAt && (
                           <button type="button" className={"call-mute" + (session.muted ? " is-muted" : "")} aria-pressed={Boolean(session.muted)} onClick={() => calling.mute(!session.muted)}>
                             {session.muted ? <MicrophoneSlash size={17} /> : <Microphone size={17} />}
                             {session.muted ? "Muted · Unmute" : "Mute"}
