@@ -1,11 +1,12 @@
 import { useEffect, useRef, useState } from "react";
-import { Backspace, Phone, PhoneDisconnect, X } from "@phosphor-icons/react";
+import { Backspace, Microphone, MicrophoneSlash, Phone, PhoneDisconnect, X } from "@phosphor-icons/react";
 import { useCrm } from "./context.jsx";
 import { capability, visibleLeads } from "./model.ts";
 import { clearCallOutcome, useCallSession } from "./callSession.ts";
 import { calling } from "./calling.ts";
 import { dialerTarget } from "./dialer.ts";
 import { CallTimer } from "./CallTimer.jsx";
+import { dialer, dialerBase } from "./remote/dialer.ts";
 import { Button, usePresence } from "./ui.jsx";
 
 const KEYS = [["1", ""], ["2", "ABC"], ["3", "DEF"], ["4", "GHI"], ["5", "JKL"], ["6", "MNO"], ["7", "PQRS"], ["8", "TUV"], ["9", "WXYZ"], ["*", ""], ["0", ""], ["#", ""]];
@@ -24,13 +25,25 @@ export function PhoneDialer() {
   const linkedLead = visibleLeads(state).find(item => item.id === session.lead?.id);
   const contactVisible = session.lead?.adHoc || linkedLead;
   const target = dialerTarget(state, number);
-  // A lead's number is called the way the Calls page calls it; a number that is not a lead is a manual demo call.
-  const padMode = number && !target.error ? calling.modeFor(state, target.lead) : "demo";
+  const padMode = calling.modeFor(state, target.lead || { adHoc: true });
+  // Calls to numbers that are not leads are off until a manager turns them on (D402). Until the server has said, it is left to answer.
+  const [pad, setPad] = useState(null);
+  const [saving, setSaving] = useState(false);
+  const signedIn = Boolean(state.remote && dialerBase());
+  const padOff = Boolean(number && target.lead?.adHoc && padMode === "dialer" && pad && !pad.on);
 
   useEffect(() => {
     setOpen(false);
     setNumber("");
   }, [state.role, allowed]);
+  useEffect(() => {
+    if (!open || !signedIn || !allowed) return undefined;
+    let live = true;
+    dialer.dialPad().then(value => live && setPad(value)).catch(() => live && setPad(null));
+    return () => {
+      live = false;
+    };
+  }, [open, signedIn, allowed, state.remote?.organizationId]);
   useEffect(() => {
     if (!open) return;
     if (!busy) input.current?.focus({ preventScroll: true });
@@ -62,15 +75,39 @@ export function PhoneDialer() {
   }
   async function start(event) {
     event.preventDefault();
-    if (busy || !state.online || target.error) return;
+    if (busy || !state.online || target.error || padOff) return;
     const started = await calling.start(state, target.lead);
     if (!started.ok) notify(started.error || "The call did not start");
-    else notify(started.mode === "demo" ? "Demo call started — no real number is dialed" : "Calling " + target.lead.name);
+    else notify(started.mode === "demo" ? "Demo call started — no real number is dialed" : "Calling " + (target.lead.adHoc ? target.lead.phone : target.lead.name));
   }
   // Hanging up here also hangs up a dialer or real call, not only the screen.
   async function hangUp() {
     const ended = await calling.end();
     if (!ended.ok) notify(ended.error);
+  }
+  async function turnOn() {
+    setSaving(true);
+    try {
+      setPad(await dialer.setDialPad("me", true));
+      notify("You can now call numbers that are not leads");
+    } catch (error) {
+      notify(error?.message || "That could not be turned on. Try again.");
+    }
+    setSaving(false);
+  }
+  // A call to a number that is not a lead needs no outcome; someone who asked for no more calls goes on the do-not-call list.
+  async function finish(outcome) {
+    if (session.mode === "dialer") {
+      setSaving(true);
+      const saved = await calling.wrapUp({ outcome });
+      setSaving(false);
+      if (outcome === "Do not call") {
+        if (saved.error) return notify(saved.error);
+        notify(saved.notice || session.lead.phone + " is on your do-not-call list");
+        setNumber("");
+      }
+    }
+    clearCallOutcome();
   }
   function workspace() {
     if (!route.startsWith("work/calls")) navigate("work/calls/" + encodeURIComponent(session.lead?.id || ""));
@@ -89,9 +126,16 @@ export function PhoneDialer() {
           <span className={"phone-call-icon" + (session.awaitingOutcome ? " is-ended" : "")}><Phone size={25} weight="fill" /></span>
           <strong>{contactVisible ? session.lead?.adHoc ? session.lead.phone : linkedLead?.name : "Current call"}</strong>
           {linkedLead && <p>{linkedLead.phone}</p>}
-          <CallTimer key={session.startedAt} startedAt={session.startedAt} endedAt={session.endedAt} />
+          {session.active && !session.answeredAt ? <p className="muted" role="status">Ringing…</p> : <CallTimer key={session.startedAt} startedAt={session.answeredAt || session.startedAt} endedAt={session.endedAt} />}
+          {session.active && session.trouble && <p className="muted" role="alert">{session.trouble}</p>}
           {session.lead?.adHoc && <small className="muted">This number is not linked to a lead.</small>}
-          {session.active ? <Button variant="danger-button" icon={PhoneDisconnect} onClick={hangUp}>{session.mode === "demo" ? "End demo call" : "End call"}</Button> : session.lead?.adHoc ? <Button variant="primary" onClick={clearCallOutcome}>Done</Button> : <>
+          {session.active ? <>
+            {session.mode !== "demo" && <Button icon={session.muted ? MicrophoneSlash : Microphone} aria-pressed={Boolean(session.muted)} onClick={() => calling.mute(!session.muted)}>{session.muted ? "Muted · Unmute" : "Mute"}</Button>}
+            <Button variant="danger-button" icon={PhoneDisconnect} onClick={hangUp}>{session.mode === "demo" ? "End demo call" : "End call"}</Button>
+          </> : session.lead?.adHoc ? <>
+            <Button variant="primary" disabled={saving} onClick={() => finish("Done")}>Done</Button>
+            {session.mode === "dialer" && session.answeredAt && <button type="button" className="text-button" disabled={saving} onClick={() => finish("Do not call")}>They asked not to be called again</button>}
+          </> : <>
             <p className="muted">Record the current call's outcome before dialing again.</p>
             <Button variant="primary" onClick={workspace}>Record call outcome</Button>
           </>}
@@ -101,13 +145,15 @@ export function PhoneDialer() {
             <input ref={input} aria-label="Phone number" inputMode="tel" autoComplete="off" placeholder="Enter a number" maxLength={28} value={number} onChange={event => setNumber(event.target.value.replace(/[^\d+*# ()-]/g, ""))} />
             <button type="button" className="phone-close" aria-label="Delete last digit" disabled={!number} onClick={() => setNumber(value => value.slice(0, -1))}><Backspace size={20} /></button>
           </div>
-          <p className="phone-number-context" role="status">{!state.online ? "Connect to start a call." : number ? target.error || (target.lead.adHoc ? "Number not linked to a lead" : target.lead.name) : "Type, paste, or use the keypad."}</p>
+          <p className="phone-number-context" role="status">{!state.online ? "Connect to start a call." : number ? target.error || (padOff ? "Calls to numbers that are not leads are off." + (pad.can_change ? "" : " Your manager can turn them on.") : target.lead.adHoc ? "Number not linked to a lead" : target.lead.name) : "Type, paste, or use the keypad."}</p>
           <div className="phone-keypad" aria-label="Number keypad">
             {KEYS.map(([digit, letters]) => <button key={digit} type="button" aria-label={digit + (letters ? " " + letters : "")} onClick={() => setNumber(value => (value + digit).slice(0, 28))}><span>{digit}</span>{letters && <small>{letters}</small>}</button>)}
           </div>
           <div className="phone-dial-actions">
             <button type="button" className="phone-plus" aria-label="Add international prefix" onClick={() => setNumber(value => value.startsWith("+") ? value : "+" + value)}>+</button>
-            <button type="submit" className="button primary" disabled={!state.online || Boolean(target.error)}><Phone size={18} />{padMode === "demo" ? "Start demo call" : "Start call"}</button>
+            {padOff && pad.can_change
+              ? <button type="button" className="button primary" disabled={saving || !state.online} onClick={turnOn}>Turn on for me</button>
+              : <button type="submit" className="button primary" disabled={!state.online || Boolean(target.error) || padOff}><Phone size={18} />{padMode === "demo" ? "Start demo call" : "Start call"}</button>}
             <button type="button" className="phone-clear" disabled={!number} onClick={() => setNumber("")}>Clear</button>
           </div>
           {padMode === "demo" && <p className="demo-note">No number is dialed and no microphone is used.</p>}

@@ -24,6 +24,7 @@ import { PageSkeleton } from "./Skeleton.jsx";
 import { activeTeam } from "./team-switch.ts";
 import { LearningChoice } from "./LearningChoice.jsx";
 import { CaptionsChoice } from "./CaptionsChoice.jsx";
+import { DialPadChoice } from "./DialPadChoice.jsx";
 import { HandoffFormBuilder } from "./HandoffFormBuilder.jsx";
 import { CarrierRegistration } from "./CarrierRegistration.jsx";
 import { dialerBase } from "./remote/dialer.ts";
@@ -418,6 +419,7 @@ export function Settings({ section = "workspace" }) {
       {section === "carrier" && <CarrierRegistration notify={notify} />}
       {section === "statuses" && state.remote && <StatusRules notify={notify} />}
       {section === "workspace" && state.remote && capability(state, "admin") && <LearningChoice notify={notify} />}
+      {section === "workspace" && state.remote && <DialPadChoice notify={notify} teams={state.remote.teams || []} />}
       {section === "workspace" && state.remote && <CaptionsChoice notify={notify} owner={["owner", "solo"].includes(state.role)} />}
       {section === "workspace" && (
         <div className="two-columns">
