@@ -204,7 +204,9 @@ func TestSkipTracingHasItsOwnContainerBehindTheTokenCheck(t *testing.T) {
 	if rec := w.do(appHost, "GET", "/api/v1/projects", w.token(nil)); rec.Code != 200 {
 		t.Fatal("the rest of the CRM stopped with it")
 	}
-	if _, err := loadConfig(func(name string) string { return map[string]string{"SKIP_TRACING_URL": "http://checker:8128/path"}[name] }); err == nil {
+	if _, err := loadConfig(func(name string) string {
+		return map[string]string{"SKIP_TRACING_URL": "http://checker:8128/path"}[name]
+	}); err == nil {
 		t.Fatal("an address with a path was taken")
 	}
 }
@@ -295,7 +297,7 @@ func TestAnAlgorithmSwapIsRefused(t *testing.T) {
 
 func TestPublicPathsNeedNoToken(t *testing.T) {
 	w := newWorld(t, nil)
-	for _, c := range [][2]string{{"GET", "/api/v1/auth/service"}, {"GET", "/api/v1/plans"}, {"POST", "/api/v1/billing/webhook"}, {"GET", "/api/v1/download/abc"}, {"GET", "/"}, {"GET", "/app.js"}} {
+	for _, c := range [][2]string{{"GET", "/api/v1/auth/service"}, {"GET", "/api/v1/plans"}, {"POST", "/api/v1/billing/webhook"}, {"POST", "/api/v1/billing/webhook/stripe"}, {"GET", "/api/v1/download/abc"}, {"GET", "/"}, {"GET", "/app.js"}} {
 		if rec := w.do(appHost, c[0], c[1], ""); rec.Code != 200 {
 			t.Fatalf("%s %s: got %d", c[0], c[1], rec.Code)
 		}
@@ -303,6 +305,44 @@ func TestPublicPathsNeedNoToken(t *testing.T) {
 	// The same words with another method are not public.
 	if rec := w.do(appHost, "POST", "/api/v1/plans", ""); rec.Code != 401 {
 		t.Fatalf("POST plans: %d", rec.Code)
+	}
+}
+
+func TestPaymentWebhooksAndPlansGoToBillingAndNothingElseDoes(t *testing.T) {
+	var got []string
+	billing := httptest.NewServer(http.HandlerFunc(func(rw http.ResponseWriter, r *http.Request) {
+		body, _ := io.ReadAll(r.Body)
+		got = append(got, r.Method+" "+r.URL.Path+" "+r.Header.Get("Stripe-Signature")+" "+string(body))
+	}))
+	defer billing.Close()
+	w := newWorld(t, map[string]string{"BILLING_URL": billing.URL})
+	send := func(method, path string) int {
+		req := httptest.NewRequest(method, "http://"+appHost+path, strings.NewReader(`{"id": "evt_1"}`))
+		req.Header.Set("Stripe-Signature", "t=1,v1=ab")
+		rec := httptest.NewRecorder()
+		w.g.ServeHTTP(rec, req)
+		return rec.Code
+	}
+	for _, c := range [][2]string{{"POST", "/api/v1/billing/webhook/stripe"}, {"POST", "/api/v1/billing/webhook"}, {"GET", "/api/v1/plans"}} {
+		if code := send(c[0], c[1]); code != 200 {
+			t.Fatalf("%s %s: %d", c[0], c[1], code)
+		}
+	}
+	// The signature covers the exact bytes, so the header and the body arrive as they were sent.
+	if len(got) != 3 || got[0] != `POST /api/v1/billing/webhook/stripe t=1,v1=ab {"id": "evt_1"}` {
+		t.Fatalf("billing got %q", got)
+	}
+	// Billing's private requests, and other billing paths, never reach it from outside.
+	for _, c := range [][2]string{{"POST", "/v1/orgs/x/checkout"}, {"GET", "/v1/admin/summary"}, {"POST", "/api/v1/billing/other"}, {"POST", "/api/v1/plans"}} {
+		if code := send(c[0], c[1]); code == 200 {
+			t.Fatalf("%s %s was let through", c[0], c[1])
+		}
+	}
+	if len(got) != 3 {
+		t.Fatalf("a private path reached billing: %q", got)
+	}
+	if _, err := loadConfig(func(name string) string { return map[string]string{"BILLING_URL": "http://billing:8103/v1"}[name] }); err == nil {
+		t.Fatal("an address with a path was accepted")
 	}
 }
 

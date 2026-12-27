@@ -12,11 +12,12 @@ from uuid import UUID
 
 from fastapi import Depends, FastAPI, Header, Request
 from fastapi.exceptions import RequestValidationError
+from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
 
 from . import SERVICE, VERSION, paddle
-from . import budgets
+from . import budgets, stripe_provider
 from .config import CALLER_RIGHTS, Settings
 from .store import Refused
 
@@ -79,6 +80,22 @@ class MembershipBody(BaseModel):
     set_by: str = Field(default="", max_length=100)  # who gave it, for the record
 
 
+EMAIL = r"^[^@\s]+@[^@\s]+\.[^@\s]+$"
+
+
+class CheckoutBody(BaseModel):
+    plan: str = Field(min_length=1, max_length=40)
+    payer_id: UUID  # the person paying: a handover of ownership waits for the new owner to pay (D70)
+    email: str = Field(max_length=254, pattern=EMAIL)
+
+
+class InvoicedPlanBody(BaseModel):
+    plan: str = Field(min_length=1, max_length=40)
+    email: str = Field(max_length=254, pattern=EMAIL)  # where the invoices go
+    days_until_due: int = Field(default=14, ge=1, le=90)
+    request_id: UUID
+
+
 class TrialBody(BaseModel):
     plan: str = "trial"
     days: int = Field(default=14, ge=1, le=90)
@@ -104,7 +121,10 @@ def tell_authorization(settings: Settings, org: str, standing: dict) -> None:
         log.error("could not tell the authorization service about workspace %s: %s", org, error)
 
 
-def create_app(settings: Settings, store, now: Callable[[], datetime] = lambda: datetime.now(UTC), notify=tell_authorization) -> FastAPI:
+def create_app(settings: Settings, store, now: Callable[[], datetime] = lambda: datetime.now(UTC), notify=tell_authorization,
+               pay=None) -> FastAPI:
+    if pay is None and settings.stripe_secret_key:
+        pay = stripe_provider.Stripe(settings.stripe_secret_key, settings.stripe_return_url, settings.stripe_automatic_tax)
     app = FastAPI(title="Caller Whale billing", version=VERSION, docs_url=None, redoc_url=None)
 
     @app.middleware("http")
@@ -169,6 +189,43 @@ def create_app(settings: Settings, store, now: Callable[[], datetime] = lambda: 
         if org:
             notify(settings, org, store.standing(UUID(org), now()))
         return {"ok": True, "duplicate": not new}
+
+    def stripe_on() -> stripe_provider.Stripe:
+        if pay is None:
+            raise Refused(503, "payments_off", "Paying online is not open yet.")
+        return pay
+
+    @app.post("/api/v1/billing/webhook/stripe")
+    async def stripe_webhook(request: Request, stripe_signature: str | None = Header(default=None)):
+        body = await request.body()
+        if not stripe_provider.verified(stripe_signature, body, settings.stripe_webhook_secret):
+            log.warning("refused a Stripe webhook whose signature does not match")
+            raise Refused(401, "bad_signature", "The signature does not match.")
+        received = json.loads(body)  # signed by Stripe, so it is JSON
+
+        def apply():
+            event = stripe_provider.translate(received, stripe_on().subscription, now)
+            new, org = store.record_webhook("stripe", event, now(), received)
+            if org:
+                notify(settings, org, store.standing(UUID(org), now()))
+            return new
+
+        # Off the event loop: it asks Stripe and the database. A failure here is an error to Stripe, which sends the event again.
+        return {"ok": True, "duplicate": not await run_in_threadpool(apply)}
+
+    # Stripe's own pages, for the workspace's owner. The auth service checks who is asking; billing answers only an address to open.
+    @app.post("/v1/orgs/{org_id}/checkout")
+    def checkout(org_id: UUID, body: CheckoutBody, _: str = caller("pay")):
+        return {"url": stripe_on().checkout(store, org_id, body.plan, body.payer_id, body.email)}
+
+    @app.post("/v1/orgs/{org_id}/billing-portal")
+    def billing_portal(org_id: UUID, _: str = caller("pay")):
+        return {"url": stripe_on().portal(store, org_id)}
+
+    # A plan paid by emailed invoices, for an agency that staff arranged it with.
+    @app.post("/v1/admin/orgs/{org_id}/invoiced-plan")
+    def invoiced_plan(org_id: UUID, body: InvoicedPlanBody, _: str = caller("assign")):
+        return stripe_on().invoice_plan(store, org_id, body.plan, body.email, body.days_until_due, body.request_id)
 
     @app.post("/v1/reservations")
     def reserve(body: ReserveBody, _: str = caller("reserve")):

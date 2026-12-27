@@ -9,6 +9,8 @@ CORE_HOST=gate.callerwhale.com
 IMPORT_WORKER_URL=http://importing-lists:8111
 # Internal origin of the Skip Tracing service for /api/v1/skip-tracing/. Defaults to this value; while that container is missing, the page says checks run in the desktop app.
 SKIP_TRACING_URL=http://skip-tracing:8128
+# Billing's private origin (http://billing:8103), for the payment providers' webhooks and the public plans. Empty: they go to CORE_HOST's service. Set it when billing runs.
+BILLING_URL=
 # Trusted auth public-key endpoint for token verification. Required when CORE_HOST is set; wrong keys block protected access.
 AUTH_JWKS_URL=http://auth:8101/.well-known/jwks.json
 # Staff-route second-factor requirement; defaults on unless false. Keep true in production to protect admin/monitoring access.

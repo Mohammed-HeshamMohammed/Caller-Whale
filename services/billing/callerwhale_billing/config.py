@@ -8,7 +8,7 @@ CALLER_RIGHTS = {
     "worker": {"standing"},
     # The auth service reads a summary of revenue, plans and usage for the platform owner's dashboard.
     # ...and, for an owner or cofounder, gives a person a membership: a trial, a free plan, or one paid for outside Paddle.
-    "auth": {"summary", "assign", "standing"},  # standing: a workspace's plan and usage, shown to its own members
+    "auth": {"summary", "assign", "standing", "pay"},  # standing: a workspace's plan and usage, shown to its own members; pay: opens Stripe's pages for its owner
     # The dialer charges call minutes and texts to the lead's team, the person and the client, and keeps their budgets.
     "dialer-sms": {"usage", "budgets"},
     # The CRM charges the in-app assistant's use to the lead's team and client, within each person's daily cap, and reads
@@ -24,6 +24,11 @@ class Settings:
     tokens: dict[str, str] = field(default_factory=dict)  # token -> calling service
     paddle_webhook_secret: str = ""
     paddle_tolerance_seconds: int = 300
+    # Stripe is off until its key is set.
+    stripe_secret_key: str = field(default="", repr=False)
+    stripe_webhook_secret: str = field(default="", repr=False)
+    stripe_return_url: str = ""
+    stripe_automatic_tax: bool = False
     authz_url: str = ""
     authz_token: str = ""
 
@@ -85,12 +90,25 @@ def load(env: dict[str, str]) -> Settings:
     authz_url, authz_token = get("AUTHZ_URL").rstrip("/"), get("AUTHZ_TOKEN")
     if bool(authz_url) != bool(authz_token):
         raise SettingsError("set AUTHZ_URL and AUTHZ_TOKEN together (billing's token in the authorization service)")
+    stripe_key, stripe_webhook, stripe_return = get("STRIPE_SECRET_KEY"), get("STRIPE_WEBHOOK_SECRET"), get("STRIPE_RETURN_URL")
+    if len({bool(stripe_key), bool(stripe_webhook), bool(stripe_return)}) != 1:
+        raise SettingsError("set STRIPE_SECRET_KEY, STRIPE_WEBHOOK_SECRET and STRIPE_RETURN_URL together")
+    if stripe_key and not stripe_key.startswith(("rk_", "sk_")):
+        raise SettingsError("STRIPE_SECRET_KEY is a secret key: it starts with rk_ (or sk_)")
+    if stripe_webhook and not stripe_webhook.startswith("whsec_"):
+        raise SettingsError("STRIPE_WEBHOOK_SECRET is the webhook's signing secret: it starts with whsec_")
+    if stripe_return and not stripe_return.startswith(("https://", "http://localhost", "http://127.0.0.1")):
+        raise SettingsError("STRIPE_RETURN_URL is a page's https address")
     return Settings(
         port=port,
         database_url=database_url,
         tokens=parse_tokens(token_list(get)),
         paddle_webhook_secret=get("PADDLE_WEBHOOK_SECRET"),
         paddle_tolerance_seconds=tolerance,
+        stripe_secret_key=stripe_key,
+        stripe_webhook_secret=stripe_webhook,
+        stripe_return_url=stripe_return,
+        stripe_automatic_tax=get("STRIPE_AUTOMATIC_TAX").lower() == "true",
         authz_url=authz_url,
         authz_token=authz_token,
     )

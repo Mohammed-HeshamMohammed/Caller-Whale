@@ -40,6 +40,7 @@ type config struct {
 	monitoring     *route
 	importWorker   *route // upload admission and pieces stay in the import worker's own container
 	skipTracing    *route // checks of a list's phone numbers run in their own container (DAT-11)
+	billing        *route // the payment providers' signed webhooks and the public plans go to billing (nil: off)
 	routes         map[string]*route
 	authJWKS       string // the auth service's public keys: the only thing the gateway knows about sign-in
 	staffSecond    bool   // staff paths need the authenticator step in the token
@@ -120,6 +121,13 @@ func loadConfig(getenv func(string) string) (config, error) {
 			return c, errors.New("SKIP_TRACING_URL needs an http(s) origin and CORE_HOST")
 		}
 		c.skipTracing = &route{host: core, upstream: u}
+	}
+	if target := strings.TrimSpace(getenv("BILLING_URL")); target != "" {
+		u, err := url.Parse(target)
+		if err != nil || (u.Scheme != "http" && u.Scheme != "https") || u.Host == "" || u.Path != "" || u.RawQuery != "" || u.Fragment != "" || core == "" {
+			return c, errors.New("BILLING_URL needs an http(s) origin and CORE_HOST")
+		}
+		c.billing = &route{host: core, upstream: u}
 	}
 	if target := strings.TrimSpace(getenv("MONITORING_UPSTREAM")); target != "" {
 		u, err := url.Parse(target)
@@ -212,7 +220,7 @@ func classify(method, path string) need {
 		return open
 	case method == http.MethodPost && (path == "/api/v1/public/waitlist" || path == "/api/v1/public/contact" || path == "/api/v1/public/remove-my-information"): // the website's public forms: no sign-in, the address limit still applies
 		return open
-	case method == http.MethodPost && path == "/api/v1/billing/webhook": // the payment provider's signature is checked by the service behind
+	case method == http.MethodPost && (path == "/api/v1/billing/webhook" || path == "/api/v1/billing/webhook/stripe"): // the payment provider's signature is checked by the service behind
 		return open
 	// Email to leads: a lead clicking a link or unsubscribing, and SNS delivering replies (its signature is checked by the CRM).
 	// Website forms: anyone may open and send one; the CRM limits sends per address and turns robots away.
@@ -234,6 +242,17 @@ func classify(method, path string) need {
 		return signedIn
 	}
 	return open
+}
+
+// billingRoute is one of the only public requests billing answers. Its private ones (/v1/...) never pass through here.
+func billingRoute(method, path string) bool {
+	switch path {
+	case "/api/v1/plans":
+		return method == http.MethodGet
+	case "/api/v1/billing/webhook", "/api/v1/billing/webhook/stripe":
+		return method == http.MethodPost
+	}
+	return false
 }
 
 type gateway struct {
@@ -272,6 +291,9 @@ func newGateway(cfg config) *gateway {
 	}
 	if cfg.skipTracing != nil {
 		routes = append(routes, cfg.skipTracing)
+	}
+	if cfg.billing != nil {
+		routes = append(routes, cfg.billing)
 	}
 	for _, r := range routes {
 		r := r
@@ -506,6 +528,10 @@ func (g *gateway) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	}
 	if rt.core && g.cfg.importWorker != nil && uploadRoute(r.Method, r.URL.Path) {
 		g.cfg.importWorker.proxy.ServeHTTP(w, r)
+		return
+	}
+	if rt.core && g.cfg.billing != nil && billingRoute(r.Method, r.URL.Path) {
+		g.cfg.billing.proxy.ServeHTTP(w, r)
 		return
 	}
 	if rt.core && g.cfg.skipTracing != nil && strings.HasPrefix(r.URL.Path, "/api/v1/skip-tracing/") {

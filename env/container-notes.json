@@ -83,6 +83,7 @@
         "MCP_IP_PER_MINUTE": "Requests a minute from one address on the MCP host; default 6000. Higher than for people since assistants share a few addresses; each connection also has its own limit.",
         "IMPORT_WORKER_URL": "Internal worker origin for /api/v1/imports upload start, chunks, resume and completion. Defaults to this value.",
         "SKIP_TRACING_URL": "Internal origin of the Skip Tracing service for /api/v1/skip-tracing/. Defaults to this value; while that container is missing, the page says checks run in the desktop app.",
+        "BILLING_URL": "Billing's private origin (http://billing:8103), for the payment providers' webhooks and the public plans. Empty: they go to CORE_HOST's service. Set it when billing runs.",
         "LIVE_HOST": "The ROUTES host that is the live server (live.callerwhale.com). Only its socket address is answered; its API, metrics and health stay private. Must be one of the ROUTES hosts.",
         "CAPTIONS_HOST": "The ROUTES host that is our own captions server (captions.callerwhale.com). Only the audio socket Telnyx opens for a call (GET /media, a websocket) is answered; its health stays private. Must be one of the ROUTES hosts.",
         "AUTHZ_URL": "The authorization service's private address, like http://authz:8104, for each agency's allowed countries and networks (step 35). Empty: no place limits.",
@@ -253,6 +254,10 @@
         "BILLING_TOKEN_DIALER_SMS": "Secret, 32+ characters: the token the dialer calls with. The same value goes in the dialer's own setting. Empty: the dialer is refused. \"new,old\" while replacing one.",
         "PADDLE_WEBHOOK_SECRET": "Secret key of Paddle's notification destination for the billing webhook. Empty refuses every payment webhook.",
         "PADDLE_WEBHOOK_TOLERANCE_SECONDS": "How old a signed webhook may be, 5 to 3600 seconds; default 300. Redeliveries are harmless: each event applies once.",
+        "STRIPE_SECRET_KEY": "Secret Stripe key, a restricted one (rk_) with only the permissions in services/billing/README.md. Set with STRIPE_WEBHOOK_SECRET and STRIPE_RETURN_URL. All three empty: Stripe is off.",
+        "STRIPE_WEBHOOK_SECRET": "Secret signing key (whsec_) of Stripe's webhook endpoint /api/v1/billing/webhook/stripe.",
+        "STRIPE_RETURN_URL": "The page Stripe sends people back to after paying or managing their plan, an https address.",
+        "STRIPE_AUTOMATIC_TAX": "true: Stripe Tax works out the tax at checkout. Keep false until the tax registrations are added in Stripe; without them it collects nothing.",
         "AUTHZ_URL": "The authorization service's private address, like http://authz:8104, told of every standing change. Set with AUTHZ_TOKEN.",
         "AUTHZ_TOKEN": "Secret: the same value as authz's AUTHZ_TOKEN_BILLING. Set with AUTHZ_URL."
       }

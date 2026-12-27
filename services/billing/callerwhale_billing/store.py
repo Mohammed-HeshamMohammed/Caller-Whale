@@ -353,15 +353,53 @@ class Store:
         return {"org_id": str(org_id), "plan": key, "plan_name": name, "payment": payment, "status": status, "period_end": ends.isoformat(),
                 "paid_minor": paid, "currency": currency, "limits": given_limits, "overrides": overrides}
 
-    def record_webhook(self, provider: str, event: dict, now: datetime | None = None) -> tuple[bool, str | None]:
-        """Stores a provider event once and applies it. Returns (new, org whose standing changed)."""
+    def customer(self, provider: str, org_id: UUID) -> str | None:
+        """Who the workspace is at the provider."""
+        with self.pool.connection() as conn:
+            row = conn.execute("SELECT customer_id FROM billing.customers WHERE provider = %s AND org_id = %s", (provider, org_id)).fetchone()
+        return row[0] if row else None
+
+    def keep_customer(self, provider: str, org_id: UUID, customer_id: str) -> str:
+        """Remembers the workspace's customer and answers the one that counts: the first one kept, when two were made at once."""
+        with self.pool.connection() as conn, conn.transaction():
+            conn.execute("INSERT INTO billing.customers (provider, customer_id, org_id) VALUES (%s, %s, %s) ON CONFLICT DO NOTHING", (provider, customer_id, org_id))
+            row = conn.execute("SELECT customer_id FROM billing.customers WHERE provider = %s AND org_id = %s", (provider, org_id)).fetchone()
+        if row is None:
+            raise Refused(409, "conflict", "That customer belongs to another workspace.")
+        return row[0]
+
+    def refuse_if_provider_paid(self, org_id: UUID, now: datetime | None = None) -> None:
+        """A workspace that already pays through a provider (either one) cannot buy a second plan."""
+        with self.pool.connection() as conn:
+            row = conn.execute("SELECT status, period_end FROM billing.subscriptions WHERE org_id = %s AND provider_subscription_id IS NOT NULL", (org_id,)).fetchone()
+        if row and row[0] in GOOD_STANDING and row[1] > (now or datetime.now(UTC)):
+            raise Refused(409, "conflict", "This workspace already has a subscription. Change it in the billing portal.")
+
+    def stripe_price(self, plan_key: str, amount_minor: int | None = None, currency: str | None = None) -> str | None:
+        """The Stripe price a plan is on sale as; with an amount and currency, only when it still costs that."""
+        with self.pool.connection() as conn:
+            row = conn.execute(
+                "SELECT s.price_id, s.amount_minor, s.currency FROM billing.stripe_prices s JOIN billing.plans p ON p.key = s.plan_key AND p.active "
+                "WHERE s.plan_key = %s AND s.on_sale", (plan_key,)).fetchone()
+        return row[0] if row and amount_minor in (None, row[1]) and currency in (None, row[2]) else None
+
+    def sell_stripe_price(self, price_id: str, plan_key: str, amount_minor: int, currency: str) -> None:
+        """Puts a plan on sale at a new Stripe price. The older ones stay known, for the agencies who still pay them."""
+        with self.pool.connection() as conn, conn.transaction():
+            conn.execute("UPDATE billing.stripe_prices SET on_sale = false WHERE plan_key = %s AND on_sale", (plan_key,))
+            conn.execute("INSERT INTO billing.stripe_prices (price_id, plan_key, amount_minor, currency) VALUES (%s, %s, %s, %s) "
+                         "ON CONFLICT (price_id) DO UPDATE SET on_sale = true", (price_id, plan_key, amount_minor, currency))
+
+    def record_webhook(self, provider: str, event: dict, now: datetime | None = None, received: dict | None = None) -> tuple[bool, str | None]:
+        """Stores a provider event once and applies it. Returns (new, org whose standing changed). `received` is the event as the
+        provider sent it, kept instead of `event` when that is our reading of it (Stripe)."""
         event_id, event_type = str(event.get("event_id") or ""), str(event.get("event_type") or "")
         if not event_id or not event_type:
             raise Refused(400, "bad_request", "The event has no id or type.")
         with self.pool.connection() as conn, conn.transaction():
             cur = conn.execute(
                 "INSERT INTO billing.webhook_events (provider, event_id, event_type, payload) VALUES (%s, %s, %s, %s) ON CONFLICT DO NOTHING",
-                (provider, event_id, event_type, json.dumps(event)),
+                (provider, event_id, str((received or {}).get("type") or event_type), json.dumps(received or event)),
             )
             if cur.rowcount == 0:
                 return False, None
@@ -385,6 +423,9 @@ class Store:
         named = (data.get("custom_data") or {}).get("org_id")
         org = _uuid_or_none(named)
         payer = _uuid_or_none((data.get("custom_data") or {}).get("payer_id"))
+        if data.get("customer_id"):  # Stripe's events name the customer, not the workspace
+            known = conn.execute("SELECT org_id FROM billing.customers WHERE provider = %s AND customer_id = %s", (provider, data["customer_id"])).fetchone()
+            org = str(known[0]) if known else None
         if named and org is None:
             log.warning("event %s names a workspace that is no id: kept, not applied", event_type)
             return None
@@ -400,7 +441,8 @@ class Store:
                 # Paddle always says when an event happened; without it the event cannot be put in order (CRM-32 review).
                 log.warning("subscription event %s without a time it happened: kept, not applied", event_type)
                 return None
-            plan = conn.execute("SELECT key FROM billing.plans WHERE provider_price_id = %s", (price,)).fetchone()
+            sold_as = "SELECT plan_key FROM billing.stripe_prices WHERE price_id = %s" if provider == "stripe" else "SELECT key FROM billing.plans WHERE provider_price_id = %s"
+            plan = conn.execute(sold_as, (price,)).fetchone()
             if plan is None:
                 log.warning("subscription event %s names a price that is no plan here: kept, not applied", event_type)
                 return None
@@ -456,8 +498,8 @@ class Store:
                 return None
             conn.execute(
                 "INSERT INTO billing.payments (org_id, provider, provider_payment_id, amount_minor, currency, status, at) "
-                "VALUES (%s, %s, %s, %s, %s, 'completed', coalesce(%s::timestamptz, now())) ON CONFLICT DO NOTHING",
-                (org, provider, data["id"], money.parse_provider_minor(amount), currency, data.get("billed_at")),
+                "VALUES (%s, %s, %s, %s, %s, %s, coalesce(%s::timestamptz, now())) ON CONFLICT DO NOTHING",
+                (org, provider, data["id"], money.parse_provider_minor(amount), currency, data.get("payment_status") or "completed", data.get("billed_at")),
             )
             return None
         return None
