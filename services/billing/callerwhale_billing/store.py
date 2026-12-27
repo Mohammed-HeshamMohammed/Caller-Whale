@@ -114,10 +114,10 @@ class Store:
 
     def plans(self) -> list[dict]:
         """The plans offered. per_person: sold for `seats` people or more, and the price is for that many. on_sale: Stripe has a
-        price for exactly what the plan costs now."""
+        price for exactly what the plan costs now. sold_online: may be put on sale at all."""
         with self.pool.connection() as conn, conn.cursor(row_factory=dict_row) as cur:
             cur.execute(
-                "SELECT p.key, p.name, p.seats, p.monthly_minutes, p.price_minor, p.currency, p.per_person, EXISTS (SELECT 1 FROM billing.stripe_prices s "
+                "SELECT p.key, p.name, p.seats, p.monthly_minutes, p.price_minor, p.currency, p.per_person, p.sold_online, EXISTS (SELECT 1 FROM billing.stripe_prices s "
                 "WHERE s.plan_key = p.key AND s.on_sale AND s.currency = p.currency "
                 "AND s.amount_minor = p.price_minor / CASE WHEN p.per_person THEN p.seats ELSE 1 END) AS on_sale "
                 "FROM billing.plans p WHERE p.active ORDER BY p.price_minor, p.key")

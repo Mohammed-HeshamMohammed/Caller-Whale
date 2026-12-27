@@ -66,7 +66,8 @@ with an earlier membership end.
 3. Set `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET` and `STRIPE_RETURN_URL` (`https://callerwhale.com/dashboard`, where the owner's plan is) in Coolify, and
    the gateway's `BILLING_URL`. Auth also needs `AUTH_BILLING_URL` and `AUTH_BILLING_TOKEN`; from then on it reads every plan from billing, and no
    longer from the memberships it kept itself, so those must be given again in billing.
-4. Run `python -m callerwhale_billing stripe-prices` in the container. It makes a product and a monthly price for each plan that has a price.
+4. Run `python -m callerwhale_billing stripe-prices` in the container. It makes a product and a monthly price for each plan that has a price
+   and may be sold online (`plans.sold_online`: not Pro, until its price is settled).
    Run it again after a plan's price changes: agencies on the old price keep it. Until then the plan is not on sale.
 5. Save the customer portal's settings in Stripe, and leave changing plans there off. Upgrades (D433) have a page of their own: billing makes a
    second set of portal settings for each price the first time someone moves to it (`_upgrade_page`), which allows that price only and takes the

@@ -157,7 +157,8 @@ only one. Built, to review: see [the staff dashboard](staff-dashboard.md).
 - **Team is for 3 people who call, or more.** The owner says how many, and pays for each; seats, minutes and the other limits follow that number.
 - **Moving to a bigger plan (D433):** the owner presses **Upgrade** on the dashboard, chooses any bigger plan, or more people on Team, and agrees
   on Stripe's page, which shows the difference to pay today. Moving to a smaller plan goes through staff for now. Built, to review.
-- **Plans** are planned as Solo, Duo, Team and Pro, with a trial for a new agency. Prices are drafts: see
+- **Plans** are planned as Solo, Duo, Team and Pro, with a trial for a new agency. The website's prices
+  are the ones to be charged (Solo $199, Duo $299, Team $139 a person; decided 2026-12-27); Pro is not sold until its price is settled. See
   [pricing and market](../../pricing-and-market/README.md).
 - **Call minutes, texts and AI use** are counted against the plan and against monthly budgets per team, person or client.
 - **Seats:** when a smaller plan leaves more people than seats, the owner picks who keeps one. Managers not picked stop making calls; the others

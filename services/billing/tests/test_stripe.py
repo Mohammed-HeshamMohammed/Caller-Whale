@@ -192,7 +192,7 @@ class StripeStoreTest(unittest.TestCase):
         sold = {plan["key"]: plan for plan in self.client.get("/api/v1/plans").json()["plans"]}
         self.assertEqual((sold["team"]["per_person"], sold["team"]["seats"], sold["solo"]["per_person"]), (True, 3, False))
         with self.pool.connection() as conn:
-            self.assertEqual(conn.execute("SELECT amount_minor FROM billing.stripe_prices WHERE plan_key = 'team' AND on_sale").fetchone(), (14600,), "one person's price")
+            self.assertEqual(conn.execute("SELECT amount_minor FROM billing.stripe_prices WHERE plan_key = 'team' AND on_sale").fetchone(), (13900,), "one person's price")
         for people in (1, 2):
             res = self.buy("team", people=people)
             self.assertEqual((res.status_code, res.json()["code"], res.json()["error"]), (400, "too_few_people", "Team is for 3 people or more."))
@@ -214,9 +214,22 @@ class StripeStoreTest(unittest.TestCase):
         self.assertEqual((standing["plan"], standing["seats"], standing["minutes_allowed"], standing["provider"]), ("team", 5, 15000, "stripe"))
         self.assertEqual((standing["limits"]["active_leads"], standing["limits"]["clients"]), (5_000_000, None))
         rows = [row for row in self.store.summary(self.clock)["subscriptions"] if row["plan_key"] == "team"]
-        self.assertIn(5 * 14600, [row["price_minor"] for row in rows], "what five people pay counts as revenue")
+        self.assertIn(5 * 13900, [row["price_minor"] for row in rows], "what five people pay counts as revenue")
         self.paid(price=price, quantity=6)  # one more person, added at Stripe
         self.assertEqual(self.store.standing(self.org, self.clock)["seats"], 6)
+
+    def sell_pro(self):
+        """Pro is not sold yet; these check that moving up to it works once it is."""
+        if self.store.stripe_price("pro") is None:
+            self.store.sell_stripe_price("price_pro_test", "pro", 90000, "USD")
+
+    def test_the_pricing_pages_plans_are_sold_at_its_prices_and_pro_is_not_sold(self):
+        plans = {plan["key"]: plan for plan in self.client.get("/api/v1/plans").json()["plans"]}
+        self.assertEqual([(plans[key]["price"], plans[key]["on_sale"]) for key in ("solo", "duo", "team")], [("199.00", True), ("299.00", True), ("417.00", True)])
+        with self.pool.connection() as conn:
+            conn.execute("UPDATE billing.stripe_prices SET on_sale = false WHERE plan_key = 'pro'")
+        self.assertEqual(self.pay.make_prices(self.store), [])
+        self.assertEqual(self.buy("pro").json()["code"], "not_for_sale")
 
     def test_a_plan_is_on_sale_only_at_what_stripe_charges_for_it(self):
         def solo(client):
@@ -335,6 +348,7 @@ class StripeStoreTest(unittest.TestCase):
         return self.ask(f"/v1/orgs/{self.org}/plan-upgrade", {"plan": plan} | more)
 
     def test_every_plan_moves_up_to_any_bigger_one_on_stripes_page(self):
+        self.sell_pro()
         price = {plan: self.store.stripe_price(plan) for plan in ("solo", "duo", "team", "pro")}
         for now, held, to, people, quantity in (
             ("solo", 1, "duo", None, "1"), ("solo", 1, "team", 3, "3"), ("solo", 1, "pro", None, "1"), ("duo", 1, "team", None, "3"),
@@ -375,6 +389,7 @@ class StripeStoreTest(unittest.TestCase):
         self.assertNotIn("configuration", self.web.calls("post", "/v1/billing_portal/sessions")[-1], "the page for the card keeps its own settings")
 
     def test_only_a_bigger_plan_is_an_upgrade(self):
+        self.sell_pro()
         for now, held, to, people in (("solo", 1, "solo", None), ("duo", 1, "solo", None), ("team", 5, "team", 5), ("team", 5, "team", 4),
                                       ("team", 3, "duo", None), ("team", 5, "pro", None), ("pro", 1, "team", 3)):
             with self.subTest(now=now, to=to, people=people):
