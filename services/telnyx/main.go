@@ -57,7 +57,7 @@ type config struct {
 	simSpeed        float64
 	simPrivateKey   string
 	noTimers        bool // tests: settle only when asked
-	anyHours        bool // simulate mode only (SIM_ANY_HOURS=true): try calls and texts at any hour; live always keeps the hours
+	anyHours        bool // simulate mode only (SIM_ANY_HOURS=true): try calls and texts at any hour; live keeps the hours (but see anyHour)
 	carrierCheck    bool // texts wait for the agency's carrier registration (CARRIER_CHECK, on unless "off")
 }
 

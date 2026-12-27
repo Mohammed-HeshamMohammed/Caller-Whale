@@ -9,6 +9,7 @@ import (
 	"log"
 	"net/http"
 	"slices"
+	"strings"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -72,16 +73,26 @@ func (s *server) contactWindow(ctx context.Context, org string) (from, until int
 }
 
 // mayContactNow refuses a call or text outside those hours in the lead's own time (lead_zones.go: from their number's area code, in
-// every zone it spans), or the agency's when the number does not say.
+// every zone it spans), or the agency's when the number does not say. A number the server opened by itself has no hours (anyHour).
 func (s *server) mayContactNow(ctx context.Context, org, phone string) error {
-	if s.cfg.simulate && s.cfg.anyHours {
+	if (s.cfg.simulate && s.cfg.anyHours) || s.anyHour(phone) {
 		return nil
 	}
 	from, until, zones, state := s.leadWindow(ctx, org, phone)
 	if !insideHours(s.now(), zones, state, from, until) {
+		if len(leadZones(phone)) == 0 { // the clock is the agency's, not the lead's
+			return &apiError{http.StatusConflict, "outside_hours", "It is " + s.now().In(zones[0]).Format("Monday 15:04") + " in your agency's time zone. This number does not say where it is, so it is called and texted only between " + windowLabel(s.now(), zones[0], state, from, until) + " your agency's time."}
+		}
 		return &apiError{http.StatusConflict, "outside_hours", "It is " + s.now().In(zones[0]).Format("Monday 15:04") + " where this lead lives. On that day the law there lets them be called and texted only between " + windowLabel(s.now(), zones[0], state, from, until) + " their time."}
 	}
 	return nil
+}
+
+// anyHour is whether a number may be called and texted at any hour: one outside +1 that TELNYX_ALLOWED_PREFIXES lists whole, as the
+// owner of the platform chose it by itself. The United States and Canada, and countries opened by their prefix, keep the hours.
+func (s *server) anyHour(phone string) bool {
+	to := e164(phone)
+	return len(to) > maxPrefix && !strings.HasPrefix(to, "+1") && slices.Contains(s.cfg.allowedPrefixes, to)
 }
 
 // leadWindow is the hours and the zones that count for one lead's number.
