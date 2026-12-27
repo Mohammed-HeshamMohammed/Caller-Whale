@@ -190,15 +190,22 @@ class StripeStoreTest(unittest.TestCase):
         self.assertEqual(datetime.fromisoformat(standing["period_end"]), START + timedelta(days=31))
 
     def test_an_event_that_comes_late_applies_what_is_true_now(self):
-        customer, sub_id, _ = self.paid()
+        # Without a web request, whose log line would land in this test's result: CI looks for it by name.
+        def arrives(sent):
+            return self.store.record_webhook("stripe", stripe_provider.translate(sent, self.pay.subscription, lambda: self.clock), self.clock, sent)[0]
+
+        customer, sub_id = self.store.keep_customer("stripe", self.org, f"cus_{uuid4().hex}"), f"sub_{self.org.hex}"
+        self.web.subscriptions[sub_id] = subscription(sub_id, customer, self.price)
+        arrives(event("customer.subscription.created", {"id": sub_id, "customer": customer}))
+        self.assertEqual(self.store.standing(self.org, self.clock)["status"], "active")
         self.web.subscriptions[sub_id]["status"] = "canceled"
         self.clock += timedelta(minutes=1)
-        self.hook(event("customer.subscription.deleted", {"id": sub_id, "customer": customer}))
+        arrives(event("customer.subscription.deleted", {"id": sub_id, "customer": customer}))
         self.clock += timedelta(minutes=1)
         late = event("customer.subscription.updated", {"id": sub_id, "customer": customer, "status": "active"})
-        self.hook(late)
+        self.assertTrue(arrives(late))
         self.assertEqual(self.store.standing(self.org, self.clock)["status"], "canceled", "the old 'active' in the event is not believed")
-        self.assertTrue(self.hook(late).json()["duplicate"])
+        self.assertFalse(arrives(late), "the same event again is not applied")
 
     def test_an_unpaid_subscription_needs_paying_and_an_unfinished_one_opens_nothing(self):
         self.paid(status="incomplete")
