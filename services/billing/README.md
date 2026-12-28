@@ -78,6 +78,8 @@ with an earlier membership end.
 
 - **Tax:** Stripe is not the seller, so Caller Whale owes the sales tax or VAT (Paddle handles that itself). `STRIPE_AUTOMATIC_TAX` stays
   `false` until the registrations are in Stripe; an accountant says where they are needed.
+- **Billing address:** checkout always asks for it and keeps it on the customer in Stripe, also while no tax is collected, so it is known where each
+  agency is.
 - **Invoiced plans** open the plan at once and are refused while automatic tax is on, as no address is collected.
 - **Changing who pays:** a handover of ownership of an agency that pays through Stripe cannot finish yet, as nothing moves the subscription
   to the new owner.

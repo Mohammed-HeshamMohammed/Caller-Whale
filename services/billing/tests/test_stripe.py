@@ -165,6 +165,7 @@ class StripeStoreTest(unittest.TestCase):
         self.assertEqual((sent["mode"], sent["line_items[0][price]"], sent["line_items[0][quantity]"]), ("subscription", self.price, "1"))
         self.assertEqual(sent["subscription_data[metadata][payer_id]"], str(self.payer))
         self.assertEqual(sent["customer"], self.store.customer("stripe", self.org))
+        self.assertEqual((sent["billing_address_collection"], sent["customer_update[address]"]), ("required", "auto"), "where they are is known from the first sale")
         self.assertFalse([key for key in sent if key.startswith("payment_method_types") or key.startswith("automatic_tax")])
         self.assertIsNone(self.store.standing(self.org, self.clock)["plan"], "only a signed webhook gives the plan")
         self.buy()
@@ -494,11 +495,11 @@ class StripeStoreTest(unittest.TestCase):
         self.assertEqual(self.web.calls("post", "/v1/billing_portal/sessions")[-1]["flow_data[subscription_update_confirm][items][0][price]"], old)
         self.assertEqual(self.store.stripe_price("team"), now)
 
-    def test_automatic_tax_asks_for_the_address_and_is_refused_for_invoices(self):
+    def test_automatic_tax_asks_for_the_tax_id_and_is_refused_for_invoices(self):
         self.pay.automatic_tax = True
         self.buy()
         sent = self.web.calls("post", "/v1/checkout/sessions")[0]
-        self.assertEqual((sent["automatic_tax[enabled]"], sent["billing_address_collection"], sent["customer_update[address]"]), ("true", "required", "auto"))
+        self.assertEqual((sent["automatic_tax[enabled]"], sent["tax_id_collection[enabled]"], sent["billing_address_collection"]), ("true", "true", "required"))
         with self.assertRaises(Refused):
             self.pay.invoice_plan(self.store, self.org, "team", "a@example.com", 14, uuid4())
 
