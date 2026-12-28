@@ -123,7 +123,7 @@ export function Practice({ request, auth, canManage, onAgency }: { request: Api;
 }
 
 /** Which of the sign-in service's optional settings are missing, by name. */
-type ServiceSettings = { service: string; settings?: { names: string[]; set: boolean; without: string }[]; error?: string };
+type ServiceSettings = { service: string; settings?: { names: string[]; set: boolean; without: string; by_choice?: boolean }[]; error?: string };
 
 /** Every service's missing optional settings, named by service, and any service that could not be asked (CRM-48). Names only, never a value. */
 export function SettingsCheck({ request }: { request: Api }) {
@@ -132,12 +132,14 @@ export function SettingsCheck({ request }: { request: Api }) {
   useEffect(() => { request("GET", "/v1/admin/settings-check").then(result => setList(result.services || [{ service: "auth", settings: result.settings || [] }]), reason => setError(errorText(reason, "The settings could not be checked."))); }, []);
   if (error) return <p role="alert">{error}</p>;
   if (!list) return <p className="muted" role="status">Loading…</p>;
-  const open = list.map(item => ({ ...item, missing: (item.settings || []).filter(setting => !setting.set) })).filter(item => item.error || item.missing.length > 0);
-  if (open.length === 0) return <p className="muted">Every service's settings are in place ({list.map(item => item.service).join(", ")}).</p>;
+  const open = list.map(item => ({ ...item, missing: (item.settings || []).filter(setting => !setting.set && !setting.by_choice) })).filter(item => item.error || item.missing.length > 0);
+  const byChoice = list.flatMap(item => (item.settings || []).filter(setting => !setting.set && setting.by_choice));
   return <>{open.map(item => <div key={item.service}>
     <h3>{item.service}</h3>
     {item.error ? <p className="notice bad">Not checked: {item.error}</p> : <ul className="goals-set">{item.missing.map(setting => <li key={setting.names[0]}><code>{setting.names.join(", ")}</code> <span className="muted">{setting.without}</span></li>)}</ul>}
-  </div>)}<p className="muted">Checked: {list.map(item => item.service).join(", ")}.</p></>;
+  </div>)}{open.length === 0 && <p className="muted">Nothing is missing.</p>}
+    {byChoice.length > 0 && <><h3>Off by choice</h3><p className="muted">Nothing to fix here: these stay off until you decide otherwise.</p><ul className="goals-set">{byChoice.map(setting => <li key={setting.names[0]}><code>{setting.names.join(", ")}</code> <span className="muted">{setting.without}</span></li>)}</ul></>}
+    <p className="muted">Checked: {list.map(item => item.service).join(", ")}.</p></>;
 }
 
 /** Asked of an agency's owner and admins every three months: would you recommend us? */

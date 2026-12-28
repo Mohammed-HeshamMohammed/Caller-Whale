@@ -89,6 +89,28 @@ func TestRoutineGoesToEveryone(t *testing.T) {
 	}
 }
 
+// Before anyone's phone is set up the relay still starts, since the status page and the monitoring screens read it. Alerts are kept.
+func TestNobodyToTell(t *testing.T) {
+	for _, targets := range []string{"", "a-token-without-a-name"} {
+		env := map[string]string{"RELAY_TOKEN": token, "MONITOR_TOKEN": token, "PUSH_TARGETS": targets, "ONCALL_ORDER": "owner,cofounder"}
+		cfg, err := loadConfig(func(k string) string { return env[k] })
+		if err != nil {
+			t.Fatal(err)
+		}
+		s := &server{cfg: cfg, http: http.DefaultClient, now: time.Now}
+		if code := send(t, s, "urgent", firing, token); code != 204 {
+			t.Fatalf("an alert with nobody to tell: %d", code)
+		}
+		r := httptest.NewRequest("GET", "/monitor/alerts", nil)
+		r.Header.Set("Authorization", "Bearer "+token)
+		w := httptest.NewRecorder()
+		s.handler().ServeHTTP(w, r)
+		if w.Code != 200 || !strings.Contains(w.Body.String(), "Calls are failing") || !strings.Contains(w.Body.String(), `"on_call":""`) {
+			t.Fatalf("the kept alert: %d %s", w.Code, w.Body)
+		}
+	}
+}
+
 func TestSettings(t *testing.T) {
 	if _, err := loadConfig(func(k string) string { return map[string]string{"RELAY_TOKEN": "short"}[k] }); err == nil {
 		t.Fatal("a short token")

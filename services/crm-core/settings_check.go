@@ -20,6 +20,8 @@ type settingCheck struct {
 	Names   []string `json:"names"`
 	Set     bool     `json:"set"`
 	Without string   `json:"without"`
+	// ByChoice: off until someone decides otherwise, so the dashboard lists it apart from what is missing.
+	ByChoice bool `json:"by_choice,omitempty"`
 }
 
 // serviceSettings is one service's check, or why it could not be had.
@@ -32,6 +34,9 @@ type serviceSettings struct {
 func settingsOf(c config) []settingCheck {
 	check := func(set bool, without string, names ...string) settingCheck {
 		return settingCheck{Names: names, Set: set, Without: without}
+	}
+	byChoice := func(set bool, without, name string) settingCheck {
+		return settingCheck{Names: []string{name}, Set: set, Without: without, ByChoice: true}
 	}
 	return []settingCheck{
 		check(c.notifyURL != "", "The website's contact form goes nowhere.", "NOTIFY_URL"),
@@ -47,9 +52,9 @@ func settingsOf(c config) []settingCheck {
 		check(c.emailRegion == "" || c.emailConfigSet != "", "Bounces and complaints are not counted, so no agency's email is held back for them.", "EMAIL_SES_CONFIGURATION_SET"),
 		check(c.notifyMailURL != "" && c.notifyMailToken != "", "Scheduled report emails are not sent.", "NOTIFY_MAIL_URL", "NOTIFY_MAIL_TOKEN"),
 		check(c.clamdAddr != "", "Uploaded files are not scanned for viruses.", "CLAMD_ADDR"),
-		check(c.restoreCopyURL != "", "One agency cannot be restored from a backup.", "RESTORE_COPY_URL"),
-		check(c.carrierCheck, "Imports do not wait for the carriers to verify the agency.", "CARRIER_CHECK"),
-		check(c.sharedLearning, "Shared learning is off: it waits for the lawyer to approve the agreement.", "SHARED_LEARNING"),
+		byChoice(c.restoreCopyURL != "", "Set only while one agency is being restored from a backup, then emptied again.", "RESTORE_COPY_URL"),
+		byChoice(c.carrierCheck, "Imports do not wait for the carriers to verify the agency. Switch it on once agencies are registered, or it stops their imports.", "CARRIER_CHECK"),
+		byChoice(c.sharedLearning, "Shared learning is off: it waits for the lawyer to approve the agreement.", "SHARED_LEARNING"),
 	}
 }
 

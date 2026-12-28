@@ -46,7 +46,7 @@ AUTH_GOOGLE_CLIENT_SECRET=<client secret>
 AUTH_NOTIFY_URL=http://notifications:8102
 # Secret caller token matching the notification service's NOTIFY_TOKEN_AUTH. Rotate both together; mismatches break authentication emails.
 AUTH_NOTIFY_TOKEN=<the same value as NOTIFY_TOKEN_AUTH>
-# Secret: what backups, restore tests and test calls report in with (POST /v1/heartbeats/{name}). 32 or more random characters. Empty: off.
+# Secret: what backups, restore tests and test calls report in with (POST /v1/heartbeats/{name}; Coolify's webhook notification sends it inside its address, docs/2-work/owner-settings.md). 32 or more random letters and digits. Empty: off.
 AUTH_HEARTBEAT_TOKEN=
 # Optional. The assistant service's private address, like http://assistant:8109, to draft answers to support conversations for the staff. It is sent the conversation. Empty: no drafts.
 AUTH_ASSISTANT_URL=
