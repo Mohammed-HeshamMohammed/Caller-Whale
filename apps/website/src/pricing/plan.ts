@@ -48,7 +48,7 @@ export const BUILDER_FEATURES: Feature[] = priceRows
 // Extras (add-ons). Quantities are whole units.
 export const ADDONS: { id: string; name: string; unit: string; price: number }[] = [
   { id: "texts", name: "Extra texts", unit: "1,000 texts", price: 15 },
-  { id: "numbers", name: "Extra phone number", unit: "number / month", price: 1 }, // about what a number costs Caller Whale, passed on
+  { id: "numbers", name: "Extra phone number", unit: "number / month", price: 3 }, // the same as EXTRAS in plans.ts
   { id: "lookups", name: "Extra number lookups", unit: "1,000 lookups", price: 10 },
   { id: "leads", name: "Extra active leads", unit: "500,000 leads", price: 10 },
   { id: "emails", name: "Extra campaign emails", unit: "1,000 emails", price: 2 },

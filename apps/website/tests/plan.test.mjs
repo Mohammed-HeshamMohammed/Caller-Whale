@@ -1,6 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { ADDONS, ALL_IN, COSTS, USAGE_MARKUP, BUILDER_FEATURES, FLEX, MORE_PLANS, allInCap, tierPrice, clampSeats, peopleFor, preset, quote, summarize } from "../src/pricing/plan.ts";
+import { EXTRAS } from "../src/pricing/plans.ts";
 
 test("the ready-made plans come to the all-in prices", () => {
   assert.equal(quote(preset("solo")).total, 179); // $295 one by one
@@ -30,7 +31,7 @@ test("dropping features lowers the price and shows the saving against the ready-
 test("extras are added at their own price", () => {
   const s = preset("solo");
   s.addons = { numbers: 2, emails: 2 };
-  assert.equal(quote(s).total, 179 + 2 + 4); // 2 numbers at $1, 2,000 emails at $2
+  assert.equal(quote(s).total, 179 + 6 + 4); // 2 numbers at $3, 2,000 emails at $2
 });
 
 test("power needs three or more people and falls back to standard below that", () => {
@@ -178,8 +179,8 @@ test("tier prices come from the same arithmetic as the builder", () => {
   assert.equal(tierPrice("trial").price, 0);
 });
 
-test("an extra phone number is sold at about what it costs Caller Whale", () => {
-  assert.equal(ADDONS.find(a => a.id === "numbers").price, 1);
+test("an extra phone number costs the same here as on the pricing page", () => {
+  assert.equal(ADDONS.find(a => a.id === "numbers").price, EXTRAS.find(e => e.name === "Extra phone number").price);
 });
 
 test("the all-in price never takes a feature below what its metered parts cost Caller Whale plus the markup", () => {
@@ -210,5 +211,5 @@ test("at the ready-made plans the cap sits well above the metered cost", () => {
 test("extras are never discounted by the all-in price", () => {
   const s = preset("solo");
   s.addons = { texts: 3, numbers: 1, lookups: 2 };
-  assert.equal(quote(s).total, 179 + 45 + 1 + 20);
+  assert.equal(quote(s).total, 179 + 45 + 3 + 20);
 });
