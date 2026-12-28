@@ -56,7 +56,7 @@ export const serverChecks = (ask: Ask = request, send: Send = sendFile) => ({
 export const isRunning = (check: ServerCheck | null) => ["queued", "reading", "checking"].includes(check?.state || "");
 export const hasResults = (check: ServerCheck | null) => ["done", "saving", "saved"].includes(check?.state || "");
 
-/** No service there (its container is not set up, or is down): the gateway says 502, or 404 where it does not know the path, and an
+/** No service there (its container is not set up, or is down): the gateway says 503, or 404 where it does not know the path, and an
  * answer without this page's CORS headers reads as "offline". The page then says where checks do run, instead of an error. */
 export const serviceMissing = (reason: { status?: number }) => [0, 404, 502, 503, 504].includes(reason?.status ?? -1);
 

@@ -205,17 +205,17 @@ class ServerTest(unittest.TestCase):
         for odd in ({"calls": "lots"}, {"deals_value": "n/a"}):
             FakeCRM.totals = json.dumps({"totals": odd}).encode()
             with contextlib.redirect_stdout(io.StringIO()):
-                self.assertEqual(self.get("/api/v1/files/report?period=week")[0], 502)
+                self.assertEqual(self.get("/api/v1/files/report?period=week")[0], 503)
         FakeCRM.totals, FakeCRM.cut = None, "soon"
         try:
             with contextlib.redirect_stdout(io.StringIO()):
-                self.assertEqual(self.get("/api/v1/files/call-list")[0], 502)
+                self.assertEqual(self.get("/api/v1/files/call-list")[0], 503)
         finally:
             FakeCRM.cut = ""
         FakeCRM.totals = b"not json"
         with contextlib.redirect_stdout(io.StringIO()) as logged:
             status, _, body = self.get("/api/v1/files/report?period=week")
-        self.assertEqual((status, "could not be made" in json.loads(body)["error"]), (502, True))
+        self.assertEqual((status, "could not be made" in json.loads(body)["error"]), (503, True))
         self.assertIn("JSONDecodeError", logged.getvalue())
 
     def test_a_long_list_runs_over_pages(self) -> None:

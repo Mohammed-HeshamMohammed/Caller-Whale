@@ -498,6 +498,11 @@ func TestPhoneCodesAndDigestsKeepTheirLimits(t *testing.T) {
 		texts := tel.sent()
 		return strings.TrimSuffix(strings.Fields(texts[len(texts)-1]["text"])[5], ".")
 	}
+	// A code the carrier does not text is a 503, which reaches the browser with its words.
+	works := e.s.out.sms
+	e.s.out.sms = newSMSSender("another-key", "+15550000000", tel.srv.URL)
+	e.as(503, ann, "", "POST", "/api/v1/notifications/phone", map[string]string{"phone": "(555) 010-2030"})
+	e.s.out.sms = works
 	e.as(200, ann, "", "POST", "/api/v1/notifications/phone", map[string]string{"phone": "(555) 010-2030"})
 	e.as(200, ann, "", "POST", "/api/v1/notifications/phone/confirm", map[string]string{"code": lastCode()})
 

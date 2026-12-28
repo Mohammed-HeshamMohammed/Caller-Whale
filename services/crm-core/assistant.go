@@ -65,8 +65,9 @@ func postJSON(ctx context.Context, url, token string, body, into any) error {
 			msg = "The assistant did not answer. Try again in a moment."
 		}
 		status := res.StatusCode
-		if status != http.StatusPaymentRequired && status != http.StatusTooManyRequests && status != http.StatusServiceUnavailable {
-			status = http.StatusBadGateway
+		if status != http.StatusPaymentRequired && status != http.StatusTooManyRequests {
+			// 503, not 502: Cloudflare puts its own page in place of a 502, and the browser never sees these words.
+			status = http.StatusServiceUnavailable
 		}
 		return &apiError{status, "assistant", msg}
 	}

@@ -101,7 +101,9 @@ class Stripe:
             log.error("Stripe refused or did not answer: %s, code %s, request %s", type(error).__name__, error.code, error.request_id)
             if isinstance(error, (stripe.APIConnectionError, stripe.RateLimitError, stripe.APIError)):
                 raise Refused(503, "payment_provider_unavailable", "The payment provider is not answering. Try again in a minute.") from error
-            raise Refused(502, "payment_provider_refused", "The payment provider could not do that. Caller Whale's staff can see why.") from error
+            # Sign-in passes this on to the browser. 503, not 502: Cloudflare puts its own page in place of a 502, and the browser never
+            # sees these words.
+            raise Refused(503, "payment_provider_refused", "The payment provider could not do that. Caller Whale's staff can see why.") from error
 
     def subscription(self, subscription_id: str) -> dict:
         return self._ask(self.client.v1.subscriptions.retrieve, subscription_id).to_dict()

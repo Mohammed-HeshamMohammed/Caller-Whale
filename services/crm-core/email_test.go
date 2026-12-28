@@ -211,7 +211,7 @@ func TestLeadEmail(t *testing.T) {
 	provider.mu.Lock()
 	provider.fail = true
 	provider.mu.Unlock()
-	if code, _ := send(); code != http.StatusBadGateway {
+	if code, _ := send(); code != http.StatusServiceUnavailable {
 		t.Fatalf("an email the provider refused: %d", code)
 	}
 	provider.mu.Lock()
