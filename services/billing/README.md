@@ -21,7 +21,7 @@ signed webhooks say.
 | Base directory | `/` |
 | Dockerfile location | `/Dockerfile` |
 | Port | 8103 |
-| Network alias | `billing`. On the server it is only `billing-for-gateway` so far (the gateway's `BILLING_URL`), so no other service reaches it yet: check their billing settings before adding `billing` |
+| Network alias | `billing`. On the server it is only `billing-for-gateway` so far (used by the gateway, auth and the monitoring checks), so the phone service and the CRM do not reach it yet: check their billing settings before adding `billing` |
 | Domain | none |
 | Settings | every key in `env/billing.production.example`, in Coolify only |
 

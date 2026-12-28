@@ -14,9 +14,10 @@ test("calls, texts and sign-in are urgent; the speed targets are watched (D301, 
   assert.equal(new Set(rules.map(rule => rule.uid)).size, rules.length);
 });
 
-test("only the relay's token is expanded by Grafana; every other $ is literal", () => {
+test("a summary names what broke, and only the relay's token is expanded by Grafana", () => {
   const text = render();
-  const singles = text.replace(/\$\$/g, "").match(/\$[A-Za-z_{]+/g);
-  assert.deepEqual([...new Set(singles)], ["$RELAY_TOKEN"]);
-  assert.ok(text.includes("{{ $$labels.instance }}"));
+  assert.ok(text.includes('summary: "{{ $labels.instance }} is not answering"'));
+  assert.ok(!text.includes("$$"), "Grafana takes summaries as written, so a doubled $ breaks them");
+  const elsewhere = text.replace(/^ +(annotations|expr): .*$/gm, "").match(/\$[A-Za-z_{]+/g);
+  assert.deepEqual([...new Set(elsewhere)], ["$RELAY_TOKEN"]);
 });
