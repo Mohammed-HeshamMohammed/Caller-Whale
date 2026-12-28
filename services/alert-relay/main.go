@@ -3,7 +3,7 @@
 // a routine one goes to everyone (Grafana holds routine alerts at night). Pushes go to ntfy topics (ntfy is open source: the ntfy
 // app on each phone subscribes to its person's secret topic). It runs on the monitoring resource's private network only.
 //
-// Settings: RELAY_TOKEN (32+ characters; Grafana's contact points send it), PUSH_TARGETS ("owner=https://ntfy.sh/<topic>,
+// Settings: RELAY_TOKEN (32+ characters; Grafana's contact points send it), PUSH_TARGETS (empty: alerts are only kept; "owner=https://ntfy.sh/<topic>,
 // cofounder=https://ntfy.sh/<topic>"), ONCALL_ORDER ("owner,cofounder": whose week comes first), ONCALL_FROM (the Monday the
 // first person's week starts, 2026-11-23), ALERTS_URL (the link sent with each alert, Grafana's alert list), PROMETHEUS_URL
 // (default http://prometheus:9090, for GET /probes: which services answer their health check, read by auth's status page), LOKI_URL
@@ -62,10 +62,10 @@ func loadConfig(getenv func(string) string) (config, error) {
 		}
 		c.targets[strings.TrimSpace(name)] = strings.TrimSpace(url)
 	}
-	if len(c.targets) == 0 {
-		return c, errors.New("set PUSH_TARGETS, like owner=https://ntfy.sh/<topic>,cofounder=https://ntfy.sh/<topic>")
-	}
 	for _, name := range strings.Split(getenv("ONCALL_ORDER"), ",") {
+		if len(c.targets) == 0 {
+			break // nobody's phone is set up yet: the checks, numbers and logs work, and alerts are only kept
+		}
 		if name = strings.TrimSpace(name); name != "" {
 			if _, ok := c.targets[name]; !ok {
 				return c, fmt.Errorf("ONCALL_ORDER names %s, who has no PUSH_TARGETS address", name)
@@ -90,8 +90,11 @@ func loadConfig(getenv func(string) string) (config, error) {
 	return c, nil
 }
 
-// onCall is whose week it is: the order repeats a week at a time from ONCALL_FROM.
+// onCall is whose week it is: the order repeats a week at a time from ONCALL_FROM. Empty while nobody has a phone set up.
 func (c config) onCall(now time.Time) string {
+	if len(c.order) == 0 {
+		return ""
+	}
 	weeks := int(now.Sub(c.from).Hours() / (24 * 7))
 	if now.Before(c.from) {
 		weeks--
@@ -202,6 +205,11 @@ func (s *server) alerts(w http.ResponseWriter, r *http.Request) {
 		w.WriteHeader(http.StatusNoContent)
 		return
 	}
+	if len(s.cfg.order) == 0 {
+		log.Printf("WARN alert sent to nobody, set PUSH_TARGETS: %s", strings.Join(lines, "; "))
+		w.WriteHeader(http.StatusNoContent) // kept for the dashboard; Grafana trying again would change nothing
+		return
+	}
 	title := "Caller Whale: " + lines[0]
 	if len(lines) > 1 {
 		title = fmt.Sprintf("Caller Whale: %d alerts", len(lines))
@@ -269,6 +277,9 @@ func main() {
 	cfg, err := loadConfig(os.Getenv)
 	if err != nil {
 		log.Fatal(err)
+	}
+	if len(cfg.order) == 0 {
+		log.Print("WARN no phone gets alerts: set PUSH_TARGETS, like owner=https://ntfy.sh/<topic>,cofounder=https://ntfy.sh/<topic>")
 	}
 	s := &server{cfg: cfg, http: &http.Client{Timeout: 10 * time.Second}, now: time.Now, started: time.Now()}
 	log.Printf("INFO alert relay on port %s; on call this week: %s", cfg.port, cfg.onCall(time.Now()))
