@@ -181,6 +181,47 @@ func TestANumberListedWholeHasNoHours(t *testing.T) {
 	}
 }
 
+// A call outside +1 ends after 30 minutes, also one a US call is transferred to; the others after 4 hours.
+func TestCallsAbroadEndAfter30Minutes(t *testing.T) {
+	e := newEnv(t)
+	e.turnOnDialPad()
+	e.s.cfg.allowedPrefixes = []string{"+1", "+201012345678"}
+	limit := func(phone string) int {
+		t.Helper()
+		e.sim.mu.Lock()
+		defer e.sim.mu.Unlock()
+		for _, c := range e.sim.calls {
+			if c.to == phone {
+				return c.limit
+			}
+		}
+		t.Fatalf("no call to %s", phone)
+		return 0
+	}
+	e.typed("+201012345678", "auto")
+	if got := limit("+201012345678"); got != 30*60 {
+		t.Fatalf("to Egypt: %d seconds", got)
+	}
+	e.typed("+15125550001", "auto")
+	if got := limit("+15125550001"); got != 4*3600 {
+		t.Fatalf("to the US: %d seconds", got)
+	}
+
+	e = newEnv(t)
+	e.turnOnDialPad()
+	e.s.cfg.allowedPrefixes = []string{"+1", "+201012345678"}
+	_, out := e.call("POST", "/api/v1/calls", map[string]any{"phone": "+15125550001"})
+	id := out["id"].(string)
+	for e.loadCall(id).AnsweredAt == nil && e.sim.step() {
+	}
+	if status, out := e.call("POST", "/api/v1/calls/"+id+"/transfer", map[string]any{"to": "+201012345678"}); status != 200 {
+		t.Fatalf("transfer: %d %v", status, out)
+	}
+	if got := limit("+201012345678"); got != 30*60 {
+		t.Fatalf("transferred to Egypt: %d seconds", got)
+	}
+}
+
 // A number that is a lead's is called as that lead, dial pad on or off, and logged on it.
 func TestATypedLeadsNumberIsCalledAsTheLead(t *testing.T) {
 	e := newEnv(t)

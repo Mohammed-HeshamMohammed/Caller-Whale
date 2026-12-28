@@ -2,6 +2,11 @@ import { canEditLead, capability, visibleLeads } from "./model.ts";
 import { phoneNumberKey as dialNumberKey } from "./phone.ts";
 export { phoneNumberKey as dialNumberKey } from "./phone.ts";
 
+/** What to tell the caller about how long a call may last: outside +1 the phone service ends it (timeLimit in services/telnyx/calls.go). */
+export function callLimitNote(phone) {
+  return /^\s*\+(?!\s*1)/.test(String(phone || "")) ? "Calls outside the US and Canada end after 30 minutes." : "";
+}
+
 /** Resolve a typed number without creating a lead or bypassing an existing contact's calling restrictions. */
 export function dialerTarget(state, number) {
   if (!capability(state, "call")) return { error: "Calling is outside this role." };

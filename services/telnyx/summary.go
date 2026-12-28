@@ -119,7 +119,7 @@ func (s *server) askAssistant(ctx context.Context, task, facts string) (string, 
 		Usage aiUsage `json:"usage"`
 	}
 	if res.StatusCode != http.StatusOK || json.Unmarshal(data, &out) != nil || strings.TrimSpace(out.Text) == "" {
-		return "", aiUsage{}, &apiError{http.StatusBadGateway, "assistant", "The assistant did not answer. Try again in a moment."}
+		return "", aiUsage{}, &apiError{http.StatusServiceUnavailable, "assistant", "The assistant did not answer. Try again in a moment."}
 	}
 	return out.Text, out.Usage, nil
 }

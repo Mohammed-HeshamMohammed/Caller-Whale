@@ -41,6 +41,16 @@ func forbidden(message string) error   { return &apiError{http.StatusForbidden, 
 func notFound(message string) error    { return &apiError{http.StatusNotFound, "not_found", message} }
 func conflictErr(message string) error { return &apiError{http.StatusConflict, "refused", message} }
 
+// carrierErr is what a person is told when the carrier did not do something. It is a 503, not a 502: Cloudflare puts its own page in
+// place of a 502, without the headers that let the browser read it, so the CRM saw a CORS error instead of the words.
+func carrierErr(err error, message string) error {
+	var no *refusal
+	if errors.As(err, &no) && strings.Contains(no.what, "billing_blocked") {
+		message = "Calls and texts are paused: the phone company has blocked Caller Whale's account over billing. Tell Caller Whale support."
+	}
+	return &apiError{http.StatusServiceUnavailable, "carrier", message}
+}
+
 func writeJSON(w http.ResponseWriter, status int, body any) {
 	w.Header().Set("Content-Type", "application/json")
 	w.Header().Set("Cache-Control", "no-store")
@@ -757,7 +767,7 @@ func (s *server) putNumber(q *req) error {
 			return conflictErr("That number is not on the Telnyx account yet. Buy it there first.")
 		} else if err != nil {
 			log.Printf("WARN setting up %s: %v", maskNumber(phone), err)
-			return &apiError{http.StatusBadGateway, "carrier", "The carrier did not set the number up. Try again in a moment."}
+			return carrierErr(err, "The carrier did not set the number up. Try again in a moment.")
 		}
 	}
 	if ask.Default {
@@ -793,7 +803,7 @@ func (s *server) callingToken(q *req) error {
 	// TEL-34 review: no token while a browser could dial out by itself.
 	if out, err := s.carrier.browserDialsOut(ctx); err != nil {
 		log.Printf("WARN checking the browser calling connection: %v", err)
-		return &apiError{502, "carrier", "The carrier could not be asked about browser calling. Try again in a moment."}
+		return carrierErr(err, "The carrier could not be asked about browser calling. Try again in a moment.")
 	} else if out {
 		log.Printf("WARN TELNYX_SIP_CONNECTION_ID has an outbound voice profile: browser calling tokens are refused")
 		return conflictErr("Browser calling is off: the credential SIP connection can place calls on its own. Remove its outbound voice profile in the Telnyx portal.")
@@ -804,7 +814,7 @@ func (s *server) callingToken(q *req) error {
 		id, username, err := s.carrier.credential(ctx, "callerwhale-"+q.sc.userID)
 		if err != nil {
 			log.Printf("WARN making a calling login: %v", err)
-			return &apiError{502, "carrier", "The carrier did not make a calling login. Try again in a moment."}
+			return carrierErr(err, "The carrier did not make a calling login. Try again in a moment.")
 		}
 		if _, err = s.st.db.Exec(ctx, `INSERT INTO agent_credentials (user_id, credential_id, sip_username, connection_id) VALUES ($1, $2, $3, $4) ON CONFLICT (user_id) DO NOTHING`,
 			q.sc.userID, id, username, s.cfg.sipConnectionID); err != nil {
@@ -817,7 +827,7 @@ func (s *server) callingToken(q *req) error {
 	token, err := s.carrier.webrtcToken(ctx, credID)
 	if err != nil {
 		log.Printf("WARN issuing a calling token: %v", err)
-		return &apiError{502, "carrier", "The carrier did not issue a calling token. Try again in a moment."}
+		return carrierErr(err, "The carrier did not issue a calling token. Try again in a moment.")
 	}
 	writeJSON(q.w, http.StatusOK, map[string]any{"token": token, "carrier": "telnyx", "simulated": s.cfg.simulate})
 	return nil

@@ -76,7 +76,7 @@ type simEntry struct {
 
 type simCall struct {
 	ccid, leg, session, from, to, state, direction, scenario, amdMode string
-	timeout                                                           int
+	timeout, limit                                                    int // seconds it may ring, and last
 	t, start                                                          time.Time
 	answered, ended, recording, captioning                            bool
 	streamTrack                                                       string // what streaming_start asked for: inbound_track, outbound_track or both_tracks
@@ -357,6 +357,7 @@ func (s *simulator) dial(w http.ResponseWriter, r *http.Request) {
 		ClientState string `json:"client_state"`
 		AMD         string `json:"answering_machine_detection"`
 		Timeout     int    `json:"timeout_secs"`
+		Limit       int    `json:"time_limit_secs"`
 		Supervise   string `json:"supervise_call_control_id"`
 		Role        string `json:"supervisor_role"`
 	}
@@ -384,7 +385,7 @@ func (s *simulator) dial(w http.ResponseWriter, r *http.Request) {
 	}
 	scenario := simScenarioFor(r.Header.Get("X-Sim-Scenario"), ask.To)
 	c := s.newCall("outgoing", ask.From, ask.To, ask.ClientState, scenario)
-	c.amdMode, c.timeout = ask.AMD, ask.Timeout
+	c.amdMode, c.timeout, c.limit = ask.AMD, ask.Timeout, ask.Limit
 	if c.timeout <= 0 {
 		c.timeout = 30
 	}
@@ -576,6 +577,9 @@ func (s *simulator) action(w http.ResponseWriter, r *http.Request) {
 		}
 		leg := s.newCall("outgoing", c.to, to, state, "closer")
 		leg.parent, leg.t, leg.start = c, c.t, c.t
+		if secs, ok := body["time_limit_secs"].(float64); ok {
+			leg.limit = int(secs)
+		}
 		s.mu.Lock()
 		c.transferred = leg
 		s.mu.Unlock()

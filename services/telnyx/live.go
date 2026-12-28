@@ -68,7 +68,7 @@ func (s *server) joinCall(ctx context.Context, sc scope, id, mode string) (map[s
 		TimeoutSecs: 30, SuperviseID: *c.CallControlID, SupervisorRole: role})
 	if err != nil {
 		log.Printf("WARN join %s: %v", c.ID, err)
-		return nil, &apiError{502, "carrier", "The carrier did not connect you. Try again in a moment."}
+		return nil, carrierErr(err, "The carrier did not connect you. Try again in a moment.")
 	}
 	if _, err = s.st.db.Exec(ctx, `INSERT INTO call_joins (id, call_id, user_id, mode, call_control_id, joined_at) VALUES ($1, $2, $3, $4, $5, $6)`,
 		joinID, c.ID, sc.userID, mode, answer.CallControlID, s.now()); err != nil {
@@ -148,7 +148,7 @@ func (s *server) pauseRecording(ctx context.Context, sc scope, id string, pause 
 		action = "record_pause"
 	}
 	if err := s.carrier.action(ctx, *c.CallControlID, action, nil); err != nil {
-		return &apiError{502, "carrier", "The carrier did not take that. Try again."}
+		return carrierErr(err, "The carrier did not take that. Try again.")
 	}
 	if pause {
 		_, err = s.st.db.Exec(ctx, `INSERT INTO recording_pauses (call_id, paused_at) VALUES ($1, $2)`, id, s.now())
