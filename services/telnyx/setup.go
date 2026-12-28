@@ -229,7 +229,7 @@ func (s *server) claimNumber(ctx context.Context, sc scope) (string, error) {
 	}
 	if err != nil {
 		log.Printf("WARN looking for a phone number at Telnyx: %v", err)
-		return "", &apiError{http.StatusBadGateway, "carrier", "The carrier could not be asked for the phone number. Try again in a moment."}
+		return "", carrierErr(err, "The carrier could not be asked for the phone number. Try again in a moment.")
 	}
 	if phone == "" {
 		log.Print("WARN no free phone number on the Telnyx account: buy one in the Telnyx portal")

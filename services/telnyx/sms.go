@@ -199,7 +199,7 @@ func (s *server) deliver(ctx context.Context, org, lead, id, from, to, text, sce
 	if err != nil {
 		log.Printf("WARN text %s: %v", id, err)
 		_, _ = s.st.db.Exec(ctx, `UPDATE sms_messages SET status = 'failed', error = $2, updated_at = now() WHERE id = $1`, id, err.Error())
-		return nil, &apiError{502, "carrier", "The carrier did not take the text. Try again in a moment."}
+		return nil, carrierErr(err, "The carrier did not take the text. Try again in a moment.")
 	}
 	if err = s.textSent(ctx, id, carrierID); err != nil {
 		return nil, err
