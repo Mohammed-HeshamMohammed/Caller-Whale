@@ -154,10 +154,11 @@ class Stripe:
             "client_reference_id": str(org_id), "subscription_data": {"metadata": {"org_id": str(org_id), "payer_id": str(payer_id)}},
             "success_url": f"{self.return_url}?checkout=done", "cancel_url": f"{self.return_url}?checkout=cancelled",
             "integration_identifier": "callerwhale_plan_qzhvkwmt",
+            # Kept on the customer from the first sale, before any tax is collected: where tax is owed depends on where they are.
+            "billing_address_collection": "required", "customer_update": {"address": "auto", "name": "auto"},
         }
         if self.automatic_tax:
-            params |= {"automatic_tax": {"enabled": True}, "billing_address_collection": "required", "customer_update": {"address": "auto", "name": "auto"},
-                       "tax_id_collection": {"enabled": True}}
+            params |= {"automatic_tax": {"enabled": True}, "tax_id_collection": {"enabled": True}}
         return self._ask(self.client.v1.checkout.sessions.create, params).url
 
     def upgrade(self, store, org_id: UUID, plan: str, people: int | None = None) -> str:
