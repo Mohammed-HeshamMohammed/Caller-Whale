@@ -19,6 +19,10 @@ paths:
     get:
       summary: Recent calls (the person's own, or the workspace's for a wide role); lead_id filters
       responses: { "200": { description: "{calls: [...]}" } }
+  /api/v1/calls/typed:
+    get:
+      summary: "Finished calls to numbers that are not leads, for the CRM's call log: the last 90 days, newest first, at most 1,000. The person's own, or everyone's for someone who sees the whole agency"
+      responses: { "200": { description: "{calls: [{id, user_id, phone, started_at, answered_at, ended_at, ended_by_contact, outcome}]}" } }
   /api/v1/calls/dial-pad:
     get:
       summary: Whether the person may call numbers that are not leads (D402, off to begin with), and what they may change
@@ -32,7 +36,7 @@ paths:
   /api/v1/calls/{id}/disposition:
     post:
       summary: "Wrap-up: how the call went. Body outcome (Reached, Not interested, Callback, Transfer, Language barrier, Wrong person, Wrong number, Do not call, Dead call, or auto), callback_at (for Callback), notes"
-      responses: { "200": { description: Saved; the call is logged once it has ended }, "409": { description: Already logged } }
+      responses: { "200": { description: "Saved; the call is logged once it has ended. On a call already logged: auto or the same outcome changes nothing, Do not call still blocks the number" }, "409": { description: Already logged with another outcome } }
   /api/v1/calls/token: { post: { summary: A short-lived token for the browser's calling kit (Telnyx WebRTC), responses: { "200": { description: "{token}" } } } }
   /api/v1/sms:
     post:

@@ -419,3 +419,23 @@ test("a typed number the server refuses leaves no call on screen and says why", 
   assert.deepEqual(await calling.start(signedIn, typed), { ok: false, mode: "dialer", error: "Calls to numbers that are not leads are off." });
   assert.equal(getCallSession().active, false);
 });
+
+test("a note written after the dialer logged the call is saved by the page, one the dialer took is not", async () => {
+  const { dialer } = fakeDialer([{ id: "call-1", answered_at: null, ended_at: null, hangup_source: "" }]);
+  const calling = createCalling({ dialer, hasDialer: () => true, every: manualClock().every, real: noReal });
+  await calling.start(signedIn, lead);
+  await calling.end();
+  // An unanswered call is logged within seconds: the dialer answers with it as it was, without the note.
+  dialer.wrapUp = async () => ({ id: "call-1", outcome: "No answer", report_state: "reported", notes: "" });
+  assert.deepEqual(await calling.wrapUp({ outcome: "Voicemail", notes: "Try after 5 " }), { logHere: false, noteHere: true });
+  assert.deepEqual(await calling.wrapUp({ outcome: "Voicemail" }), { logHere: false });
+  dialer.wrapUp = async () => ({ id: "call-1", outcome: "Reached", report_state: "due", notes: "Try after 5" });
+  assert.deepEqual(await calling.wrapUp({ outcome: "Reached", notes: "Try after 5 " }), { logHere: false });
+  dialer.wrapUp = async () => {
+    throw Object.assign(new Error("This call is already logged."), { status: 409 });
+  };
+  dialer.get = async () => ({ id: "call-1", outcome: "No answer" });
+  const other = await calling.wrapUp({ outcome: "Wrong number", notes: "Not theirs" });
+  assert.equal(other.noteHere, true);
+  assert.match(other.notice, /logged this call as No answer/);
+});

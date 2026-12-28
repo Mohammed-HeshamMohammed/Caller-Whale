@@ -233,7 +233,7 @@ func (s *server) dialerNumber(w http.ResponseWriter, r *http.Request, ask dialer
 	defer tx.Rollback(ctx)
 	// Every lead of the agency with this number, also those this person may not see: typing a number is not a way around who works it.
 	rows, err := tx.Query(ctx, `SELECT to_jsonb(l), cw_visible_lead(l.id) FROM leads l WHERE l.org_id = cw_org() AND l.deleted_at IS NULL
-		AND crm.phone_key(l.phone) = $1 ORDER BY l.updated_at DESC LIMIT 50`, key)
+		AND l.id IN (`+leadsWithNumber("$1")+`) ORDER BY l.updated_at DESC LIMIT 50`, key)
 	if err != nil {
 		return err
 	}

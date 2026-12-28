@@ -541,6 +541,11 @@ export function reducer(state, action) {
       const existing = (state.callLog || []).find(item => item.id === call.id);
       return { ...state, callLog: [{ ...call, agent: existing?.agent || ROLES[state.role].person }, ...(state.callLog || []).filter(item => item.id !== call.id)] };
     }
+    case "TYPED_CALLS": {
+      // The dialer's list of calls to numbers that are not leads: it replaces the last one, and the rows this device wrote for them.
+      const ids = new Set(action.calls.map(call => call.id));
+      return { ...state, callLog: [...action.calls, ...(state.callLog || []).filter(item => !item.typed && !ids.has(item.id))] };
+    }
     case "MESSAGE": {
       const thread = state.threads.find(item => item.id === action.id);
       const attach = attachmentFor(thread, action.attach);

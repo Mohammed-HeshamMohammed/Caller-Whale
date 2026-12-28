@@ -124,7 +124,13 @@ func markShared(ctx context.Context, tx pgx.Tx, sc scope, key string, a blockAsk
 // flagLeads makes the agency's leads with a number do-not-call, and tells the devices.
 func flagLeads(ctx context.Context, tx pgx.Tx, key string) error {
 	return logLeads(ctx, tx, `UPDATE leads SET do_not_call = true, version = version + 1, updated_at = now()
-		WHERE org_id = cw_org() AND deleted_at IS NULL AND NOT do_not_call AND crm.phone_key(phone) = $1 RETURNING id::text`, key)
+		WHERE org_id = cw_org() AND deleted_at IS NULL AND NOT do_not_call AND id IN (`+leadsWithNumber("$1")+`) RETURNING id::text`, key)
+}
+
+// leadsWithNumber are the ids of the agency's leads with a number (its key, crm.phone_key), found through lead_numbers (0082) without
+// reading every lead.
+func leadsWithNumber(key string) string {
+	return `SELECT lead_id FROM lead_numbers WHERE org_id = cw_org() AND phone_key = ` + key
 }
 
 func logLeads(ctx context.Context, tx pgx.Tx, sql string, args ...any) error {

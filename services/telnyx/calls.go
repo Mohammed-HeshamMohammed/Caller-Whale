@@ -575,7 +575,8 @@ type wrapAsk struct {
 	DNCKind string `json:"dnc_kind"`
 }
 
-// wrapUp is the person saying how a call went. "auto" means "use what the carrier said". It can come before the hangup.
+// wrapUp is the person saying how a call went. "auto" means "use what the carrier said". It can come before the hangup, and after the
+// call was logged without them (wrapUpLogged).
 func (s *server) wrapUp(ctx context.Context, sc scope, id string, ask wrapAsk) (*callRow, error) {
 	c, err := s.ownCall(ctx, sc, id)
 	if err != nil {
@@ -596,29 +597,82 @@ func (s *server) wrapUp(ctx context.Context, sc scope, id string, ask wrapAsk) (
 		}
 		callback = &t
 	}
-	if c.ReportState == "reported" || c.ReportState == "failed" || c.ReportState == "skipped" {
-		return nil, conflictErr("This call is already logged.")
-	}
 	switch ask.DNCKind {
 	case "", "agency", "anyone", "complainer":
 	default:
 		return nil, bad("dnc_kind is agency, anyone or complainer.")
 	}
-	if label == "Do not call" {
-		if _, err = s.st.db.Exec(ctx, `UPDATE calls SET dnc_kind = $2 WHERE id = $1`, c.ID, ask.DNCKind); err != nil {
-			return nil, err
-		}
-	}
-	if _, err = s.st.db.Exec(ctx, `UPDATE calls SET disposition = $2, callback_at = $3, notes = $4,
+	// Asked in the same step: the call may be logged between reading it above and saving this.
+	saved, err := s.st.db.Exec(ctx, `UPDATE calls SET disposition = $2, callback_at = $3, notes = $4,
+			dnc_kind = CASE WHEN $2 = 'Do not call' THEN $6 ELSE dnc_kind END,
 			settle_after = CASE WHEN report_state IN ('due', 'wrapup') THEN $5::timestamptz ELSE settle_after END,
-			report_state = CASE WHEN report_state = 'wrapup' THEN 'due' ELSE report_state END, updated_at = now() WHERE id = $1`,
-		c.ID, label, callback, strings.TrimSpace(ask.Notes), s.now()); err != nil {
+			report_state = CASE WHEN report_state = 'wrapup' THEN 'due' ELSE report_state END, updated_at = now()
+		WHERE id = $1 AND report_state NOT IN ('reported', 'failed', 'skipped')`,
+		c.ID, label, callback, strings.TrimSpace(ask.Notes), s.now(), ask.DNCKind)
+	if err != nil {
 		return nil, err
+	}
+	if saved.RowsAffected() == 0 {
+		return s.wrapUpLogged(ctx, sc, c.ID, label, ask)
 	}
 	if c.EndedAt != nil {
 		s.settleCall(ctx, c.ID)
 	}
 	return s.loadCall(ctx, nil, `id = $1`, c.ID)
+}
+
+// wrapUpLogged answers someone who says how a call went after it was logged: an unanswered call is within seconds, an answered one when
+// the wrap-up time runs out. Leaving it to the carrier, or saying what was logged, changes nothing and is no mistake. "Do not call" is
+// kept however late it comes. Any other outcome is refused: the CRM has the call already.
+func (s *server) wrapUpLogged(ctx context.Context, sc scope, id, label string, ask wrapAsk) (*callRow, error) {
+	c, err := s.loadCall(ctx, nil, `id = $1`, id)
+	if err != nil {
+		return nil, err
+	}
+	if c == nil {
+		return nil, notFound("No such call.")
+	}
+	if label == "auto" || (label == c.Outcome && c.ReportState != "failed") {
+		return c, nil
+	}
+	if label != "Do not call" {
+		return nil, conflictErr("This call is already logged.")
+	}
+	tx, err := s.st.db.Begin(ctx)
+	if err != nil {
+		return nil, err
+	}
+	defer tx.Rollback(ctx)
+	// The outcome of a lead's call stays what the CRM logged; a call to a typed number is only here.
+	if _, err = tx.Exec(ctx, `UPDATE calls SET disposition = $2, dnc_kind = $3, outcome = CASE WHEN lead_id IS NULL THEN $2 ELSE outcome END, updated_at = now() WHERE id = $1`,
+		c.ID, label, ask.DNCKind); err != nil {
+		return nil, err
+	}
+	number, err := queueAskedOnCall(ctx, tx, c, sc.userID, ask.DNCKind, strings.TrimSpace(ask.Notes))
+	if err != nil {
+		return nil, err
+	}
+	if err = tx.Commit(ctx); err != nil {
+		return nil, err
+	}
+	s.sendAskedOnCall(ctx, c, number)
+	return s.loadCall(ctx, nil, `id = $1`, c.ID)
+}
+
+// queueAskedOnCall puts the number of someone who asked for no more calls on its way to the agency's do-not-call list, marked by user.
+func queueAskedOnCall(ctx context.Context, tx pgx.Tx, c *callRow, user, kind, notes string) (string, error) {
+	number := c.ToNumber
+	if c.Direction == "incoming" {
+		number = c.FromNumber
+	}
+	_, err := queueBlock(ctx, tx, c.OrgID, user, number, map[string]any{"calls": true, "texts": true, "asked_on_call": true, "kind": kind, "note": truncate(notes, 500)})
+	return number, err
+}
+
+func (s *server) sendAskedOnCall(ctx context.Context, c *callRow, number string) {
+	if err := s.sendBlocks(ctx, c.OrgID, number); err != nil {
+		log.Printf("WARN call %s: the do-not-call request waits for the CRM: %v", c.ID, err)
+	}
 }
 
 // ownCall is a call the person made or took; someone who sees the whole workspace may act on any of its calls.
@@ -787,7 +841,8 @@ func (s *server) settle(ctx context.Context, id string) error {
 	return nil
 }
 
-// settleTyped finishes a call to a number that is not a lead (dial_pad.go): there is no lead to log it on, so it stays here. When the
+// settleTyped finishes a call to a number that is not a lead (dial_pad.go): there is no lead to log it on, so it stays here, and the
+// CRM's call log reads it from here (typedCalls). When the
 // person asked for no more calls, their number goes on the agency's do-not-call list, which waits here while the CRM is away.
 func (s *server) settleTyped(ctx context.Context, tx pgx.Tx, c *callRow, label string) error {
 	if _, err := tx.Exec(ctx, `UPDATE calls SET report_state = 'skipped', outcome = $2, crm_message = 'The number is not a lead', updated_at = now() WHERE id = $1`, c.ID, label); err != nil {
@@ -795,8 +850,7 @@ func (s *server) settleTyped(ctx context.Context, tx pgx.Tx, c *callRow, label s
 	}
 	block := label == "Do not call"
 	if block {
-		if _, err := queueBlock(ctx, tx, c.OrgID, c.UserID, c.ToNumber, map[string]any{"calls": true, "texts": true, "asked_on_call": true,
-			"kind": c.DNCKind, "note": truncate(c.Notes, 500)}); err != nil {
+		if _, err := queueAskedOnCall(ctx, tx, c, c.UserID, c.DNCKind, c.Notes); err != nil {
 			return err
 		}
 	}
@@ -804,9 +858,7 @@ func (s *server) settleTyped(ctx context.Context, tx pgx.Tx, c *callRow, label s
 		return err
 	}
 	if block {
-		if err := s.sendBlocks(ctx, c.OrgID, c.ToNumber); err != nil {
-			log.Printf("WARN call %s: the do-not-call request waits for the CRM: %v", c.ID, err)
-		}
+		s.sendAskedOnCall(ctx, c, c.ToNumber)
 	}
 	s.chargeCall(ctx, c)
 	return nil

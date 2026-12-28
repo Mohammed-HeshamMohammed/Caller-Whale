@@ -60,3 +60,10 @@ test("a typed number is sent as a number, and the dial pad's switch says who it 
     ["PUT", "/api/v1/calls/dial-pad", { for: "team", team_id: "team-1", on: true }],
   ]);
 });
+
+test("the calls to typed numbers are read from the dialer, and an answer without any is an empty list", async () => {
+  const { sent, client } = recorder({ calls: [{ id: "s1" }] });
+  assert.deepEqual(await client.typedCalls(), [{ id: "s1" }]);
+  assert.deepEqual(sent[0], { method: "GET", path: "/api/v1/calls/typed", body: undefined, base: "https://dialer.example" });
+  assert.deepEqual(await recorder({}).client.typedCalls(), []);
+});

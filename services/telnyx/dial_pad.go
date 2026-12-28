@@ -3,12 +3,16 @@ package telnyx
 // The dial pad: a call to a number that is not a lead (D402). It is off until someone who manages callers turns it on. Every calling
 // rule still applies: do not call, the staff's stops and caps, the area's rules, the hours, the countries and the budgets. The CRM
 // answers for the number as it does for a lead (services/crm-core/dialer.go, dialerNumber). A number that is a lead is called as that
-// lead. The call itself is kept here only: the CRM logs calls on leads.
+// lead. The call itself is kept here only: the CRM logs calls on leads, and its call log reads these from here (typedCalls).
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
+	"net/http"
 	"slices"
+
+	"github.com/jackc/pgx/v5"
 )
 
 // dialPadOn says whether this person may call numbers that are not leads: it is on for everyone who calls, for a team of theirs or
@@ -141,5 +145,24 @@ func (s *server) withinCaps(ctx context.Context, sc scope, lead leadInfo, to str
 	if lead.CallsLeftNumber != nil && toNumber >= *lead.CallsLeftNumber {
 		return conflictErr("This number was called as often as allowed in 24 hours.")
 	}
+	return nil
+}
+
+// typedCalls is GET /api/v1/calls/typed: the finished calls to numbers that are not leads, for the CRM's call log, which has no lead to
+// keep them on: the person's own, or everyone's for someone who sees the whole agency's leads (not only a team's); the last 90 days,
+// newest first.
+func (s *server) typedCalls(q *req) error {
+	rows, err := s.st.db.Query(q.r.Context(), `SELECT jsonb_build_object('id', id, 'user_id', user_id, 'phone', to_number, 'started_at', coalesce(initiated_at, created_at),
+			'answered_at', answered_at, 'ended_at', ended_at, 'ended_by_contact', hangup_source = 'callee', 'outcome', outcome)
+		FROM calls WHERE org_id = $1 AND ($2 OR user_id = $3) AND lead_id IS NULL AND direction = 'outgoing' AND ended_at IS NOT NULL
+			AND created_at > $4::timestamptz - interval '90 days' ORDER BY created_at DESC LIMIT 1000`, q.sc.orgID, slices.Contains(q.sc.scopes, "organization"), q.sc.userID, s.now())
+	if err != nil {
+		return err
+	}
+	calls, err := pgx.CollectRows(rows, pgx.RowTo[json.RawMessage])
+	if err != nil {
+		return err
+	}
+	writeJSON(q.w, http.StatusOK, map[string]any{"calls": calls})
 	return nil
 }

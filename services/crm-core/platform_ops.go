@@ -215,7 +215,7 @@ func limitLead(ctx context.Context, tx pgx.Tx, org, lead, phone string, reply ma
 	if l.CallsPerLead > 0 || l.CallsPerDay > 0 {
 		var toLead, all int
 		if err := tx.QueryRow(ctx, `SELECT count(*) FILTER (WHERE lead_id = $1 OR ($2 <> '' AND (crm.phone_key(phone) = crm.phone_key($2)
-				OR lead_id IN (SELECT id FROM leads WHERE org_id = cw_org() AND crm.phone_key(phone) = crm.phone_key($2))))), count(*)
+				OR lead_id IN (`+leadsWithNumber("crm.phone_key($2)")+`)))), count(*)
 			FROM call_events WHERE org_id = cw_org() AND occurred_at > now() - interval '24 hours'`, nullID(lead), phone).Scan(&toLead, &all); err != nil {
 			return err
 		}

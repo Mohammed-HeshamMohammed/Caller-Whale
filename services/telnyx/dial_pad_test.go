@@ -231,3 +231,87 @@ func TestATypedLeadsNumberIsCalledAsTheLead(t *testing.T) {
 		t.Fatalf("called as the lead: %+v %v", c.LeadID, e.crm.logged)
 	}
 }
+
+// Calls to typed numbers have no lead to be logged on, so the CRM's call log reads them here: a caller theirs, someone who sees the
+// whole agency everyone's, a team's lead only theirs, another agency none. A call still going on is not in it, nor is a lead's.
+func TestTheCallLogReadsTheTypedCalls(t *testing.T) {
+	e := newEnv(t)
+	e.turnOnDialPad()
+	agent, teamLead := newUUID(), newUUID()
+	rules := e.s.rules.(*fakeRules)
+	rules.grants[agent+"|"+e.org] = grantReply{Allowed: true, Scopes: []string{"own"}, Capabilities: []string{"call"}}
+	rules.grants[teamLead+"|"+e.org] = grantReply{Allowed: true, Scopes: []string{"team"}, Capabilities: []string{"call"}, ManagedTeamIDs: []string{newUUID()}}
+	list := func(user string) []any {
+		t.Helper()
+		status, out := e.callAs(user, "GET", "/api/v1/calls/typed", nil)
+		if status != 200 {
+			t.Fatalf("the list: %d %v", status, out)
+		}
+		return out["calls"].([]any)
+	}
+	if calls := list(e.user); len(calls) != 0 {
+		t.Fatalf("before any call: %v", calls)
+	}
+	first := e.typed("+15125550001", "Reached")
+	e.dial(e.addLead("+15125550021"), scenario{Name: "human_answered", Agent: "Reached"})
+	e.typed("+15125550003", "")
+	if status, out := e.call("POST", "/api/v1/calls", map[string]any{"phone": "+15125550011"}); status != 200 {
+		t.Fatalf("a third call: %d %v", status, out)
+	}
+	calls := list(e.user)
+	if len(calls) != 2 {
+		t.Fatalf("two finished calls: %v", calls)
+	}
+	newest, oldest := calls[0].(map[string]any), calls[1].(map[string]any)
+	if oldest["id"] != first.ID || oldest["phone"] != "+15125550001" || oldest["user_id"] != e.user || oldest["outcome"] != "Reached" || oldest["answered_at"] == nil || oldest["ended_at"] == nil || oldest["started_at"] == nil {
+		t.Fatalf("the answered call: %v", oldest)
+	}
+	if newest["phone"] != "+15125550003" || newest["answered_at"] != nil || newest["outcome"] == "" {
+		t.Fatalf("the unanswered call: %v", newest)
+	}
+	if a, b := list(agent), list(teamLead); len(a) != 0 || len(b) != 0 {
+		t.Fatalf("someone else's calls: %v %v", a, b)
+	}
+}
+
+// An unanswered call is logged within seconds, before the caller has closed it: closing it is no mistake. Someone who asked for no more
+// calls is always put on the do-not-call list, also when the call was logged first; the CRM keeps the outcome it has for a lead's.
+func TestSayingHowACallWentAfterItWasLogged(t *testing.T) {
+	e := newEnv(t)
+	e.turnOnDialPad()
+	say := func(id, outcome string) (int, map[string]any) {
+		return e.call("POST", "/api/v1/calls/"+id+"/disposition", map[string]any{"outcome": outcome, "dnc_kind": "agency", "notes": "Asked on the phone"})
+	}
+	typed := e.typed("+15125550003", "")
+	if typed.AnsweredAt != nil || typed.ReportState != "skipped" {
+		t.Fatalf("an unanswered call: %+v", typed)
+	}
+	if status, out := say(typed.ID, "auto"); status != 200 || out["outcome"] != typed.Outcome {
+		t.Fatalf("closing it: %d %v", status, out)
+	}
+	if status, _ := say(typed.ID, "Wrong number"); status != 409 {
+		t.Fatalf("another outcome after it was logged: %d", status)
+	}
+	if status, out := say(typed.ID, "Do not call"); status != 200 || out["outcome"] != "Do not call" {
+		t.Fatalf("a late request on a typed number: %d %v", status, out)
+	}
+	if b := e.crm.blocks["+15125550003"]; b["calls"] != true || b["asked_on_call"] != true || b["kind"] != "agency" || b["note"] != "Asked on the phone" {
+		t.Fatalf("the typed number's block: %v", b)
+	}
+	// Saying it again asks the CRM nothing new.
+	if status, _ := say(typed.ID, "Do not call"); status != 200 || len(e.crm.blockLog) != 1 {
+		t.Fatalf("again: %d %v", status, e.crm.blockLog)
+	}
+	lead := e.dial(e.addLead("+15125550021"), scenario{Name: "human_answered"})
+	e.advance(e.s.cfg.wrapup + time.Minute)
+	e.s.settleDue(t.Context())
+	if status, out := say(lead.ID, "Reached"); status != 200 || out["report_state"] != "reported" {
+		t.Fatalf("saying what was logged: %d %v", status, out)
+	}
+	if status, out := say(lead.ID, "Do not call"); status != 200 || out["outcome"] != "Reached" {
+		t.Fatalf("a late request on a lead: %d %v", status, out)
+	}
+	if b := e.crm.blocks["+15125550021"]; b["calls"] != true || b["asked_on_call"] != true || e.crm.logged[lead.ID]["outcome"] != "Reached" {
+		t.Fatalf("the lead's number: %v, logged %v", b, e.crm.logged[lead.ID])
+	}
+}

@@ -138,6 +138,7 @@ func (s *server) handler() http.Handler {
 		return err
 	}))
 	mux.Handle("GET /api/v1/calls", s.member(s.listCalls))
+	mux.Handle("GET /api/v1/calls/typed", s.member(s.typedCalls)) // dial_pad.go
 	mux.Handle("GET /api/v1/calls/{id}", s.member(func(q *req) error {
 		c, err := s.ownCall(q.r.Context(), q.sc, q.r.PathValue("id"))
 		if err == nil {

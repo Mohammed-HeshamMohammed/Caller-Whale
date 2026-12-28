@@ -168,21 +168,24 @@ export function createCalling({ dialer, hasDialer, every, real, browserPhone }: 
   /**
    * Saves how the call went. logHere: true means the page logs the call itself (demo and real calls).
    * notice: the outcome was not saved because the dialer had already logged the call; the page says so and moves on.
+   * noteHere: true means the call was logged before the note was written, so the page saves the note on the lead.
    */
-  async function wrapUp({ outcome, callbackAt = "", notes = "" }: { outcome: string; callbackAt?: string; notes?: string }): Promise<{ logHere: boolean; error?: string; notice?: string }> {
+  async function wrapUp({ outcome, callbackAt = "", notes = "" }: { outcome: string; callbackAt?: string; notes?: string }): Promise<{ logHere: boolean; error?: string; notice?: string; noteHere?: boolean }> {
     const { mode, serverCallId } = getCallSession();
     if (mode !== "dialer" || !serverCallId) return { logHere: true };
+    const late = notes.trim() ? { noteHere: true } : {};
     try {
-      await dialer.wrapUp(serverCallId, { outcome, callbackAt, notes });
-      return { logHere: false };
+      // The dialer settles an unanswered call itself, within seconds, and any call when the wrap-up time runs out: it then answers with
+      // the call as it was logged, without this note.
+      const saved = await dialer.wrapUp(serverCallId, { outcome, callbackAt, notes });
+      return { logHere: false, ...(typeof saved?.notes === "string" && saved.notes !== notes.trim() ? late : {}) };
     } catch (error: any) {
       if (error?.status !== 409) return { logHere: false, error: error?.message || "The outcome was not saved. Try again." };
-      // "Already logged": the dialer settled the call itself, from what the carrier saw (an unanswered call) or because the
-      // wrap-up time ran out. An outcome left to the carrier is what it saved; any other is checked against the record.
-      if (toDialerOutcome(outcome) === "auto") return { logHere: false };
+      // "Already logged", with another outcome than this one. One left to the carrier is what it saved.
+      if (toDialerOutcome(outcome) === "auto") return { logHere: false, ...late };
       const logged = await dialer.get(serverCallId).catch(() => null);
-      if (logged?.outcome === outcome) return { logHere: false };
-      return { logHere: false, notice: `The dialer had already logged this call as ${logged?.outcome || "another outcome"}, so ${outcome} was not saved.` };
+      if (logged?.outcome === outcome) return { logHere: false, ...late };
+      return { logHere: false, ...late, notice: `The dialer had already logged this call as ${logged?.outcome || "another outcome"}, so ${outcome} was not saved.` };
     }
   }
 

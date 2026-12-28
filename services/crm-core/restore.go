@@ -22,8 +22,9 @@ import (
 	"github.com/jackc/pgx/v5"
 )
 
-// Tables that are not the agency's data to restore: the sync log and operation records stay as they are.
-var restoreSkip = []string{"change_log", "operations", "org_resets", "schema_migrations", "workspace_export_chunks"}
+// Tables that are not the agency's data to restore: the sync log and operation records stay as they are, and lead_numbers fills itself
+// as the leads come back (0082).
+var restoreSkip = []string{"change_log", "lead_numbers", "operations", "org_resets", "schema_migrations", "workspace_export_chunks"}
 
 const restoreBatch = 2000
 
