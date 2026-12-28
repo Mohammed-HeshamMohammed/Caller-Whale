@@ -117,7 +117,8 @@ export function endDemoCall(endedBy = "agent") {
   setCallSession({ active: false, awaitingOutcome: true, endedAt: Date.now(), endedBy, trouble: "", muted: false });
   // The dialer records its calls to leads in the CRM itself, so those do not go in the page's call log.
   if (session.mode === "dialer" && !session.lead.adHoc) return true;
-  const call = { id: session.callId, leadId: session.lead.adHoc ? null : session.lead.id, name: session.lead.adHoc ? "" : session.lead.name, phone: session.lead.phone, startedAt: session.startedAt, endedAt: session.endedAt, endedBy, answered: Boolean(session.answeredAt) };
+  // The dialer's list of these calls (typedCalls) has the same call under the dialer's id, and replaces this one.
+  const call = { id: session.serverCallId || session.callId, leadId: session.lead.adHoc ? null : session.lead.id, name: session.lead.adHoc ? "" : session.lead.name, phone: session.lead.phone, startedAt: session.startedAt, answeredAt: session.answeredAt, endedAt: session.endedAt, endedBy, answered: Boolean(session.answeredAt) };
   logListeners.forEach(listener => listener(call));
   return true;
 }

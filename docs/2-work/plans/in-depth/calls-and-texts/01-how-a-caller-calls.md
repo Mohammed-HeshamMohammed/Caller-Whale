@@ -196,7 +196,8 @@ Example: an agency with a limit of 10 keeps 2 for incoming, so at most 8 outgoin
   Built: the switch is in Settings, Workspace, Dial pad, for everyone, a team, or the manager themselves. Do not call, calling hours, the daily
   limits and minutes all count. Only a number outside the US and Canada that we open by itself has no calling hours.
   A number that is one of the agency's leads is called as that lead, or refused if it is somebody else's. Choosing
-  a role or one person comes with the settings page (section 11).
+  a role or one person comes with the settings page (section 11). These calls are in the Calls page's call log and its count of today's calls,
+  for 90 days: a caller sees their own, someone who sees the whole agency everyone's. A team lead sees only their own.
 - **Teammate calls:** inside Caller Whale, with no phone company and no minutes. Voice only, one to one, same agency, not recorded. They never
   stop a lead's call from coming in. Built after real calls work. A small relay server of ours is needed for networks that block direct calls.
 

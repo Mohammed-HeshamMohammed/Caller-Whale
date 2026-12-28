@@ -56,11 +56,11 @@ func matchingLeads(ctx context.Context, tx pgx.Tx, phoneKey, email string) ([]st
 	return pgx.CollectRows(rows, pgx.RowTo[string])
 }
 
-// leadTables are the agency tables holding rows of one lead (a lead_id column), the sync log aside.
+// leadTables are the agency tables holding rows of one lead (a lead_id column), aside from the sync log and the lead's own number again.
 func leadTables(ctx context.Context, tx pgx.Tx) ([]string, error) {
 	rows, err := tx.Query(ctx, `SELECT c.table_name FROM information_schema.columns c JOIN pg_class k ON k.relname = c.table_name
 		JOIN pg_namespace n ON n.oid = k.relnamespace AND n.nspname = 'crm'
-		WHERE c.table_schema = 'crm' AND c.column_name = 'lead_id' AND k.relrowsecurity AND c.table_name NOT IN ('change_log') ORDER BY 1`)
+		WHERE c.table_schema = 'crm' AND c.column_name = 'lead_id' AND k.relrowsecurity AND c.table_name NOT IN ('change_log', 'lead_numbers') ORDER BY 1`)
 	if err != nil {
 		return nil, err
 	}

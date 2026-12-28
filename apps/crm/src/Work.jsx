@@ -37,11 +37,13 @@ import { HandoffDialog } from "./HandoffDialog.jsx";
 import { loadDraft } from "./handoff-draft.ts";
 import { CallTimer } from "./CallTimer.jsx";
 import { CallLog } from "./CallLog.jsx";
-import { visibleCallLog } from "./callLog.ts";
+import { typedCallEntries, visibleCallLog } from "./callLog.ts";
 import { ReadyModeImport } from "./ReadyModeImport.jsx";
 import { smsRecipient } from "./sms.ts";
 import { clearCallOutcome, endDemoCall, getCallSession, setCallSession, useCallSession, waitingLabel } from "./callSession.ts";
 import { calling } from "./calling.ts";
+import { dialer, dialerBase } from "./remote/dialer.ts";
+import { usePhone } from "./remote/phone.ts";
 import { PageSkeleton, SkeletonRows } from "./Skeleton.jsx";
 import { useLeadDetails } from "./useLeadPage.js";
 import { usePage } from "./usePage.js";
@@ -101,6 +103,15 @@ export function Calls({ target }) {
   const awaitingOutcome = session.awaitingOutcome && !manualDialBusy;
   const callLocked = activeCall || awaitingOutcome;
   const callStatus = usePresence(callLocked, 320);
+  const phone = usePhone();
+  // Calls to numbers that are not leads are kept by the dialer, not the CRM: read when the page opens and after each call is closed.
+  const people = state.remote?.people;
+  useEffect(() => {
+    if (!people || !state.online || session.active || !dialerBase()) return undefined;
+    let shown = true;
+    dialer.typedCalls().then(calls => { if (shown) dispatch({ type: "TYPED_CALLS", calls: typedCallEntries(calls, people) }); }, () => {}); // the log keeps what it had
+    return () => { shown = false; };
+  }, [people, state.online, session.active, session.awaitingOutcome, dispatch]);
   const captions = session.captions;
   const [chosen, setChosen] = useState(target || getCallSession().lead?.id || "");
   const [script, setScript] = useState("First conversation");
@@ -197,7 +208,8 @@ export function Calls({ target }) {
   });
   const dueCount = leads.filter(callbackDue).length;
   const todays = visibleCallLog(state).filter(call => new Date(call.startedAt || call.at).toDateString() === new Date().toDateString());
-  const todaysReached = todays.filter(call => CALL_OUTCOMES.find(item => item.label === call.outcome)?.meaning === "reached").length;
+  // "Reached" is the dialer's own word for a person who answered, when the caller chose no closer one.
+  const todaysReached = todays.filter(call => call.outcome === "Reached" || CALL_OUTCOMES.find(item => item.label === call.outcome)?.meaning === "reached").length;
   const lead = callLocked ? visibleLeads(state).find(item => item.id === session.lead?.id) : leads.find(item => item.id === chosen) || leads[0];
   // Near the end of what is loaded, the next page comes by itself.
   const position = leads.findIndex(item => item.id === lead?.id);
@@ -292,8 +304,8 @@ export function Calls({ target }) {
     // The dialer has logged its own calls in the CRM; only demo and real calls are logged from here.
     if (saved.logHere) {
       dispatch({ type: "CALL", leadId: lead.id, outcome: value, callbackAt, session: getCallSession() });
-      if (callNote.trim()) dispatch({ type: "NOTE", leadId: lead.id, text: callNote });
     }
+    if (callNote.trim() && (saved.logHere || saved.noteHere)) dispatch({ type: "NOTE", leadId: lead.id, text: callNote });
     setCallNote("");
     setSelectedOutcome("");
     setCallbackAt("");
@@ -422,7 +434,7 @@ export function Calls({ target }) {
                 <div className="call-person-top">
                   <div className="row">
                     <Badge tone="good" className={callMode === "demo" ? "demo-note" : ""}>
-                      {callMode === "dialer" ? "Dialer · test phone network" : callMode === "real" ? "Real call to a team phone" : state.remote ? "Call preview · no number dialed" : "Sample phone workspace"}
+                      {callMode === "dialer" ? (phone.device === "simulated" ? "Practice mode · no real calls" : "Real call to this lead") : callMode === "real" ? "Real call to a team phone" : state.remote ? "Call preview · no number dialed" : "Sample phone workspace"}
                     </Badge>
                     <Status value={lead.stage} />
                   </div>

@@ -4,7 +4,7 @@ import { useCrm } from "./context.jsx";
 import { useCallSession } from "./callSession.ts";
 import { calling } from "./calling.ts";
 import { dialerTarget } from "./dialer.ts";
-import { callDuration, visibleCallLog } from "./callLog.ts";
+import { callDuration, talkSeconds, visibleCallLog } from "./callLog.ts";
 import { Button, DataTable, Empty, Search, Segmented, Select, useTableView } from "./ui.jsx";
 import { capability } from "./model.ts";
 
@@ -12,7 +12,6 @@ const DAY = 86400000;
 const RANGES = [["all", "All"], ["today", "Today"], ["week", "7 days"], ["month", "30 days"]];
 const when = call => call.startedAt || new Date(call.at).getTime();
 const whenText = call => new Date(when(call)).toLocaleString("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
-const seconds = call => (Number.isFinite(call.startedAt) && Number.isFinite(call.endedAt) ? Math.max(0, Math.floor((call.endedAt - call.startedAt) / 1000)) : 0);
 
 export function CallLog({ onCall }) {
   const { state, navigate, notify } = useCrm();
@@ -37,7 +36,7 @@ export function CallLog({ onCall }) {
       when: { value: when },
       lead: { value: call => call.name || call.phone || "" },
       outcome: { value: call => call.outcome || "" },
-      talk: { value: seconds },
+      talk: { value: call => talkSeconds(call) || 0 },
       caller: { value: call => call.agent || "" },
     },
     "calls-log",
