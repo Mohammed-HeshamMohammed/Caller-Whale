@@ -3,7 +3,7 @@ package telnyx
 // What a closed agency holds in the calls and texts, counted and deleted after its 30 days to reopen (D82, D206; CRM-05). crm-core asks
 // with the secret it already shares with this service (its DIALER_TOKEN, CRM_TOKEN here), as part of its own count and deletion, which
 // the sign-in service runs. Kept: the agency's phone numbers and its carrier registrations, which staff release with the carrier, not by
-// deleting a row here; the report names them as kept.
+// deleting a row here, and what the carrier charged for it (amounts by day, no call or person); the report names them as kept.
 
 import (
 	"context"
@@ -23,6 +23,7 @@ import (
 var keptWithAgency = map[string]string{
 	"numbers":               "Phone numbers are released with the carrier by staff.",
 	"carrier_registrations": "The carrier registration is closed with the carrier by staff.",
+	"carrier_costs":         "What its calls and texts cost, by day, stays in Caller Whale's own accounts.",
 }
 
 func (s *server) agencyDataAllowed(w http.ResponseWriter, r *http.Request) (string, bool) {

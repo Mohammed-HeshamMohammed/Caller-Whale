@@ -43,6 +43,8 @@ type carrier interface {
 	// attachNumber sends a number's incoming calls and texts here; freeNumber is one of the account's that nothing uses yet (setup.go).
 	attachNumber(ctx context.Context, phone string) error
 	freeNumber(ctx context.Context) (string, error)
+	// detailRecords gives every record of a kind in one of the carrier's date ranges: what each call and text cost (phone_costs.go).
+	detailRecords(ctx context.Context, kind, dates string, each func(map[string]any)) error
 }
 
 type dialRequest struct {

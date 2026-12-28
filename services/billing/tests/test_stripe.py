@@ -7,6 +7,7 @@ import os
 import time
 import unittest
 from datetime import UTC, datetime, timedelta
+from pathlib import Path
 from urllib.parse import parse_qsl
 from uuid import UUID, uuid4
 
@@ -304,6 +305,45 @@ class StripeStoreTest(unittest.TestCase):
         self.hook(event("charge.refunded", charge, previous_attributes={"amount_refunded": 0}))
         self.hook(event("charge.refunded", charge | {"amount_refunded": 17900}, previous_attributes={"amount_refunded": 5000}))
         self.assertEqual(self.payments(), [("failed", 17900, "USD"), ("completed", 17900, "USD"), ("completed", -5000, "USD"), ("completed", -12900, "USD")])
+
+    def test_a_payment_in_test_mode_opens_the_plan_and_is_not_income(self):
+        def money():
+            seen = self.store.summary(self.clock)
+            return sum(row["amount_minor"] for row in seen["revenue_by_month"]), sum(row["price_minor"] * row["workspaces"] for row in seen["subscriptions"] if row["status"] == "active")
+
+        before = money()
+        customer = self.store.keep_customer("stripe", self.org, f"cus_{uuid4().hex}")
+        sub_id = f"sub_{uuid4().hex}"
+        self.web.subscriptions[sub_id] = subscription(sub_id, customer, self.price, payer=self.payer)
+        self.hook(event("customer.subscription.updated", {"id": sub_id, "customer": customer}) | {"livemode": False})
+        paid = {"id": f"in_{uuid4().hex}", "customer": customer, "currency": "usd", "amount_paid": 19900, "status_transitions": {"paid_at": int(START.timestamp())}}
+        self.hook(event("invoice.paid", paid) | {"livemode": False})
+        self.assertEqual(self.store.standing(self.org, self.clock)["plan"], "solo", "the plan opens, so the whole way can be tried")
+        self.assertEqual(self.payments(), [("completed", 19900, "USD")], "and the payment is kept")
+        self.assertEqual(money(), before, "but no money came in")
+        mine = [(p["status"], p["first"]) for p in self.store.admin_usage(self.clock)["payments"] if p["org_id"] == str(self.org)]
+        self.assertEqual(mine, [("test", False)])
+
+        self.hook(event("customer.subscription.updated", {"id": sub_id, "customer": customer}) | {"livemode": True})
+        self.hook(event("invoice.paid", paid | {"id": f"in_{uuid4().hex}"}) | {"livemode": True})
+        self.assertEqual(money(), (before[0] + 19900, before[1] + 19900), "real money counts")
+        mine = [(p["status"], p["first"]) for p in self.store.admin_usage(self.clock)["payments"] if p["org_id"] == str(self.org)]
+        self.assertEqual(mine, [("completed", True), ("test", False)])
+
+    def test_the_test_payments_already_here_are_found_by_their_events(self):
+        customer = self.store.keep_customer("stripe", self.org, f"cus_{uuid4().hex}")
+        invoice = {"id": f"in_{uuid4().hex}", "customer": customer, "currency": "usd", "amount_due": 19900, "amount_paid": 0, "attempt_count": 1}
+        self.hook(event("invoice.payment_failed", invoice) | {"livemode": False})
+        self.hook(event("invoice.paid", invoice | {"amount_paid": 19900}) | {"livemode": False})
+        self.hook(event("invoice.paid", invoice | {"id": f"in_{uuid4().hex}", "amount_paid": 5000}) | {"livemode": True})
+        script = (Path(__file__).parent.parent / "database_setup" / "0013_test_payments.sql").read_text(encoding="utf-8")
+        updates = script[script.index("UPDATE billing.payments"):]
+        with self.pool.connection() as conn:
+            conn.execute("UPDATE billing.payments SET test = false WHERE org_id = %s", (self.org,))  # as they were before the column
+            conn.execute(updates)
+            conn.commit()
+            rows = conn.execute("SELECT amount_minor, status, test FROM billing.payments WHERE org_id = %s ORDER BY id", (self.org,)).fetchall()
+        self.assertEqual(rows, [(19900, "failed", True), (19900, "completed", True), (5000, "completed", False)])
 
     def test_a_dispute_is_kept_and_said_loudly(self):
         with self.assertLogs("billing", "ERROR") as said:

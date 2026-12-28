@@ -61,7 +61,7 @@ const PARTS: Partial<Record<AdminView, Part[]>> = {
   usage: [["Money by month", "income costs profit left revenue"], ["Profit by agency", "money margin"], ["Payments", "failed past due"], ["Growth", "revenue churn cohorts"]],
   signals: [["What should report in", "jobs"], ["Settings that are missing", "environment"], ["Agency keys", "api"], ["Messages to other tools", "webhooks"], ["Connected apps", "ai assistants mcp"], ["One device, several accounts", "fraud"], ["Terms accepted", "legal"]],
   access: [["Invite someone to the management", "invitation staff"], ["Invitations", "waiting pending used ended"], ["Staff access review", "sign"], ["Access history", "log audit changes"], ["Agencies without an owner", "ownerless"], ["Agencies that let support in", "support access"]],
-  costs: [["Add a cost or income", "running costs hosting tools staff pay expenses earnings"], ["Costs and income entered", "list remove"], ["Costs per customer", "price minute rates"]],
+  costs: [["Add a cost or income", "running costs hosting tools staff pay expenses earnings"], ["Costs and income entered", "list remove"], ["Costs per customer", "price minute phone number payment fee stripe telnyx rates"]],
   announcement: [["Announcement banner", "top message"], ["Side tab", "home page"]],
   help: [["Support conversations", "chats tickets"], ["What's new", "release notes"], ["Help articles", "write"], ["Feedback", "ideas problems"]],
   monitoring: [["Server", "cpu memory ram disk"], ["Containers", "cpu memory ram docker"], ["Services", "up down"], ["Traffic", "requests slow"], ["Logs", "errors warnings"], ["Alerts", "alarms"], ["Grafana", "charts"]],

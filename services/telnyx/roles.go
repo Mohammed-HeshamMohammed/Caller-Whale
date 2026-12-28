@@ -7,7 +7,7 @@ package telnyx
 //
 //   telnyx-phone-api       8113  the browser's calls, numbers, hours, agent status and budgets
 //   telnyx-phone-webhooks  8122  Telnyx call.* webhooks: saved once, answered and acted on at once
-//   telnyx-phone-jobs      8123  settling finished calls into the CRM, callback reminders, old captions, erasures
+//   telnyx-phone-jobs      8123  settling finished calls into the CRM, callback reminders, old captions, erasures, what calls and texts cost
 //   telnyx-sms-api         8124  the browser's texts: sending, threads, consent, opt-outs, templates, bulk, settings, alerts
 //   telnyx-sms-webhooks    8125  Telnyx message.* and 10dlc.* webhooks
 //   telnyx-sms-jobs        8126  scheduled texts, unanswered-text alerts, 10DLC registration, opt-out standing
@@ -92,7 +92,7 @@ func (r role) serves(path string) bool {
 	switch r {
 	case rolePhoneAPI:
 		return under("/api/v1/calls", "/api/v1/budgets", "/api/v1/recording", "/api/v1/voicemail-drops", "/api/v1/status",
-			"/api/v1/leads", "/api/v1/numbers", "/telnyx-sim")
+			"/api/v1/leads", "/api/v1/numbers", "/internal/v1/phone-costs", "/telnyx-sim")
 	case roleSMSAPI:
 		return under("/api/v1/sms", "/api/v1/carrier", "/telnyx-sim") // the registration is for texts, and its webhooks and timer run on this side
 	case rolePhoneWebhooks, roleSMSWebhooks:
@@ -109,9 +109,9 @@ func (r role) serves(path string) bool {
 func (r role) loops() []string {
 	switch r {
 	case roleAll:
-		return []string{"settle", "callbacks", "erasures", "workspace_exports", "scheduled_texts", "unanswered_texts", "carrier"}
+		return []string{"settle", "callbacks", "erasures", "workspace_exports", "phone_costs", "scheduled_texts", "unanswered_texts", "carrier"}
 	case rolePhoneJobs:
-		return []string{"settle", "callbacks", "erasures", "workspace_exports"}
+		return []string{"settle", "callbacks", "erasures", "workspace_exports", "phone_costs"}
 	case roleSMSJobs:
 		return []string{"scheduled_texts", "unanswered_texts", "carrier"}
 	}
@@ -163,6 +163,8 @@ func (s *server) startLoops(ctx context.Context, r role) {
 			go s.erasePeriodically(ctx)
 		case "workspace_exports":
 			go s.sendWorkspacesPeriodically(ctx)
+		case "phone_costs":
+			go s.readCostsPeriodically(ctx)
 		case "scheduled_texts":
 			go s.sendDuePeriodically(ctx)
 		case "unanswered_texts":

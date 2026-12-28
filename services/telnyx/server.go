@@ -121,6 +121,7 @@ func (s *server) handler() http.Handler {
 	})
 	mux.HandleFunc("POST /webhooks/telnyx", s.webhook)
 	mux.HandleFunc("GET /internal/v1/settings-check", s.settingsCheck)               // crm-core, for the staff dashboard (CRM-48)
+	mux.HandleFunc("GET /internal/v1/phone-costs", s.phoneCosts)                     // and what calls and texts really cost (phone_costs.go)
 	mux.HandleFunc("POST /internal/v1/captions", s.captionsLine)                     // our captions server's lines (captions_stream.go)
 	mux.HandleFunc("POST /internal/v1/detection", s.detectionHeard)                  // and what its voicemail detection heard (own_detection.go)
 	mux.HandleFunc("GET /internal/v1/agency-data/{org}", s.agencyData)               // crm-core, for a closed agency (CRM-05)

@@ -187,26 +187,29 @@ class Store:
         start, end = month_of(now)
         with self.pool.connection() as conn, conn.cursor(row_factory=dict_row) as cur:
             cur.execute(
-                "SELECT s.plan_key, p.name, p.currency, CASE WHEN p.per_person AND s.people IS NOT NULL THEN p.price_minor / p.seats * s.people "
+                # A plan staff gave for free, or bought in the provider's test mode, brings in nothing (D435).
+                "SELECT s.plan_key, p.name, p.currency, CASE WHEN s.test OR s.provider = 'comp' THEN 0 "
+                "WHEN p.per_person AND s.people IS NOT NULL THEN p.price_minor / p.seats * s.people "
                 "ELSE p.price_minor END AS price_minor, s.status, count(*)::int AS workspaces "
                 "FROM billing.subscriptions s JOIN billing.plans p ON p.key = s.plan_key GROUP BY 1, 2, 3, 4, 5 ORDER BY workspaces DESC"
             )
             subscriptions = cur.fetchall()
             cur.execute(
-                "SELECT to_char(date_trunc('month', at), 'YYYY-MM') AS month, currency, coalesce(sum(amount_minor), 0)::bigint AS amount_minor, count(*)::int AS payments "
-                "FROM billing.payments WHERE status IN ('completed', 'paid', 'billed') AND at >= %s GROUP BY 1, 2 ORDER BY 1",
+                "SELECT to_char(date_trunc('month', at), 'YYYY-MM') AS month, currency, coalesce(sum(amount_minor), 0)::bigint AS amount_minor, count(*)::int AS payments, "
+                # What came through the payment provider, which takes its fee; a transfer staff recorded by hand has none (D435).
+                "coalesce(sum(amount_minor) FILTER (WHERE provider <> 'manual'), 0)::bigint AS provider_minor, (count(*) FILTER (WHERE provider <> 'manual'))::int AS provider_payments "
+                "FROM billing.payments WHERE status IN ('completed', 'paid', 'billed') AND NOT test AND at >= %s GROUP BY 1, 2 ORDER BY 1",
                 (now - timedelta(days=365),),
             )
             revenue = cur.fetchall()
-            cur.execute(
-                "SELECT kind, coalesce(sum(amount), 0)::bigint AS total FROM billing.ledger WHERE at >= %s AND at < %s GROUP BY kind", (start, end)
-            )
+            # The ledger holds only what came out of a plan's allowance; minutes of a workspace with no plan are in the usage alone (D435).
+            used = ("(SELECT account_id, kind, amount FROM billing.ledger WHERE at >= %s AND at < %s UNION ALL "
+                    "SELECT u.org_id, u.kind, u.amount FROM billing.usage u WHERE u.kind IN ('minutes', 'skiptrace') AND u.at >= %s AND u.at < %s AND NOT EXISTS "
+                    "(SELECT 1 FROM billing.ledger l WHERE l.account_id = u.org_id AND l.kind = u.kind AND l.request_id = u.request_id)) used")
+            cur.execute(f"SELECT kind, sum(amount)::bigint AS total FROM {used} GROUP BY kind", (start, end, start, end))
             usage = {row["kind"]: row["total"] for row in cur.fetchall()}
-            cur.execute(
-                "SELECT account_id::text AS account_id, kind, sum(amount)::bigint AS total FROM billing.ledger WHERE at >= %s AND at < %s "
-                "GROUP BY 1, 2 ORDER BY total DESC LIMIT 20",
-                (start, end),
-            )
+            cur.execute(f"SELECT account_id::text AS account_id, kind, sum(amount)::bigint AS total FROM {used} GROUP BY 1, 2 ORDER BY total DESC LIMIT 20",
+                        (start, end, start, end))
             top = cur.fetchall()
             # How close each workspace is to the minutes its plan includes, in the plan's current period: the nearest first. The
             # dashboard uses it to show who needs extra minutes bought for them, and what the minutes past the allowance cost.
@@ -227,7 +230,8 @@ class Store:
         }
 
     def admin_usage(self, now: datetime) -> dict:
-        """Each workspace's usage by month and its payments over the last year, and the subscriptions that are past due."""
+        """Each workspace's usage by month and its payments over the last year, and the subscriptions that are past due. A payment made in
+        the provider's test mode has the status `test`, so nobody counts it as money."""
         since = (now - timedelta(days=366)).replace(day=1, hour=0, minute=0, second=0, microsecond=0)
         with self.pool.connection() as conn, conn.cursor(row_factory=dict_row) as cur:
             cur.execute(
@@ -236,8 +240,9 @@ class Store:
             usage = cur.fetchall()
             cur.execute(
                 "SELECT org_id::text AS org_id, to_char(at AT TIME ZONE 'UTC', 'YYYY-MM-DD') AS at, amount_minor, currency, status, provider, first FROM ("
-                "SELECT *, (status IN ('completed', 'paid', 'billed') AND row_number() OVER (PARTITION BY org_id, status IN ('completed', 'paid', 'billed') ORDER BY at, id) = 1) AS first "
-                "FROM billing.payments WHERE org_id IS NOT NULL) p WHERE at >= %s ORDER BY at DESC, id DESC LIMIT 20000", (since,))
+                "SELECT id, org_id, at, amount_minor, currency, provider, status, (status IN ('completed', 'paid', 'billed') AND row_number() OVER (PARTITION BY org_id, status IN ('completed', 'paid', 'billed') ORDER BY at, id) = 1) AS first "
+                "FROM (SELECT id, org_id, at, amount_minor, currency, provider, CASE WHEN test THEN 'test' ELSE status END AS status "
+                "FROM billing.payments WHERE org_id IS NOT NULL) seen) p WHERE at >= %s ORDER BY at DESC, id DESC LIMIT 20000", (since,))
             payments = cur.fetchall()
             cur.execute("SELECT org_id::text AS org_id, plan_key, status, period_end FROM billing.subscriptions WHERE status IN ('past_due', 'paused', 'unpaid') ORDER BY period_end")
             past_due = [{**row, "period_end": row["period_end"].isoformat()} for row in cur.fetchall()]
@@ -348,7 +353,7 @@ class Store:
                 "INSERT INTO billing.subscriptions (org_id, plan_key, status, period_start, period_end, provider, provider_subscription_id, provider_event_at, updated_at) "
                 "VALUES (%s, %s, %s, %s, %s, %s, NULL, %s, now()) ON CONFLICT (org_id) DO UPDATE SET plan_key = EXCLUDED.plan_key, status = EXCLUDED.status, "
                 "period_start = EXCLUDED.period_start, period_end = EXCLUDED.period_end, provider = EXCLUDED.provider, provider_subscription_id = NULL, "
-                "provider_event_at = EXCLUDED.provider_event_at, people = NULL, updated_at = now()",
+                "provider_event_at = EXCLUDED.provider_event_at, people = NULL, test = false, updated_at = now()",
                 (org_id, key, status, now, ends, provider, now),
             )
             paid = 0
@@ -428,7 +433,8 @@ class Store:
             )
             if cur.rowcount == 0:
                 return False, None
-            org = self._apply(conn, provider, event_type, event.get("data") or {}, _moment(event.get("occurred_at")), now or datetime.now(UTC))
+            test = (received or {}).get("livemode") is False  # Stripe's test mode: no money moved
+            org = self._apply(conn, provider, event_type, event.get("data") or {}, _moment(event.get("occurred_at")), now or datetime.now(UTC), test)
             conn.execute("UPDATE billing.webhook_events SET processed_at = now() WHERE provider = %s AND event_id = %s", (provider, event_id))
             return True, org
 
@@ -444,7 +450,7 @@ class Store:
             return None
         return org
 
-    def _apply(self, conn, provider: str, event_type: str, data: dict, occurred: datetime | None, now: datetime) -> str | None:
+    def _apply(self, conn, provider: str, event_type: str, data: dict, occurred: datetime | None, now: datetime, test: bool = False) -> str | None:
         named = (data.get("custom_data") or {}).get("org_id")
         org = _uuid_or_none(named)
         payer = _uuid_or_none((data.get("custom_data") or {}).get("payer_id"))
@@ -510,12 +516,12 @@ class Store:
                     (status, provider, data.get("id"), payer, occurred, org),
                 )
             written = self._write_subscription(conn, event_type, org,
-                "INSERT INTO billing.subscriptions (org_id, plan_key, status, period_start, period_end, provider, provider_subscription_id, payer_id, provider_event_at, people) "
-                "VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s) ON CONFLICT (org_id) DO UPDATE SET plan_key = excluded.plan_key, status = excluded.status, "
+                "INSERT INTO billing.subscriptions (org_id, plan_key, status, period_start, period_end, provider, provider_subscription_id, payer_id, provider_event_at, people, test) "
+                "VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s) ON CONFLICT (org_id) DO UPDATE SET plan_key = excluded.plan_key, status = excluded.status, "
                 "period_start = excluded.period_start, period_end = excluded.period_end, provider = excluded.provider, "
                 "provider_subscription_id = excluded.provider_subscription_id, payer_id = coalesce(excluded.payer_id, billing.subscriptions.payer_id), "
-                "provider_event_at = excluded.provider_event_at, people = excluded.people, updated_at = now()",
-                (org, plan[0], status, starts, ends, provider, data.get("id"), payer, occurred, people),
+                "provider_event_at = excluded.provider_event_at, people = excluded.people, test = excluded.test, updated_at = now()",
+                (org, plan[0], status, starts, ends, provider, data.get("id"), payer, occurred, people, test),
             )
             if written and payer and (current is None or current[2] != data.get("id")):
                 # Its owner bought this one, so they get what the payment page said: limits staff gave with an earlier membership end.
@@ -529,9 +535,9 @@ class Store:
                 log.warning("transaction event without an id, amount or currency: kept, not applied")
                 return None
             conn.execute(
-                "INSERT INTO billing.payments (org_id, provider, provider_payment_id, amount_minor, currency, status, at) "
-                "VALUES (%s, %s, %s, %s, %s, %s, coalesce(%s::timestamptz, now())) ON CONFLICT DO NOTHING",
-                (org, provider, data["id"], money.parse_provider_minor(amount), currency, data.get("payment_status") or "completed", data.get("billed_at")),
+                "INSERT INTO billing.payments (org_id, provider, provider_payment_id, amount_minor, currency, status, at, test) "
+                "VALUES (%s, %s, %s, %s, %s, %s, coalesce(%s::timestamptz, now()), %s) ON CONFLICT DO NOTHING",
+                (org, provider, data["id"], money.parse_provider_minor(amount), currency, data.get("payment_status") or "completed", data.get("billed_at"), test),
             )
             return None
         return None

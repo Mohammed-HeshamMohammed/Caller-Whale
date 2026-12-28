@@ -1,8 +1,8 @@
 package main
 
-// Costs that follow the customers, as opposed to the fixed running costs in owner.go: what the provider charges for each call minute,
-// for storage, and the payment provider's cut of every payment. The owner enters the rates; billing's usage and payments supply
-// the quantities, so the profit shown is worked out from what really happened this month.
+// Costs that follow the customers, as opposed to the fixed running costs in owner.go: calls and texts, phone numbers, storage, the AI,
+// and the payment provider's cut of every payment. What the phone company and the AI really charged is used where it is known
+// (real_costs.go, D435); the owner enters the other prices, and billing, the dialer and the payments supply the quantities.
 
 import (
 	"context"
@@ -19,8 +19,8 @@ import (
 type rateItem struct {
 	ID          string `json:"id"`
 	Label       string `json:"label"`
-	Kind        string `json:"kind"`         // minute, gb or payment_fee
-	RateMicros  int64  `json:"rate_micros"`  // minute and gb: the price of one minute or one GB
+	Kind        string `json:"kind"`         // minute, number, gb or payment_fee
+	RateMicros  int64  `json:"rate_micros"`  // minute, number and gb: the price of one minute, one phone number a month or one GB
 	Quantity    int64  `json:"quantity"`     // gb: gigabytes used each month (nothing measures storage yet, so the owner enters it)
 	PercentBP   int    `json:"percent_bp"`   // payment_fee: the percentage of each payment, in hundredths of a percent (290 is 2.9%)
 	FixedMicros int64  `json:"fixed_micros"` // payment_fee: the fixed amount taken from each payment
@@ -36,7 +36,7 @@ const (
 	maxPercentBP = 5000 // 50%
 )
 
-var rateKinds = map[string]bool{"minute": true, "gb": true, "payment_fee": true}
+var rateKinds = map[string]bool{"minute": true, "number": true, "gb": true, "payment_fee": true}
 
 // minorOf turns an amount in millionths of the currency unit into its minor unit (cents), rounding to the nearest.
 func minorOf(micros int64, currency string) int64 {
@@ -82,16 +82,16 @@ func checkRate(r *rateItem) *apiError {
 	case r.Label == "" || len(r.Label) > 80:
 		return bad("Give the rate a name of up to 80 characters.")
 	case !rateKinds[r.Kind]:
-		return bad("Choose what it is for: call minutes, storage, or the payment fee.")
+		return bad("Choose what it is for: call minutes, phone numbers, storage, or the payment fee.")
 	case !currencyCode.MatchString(r.Currency):
 		return bad("Use a three-letter currency code, like USD.")
 	case len(r.Note) > 200:
 		return bad("The note can be up to 200 characters.")
 	}
 	switch r.Kind {
-	case "minute":
+	case "minute", "number":
 		if r.RateMicros <= 0 || r.RateMicros > maxMicros {
-			return bad("Enter the price of one call minute, above zero.")
+			return bad(map[string]string{"minute": "Enter the price of one call minute, above zero.", "number": "Enter the price of one phone number a month, above zero."}[r.Kind])
 		}
 		r.Quantity, r.PercentBP, r.FixedMicros = 0, 0, 0
 	case "gb":
@@ -168,8 +168,11 @@ func (s *server) deleteRate(w http.ResponseWriter, r *http.Request) error {
 // ---- What the rates make of this month's usage ----
 
 type variableCosts struct {
-	VoipMinor    int64 `json:"voip_minor"`
+	VoipMinor    int64 `json:"voip_minor"` // calls and texts
+	VoipReal     bool  `json:"voip_real"`  // what the phone company charged, not minutes at the owner's price
+	NumbersMinor int64 `json:"numbers_minor"`
 	StorageMinor int64 `json:"storage_minor"`
+	AIMinor      int64 `json:"ai_minor"`
 	FeesMinor    int64 `json:"fees_minor"`
 	TotalMinor   int64 `json:"total_minor"`
 }
@@ -203,21 +206,34 @@ func rateOf(rates []rateItem, kind, currency string) *rateItem {
 	return nil
 }
 
-// variableFrom prices this month's usage and payments with the owner's rates, in one currency.
-func variableFrom(b *billingSummary, rates []rateItem, currency string, revenueMinor, payments int64) (variableCosts, quota) {
+// monthCosts is what one month's customers cost, in one currency: the overview, "Costs and income" and "Usage and money" all use it. The payment fee is only on what came through
+// the payment provider.
+func monthCosts(month string, minutes, providerMinor, payments int64, rates []rateItem, real realCosts, currency string, fx *fxTable) variableCosts {
 	var v variableCosts
-	q := quota{NearLimit: []nearLimit{}}
-	minute := rateOf(rates, "minute", currency)
-	if b != nil && minute != nil {
-		v.VoipMinor = minorOf(b.UsageThisMonth["minutes"]*minute.RateMicros, currency)
+	if micros, known := real.phone.charged(month); known {
+		v.VoipMinor, v.VoipReal = fx.convert(int64(math.Round(float64(micros)/1e4)), "USD", currency)
 	}
-	if gb := rateOf(rates, "gb", currency); gb != nil {
+	if minute := rateOf(rates, "minute", currency); minute != nil && !v.VoipReal {
+		v.VoipMinor = minorOf(minutes*minute.RateMicros, currency)
+	}
+	if number := rateOf(rates, "number", currency); number != nil {
+		v.NumbersMinor = minorOf(real.phone.held(month)*number.RateMicros, currency)
+	}
+	if gb := rateOf(rates, "gb", currency); gb != nil && (costItem{CreatedAt: gb.CreatedAt}).startMonth() <= month {
 		v.StorageMinor = minorOf(gb.Quantity*gb.RateMicros, currency)
 	}
+	v.AIMinor, _ = fx.convert(int64(math.Round(real.aiMicros(month)/1e4)), "USD", currency)
 	if fee := rateOf(rates, "payment_fee", currency); fee != nil {
-		v.FeesMinor = revenueMinor*int64(fee.PercentBP)/10000 + minorOf(payments*fee.FixedMicros, currency)
+		v.FeesMinor = providerMinor*int64(fee.PercentBP)/10000 + minorOf(payments*fee.FixedMicros, currency)
 	}
-	v.TotalMinor = v.VoipMinor + v.StorageMinor + v.FeesMinor
+	v.TotalMinor = v.VoipMinor + v.NumbersMinor + v.StorageMinor + v.AIMinor + v.FeesMinor
+	return v
+}
+
+// quotaFrom says who is near the minutes their plan includes, and what the minutes past it cost.
+func quotaFrom(b *billingSummary, rates []rateItem, currency string) quota {
+	q := quota{NearLimit: []nearLimit{}}
+	minute := rateOf(rates, "minute", currency)
 	if b != nil {
 		for _, w := range b.Allowances {
 			if w.Allowed <= 0 {
@@ -236,5 +252,5 @@ func variableFrom(b *billingSummary, rates []rateItem, currency string, revenueM
 			q.OverCostMinor = minorOf(q.OverMinutes*minute.RateMicros, currency)
 		}
 	}
-	return v, q
+	return q
 }

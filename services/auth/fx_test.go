@@ -131,7 +131,7 @@ func TestCostsAndRatesInAnotherCurrencyAreCountedAtTodaysRate(t *testing.T) {
 		{Label: "Designer", Category: "other", AmountMinor: 9999, Currency: "ZAR", Interval: "monthly"},          // no rate: left out
 	}
 	rates := []rateItem{{Kind: "minute", RateMicros: 4000, Currency: "EUR"}} // 0.004 euros a minute = 0.008 dollars
-	f := financeFrom(sample(t), costs, rates, fx, "", at)
+	f := financeFrom(sample(t), costs, rates, fx, "", at, realCosts{})
 	if f.MonthlyCostsMinor != 4000 || f.Converted != 2 || f.OtherCurrency != 1 || f.FXAsOf != "2026-11-05" {
 		t.Fatalf("converted %d, left out %d, monthly costs %d, as of %q", f.Converted, f.OtherCurrency, f.MonthlyCostsMinor, f.FXAsOf)
 	}
@@ -140,7 +140,7 @@ func TestCostsAndRatesInAnotherCurrencyAreCountedAtTodaysRate(t *testing.T) {
 		t.Fatalf("minutes cost %d", f.Variable.VoipMinor)
 	}
 	// Without rates the euro cost is left out, as before.
-	plain := financeFrom(sample(t), costs, rates, nil, "", at)
+	plain := financeFrom(sample(t), costs, rates, nil, "", at, realCosts{})
 	if plain.MonthlyCostsMinor != 0 || plain.Converted != 0 || plain.OtherCurrency != 3 || plain.Variable.VoipMinor != 0 {
 		t.Fatalf("without rates: %+v", plain)
 	}
@@ -183,7 +183,7 @@ func TestAMainCurrencyIsUsedWhenThereIsARateForIt(t *testing.T) {
 	at := time.Date(2026, 11, 5, 12, 0, 0, 0, time.UTC)
 	fx := &fxTable{AsOf: "2026-11-05", Rates: map[string]float64{"USD": 1, "EUR": 0.5, "EGP": 50}}
 	b := sample(t) // revenue 200.00 this month in USD, and 10.00 in EUR; MRR 296.00 in USD
-	f := financeFrom(b, nil, nil, fx, "EGP", at)
+	f := financeFrom(b, nil, nil, fx, "EGP", at, realCosts{})
 	if f.Currency != "EGP" {
 		t.Fatalf("reporting currency %s", f.Currency)
 	}
@@ -199,11 +199,11 @@ func TestAMainCurrencyIsUsedWhenThereIsARateForIt(t *testing.T) {
 		t.Fatalf("a month paid in two currencies must be one month: %+v", f.ByMonth)
 	}
 	// With no rates at all, a main currency that is not the earning one cannot be used: nothing crashes, the earning currency stays.
-	if g := financeFrom(b, nil, nil, nil, "EGP", at); g.Currency != "USD" || g.MRRMinor != 29600 {
+	if g := financeFrom(b, nil, nil, nil, "EGP", at, realCosts{}); g.Currency != "USD" || g.MRRMinor != 29600 {
 		t.Fatalf("without rates: %s %d", g.Currency, g.MRRMinor)
 	}
 	// A main currency with no rate is ignored too.
-	if g := financeFrom(b, nil, nil, fx, "ZAR", at); g.Currency != "USD" {
+	if g := financeFrom(b, nil, nil, fx, "ZAR", at, realCosts{}); g.Currency != "USD" {
 		t.Fatalf("an unknown rate: %s", g.Currency)
 	}
 }
@@ -263,21 +263,21 @@ func TestWithoutARateForTheMainCurrencyTheFiguresFallBackToUSDollars(t *testing.
 	// A business that earns in euros, whose owner asked for a currency there is no rate for.
 	var b billingSummary
 	if err := json.Unmarshal([]byte(`{"subscriptions": [{"plan_key": "starter", "name": "Starter", "currency": "EUR", "price_minor": 4500, "status": "active", "workspaces": 2}],
-	  "revenue_by_month": [{"month": "2026-11", "currency": "EUR", "amount_minor": 9000, "payments": 2}], "usage_this_month": {}, "top_usage": []}`), &b); err != nil {
+	  "revenue_by_month": [{"month": "2026-11", "currency": "EUR", "amount_minor": 9000, "payments": 2, "provider_minor": 9000, "provider_payments": 2}], "usage_this_month": {}, "top_usage": []}`), &b); err != nil {
 		t.Fatal(err)
 	}
 	fx := &fxTable{AsOf: "2026-11-05", Rates: map[string]float64{"USD": 1, "EUR": 0.9}}
-	f := financeFrom(&b, nil, nil, fx, "ZAR", at)
+	f := financeFrom(&b, nil, nil, fx, "ZAR", at, realCosts{})
 	// 90.00 euros at 0.9 euros a dollar is 100.00 dollars.
 	if f.Currency != "USD" || f.RequestedCurrency != "ZAR" || f.RevenueThisMonth != 10000 || f.MRRMinor != 10000 {
 		t.Fatalf("fell back to %s (asked for %q): revenue %d, mrr %d", f.Currency, f.RequestedCurrency, f.RevenueThisMonth, f.MRRMinor)
 	}
 	// A main currency that has a rate is used, and nothing is flagged.
-	if g := financeFrom(&b, nil, nil, fx, "EUR", at); g.Currency != "EUR" || g.RequestedCurrency != "" {
+	if g := financeFrom(&b, nil, nil, fx, "EUR", at, realCosts{}); g.Currency != "EUR" || g.RequestedCurrency != "" {
 		t.Fatalf("with a rate: %s %q", g.Currency, g.RequestedCurrency)
 	}
 	// With no exchange rates at all, nothing can be converted, so the money stays in the currency it was taken in.
-	if g := financeFrom(&b, nil, nil, nil, "ZAR", at); g.Currency != "EUR" || g.RequestedCurrency != "" || g.RevenueThisMonth != 9000 {
+	if g := financeFrom(&b, nil, nil, nil, "ZAR", at, realCosts{}); g.Currency != "EUR" || g.RequestedCurrency != "" || g.RevenueThisMonth != 9000 {
 		t.Fatalf("with no rates: %s %q %d", g.Currency, g.RequestedCurrency, g.RevenueThisMonth)
 	}
 }

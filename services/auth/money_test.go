@@ -19,7 +19,7 @@ func TestMoneyByMonthPutsPaymentsIncomeAndCostsTogether(t *testing.T) {
 	rates := []rateItem{{Kind: "minute", RateMicros: 10000, Currency: "USD"}, {Kind: "payment_fee", PercentBP: 500, FixedMicros: 500000, Currency: "USD"}}
 	u := &billingUsage{Usage: []usageRow{{Month: "2026-10", Kind: "minutes", Amount: 1000}, {Month: "2026-10", Kind: "texts", Amount: 9}, {Month: "2026-11", Kind: "minutes", Amount: 300}}}
 	ai := []map[string]any{{"month": "2026-11", "cost_micros": 2500000.0}}
-	got := moneyByMonth(sample(t), u, ai, entries, rates, "USD", nil, at)
+	got := moneyByMonth(sample(t), u, realCosts{ai: ai}, entries, rates, "USD", nil, at)
 	want := []monthMoney{
 		{Month: "2026-09", Customers: 30000, CustomerCosts: 1500 + 300, Left: 28200},
 		{Month: "2026-10", Customers: 50000, OtherIncome: 50000, CustomerCosts: 1000 + 2500 + 450, RunningCosts: 4000, Left: 92050},
@@ -33,7 +33,7 @@ func TestMoneyByMonthPutsPaymentsIncomeAndCostsTogether(t *testing.T) {
 			t.Errorf("%s: got %+v, want %+v", want[i].Month, got.Months[i], want[i])
 		}
 	}
-	none := moneyByMonth(nil, nil, nil, nil, nil, "USD", nil, at)
+	none := moneyByMonth(nil, nil, realCosts{}, nil, nil, "USD", nil, at)
 	if len(none.Months) != 1 || none.Months[0].Month != "2026-11" || none.Customers || none.Minutes || none.AI {
 		t.Errorf("with nothing: %+v", none)
 	}
@@ -47,7 +47,7 @@ func TestIncomeAddsToTheProfit(t *testing.T) {
 		{Direction: "income", Category: "services", AmountMinor: 3000, Currency: "USD", Interval: "monthly", Day: "2026-11-01"},
 		{Direction: "income", Category: "other", AmountMinor: 9000, Currency: "USD", Interval: "once", Day: "2026-11-01"},
 		{Direction: "income", Category: "other", AmountMinor: 8000, Currency: "USD", Interval: "monthly", Day: "2026-12-01"},
-	}, nil, nil, "", at)
+	}, nil, nil, "", at, realCosts{})
 	if f.OtherIncomeMinor != 3000 || f.MonthlyCostsMinor != 5000 || f.ProfitMonthMinor != f.MRRMinor+3000-5000 || len(f.CostsByCategory) != 1 {
 		t.Fatalf("%+v", f)
 	}
