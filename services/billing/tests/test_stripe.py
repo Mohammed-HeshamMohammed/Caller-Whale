@@ -167,6 +167,11 @@ class StripeStoreTest(unittest.TestCase):
         self.buy()
         self.assertEqual(len(self.web.calls("post", "/v1/customers")), 1, "one customer for a workspace")
 
+    def test_what_stripe_refuses_is_a_503_so_the_browser_gets_the_words(self):
+        with self.assertRaises(Refused) as refused:
+            self.pay.subscription("sub_not_there")
+        self.assertEqual((refused.exception.status, refused.exception.code), (503, "payment_provider_refused"))
+
     def test_checkout_closes_a_page_left_open_so_nobody_pays_twice(self):
         self.web.open_pages = [{"id": "cs_old", "object": "checkout.session"}]
         self.assertEqual(self.buy().status_code, 200)

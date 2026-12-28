@@ -324,7 +324,8 @@ func newGateway(cfg config) *gateway {
 			},
 			ErrorHandler: func(w http.ResponseWriter, req *http.Request, err error) {
 				log.Printf("upstream %s: %v", r.host, err)
-				writeJSON(w, http.StatusBadGateway, map[string]any{"error": "The service is not answering. Try again in a minute."})
+				// 503, not 502: Cloudflare puts its own page in place of a 502, and the browser never sees these words.
+				writeJSON(w, http.StatusServiceUnavailable, map[string]any{"error": "The service is not answering. Try again in a minute."})
 			},
 		}
 	}

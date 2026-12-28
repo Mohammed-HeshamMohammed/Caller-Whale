@@ -147,7 +147,7 @@ def cut_at(extra: dict) -> int:
 
 
 # A missing or empty figure from crm-core is 0 (int(None) failed the whole report); one that is there but is not a number
-# raises, so the person gets the 502 rather than a file with a false figure in it (CRM-36 review).
+# raises, so the person gets the 503 rather than a file with a false figure in it (CRM-36 review).
 def number(value) -> int:
     return 0 if value is None or value == "" else int(value)
 
@@ -195,7 +195,8 @@ def route(method: str, path: str, query: dict, headers: dict) -> tuple[int, str,
         return r.status, r.content_type, r.body, {}
     except Exception as e:  # noqa: BLE001: an answer crm-core should not have sent; without this the person got no reply at all
         print(json.dumps({"level": "WARN", "message": f"exports {path}: {type(e).__name__}: {e}"}), flush=True)
-        return 502, "application/json", json.dumps({"error": "The file could not be made from what the CRM sent. Try again, or tell support."}).encode(), {}
+        # 503, not 502: Cloudflare puts its own page in place of a 502, and the browser never sees these words.
+        return 503, "application/json", json.dumps({"error": "The file could not be made from what the CRM sent. Try again, or tell support."}).encode(), {}
     return 200, content_type, body, {"content-disposition": f'attachment; filename="{name}"', **extra}
 
 

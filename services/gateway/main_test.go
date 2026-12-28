@@ -198,7 +198,7 @@ func TestSkipTracingHasItsOwnContainerBehindTheTokenCheck(t *testing.T) {
 		}
 	}
 	checker.Close()
-	if rec := w.do(appHost, "GET", "/api/v1/skip-tracing/checks", w.token(nil)); rec.Code != 502 {
+	if rec := w.do(appHost, "GET", "/api/v1/skip-tracing/checks", w.token(nil)); rec.Code != 503 {
 		t.Fatalf("a checker that is not there: %d", rec.Code)
 	}
 	if rec := w.do(appHost, "GET", "/api/v1/projects", w.token(nil)); rec.Code != 200 {
@@ -492,10 +492,10 @@ func TestKeysAreFetchedOnceAndNotOnEveryRequest(t *testing.T) {
 	}
 }
 
-func TestUpstreamsThatDoNotAnswerGet502(t *testing.T) {
+func TestUpstreamsThatDoNotAnswerGet503(t *testing.T) {
 	w := newWorld(t, nil)
 	w.core.Close()
-	if rec := w.do(appHost, "GET", "/api/v1/auth/service", ""); rec.Code != 502 {
+	if rec := w.do(appHost, "GET", "/api/v1/auth/service", ""); rec.Code != 503 {
 		t.Fatalf("got %d", rec.Code)
 	}
 }

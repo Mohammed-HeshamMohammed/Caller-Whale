@@ -396,11 +396,12 @@ func (s *server) googleFinish(q *req) error {
 	refresh, err := s.calendar.exchange(ctx, code)
 	if err != nil {
 		log.Printf("WARN google connect: %v", err)
-		return &apiError{http.StatusBadGateway, "google_failed", "Google did not finish the connection. Try again."}
+		// 503, not 502: Cloudflare puts its own page in place of a 502, and the browser never sees these words.
+		return &apiError{http.StatusServiceUnavailable, "google_failed", "Google did not finish the connection. Try again."}
 	}
 	if err := s.connectGoogle(ctx, q.c.Sub, refresh); err != nil {
 		log.Printf("WARN google connect: %v", err)
-		return &apiError{http.StatusBadGateway, "google_failed", "Google did not finish the connection. Try again."}
+		return &apiError{http.StatusServiceUnavailable, "google_failed", "Google did not finish the connection. Try again."}
 	}
 	s.putBackEvents(ctx, q.c.Sub)
 	writeJSON(q.w, 200, map[string]any{"connected": true})

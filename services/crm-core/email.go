@@ -243,7 +243,8 @@ func (s *server) addDomain(q *req) error {
 	records, err := s.mail.addDomain(ctx, domain)
 	if err != nil {
 		log.Printf("WARN adding sending domain: %v", err)
-		return &apiError{http.StatusBadGateway, "provider", "The mail provider did not take the domain. Check it is yours, or try again."}
+		// 503, not 502: Cloudflare puts its own page in place of a 502, and the browser never sees these words.
+		return &apiError{http.StatusServiceUnavailable, "provider", "The mail provider did not take the domain. Check it is yours, or try again."}
 	}
 	records = append(records,
 		map[string]string{"type": "TXT", "name": domain, "value": "v=spf1 include:amazonses.com ~all"},
@@ -289,7 +290,7 @@ func (s *server) checkDomain(q *req) error {
 	}
 	ok, err := s.mail.verified(ctx, domain)
 	if err != nil {
-		return &apiError{http.StatusBadGateway, "provider", "The mail provider could not be asked. Try again."}
+		return &apiError{http.StatusServiceUnavailable, "provider", "The mail provider could not be asked. Try again."}
 	}
 	rows, err := queryJSON(ctx, tx, `UPDATE sending_domains SET status = CASE WHEN $2 THEN 'verified' ELSE 'pending' END,
 		verified_at = CASE WHEN $2 THEN coalesce(verified_at, now()) END WHERE id = $1 RETURNING to_jsonb(sending_domains.*)`, q.r.PathValue("id"), ok)
@@ -434,7 +435,7 @@ func (s *server) sendLeadEmail(q *req) error {
 		if err := s.settleEmail(bg, q.sc, id, "failed", "", ""); err != nil {
 			log.Printf("WARN email %s refused, and not marked failed: %v", id, err)
 		}
-		return &apiError{http.StatusBadGateway, "provider", "The mail provider did not take the email. Try again in a moment."}
+		return &apiError{http.StatusServiceUnavailable, "provider", "The mail provider did not take the email. Try again in a moment."}
 	}
 	// The provider took it: what follows is only our record of it, tried a few times, and the email counts as sent either way.
 	var err2 error

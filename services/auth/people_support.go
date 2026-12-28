@@ -41,7 +41,8 @@ func (s *server) resendPersonConfirmation(w http.ResponseWriter, r *http.Request
 		return err
 	}
 	if !s.sendConfirmation(ctx, email, name, token) {
-		return newError(http.StatusBadGateway, "not_sent", "The email could not be sent. Try again in a moment.")
+		// 503, not 502: Cloudflare puts its own page in place of a 502, and the browser never sees these words.
+		return newError(http.StatusServiceUnavailable, "not_sent", "The email could not be sent. Try again in a moment.")
 	}
 	s.logAccess(ctx, "platform", "", c.Sub, user, email, "staff.confirmation_sent", nil)
 	writeJSON(w, http.StatusOK, map[string]any{"ok": true})
@@ -59,7 +60,7 @@ func (s *server) sendPersonReset(w http.ResponseWriter, r *http.Request) error {
 		return newError(http.StatusTooManyRequests, "too_many", "A reset link was sent to this person a moment ago. Wait a few minutes.")
 	}
 	if err := s.fb.sendPasswordReset(r.Context(), email); err != nil {
-		return newError(http.StatusBadGateway, "not_sent", "The email could not be sent. Try again in a moment.")
+		return newError(http.StatusServiceUnavailable, "not_sent", "The email could not be sent. Try again in a moment.")
 	}
 	s.logAccess(r.Context(), "platform", "", c.Sub, user, email, "staff.reset_sent", nil)
 	writeJSON(w, http.StatusOK, map[string]any{"ok": true})

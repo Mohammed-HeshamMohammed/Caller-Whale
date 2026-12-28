@@ -90,7 +90,7 @@ func TestContactAnswers503WhenItIsNotSetUp(t *testing.T) {
 
 func TestContactDoesNotLeakWhyTheMailServerFailed(t *testing.T) {
 	rec := postContact(contactServer(&fakeSender{err: errors.New("login refused for secret-user")}), "203.0.113.7", goodContact)
-	if rec.Code != http.StatusBadGateway || strings.Contains(rec.Body.String(), "secret-user") {
+	if rec.Code != http.StatusServiceUnavailable || strings.Contains(rec.Body.String(), "secret-user") {
 		t.Fatalf("got %d %s", rec.Code, rec.Body.String())
 	}
 }

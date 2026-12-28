@@ -523,7 +523,8 @@ func (s *Server) askPhoneCode(w http.ResponseWriter, r *http.Request) {
 	}
 	if err := s.out.sms.send(ctx, phone, "Your Caller Whale code is "+code+". It works for 10 minutes."); err != nil {
 		log.Printf("WARN a phone code was not texted: %v", err)
-		writeJSON(w, http.StatusBadGateway, map[string]any{"error": "The code could not be texted to that number."})
+		// 503, not 502: Cloudflare puts its own page in place of a 502, and the browser never sees these words.
+		writeJSON(w, http.StatusServiceUnavailable, map[string]any{"error": "The code could not be texted to that number."})
 		return
 	}
 	writeJSON(w, http.StatusOK, map[string]any{"ok": true, "phone": maskPhone(phone)})

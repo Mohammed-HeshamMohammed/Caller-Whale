@@ -181,7 +181,8 @@ func (s *Server) contact(w http.ResponseWriter, r *http.Request) {
 	queued, err := s.deliver(r.Context(), "contact", "contact", msg)
 	if err != nil {
 		log.Printf("contact form message not sent: %v", err)
-		writeJSON(w, http.StatusBadGateway, map[string]any{"error": "We could not send your message. Try again in a moment."})
+		// 503, not 502: Cloudflare puts its own page in place of a 502, and the browser never sees these words.
+		writeJSON(w, http.StatusServiceUnavailable, map[string]any{"error": "We could not send your message. Try again in a moment."})
 		return
 	}
 	if !queued {
