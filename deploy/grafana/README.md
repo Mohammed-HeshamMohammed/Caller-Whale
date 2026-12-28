@@ -37,7 +37,7 @@ The same resource also runs the collectors, all on its private network (no publi
 
 Grafana is built with its data source and four dashboards inside the image (`grafana/`): **Server health and use**, **Containers: what each one uses**, **Caller Whale services: up or down** and **Service traffic: who called what** (every request each service logged, refusals and errors, slowest addresses). They appear under the folder "Caller Whale". To change one, edit its JSON in `grafana/dashboards`, push, and redeploy this resource.
 
-The services are probed by their private names on the shared Coolify network (`gateway:8100`, `auth:8101`, `authz:8104`, `billing:8103`, `notifications:8102`, `grafana-proxy:8120`). If a name does not resolve (the app has no network alias with that name), that service shows as down; add the alias in Coolify or change the address in `prometheus/prometheus.yml`.
+The services are probed by their private names on the shared Coolify network (`gateway:8100`, `auth:8101`, `authz:8104`, `billing-for-gateway:8103`, `notifications:8102`, `grafana-proxy:8120`). If a name does not resolve (the app has no network alias with that name), that service shows as down; add the alias in Coolify or change the address in `prometheus/prometheus.yml`.
 
 ## The dashboard's own screens
 

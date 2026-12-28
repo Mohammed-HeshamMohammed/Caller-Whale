@@ -18,7 +18,7 @@ export const rules = [
   { uid: "calls-failing", title: "Calls are failing", severity: "urgent", ds: "loki", expr: failures('service="Dialer SMS" | path=~"/api/v1/calls.*|/webhooks/telnyx"', "5m"), op: "gt", value: 3, for: "0s", summary: "Calls answered with server errors more than 3 times in 5 minutes" },
   { uid: "texts-failing", title: "Texts are failing", severity: "urgent", ds: "loki", expr: failures('service="Dialer SMS" | path=~"/api/v1/sms.*"', "5m"), op: "gt", value: 3, for: "0s", summary: "Texts answered with server errors more than 3 times in 5 minutes" },
   // Routine: everything else waits for the morning.
-  { uid: "service-down", title: "A service is down", severity: "routine", ds: "prometheus", expr: probe("authz|billing|notifications|messaging|assistant|grafana-proxy|alert-relay|speech-engine"), op: "lt", value: 1, for: "5m", summary: "{{ $labels.instance }} is not answering" },
+  { uid: "service-down", title: "A service is down", severity: "routine", ds: "prometheus", expr: probe("authz|billing-for-gateway|notifications|messaging|assistant|grafana-proxy|alert-relay|speech-engine"), op: "lt", value: 1, for: "5m", summary: "{{ $labels.instance }} is not answering" },
   { uid: "chats-failing", title: "Chats are failing", severity: "routine", ds: "loki", expr: failures('service="Messaging"', "10m"), op: "gt", value: 5, for: "0s", summary: "Chats answered with server errors more than 5 times in 10 minutes" },
   { uid: "server-errors", title: "Many server errors", severity: "routine", ds: "loki", expr: failures('status!=""', "10m"), op: "gt", value: 50, for: "0s", summary: "More than 50 server errors across the services in 10 minutes" },
   { uid: "disk-full", title: "Disk almost full", severity: "routine", ds: "prometheus", expr: 'max by (mountpoint) (1 - node_filesystem_avail_bytes{fstype!~"tmpfs|overlay"} / node_filesystem_size_bytes{fstype!~"tmpfs|overlay"})', op: "gt", value: 0.85, for: "10m", summary: "{{ $labels.mountpoint }} is more than 85% full" },
@@ -33,9 +33,10 @@ export const rules = [
   { uid: "web-errors", title: "The web app is erroring", severity: "routine", ds: "loki", expr: 'sum(count_over_time({container=~".+"} |= "client_error" [15m])) or vector(0)', op: "gt", value: 30, for: "0s", summary: "More than 30 errors from people's browsers in 15 minutes" },
 ];
 
-// A YAML double-quoted string is a JSON string. Grafana expands $NAME in provisioning files from its settings, so a literal $ (as in
-// {{ $labels.instance }}) is written $.
-const q = s => JSON.stringify(s).replaceAll("$", () => "$$");
+// A YAML double-quoted string is a JSON string. Grafana takes a rule's query and summary exactly as written (rules_types.go uses their
+// Raw values), so {{ $labels.instance }} keeps its single $: doubled, alerts named no service. Everywhere else Grafana expands $NAME
+// from its settings, which is how the relay's token gets in, so a title has no $.
+const q = s => JSON.stringify(s);
 
 export function render() {
   const out = [
