@@ -145,7 +145,7 @@
       "variables": {
         "CW_GRAFANA_PROXY_IMAGE": "The cw-grafana-proxy image by digest, like ghcr.io/<owner>/cw-grafana-proxy@sha256:<digest>. Set by the Images workflow's deploy job; locally any tag.",
         "CW_ALERT_RELAY_IMAGE": "The cw-alert-relay image by digest, like ghcr.io/<owner>/cw-alert-relay@sha256:<digest>. Set by the Images workflow's deploy job; locally any tag.",
-        "PORT": "Private Grafana proxy listen port; compose fixes it at 8120. Match the gateway's private monitoring upstream if changing it.",
+        "PORT": "Private listen port, fixed in compose so the PORT that Coolify gives the whole resource cannot move it: grafana-proxy 8120 (the gateway's private monitoring upstream), alert-relay 8121 (asked by Grafana, Prometheus and auth).",
         "GRAFANA_BASE_PATH": "Protected browser subpath; only /staff/monitoring or empty is accepted. Match gateway routing and Grafana's root URL.",
         "GRAFANA_URL": "Private Grafana HTTP origin reached by the proxy. Keep on the private monitoring network; not a browser-facing address.",
         "CALLERWHALE_AUTH_URL": "Auth service URL used to validate sessions, MFA, and current platform role. The proxy fails closed when Auth is unavailable.",
