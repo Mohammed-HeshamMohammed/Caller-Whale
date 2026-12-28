@@ -20,7 +20,7 @@ services:
   grafana-proxy:
     image: "${CW_GRAFANA_PROXY_IMAGE:?set CW_GRAFANA_PROXY_IMAGE, the cw-grafana-proxy image by digest}"
     environment:
-      # Private Grafana proxy listen port; compose fixes it at 8120. Match the gateway's private monitoring upstream if changing it.
+      # Private listen port, fixed in compose so the PORT that Coolify gives the whole resource cannot move it: grafana-proxy 8120 (the gateway's private monitoring upstream), alert-relay 8121 (asked by Grafana, Prometheus and auth).
       PORT: "8120"
       # Protected browser subpath; only /staff/monitoring or empty is accepted. Match gateway routing and Grafana's root URL.
       GRAFANA_BASE_PATH: /staff/monitoring
@@ -136,6 +136,8 @@ services:
   alert-relay:
     image: "${CW_ALERT_RELAY_IMAGE:?set CW_ALERT_RELAY_IMAGE, the cw-alert-relay image by digest}"
     environment:
+      # Private listen port, fixed in compose so the PORT that Coolify gives the whole resource cannot move it: grafana-proxy 8120 (the gateway's private monitoring upstream), alert-relay 8121 (asked by Grafana, Prometheus and auth).
+      PORT: "8121"
       # Secret shared by Grafana's alert contact points and the alert relay (step 42), 32+ characters (openssl rand -hex 32). Set once for the resource; both containers read it.
       RELAY_TOKEN: "${RELAY_TOKEN:?set RELAY_TOKEN}"
       # Secret. Empty: alerts are only listed on the dashboard. Each on-call person's ntfy topic address, like owner=https://ntfy.sh/<long random topic>,cofounder=https://ntfy.sh/<topic>. Each person subscribes to their topic in the ntfy app.
