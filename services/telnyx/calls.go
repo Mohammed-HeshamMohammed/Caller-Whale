@@ -217,7 +217,7 @@ func (s *server) placeCall(ctx context.Context, sc scope, ask dialAsk) (*callRow
 	if amd == amdOwn {
 		amd = "" // nothing is asked of Telnyx
 	}
-	answer, err := s.carrier.dial(ctx, dialRequest{From: from, To: to, ClientState: id, AMD: amd, TimeoutSecs: s.cfg.ringSeconds, TimeLimitSecs: 4 * 3600, Scenario: scenario})
+	answer, err := s.carrier.dial(ctx, dialRequest{From: from, To: to, ClientState: id, AMD: amd, TimeoutSecs: s.cfg.ringSeconds, TimeLimitSecs: timeLimit(to), Scenario: scenario})
 	if err != nil {
 		log.Printf("WARN dial %s: %v", id, err)
 		_, _ = s.st.db.Exec(ctx, `UPDATE calls SET report_state = 'skipped', crm_message = $2, updated_at = now() WHERE id = $1`, id, "The carrier refused the call.")
@@ -230,6 +230,15 @@ func (s *server) placeCall(ctx context.Context, sc scope, ask dialAsk) (*callRow
 		return nil, err
 	}
 	return s.loadCall(ctx, nil, `id = $1`, id)
+}
+
+// timeLimit is how long a call, or the leg it is transferred to, may last before Telnyx ends it, in seconds: 4 hours, or 30 minutes to a
+// number outside +1, which costs many times more a minute. The CRM's dial pad says so (callLimitNote in apps/crm/src/dialer.ts).
+func timeLimit(to string) int {
+	if strings.HasPrefix(to, "+") && !strings.HasPrefix(to, "+1") {
+		return 30 * 60
+	}
+	return 4 * 3600
 }
 
 // oneCallAtATime refuses a call to someone who has one going, so two tabs, or a click sent twice, never ring two leads for one person.
@@ -550,7 +559,7 @@ func (s *server) transferCall(ctx context.Context, sc scope, id, to string) (*ca
 	if _, err = s.st.db.Exec(ctx, `UPDATE calls SET transfer_to = $2, updated_at = now() WHERE id = $1`, c.ID, target); err != nil {
 		return nil, err
 	}
-	if err = s.carrier.action(ctx, c.ccid(), "transfer", map[string]any{"to": target, "from": c.FromNumber,
+	if err = s.carrier.action(ctx, c.ccid(), "transfer", map[string]any{"to": target, "from": c.FromNumber, "time_limit_secs": timeLimit(target),
 		"target_leg_client_state": base64.StdEncoding.EncodeToString([]byte(c.ID + ":transfer"))}); err != nil {
 		log.Printf("WARN transferring call %s: %v", id, err)
 		return nil, &apiError{502, "carrier", "The carrier did not transfer the call. Try again in a moment."}

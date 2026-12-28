@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { seedState } from "../src/data.ts";
-import { dialerTarget, dialNumberKey } from "../src/dialer.ts";
+import { callLimitNote, dialerTarget, dialNumberKey } from "../src/dialer.ts";
 
 test("typed numbers match lead phone formats without creating a new record", () => {
   const state = seedState();
@@ -13,6 +13,11 @@ test("typed numbers match lead phone formats without creating a new record", () 
   assert.equal(manual.lead.adHoc, true);
   assert.equal(state.leads.length, leadCount);
   assert(dialerTarget(state, "123").error);
+});
+
+test("a number outside +1 says its calls end after 30 minutes", () => {
+  for (const phone of ["+20 10 1234 5678", "+201012345678", " +44 20 7946 0123"]) assert.match(callLimitNote(phone), /30 minutes/);
+  for (const phone of ["+1 (813) 555-0101", "+ 1 813 555 0101", "8135550101", "", undefined]) assert.equal(callLimitNote(phone), "");
 });
 
 test("the dial pad preserves blocked numbers and role scope", () => {
