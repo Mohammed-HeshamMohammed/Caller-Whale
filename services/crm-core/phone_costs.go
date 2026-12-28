@@ -4,7 +4,6 @@ package crm
 // with the secret it already has for the AI's cost (ai_costs.go), and the dialer's answer is passed on as it is.
 
 import (
-	"context"
 	"crypto/subtle"
 	"encoding/json"
 	"io"
@@ -24,15 +23,13 @@ func (s *server) phoneCosts(w http.ResponseWriter, r *http.Request) {
 		writeError(w, away)
 		return
 	}
-	ctx, cancel := context.WithTimeout(r.Context(), 5*time.Second) // the sign-in service waits 8
-	defer cancel()
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, s.cfg.dialerURL+"/internal/v1/phone-costs", nil)
+	req, err := http.NewRequestWithContext(r.Context(), http.MethodGet, s.cfg.dialerURL+"/internal/v1/phone-costs", nil)
 	if err != nil {
 		writeError(w, away)
 		return
 	}
 	req.Header.Set("Authorization", "Bearer "+s.cfg.dialerToken)
-	res, err := http.DefaultClient.Do(req)
+	res, err := (&http.Client{Timeout: 5 * time.Second}).Do(req) // the sign-in service waits 8
 	if err != nil {
 		log.Printf("WARN phone costs: %v", err)
 		writeError(w, away)
