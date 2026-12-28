@@ -51,8 +51,9 @@ More: "Switching from simulate to live Telnyx" in [services/telnyx/README.md](..
 
 ## Backups and tests that report in
 
-1. Set `AUTH_HEARTBEAT_TOKEN` (32 or more random characters) on the sign-in service in Coolify.
-2. Have the backup, the restore test (`tools/restore-test.mjs`) and any test call send `POST https://auth.callerwhale.com/v1/heartbeats/backup` (or another name) with that token when they finish. `{"ok": false}` says it failed.
+1. Set `AUTH_HEARTBEAT_TOKEN` (32 or more random characters, letters and digits only) on the sign-in service in Coolify and redeploy it.
+2. In Coolify, open Notifications → Webhook. The Webhook URL is `https://coolify:<the same token>@auth.callerwhale.com/v1/heartbeats/coolify`. Under Backups choose success and failure, then Enable. Each database's backup then reports in by itself, and the founders get an email when one fails or stays silent.
+3. Anything else, such as the restore test (`tools/restore-test.mjs`), can send `POST https://auth.callerwhale.com/v1/heartbeats/restore-test` (or another name) with that token as a Bearer token. `{"ok": false}` says it failed.
 
 Until then, Connections and checks says it is off.
 
@@ -62,6 +63,12 @@ Until then, Connections and checks says it is off.
 2. In Coolify, set it as `MONITOR_TOKEN` on the monitoring resource and as `AUTH_MONITOR_TOKEN` on the sign-in service. Redeploy both.
 
 Until then, Monitoring says it is off and its Grafana tab works as before.
+
+Alerts reach phones once `PUSH_TARGETS` on the monitoring resource holds each person's ntfy address (deploy/monitoring/README.md). With only one person, set `ONCALL_ORDER` to that name. Until then the alerts are only listed under Monitoring.
+
+## Settings that stay off by choice
+
+Connections and checks lists these apart from what is missing: `RESTORE_COPY_URL` (set only while one agency is being restored), `CARRIER_CHECK` (once agencies are registered with the carriers), `SHARED_LEARNING` and `LEARNING_ENABLED` (once the lawyer approves the agreement and the privacy notice says what is kept), and the Telegram settings (codes by Telegram as well as by email).
 
 ## Before the repository goes private
 

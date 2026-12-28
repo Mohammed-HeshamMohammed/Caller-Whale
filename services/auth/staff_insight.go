@@ -362,15 +362,32 @@ func (s *server) usageAlerts(ctx context.Context) {
 var heartbeatName = regexp.MustCompile(`^[a-z0-9][a-z0-9_-]{1,39}$`)
 
 // heartbeat is POST /v1/heartbeats/{name} {ok, note, every_hours} with AUTH_HEARTBEAT_TOKEN: a backup, a restore test or a test call says
-// it ran. Off until the token is set.
+// it ran. Off until the token is set. The name "coolify" takes what Coolify's own webhook sends (coolifyBackup).
 func (s *server) heartbeat(w http.ResponseWriter, r *http.Request) error {
 	given := strings.TrimPrefix(r.Header.Get("Authorization"), "Bearer ")
+	if _, password, basic := r.BasicAuth(); basic {
+		given = password // Coolify's webhook can only carry a key inside its address: https://coolify:<token>@auth...
+	}
 	if s.cfg.heartbeatToken == "" || subtle.ConstantTimeCompare([]byte(given), []byte(s.cfg.heartbeatToken)) != 1 {
 		return errUnauthenticated
 	}
 	name := r.PathValue("name")
 	if !heartbeatName.MatchString(name) {
 		return bad("A heartbeat's name is 2 to 40 small letters, digits, - or _.")
+	}
+	if name == "coolify" {
+		var sent coolifyEvent
+		if err := readJSON(w, r, &sent); err != nil {
+			return err
+		}
+		// Its other events (a test, a deployment) are answered and not kept: they are not something that reports in on time.
+		if name, note, every, backup := sent.backup(); backup {
+			if err := s.keepHeartbeat(r.Context(), name, sent.Success, note, every); err != nil {
+				return err
+			}
+		}
+		writeJSON(w, http.StatusOK, map[string]any{"ok": true})
+		return nil
 	}
 	body := struct {
 		OK         *bool  `json:"ok"`
@@ -386,10 +403,63 @@ func (s *server) heartbeat(w http.ResponseWriter, r *http.Request) error {
 	if body.EveryHours < 1 || body.EveryHours > 24*60 {
 		return bad("every_hours is 1 to 1440.")
 	}
-	if len(body.Note) > 500 {
-		body.Note = body.Note[:500]
+	if err := s.keepHeartbeat(r.Context(), name, ok, body.Note, body.EveryHours); err != nil {
+		return err
 	}
-	ctx := r.Context()
+	writeJSON(w, http.StatusOK, map[string]any{"ok": true})
+	return nil
+}
+
+// coolifyEvent is what Coolify's webhook notification sends (its app/Notifications/Database/BackupSuccess.php and BackupFailed.php).
+type coolifyEvent struct {
+	Success   bool   `json:"success"`
+	Event     string `json:"event"`
+	Resource  string `json:"database_name"` // the database resource's name in Coolify
+	Database  string `json:"database_type"` // despite its name, the database inside it that was backed up
+	Frequency string `json:"frequency"`
+	Trigger   string `json:"trigger"`
+	Output    string `json:"error_output"`
+}
+
+var notInName = regexp.MustCompile(`[^a-z0-9]+`)
+
+// backup is the heartbeat a backup's event makes. Each database has its own, so one that works never hides one that fails.
+func (e coolifyEvent) backup() (name, note string, everyHours int, is bool) {
+	if e.Event != "backup_success" && e.Event != "backup_failed" {
+		return "", "", 0, false
+	}
+	name = "backup"
+	for _, part := range []string{e.Resource, e.Database} {
+		if part = strings.Trim(notInName.ReplaceAllString(strings.ToLower(part), "-"), "-"); part != "" && !strings.HasSuffix(name, "-"+part) {
+			name += "-" + part
+		}
+	}
+	if len(name) > 120 {
+		name = name[:120]
+	}
+	if note = e.Output; e.Success && e.Trigger == "manual" {
+		note = "Started by hand."
+	}
+	return name, note, backupEvery(e.Frequency), true
+}
+
+// backupEvery is how many hours may pass before a backup counts as silent: its schedule in Coolify, a word or a cron line, and some room.
+func backupEvery(frequency string) int {
+	switch f := strings.Fields(frequency); {
+	case frequency == "monthly", len(f) == 5 && f[2] != "*":
+		return 32 * 24
+	case frequency == "weekly", len(f) == 5 && f[4] != "*":
+		return 8 * 24
+	}
+	return 26 // daily, or more often
+}
+
+// keepHeartbeat keeps the last report of one name, and tells the founders of a failure once, not at each try.
+func (s *server) keepHeartbeat(ctx context.Context, name string, ok bool, note string, everyHours int) error {
+	if len(note) > 500 {
+		note = note[:500]
+	}
+	note = strings.ToValidUTF8(strings.ReplaceAll(note, "\x00", ""), "")
 	var wasOK bool
 	err := s.db.QueryRow(ctx, `SELECT ok FROM heartbeats WHERE name = $1`, name).Scan(&wasOK)
 	if err != nil && !errors.Is(err, pgx.ErrNoRows) {
@@ -397,13 +467,12 @@ func (s *server) heartbeat(w http.ResponseWriter, r *http.Request) error {
 	}
 	known := err == nil
 	if _, err := s.db.Exec(ctx, `INSERT INTO heartbeats (name, at, ok, note, every_h) VALUES ($1, $2, $3, $4, $5)
-		ON CONFLICT (name) DO UPDATE SET at = $2, ok = $3, note = $4, every_h = $5, alerted_at = 0`, name, now(), ok, strings.ToValidUTF8(body.Note, ""), body.EveryHours); err != nil {
+		ON CONFLICT (name) DO UPDATE SET at = $2, ok = $3, note = $4, every_h = $5, alerted_at = 0`, name, now(), ok, note, everyHours); err != nil {
 		return err
 	}
 	if !ok && (!known || wasOK) {
-		go s.tellFounders(context.WithoutCancel(ctx), "Caller Whale: "+name+" failed", []string{name + " reported that it did not work.", strings.ToValidUTF8(body.Note, "")})
+		go s.tellFounders(context.WithoutCancel(ctx), "Caller Whale: "+name+" failed", []string{name + " reported that it did not work.", note})
 	}
-	writeJSON(w, http.StatusOK, map[string]any{"ok": true})
 	return nil
 }
 

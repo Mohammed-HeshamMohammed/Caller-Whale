@@ -1,7 +1,9 @@
 package main
 
 import (
+	"bytes"
 	"context"
+	"encoding/json"
 	"net/http"
 	"net/http/httptest"
 	"testing"
@@ -122,6 +124,47 @@ func TestHeartbeats(t *testing.T) {
 	beats, _ := a.body["heartbeats"].([]any)
 	if a.status != 200 || len(beats) != 1 || beats[0].(map[string]any)["silent"] != true {
 		t.Errorf("signals: %d %v", a.status, a.body)
+	}
+}
+
+// Coolify's webhook reports each database's backup, with the key inside its address, which arrives as Basic sign-in.
+func TestCoolifyBackupsReportIn(t *testing.T) {
+	w, _, token := staffWorld(t, map[string]string{"owner@example.com": "owner"})
+	w.s.cfg.heartbeatToken = "a-long-heartbeat-token"
+	send := func(password string, body map[string]any) int {
+		raw, _ := json.Marshal(body)
+		r := httptest.NewRequest("POST", "/v1/heartbeats/coolify", bytes.NewReader(raw))
+		r.SetBasicAuth("coolify", password)
+		got := httptest.NewRecorder()
+		w.s.handler().ServeHTTP(got, r)
+		return got.Code
+	}
+	event := func(kind, database, frequency string) map[string]any {
+		return map[string]any{"success": kind == "backup_success", "event": kind, "database_name": "Sign-in Database", "database_type": database, "frequency": frequency, "trigger": "scheduled", "error_output": map[string]any{"backup_failed": "disk full"}[kind]}
+	}
+	if send("wrong", event("backup_success", "auth", "daily")) != 401 {
+		t.Error("a wrong key is taken")
+	}
+	for _, body := range []map[string]any{
+		{"success": true, "event": "test", "message": "This is a test webhook notification from Coolify."},
+		{"success": false, "event": "deployment_failed"},
+		event("backup_success", "auth", "daily"), event("backup_failed", "authz", "0 2 * * 0"),
+	} {
+		if code := send("a-long-heartbeat-token", body); code != 200 {
+			t.Errorf("%v: %d", body["event"], code)
+		}
+	}
+	a := w.call("GET", "/v1/admin/signals", nil, token["owner@example.com"])
+	beats, _ := a.body["heartbeats"].([]any)
+	if a.status != 200 || len(beats) != 2 {
+		t.Fatalf("only the two backups are kept, each on its own: %d %v", a.status, beats)
+	}
+	good, failed := beats[0].(map[string]any), beats[1].(map[string]any)
+	if good["name"] != "backup-sign-in-database-auth" || good["ok"] != true || good["every_hours"] != 26.0 {
+		t.Errorf("the one that worked: %v", good)
+	}
+	if failed["name"] != "backup-sign-in-database-authz" || failed["ok"] != false || failed["note"] != "disk full" || failed["every_hours"] != 192.0 {
+		t.Errorf("the one that failed: %v", failed)
 	}
 }
 

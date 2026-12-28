@@ -229,7 +229,7 @@ function Alerts({ request }: { request: Api }) {
   if (error) return <p role="alert" className="card admin-feedback">{error}</p>;
   if (!data) return <p className="muted" role="status">Loading…</p>;
   return <section className="card monitor-logs" aria-label="Alerts">
-    <p><strong>On call this week:</strong> {data.on_call}</p>
+    {data.on_call ? <p><strong>On call this week:</strong> {data.on_call}</p> : <p className="notice bad">No phone gets these alerts yet. They are only listed here until each person's ntfy address is set.</p>}
     {data.alerts.length === 0 ? <p className="muted">No alert was sent since {new Date(data.since * 1000).toLocaleString()}, when the alert program last started. Anything before then is not kept here.</p> : <><div className="admin-table-wrap"><table className="admin-table"><thead><tr><th>When</th><th>Alert</th><th>State</th><th>Who was told</th></tr></thead><tbody>{data.alerts.map((item, i) => <tr key={i}><td>{new Date(item.at * 1000).toLocaleString()}</td><td>{item.text || item.name}</td><td><span className={`health-dot ${item.firing ? "health-red" : "health-green"}`}>{item.firing ? "Started" : "Fixed"}</span></td><td>{item.urgent ? "On call, at once" : "Everyone"}</td></tr>)}</tbody></table></div><p className="muted">Since {new Date(data.since * 1000).toLocaleString()}, when the alert program last started.</p></>}
     <p className="muted">Grafana still decides when an alert starts and ends.</p>
   </section>;

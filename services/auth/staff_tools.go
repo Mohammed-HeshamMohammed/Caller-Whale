@@ -518,7 +518,8 @@ func (s *server) ownSettings() []map[string]any {
 	check(c.mcpToken != "", "AI assistants cannot be connected.", "AUTH_MCP_TOKEN")
 	check(c.messagingToken != "", "Personal chats keep to people who share an agency: no message requests.", "AUTH_MESSAGING_TOKEN")
 	check(len(c.statusProbes) > 0, "The status page shows incidents only, not the monitoring's own checks.", "STATUS_PROBES")
-	check(c.telegramToken != "" && c.telegramBot != "" && c.telegramSecret != "", "Codes are not offered over Telegram.", "AUTH_TELEGRAM_BOT_TOKEN", "AUTH_TELEGRAM_BOT_NAME", "AUTH_TELEGRAM_WEBHOOK_SECRET")
+	check(c.telegramToken != "" && c.telegramBot != "" && c.telegramSecret != "", "Codes are not offered over Telegram, only by email.", "AUTH_TELEGRAM_BOT_TOKEN", "AUTH_TELEGRAM_BOT_NAME", "AUTH_TELEGRAM_WEBHOOK_SECRET")
+	out[len(out)-1]["by_choice"] = true // extra: everything works without it
 	check(!c.devTokens, "It is on: answers carry links meant only for a developer's machine. Switch it off.", "AUTH_DEV_TOKENS")
 	check(c.crmURL != "" && c.crmAgencyDataToken != "", "A closed agency's CRM data is not counted, and the settings of the CRM, the assistant, learning and the dialer are not checked.", "AUTH_CRM_URL", "AUTH_CRM_AGENCY_DATA_TOKEN")
 	check(c.messagingURL != "", "A closed agency's chats are not counted, and messaging's settings are not checked.", "AUTH_MESSAGING_URL")
