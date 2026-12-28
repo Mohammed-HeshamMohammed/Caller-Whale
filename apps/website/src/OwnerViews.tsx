@@ -51,7 +51,7 @@ type Overview = {
   plans: Plan[]; most_requested_plan?: Plan; billing_connected: boolean; memberships_kept_here?: boolean;
   usage: { connected: boolean; minutes_this_month: number; credits_this_month: number; top: { kind: string; label: string; total: number }[] };
   finance?: { currency: string; mrr_minor: number; revenue_this_month_minor: number; revenue_last_month_minor: number; revenue_12_months_minor: number; monthly_costs_minor: number; one_off_costs_minor: number; profit_month_minor: number; roi_percent: number | null; revenue_by_month: { month: string; amount_minor: number }[]; costs_by_category: Record<string, number>; other_currency_costs: number; converted_entries: number; fx_as_of?: string; requested_currency?: string;
-    variable_costs: { voip_minor: number; storage_minor: number; fees_minor: number; total_minor: number }; gross_profit_month_minor: number; gross_margin_percent: number | null;
+    variable_costs: { voip_minor: number; voip_real?: boolean; numbers_minor?: number; storage_minor: number; ai_minor?: number; fees_minor: number; total_minor: number }; gross_profit_month_minor: number; gross_margin_percent: number | null;
     variable_costs_estimate_month_minor: number; total_monthly_costs_minor: number; other_income_month_minor?: number; rates_entered: number;
     quota: { near_limit: { workspace: string; plan: string; used: number; allowed: number; percent: number }[]; over_allowance_minutes: number; over_allowance_cost_minor: number; workspaces_over_allowance: number } };
 };
@@ -99,9 +99,11 @@ export function PlatformOverview({ request, openCosts, waiting = 0, openReviews 
         {finance.quota.over_allowance_minutes > 0 && <p className="muted">{finance.quota.over_allowance_minutes.toLocaleString()} minutes used past the plans{finance.quota.over_allowance_cost_minor > 0 ? `, about ${money(finance.quota.over_allowance_cost_minor, finance.currency)}` : ""}. Buy these for customers.</p>}
         {near.length > 0 && <ul className="owner-list">{near.map(row => <li key={row.workspace}><span>Workspace {row.workspace}<small>{row.plan} plan</small></span><strong>{row.used.toLocaleString()} of {row.allowed.toLocaleString()}<small>{Math.round(row.percent)}%</small></strong></li>)}</ul>}</div>}
       {finance && <div className="card"><h2>Customer costs this month</h2>
-        {finance.rates_entered === 0 ? <p className="muted">Enter your price per call minute, storage and the payment fee to see them. {openCosts && <button type="button" className="staff-text-button" onClick={openCosts}>Enter rates</button>}</p> : <ul className="owner-list">
-          <li><span>Call minutes</span><strong>{money(finance.variable_costs.voip_minor, finance.currency)}</strong></li>
+        {finance.rates_entered === 0 && !finance.variable_costs.total_minor ? <p className="muted">Enter your price per phone number, for storage and the payment fee to see them. {openCosts && <button type="button" className="staff-text-button" onClick={openCosts}>Enter rates</button>}</p> : <ul className="owner-list">
+          <li><span>{finance.variable_costs.voip_real ? "Calls and texts" : "Call minutes"}<small>{finance.variable_costs.voip_real ? "What the phone company charged" : "Minutes at your price"}</small></span><strong>{money(finance.variable_costs.voip_minor, finance.currency)}</strong></li>
+          <li><span>Phone numbers</span><strong>{money(finance.variable_costs.numbers_minor || 0, finance.currency)}</strong></li>
           <li><span>Storage and data</span><strong>{money(finance.variable_costs.storage_minor, finance.currency)}</strong></li>
+          <li><span>AI</span><strong>{money(finance.variable_costs.ai_minor || 0, finance.currency)}</strong></li>
           <li><span>Payment fees</span><strong>{money(finance.variable_costs.fees_minor, finance.currency)}</strong></li>
           <li><span>Left after these{finance.gross_margin_percent !== null && <small>{Math.round(finance.gross_margin_percent)}% of every payment</small>}</span><strong className={finance.gross_profit_month_minor < 0 ? "owner-negative" : undefined}>{money(finance.gross_profit_month_minor, finance.currency)}</strong></li>
         </ul>}</div>}
@@ -119,14 +121,14 @@ export type Member = { id: string; name: string; email: string; joined_at: numbe
 const incomeNames: Record<string, string> = { services: "Services", sales: "Sales", partner: "Partners", other: "Other" };
 type Cost = { id: string; direction?: string; label: string; category: string; amount_minor: number; currency: string; interval: string; day?: string; note: string; created_at: number };
 type MonthMoney = { month: string; customers_minor: number; other_income_minor: number; customer_costs_minor: number; running_costs_minor: number; left_minor: number; debt_paid_minor?: number; debt_received_minor?: number };
-export type Money = { currency: string; months: MonthMoney[]; billing_set: boolean; customers_counted: boolean; minutes_counted: boolean; ai_counted: boolean; other_currency_costs: number };
+export type Money = { currency: string; months: MonthMoney[]; billing_set: boolean; customers_counted: boolean; minutes_counted: boolean; phone_real?: boolean; ai_counted: boolean; other_currency_costs: number };
 export const dayText = (day: string, style: Intl.DateTimeFormatOptions) => new Date(`${day}T00:00:00Z`).toLocaleDateString(undefined, { ...style, timeZone: "UTC" });
 
 /** What is not in the figures, said once under them. */
 function MoneyNotes({ data }: { data: Money }) {
   const missing = [
     !data.customers_counted && (data.billing_set ? "what customers paid (billing did not answer)" : "what customers paid (no payment provider is connected yet)"),
-    data.customers_counted && !data.minutes_counted && "call minutes (enter their price under Costs per customer)",
+    data.customers_counted && !data.minutes_counted && "calls and texts (the phone service did not answer, and there is no price for a minute under Costs per customer)",
     !data.ai_counted && "the AI's cost (the CRM did not answer)",
     data.other_currency_costs > 0 && `${plural(data.other_currency_costs, "entry", "entries")} in a currency with no exchange rate today`,
   ].filter(Boolean);
@@ -139,7 +141,7 @@ function MoneyNow({ data }: { data: Money }) {
   const show = (minor: number) => money(minor, data.currency);
   return <div className="admin-metrics" role="group" aria-label="This month">
     <div><span>Money in this month</span><strong>{show(now.customers_minor + now.other_income_minor)}</strong><small>{show(now.customers_minor)} customers, {show(now.other_income_minor)} other income</small></div>
-    <div><span>Customer costs</span><strong>{show(now.customer_costs_minor)}</strong><small>Minutes, storage, fees and AI</small></div>
+    <div><span>Customer costs</span><strong>{show(now.customer_costs_minor)}</strong><small>Calls, numbers, storage, fees and AI</small></div>
     <div><span>Running costs</span><strong>{show(now.running_costs_minor)}</strong><small>Costs you entered</small></div>
     <div><span>Left this month</span><strong className={now.left_minor < 0 ? "owner-negative" : undefined}>{show(now.left_minor)}</strong><small>Money in, less both costs</small></div>
   </div>;
@@ -160,7 +162,7 @@ export function MoneyByMonth({ request, openCosts }: { request: Api; openCosts: 
     <div className="admin-section-heading"><h3>Every month</h3><button type="button" className="button raised" onClick={openCosts}>Add a cost or income</button></div>
     <div className="admin-table-wrap"><table className="admin-table money-months"><thead><tr><th scope="col">Month</th><th scope="col">Customers paid</th><th scope="col">Other income</th><th scope="col">Customer costs</th><th scope="col">Running costs</th><th scope="col">Left</th>{debts && <th scope="col">Debt payments</th>}</tr></thead><tbody>{[...months].reverse().map(row => <tr key={row.month}>
       <td data-label="Month"><strong>{dayText(`${row.month}-01`, { month: "short", year: "numeric" })}</strong></td><td data-label="Customers paid">{show(row.customers_minor)}</td><td data-label="Other income">{show(row.other_income_minor)}</td><td data-label="Customer costs">{show(row.customer_costs_minor)}</td><td data-label="Running costs">{show(row.running_costs_minor)}</td><td data-label="Left" className={row.left_minor < 0 ? "reviews-bad" : ""}><strong>{show(row.left_minor)}</strong></td>{debts && <td data-label="Debt payments">{debtText(row)}</td>}</tr>)}</tbody></table></div>
-    <p className="muted">Something paid by the year is spread over its months. Customer costs use today's rates.{debts && " Debt payments are shown on their own and do not change what is left: borrowing is not income and lending is not a cost."}</p>
+    <p className="muted">Something paid by the year is spread over its months. {data.money.phone_real ? "Calls and texts are what the phone company charged, in the months it is known for. The other customer costs use today's prices." : "Customer costs use today's prices, with calls counted as minutes: the phone company's own charges are not known yet."}{debts && " Debt payments are shown on their own and do not change what is left: borrowing is not income and lending is not a cost."}</p>
     <MoneyNotes data={data.money} />
   </>;
 }
@@ -241,11 +243,11 @@ export function CostsManager({ request, auth, saved, openUsage }: { request: Api
 }
 
 type Rate = { id: string; label: string; kind: string; rate_micros: number; quantity: number; percent_bp: number; fixed_micros: number; currency: string; note: string };
-const kindNames: Record<string, string> = { minute: "Per call minute", gb: "Per GB of storage or data", payment_fee: "Payment provider fee" };
+const kindNames: Record<string, string> = { minute: "Per call minute", number: "Per phone number a month", gb: "Per GB of storage or data", payment_fee: "Payment provider fee" };
 const toMicros = (text: string) => Math.round(Number(text) * 1_000_000);
 const fromMicros = (micros: number, currency: string) => new Intl.NumberFormat(undefined, { style: "currency", currency, minimumFractionDigits: 2, maximumFractionDigits: 6 }).format(micros / 1_000_000);
 
-/** The costs that follow customers: what the provider charges per call minute and per GB, and the payment provider's cut of each payment. */
+/** The costs that follow customers: per phone number, per GB and the payment provider's cut, and per call minute for when the phone company's own charges are not known. */
 function RatesManager({ request, auth, main, changed }: { changed: () => void; request: Api; auth: Auth; main: { currency: string; rates: Rates | null } }) {
   const [again, setAgain] = useState(0);
   const { data, error, loading } = useLoad<{ rates: Rate[] }>(request, "/v1/admin/rates", again);
@@ -287,16 +289,16 @@ function RatesManager({ request, auth, main, changed }: { changed: () => void; r
   });
   const rates = data?.rates || [];
   return <section className="admin-manage card" aria-labelledby="rates-title">
-    <div><h2 id="rates-title">Costs per customer</h2><p className="muted">Your price per call minute, per GB and per payment. The overview multiplies them by what customers used and paid this month.</p></div>
+    <div><h2 id="rates-title">Costs per customer</h2><p className="muted">What a phone number, a GB and a payment cost you, multiplied by what customers used and paid. Calls and texts come from the phone company's own charges; your price for a minute is used only for months without them, and for minutes past a plan.</p></div>
     {second.prompt}<form className="staff-form" onSubmit={add}>
       <div className="staff-fields">
         <label>What for<select value={kind} onChange={event => setKind(event.target.value)}>{Object.entries(kindNames).map(([key, name]) => <option key={key} value={key}>{name}</option>)}</select></label>
-        <label>Name<input required maxLength={80} value={label} onChange={event => setLabel(event.target.value)} placeholder={kind === "minute" ? "VOIP provider" : kind === "gb" ? "Storage" : "Paddle fee"} /></label>
+        <label>Name<input required maxLength={80} value={label} onChange={event => setLabel(event.target.value)} placeholder={{ minute: "VOIP provider", number: "Phone number", gb: "Storage" }[kind] || "Stripe fee"} /></label>
         {kind === "payment_fee" ? <>
-          <label>Percent of each payment<input inputMode="decimal" value={percent} onChange={event => setPercent(event.target.value.replace(/[^0-9.]/g, ""))} placeholder="5" /></label>
-          <label>Plus a fixed amount per payment<input inputMode="decimal" value={fixed} onChange={event => setFixed(event.target.value.replace(/[^0-9.]/g, ""))} placeholder="0.50" /></label>
+          <label>Percent of each payment<input inputMode="decimal" value={percent} onChange={event => setPercent(event.target.value.replace(/[^0-9.]/g, ""))} placeholder="3.6" /></label>
+          <label>Plus a fixed amount per payment<input inputMode="decimal" value={fixed} onChange={event => setFixed(event.target.value.replace(/[^0-9.]/g, ""))} placeholder="0.30" /></label>
         </> : <>
-          <label>{kind === "minute" ? "Price of one minute" : "Price of one GB"}<input required inputMode="decimal" value={price} onChange={event => setPrice(event.target.value.replace(/[^0-9.]/g, ""))} placeholder={kind === "minute" ? "0.0085" : "0.02"} /></label>
+          <label>{{ minute: "Price of one minute", number: "Price of one number a month" }[kind] || "Price of one GB"}<input required inputMode="decimal" value={price} onChange={event => setPrice(event.target.value.replace(/[^0-9.]/g, ""))} placeholder={{ minute: "0.013", number: "1.10" }[kind] || "0.02"} /></label>
           {kind === "gb" && <label>GB used each month<input required inputMode="numeric" value={quantity} onChange={event => setQuantity(event.target.value.replace(/\D/g, ""))} placeholder="50" /></label>}
         </>}
         <CurrencySelect label="Currency" value={currency} onChange={setCurrency} required />
@@ -306,7 +308,7 @@ function RatesManager({ request, auth, main, changed }: { changed: () => void; r
     </form>
     {loading && !data ? <p role="status" className="muted">Loading…</p> : error ? <p className="notice bad" role="alert">{error}</p> : rates.length > 0 && <div className="admin-table-wrap"><table className="admin-table"><thead><tr><th scope="col">Rate</th><th scope="col">For</th><th scope="col">Price</th><th scope="col"><span className="sr-only">Action</span></th></tr></thead><tbody>{rates.map(rate => <tr key={rate.id}>
       <td data-label="Rate"><strong>{rate.label}</strong></td><td data-label="For">{kindNames[rate.kind] || rate.kind}</td>
-      <td data-label="Price">{rate.kind === "payment_fee" ? `${rate.percent_bp / 100}%${rate.fixed_micros ? ` + ${fromMicros(rate.fixed_micros, rate.currency)}` : ""} per payment` : rate.kind === "gb" ? `${fromMicros(rate.rate_micros, rate.currency)} × ${rate.quantity.toLocaleString()} GB a month` : `${fromMicros(rate.rate_micros, rate.currency)} a minute`}{rate.kind !== "payment_fee" && main.rates && rate.currency !== main.currency && main.rates.rates[rate.currency] && main.rates.rates[main.currency] ? <small className="owner-sub">≈ {fromMicros(Math.round(rate.rate_micros * main.rates.rates[main.currency] / main.rates.rates[rate.currency]), main.currency)}{rate.kind === "gb" ? " per GB" : " a minute"}</small> : null}</td>
+      <td data-label="Price">{rate.kind === "payment_fee" ? `${rate.percent_bp / 100}%${rate.fixed_micros ? ` + ${fromMicros(rate.fixed_micros, rate.currency)}` : ""} per payment` : rate.kind === "gb" ? `${fromMicros(rate.rate_micros, rate.currency)} × ${rate.quantity.toLocaleString()} GB a month` : `${fromMicros(rate.rate_micros, rate.currency)} ${rate.kind === "number" ? "a number each month" : "a minute"}`}{rate.kind !== "payment_fee" && main.rates && rate.currency !== main.currency && main.rates.rates[rate.currency] && main.rates.rates[main.currency] ? <small className="owner-sub">≈ {fromMicros(Math.round(rate.rate_micros * main.rates.rates[main.currency] / main.rates.rates[rate.currency]), main.currency)}{{ gb: " per GB", number: " a number each month" }[rate.kind] || " a minute"}</small> : null}</td>
       <td data-label="Action"><button type="button" className="staff-text-button" disabled={busy} onClick={() => void remove(rate.id)}>Remove</button></td></tr>)}</tbody></table></div>}
   </section>;
 }

@@ -27,6 +27,7 @@ func (s *server) aiCostRoutes(mux *http.ServeMux) {
 	}
 	if s.cfg.agencyDataToken != "" {
 		mux.HandleFunc("GET /internal/v1/ai-costs", s.aiCosts)
+		mux.HandleFunc("GET /internal/v1/phone-costs", s.phoneCosts) // phone_costs.go
 	}
 }
 

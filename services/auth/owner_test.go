@@ -17,10 +17,10 @@ const sampleBilling = `{
     {"plan_key": "team", "name": "Team", "currency": "USD", "price_minor": 14900, "status": "canceled", "workspaces": 4}
   ],
   "revenue_by_month": [
-    {"month": "2026-09", "currency": "USD", "amount_minor": 30000, "payments": 6},
-    {"month": "2026-10", "currency": "USD", "amount_minor": 50000, "payments": 9},
-    {"month": "2026-11", "currency": "USD", "amount_minor": 20000, "payments": 3},
-    {"month": "2026-11", "currency": "EUR", "amount_minor": 1000, "payments": 1}
+    {"month": "2026-09", "currency": "USD", "amount_minor": 30000, "payments": 6, "provider_minor": 30000, "provider_payments": 6},
+    {"month": "2026-10", "currency": "USD", "amount_minor": 50000, "payments": 9, "provider_minor": 50000, "provider_payments": 9},
+    {"month": "2026-11", "currency": "USD", "amount_minor": 20000, "payments": 3, "provider_minor": 20000, "provider_payments": 3},
+    {"month": "2026-11", "currency": "EUR", "amount_minor": 1000, "payments": 1, "provider_minor": 1000, "provider_payments": 1}
   ],
   "usage_this_month": {"minutes": 1200, "credits": 90},
   "top_usage": []
@@ -61,7 +61,7 @@ func TestFinanceIsWorkedOutInTheCurrencyThatEarnsTheMost(t *testing.T) {
 		{Label: "Laptop", Category: "other", AmountMinor: 90000, Currency: "USD", Interval: "once"},
 		{Label: "Tool in euros", Category: "tools", AmountMinor: 500, Currency: "EUR", Interval: "monthly"},
 	}
-	f := financeFrom(sample(t), costs, nil, nil, "", at)
+	f := financeFrom(sample(t), costs, nil, nil, "", at, realCosts{})
 	if f.Currency != "USD" {
 		t.Fatalf("currency %s", f.Currency)
 	}
@@ -88,11 +88,11 @@ func TestFinanceIsWorkedOutInTheCurrencyThatEarnsTheMost(t *testing.T) {
 
 func TestReturnNeedsCostsAndBillingMayBeAbsent(t *testing.T) {
 	at := time.Date(2026, 11, 5, 12, 0, 0, 0, time.UTC)
-	f := financeFrom(sample(t), nil, nil, nil, "", at)
+	f := financeFrom(sample(t), nil, nil, nil, "", at, realCosts{})
 	if f.ROIPercent != nil || f.ProfitMonthMinor != f.MRRMinor {
 		t.Fatalf("with no costs: %+v", f)
 	}
-	none := financeFrom(nil, nil, nil, nil, "", at)
+	none := financeFrom(nil, nil, nil, nil, "", at, realCosts{})
 	if none.Currency != "USD" || none.MRRMinor != 0 || none.ROIPercent != nil || len(none.ByMonth) != 0 {
 		t.Fatalf("with nothing: %+v", none)
 	}
@@ -113,7 +113,7 @@ func TestCostsThatFollowCustomersAreWorkedOutFromThisMonthsUsage(t *testing.T) {
 		{Kind: "payment_fee", PercentBP: 290, FixedMicros: 300000, Currency: "USD"}, // 2.9% + 0.30 a payment
 		{Kind: "minute", RateMicros: 99999, Currency: "EUR"},                        // another currency: not used
 	}
-	f := financeFrom(b, nil, rates, nil, "", at)
+	f := financeFrom(b, nil, rates, nil, "", at, realCosts{})
 	// 1,200 minutes at 0.0085 = 10.20; 50 GB at 0.02 = 1.00; 2.9% of 200.00 = 5.80 plus 3 payments at 0.30 = 0.90.
 	if f.Variable.VoipMinor != 1020 || f.Variable.StorageMinor != 100 || f.Variable.FeesMinor != 670 || f.Variable.TotalMinor != 1790 {
 		t.Fatalf("variable costs %+v", f.Variable)

@@ -157,7 +157,7 @@ func revenueMoves(payments []paymentRow, currency string, months []string) []rev
 	return out
 }
 
-// staffUsage is GET /v1/admin/usage: each agency's usage by month, its payments, what it costs in minutes, failed payments, how revenue
+// staffUsage is GET /v1/admin/usage: each agency's usage by month, its payments, what its calls, numbers and AI cost, failed payments, how revenue
 // moves, and how many agencies of each signing-up month still pay.
 func (s *server) staffUsage(w http.ResponseWriter, r *http.Request) error {
 	if _, err := s.staffActor(r, true); err != nil {
@@ -199,20 +199,24 @@ func (s *server) staffUsage(w http.ResponseWriter, r *http.Request) error {
 	if err != nil {
 		return err
 	}
-	var perMinute int64 // millionths of the currency
-	for _, rate := range rates {
-		if rate.Kind == "minute" && rate.Currency == currency {
-			perMinute = rate.RateMicros
+	micros := func(kind string) int64 { // millionths of the currency
+		if rate := rateOf(rates, kind, currency); rate != nil {
+			return rate.RateMicros
 		}
+		return 0
 	}
 	names := []map[string]any{}
 	for _, a := range agencies {
 		names = append(names, map[string]any{"org_id": a.OrgID, "name": a.Name, "owner_name": a.OwnerName, "plan": a.Plan, "created_at": a.CreatedAt})
 	}
-	aiCosts := s.aiCostsFor(ctx)
+	real := s.realCostsFor(ctx)
+	phone := real.phone
+	if phone == nil {
+		phone = &phoneCosts{}
+	}
 	writeJSON(w, http.StatusOK, map[string]any{"connected": true, "agencies": names, "usage": nonNilSlice(usage.Usage), "payments": nonNilSlice(usage.Payments), "past_due": nonNilSlice(usage.PastDue),
-		"months": months, "currency": currency, "minute_micros": perMinute, "moves": revenueMoves(usage.Payments, currency, months), "cohorts": paymentCohorts(usage.Payments, months),
-		"ai_counted": aiCosts != nil, "ai_costs": nonNilSlice(aiCosts)})
+		"months": months, "currency": currency, "minute_micros": micros("minute"), "number_micros": micros("number"), "moves": revenueMoves(usage.Payments, currency, months), "cohorts": paymentCohorts(usage.Payments, months),
+		"ai_counted": real.ai != nil, "ai_costs": nonNilSlice(real.ai), "phone_counted": real.phone != nil, "phone_costs": nonNilSlice(phone.Costs), "phone_numbers": nonNilSlice(phone.Numbers)})
 	return nil
 }
 

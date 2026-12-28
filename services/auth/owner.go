@@ -302,6 +302,9 @@ type billingSummary struct {
 		Currency    string `json:"currency"`
 		AmountMinor int64  `json:"amount_minor"`
 		Payments    int    `json:"payments"`
+		// The part that came through the payment provider, which takes its fee; a transfer recorded by hand has none (D435).
+		ProviderMinor    int64 `json:"provider_minor"`
+		ProviderPayments int64 `json:"provider_payments"`
 	} `json:"revenue_by_month"`
 	// What each workspace's plan includes this period, and what it has used, nearest the limit first.
 	Allowances []struct {
@@ -433,8 +436,8 @@ type finance struct {
 // financeFrom works out the money figures in the currency that earns the most. Costs in another currency are counted, not converted.
 // financeFrom works the money figures out in `reporting` (the owner's main currency) when they chose one and there is a rate for it, and
 // otherwise in the currency that earns the most. Revenue, plan prices, costs and rates in any other currency are converted at the day's rate.
-func financeFrom(b *billingSummary, costs []costItem, rates []rateItem, fx *fxTable, reporting string, at time.Time) finance {
-	var paymentsThisMonth int64
+func financeFrom(b *billingSummary, costs []costItem, rates []rateItem, fx *fxTable, reporting string, at time.Time, real realCosts) finance {
+	var byProvider, providerPayments int64 // this month, through the payment provider
 	f := finance{Currency: "USD", ByMonth: []monthRevenue{}, CostsByCategory: map[string]int64{}}
 	if b != nil {
 		totals := map[string]int64{}
@@ -479,7 +482,8 @@ func financeFrom(b *billingSummary, costs []costItem, rates []rateItem, fx *fxTa
 			switch row.Month {
 			case thisMonth:
 				f.RevenueThisMonth += amount
-				paymentsThisMonth += int64(row.Payments)
+				through, _ := fx.convert(row.ProviderMinor, row.Currency, f.Currency)
+				byProvider, providerPayments = byProvider+through, providerPayments+row.ProviderPayments
 			case lastMonth:
 				f.RevenueLastMonth += amount
 			}
@@ -527,16 +531,23 @@ func financeFrom(b *billingSummary, costs []costItem, rates []rateItem, fx *fxTa
 			f.RatesEntered++
 		}
 	}
-	f.Variable, f.Quota = variableFrom(b, rates, f.Currency, f.RevenueThisMonth, paymentsThisMonth)
+	var minutes int64
+	if b != nil {
+		minutes = b.UsageThisMonth["minutes"]
+	}
+	f.Variable = monthCosts(at.UTC().Format("2006-01"), minutes, byProvider, providerPayments, rates, real, f.Currency, fx)
+	f.Quota = quotaFrom(b, rates, f.Currency)
 	f.GrossProfitMinor = f.RevenueThisMonth - f.Variable.TotalMinor
 	// The margin on what has been taken so far is applied to a whole month of recurring revenue, so an early-month figure is not
-	// a half-month of income set against a whole month of costs.
+	// a half-month of income set against a whole month of costs. It is never less than what customers have cost already: with no
+	// income yet, or a transfer that pays many months at once, the margin says nothing about the month (D435).
 	if f.RevenueThisMonth > 0 {
 		margin := float64(f.GrossProfitMinor) / float64(f.RevenueThisMonth)
 		pct := margin * 100
 		f.GrossMarginPercent = &pct
 		f.VariableMonthly = int64(float64(f.MRRMinor) * (1 - margin))
 	}
+	f.VariableMonthly = max(f.VariableMonthly, f.Variable.TotalMinor)
 	f.TotalMonthlyCosts = f.MonthlyCostsMinor + f.VariableMonthly
 	f.ProfitMonthMinor = f.MRRMinor + f.OtherIncomeMinor - f.TotalMonthlyCosts
 	if f.TotalMonthlyCosts > 0 {
@@ -669,7 +680,7 @@ func (s *server) adminOverview(w http.ResponseWriter, r *http.Request) error {
 		// The owner's main currency (set in their profile) is what the money is shown in; empty means the currency that earns the most.
 		var main string
 		_ = s.db.QueryRow(ctx, "SELECT currency FROM users WHERE id = $1", c.Sub).Scan(&main)
-		body["finance"] = financeFrom(b, costs, rates, s.fx.rates(ctx), main, at)
+		body["finance"] = financeFrom(b, costs, rates, s.fx.rates(ctx), main, at, s.realCostsFor(ctx))
 	}
 	writeJSON(w, http.StatusOK, body)
 	return nil

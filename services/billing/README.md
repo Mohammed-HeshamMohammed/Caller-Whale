@@ -84,6 +84,7 @@ with an earlier membership end.
 - Amounts are `Decimal` in code and whole minor units (cents) with an ISO 4217 code in the database. Never `float`.
 - One rounding rule: half-even.
 - The ledger is append-only (a database trigger refuses edits and deletes); a correction is its own row.
+- A payment or plan from Stripe's test mode (`"livemode": false` on the event) opens the plan and is kept, marked `test`; the staff figures leave it out of income, and so a plan given for free (D435).
 - A reservation locks the allowance row until the use is written, so two requests cannot both take the last unit.
 
 ## Run and test

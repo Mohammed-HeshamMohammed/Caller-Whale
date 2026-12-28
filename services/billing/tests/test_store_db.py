@@ -7,7 +7,7 @@ import unittest
 from datetime import UTC, datetime, timedelta
 from uuid import UUID, uuid4
 
-from callerwhale_billing import db
+from callerwhale_billing import budgets, db
 from callerwhale_billing.store import Refused, Store
 
 URL = os.environ.get("TEST_DATABASE_URL", "")
@@ -64,6 +64,29 @@ class StoreTest(unittest.TestCase):
         self.assertEqual([(u["month"], u["kind"], u["amount"]) for u in seen["usage"] if u["org_id"] == str(org)], [("2026-11", "texts", 7)])
         mine = [(p["status"], p["first"]) for p in seen["payments"] if p["org_id"] == str(org)]
         self.assertEqual(mine, [("completed", False), ("completed", True), ("failed", False)])
+
+    def test_the_overview_counts_every_minute_and_no_free_plan_as_income(self):
+        def seen():
+            summary = self.store.summary(NOW)
+            return summary["usage_this_month"].get("minutes", 0), sum(row["price_minor"] * row["workspaces"] for row in summary["subscriptions"])
+
+        minutes, income = seen()
+        without_plan, free = uuid4(), uuid4()
+        self.store.assign_membership(free, "solo", "free", 14, 12, None, NOW, {}, "staff")
+        budgets.use(self.store, without_plan, "minutes", 90, uuid4(), None, None, None, NOW, check_only=False, already_used=True)
+        budgets.use(self.store, free, "minutes", 10, uuid4(), None, None, None, NOW, check_only=False, already_used=True)  # in the usage and the ledger
+        self.assertEqual(seen(), (minutes + 100, income))
+        top = {row["account_id"]: row["total"] for row in self.store.summary(NOW)["top_usage"] if row["kind"] == "minutes"}
+        self.assertEqual((top[str(without_plan)], top[str(free)]), (90, 10))
+
+    def test_a_payment_by_transfer_is_income_with_no_provider_fee(self):
+        def seen():
+            rows = [row for row in self.store.summary(NOW)["revenue_by_month"] if row["month"] == NOW.strftime("%Y-%m") and row["currency"] == "USD"]
+            return [sum(row[key] for row in rows) for key in ("amount_minor", "payments", "provider_minor", "provider_payments")]
+
+        before = seen()
+        self.store.assign_membership(uuid4(), "solo", "manual", 14, 1, 19900, NOW, {}, "staff")
+        self.assertEqual([after - was for after, was in zip(seen(), before)], [19900, 1, 0, 0])
 
     def test_a_discount_is_given_and_ended(self):
         org = uuid4()
