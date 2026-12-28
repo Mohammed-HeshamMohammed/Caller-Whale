@@ -4,7 +4,7 @@ import { useCrm } from "./context.jsx";
 import { capability, visibleLeads } from "./model.ts";
 import { clearCallOutcome, isRinging, useCallSession, waitingLabel } from "./callSession.ts";
 import { calling } from "./calling.ts";
-import { dialerTarget } from "./dialer.ts";
+import { callLimitNote, dialerTarget } from "./dialer.ts";
 import { CallTimer } from "./CallTimer.jsx";
 import { dialer, dialerBase } from "./remote/dialer.ts";
 import { usePhone } from "./remote/phone.ts";
@@ -141,6 +141,7 @@ export function PhoneDialer() {
           {session.active && session.answeredAt && phone.mic && !session.muted && <span className="phone-call-mic"><Microphone size={15} /><MicMeter stream={phone.mic} /></span>}
           {session.active && session.trouble && <p className="muted" role="alert">{session.trouble}</p>}
           {session.lead?.adHoc && <small className="muted">This number is not linked to a lead.</small>}
+          {session.mode === "dialer" && callLimitNote(session.lead?.phone) && <small className="muted">{callLimitNote(session.lead.phone)}</small>}
           {session.active ? <>
             {session.mode !== "demo" && session.answeredAt && <Button icon={session.muted ? MicrophoneSlash : Microphone} aria-pressed={Boolean(session.muted)} onClick={() => calling.mute(!session.muted)}>{session.muted ? "Muted · Unmute" : "Mute"}</Button>}
             <Button variant="danger-button" icon={PhoneDisconnect} onClick={hangUp}>{session.mode === "demo" ? "End demo call" : "End call"}</Button>
