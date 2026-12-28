@@ -109,8 +109,9 @@ class Reservation:
 
 
 class Store:
-    def __init__(self, pool: ConnectionPool):
-        self.pool = pool
+    def __init__(self, pool: ConnectionPool, stripe_test: bool = False):
+        """stripe_test: Stripe's key is a test one. Its customers, prices and subscriptions are not those of the live one."""
+        self.pool, self.stripe_test = pool, stripe_test
 
     def plans(self) -> list[dict]:
         """The plans offered. per_person: sold for `seats` people or more, and the price is for that many. on_sale: Stripe has a
@@ -118,9 +119,9 @@ class Store:
         with self.pool.connection() as conn, conn.cursor(row_factory=dict_row) as cur:
             cur.execute(
                 "SELECT p.key, p.name, p.seats, p.monthly_minutes, p.price_minor, p.currency, p.per_person, p.sold_online, EXISTS (SELECT 1 FROM billing.stripe_prices s "
-                "WHERE s.plan_key = p.key AND s.on_sale AND s.currency = p.currency "
+                "WHERE s.plan_key = p.key AND s.on_sale AND s.test = %s AND s.currency = p.currency "
                 "AND s.amount_minor = p.price_minor / CASE WHEN p.per_person THEN p.seats ELSE 1 END) AS on_sale "
-                "FROM billing.plans p WHERE p.active ORDER BY p.price_minor, p.key")
+                "FROM billing.plans p WHERE p.active ORDER BY p.price_minor, p.key", (self.stripe_test,))
             rows = cur.fetchall()
             for row in rows:
                 row["limits"] = plan_limits(conn, row["key"])
@@ -251,7 +252,7 @@ class Store:
     def standing(self, org_id: UUID, now: datetime) -> dict:
         with self.pool.connection() as conn, conn.cursor(row_factory=dict_row) as cur:
             cur.execute(
-                "SELECT s.plan_key, s.status, s.period_start, s.period_end, s.provider, s.payer_id, coalesce(s.people, p.seats) AS people "
+                "SELECT s.plan_key, s.status, s.period_start, s.period_end, s.provider, s.payer_id, s.test, coalesce(s.people, p.seats) AS people "
                 "FROM billing.subscriptions s "
                 "JOIN billing.plans p ON p.key = s.plan_key WHERE s.org_id = %s",
                 (org_id,),
@@ -266,14 +267,16 @@ class Store:
             used = cur.fetchone()["used"]
             limits, _ = effective_limits(conn, org_id, sub["plan_key"])
         unpaid = sub["status"] not in GOOD_STANDING or sub["period_end"] <= now
+        # A plan bought in test mode lasts to the end of its month, but with the live key nobody pays for it: its owner can buy one.
+        provider = None if sub["test"] and not self.stripe_test else sub["provider"]
         return {
             "org_id": str(org_id), "plan": sub["plan_key"], "status": sub["status"], "period_end": sub["period_end"].isoformat(),
             "seats": limits["seats"], "minutes_allowed": limits["monthly_minutes"], "minutes_used": used, "limited": True, "payment_required": unpaid,
             "limits": limits,
             # Paid through the payment provider, and by whom: a handover of ownership waits for the new owner to pay (D70).
-            "provider_paid": sub["provider"] is not None and sub["status"] not in ("canceled",),
+            "provider_paid": provider is not None and sub["status"] not in ("canceled",),
             "payer_id": str(sub["payer_id"]) if sub["payer_id"] else None,
-            "provider": sub["provider"],  # stripe or paddle; manual, comp or None when staff gave the plan
+            "provider": provider,  # stripe or paddle; manual, comp or None when staff gave the plan
             "people": sub["people"],  # how many the plan is paid for, whatever limits staff set
         }
 
@@ -342,8 +345,8 @@ class Store:
             seats = (limits or {}).get("seats")
             if per_person and seats is not None and seats < fewest:
                 raise Refused(400, "too_few_people", f"{name} is for {fewest} people or more.")
-            current = conn.execute("SELECT provider, provider_subscription_id, status, period_end FROM billing.subscriptions WHERE org_id = %s FOR UPDATE", (org_id,)).fetchone()
-            if current is not None and current[1] is not None and current[2] in GOOD_STANDING and current[3] > now:
+            current = conn.execute("SELECT test, provider_subscription_id, status, period_end FROM billing.subscriptions WHERE org_id = %s FOR UPDATE", (org_id,)).fetchone()
+            if current is not None and (self.stripe_test or not current[0]) and current[1] is not None and current[2] in GOOD_STANDING and current[3] > now:
                 raise Refused(409, "conflict", "This workspace pays through the payment provider already. Change that plan there.")
             if payment == "trial":
                 status, provider, ends = "trialing", None, now + timedelta(days=days)
@@ -379,22 +382,24 @@ class Store:
     def customer(self, provider: str, org_id: UUID) -> str | None:
         """Who the workspace is at the provider."""
         with self.pool.connection() as conn:
-            row = conn.execute("SELECT customer_id FROM billing.customers WHERE provider = %s AND org_id = %s", (provider, org_id)).fetchone()
+            row = conn.execute("SELECT customer_id FROM billing.customers WHERE provider = %s AND org_id = %s AND test = %s", (provider, org_id, self.stripe_test)).fetchone()
         return row[0] if row else None
 
     def keep_customer(self, provider: str, org_id: UUID, customer_id: str) -> str:
         """Remembers the workspace's customer and answers the one that counts: the first one kept, when two were made at once."""
         with self.pool.connection() as conn, conn.transaction():
-            conn.execute("INSERT INTO billing.customers (provider, customer_id, org_id) VALUES (%s, %s, %s) ON CONFLICT DO NOTHING", (provider, customer_id, org_id))
-            row = conn.execute("SELECT customer_id FROM billing.customers WHERE provider = %s AND org_id = %s", (provider, org_id)).fetchone()
+            conn.execute("INSERT INTO billing.customers (provider, customer_id, org_id, test) VALUES (%s, %s, %s, %s) ON CONFLICT DO NOTHING", (provider, customer_id, org_id, self.stripe_test))
+            row = conn.execute("SELECT customer_id FROM billing.customers WHERE provider = %s AND org_id = %s AND test = %s", (provider, org_id, self.stripe_test)).fetchone()
         if row is None:
             raise Refused(409, "conflict", "That customer belongs to another workspace.")
         return row[0]
 
     def refuse_if_provider_paid(self, org_id: UUID, now: datetime | None = None) -> None:
-        """A workspace that already pays through a provider (either one) cannot buy a second plan."""
+        """A workspace that already pays through a provider (either one) cannot buy a second plan. One bought in test mode does not
+        count once the key is live."""
         with self.pool.connection() as conn:
-            row = conn.execute("SELECT status, period_end FROM billing.subscriptions WHERE org_id = %s AND provider_subscription_id IS NOT NULL", (org_id,)).fetchone()
+            row = conn.execute("SELECT status, period_end FROM billing.subscriptions WHERE org_id = %s AND provider_subscription_id IS NOT NULL AND (%s OR NOT test)",
+                               (org_id, self.stripe_test)).fetchone()
         if row and row[0] in GOOD_STANDING and row[1] > (now or datetime.now(UTC)):
             raise Refused(409, "conflict", "This workspace already has a subscription. Change it in the billing portal.")
 
@@ -403,7 +408,7 @@ class Store:
         with self.pool.connection() as conn:
             row = conn.execute(
                 "SELECT s.price_id, s.amount_minor, s.currency FROM billing.stripe_prices s JOIN billing.plans p ON p.key = s.plan_key AND p.active "
-                "WHERE s.plan_key = %s AND s.on_sale", (plan_key,)).fetchone()
+                "WHERE s.plan_key = %s AND s.on_sale AND s.test = %s", (plan_key, self.stripe_test)).fetchone()
         return row[0] if row and amount_minor in (None, row[1]) and currency in (None, row[2]) else None
 
     def sold_as(self, price_id: str) -> dict | None:
@@ -416,9 +421,9 @@ class Store:
     def sell_stripe_price(self, price_id: str, plan_key: str, amount_minor: int, currency: str) -> None:
         """Puts a plan on sale at a new Stripe price. The older ones stay known, for the agencies who still pay them."""
         with self.pool.connection() as conn, conn.transaction():
-            conn.execute("UPDATE billing.stripe_prices SET on_sale = false WHERE plan_key = %s AND on_sale", (plan_key,))
-            conn.execute("INSERT INTO billing.stripe_prices (price_id, plan_key, amount_minor, currency) VALUES (%s, %s, %s, %s) "
-                         "ON CONFLICT (price_id) DO UPDATE SET on_sale = true", (price_id, plan_key, amount_minor, currency))
+            conn.execute("UPDATE billing.stripe_prices SET on_sale = false WHERE plan_key = %s AND on_sale AND test = %s", (plan_key, self.stripe_test))
+            conn.execute("INSERT INTO billing.stripe_prices (price_id, plan_key, amount_minor, currency, test) VALUES (%s, %s, %s, %s, %s) "
+                         "ON CONFLICT (price_id) DO UPDATE SET on_sale = true", (price_id, plan_key, amount_minor, currency, self.stripe_test))
 
     def record_webhook(self, provider: str, event: dict, now: datetime | None = None, received: dict | None = None) -> tuple[bool, str | None]:
         """Stores a provider event once and applies it. Returns (new, org whose standing changed). `received` is the event as the

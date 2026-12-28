@@ -101,6 +101,8 @@ class SignatureAndSettingsTest(unittest.TestCase):
         self.assertEqual(config.load(base).stripe_secret_key, "")
         loaded = config.load(whole)
         self.assertFalse(loaded.stripe_automatic_tax)
+        self.assertTrue(loaded.stripe_test)
+        self.assertFalse(config.load(whole | {"STRIPE_SECRET_KEY": "rk_live_1"}).stripe_test)
         self.assertNotIn("rk_test_1", repr(loaded), "a key is never printed with the settings")
         for wrong in ({"STRIPE_WEBHOOK_SECRET": ""}, {"STRIPE_SECRET_KEY": "pk_test_1"}, {"STRIPE_WEBHOOK_SECRET": "rk_test_1"}, {"STRIPE_RETURN_URL": "http://callerwhale.com"}):
             with self.assertRaises(config.SettingsError):
@@ -329,6 +331,27 @@ class StripeStoreTest(unittest.TestCase):
         self.assertEqual(money(), (before[0] + 19900, before[1] + 19900), "real money counts")
         mine = [(p["status"], p["first"]) for p in self.store.admin_usage(self.clock)["payments"] if p["org_id"] == str(self.org)]
         self.assertEqual(mine, [("completed", True), ("test", False)])
+
+    def test_the_live_key_starts_clean_after_the_test_one(self):
+        trying = Store(self.pool, stripe_test=True)
+        self.pay.make_prices(trying)
+        test_price, test_customer = trying.stripe_price("solo"), trying.keep_customer("stripe", self.org, f"cus_{uuid4().hex}")
+        self.assertNotEqual(test_price, self.price, "each mode sells its own price")
+        self.assertEqual(self.store.stripe_price("solo"), self.price, "and making the test ones takes no live one off sale")
+        sub_id = f"sub_{uuid4().hex}"
+        self.web.subscriptions[sub_id] = subscription(sub_id, test_customer, test_price, payer=self.payer)
+        self.hook(event("customer.subscription.updated", {"id": sub_id, "customer": test_customer}) | {"livemode": False})
+        with self.assertRaises(Refused):
+            trying.refuse_if_provider_paid(self.org, self.clock)
+        self.assertEqual((trying.standing(self.org, self.clock)["provider"], trying.standing(self.org, self.clock)["provider_paid"]), ("stripe", True))
+
+        now = self.store.standing(self.org, self.clock)
+        self.assertEqual((now["plan"], now["provider"], now["provider_paid"]), ("solo", None, False), "the plan stays, but nobody pays for it")
+        self.assertIsNone(self.store.customer("stripe", self.org), "the test customer does not exist in live mode")
+        self.assertEqual(self.buy().status_code, 200)
+        self.assertEqual(self.web.calls("post", "/v1/checkout/sessions")[-1]["line_items[0][price]"], self.price)
+        self.assertNotEqual(self.store.customer("stripe", self.org), test_customer)
+        self.assertEqual(trying.customer("stripe", self.org), test_customer, "and the test one is still known")
 
     def test_the_test_payments_already_here_are_found_by_their_events(self):
         customer = self.store.keep_customer("stripe", self.org, f"cus_{uuid4().hex}")
