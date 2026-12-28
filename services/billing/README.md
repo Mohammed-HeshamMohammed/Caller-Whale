@@ -69,6 +69,9 @@ with an earlier membership end.
 4. Run `python -m callerwhale_billing stripe-prices` in the container. It makes a product and a monthly price for each plan that has a price
    and may be sold online (`plans.sold_online`: not Pro, until its price is settled).
    Run it again after a plan's price changes: agencies on the old price keep it. Until then the plan is not on sale.
+   Test and live are kept apart (`0014_stripe_live.sql`): billing sells and reads only what was made with the kind of key it has. To go
+   live, do steps 1 to 5 in the live account and change `STRIPE_SECRET_KEY` and `STRIPE_WEBHOOK_SECRET` together. Plans bought in test
+   mode last to the end of their month, and their owners can buy a real one at once.
 5. Save the customer portal's settings in Stripe, and leave changing plans there off. Upgrades (D433) have a page of their own: billing makes a
    second set of portal settings for each price the first time someone moves to it (`_upgrade_page`), which allows that price only and takes the
    difference for the rest of the month at once. Leave those as they are in Stripe.
