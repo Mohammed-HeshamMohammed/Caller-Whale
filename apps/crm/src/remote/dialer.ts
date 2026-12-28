@@ -74,10 +74,13 @@ export type Carrier = {
   words: CarrierWords; // what the carriers are told unless the owner writes their own; {agency} is the business's name
 };
 
-type Send = (method: string, path: string, body?: unknown, options?: { base?: string }) => Promise<any>;
+type Send = (method: string, path: string, body?: unknown, options?: { base?: string; timeout?: number }) => Promise<any>;
 
 // What the person may choose after a call (dispositions in services/telnyx/outcome.go) that the CRM also offers.
 const DIALER_OUTCOMES = new Set(["Reached", "Not interested", "Callback", "Transfer", "Language barrier", "Wrong person", "Wrong number", "Do not call", "Dead call"]);
+
+/** Placing a call may wait 10 seconds for a free phone line (services/telnyx/account_limit.go), so it gets longer than other requests. */
+export const PLACE_TIMEOUT = 30000;
 
 /** The CRM's outcome as the dialer takes it. Voicemail and Not available are what the carrier saw: "auto". */
 export function toDialerOutcome(label: string): string {
@@ -86,11 +89,12 @@ export function toDialerOutcome(label: string): string {
 
 export function dialerClient(send: Send = request, base: () => string = dialerBase) {
   const call = (method: string, path: string, body?: unknown) => send(method, path, body, { base: base() });
+  const place = (body: unknown) => send("POST", "/api/v1/calls", body, { base: base(), timeout: PLACE_TIMEOUT });
   return {
     /** The server dials the lead's number from the CRM; the browser sends no number. `scenario` works in simulate mode only. */
-    place: (leadId: string, scenario = ""): Promise<DialerCall> => call("POST", "/api/v1/calls", { lead_id: leadId, ...(scenario ? { scenario } : {}) }),
+    place: (leadId: string, scenario = ""): Promise<DialerCall> => place({ lead_id: leadId, ...(scenario ? { scenario } : {}) }),
     /** Calls a number typed on the dial pad. The server checks it like a lead's, and answers with a lead_id when it is one of theirs. */
-    placeNumber: (phone: string): Promise<DialerCall> => call("POST", "/api/v1/calls", { phone }),
+    placeNumber: (phone: string): Promise<DialerCall> => place({ phone }),
     /** Whether this person may call numbers that are not leads, and who managers turned it on for (GET, PUT /api/v1/calls/dial-pad). */
     dialPad: (): Promise<DialPad> => call("GET", "/api/v1/calls/dial-pad"),
     setDialPad: (who: "everyone" | "team" | "me", on: boolean, teamId = ""): Promise<DialPad> => call("PUT", "/api/v1/calls/dial-pad", { for: who, team_id: teamId, on }),

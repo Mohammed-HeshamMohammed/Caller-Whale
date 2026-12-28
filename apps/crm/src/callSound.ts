@@ -139,7 +139,9 @@ export function loudness(wave: ArrayLike<number>): number {
 }
 
 /** What a call that was never answered came to, from the carrier's reason (hangup_cause in services/telnyx/calls.go). */
-export function unansweredReason(cause: string): string {
+export function unansweredReason(cause: string, sipCode = ""): string {
+  // The phone company's own refusal, like too many calls at once: the lead's phone never rang (services/telnyx/account_limit.go).
+  if (sipCode === "403") return "The phone company did not put the call through, so their phone did not ring. Try again in a moment.";
   switch (cause) {
     case "user_busy":
     case "busy":

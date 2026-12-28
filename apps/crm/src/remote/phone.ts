@@ -14,7 +14,7 @@ const ask = (method: string, path: string, body?: unknown) => request(method, pa
 export const phoneApi = {
   status: (): Promise<any> => ask("GET", "/api/v1/status"),
   setStatus: (status: string): Promise<any> => ask("PUT", "/api/v1/status", { status }),
-  dial: (leadID: string): Promise<any> => ask("POST", "/api/v1/calls", { lead_id: leadID }),
+  dial: (leadID: string): Promise<any> => request("POST", "/api/v1/calls", { lead_id: leadID }, { base: phoneBase(), timeout: 30000 }),
   call: (id: string): Promise<any> => ask("GET", `/api/v1/calls/${encodeURIComponent(id)}`),
   calls: (): Promise<any> => ask("GET", "/api/v1/calls"),
   hangup: (id: string): Promise<any> => ask("POST", `/api/v1/calls/${encodeURIComponent(id)}/hangup`),

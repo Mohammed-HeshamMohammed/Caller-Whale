@@ -29,6 +29,15 @@ test("placing a call sends only the lead, never a phone number", async () => {
   assert.deepEqual(sent[0], { method: "POST", path: "/api/v1/calls", body: { lead_id: "lead-1" }, base: "https://dialer.example" });
 });
 
+test("placing a call may wait for a free phone line, longer than other requests", async () => {
+  const timeouts = [];
+  const client = dialerClient(async (method, path, body, options) => { timeouts.push(options.timeout); return {}; }, () => "https://dialer.example");
+  await client.place("lead-1");
+  await client.placeNumber("+15125550123");
+  await client.get("call-1");
+  assert.deepEqual(timeouts, [30000, 30000, undefined]);
+});
+
 test("following and hanging up use the dialer's call id", async () => {
   const { sent, client } = recorder();
   await client.get("call-1");

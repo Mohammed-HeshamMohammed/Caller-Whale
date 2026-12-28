@@ -71,7 +71,7 @@ export function createCalling({ dialer, hasDialer, every, real, browserPhone }: 
         if (call.ended_at) {
           stop();
           browserPhone?.expect?.(false);
-          if (!getCallSession().answeredAt) setCallSession({ unanswered: unansweredReason(call.hangup_cause) });
+          if (!getCallSession().answeredAt) setCallSession({ unanswered: unansweredReason(call.hangup_cause, call.sip_code) });
           endDemoCall(call.hangup_source === "callee" ? "contact" : "agent");
         }
       } catch {
