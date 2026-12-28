@@ -136,7 +136,7 @@ func (s *server) withinCaps(ctx context.Context, sc scope, lead leadInfo, to str
 	}
 	var toNumber, all int
 	if err := s.st.db.QueryRow(ctx, `SELECT count(*) FILTER (WHERE to_number = $2), count(*) FROM calls WHERE org_id = $1 AND lead_id IS NULL
-		AND direction = 'outgoing' AND call_control_id IS NOT NULL AND created_at > now() - interval '24 hours'`, sc.orgID, to).Scan(&toNumber, &all); err != nil {
+		AND direction = 'outgoing' AND call_control_id IS NOT NULL AND sip_code <> '403' AND created_at > now() - interval '24 hours'`, sc.orgID, to).Scan(&toNumber, &all); err != nil {
 		return err
 	}
 	if lead.CallsLeftToday != nil && all >= *lead.CallsLeftToday {

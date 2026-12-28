@@ -23,10 +23,10 @@ func TestTeamNumbersHoursStatusAndInboundRinging(t *testing.T) {
 		rules.grants[u+"|"+e.org] = grantReply{Allowed: true, Scopes: []string{"team"}, Capabilities: []string{"call", "message"}}
 	}
 	// The agency's default number and team A's own.
-	if status, out := e.call("PUT", "/api/v1/numbers/+15125550200", map[string]any{"user_id": e.user, "default": true}); status != 200 {
+	if status, out := e.giveNumber("+15125550200", map[string]any{"user_id": e.user, "default": true}); status != 200 {
 		t.Fatalf("default number: %d %v", status, out)
 	}
-	if status, out := e.call("PUT", "/api/v1/numbers/+15125550300", map[string]any{"user_id": teamLead, "team_id": teamA}); status != 200 {
+	if status, out := e.giveNumber("+15125550300", map[string]any{"user_id": teamLead, "team_id": teamA}); status != 200 {
 		t.Fatalf("team number: %d %v", status, out)
 	}
 	lead := e.addLead("+15125556666")
@@ -182,7 +182,7 @@ func TestALeadIsCalledFromTheAgencysNumberNearestThem(t *testing.T) {
 		{"+12125550300", map[string]any{"user_id": e.user}},                  // New York, Eastern time
 		{"+13105550400", map[string]any{"user_id": e.user}},                  // Los Angeles, Pacific time
 	} {
-		if status, out := e.call("PUT", "/api/v1/numbers/"+n.number, n.body); status != 200 {
+		if status, out := e.giveNumber(n.number, n.body); status != 200 {
 			t.Fatalf("number %s: %d %v", n.number, status, out)
 		}
 	}
@@ -208,7 +208,7 @@ func TestALeadIsCalledFromTheAgencysNumberNearestThem(t *testing.T) {
 	}
 	// A team's own number still comes before a nearer one.
 	team := newUUID()
-	if status, out := e.call("PUT", "/api/v1/numbers/+17025550500", map[string]any{"user_id": e.user, "team_id": team}); status != 200 {
+	if status, out := e.giveNumber("+17025550500", map[string]any{"user_id": e.user, "team_id": team}); status != 200 {
 		t.Fatalf("team number: %d %v", status, out)
 	}
 	if got, _ := e.s.numberFor(ctx, sc, leadInfo{Phone: "+12125556666", TeamID: team}, "", "calls"); got != "+17025550500" {

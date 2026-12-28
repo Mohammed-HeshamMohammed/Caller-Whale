@@ -32,10 +32,12 @@ TELNYX_WEBHOOK_URL=
 TELNYX_MESSAGING_PROFILE_ID=
 # Live, optional: a credential SIP connection of your own for the browser phones. Empty: the service finds or makes one named Caller Whale browser phone.
 TELNYX_SIP_CONNECTION_ID=
-# Optional: a number on the Telnyx account shared by workspaces that have none. Empty: the first workspace to call gets the number bought at Telnyx.
+# Optional: a number on the Telnyx account shared by workspaces that have none. Empty: an agency calls only from the numbers staff gave it.
 TELNYX_FROM_NUMBER=
 # Answering machine detection: detect (default), detect_beep, premium or off. Telnyx charges per answered call for it.
 TELNYX_AMD=detect
+# How many calls Telnyx lets the account make at once, every agency's together (D437). Empty: 10 in live mode. Raise it only after Telnyx's support raised the account's limit; 0 does not count them.
+TELNYX_CALLS_AT_ONCE=
 # Number prefixes that may be called and texted, like +1,+44. 8 digits or more is one whole number; outside +1 it has no calling hours. Empty: +1 (US and Canada). Caribbean and premium +1 codes stay closed unless listed, like +1876.
 TELNYX_ALLOWED_PREFIXES=
 # true records every answered call (Telnyx charges per minute); otherwise only calls placed with record set.

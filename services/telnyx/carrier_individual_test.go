@@ -48,7 +48,7 @@ func TestAnIndividualRegistersThenBecomesACompany(t *testing.T) {
 	asOwner(e)
 	ctx := t.Context()
 	second := "+15125550222"
-	if status, out := e.call("PUT", "/api/v1/numbers/"+second, map[string]any{"user_id": e.user, "default": true}); status != 200 {
+	if status, out := e.giveNumber(second, map[string]any{"user_id": e.user, "default": true}); status != 200 {
 		t.Fatalf("a second number: %d %v", status, out)
 	}
 	lead := e.addLead("+15125554444")
@@ -143,7 +143,7 @@ func TestAnIndividualRegistersThenBecomesACompany(t *testing.T) {
 
 	// A number added later goes on the campaign too.
 	third := "+15125550333"
-	e.call("PUT", "/api/v1/numbers/"+third, map[string]any{"user_id": e.user})
+	e.giveNumber(third, map[string]any{"user_id": e.user})
 	if campaign, status := e.numberOn(third); campaign != next || status != "ASSIGNED" {
 		t.Fatalf("a number added later: %q %q", campaign, status)
 	}

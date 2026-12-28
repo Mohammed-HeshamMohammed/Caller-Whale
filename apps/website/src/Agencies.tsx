@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { AgencyPhoneNumbers } from "./AgencyPhoneNumbers.tsx";
 import type { Auth } from "@callerwhale/auth-client";
 import type { Api } from "./OwnerViews.tsx";
 import { describeEntry, type HistoryEntry } from "./AccessHistory.tsx";
@@ -127,6 +128,7 @@ function AgencyPage({ request, auth, canManage, canAct, org, onBack, onPerson }:
         <button type="button" className="button raised" disabled={busy} onClick={() => { const on = !data.standing?.paused; if (confirm(on ? "Pause this agency? Nobody in it can work until it is unpaused." : "Unpause this agency?")) void act(() => request("PUT", `/v1/admin/workspaces/${org}/paused`, { on }), on ? "The agency is paused." : "The agency works again."); }}>{data.standing?.paused ? "Unpause" : "Pause"}</button>
         {Object.entries(FEATURES).map(([key, label]) => <label key={key} className="invite-approval"><input type="checkbox" checked={(data.features || []).includes(key)} disabled={busy} onChange={event => void act(() => request("PUT", `/v1/admin/workspaces/${org}/features/${key}`, { on: event.target.checked }), `${label}: ${event.target.checked ? "on" : "off"}.`)} /> {label}</label>)}
       </div>}
+      <AgencyPhoneNumbers auth={auth} org={org} canManage={canManage} owner={data.owner?.user_id || ""} people={data.people || []} teams={data.teams || []} plan={data.plan?.plan} seats={data.seats?.seats} />
       <AgencyLimits auth={auth} org={org} canManage={canManage} />
       <h3>Staff work on this agency</h3>
       <WorkList request={request} org={org} canAct={canAct} canManage={canManage} />

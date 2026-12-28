@@ -52,6 +52,8 @@ type config struct {
 	amdMode         string   // detect, detect_beep, premium, or "" (off)
 	recordCalls     bool
 	ringSeconds     int
+	callsAtOnce     int           // the Telnyx account's calls at once, every agency's (account_limit.go); 0: not counted
+	lineWait        time.Duration // how long a call waits for one of them
 	settleDelay     time.Duration
 	wrapup          time.Duration
 	simSpeed        float64
@@ -164,6 +166,15 @@ func loadConfigFor(r role, getenv func(string) string) (config, error) {
 				}
 				c.publicKey = base64.StdEncoding.EncodeToString(key.Public().(ed25519.PublicKey))
 			}
+		}
+	}
+	c.lineWait = usualLineWait
+	if !c.simulate {
+		c.callsAtOnce = usualCallsAtOnce
+	}
+	if v := trim("TELNYX_CALLS_AT_ONCE"); v != "" {
+		if c.callsAtOnce, err = strconv.Atoi(v); err != nil || c.callsAtOnce < 0 {
+			return c, errors.New("TELNYX_CALLS_AT_ONCE is how many calls Telnyx lets the account make at once, like 10, or 0 to not count them")
 		}
 	}
 	c.simSpeed = 1

@@ -176,7 +176,7 @@ func (r *runner) runCall(sc scenario) (string, string) {
 
 func (r *runner) runInbound() (string, string) {
 	if r.phone == "" || r.number == "" {
-		return "", "needs -phone (the lead's number) and a workspace number (-number, or one set up with PUT /api/v1/numbers)"
+		return "", "needs -phone (the lead's number) and a workspace number (-number, or one given to it by staff)"
 	}
 	started := time.Now().Add(-time.Second)
 	if _, err := r.do("POST", r.dialer+"/telnyx-sim/sim/inbound-call", map[string]any{"from": r.phone, "to": r.number}, nil, r.simKey); err != nil {

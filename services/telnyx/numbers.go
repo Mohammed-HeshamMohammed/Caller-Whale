@@ -15,10 +15,19 @@ import (
 	"github.com/jackc/pgx/v5"
 )
 
-// numberFor is the number to call or text a lead from: the one asked for, if it is the agency's; the one the lead already knows,
-// so their replies still arrive after a move (D117); the lead's team's; with local presence on, the agency's number with the lead's
-// area code, then one in the lead's time zone, so more people answer; the agency's default; then any of the agency's (D116). A text goes
-// from a number on the agency's campaign before all of that: the carriers block the others.
+// callsToday is how many calls went out from number n in the last 24 hours.
+const callsToday = `(SELECT count(*)::int FROM calls c WHERE c.org_id = n.org_id AND c.from_number = n.phone_number AND c.direction = 'outgoing' AND c.sip_code <> '403' AND c.created_at > now() - interval '24 hours')`
+
+// numberFor is the number to call or text a lead from. In this order: the one asked for, if it is the agency's; the one the lead last
+// spoke with, so their replies still arrive after a move (D117, D396); one the person may use (open to everyone, theirs, or the lead's
+// team's, D395); the lead's team's (D116); with local presence on, one with the lead's area code, then one in the lead's time zone, so
+// more people answer; the agency's default; then any of the agency's.
+//
+// Calls are also spread, so no number is labelled as spam (D436): a number that made its calls for the day, or that people stopped
+// answering (overview.go), waits behind the others, and among equals the one that called least today goes first. A number staff rest is
+// last. None of this ever stops a call: when every number is tired, the calls still go out.
+//
+// A text goes from a number on the agency's campaign before all of that: the carriers block the others.
 func (s *server) numberFor(ctx context.Context, sc scope, lead leadInfo, asked, kind string) (string, error) {
 	to := e164(lead.Phone)
 	code, near := "", []string{}
@@ -26,24 +35,29 @@ func (s *server) numberFor(ctx context.Context, sc scope, lead leadInfo, asked, 
 		code, near = nearbyAreaCodes(to)
 	}
 	var from string
-	err := s.st.db.QueryRow(ctx, `SELECT n.phone_number FROM numbers n WHERE n.org_id = $1 AND n.`+kind+`
-		ORDER BY ($8 AND n.campaign_status = ANY($9)) DESC, (n.phone_number = $3) DESC,
-			EXISTS (SELECT 1 FROM sms_messages m WHERE m.org_id = n.org_id AND ((m.from_number = n.phone_number AND m.to_number = $4) OR (m.to_number = n.phone_number AND m.from_number = $4)))
-			OR EXISTS (SELECT 1 FROM calls c WHERE c.org_id = n.org_id AND ((c.from_number = n.phone_number AND c.to_number = $4) OR (c.to_number = n.phone_number AND c.from_number = $4))) DESC,
+	err := s.st.db.QueryRow(ctx, `SELECT n.phone_number FROM numbers n
+		LEFT JOIN LATERAL (SELECT max(at) AS at FROM (
+			SELECT max(created_at) AS at FROM sms_messages m WHERE m.org_id = n.org_id AND m.from_number = n.phone_number AND m.to_number = $4
+			UNION ALL SELECT max(created_at) FROM sms_messages m WHERE m.org_id = n.org_id AND m.to_number = n.phone_number AND m.from_number = $4
+			UNION ALL SELECT max(created_at) FROM calls c WHERE c.org_id = n.org_id AND c.from_number = n.phone_number AND c.to_number = $4
+			UNION ALL SELECT max(created_at) FROM calls c WHERE c.org_id = n.org_id AND c.to_number = n.phone_number AND c.from_number = $4) x) known ON true
+		LEFT JOIN LATERAL (SELECT `+callsToday+` AS today, count(*) >= $11 AND count(c.answered_at) < $12::float8 * count(*) AS unanswered
+			FROM calls c WHERE c.org_id = n.org_id AND c.from_number = n.phone_number AND c.direction = 'outgoing' AND c.sip_code <> '403' AND c.created_at > now() - make_interval(days => $13)) used ON $10
+		WHERE n.org_id = $1 AND n.`+kind+`
+		ORDER BY ($8 AND n.campaign_status = ANY($9)) DESC, ($10 AND n.resting), (n.phone_number = $3) DESC, known.at DESC NULLS LAST,
+			((n.team_id IS NULL OR n.team_id::text = $5) AND (n.assigned_to IS NULL OR n.assigned_to = $2)) DESC,
+			($10 AND (used.today >= n.daily_limit OR used.unanswered)),
 			(n.team_id IS NOT NULL AND n.team_id::text = $5) DESC,
 			(n.phone_number LIKE '+1%' AND substr(n.phone_number, 3, 3) = $6) DESC,
 			(n.phone_number LIKE '+1%' AND substr(n.phone_number, 3, 3) = ANY($7::text[])) DESC,
-			n.is_default DESC, (n.user_id = $2) DESC, n.created_at
-		LIMIT 1`, sc.orgID, sc.userID, e164(asked), to, lead.TeamID, code, near, kind == "texts" && s.cfg.carrierCheck, onCampaign).Scan(&from)
+			coalesce(used.today, 0), n.is_default DESC, (n.user_id = $2) DESC, n.created_at, n.phone_number
+		LIMIT 1`, sc.orgID, sc.userID, e164(asked), to, lead.TeamID, code, near, kind == "texts" && s.cfg.carrierCheck, onCampaign,
+		kind == "calls", healthMinCalls, healthLowAnswer, healthDays).Scan(&from)
 	if errors.Is(err, pgx.ErrNoRows) {
 		if s.cfg.fromNumber != "" {
 			return s.cfg.fromNumber, nil
 		}
-		claimed, err := s.claimNumber(ctx, sc)
-		if err == nil && claimed == "" {
-			err = conflictErr("This workspace has no phone number yet.")
-		}
-		return claimed, err
+		return "", conflictErr("Your agency has no phone number yet. Caller Whale gives agencies their numbers: write to support.")
 	}
 	return from, err
 }

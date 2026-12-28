@@ -122,6 +122,7 @@ func (s *server) handler() http.Handler {
 	mux.HandleFunc("POST /webhooks/telnyx", s.webhook)
 	mux.HandleFunc("GET /internal/v1/settings-check", s.settingsCheck)               // crm-core, for the staff dashboard (CRM-48)
 	mux.HandleFunc("GET /internal/v1/phone-costs", s.phoneCosts)                     // and what calls and texts really cost (phone_costs.go)
+	s.staffNumberRoutes(mux)                                                         // staff buy and give phone numbers, through crm-core
 	mux.HandleFunc("POST /internal/v1/captions", s.captionsLine)                     // our captions server's lines (captions_stream.go)
 	mux.HandleFunc("POST /internal/v1/detection", s.detectionHeard)                  // and what its voicemail detection heard (own_detection.go)
 	mux.HandleFunc("GET /internal/v1/agency-data/{org}", s.agencyData)               // crm-core, for a closed agency (CRM-05)
@@ -597,9 +598,8 @@ func (s *server) handler() http.Handler {
 		return err
 	}))
 	s.carrierRoutes(mux)
-	mux.Handle("GET /api/v1/numbers", s.member(s.listNumbers))
+	mux.Handle("GET /api/v1/numbers", s.member(s.listNumbers)) // staff give them out (staff_numbers.go)
 	mux.Handle("GET /api/v1/overview/card", s.member(s.overviewCard))
-	mux.Handle("PUT /api/v1/numbers/{phone}", s.member(s.putNumber))
 
 	if s.sim != nil {
 		mux.Handle("/telnyx-sim/", http.StripPrefix("/telnyx-sim", s.sim.handler()))
@@ -729,67 +729,6 @@ func (s *server) listNumbers(q *req) error {
 	}
 	writeJSON(q.w, http.StatusOK, map[string]any{"numbers": out})
 	return rows.Err()
-}
-
-// putNumber gives one of the workspace's carrier numbers to a person (who takes its inbound calls and texts). The number is bought
-// on the carrier's side first; its calls and texts are then sent here. A number another workspace has is refused.
-func (s *server) putNumber(q *req) error {
-	if !q.sc.can("admin") {
-		return forbidden("Only a workspace admin can set up phone numbers.")
-	}
-	phone := e164(q.r.PathValue("phone"))
-	var ask struct {
-		UserID string `json:"user_id"`
-		Calls  *bool  `json:"calls"`
-		Texts  *bool  `json:"texts"`
-		// A team's number, or the agency's default for teams without one (D116).
-		TeamID  string `json:"team_id"`
-		Default bool   `json:"default"`
-	}
-	if err := readJSON(q.w, q.r, &ask); err != nil {
-		return err
-	}
-	if phone == "" || !validID(ask.UserID) {
-		return bad("Send the number in the address and the person (user_id) who takes it.")
-	}
-	g, err := s.rules.grant(q.r.Context(), ask.UserID, q.sc.orgID, false)
-	if err != nil {
-		return err
-	}
-	if !g.Allowed {
-		return bad("That person is not in this workspace.")
-	}
-	calls, texts := ask.Calls == nil || *ask.Calls, ask.Texts == nil || *ask.Texts
-	if ask.TeamID != "" && !validID(ask.TeamID) {
-		return bad("Choose a team.")
-	}
-	ctx := q.r.Context()
-	if !s.cfg.simulate {
-		if err := s.carrier.attachNumber(ctx, phone); errors.Is(err, errNotOurNumber) {
-			return conflictErr("That number is not on the Telnyx account yet. Buy it there first.")
-		} else if err != nil {
-			log.Printf("WARN setting up %s: %v", maskNumber(phone), err)
-			return carrierErr(err, "The carrier did not set the number up. Try again in a moment.")
-		}
-	}
-	if ask.Default {
-		if _, err := s.st.db.Exec(ctx, `UPDATE numbers SET is_default = false WHERE org_id = $1 AND phone_number <> $2`, q.sc.orgID, phone); err != nil {
-			return err
-		}
-	}
-	tag, err := s.st.db.Exec(ctx, `INSERT INTO numbers (phone_number, org_id, user_id, calls, texts, team_id, is_default) VALUES ($1, $2, $3, $4, $5, nullif($6, '')::uuid, $7)
-		ON CONFLICT (phone_number) DO UPDATE SET user_id = EXCLUDED.user_id, calls = EXCLUDED.calls, texts = EXCLUDED.texts, team_id = EXCLUDED.team_id, is_default = EXCLUDED.is_default, campaign_refused_at = NULL
-		WHERE numbers.org_id = EXCLUDED.org_id`,
-		phone, q.sc.orgID, ask.UserID, calls, texts, ask.TeamID, ask.Default)
-	if err != nil {
-		return err
-	}
-	if tag.RowsAffected() == 0 {
-		return conflictErr("That number belongs to another workspace.")
-	}
-	s.registerNumber(ctx, q.sc.orgID)
-	writeJSON(q.w, http.StatusOK, map[string]any{"phone_number": phone, "user_id": ask.UserID, "calls": calls, "texts": texts, "team_id": ask.TeamID, "default": ask.Default})
-	return nil
 }
 
 // callingToken is the short-lived login the browser's calling kit uses (Telnyx WebRTC). The account key never leaves the

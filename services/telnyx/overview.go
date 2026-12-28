@@ -94,7 +94,7 @@ func (s *server) lowBudgets(ctx context.Context, org string) ([]lowBudget, error
 func (s *server) numberHealth(ctx context.Context, org string) ([]numberHealth, error) {
 	since := s.now().Add(-time.Duration(healthDays) * 24 * time.Hour)
 	rows, err := s.st.db.Query(ctx, `SELECT n.phone_number, count(c.id)::int, count(c.answered_at)::int FROM numbers n
-		LEFT JOIN calls c ON c.org_id = n.org_id AND c.from_number = n.phone_number AND c.direction = 'outgoing' AND c.created_at >= $2
+		LEFT JOIN calls c ON c.org_id = n.org_id AND c.from_number = n.phone_number AND c.direction = 'outgoing' AND c.sip_code <> '403' AND c.created_at >= $2
 		WHERE n.org_id = $1 GROUP BY n.phone_number, n.created_at ORDER BY n.created_at`, org, since)
 	if err != nil {
 		return nil, err

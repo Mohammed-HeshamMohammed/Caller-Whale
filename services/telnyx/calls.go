@@ -195,32 +195,33 @@ func (s *server) placeCall(ctx context.Context, sc scope, ask dialAsk) (*callRow
 		scenario = strings.TrimSpace(ask.Scenario)
 	}
 	id := newUUID()
-	tx, err := s.st.db.Begin(ctx)
-	if err != nil {
-		return nil, err
-	}
-	defer tx.Rollback(ctx)
-	if err = s.oneCallAtATime(ctx, tx, sc.userID); err != nil {
-		return nil, err
-	}
-	// Captions when the agency requires them or the AI's suggestions are on for this person (D148).
-	if _, err = tx.Exec(ctx, `INSERT INTO calls (id, org_id, user_id, lead_id, direction, from_number, to_number, route, scenario, amd_mode, record, voicemail_drop_url,
-			captions, suggestions)
-		VALUES ($1, $2, $3, $4, 'outgoing', $5, $6, $7, $8, $9, $10, $11, $12, $13)`,
-		id, sc.orgID, sc.userID, optional(ask.LeadID), from, to, s.route(), scenario, amd, ask.Record || s.cfg.recordCalls, ask.VoicemailDropURL,
-		lead.CaptionsRequired || lead.AISuggestions, lead.AISuggestions); err != nil {
-		return nil, err
-	}
-	if err = tx.Commit(ctx); err != nil {
+	until := time.Now().Add(s.cfg.lineWait)
+	if err = s.takeLine(ctx, sc.userID, until, func(tx pgx.Tx) error {
+		// Captions when the agency requires them or the AI's suggestions are on for this person (D148).
+		_, err := tx.Exec(ctx, `INSERT INTO calls (id, org_id, user_id, lead_id, direction, from_number, to_number, route, scenario, amd_mode, record, voicemail_drop_url,
+				captions, suggestions)
+			VALUES ($1, $2, $3, $4, 'outgoing', $5, $6, $7, $8, $9, $10, $11, $12, $13)`,
+			id, sc.orgID, sc.userID, optional(ask.LeadID), from, to, s.route(), scenario, amd, ask.Record || s.cfg.recordCalls, ask.VoicemailDropURL,
+			lead.CaptionsRequired || lead.AISuggestions, lead.AISuggestions)
+		return err
+	}); err != nil {
 		return nil, err
 	}
 	if amd == amdOwn {
 		amd = "" // nothing is asked of Telnyx
 	}
-	answer, err := s.carrier.dial(ctx, dialRequest{From: from, To: to, ClientState: id, AMD: amd, TimeoutSecs: s.cfg.ringSeconds, TimeLimitSecs: timeLimit(to), Scenario: scenario})
+	answer, err := s.dialWhenFree(ctx, until, dialRequest{From: from, To: to, ClientState: id, AMD: amd, TimeoutSecs: s.cfg.ringSeconds, TimeLimitSecs: timeLimit(to), Scenario: scenario})
 	if err != nil {
 		log.Printf("WARN dial %s: %v", id, err)
-		_, _ = s.st.db.Exec(ctx, `UPDATE calls SET report_state = 'skipped', crm_message = $2, updated_at = now() WHERE id = $1`, id, "The carrier refused the call.")
+		full, sip, write := tooManyCalls(err), "", ctx
+		if full {
+			// It counts as no call of the number's, and holds no line, also when the caller stopped waiting.
+			sip, write = refusedBeforeRinging, context.WithoutCancel(ctx)
+		}
+		_, _ = s.st.db.Exec(write, `UPDATE calls SET report_state = 'skipped', crm_message = $2, sip_code = $3, updated_at = now() WHERE id = $1`, id, "The carrier refused the call.", sip)
+		if full {
+			return nil, errLinesBusy
+		}
 		return nil, carrierErr(err, "The carrier did not place the call. Try again in a moment.")
 	}
 	// A webhook may have come first and set these from the call's client state: keep whatever is there.
@@ -771,6 +772,13 @@ func (s *server) settle(ctx context.Context, id string) error {
 	set := func(sql string, args ...any) error {
 		_, err := tx.Exec(ctx, `UPDATE calls SET `+sql+`, updated_at = now() WHERE id = $1`, append([]any{c.ID}, args...)...)
 		return err
+	}
+	if c.neverRang() {
+		log.Printf("WARN call %s: Telnyx refused it before it rang (%s %s)", c.ID, c.SIPCode, c.HangupCause)
+		if err = set(`report_state = 'skipped', crm_message = $2`, "The phone company refused the call before it rang: not logged on a lead"); err != nil {
+			return err
+		}
+		return tx.Commit(ctx)
 	}
 	f := c.facts(s.now())
 	label, wait := classify(f)

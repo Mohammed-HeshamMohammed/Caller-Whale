@@ -40,9 +40,12 @@ type carrier interface {
 	webrtcToken(ctx context.Context, credentialID string) (string, error)
 	// browserDialsOut is whether a browser login could place calls on its own, around the dialer and its checks.
 	browserDialsOut(ctx context.Context) (bool, error)
-	// attachNumber sends a number's incoming calls and texts here; freeNumber is one of the account's that nothing uses yet (setup.go).
+	// attachNumber sends a number's incoming calls and texts here (setup.go).
 	attachNumber(ctx context.Context, phone string) error
-	freeNumber(ctx context.Context) (string, error)
+	// What the carrier sells in an area code, buying numbers, and those the account has (staff_numbers.go).
+	numbersForSale(ctx context.Context, areaCode string) ([]forSale, error)
+	orderNumbers(ctx context.Context, phones []string) error
+	ownNumbers(ctx context.Context) ([]string, error)
 	// detailRecords gives every record of a kind in one of the carrier's date ranges: what each call and text cost (phone_costs.go).
 	detailRecords(ctx context.Context, kind, dates string, each func(map[string]any)) error
 }

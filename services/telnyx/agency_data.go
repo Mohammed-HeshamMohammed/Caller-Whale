@@ -22,6 +22,7 @@ import (
 // keptWithAgency are the tables an agency's rows stay in when it is deleted, with why.
 var keptWithAgency = map[string]string{
 	"numbers":               "Phone numbers are released with the carrier by staff.",
+	"number_log":            "Which numbers staff bought for it and took back stays in Caller Whale's own accounts.",
 	"carrier_registrations": "The carrier registration is closed with the carrier by staff.",
 	"carrier_costs":         "What its calls and texts cost, by day, stays in Caller Whale's own accounts.",
 }

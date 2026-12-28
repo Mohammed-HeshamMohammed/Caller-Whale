@@ -190,6 +190,7 @@ func (s *server) handler() http.Handler {
 	s.overviewRoutes(mux)
 	s.pageRoutes(mux)
 	s.agencyNumberRoutes(mux)
+	s.staffNumberRoutes(mux)
 	s.platformOpsRoutes(mux)
 	s.platformActivityRoutes(mux)
 	s.platformRuleRoutes(mux)

@@ -85,4 +85,6 @@ test("the carrier's reasons for a call nobody answered are said in words", () =>
   assert.equal(unansweredReason("timeout"), "Nobody answered.");
   assert.equal(unansweredReason("unallocated_number"), "This number is not in service.");
   assert.equal(unansweredReason(""), "The call did not get through.");
+  assert.match(unansweredReason("call_rejected", "403"), /their phone did not ring/);
+  assert.match(unansweredReason("call_rejected", "603"), /declined/);
 });

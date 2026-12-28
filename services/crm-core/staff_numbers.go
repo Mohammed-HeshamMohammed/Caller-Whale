@@ -1,0 +1,87 @@
+package crm
+
+// Phone numbers, for Caller Whale's staff (D436): they buy them, give them to agencies and take them back. The phone service does it; this
+// says who may. Every member of staff with a second step sees an agency's numbers; the owner, cofounder and system admins change them,
+// since buying one spends Caller Whale's money.
+
+import (
+	"bytes"
+	"encoding/json"
+	"io"
+	"log"
+	"net/http"
+	"net/url"
+	"time"
+)
+
+func (s *server) staffNumberRoutes(mux *http.ServeMux) {
+	mux.Handle("GET /api/v1/platform/agencies/{org}/phone-numbers", s.user(func(q *req) error {
+		return s.phoneNumbers(q, s.staff, http.MethodGet, "?org="+url.QueryEscape(q.r.PathValue("org")))
+	}))
+	mux.Handle("GET /api/v1/platform/phone-numbers/for-sale", s.user(func(q *req) error {
+		return s.phoneNumbers(q, s.crossAgencyStaff, http.MethodGet, "/for-sale?area_code="+url.QueryEscape(q.r.URL.Query().Get("area_code")))
+	}))
+	mux.Handle("POST /api/v1/platform/agencies/{org}/phone-numbers", s.user(func(q *req) error {
+		return s.phoneNumbers(q, s.crossAgencyStaff, http.MethodPost, "/buy")
+	}))
+	mux.Handle("PUT /api/v1/platform/agencies/{org}/phone-numbers/{phone}", s.user(func(q *req) error {
+		return s.phoneNumbers(q, s.crossAgencyStaff, http.MethodPut, "/"+url.PathEscape(q.r.PathValue("phone")))
+	}))
+	mux.Handle("DELETE /api/v1/platform/agencies/{org}/phone-numbers/{phone}", s.user(func(q *req) error {
+		return s.phoneNumbers(q, s.crossAgencyStaff, http.MethodPost, "/"+url.PathEscape(q.r.PathValue("phone"))+"/take-back")
+	}))
+}
+
+// phoneNumbers asks the phone service, once this person may, and passes its answer on as it is. The agency is the one in the address
+// and who asks is the person signed in, whatever the body says.
+func (s *server) phoneNumbers(q *req, may func(*req) error, method, path string) error {
+	if err := may(q); err != nil {
+		return err
+	}
+	if !q.c.SecondFactor {
+		return &apiError{http.StatusForbidden, "second_step_required", "Pass your second sign-in step first."}
+	}
+	if org := q.r.PathValue("org"); org != "" && !validID(org) {
+		return bad("Choose a valid agency.")
+	}
+	away := &apiError{http.StatusServiceUnavailable, "dialer_unavailable", "The phone service cannot be reached. Try again in a moment."}
+	if s.cfg.dialerURL == "" || s.cfg.dialerToken == "" {
+		return away
+	}
+	var body io.Reader
+	if method != http.MethodGet {
+		ask := map[string]any{}
+		if q.r.Method != http.MethodDelete {
+			if err := readJSON(q.w, q.r, &ask); err != nil {
+				return err
+			}
+		}
+		ask["org_id"], ask["staff"] = q.r.PathValue("org"), label(q.c)
+		b, _ := json.Marshal(ask)
+		body = bytes.NewReader(b)
+	}
+	r, err := http.NewRequestWithContext(q.r.Context(), method, s.cfg.dialerURL+"/internal/v1/numbers"+path, body)
+	if err != nil {
+		return away
+	}
+	r.Header.Set("Authorization", "Bearer "+s.cfg.dialerToken)
+	res, err := (&http.Client{Timeout: 50 * time.Second}).Do(r) // buying may take the phone service 45
+	if err != nil {
+		log.Printf("WARN phone numbers: %v", err)
+		if q.r.Method == http.MethodPost {
+			away.message = "The phone service did not say whether the numbers were bought. Look at the numbers here again before buying more."
+		}
+		return away
+	}
+	defer res.Body.Close()
+	out, err := io.ReadAll(io.LimitReader(res.Body, 4<<20))
+	if err != nil || !json.Valid(out) || res.StatusCode == http.StatusUnauthorized {
+		log.Printf("WARN phone numbers: the phone service answered %d", res.StatusCode)
+		return away
+	}
+	if method != http.MethodGet && res.StatusCode == http.StatusOK {
+		log.Printf("INFO phone numbers: %s for %s by %s", q.r.Method, q.r.PathValue("org"), q.c.Sub) // which number is in the phone service's own history
+	}
+	writeJSON(q.w, res.StatusCode, json.RawMessage(out))
+	return nil
+}

@@ -9,6 +9,7 @@ import (
 	"encoding/json"
 	"errors"
 	"io"
+	"maps"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -297,7 +298,7 @@ func newEnv(t *testing.T) *env {
 	e.ts = httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { h.ServeHTTP(w, r) }))
 	t.Cleanup(e.ts.Close)
 	_, key, _ := ed25519.GenerateKey(rand.Reader)
-	cfg := config{simulate: true, amdMode: "detect", ringSeconds: 30, settleDelay: 5 * time.Second, wrapup: 10 * time.Minute, noTimers: true, apiKey: "sim-key", fromNumber: e.number,
+	cfg := config{simulate: true, amdMode: "detect", ringSeconds: 30, settleDelay: 5 * time.Second, wrapup: 10 * time.Minute, noTimers: true, apiKey: "sim-key", crmToken: strings.Repeat("c", 32), fromNumber: e.number,
 		captionsURL: "wss://captions.test/media", captionsToken: strings.Repeat("k", 40)}
 	e.sim = newSimulator(key, "sim-key", e.ts.URL+"/webhooks/telnyx", 0)
 	e.sim.CaptionsToken = cfg.captionsToken
@@ -307,7 +308,7 @@ func newEnv(t *testing.T) *env {
 		carrier:    &telnyx{base: e.ts.URL + "/telnyx-sim/v2", key: "sim-key", connectionID: "sim-connection", simulate: true, http: &http.Client{Timeout: 10 * time.Second}}}
 	e.s.reg = e.s.carrier.(*telnyx)
 	h = e.s.handler()
-	if status, out := e.call("PUT", "/api/v1/numbers/"+e.number, map[string]any{"user_id": e.user}); status != 200 {
+	if status, out := e.giveNumber(e.number, map[string]any{"user_id": e.user}); status != 200 {
 		t.Fatalf("number: %d %v", status, out)
 	}
 	return e
@@ -334,6 +335,23 @@ func (e *env) call(method, path string, body any) (int, map[string]any) {
 	}))
 	req.Header.Set("x-callerwhale-org", e.org)
 	return e.send(req)
+}
+
+// staff asks what crm-core asks for Caller Whale's staff.
+func (e *env) staff(method, path string, body any) (int, map[string]any) {
+	e.t.Helper()
+	b, _ := json.Marshal(body)
+	req, _ := http.NewRequest(method, e.ts.URL+"/internal/v1/numbers"+path, bytes.NewReader(b))
+	req.Header.Set("Authorization", "Bearer "+e.s.cfg.crmToken)
+	return e.send(req)
+}
+
+// giveNumber is staff giving the agency a number, or changing it.
+func (e *env) giveNumber(phone string, ask map[string]any) (int, map[string]any) {
+	e.t.Helper()
+	body := map[string]any{"org_id": e.org, "staff": "Test"}
+	maps.Copy(body, ask)
+	return e.staff("PUT", "/"+phone, body)
 }
 
 func (e *env) simCall(path string, body any) (int, map[string]any) {
