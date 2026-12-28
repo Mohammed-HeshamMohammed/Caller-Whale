@@ -28,7 +28,11 @@ export type DialerCall = {
   hangup_cause: string; // the carrier's reason, such as "user_busy"
   outcome: string;
   report_state: string;
+  notes?: string;
 };
+
+/** A finished call to a number that is not a lead (typedCalls in services/telnyx/dial_pad.go). The CRM has no lead to log it on. */
+export type TypedCall = { id: string; user_id: string; phone: string; started_at: string; answered_at: string | null; ended_at: string; ended_by_contact: boolean; outcome: string };
 
 /** A call's captions (callCaptions in services/telnyx/captions.go). */
 export type CaptionLine = { id: number; at: string; speaker: "lead" | "agent"; text: string; confidence: number | null; translation?: string | null };
@@ -90,6 +94,8 @@ export function dialerClient(send: Send = request, base: () => string = dialerBa
     /** Whether this person may call numbers that are not leads, and who managers turned it on for (GET, PUT /api/v1/calls/dial-pad). */
     dialPad: (): Promise<DialPad> => call("GET", "/api/v1/calls/dial-pad"),
     setDialPad: (who: "everyone" | "team" | "me", on: boolean, teamId = ""): Promise<DialPad> => call("PUT", "/api/v1/calls/dial-pad", { for: who, team_id: teamId, on }),
+    /** The last 90 days' calls to numbers that are not leads: the person's own, or everyone's for someone who sees the whole agency. */
+    typedCalls: (): Promise<TypedCall[]> => call("GET", "/api/v1/calls/typed").then(answer => answer.calls || []),
     get: (id: string): Promise<DialerCall> => call("GET", `/api/v1/calls/${encodeURIComponent(id)}`),
     /** The call's captions after line `after` (0: all of them), what each side is still saying, and the signals read from them. */
     captions: (id: string, after = 0): Promise<CallCaptions> => call("GET", `/api/v1/calls/${encodeURIComponent(id)}/captions${after ? `?after=${after}` : ""}`),

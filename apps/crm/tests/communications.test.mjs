@@ -3,8 +3,8 @@ import { test } from "node:test";
 import { ROLES, seedState } from "../src/data.ts";
 import { reducer, restoreState, visibleThreads } from "../src/model.ts";
 import { smsRecipient } from "../src/sms.ts";
-import { callDuration, visibleCallLog } from "../src/callLog.ts";
-import { beginDemoCall, clearCallOutcome, endDemoCall, getCallSession, subscribeCallLog } from "../src/callSession.ts";
+import { callDuration, typedCallEntries, visibleCallLog } from "../src/callLog.ts";
+import { beginDemoCall, beginServerCall, clearCallOutcome, endDemoCall, getCallSession, subscribeCallLog } from "../src/callSession.ts";
 
 const phone = "+1 (202) 555-0199";
 const thread = { id: "number-thread", leadId: null, phone, channel: "SMS", unread: false, preview: "New conversation", messages: [] };
@@ -160,4 +160,28 @@ test("mail keeps its own unread count and drafts, apart from the chat inbox", as
   state = reducer(state, { type: "MESSAGE", id: email.id, text: "Sent now", email: { to: "a@example.com", subject: "Re: x" } });
   assert.equal(visibleThreads(state).find(item => item.id === email.id).emailDraft, undefined, "sending ends the draft");
   assert.equal("mail" in navCounts({ ...seedState(), role: "client" }, ROLES.client), false, "clients have no Mail");
+});
+
+test("calls to typed numbers come back from the dialer after a reload, with who called, and never twice", () => {
+  const people = [{ id: "u1", name: "Maya Chen" }];
+  const answered = { id: "s1", user_id: "u1", phone: "+15125550123", started_at: "2026-12-28T10:00:00Z", answered_at: "2026-12-28T10:00:20Z", ended_at: "2026-12-28T10:01:25Z", ended_by_contact: true, outcome: "" };
+  const missed = { id: "s2", user_id: "gone", phone: "+15125550124", started_at: "2026-12-28T11:00:00Z", answered_at: null, ended_at: "2026-12-28T11:00:30Z", ended_by_contact: false, outcome: "Not available" };
+  let state = { ...seedState(), callLog: [] };
+  const unsubscribe = subscribeCallLog(call => { state = reducer(state, { type: "CALL_LOG", call }); });
+  const typedRows = () => visibleCallLog(state).filter(call => !call.leadId);
+  try {
+    // The page writes its own row as the call ends, under the dialer's id.
+    beginServerCall({ id: "manual", phone: answered.phone, adHoc: true }, "s1");
+    endDemoCall("contact");
+    assert.deepEqual(typedRows().map(call => call.id), ["s1"]);
+    state = reducer(state, { type: "TYPED_CALLS", calls: typedCallEntries([missed, answered], people) });
+    const rows = typedRows();
+    assert.deepEqual(rows.map(call => [call.id, call.phone, call.outcome, call.agent, callDuration(call)]), [
+      ["s2", "+15125550124", "Not available", "Former member", ""],
+      ["s1", "+15125550123", "Completed", "Maya Chen", "1:05"],
+    ]);
+    // The next list replaces the last one.
+    state = reducer(state, { type: "TYPED_CALLS", calls: typedCallEntries([{ ...answered, outcome: "Reached" }], people) });
+    assert.deepEqual(typedRows().map(call => call.outcome), ["Reached"]);
+  } finally { unsubscribe(); clearCallOutcome(); }
 });
