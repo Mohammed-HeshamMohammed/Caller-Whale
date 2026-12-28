@@ -52,7 +52,8 @@ export const COMPARE: { what: string; plans: Record<string, string> }[] = [
 
 export const CREDIT_USES: [string, string][] = [
   ["1 text", "1 credit"],
-  ["1 phone number lookup", "1 credit"],
+  ["1 number lookup: carrier, line type and caller name", "1 credit"],
+  ["1 number lookup with the name and address", "5 credits"],
   ["1 AI reply draft", "1 credit"],
   ["10 AI campaign emails", "1 credit"],
   ["1,000 leads imported or checked", "1 credit"],
@@ -63,7 +64,7 @@ export const EXTRAS: { name: string; price: number; per: string }[] = [
   { name: "1,000 credits", price: 25, per: "once" },
   { name: "5,000 credits", price: 99, per: "once" },
   { name: "10,000 credits", price: 179, per: "once" },
-  { name: "Extra phone number", price: 2, per: "a month" },
+  { name: "Extra phone number", price: 3, per: "a month" },
   { name: "500,000 more active leads", price: 10, per: "a month" },
   { name: "Registering your business to text", price: 25, per: "once" },
 ];
