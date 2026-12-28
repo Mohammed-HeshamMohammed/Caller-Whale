@@ -309,6 +309,59 @@
 .agency-facts { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 10px; }
 .agency-facts > div { display: grid; gap: 2px; padding: 12px; border-radius: 14px; background: var(--raised); }
 .agency-facts small { color: var(--muted); }
+.numbers-for-sale { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 10px; margin: 0; padding: 0; border: 0; }
+.numbers-for-sale legend { margin-bottom: 8px; font-weight: 600; }
+.numbers-for-sale label { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 14px; background: var(--raised); }
+.numbers-for-sale small { display: block; color: var(--muted); }
+.numbers-for-sale .button { grid-column: 1 / -1; justify-self: start; }
+.phone-numbers { display: grid; gap: 16px; }
+.phone-numbers > * { margin: 0; min-width: 0; }
+.phone-numbers select, .phone-numbers input:not([type="checkbox"]) { min-height: 38px; box-sizing: border-box; padding: 0 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--raised); color: var(--ink); font: inherit; font-size: 14px; transition: border-color .15s, box-shadow .15s; }
+.phone-numbers select { appearance: none; min-width: 150px; max-width: 220px; padding-right: 34px; text-overflow: ellipsis; background: var(--raised) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' fill='none' stroke='%23566080' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m2.5 4.5 3.5 3.5 3.5-3.5'/%3E%3C/svg%3E") no-repeat right 12px center; cursor: pointer; }
+.phone-numbers select:hover:not(:disabled), .phone-numbers input:not([type="checkbox"]):hover:not(:disabled) { border-color: #5b4dff66; }
+.phone-numbers select:focus-visible, .phone-numbers input:not([type="checkbox"]):focus-visible { outline: 0; border-color: var(--accent); box-shadow: 0 0 0 3px #5b4dff2e; }
+.phone-numbers select:disabled, .phone-numbers input:disabled { opacity: .6; cursor: default; }
+/* The open list, in browsers that let a page style it; the others keep their own. */
+@supports (appearance: base-select) {
+  .phone-numbers select, .phone-numbers select::picker(select) { appearance: base-select; }
+  .phone-numbers select { display: inline-flex; align-items: center; }
+  .phone-numbers select::picker-icon { display: none; }
+  .phone-numbers select::picker(select) { margin-top: 6px; padding: 6px; border: 1px solid var(--line); border-radius: 14px; background: var(--raised); box-shadow: 0 18px 44px -18px #0a0f2647; }
+  .phone-numbers option { min-height: 0; padding: 9px 12px; border-radius: 9px; color: var(--ink); font-size: 14px; cursor: pointer; }
+  .phone-numbers option:hover, .phone-numbers option:focus-visible { outline: 0; background: var(--well); }
+  .phone-numbers option:checked { background: var(--accent-soft); color: var(--accent-ink); font-weight: 600; }
+  .phone-numbers option::checkmark { order: 1; margin-left: auto; }
+}
+.phone-numbers .admin-table th { padding-inline: 10px; letter-spacing: .04em; white-space: nowrap; }
+.phone-numbers .admin-table td { padding: 11px 10px; }
+.phone-number { font-weight: 550; white-space: nowrap; }
+.phone-number small { display: block; width: fit-content; margin-top: 2px; padding: 1px 8px; border-radius: 999px; background: var(--accent-soft); color: var(--accent-ink); font-weight: 600; }
+.phone-limit { display: inline-flex; align-items: center; gap: 8px; white-space: nowrap; }
+.phone-numbers .phone-limit input { width: 64px; padding: 0 6px; text-align: center; appearance: textfield; }
+.phone-limit input::-webkit-inner-spin-button { display: none; }
+.phone-more { display: inline-grid; place-items: center; width: 34px; height: 34px; padding: 0; border: 1px solid transparent; border-radius: 10px; background: transparent; color: var(--muted); font-size: 20px; line-height: 1; cursor: pointer; transition: background .15s, color .15s; }
+.phone-more:hover:not(:disabled), tr:has(.phone-menu:popover-open) .phone-more { background: var(--accent-soft); color: var(--accent-ink); }
+.phone-more:disabled { opacity: .5; cursor: default; }
+.phone-menu { position: absolute; inset: auto; min-width: 170px; margin: 0; padding: 6px; border: 1px solid var(--line); border-radius: 14px; background: var(--raised); box-shadow: 0 18px 44px -18px #0a0f2647; }
+.phone-menu:popover-open { display: grid; }
+.phone-action { min-height: 38px; padding: 0 12px; border: 0; border-radius: 9px; background: transparent; color: var(--ink); font: inherit; font-size: 14px; text-align: left; white-space: nowrap; cursor: pointer; }
+.phone-action:hover:not(:disabled) { background: var(--well); }
+.phone-action.danger { color: var(--danger-ink); }
+.phone-action.danger:hover:not(:disabled) { background: #fde7e5; }
+.phone-more:focus-visible, .phone-action:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.phone-add select, .phone-add input { width: 230px; max-width: 100%; }
+@media (max-width: 600px) {
+  .admin-manage .phone-numbers .admin-table td { padding: 0; }
+  .phone-numbers .admin-table tr { grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 10px 12px; }
+  .admin-manage .phone-numbers .admin-table td:first-child { grid-area: 1 / 1; }
+  .admin-manage .phone-numbers .admin-table td.phone-change { grid-area: 1 / 2; justify-self: end; }
+  .phone-numbers .phone-answered::before { content: "Answered: "; color: var(--muted); }
+  .phone-numbers .admin-table select { width: 100%; }
+  .phone-numbers .phone-add label { flex: 1 1 180px; }
+  .phone-add select, .phone-add input { width: 100%; }
+}
+.phone-add { display: flex; flex-wrap: wrap; gap: 10px; align-items: end; padding: 14px; border-radius: 14px; background: var(--well); }
+.phone-add label { display: grid; gap: 6px; font-weight: 550; }
 .agency-actions { display: flex; flex-wrap: wrap; gap: 10px 18px; align-items: center; }
 .ann-agencies { display: grid; gap: 8px; margin: 0; padding: 12px; border: 1px solid var(--line); border-radius: var(--inner); }
 .ann-agencies > div { display: grid; gap: 6px; max-height: 220px; overflow: auto; }

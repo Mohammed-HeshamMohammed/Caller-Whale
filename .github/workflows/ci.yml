@@ -100,6 +100,7 @@ jobs:
         --- PASS: TestAttendanceShiftsAndTimesheets
         --- PASS: TestShiftIndicatorMeetingAndIdleEnd
         --- PASS: TestStaffLimitAnAgency
+        --- PASS: TestOnlyStaffHandlePhoneNumbers
         --- PASS: TestCallingRules
         --- PASS: TestTheOwnerPicksWhatCallsRunOn
         --- PASS: TestPracticeAgency
@@ -213,7 +214,15 @@ jobs:
         --- PASS: TestAChargeIsNeverLost
         --- PASS: TestAnUnsureAnswerIsPutThroughToTheCaller
         --- PASS: TestGoingLiveForgetsTheSimulator
-        --- PASS: TestTheFirstAgencyGetsTheNumberTheOwnerBought
+        --- PASS: TestCallingNeverTakesANumberStaffDidNotGive
+        --- PASS: TestACallWaitsForAFreeLine
+        --- PASS: TestTwoCallsNeverShareTheLastLine
+        --- PASS: TestStaffHearWhenLinesRunLow
+        --- PASS: TestTelnyxsLimitIsAskedAgainAndNeverBlamedOnTheLead
+        --- PASS: TestStaffBuyGiveAndTakeBackNumbers
+        --- PASS: TestAnOrderThatFailsGivesNothing
+        --- PASS: TestANumberLeavesItsCampaignBeforeItIsTakenBack
+        --- PASS: TestCallsAreSpreadOverTheNumbers
         --- PASS: TestThirtyPeopleCallAtOnce
         --- PASS: TestOnePersonHasOneCallAtATime
 

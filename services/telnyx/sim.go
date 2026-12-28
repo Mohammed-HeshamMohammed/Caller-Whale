@@ -21,6 +21,7 @@ import (
 	"log"
 	"net/http"
 	"net/url"
+	"slices"
 	"sort"
 	"strconv"
 	"strings"
@@ -50,10 +51,12 @@ type simulator struct {
 	Reorder     bool
 	// OutboundProfile: the credential SIP connection has an outbound voice profile (TEL-34), so browsers could dial out.
 	OutboundProfile bool
+	refuseDials     int // how many of the next calls are refused, as when the account has too many at once
 	journal         []simEntry
 	brands          map[string]*simBrand // 10DLC
 	campaigns       map[string]string    // campaign -> its brand
 	onCampaign      map[string]string    // number -> its campaign
+	numbers         []string             // bought
 	campaignSaid    map[string]string    // campaign -> its status, when a test gave it one
 	numberSaid      map[string]string    // number -> its assignment's status, when a test gave it one
 }
@@ -116,6 +119,9 @@ func (s *simulator) handler() http.Handler {
 		writeJSON(w, http.StatusOK, map[string]any{"data": map[string]any{"id": r.PathValue("id"), "record_type": "credential_connection",
 			"outbound": map[string]any{"outbound_voice_profile_id": profile}}})
 	}))
+	mux.HandleFunc("GET /v2/phone_numbers", s.auth(s.ownedNumbers))
+	mux.HandleFunc("GET /v2/available_phone_numbers", s.auth(s.sellNumbers))
+	mux.HandleFunc("POST /v2/number_orders", s.auth(s.orderNumbers))
 	mux.HandleFunc("POST /v2/10dlc/brand", s.auth(s.brand))
 	mux.HandleFunc("GET /v2/10dlc/brand", s.auth(s.listBrands))
 	mux.HandleFunc("GET /v2/10dlc/brand/{id}", s.auth(s.brand))
@@ -158,6 +164,46 @@ func (s *simulator) handler() http.Handler {
 		writeJSON(w, http.StatusOK, map[string]any{"scenarios": catalog})
 	})
 	return mux
+}
+
+// ownedNumbers, sellNumbers and orderNumbers are the account's numbers and buying more: ten for sale in every area code, at Telnyx's prices.
+func (s *simulator) ownedNumbers(w http.ResponseWriter, _ *http.Request) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	out := []map[string]any{}
+	for _, p := range s.numbers {
+		out = append(out, map[string]any{"id": "sim-" + p, "phone_number": p, "status": "active"})
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"data": out, "meta": map[string]any{"total_pages": 1}})
+}
+
+func (s *simulator) sellNumbers(w http.ResponseWriter, r *http.Request) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	out := []map[string]any{}
+	for i := range 100 {
+		p := fmt.Sprintf("+1%s55501%02d", r.URL.Query().Get("filter[national_destination_code]"), i)
+		if len(out) < 10 && !slices.Contains(s.numbers, p) {
+			out = append(out, map[string]any{"phone_number": p, "region_information": []map[string]any{{"region_type": "rate_center", "region_name": "SIMULATED"}},
+				"cost_information": map[string]any{"upfront_cost": "1.00", "monthly_cost": "1.00", "currency": "USD"}})
+		}
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"data": out})
+}
+
+func (s *simulator) orderNumbers(w http.ResponseWriter, r *http.Request) {
+	var ask struct {
+		Numbers []struct {
+			Phone string `json:"phone_number"`
+		} `json:"phone_numbers"`
+	}
+	_ = json.NewDecoder(r.Body).Decode(&ask)
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	for _, n := range ask.Numbers {
+		s.numbers = append(s.numbers, n.Phone)
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"data": map[string]any{"id": newUUID(), "status": "success"}})
 }
 
 func (s *simulator) auth(h http.HandlerFunc) http.HandlerFunc {
@@ -381,6 +427,16 @@ func (s *simulator) dial(w http.ResponseWriter, r *http.Request) {
 	}
 	if e164(ask.To) == "" || ask.From == "" || ask.Connection == "" {
 		telnyxError(w, http.StatusUnprocessableEntity, "90015", "Invalid parameters", "to, from and connection_id are required")
+		return
+	}
+	s.mu.Lock()
+	full := s.refuseDials > 0
+	if full {
+		s.refuseDials--
+	}
+	s.mu.Unlock()
+	if full {
+		telnyxError(w, http.StatusForbidden, "10010", "Forbidden", "User channel limit exceeded D1")
 		return
 	}
 	scenario := simScenarioFor(r.Header.Get("X-Sim-Scenario"), ask.To)

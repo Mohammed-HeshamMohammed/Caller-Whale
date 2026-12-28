@@ -428,7 +428,7 @@ func TestAnIndividualSwitchesNumbers(t *testing.T) {
 	e, campaign := approvedPerson(t)
 	put := func(phone string, texts bool) {
 		t.Helper()
-		if status, out := e.call("PUT", "/api/v1/numbers/"+phone, map[string]any{"user_id": e.user, "texts": texts}); status != 200 {
+		if status, out := e.giveNumber(phone, map[string]any{"user_id": e.user, "texts": texts}); status != 200 {
 			t.Fatalf("%s: %d %v", phone, status, out)
 		}
 	}
@@ -474,10 +474,10 @@ func TestTheNextNumberWaitsForThePlace(t *testing.T) {
 		t.Run(how, func(t *testing.T) {
 			e, campaign := approvedPerson(t)
 			d := loseAnswers(e)
-			e.call("PUT", "/api/v1/numbers/"+second, map[string]any{"user_id": e.user, "texts": true})
+			e.giveNumber(second, map[string]any{"user_id": e.user, "texts": true})
 			d.lose["release"], d.slow = how == "no answer", how == "leaving"
 			asked := d.asked["number"]
-			e.call("PUT", "/api/v1/numbers/"+e.number, map[string]any{"user_id": e.user, "texts": false})
+			e.giveNumber(e.number, map[string]any{"user_id": e.user, "texts": false})
 			e.s.advanceAll(t.Context())
 			if on, status := e.numberOn(second); on != "" || status != "" || d.asked["number"] != asked {
 				t.Fatalf("the second number: %q %q, sent %d times", on, status, d.asked["number"]-asked)
@@ -495,7 +495,7 @@ func TestTheNextNumberWaitsForThePlace(t *testing.T) {
 	}
 	t.Run("told by the carriers", func(t *testing.T) {
 		e, campaign := approvedPerson(t)
-		e.call("PUT", "/api/v1/numbers/"+second, map[string]any{"user_id": e.user, "texts": true})
+		e.giveNumber(second, map[string]any{"user_id": e.user, "texts": true})
 		tell := func(status string) {
 			if err := e.s.registrationEvent(t.Context(), event{EventType: "10dlc.phone_number.update", Payload: map[string]any{"campaignId": campaign, "phoneNumber": e.number, "type": "DELETION", "status": status}}); err != nil {
 				t.Fatal(err)
@@ -526,7 +526,7 @@ func TestANumberOnAnotherCampaignIsMoved(t *testing.T) {
 	asOwner(e)
 	e.call("POST", "/api/v1/carrier/submit", map[string]any{"business": company()})
 	second := "+15125550222"
-	e.call("PUT", "/api/v1/numbers/"+second, map[string]any{"user_id": e.user, "texts": true})
+	e.giveNumber(second, map[string]any{"user_id": e.user, "texts": true})
 	e.s.st.db.Exec(t.Context(), `UPDATE numbers SET campaign_id = 'COLD', campaign_status = 'PENDING' WHERE phone_number = $1`, e.number)
 	e.sim.mu.Lock()
 	e.sim.onCampaign = map[string]string{e.number: "COLD", second: "COLD"}
@@ -557,7 +557,7 @@ func TestATollFreeNumberDoesNotKeepTheOldCampaign(t *testing.T) {
 	e, _ := approvedPerson(t)
 	tollFree := "+18335550111"
 	e.sim.numberSaid = map[string]string{tollFree: "FAILED_ASSIGNMENT"}
-	e.call("PUT", "/api/v1/numbers/"+tollFree, map[string]any{"user_id": e.user, "texts": true})
+	e.giveNumber(tollFree, map[string]any{"user_id": e.user, "texts": true})
 	e.call("POST", "/api/v1/carrier/submit", map[string]any{"business": company()})
 	e.check()
 	if _, out := e.call("GET", "/api/v1/carrier", nil); out["state"] != "approved" || out["moving"] != false {
@@ -583,7 +583,7 @@ func TestTheOldCampaignStaysWhileNoNumberMoves(t *testing.T) {
 func TestAnUnusedCampaignWaitsForANumber(t *testing.T) {
 	e, campaign := approvedPerson(t)
 	d := loseAnswers(e)
-	e.call("PUT", "/api/v1/numbers/"+e.number, map[string]any{"user_id": e.user, "texts": false})
+	e.giveNumber(e.number, map[string]any{"user_id": e.user, "texts": false})
 	e.sim.mu.Lock()
 	e.sim.campaignSaid = map[string]string{campaign: campaignSuspended}
 	e.sim.mu.Unlock()
@@ -596,7 +596,7 @@ func TestAnUnusedCampaignWaitsForANumber(t *testing.T) {
 	if status, _ := e.call("POST", "/api/v1/carrier/submit", words); status != 409 || d.asked["campaign"] != 0 || d.asked["end"] != 0 {
 		t.Fatalf("submitted again: %d", status)
 	}
-	e.call("PUT", "/api/v1/numbers/"+e.number, map[string]any{"user_id": e.user, "texts": true})
+	e.giveNumber(e.number, map[string]any{"user_id": e.user, "texts": true})
 	if on, _ := e.numberOn(e.number); on != campaign {
 		t.Fatalf("the number that wakes it is on %q", on)
 	}
@@ -609,13 +609,13 @@ func TestAScheduledTextLeavesFromANumberThatTexts(t *testing.T) {
 	e.simCall("/sim/inbound-sms", map[string]any{"from": "+15125554444", "to": e.number, "text": "Can we talk tomorrow?"})
 	e.sim.drain()
 	second := "+15125550222"
-	e.call("PUT", "/api/v1/numbers/"+second, map[string]any{"user_id": e.user, "texts": true})
+	e.giveNumber(second, map[string]any{"user_id": e.user, "texts": true})
 	later := e.now().Add(2 * time.Hour)
 	status, out := e.call("POST", "/api/v1/sms", map[string]any{"lead_id": lead, "text": "See you tomorrow", "send_at": later.Format(time.RFC3339)})
 	if status/100 != 2 {
 		t.Fatalf("written for later: %d %v", status, out)
 	}
-	e.call("PUT", "/api/v1/numbers/"+e.number, map[string]any{"user_id": e.user, "texts": false})
+	e.giveNumber(e.number, map[string]any{"user_id": e.user, "texts": false})
 	e.advance(24 * time.Hour)
 	if err := e.s.sendDue(t.Context()); err != nil {
 		t.Fatal(err)
@@ -633,7 +633,7 @@ func TestARefusedNumberLetsTheNextOneIn(t *testing.T) {
 	asOwner(e)
 	d := loseAnswers(e)
 	second := "+15125550222"
-	e.call("PUT", "/api/v1/numbers/"+second, map[string]any{"user_id": e.user})
+	e.giveNumber(second, map[string]any{"user_id": e.user})
 	e.s.st.db.Exec(t.Context(), `UPDATE numbers SET is_default = phone_number = $1`, e.number)
 	e.sim.numberSaid = map[string]string{e.number: "FAILED_ASSIGNMENT"}
 	e.call("POST", "/api/v1/carrier/submit", map[string]any{"business": company()})

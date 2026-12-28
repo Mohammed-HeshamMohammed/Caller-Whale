@@ -92,7 +92,7 @@ func (r role) serves(path string) bool {
 	switch r {
 	case rolePhoneAPI:
 		return under("/api/v1/calls", "/api/v1/budgets", "/api/v1/recording", "/api/v1/voicemail-drops", "/api/v1/status",
-			"/api/v1/leads", "/api/v1/numbers", "/internal/v1/phone-costs", "/telnyx-sim")
+			"/api/v1/leads", "/api/v1/numbers", "/internal/v1/phone-costs", "/internal/v1/numbers", "/telnyx-sim")
 	case roleSMSAPI:
 		return under("/api/v1/sms", "/api/v1/carrier", "/telnyx-sim") // the registration is for texts, and its webhooks and timer run on this side
 	case rolePhoneWebhooks, roleSMSWebhooks:

@@ -3,7 +3,7 @@ package telnyx
 // Going live with the API key alone. What calls and texts need inside the Telnyx account is found by name or made here at start: an
 // outbound voice profile and a Call Control application (calls), a credential SIP connection (the browser phones) and a messaging
 // profile (texts). The webhooks' public key is read from the account. An id given in the settings is used as it is, and nothing is
-// made for it. Buying a number costs money, so that stays with the owner; once bought, the number is picked up by itself.
+// made for it. Buying a number costs money, so staff do it, number by number (staff_numbers.go).
 
 import (
 	"context"
@@ -15,6 +15,7 @@ import (
 	"maps"
 	"net/http"
 	"net/url"
+	"strconv"
 	"strings"
 	"time"
 
@@ -168,11 +169,22 @@ func (t *telnyx) accountNumbers(ctx context.Context, phone string) ([]accountNum
 	if phone != "" {
 		q.Set("filter[phone_number]", strings.TrimPrefix(phone, "+"))
 	}
-	var out struct {
-		Data []accountNumber `json:"data"`
+	all := []accountNumber{}
+	for page := 1; ; page++ {
+		q.Set("page[number]", strconv.Itoa(page))
+		var out struct {
+			Data []accountNumber `json:"data"`
+			Meta struct {
+				Pages int `json:"total_pages"`
+			} `json:"meta"`
+		}
+		if err := t.do(ctx, http.MethodGet, "/phone_numbers?"+q.Encode(), nil, "", &out); err != nil {
+			return nil, err
+		}
+		if all = append(all, out.Data...); page >= out.Meta.Pages {
+			return all, nil
+		}
 	}
-	err := t.do(ctx, http.MethodGet, "/phone_numbers?"+q.Encode(), nil, "", &out)
-	return out.Data, err
 }
 
 // attachNumber sends a number's incoming calls and texts to this service. errNotOurNumber: it is not on the account.
@@ -199,55 +211,6 @@ func (t *telnyx) attachNumber(ctx context.Context, phone string) error {
 		return nil
 	}
 	return errNotOurNumber
-}
-
-// freeNumber is the first number bought that nothing else in the account uses; "" when there is none.
-func (t *telnyx) freeNumber(ctx context.Context) (string, error) {
-	list, err := t.accountNumbers(ctx, "")
-	for _, n := range list {
-		if (n.Connection == "" || n.Connection == t.connectionID) && (n.Profile == "" || n.Profile == t.profileID) {
-			return n.Phone, nil
-		}
-	}
-	return "", err
-}
-
-// claimNumber gives the number the owner bought to the first workspace that calls or texts, so the first agency starts without anyone
-// setting a number up. Once any workspace has a number, the others get theirs from an admin (PUT /api/v1/numbers/{phone}), so one
-// agency never takes a number bought for another.
-func (s *server) claimNumber(ctx context.Context, sc scope) (string, error) {
-	if s.cfg.simulate {
-		return "", nil
-	}
-	var taken bool
-	if err := s.st.db.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM numbers)`).Scan(&taken); err != nil || taken {
-		return "", err
-	}
-	phone, err := s.carrier.freeNumber(ctx)
-	if err == nil && phone != "" {
-		err = s.carrier.attachNumber(ctx, phone)
-	}
-	if err != nil {
-		log.Printf("WARN looking for a phone number at Telnyx: %v", err)
-		return "", carrierErr(err, "The carrier could not be asked for the phone number. Try again in a moment.")
-	}
-	if phone == "" {
-		log.Print("WARN no free phone number on the Telnyx account: buy one in the Telnyx portal")
-		return "", nil
-	}
-	if _, err = s.st.db.Exec(ctx, `INSERT INTO numbers (phone_number, org_id, user_id, calls, texts, is_default)
-		SELECT $1, $2, $3, true, true, true WHERE NOT EXISTS (SELECT 1 FROM numbers) ON CONFLICT DO NOTHING`, phone, sc.orgID, sc.userID); err != nil {
-		return "", err
-	}
-	// Two first calls at once: only the workspace that got it uses it.
-	err = s.st.db.QueryRow(ctx, `SELECT phone_number FROM numbers WHERE phone_number = $1 AND org_id = $2`, phone, sc.orgID).Scan(&phone)
-	if errors.Is(err, pgx.ErrNoRows) {
-		return "", nil
-	}
-	if err == nil {
-		s.registerNumber(ctx, sc.orgID)
-	}
-	return phone, err
 }
 
 // attachAll sends the calls and texts of the numbers the workspaces already have here, for those set up before the service went live.

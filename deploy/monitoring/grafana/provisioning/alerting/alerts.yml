@@ -167,6 +167,28 @@ groups:
     folder: Caller Whale alerts
     interval: 1m
     rules:
+      - uid: calls-near-limit
+        title: "Almost all phone lines are in use"
+        condition: C
+        data:
+          - refId: A
+            relativeTimeRange: { from: 900, to: 0 }
+            datasourceUid: loki
+            model:
+              refId: A
+              expr: "sum(count_over_time({container=~\".+\"} |= \"account_calls_high\" [5m])) or vector(0)"
+              queryType: instant
+          - refId: B
+            datasourceUid: __expr__
+            model: { refId: B, type: reduce, expression: A, reducer: last }
+          - refId: C
+            datasourceUid: __expr__
+            model: { refId: C, type: threshold, expression: B, conditions: [{ evaluator: { type: gt, params: [0] } }] }
+        noDataState: OK
+        execErrState: Error
+        for: 0s
+        labels: { severity: routine }
+        annotations: { summary: "At least 80% of the calls Telnyx allows at once are going. Ask support@telnyx.com for more, then raise TELNYX_CALLS_AT_ONCE" }
       - uid: service-down
         title: "A service is down"
         condition: C

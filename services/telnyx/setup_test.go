@@ -8,6 +8,7 @@ import (
 	"errors"
 	"net/http"
 	"net/http/httptest"
+	"slices"
 	"strings"
 	"sync"
 	"testing"
@@ -172,12 +173,12 @@ func TestABoughtNumberIsSentHere(t *testing.T) {
 	c.connectionID, c.profileID = "calls", "texts"
 	a.addNumber("+15125550111", "another-app", "")
 	a.addNumber("+15125550122", "", "another-profile")
-	if phone, err := c.freeNumber(ctx); err != nil || phone != "" {
-		t.Fatalf("a number something else uses was taken: %q %v", phone, err)
+	if own, err := c.ownNumbers(ctx); err != nil || len(own) != 0 {
+		t.Fatalf("numbers something else uses are offered: %v %v", own, err)
 	}
 	a.addNumber("+15125550133", "", "")
-	if phone, err := c.freeNumber(ctx); err != nil || phone != "+15125550133" {
-		t.Fatalf("the free number: %q %v", phone, err)
+	if own, err := c.ownNumbers(ctx); err != nil || !slices.Equal(own, []string{"+15125550133"}) {
+		t.Fatalf("the free number: %v %v", own, err)
 	}
 	if err := c.attachNumber(ctx, "+15125550133"); err != nil {
 		t.Fatal(err)
@@ -275,8 +276,8 @@ func TestGoingLiveForgetsTheSimulator(t *testing.T) {
 	}
 }
 
-// The first agency to call gets the number the owner bought, with nobody setting it up; a second agency never takes one that way.
-func TestTheFirstAgencyGetsTheNumberTheOwnerBought(t *testing.T) {
+// D436: a number on the account goes to an agency only when staff give it; calling never takes one.
+func TestCallingNeverTakesANumberStaffDidNotGive(t *testing.T) {
 	e := newEnv(t)
 	ctx := t.Context()
 	if _, err := e.s.st.db.Exec(ctx, `DELETE FROM numbers`); err != nil {
@@ -286,28 +287,24 @@ func TestTheFirstAgencyGetsTheNumberTheOwnerBought(t *testing.T) {
 	c := a.client()
 	c.connectionID, c.profileID = "calls", "texts"
 	e.s.carrier, e.s.cfg.simulate, e.s.cfg.fromNumber = c, false, ""
-	first, lead := scope{orgID: e.org, userID: e.user}, leadInfo{Phone: "+15125550177"}
-	if from, err := e.s.numberFor(ctx, first, lead, "", "calls"); err == nil {
-		t.Fatalf("called from %q with no number bought", from)
-	}
 	a.addNumber("+15125550133", "", "")
-	a.addNumber("+15125550144", "", "")
-	for range 2 {
-		if from, err := e.s.numberFor(ctx, first, lead, "", "calls"); err != nil || from != "+15125550133" {
-			t.Fatalf("the first agency: %q %v", from, err)
-		}
+	sc, lead := scope{orgID: e.org, userID: e.user}, leadInfo{Phone: "+15125550177"}
+	if from, err := e.s.numberFor(ctx, sc, lead, "", "calls"); err == nil {
+		t.Fatalf("the agency took %q by calling", from)
+	}
+	if status, _ := e.call("PUT", "/api/v1/numbers/+15125550133", map[string]any{"user_id": e.user}); status != http.StatusNotFound && status != http.StatusMethodNotAllowed {
+		t.Fatalf("an agency's admin gave themself a number: %d", status)
+	}
+	if status, _ := e.giveNumber("+15125550188", map[string]any{"user_id": e.user}); status != http.StatusConflict {
+		t.Fatalf("a number not on the account was accepted: %d", status)
+	}
+	if status, out := e.giveNumber("+15125550133", map[string]any{"user_id": e.user}); status != 200 {
+		t.Fatalf("staff give it: %d %v", status, out)
 	}
 	if n := a.items["/phone_numbers"][0]; n["connection_id"] != "calls" || n["messaging_profile_id"] != "texts" {
 		t.Fatalf("its calls and texts do not come here: %v", n)
 	}
-	second := scope{orgID: newUUID(), userID: newUUID()}
-	if from, err := e.s.numberFor(ctx, second, lead, "", "calls"); err == nil {
-		t.Fatalf("a second agency took %q", from)
-	}
-	if status, _ := e.call("PUT", "/api/v1/numbers/+15125550188", map[string]any{"user_id": e.user}); status != http.StatusConflict {
-		t.Fatalf("a number not on the account was accepted: %d", status)
-	}
-	if status, out := e.call("PUT", "/api/v1/numbers/+15125550144", map[string]any{"user_id": e.user}); status != 200 || a.items["/phone_numbers"][1]["connection_id"] != "calls" {
-		t.Fatalf("a second number: %d %v", status, out)
+	if from, err := e.s.numberFor(ctx, sc, lead, "", "calls"); err != nil || from != "+15125550133" {
+		t.Fatalf("the number staff gave: %q %v", from, err)
 	}
 }

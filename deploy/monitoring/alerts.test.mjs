@@ -10,7 +10,7 @@ test("the provisioning file is the one alerts.mjs writes", () => {
 test("calls, texts and sign-in are urgent; the speed targets are watched (D301, D302)", () => {
   const urgent = rules.filter(rule => rule.severity === "urgent").map(rule => rule.uid);
   for (const uid of ["core-down", "sign-in-failing", "calls-failing", "texts-failing"]) assert.ok(urgent.includes(uid), uid);
-  for (const uid of ["slow-open", "slow-save", "slow-text", "chats-failing", "web-errors"]) assert.ok(rules.some(rule => rule.uid === uid && rule.severity === "routine"), uid);
+  for (const uid of ["slow-open", "slow-save", "slow-text", "chats-failing", "web-errors", "calls-near-limit"]) assert.ok(rules.some(rule => rule.uid === uid && rule.severity === "routine"), uid);
   assert.equal(new Set(rules.map(rule => rule.uid)).size, rules.length);
 });
 
