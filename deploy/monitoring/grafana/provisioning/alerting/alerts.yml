@@ -73,7 +73,7 @@ groups:
         execErrState: Error
         for: 2m
         labels: { severity: urgent }
-        annotations: { summary: "{{ $$labels.instance }} is not answering" }
+        annotations: { summary: "{{ $labels.instance }} is not answering" }
       - uid: public-down
         title: "The website or sign-in address is down"
         condition: C
@@ -95,7 +95,7 @@ groups:
         execErrState: Error
         for: 3m
         labels: { severity: urgent }
-        annotations: { summary: "{{ $$labels.instance }} is not reachable from outside" }
+        annotations: { summary: "{{ $labels.instance }} is not reachable from outside" }
       - uid: sign-in-failing
         title: "Sign-in is failing"
         condition: C
@@ -188,7 +188,7 @@ groups:
         execErrState: Error
         for: 5m
         labels: { severity: routine }
-        annotations: { summary: "{{ $$labels.instance }} is not answering" }
+        annotations: { summary: "{{ $labels.instance }} is not answering" }
       - uid: chats-failing
         title: "Chats are failing"
         condition: C
@@ -254,7 +254,7 @@ groups:
         execErrState: Error
         for: 10m
         labels: { severity: routine }
-        annotations: { summary: "{{ $$labels.mountpoint }} is more than 85% full" }
+        annotations: { summary: "{{ $labels.mountpoint }} is more than 85% full" }
       - uid: memory-full
         title: "Memory almost full"
         condition: C
@@ -298,7 +298,7 @@ groups:
         execErrState: Error
         for: 1h
         labels: { severity: routine }
-        annotations: { summary: "{{ $$labels.instance }}'s certificate expires in under 14 days" }
+        annotations: { summary: "{{ $labels.instance }}'s certificate expires in under 14 days" }
       - uid: slow-open
         title: "Opening leads or lists is slow"
         condition: C
