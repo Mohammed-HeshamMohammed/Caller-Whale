@@ -22,7 +22,7 @@ GOOD_STANDING = {"trialing", "active"}
 # any of them for one workspace (billing.org_limit_overrides). None means unlimited.
 DISCOUNT_REASONS = ("shared_learning",)
 DISCOUNT_KINDS = ("ai", "minutes", "texts")
-LIMIT_KEYS = ("seats", "clients", "active_leads", "imports_monthly", "monthly_minutes", "skiptrace_credits", "file_storage_mb")
+LIMIT_KEYS = ("seats", "clients", "active_leads", "imports_monthly", "monthly_minutes", "skiptrace_credits", "file_storage_mb", "phone_numbers")
 
 
 def plan_limits(conn, plan_key: str, people: int | None = None) -> dict:
@@ -241,8 +241,8 @@ class Store:
             usage = cur.fetchall()
             cur.execute(
                 "SELECT org_id::text AS org_id, to_char(at AT TIME ZONE 'UTC', 'YYYY-MM-DD') AS at, amount_minor, currency, status, provider, first FROM ("
-                "SELECT id, org_id, at, amount_minor, currency, provider, status, (status IN ('completed', 'paid', 'billed') AND row_number() OVER (PARTITION BY org_id, status IN ('completed', 'paid', 'billed') ORDER BY at, id) = 1) AS first "
-                "FROM (SELECT id, org_id, at, amount_minor, currency, provider, CASE WHEN test THEN 'test' ELSE status END AS status "
+                "SELECT id, org_id, at, amount_minor, currency, provider, status, (status IN ('completed', 'paid', 'billed') AND NOT for_numbers AND row_number() OVER (PARTITION BY org_id, for_numbers, status IN ('completed', 'paid', 'billed') ORDER BY at, id) = 1) AS first "
+                "FROM (SELECT id, org_id, at, amount_minor, currency, provider, for_numbers, CASE WHEN test THEN 'test' ELSE status END AS status "
                 "FROM billing.payments WHERE org_id IS NOT NULL) seen) p WHERE at >= %s ORDER BY at DESC, id DESC LIMIT 20000", (since,))
             payments = cur.fetchall()
             cur.execute("SELECT org_id::text AS org_id, plan_key, status, period_end FROM billing.subscriptions WHERE status IN ('past_due', 'paused', 'unpaid') ORDER BY period_end")

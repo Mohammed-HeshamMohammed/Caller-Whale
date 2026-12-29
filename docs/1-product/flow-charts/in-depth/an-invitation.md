@@ -14,9 +14,9 @@ flowchart TD
     S -->|"Yes"| W["Waits for the owner or an admin:<br/>not emailed, the link answers not found"]
     S -->|"No"| L["The link works"]
     K -->|"Into an agency,<br/>by the owner or an admin"| L
-    K -->|"Into the management, giving<br/>system admin or an agency"| F{"Another founder<br/>to ask?"}
-    F -->|"Yes"| W2["Waits for the other founder"]
-    F -->|"No"| L
+    K -->|"Into the management, giving<br/>system admin or an agency"| F{"Sent by the owner<br/>or cofounder?"}
+    F -->|"No"| W2["Waits for the owner<br/>or cofounder"]
+    F -->|"Yes"| L
     K -->|"Into the management,<br/>anything else"| L
     W -->|"Approved"| L
     W2 -->|"Approved"| L

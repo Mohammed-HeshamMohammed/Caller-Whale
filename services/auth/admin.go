@@ -124,7 +124,7 @@ func (s *server) assignStaff(w http.ResponseWriter, r *http.Request) error {
 	if _, err := s.staffTarget(r, body.Email); err != nil {
 		return err
 	}
-	// Making someone a system admin gives them nearly everything: another founder approves it first.
+	// Making someone a system admin gives them nearly everything: a founder approves it first, unless a founder is asking.
 	if body.Role == "system_admin" {
 		if asked, err := s.askApproval(w, r, c, actionSystemAdmin, "Make "+body.Email+" a system admin", body); err != nil || asked {
 			return err

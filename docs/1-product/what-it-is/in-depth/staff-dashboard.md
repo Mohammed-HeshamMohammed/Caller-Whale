@@ -45,14 +45,13 @@ mindmap
 
 ```mermaid
 flowchart TB
-    A["A dangerous action is asked for"] --> B{"Another founder<br/>to ask?"}
-    B -->|"No, and a founder asks"| R["✅ Done at once"]
-    B -->|"No, and a system admin asks"| X["❌ Refused"]
-    B -->|"Yes"| W["Waits"]
-    W --> D{"Another founder<br/>decides"}
+    A["A dangerous action is asked for"] --> B{"Who asks?"}
+    B -->|"The owner or cofounder,<br/>with a fresh second step"| R["✅ Done at once"]
+    B -->|"A system admin"| W["Waits"]
+    W --> D{"The owner or cofounder<br/>decides"}
     D -->|"Approves"| S{"May the asker<br/>still do it?"}
     S -->|"Yes"| R2["✅ Done once, as the asker"]
-    S -->|"No"| X
+    S -->|"No"| X["❌ Refused"]
     D -->|"Refuses"| X
     W -->|"the asker takes it back,<br/>or 7 days pass"| X
     classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
@@ -85,7 +84,7 @@ flowchart TB
 | **People** | One page per person: account, second steps, devices, agencies, and private notes kept by staff. Disable, enable or sign out everywhere; never oneself or a founder. Support can also resend the confirmation email, send a password-reset link (to the person's own email) and sign someone out everywhere; a viewer only looks. |
 | **Members** | Every member, searched, filtered, sorted and paged on the server (50 a page), so all are reachable. Number cards that filter (agency owners, joined this month, not seen in 30 days, two-step off, email not confirmed, not in an agency, disabled), a picker for one agency, columns that can be hidden and dragged, a ⋯ menu per row and a bar for the people picked, each showing only what the signed-in role may do. An owner's row opens their team. Only the owner and cofounder give memberships or export every member; system admins keep disable and enable. Every change is logged. A card per person on a phone. |
 | **Reviews** | Account resets, reported invitations, shared do-not-call (staff search, add and download the shared numbers; a confirmed number is marked on every agency's leads within a minute), status page incidents and planned maintenance, breach notices, second approvals. |
-| **Second approval** | Pausing an agency, giving a membership, breach notices, making a system admin, and management invitations that give system admin or an agency. |
+| **Second approval** | Pausing an agency, giving a membership, breach notices, making a system admin, and management invitations that give system admin or an agency. The owner and cofounder do these at once, with a second step done just now; what other staff ask for waits for one of them. |
 | **Calling and data** | Stop an agency's calls or texts, caps, legal hold, calling rules by area code, carrier standing, restores, shared learning, practice agencies (24 made-up leads, calls and texts stopped). **Captions and voicemail:** the owner picks, for every agency, how captions trade speed for accuracy (automatic, fastest, balanced, most accurate) and who tells a voicemail from a person (the server's setting, Telnyx standard or premium, our own detector, or off). Other staff see the choice. |
 | **Work** | The sales inbox (contact form messages come in by themselves, kept 180 days), tasks, renewals, abuse, traceback, privacy requests, business checks, contracts, agencies leaving, number transfers, outage reviews, on call, partner companies, playbooks. These are records and reminders: they do not do the thing. |
 | **Customer health** | A score, the first 90 days, plans ending. |

@@ -8,6 +8,7 @@ import (
 	"io"
 	"log"
 	"net/http"
+	"sync"
 	"time"
 )
 
@@ -15,6 +16,7 @@ type workspaceAccess struct {
 	OrgID         string   `json:"org_id"`
 	Roles         []string `json:"roles"`
 	BusinessOwner bool     `json:"business_owner"`
+	Name          string   `json:"name,omitempty"` // only for someone in several workspaces, to tell them apart
 }
 
 type accessProfile struct {
@@ -71,10 +73,31 @@ func (s *server) meAccess(w http.ResponseWriter, r *http.Request) error {
 		return unavailable
 	}
 	s.settleFounderTag(r.Context(), c.Sub, profile.PlatformRole) // #Owner and #Co-Owner follow the platform role
+	if len(profile.Workspaces) > 1 {
+		s.nameWorkspaces(r, profile.Workspaces)
+	}
 	writeJSON(w, http.StatusOK, map[string]any{
 		"platform_role":  profile.PlatformRole,
 		"platform_label": profile.PlatformLabel,
 		"workspaces":     profile.Workspaces,
 	})
 	return nil
+}
+
+// nameWorkspaces fills in each workspace's name, a few at a time. A name that cannot be read stays empty: access never waits on it failing.
+func (s *server) nameWorkspaces(r *http.Request, spaces []workspaceAccess) {
+	var wg sync.WaitGroup
+	gate := make(chan struct{}, 8)
+	for i := range spaces {
+		wg.Add(1)
+		gate <- struct{}{}
+		go func(space *workspaceAccess) {
+			defer wg.Done()
+			defer func() { <-gate }()
+			if name, err := s.agencyName(r, space.OrgID); err == nil && name != "Workspace" {
+				space.Name = name
+			}
+		}(&spaces[i])
+	}
+	wg.Wait()
 }

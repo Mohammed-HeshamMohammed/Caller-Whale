@@ -58,6 +58,7 @@ services:
       STRIPE_WEBHOOK_SECRET: "${STRIPE_WEBHOOK_SECRET:-}"
       STRIPE_RETURN_URL: "${STRIPE_RETURN_URL:-}"
       STRIPE_AUTOMATIC_TAX: "${STRIPE_AUTOMATIC_TAX:-}"
+      NUMBERS_OPEN_TO: "${NUMBERS_OPEN_TO:-}"
       AUTHZ_URL: "http://authz:8104"
       AUTHZ_TOKEN: "${AUTHZ_BILLING_TOKEN:?set AUTHZ_BILLING_TOKEN in env/compose.env}"
     restart: unless-stopped

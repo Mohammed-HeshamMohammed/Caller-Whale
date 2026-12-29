@@ -1,6 +1,8 @@
-import { useEffect, useRef, useState } from "react";
+import { Fragment, useEffect, useRef, useState } from "react";
 import type { Auth, Me } from "@callerwhale/auth-client";
 import { PLATFORM_ROLES, prettyRole, workspaceRoleName } from "./roles.ts";
+import { PickMany } from "./PickMany.tsx";
+import { RowMenu, type RowAction } from "./RowMenu.tsx";
 import { ApiError, needsSecondStep, useSecondStep } from "./SecondStep.tsx";
 import { useAsked } from "./dashboard-link.ts";
 import { linkSlug, noteAccepted, takeAccepted } from "./invitation-link.ts";
@@ -38,8 +40,8 @@ type Member = { user_id: string; email?: string; name?: string; roles: string[];
 type Team = { team_id: string; name: string; manager_id: string; manager_ids?: string[]; deputy_ids?: string[] };
 /** A team's leads: several under the new team rules, the one manager from an older server. */
 const leadsOf = (team: Team) => team.manager_ids?.length ? team.manager_ids : team.manager_id ? [team.manager_id] : [];
-/** The values picked in a multiple select. */
-const picked = (select: HTMLSelectElement) => [...select.selectedOptions].map(option => option.value).filter(Boolean);
+/** Shows a row that just opened, when it opened past the edge of the screen. */
+const intoView = (row: HTMLTableRowElement | null) => row?.scrollIntoView({ block: "nearest" });
 const workspaceRoles = ["manager", "caller", "closer", "client"];
 /** Callers and closers sit in exactly one team, under that team's manager. */
 const agentRoles = ["caller", "closer", "researcher"];
@@ -135,7 +137,7 @@ export function InviteManager({ auth, authBase, scope, orgId = "", founder = fal
         const result = await call(auth, authBase, "POST", path, { email: invited, role, ...(needsTeam ? { team_id: teamId } : {}), ...(mayManage ? { calls: willCall } : {}), ...(scope === "workspace" && role === "manager" && leadTeams.length ? { lead_team_ids: leadTeams } : {}), ...(scope === "platform" ? extras.body() : {}), ...(scope === "platform" && slug ? { link_name: slug } : {}), ...(scope === "platform" ? { card_name: cardName.trim(), card_message: cardMessage.trim() } : {}), ...(accessDays ? { access_days: accessDays } : {}) });
         setEmail(""); setLinkName(""); setCardName(""); setCardMessage(""); setLeadTeams([]); setAccessDays(0); setWillCall(false); await load();
         if (scope === "platform" && result.delivery_state === "awaiting_approval") {
-          setMessage(result.link ? "Invitation saved. It waits in Reviews until the owner or the other founder approves it. You can copy its link now: it works only once they have." : "Invitation saved. It waits in Reviews until the owner or the other founder approves it, and is emailed as soon as they do.");
+          setMessage(result.link ? "Invitation saved. It waits in Reviews until the owner or cofounder approves it. You can copy its link now: it works only once they have." : "Invitation saved. It waits in Reviews until the owner or cofounder approves it, and is emailed as soon as they do.");
           setHandout(result.link || "");
         } else if (scope === "platform") {
           // The link is the invitation: shown to copy and send any way, and emailed too when email is on.
@@ -232,7 +234,7 @@ export function InviteManager({ auth, authBase, scope, orgId = "", founder = fal
         <label><span>Access lasts</span><select value={accessDays} onChange={event => setAccessDays(Number(event.target.value))}>{accessLengths.map(days => <option key={days} value={days}>{lengthWords(days)}</option>)}</select></label>
         {needsTeam && <label><span>Team</span><select required value={teamId} onChange={event => setTeamId(event.target.value)}><option value="">Choose a team</option>{teams.map(team => <option key={team.team_id} value={team.team_id}>{team.name}</option>)}</select></label>}
         {needsTeam && teams.length === 0 && <p className="muted wide">Callers, closers and researchers join a team. Create a team in Teams and members first.</p>}
-        {scope === "workspace" && role === "manager" && teams.length > 0 && <label className="wide"><span>Teams they will lead <small>optional</small></span><select multiple size={Math.min(4, Math.max(2, teams.length))} value={leadTeams} onChange={event => setLeadTeams(picked(event.currentTarget))}>{teams.map(team => <option key={team.team_id} value={team.team_id}>{team.name}</option>)}</select></label>}
+        {scope === "workspace" && role === "manager" && teams.length > 0 && <div className="wide pick-field"><span>Teams they will lead <small>optional</small></span><PickMany label="Teams they will lead" empty="Choose later" choices={teams.map(team => ({ value: team.team_id, label: team.name }))} value={leadTeams} onChange={setLeadTeams} /></div>}
         {mayManage && <label className="wide check"><input type="checkbox" checked={willCall} onChange={event => setWillCall(event.target.checked)} /> <span>They will also make calls <small>This takes a seat. Without it, managing is free.</small></span></label>}
       </div>
       {scope === "platform" && <fieldset className="invite-extras"><legend>How the link looks (optional)</legend>
@@ -408,6 +410,7 @@ export function WorkspaceManager({ auth, authBase, orgId, myId = "" }: { auth: A
   const teamName = (id?: string) => teams.find(team => team.team_id === id)?.name || "";
   const managers = members.filter(person => person.roles.includes("manager") && !person.suspended_at);
   const nameOf = (id: string) => { const person = members.find(entry => entry.user_id === id); return person ? person.name || person.email || "Member" : ""; };
+  const choice = (person: Member) => ({ value: person.user_id, label: person.name || person.email || "Member" });
   const isOwnerRow = (person: Member) => person.roles.some(value => value === "owner" || value === "solo");
   const act = async (work: () => Promise<unknown>, done: string) => {
     setBusy(true); setMessage("");
@@ -463,38 +466,42 @@ export function WorkspaceManager({ auth, authBase, orgId, myId = "" }: { auth: A
   const leads = you.owner || you.staff;
   const ownTeams = teams.filter(team => leads || members.some(person => person.roles.includes("manager") && leadsOf(team).includes(person.user_id)));
   const workers = members.filter(person => !person.suspended_at && !(person.roles.length === 1 && person.roles[0] === "client"));
-  return <section className="admin-manage card">
-    <div><h2 className="sr-only">{leads ? "Teams and members" : "Your team"}</h2><p className="muted">{leads ? (teamsV2 ? "A team has no lead, one, or several equal leads, and deputy leads who help them. Callers, closers and researchers can be in up to five teams. The owner role is permanent." : "Each team has one team lead. Callers and closers sit in one team, under its lead. The owner role is permanent.") : "The callers, closers and researchers of the teams you lead. You can suspend or restore them; the agency owner changes roles and teams."}</p>
-      {you.staff && <p className="notice" role="note">New team rules for this agency (staff only): <strong>{teamsV2 ? "on" : "off"}</strong>. <button type="button" className="staff-text-button" disabled={busy} onClick={() => void flip()}>{teamsV2 ? "Turn off" : "Turn on"}</button></p>}</div>
-    {state === "loading" ? <p role="status">Loading members…</p> : state === "error" ? <p role="alert">Members are unavailable. <button type="button" className="staff-text-button" onClick={() => void load()}>Retry</button></p> : <>
-      {(leads || teams.length > 0) && <div><h3>Teams</h3>{teams.length === 0 ? <p className="muted">No teams yet. Create one, then invite callers and closers into it.</p> : <div className="admin-table-wrap"><table className="admin-table"><thead><tr><th>Team</th><th>{teamsV2 ? "Team leads" : "Team lead"}</th>{teamsV2 && <th>Deputy leads</th>}<th>People</th><th><span className="sr-only">Action</span></th></tr></thead><tbody>{(leads ? teams : ownTeams).map(team => <tr key={team.team_id}><td>{team.name}</td><td>{leads && teamsV2 ? <select multiple size={Math.min(4, Math.max(2, managers.length))} aria-label={`Team leads of ${team.name}`} value={leadsOf(team)} disabled={busy} onChange={event => void setLeads(team, picked(event.currentTarget))}>{managers.map(person => <option key={person.user_id} value={person.user_id}>{person.name || person.email}</option>)}</select> : leads ? <select aria-label={`Team lead of ${team.name}`} value={team.manager_id} disabled={busy} onChange={event => void setManager(team, event.target.value)}><option value="">No team lead</option>{managers.map(person => <option key={person.user_id} value={person.user_id}>{person.name || person.email}</option>)}</select> : leadsOf(team).map(nameOf).join(", ") || "No team lead"}</td>{teamsV2 && <td>{leads || you.manager ? <select multiple size={Math.min(4, Math.max(2, workers.length))} aria-label={`Deputy leads of ${team.name}`} value={team.deputy_ids || []} disabled={busy} onChange={event => void setDeputies(team, picked(event.currentTarget))}>{workers.filter(person => !leadsOf(team).includes(person.user_id)).map(person => <option key={person.user_id} value={person.user_id}>{person.name || person.email}</option>)}</select> : (team.deputy_ids || []).map(nameOf).join(", ") || "—"}</td>}<td>{members.filter(person => person.team_ids?.includes(team.team_id)).length}</td><td>{leads && <button type="button" className="staff-text-button" disabled={busy} onClick={() => void removeTeam(team)}>Remove</button>}</td></tr>)}</tbody></table></div>}
-        {leads && <form className="staff-form" onSubmit={addTeam}><div className="staff-fields"><label>New team<input required maxLength={100} value={newTeam} onChange={event => setNewTeam(event.target.value)} placeholder="Tampa callers" /></label><label>Team lead<select value={newManager} onChange={event => setNewManager(event.target.value)}><option value="">Choose later</option>{managers.map(person => <option key={person.user_id} value={person.user_id}>{person.name || person.email}</option>)}</select></label><button className="button primary" disabled={busy || !newTeam.trim()}>Create team</button></div>{managers.length === 0 && <p className="muted">A team can start without a lead. Invite someone as Team lead to give it one.</p>}</form>}
-      </div>}
-      <div><h3>Members</h3>{leads && idle.length > 0 && <p className="notice" role="note"><strong>Access check-up:</strong> {idle.length === 1 ? "1 person has" : `${idle.length} people have`} not been active for {idleDays} days or more ({idle.slice(0, 5).map(person => nameOf(person.user_id)).join(", ")}{idle.length > 5 ? "…" : ""}). If they no longer need access, remove them, suspend them or set an end date. <button type="button" className="staff-text-button" onClick={() => setOnlyIdle(value => !value)}>{onlyIdle ? "Show everyone" : "Show only them"}</button></p>}<div className="admin-table-wrap"><table className="admin-table"><thead><tr><th>Person</th><th>Role</th><th>Team</th><th>Status</th><th><span className="sr-only">Action</span></th></tr></thead><tbody>{(onlyIdle && leads ? idle : members).map(person => <tr key={person.user_id}>
-        <td>{person.name || person.email || "Account"}<small className="admin-member-email">{person.email}</small></td>
-        <td>{person.roles.map(roleLabel).join(", ")}{onlyManages(person.roles) && <small className="admin-member-email">{makesCalls(person) ? "Makes calls · uses a seat" : "No calls · no seat needed"}</small>}</td>
-        <td>{[person.roles.includes("manager") ? (runs(person.user_id).map(team => `leads ${team.name}`).join(", ") || "Leads no team yet") : "", teamsOf(person)].filter(Boolean).join(" · ") || "—"}</td>
-        <td>{person.suspended_at ? <span title={person.suspended_reason || ""}>Suspended</span> : "Active"}{person.access_ends_at ? <small className="admin-member-email">Access ends {new Date(person.access_ends_at * 1000).toLocaleDateString()}</small> : null}{leads && !isOwnerRow(person) && <small className={`admin-member-email${isIdle(person.last_active_at) ? " idle-flag" : ""}`}>{activeWords(person.last_active_at)}</small>}</td>
-        <td>{(!isOwnerRow(person) || decidesCalls(person)) && <span className="admin-row-actions">
-          {decidesCalls(person) && <button type="button" className="staff-text-button" disabled={busy} onClick={() => void setCalls(person)}>{makesCalls(person) ? "Stop calls" : person.user_id === myId ? "Let me call" : "Let them call"}</button>}
-          {!isOwnerRow(person) && <>{leads && <button type="button" className="staff-text-button" disabled={busy} onClick={() => { setEditing(person.user_id); setRole(person.roles[0] || "caller"); setRoleList(person.roles); setTeamId(person.team_ids?.[0] || ""); setTeamList(person.team_ids || []); setMessage(""); }}>Change role or team</button>}
-          {(leads || (you.manager && isAgent(person.roles[0] || ""))) && <button type="button" className="staff-text-button" disabled={busy} onClick={() => void suspend(person)}>{person.suspended_at ? "Restore" : "Suspend"}</button>}
-          {leads && <button type="button" className="staff-text-button" disabled={busy} onClick={() => void endAccess(person)}>{person.access_ends_at ? "Change end date" : "Set end date"}</button>}
-          {leads && <button type="button" className="staff-text-button" disabled={busy} onClick={() => void remove(person)}>Remove</button>}</>}
-        </span>}</td>
-      </tr>)}</tbody></table></div></div>
-    </>}
-    {editing && <form className="staff-form" onSubmit={save}><div className="staff-fields">
+  const actionsFor = (person: Member): RowAction[] => {
+    const items: RowAction[] = [];
+    if (decidesCalls(person)) items.push({ label: makesCalls(person) ? "Stop calls" : person.user_id === myId ? "Let me call" : "Let them call", run: () => void setCalls(person) });
+    if (isOwnerRow(person)) return items;
+    if (leads) items.push({ label: "Change role or team", run: () => { setEditing(person.user_id); setRole(person.roles[0] || "caller"); setRoleList(person.roles); setTeamId(person.team_ids?.[0] || ""); setTeamList(person.team_ids || []); setMessage(""); } });
+    if (leads) items.push({ label: person.access_ends_at ? "Change end date" : "Set end date", run: () => void endAccess(person) });
+    if (leads || (you.manager && isAgent(person.roles[0] || ""))) items.push({ label: person.suspended_at ? "Restore" : "Suspend", run: () => void suspend(person) });
+    if (leads) items.push({ label: "Remove", danger: true, run: () => void remove(person) });
+    return items;
+  };
+  const editForm = <form className="staff-form row-edit-form" aria-label={`Role and team of ${nameOf(editing)}`} onSubmit={save}><div className="staff-fields">
       {teamsV2 ? <>
-        <label>Roles for {nameOf(editing)}<select multiple size={Math.min(5, roles.length)} value={roleList} onChange={event => setRoleList(picked(event.currentTarget))}>{roles.map(value => <option key={value} value={value}>{roleLabel(value)}</option>)}</select></label>
-        {roleList.some(isAgent) && <label>Teams (up to five)<select multiple size={Math.min(5, Math.max(2, teams.length))} value={teamList} onChange={event => setTeamList(picked(event.currentTarget).slice(0, 5))}>{teams.map(team => <option key={team.team_id} value={team.team_id}>{team.name}</option>)}</select></label>}
+        <div className="pick-field"><span>Roles for {nameOf(editing)}</span><PickMany label={`Roles for ${nameOf(editing)}`} empty="Choose a role" choices={roles.map(value => ({ value, label: roleLabel(value) }))} value={roleList} onChange={setRoleList} /></div>
+        {roleList.some(isAgent) && <div className="pick-field"><span>Teams (up to five)</span><PickMany label="Teams, up to five" empty="Choose a team" none="Create a team first." most={5} choices={teams.map(team => ({ value: team.team_id, label: team.name }))} value={teamList} onChange={setTeamList} /></div>}
         <button className="button primary" disabled={busy || !roleList.length || (roleList.some(isAgent) && !teamList.length)}>{busy ? "Saving…" : "Save"}</button>
       </> : <>
         <label>Role for {nameOf(editing)}<select value={role} onChange={event => setRole(event.target.value)}>{roles.map(value => <option key={value} value={value}>{roleLabel(value)}</option>)}</select></label>
         {isAgent(role) && <label>Team<select required value={teamId} onChange={event => setTeamId(event.target.value)}><option value="">Choose a team</option>{teams.map(team => <option key={team.team_id} value={team.team_id}>{team.name}</option>)}</select></label>}
         <button className="button primary" disabled={busy || (isAgent(role) && !teamId)}>{busy ? "Saving…" : "Save"}</button>
       </>}<button type="button" className="button raised" onClick={() => setEditing("")}>Cancel</button>
-    </div></form>}
+    </div></form>;
+  return <section className="admin-manage card">
+    <div><h2 className="sr-only">{leads ? "Teams and members" : "Your team"}</h2><p className="muted">{leads ? (teamsV2 ? "A team has no lead, one, or several equal leads, and deputy leads who help them. Callers, closers and researchers can be in up to five teams. The owner role is permanent." : "Each team has one team lead. Callers and closers sit in one team, under its lead. The owner role is permanent.") : "The callers, closers and researchers of the teams you lead. You can suspend or restore them; the agency owner changes roles and teams."}</p>
+      {you.staff && <p className="notice" role="note">New team rules for this agency (staff only): <strong>{teamsV2 ? "on" : "off"}</strong>. <button type="button" className="staff-text-button" disabled={busy} onClick={() => void flip()}>{teamsV2 ? "Turn off" : "Turn on"}</button></p>}</div>
+    {state === "loading" ? <p role="status">Loading members…</p> : state === "error" ? <p role="alert">Members are unavailable. <button type="button" className="staff-text-button" onClick={() => void load()}>Retry</button></p> : <>
+      {(leads || teams.length > 0) && <div><h3>Teams</h3>{teams.length === 0 ? <p className="muted">No teams yet. Create one, then invite callers and closers into it.</p> : <div className="admin-table-wrap"><table className="admin-table"><thead><tr><th>Team</th><th>{teamsV2 ? "Team leads" : "Team lead"}</th>{teamsV2 && <th>Deputy leads</th>}<th>People</th><th><span className="sr-only">Action</span></th></tr></thead><tbody>{(leads ? teams : ownTeams).map(team => <tr key={team.team_id}><td>{team.name}</td><td data-label={teamsV2 ? "Team leads" : "Team lead"}>{leads && teamsV2 ? <PickMany label={`Team leads of ${team.name}`} empty="No team lead" none="Invite someone as Team lead first." choices={managers.map(choice)} value={leadsOf(team)} disabled={busy} onChange={ids => void setLeads(team, ids)} /> : leads ? <select aria-label={`Team lead of ${team.name}`} value={team.manager_id} disabled={busy} onChange={event => void setManager(team, event.target.value)}><option value="">No team lead</option>{managers.map(person => <option key={person.user_id} value={person.user_id}>{person.name || person.email}</option>)}</select> : leadsOf(team).map(nameOf).join(", ") || "No team lead"}</td>{teamsV2 && <td data-label="Deputy leads">{leads || you.manager ? <PickMany label={`Deputy leads of ${team.name}`} empty="No deputies" choices={workers.filter(person => !leadsOf(team).includes(person.user_id)).map(choice)} value={team.deputy_ids || []} disabled={busy} onChange={ids => void setDeputies(team, ids)} /> : (team.deputy_ids || []).map(nameOf).join(", ") || "—"}</td>}<td data-label="People">{members.filter(person => person.team_ids?.includes(team.team_id)).length}</td><td>{leads && <RowMenu label={team.name} disabled={busy} items={[{ label: "Remove team", danger: true, run: () => void removeTeam(team) }]} />}</td></tr>)}</tbody></table></div>}
+        {leads && <form className="staff-form" onSubmit={addTeam}><div className="staff-fields"><label>New team<input required maxLength={100} value={newTeam} onChange={event => setNewTeam(event.target.value)} placeholder="Tampa callers" /></label><label>Team lead<select value={newManager} onChange={event => setNewManager(event.target.value)}><option value="">Choose later</option>{managers.map(person => <option key={person.user_id} value={person.user_id}>{person.name || person.email}</option>)}</select></label><button className="button primary" disabled={busy || !newTeam.trim()}>Create team</button></div>{managers.length === 0 && <p className="muted">A team can start without a lead. Invite someone as Team lead to give it one.</p>}</form>}
+      </div>}
+      <div><h3>Members</h3>{leads && idle.length > 0 && <p className="notice" role="note"><strong>Access check-up:</strong> {idle.length === 1 ? "1 person has" : `${idle.length} people have`} not been active for {idleDays} days or more ({idle.slice(0, 5).map(person => nameOf(person.user_id)).join(", ")}{idle.length > 5 ? "…" : ""}). If they no longer need access, remove them, suspend them or set an end date. <button type="button" className="staff-text-button" onClick={() => setOnlyIdle(value => !value)}>{onlyIdle ? "Show everyone" : "Show only them"}</button></p>}<div className="admin-table-wrap"><table className="admin-table"><thead><tr><th>Person</th><th>Role</th><th>Team</th><th>Status</th><th><span className="sr-only">Action</span></th></tr></thead><tbody>{(onlyIdle && leads ? idle : members).map(person => <Fragment key={person.user_id}><tr>
+        <td>{person.name || person.email || "Account"}<small className="admin-member-email">{person.email}</small></td>
+        <td>{person.roles.map(roleLabel).join(", ")}{onlyManages(person.roles) && <small className="admin-member-email">{makesCalls(person) ? "Makes calls · uses a seat" : "No calls · no seat needed"}</small>}</td>
+        <td>{[person.roles.includes("manager") ? (runs(person.user_id).map(team => `leads ${team.name}`).join(", ") || "Leads no team yet") : "", teamsOf(person)].filter(Boolean).join(" · ") || "—"}</td>
+        <td>{person.suspended_at ? <span title={person.suspended_reason || ""}>Suspended</span> : "Active"}{person.access_ends_at ? <small className="admin-member-email">Access ends {new Date(person.access_ends_at * 1000).toLocaleDateString()}</small> : null}{leads && !isOwnerRow(person) && <small className={`admin-member-email${isIdle(person.last_active_at) ? " idle-flag" : ""}`}>{activeWords(person.last_active_at)}</small>}</td>
+        <td><RowMenu label={nameOf(person.user_id)} items={actionsFor(person)} disabled={busy} /></td>
+      </tr>{editing === person.user_id && <tr className="row-edit" ref={intoView}><td colSpan={5}>{editForm}</td></tr>}</Fragment>)}</tbody></table></div></div>
+    </>}
     {message && <p className="notice" role="status">{message}</p>}
   </section>;
 }

@@ -10,7 +10,7 @@ from datetime import UTC, datetime
 from typing import Callable
 from uuid import UUID
 
-from fastapi import Depends, FastAPI, Header, Request
+from fastapi import Depends, FastAPI, Header, Query, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import JSONResponse
@@ -18,6 +18,7 @@ from pydantic import BaseModel, Field
 
 from . import SERVICE, VERSION, paddle
 from . import budgets, stripe_provider
+from . import numbers as paid_numbers
 from .config import CALLER_RIGHTS, Settings
 from .store import Refused
 
@@ -103,6 +104,25 @@ class InvoicedPlanBody(BaseModel):
     people: int | None = Field(default=None, ge=1, le=1000)
 
 
+class NumberOrderBody(BaseModel):
+    order_id: UUID
+    payer_id: UUID
+    email: str = Field(max_length=254, pattern=EMAIL)
+    quantity: int = Field(ge=1, le=10)
+    target: int = Field(ge=1, le=1000)
+    amount_minor: int = Field(ge=1)  # what the owner was shown
+    expires_at: datetime
+
+
+class NumberOutcomeBody(BaseModel):
+    unused: int = Field(ge=0, le=10)
+    give_back: bool = False
+
+
+class NextNumbersBody(BaseModel):
+    places: int = Field(ge=0, le=1000)
+
+
 class TrialBody(BaseModel):
     plan: str = "trial"
     days: int = Field(default=14, ge=1, le=90)
@@ -129,9 +149,10 @@ def tell_authorization(settings: Settings, org: str, standing: dict) -> None:
 
 
 def create_app(settings: Settings, store, now: Callable[[], datetime] = lambda: datetime.now(UTC), notify=tell_authorization,
-               pay=None) -> FastAPI:
+               pay=None, number_gateway: paid_numbers.Gateway | None = None) -> FastAPI:
     if pay is None and settings.stripe_secret_key:
         pay = stripe_provider.Stripe(settings.stripe_secret_key, settings.stripe_return_url, settings.stripe_automatic_tax)
+    numbers = paid_numbers.Numbers(getattr(store, "pool", None), number_gateway, settings.numbers_open_to)
     app = FastAPI(title="Caller Whale billing", version=VERSION, docs_url=None, redoc_url=None)
 
     @app.middleware("http")
@@ -232,6 +253,52 @@ def create_app(settings: Settings, store, now: Callable[[], datetime] = lambda: 
     @app.post("/v1/orgs/{org_id}/billing-portal")
     def billing_portal(org_id: UUID, _: str = caller("pay")):
         return {"url": stripe_on().portal(store, org_id)}
+
+    # Extra phone numbers (D441). crm-core has checked who asks. The provider's message has no address in the gateway until there is a provider.
+    @app.post("/api/v1/billing/webhook/numbers")
+    async def number_webhook(request: Request):
+        body = await request.body()
+        if number_gateway is None:
+            raise Refused(503, "payments_off", "Paying for more numbers is not open yet.")
+
+        def apply():
+            event = number_gateway.read(request.headers, body)
+            return event is not None and numbers.record(event, now())
+
+        return {"ok": True, "applied": await run_in_threadpool(apply)}
+
+    @app.get("/v1/orgs/{org_id}/numbers")
+    def paid_for_numbers(org_id: UUID, quantity: int = Query(default=1, ge=1, le=10), _: str = caller("numbers")):
+        return numbers.of(org_id, quantity, now())
+
+    @app.post("/v1/orgs/{org_id}/number-orders")
+    def number_order(org_id: UUID, body: NumberOrderBody, _: str = caller("numbers")):
+        return numbers.open_order(org_id, body.order_id, body.payer_id, body.email, body.quantity, body.target, body.amount_minor, body.expires_at, now())
+
+    @app.post("/v1/orgs/{org_id}/number-orders/{order_id}/close")
+    def close_number_order(org_id: UUID, order_id: UUID, _: str = caller("numbers")):
+        return numbers.close(org_id, order_id)
+
+    @app.put("/v1/orgs/{org_id}/number-orders/{order_id}/outcome")
+    def number_outcome(org_id: UUID, order_id: UUID, body: NumberOutcomeBody, _: str = caller("numbers")):
+        return numbers.outcome(org_id, order_id, body.unused, body.give_back, now())
+
+    @app.put("/v1/orgs/{org_id}/numbers/next")
+    def next_numbers(org_id: UUID, body: NextNumbersBody, _: str = caller("numbers")):
+        return numbers.set_next(org_id, body.places)
+
+    @app.post("/v1/orgs/{org_id}/numbers/page")
+    def numbers_page(org_id: UUID, _: str = caller("numbers")):
+        return numbers.page(org_id)
+
+    @app.post("/v1/orgs/{org_id}/numbers/dispute-seen")
+    def number_dispute_seen(org_id: UUID, _: str = caller("numbers")):
+        numbers.dispute_seen(org_id)
+        return {"ok": True}
+
+    @app.post("/v1/number-orders/tend")
+    def tend_number_orders(_: str = caller("numbers")):
+        return {"orgs": numbers.tend(now())}
 
     # A plan paid by emailed invoices, for an agency that staff arranged it with.
     @app.post("/v1/admin/orgs/{org_id}/invoiced-plan")

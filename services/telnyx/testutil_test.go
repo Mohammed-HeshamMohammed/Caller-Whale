@@ -57,7 +57,18 @@ type fakeCRM struct {
 	blocksDown bool         // the CRM does not take blocks (TEL-23 review)
 	picked     ownerChoices // the owner's choices, and whether the CRM cannot be asked for them
 	pickedDown bool
-	blockLog   []string // what the CRM took, in order: "block" or "lift" (TEL-23 review)
+	gone       func([]numberPeople) []numberPeople // D439: numbers whose person or team left
+	blockLog   []string                            // what the CRM took, in order: "block" or "lift" (TEL-23 review)
+}
+
+// numberPeople answers with gone's idea of who a number belongs to now.
+func (f *fakeCRM) numberPeople(_ context.Context, _ string, numbers []numberPeople) ([]numberPeople, error) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	if f.gone == nil {
+		return nil, nil
+	}
+	return f.gone(numbers), nil
 }
 
 func (f *fakeCRM) aiCost(_ context.Context, _, _ string, used aiUsage) error {

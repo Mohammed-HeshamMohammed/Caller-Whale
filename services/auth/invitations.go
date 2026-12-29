@@ -493,7 +493,7 @@ func (s *server) createInvitation(w http.ResponseWriter, r *http.Request, scope,
 		}
 	}
 	// A team lead's invitation waits for the owner when the owner asked for that (invite_requests.go); a management one that gives
-	// system admin or an agency waits for another founder (approvals.go). It waits from the moment it is kept.
+	// system admin or an agency waits for a founder, unless a founder sends it (approvals.go). It waits from the moment it is kept.
 	needsApproval := false
 	if scope == "workspace" && settings.LeadsNeedApproval {
 		seat, err := s.workspaceSeat(r, org)

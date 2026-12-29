@@ -92,6 +92,10 @@ with an earlier membership end.
 - A payment or plan from Stripe's test mode (`"livemode": false` on the event) opens the plan and is kept, marked `test`; the staff figures leave it out of income, and so a plan given for free (D435).
 - A reservation locks the allowance row until the use is written, so two requests cannot both take the last unit.
 
+## Extra phone numbers
+
+Numbers past a plan's are paid by the month (D441, `callerwhale_billing/numbers.py`). No payment provider is chosen: `Gateway` there says what one must do, and until a class for it is given to `create_app`, nothing can be bought. crm-core opens the orders, has paid numbers bought and says how many arrived; the price is the one row of `billing.number_price`. crm-core also says how many are paid for from the next month on, when numbers were given back (D442). `NUMBERS_OPEN_TO` (agencies' ids with commas, or `all`) says who can pay; empty, nobody can.
+
 ## Run and test
 
 ```bash

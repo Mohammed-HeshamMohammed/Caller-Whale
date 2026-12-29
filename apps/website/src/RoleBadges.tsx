@@ -2,7 +2,7 @@ import { platformRoleName, workspaceRoleName } from "./roles.ts";
 export type Access = {
   platform_role: string;
   platform_label?: string;
-  workspaces: { org_id: string; roles: string[]; business_owner: boolean }[];
+  workspaces: { org_id: string; roles: string[]; business_owner: boolean; name?: string }[];
 };
 
 

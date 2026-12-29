@@ -1,6 +1,6 @@
 package main
 
-// Management invitations that give system admin or an agency: another founder approves them (approvals.go). Until then the invitation is
+// Management invitations that give system admin or an agency: a founder approves them, unless a founder sends them (approvals.go). Until then the invitation is
 // kept awaiting_approval: its link does nothing, it is not emailed, and the invited person neither sees nor accepts it.
 
 import (

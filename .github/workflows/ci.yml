@@ -254,10 +254,10 @@ jobs:
         --- PASS: TestStaffAccessEndsOnItsDate
         --- PASS: TestAnAIAsksAndThePersonConfirms
         --- PASS: TestTeamLeadsInvitationsWaitForTheOwner
-        --- PASS: TestDangerousActionsWaitForAnotherFounder
-        --- PASS: TestTheOwnerDoesNotWait
-        --- PASS: TestTheOnlyFounderDoesNotWait
-        --- PASS: TestPowerfulInvitationsWaitForAnotherFounder
+        --- PASS: TestWhatASystemAdminAsksForWaitsForAFounder
+        --- PASS: TestTheFoundersDoNotWait
+        --- PASS: TestWithNoFounderNothingWaits
+        --- PASS: TestPowerfulInvitationsAndTheOnesThatWait
         --- PASS: TestSupportAndViewersInTheStaffDashboard
         --- PASS: TestStaffActOnAPersonsAccount
         --- PASS: TestStaffRecords

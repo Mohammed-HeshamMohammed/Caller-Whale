@@ -80,6 +80,12 @@ func TestStaffBuyGiveAndTakeBackNumbers(t *testing.T) {
 	if h := out["history"].([]any); h[0].(map[string]any)["action"] != "taken_back" || h[1].(map[string]any)["action"] != "bought" || h[1].(map[string]any)["staff"] != "Mona" {
 		t.Fatalf("history: %v", h)
 	}
+	if status, _ := e.giveNumber(sale[0], toOther); status != 409 {
+		t.Fatalf("given to another agency before it rested: %d", status)
+	}
+	if _, err := e.s.st.db.Exec(t.Context(), `UPDATE number_rests SET until = now() - interval '1 day'`); err != nil {
+		t.Fatal(err)
+	}
 	if status, out := e.giveNumber(sale[0], toOther); status != 200 {
 		t.Fatalf("given to another agency: %d %v", status, out)
 	}
@@ -110,13 +116,16 @@ func TestAnOrderThatFailsGivesNothing(t *testing.T) {
 	defer account.Close()
 	e.s.carrier = &telnyx{base: account.URL, key: "k", connectionID: "calls", http: account.Client()}
 	buy := map[string]any{"org_id": e.org, "user_id": e.user, "staff": "Mona", "phone_numbers": []string{"+17375550101"}}
-	for code, want := range map[int]string{422: "The phone company did not sell the numbers: Insufficient funds. Nothing was bought.",
-		500: "The phone company did not say whether it sold the numbers. Look among the numbers no agency has in a few minutes, before buying again."} {
-		status = code
-		got, out := e.staff("POST", "/buy", buy)
-		if got != 503 || out["error"].(map[string]any)["message"] != want {
-			t.Errorf("%d: %d %v", code, got, out)
-		}
+	got, out := e.staff("POST", "/buy", buy)
+	if got != 503 || out["error"].(map[string]any)["message"] != "The phone company did not sell the numbers: Insufficient funds. Nothing was bought." {
+		t.Errorf("refused: %d %v", got, out)
+	}
+	status = 500
+	if got, out := e.staff("POST", "/buy", buy); got != 202 || len(out["pending"].([]any)) != 1 {
+		t.Errorf("no answer: %d %v", got, out)
+	}
+	if got, _ := e.staff("POST", "/buy", buy); got != 409 {
+		t.Errorf("asked again while it is being bought: %d", got)
 	}
 	var n int
 	if err := e.s.st.db.QueryRow(t.Context(), `SELECT count(*) FROM numbers WHERE phone_number = '+17375550101'`).Scan(&n); err != nil || n != 0 {

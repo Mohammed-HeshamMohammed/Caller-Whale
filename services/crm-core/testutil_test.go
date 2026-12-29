@@ -182,7 +182,7 @@ func newEnv(t *testing.T) *env {
 	fx := authverifytest.NewFixture(t)
 	jwks := fx.JWKS("k1")
 	rules := &fakeRules{people_: map[string]peopleReply{}, grants: map[string]grantReply{}, roster: map[string][]member{}}
-	s := &server{cfg: config{}, keys: authverifytest.ServeKeys(t, &jwks, nil), rules: rules, st: st, hub: newHub(), now: time.Now, scanner: fakeScanner{}}
+	s := &server{cfg: config{numbersOpenTo: []string{"all"}}, keys: authverifytest.ServeKeys(t, &jwks, nil), rules: rules, st: st, hub: newHub(), now: time.Now, scanner: fakeScanner{}}
 	hubCtx, stop := context.WithCancel(ctx)
 	t.Cleanup(stop)
 	go s.hub.listen(hubCtx, appURL)

@@ -82,6 +82,8 @@ type crm interface {
 	aiCost(ctx context.Context, org, user string, used aiUsage) error
 	// ownerChoices is what Caller Whale's owner picked for every agency's calls (owner_choices.go).
 	ownerChoices(ctx context.Context) (ownerChoices, error)
+	// numberPeople asks who an agency's numbers belong to now: the CRM answers those whose person or team is gone, as they must be.
+	numberPeople(ctx context.Context, org string, numbers []numberPeople) ([]numberPeople, error)
 }
 
 // aiUsage is one answer's cost as the assistant reports it: tokens, and OpenRouter's charge in millionths of a US dollar.
@@ -101,6 +103,13 @@ func (c *crmClient) carrier(ctx context.Context, org string, standing map[string
 	var out carrierReply
 	standing["org_id"] = org
 	return out, c.post(ctx, "/internal/v1/dialer/carrier", standing, &out)
+}
+
+func (c *crmClient) numberPeople(ctx context.Context, org string, numbers []numberPeople) ([]numberPeople, error) {
+	var out struct {
+		Numbers []numberPeople `json:"numbers"`
+	}
+	return out.Numbers, c.post(ctx, "/internal/v1/dialer/number-people", map[string]any{"org_id": org, "numbers": numbers}, &out)
 }
 
 // errCRMRefused is crm-core saying no for a reason that will not change by asking again (the person or lead is out of reach).

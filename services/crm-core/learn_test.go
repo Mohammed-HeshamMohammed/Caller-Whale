@@ -93,6 +93,12 @@ func TestTheLearningTokenIsNeededWhenItsAddressIsSet(t *testing.T) {
 	if c, err := loadConfig(func(k string) string { return env[k] }); err != nil || c.learningURL != "http://learning:8112" {
 		t.Fatalf("config: %+v %v", c, err)
 	}
+	for value, ok := range map[string]bool{"": true, "all": true, " " + strings.ToUpper(orgA) + ", " + orgB: true, "everyone": false} {
+		env["TAKING_NUMBERS_OPEN_TO"] = value
+		if c, err := loadConfig(func(k string) string { return env[k] }); (err == nil) != ok || value == "" && len(c.numbersOpenTo) != 0 {
+			t.Errorf("TAKING_NUMBERS_OPEN_TO=%q: %v %v", value, c.numbersOpenTo, err)
+		}
+	}
 }
 
 func TestAnAdministratorCanOptTheWorkspaceOutOfTheLearningCopy(t *testing.T) {

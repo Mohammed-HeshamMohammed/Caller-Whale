@@ -38,7 +38,7 @@ export function sectionsFor(viewer: Viewer, orgId = ""): { key: string; label: s
   }
   const spaces = runs(viewer.access);
   const solo = (spaces.find(item => item.org_id === orgId) || spaces[0])?.roles.includes("solo");
-  if (audience === "owner") return list(["overview", "Overview"], ["team", solo ? "Clients" : "Teams and members"], ["invitations", "Invitations"], ["activity", "Activity"], ["support", "Support"], ["account", "Settings"]);
+  if (audience === "owner") return list(["overview", "Overview"], ["team", solo ? "Clients" : "Teams and members"], ["numbers", "Phone numbers"], ["invitations", "Invitations"], ["activity", "Activity"], ["support", "Support"], ["account", "Settings"]);
   if (audience === "lead") return list(["overview", "Overview"], ["team", "Your team"], ["invitations", "Invitations"], ["activity", "Activity"], ["account", "Settings"]);
   return audience === "member" ? list(["overview", "Your dashboard"]) : [];
 }

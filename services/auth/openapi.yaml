@@ -91,7 +91,7 @@ paths:
       responses: { "200": { description: The person }, "401": { description: Not signed in } }
   /v1/me/access:
     get:
-      summary: Current person's platform role and workspace memberships from authorization
+      summary: Current person's platform role and workspace memberships from authorization; each workspace has its name when there are several
       security: [{ bearer: [] }]
       responses: { "200": { description: Current access }, "401": { description: Not signed in }, "503": { description: Authorization unavailable } }
   /v1/me/profile:

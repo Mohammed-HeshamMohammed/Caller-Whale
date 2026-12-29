@@ -10,9 +10,9 @@ export class ApiError extends Error {
   }
 }
 
-/** The answer to a dangerous staff action that waits for another founder (202). It is thrown, so no screen can mistake it for done. */
+/** The answer to a dangerous staff action that waits for a founder (202). It is thrown, so no screen can mistake it for done. */
 export function refuseWaiting(status: number, result: any) {
-  if (status === 202 && result?.approval_id) throw new ApiError(`Sent for approval: ${result.summary || "this"}. It waits in Reviews until the owner or the other founder approves it.`, "approval_waiting");
+  if (status === 202 && result?.approval_id) throw new ApiError(`Sent for approval: ${result.summary || "this"}. It waits in Reviews until the owner or cofounder approves it.`, "approval_waiting");
   return result;
 }
 

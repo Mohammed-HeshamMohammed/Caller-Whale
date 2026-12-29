@@ -337,7 +337,7 @@ func (s *server) pauseWorkspace(w http.ResponseWriter, r *http.Request) error {
 		return err
 	}
 	body.On = asked.On
-	// Pausing stops everyone in the agency: another founder approves it first. Ending a pause never waits.
+	// Pausing stops everyone in the agency: a founder approves it first, unless a founder is asking. Ending a pause never waits.
 	if body.On {
 		name, err := s.agencyName(r, body.OrgID)
 		if err != nil {

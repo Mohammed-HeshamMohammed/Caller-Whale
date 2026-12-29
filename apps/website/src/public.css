@@ -145,6 +145,11 @@
 .admin-sidebar nav a:hover, .admin-sidebar nav a:focus-visible { background: #ffffff20; color: #fff; }
 .admin-sidebar nav a[aria-current="page"] { background: var(--lp-ai-ink); color: #fff; font-weight: 650; box-shadow: 0 8px 20px -10px #6a5cff; }
 .admin-sidebar-note { margin: 0 8px; color: #d3dcf5; line-height: 1.5; }
+/* The workspace switcher, on the dark bar. */
+label.admin-sidebar-note { display: grid; gap: 6px; font-size: 13px; }
+.dashboard-shell .admin-sidebar .admin-sidebar-note select { width: 100%; min-height: 42px; padding: 8px 36px 8px 12px; border-color: #ffffff24; background: #ffffff14 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' fill='none' stroke='%23d3dcf5' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m2.5 4.5 3.5 3.5 3.5-3.5'/%3E%3C/svg%3E") no-repeat right 14px center; color: #fff; font: inherit; font-size: 15px; font-weight: 550; line-height: 1.3; }
+.dashboard-shell .admin-sidebar .admin-sidebar-note select:hover { background-color: #ffffff20; }
+.admin-sidebar-note option { color: var(--ink); }
 .admin-main, .admin-workspace { display: grid; align-content: start; gap: var(--dash-gap, 12px); min-width: 0; }
 .admin-main { min-height: 0; }
 .admin-view-overview { grid-template-rows: auto auto minmax(min-content, 1fr); min-height: 100%; }
@@ -261,7 +266,6 @@
 .admin-invite-row { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 16px; padding: 16px 0; border-top: 1px solid var(--line); }
 .admin-invite-row span { display: grid; gap: 3px; }
 .admin-invite-row small, .admin-member-email { display: block; color: var(--muted); }
-.admin-row-actions { display: inline-flex; flex-wrap: wrap; gap: 4px 14px; }
 .admin-role-options { display: flex; flex-wrap: wrap; gap: 10px 20px; margin: 0; padding: 16px; border: 1px solid var(--line); border-radius: 12px; }
 .admin-role-options legend { padding: 0 6px; font-weight: 600; }
 .admin-role-options label { display: inline-flex; align-items: center; gap: 7px; cursor: pointer; }
@@ -317,21 +321,51 @@
 .phone-numbers { display: grid; gap: 16px; }
 .phone-numbers > * { margin: 0; min-width: 0; }
 .phone-numbers select, .phone-numbers input:not([type="checkbox"]) { min-height: 38px; box-sizing: border-box; padding: 0 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--raised); color: var(--ink); font: inherit; font-size: 14px; transition: border-color .15s, box-shadow .15s; }
-.phone-numbers select { appearance: none; min-width: 150px; max-width: 220px; padding-right: 34px; text-overflow: ellipsis; background: var(--raised) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' fill='none' stroke='%23566080' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m2.5 4.5 3.5 3.5 3.5-3.5'/%3E%3C/svg%3E") no-repeat right 12px center; cursor: pointer; }
-.phone-numbers select:hover:not(:disabled), .phone-numbers input:not([type="checkbox"]):hover:not(:disabled) { border-color: #5b4dff66; }
-.phone-numbers select:focus-visible, .phone-numbers input:not([type="checkbox"]):focus-visible { outline: 0; border-color: var(--accent); box-shadow: 0 0 0 3px #5b4dff2e; }
-.phone-numbers select:disabled, .phone-numbers input:disabled { opacity: .6; cursor: default; }
+.phone-numbers select { min-width: 150px; max-width: 220px; text-overflow: ellipsis; }
+/* Every list to choose from and field on the dashboard: one arrow, one hover, one focus ring. */
+.dashboard-shell > main select:not([multiple]), .pick-many { appearance: none; border: 1px solid var(--line); color: var(--ink); padding-right: 36px; background: var(--raised) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' fill='none' stroke='%23566080' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m2.5 4.5 3.5 3.5 3.5-3.5'/%3E%3C/svg%3E") no-repeat right 14px center; cursor: pointer; }
+.dashboard-shell > main :is(input:not([type="checkbox"], [type="radio"], [type="range"], [type="file"]), select, textarea), .pick-many { transition: border-color .15s, box-shadow .15s; }
+.dashboard-shell > main :is(input:not([type="checkbox"], [type="radio"], [type="range"], [type="file"]), select, textarea):hover:not(:disabled), .pick-many:hover:not(:disabled) { border-color: #5b4dff66; }
+.dashboard-shell > main :is(input:not([type="checkbox"], [type="radio"], [type="range"], [type="file"]), select, textarea):focus-visible, .pick-many:focus-visible, .pick-many:has(+ .pick-many-list:popover-open) { outline: 0; border-color: var(--accent); box-shadow: 0 0 0 3px #5b4dff2e; }
+.dashboard-shell > main :is(input, select, textarea):disabled, .pick-many:disabled { opacity: .6; cursor: default; }
+.dashboard-shell > main textarea { border-radius: var(--dash-inner); line-height: 1.5; resize: vertical; }
+.dashboard-shell > main :is(input, textarea)::placeholder { color: var(--muted); opacity: .75; }
 /* The open list, in browsers that let a page style it; the others keep their own. */
 @supports (appearance: base-select) {
-  .phone-numbers select, .phone-numbers select::picker(select) { appearance: base-select; }
-  .phone-numbers select { display: inline-flex; align-items: center; }
-  .phone-numbers select::picker-icon { display: none; }
-  .phone-numbers select::picker(select) { margin-top: 6px; padding: 6px; border: 1px solid var(--line); border-radius: 14px; background: var(--raised); box-shadow: 0 18px 44px -18px #0a0f2647; }
-  .phone-numbers option { min-height: 0; padding: 9px 12px; border-radius: 9px; color: var(--ink); font-size: 14px; cursor: pointer; }
-  .phone-numbers option:hover, .phone-numbers option:focus-visible { outline: 0; background: var(--well); }
-  .phone-numbers option:checked { background: var(--accent-soft); color: var(--accent-ink); font-weight: 600; }
-  .phone-numbers option::checkmark { order: 1; margin-left: auto; }
+  .dashboard-shell > main select:not([multiple]), .dashboard-shell > main select:not([multiple])::picker(select) { appearance: base-select; }
+  .dashboard-shell > main select:not([multiple]) { display: inline-flex; align-items: center; }
+  .dashboard-shell > main select:not([multiple])::picker-icon { display: none; }
+  .dashboard-shell > main select:not([multiple])::picker(select) { margin-top: 6px; padding: 6px; border: 1px solid var(--line); border-radius: 14px; background: var(--raised); box-shadow: 0 18px 44px -18px #0a0f2647; }
+  .dashboard-shell > main option { min-height: 0; padding: 9px 12px; border-radius: 9px; color: var(--ink); font-size: 14px; cursor: pointer; }
+  .dashboard-shell > main option:hover, .dashboard-shell > main option:focus-visible { outline: 0; background: var(--well); }
+  .dashboard-shell > main option:checked { background: var(--accent-soft); color: var(--accent-ink); font-weight: 600; }
+  .dashboard-shell > main option::checkmark { order: 1; margin-left: auto; }
 }
+/* Picking several (PickMany.tsx): a field that says what is picked, and the list to tick. */
+.pick-many { display: block; width: 100%; min-height: 44px; padding: 10px 36px 10px 12px; border: 1px solid var(--line); border-radius: var(--dash-inner, 12px); color: var(--ink); font: inherit; text-align: left; }
+.pick-many > span { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.admin-table .pick-many { width: 210px; max-width: 100%; }
+/* Changing a member's role and teams, right under their row. */
+.admin-manage .admin-table .row-edit > td { padding: 0 0 16px; text-align: left; }
+.admin-manage .admin-table .row-edit:hover { background: none; }
+.admin-manage .admin-table tr:has(+ .row-edit) > td { border-bottom: 0; }
+.admin-table .row-edit .pick-many { width: 100%; }
+.row-edit-form { padding: 16px; border: 0; border-radius: 14px; background: var(--well); }
+.pick-field { display: grid; flex: 1 1 220px; gap: 6px; min-width: 0; font-weight: 550; }
+.pick-many-list { position: absolute; inset: auto; max-width: min(320px, calc(100vw - 16px)); margin: 0; padding: 6px; border: 1px solid var(--line); border-radius: 14px; background: var(--raised); color: var(--ink); box-shadow: 0 18px 44px -18px #0a0f2647; }
+.pick-many-list:popover-open { display: grid; gap: 6px; }
+.pick-many-list > div { display: grid; max-height: 260px; overflow-y: auto; }
+.pick-many-list > p { margin: 0; padding: 9px 12px; }
+.pick-many-list label { display: flex; align-items: center; gap: 10px; padding: 9px 12px; border-radius: 9px; font-weight: 450; overflow-wrap: anywhere; cursor: pointer; }
+.pick-many-list label:hover { background: var(--well); }
+.pick-many-list label:has(:checked) { background: var(--accent-soft); color: var(--accent-ink); font-weight: 600; }
+.pick-many-list label:has(:disabled) { opacity: .5; cursor: default; }
+.pick-many-list input { flex: 0 0 auto; width: 18px; height: 18px; margin: 0; accent-color: var(--accent); }
+.support-form { display: grid; gap: 16px; max-width: 680px; margin-top: 18px; }
+.support-form label, .support-reply { display: grid; gap: 6px; font-weight: 550; }
+.support-form input { width: 100%; min-height: 44px; box-sizing: border-box; padding: 10px 12px; border: 1px solid var(--line); background: var(--raised); color: var(--ink); font: inherit; }
+.support-form .button { justify-self: start; min-height: 44px; padding: 0 22px; }
+.support-reply { max-width: 680px; margin-bottom: 12px; }
 .phone-numbers .admin-table th { padding-inline: 10px; letter-spacing: .04em; white-space: nowrap; }
 .phone-numbers .admin-table td { padding: 11px 10px; }
 .phone-number { font-weight: 550; white-space: nowrap; }
@@ -351,15 +385,31 @@
 .phone-more:focus-visible, .phone-action:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
 .phone-add select, .phone-add input { width: 230px; max-width: 100%; }
 @media (max-width: 600px) {
+  .admin-manage .admin-table td:has(> .pick-many) { grid-column: 1 / -1; }
+  .admin-table .pick-many { width: 100%; }
+  .admin-manage .admin-table td[data-label]::before { content: attr(data-label); display: block; margin-bottom: 4px; color: var(--muted); font-size: 13px; }
+  .support-form .button { justify-self: stretch; }
   .admin-manage .phone-numbers .admin-table td { padding: 0; }
   .phone-numbers .admin-table tr { grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 10px 12px; }
   .admin-manage .phone-numbers .admin-table td:first-child { grid-area: 1 / 1; }
   .admin-manage .phone-numbers .admin-table td.phone-change { grid-area: 1 / 2; justify-self: end; }
   .phone-numbers .phone-answered::before { content: "Answered: "; color: var(--muted); }
   .phone-numbers .admin-table select { width: 100%; }
+  .admin-manage .phone-numbers .admin-table td:has(> select), .admin-manage.phone-numbers .admin-table td:has(> select), .phone-numbers .admin-table td.phone-state, .phone-numbers .admin-table .row-edit > td { grid-column: 1 / -1; }
   .phone-numbers .phone-add label { flex: 1 1 180px; }
   .phone-add select, .phone-add input { width: 100%; }
 }
+.new-numbers { display: grid; gap: 12px; padding-top: 18px; border-top: 1px solid var(--line); }
+.new-numbers h3 { margin: 0; }
+.numbers-due { display: grid; gap: 10px; justify-items: start; }
+.card .numbers-due p { margin: 0; color: inherit; }
+.held-numbers > div { display: grid; flex: 1 1 240px; gap: 4px; align-self: center; }
+.held-numbers .staff-text-button { align-self: center; }
+.number-buying .phone-add { margin-top: 10px; }
+.number-buying .phone-add small { flex-basis: 100%; }
+.phone-lock { display: flex; flex-wrap: wrap; gap: 10px; align-items: end; }
+.phone-lock label { display: grid; flex: 1 1 280px; gap: 6px; font-weight: 550; }
+.phone-lock small { flex-basis: 100%; }
 .phone-add { display: flex; flex-wrap: wrap; gap: 10px; align-items: end; padding: 14px; border-radius: 14px; background: var(--well); }
 .phone-add label { display: grid; gap: 6px; font-weight: 550; }
 .agency-actions { display: flex; flex-wrap: wrap; gap: 10px 18px; align-items: center; }
@@ -393,6 +443,14 @@
 .staff-search li strong, .staff-search li small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .staff-search li em { flex: none; font-style: normal; font-size: 12px; color: var(--muted); }
 .reviews-count { display: inline-grid; place-items: center; min-width: 20px; height: 20px; margin-left: 8px; padding: 0 6px; border-radius: 10px; background: var(--danger-ink); color: #fff; font-size: 12px; font-weight: 700; }
+/* The decisions in Reviews: small buttons, the one that says yes filled. */
+.reviews-inbox .admin-table .staff-text-button { min-height: 36px; padding: 0 16px; border: 1px solid var(--line); border-radius: 999px; background: var(--raised); color: var(--ink); font-size: 14px; font-weight: 600; text-decoration: none; white-space: nowrap; transition: background .15s, border-color .15s; }
+.reviews-inbox .admin-table .staff-text-button:hover:not(:disabled) { border-color: #5b4dff66; background: var(--accent-soft); color: var(--accent-ink); }
+.reviews-inbox .admin-table .staff-text-button.is-main { border-color: transparent; background: var(--button); color: #fff; }
+.reviews-inbox .admin-table .staff-text-button.is-main:hover:not(:disabled) { background: var(--lp-ai); color: #fff; }
+.reviews-inbox .admin-table .staff-text-button:disabled { opacity: .55; cursor: default; }
+.reviews-inbox .admin-table .invitation-row-actions { gap: 8px; }
+.reviews-inbox .admin-table .invitation-row-actions > small { flex-basis: 100%; }
 .reviews-text { max-width: 380px; white-space: pre-wrap; }
 .reviews-bad { color: var(--danger-ink); }
 .reviews-incidents { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
@@ -1054,9 +1112,13 @@
 .members-team li { display: flex; gap: 10px; align-items: center; padding: 6px 10px; border-radius: 10px; background: var(--raised); text-align: left; }
 .members-team li small { margin-right: auto; }
 .members-actions { width: 48px; }
-.members-menu { position: relative; display: inline-block; }
-.members-menu-button { width: 34px; height: 34px; border: 1px solid var(--line); border-radius: 9px; background: var(--raised); color: var(--ink); font-size: 18px; line-height: 1; cursor: pointer; }
-.members-menu-list { position: absolute; z-index: 30; right: 0; top: calc(100% + 4px); display: grid; min-width: 220px; padding: 6px; border: 1px solid var(--line); border-radius: 12px; background: var(--raised); box-shadow: 0 18px 40px -20px #0006; text-align: left; }
+.members-menu-button { width: 36px; height: 36px; padding: 0; border: 1px solid transparent; border-radius: 10px; background: transparent; color: var(--muted); font-size: 20px; line-height: 1; cursor: pointer; transition: background .15s, color .15s; }
+.members-menu-button:hover:not(:disabled), .members-menu-button[aria-expanded="true"] { background: var(--accent-soft); color: var(--accent-ink); }
+.members-menu-button:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.members-menu-button:disabled { opacity: .5; cursor: default; }
+.members-menu-list { position: absolute; inset: auto; min-width: 200px; margin: 0; padding: 6px; border: 1px solid var(--line); border-radius: 14px; background: var(--raised); box-shadow: 0 18px 44px -18px #0a0f2647; text-align: left; }
+.members-menu-list:popover-open { display: grid; }
+@media (max-width: 600px) { .admin-manage .admin-table tr:has(.members-menu-button) > td:first-child { grid-area: 1 / 1; } .admin-manage .admin-table tr > td:last-child:has(> .members-menu-button) { grid-area: 1 / 2; justify-self: end; } }
 .members-menu-list button { padding: 8px 10px; border: 0; border-radius: 8px; background: transparent; color: var(--ink); font: inherit; text-align: left; cursor: pointer; white-space: nowrap; }
 .members-menu-list button:hover, .members-menu-list button:focus-visible { background: var(--well); }
 .members-menu-list button.danger { color: #b3261e; }

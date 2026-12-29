@@ -57,6 +57,11 @@ type simulator struct {
 	campaigns       map[string]string    // campaign -> its brand
 	onCampaign      map[string]string    // number -> its campaign
 	numbers         []string             // bought
+	orders          []*simOrder          // for numbers
+	orderSaid       string               // how the next orders stand, when a test says: "pending", "lost" (sold, but no answer), "down" (nothing happened) or "refused"
+	sold            map[string]bool      // numbers somebody else has just bought
+	credit          string               // the account's money, when a test gave it some
+	price           string               // of a number, when a test set one
 	campaignSaid    map[string]string    // campaign -> its status, when a test gave it one
 	numberSaid      map[string]string    // number -> its assignment's status, when a test gave it one
 }
@@ -121,7 +126,13 @@ func (s *simulator) handler() http.Handler {
 	}))
 	mux.HandleFunc("GET /v2/phone_numbers", s.auth(s.ownedNumbers))
 	mux.HandleFunc("GET /v2/available_phone_numbers", s.auth(s.sellNumbers))
+	mux.HandleFunc("POST /v2/number_reservations", s.auth(s.reserveNumbers))
 	mux.HandleFunc("POST /v2/number_orders", s.auth(s.orderNumbers))
+	mux.HandleFunc("GET /v2/number_orders", s.auth(s.listOrders))
+	mux.HandleFunc("GET /v2/number_orders/{id}", s.auth(s.oneOrder))
+	mux.HandleFunc("GET /v2/balance", s.auth(func(w http.ResponseWriter, _ *http.Request) {
+		writeJSON(w, http.StatusOK, map[string]any{"data": map[string]any{"record_type": "balance", "available_credit": cmp.Or(s.credit, "100.00"), "currency": "USD"}})
+	}))
 	mux.HandleFunc("POST /v2/10dlc/brand", s.auth(s.brand))
 	mux.HandleFunc("GET /v2/10dlc/brand", s.auth(s.listBrands))
 	mux.HandleFunc("GET /v2/10dlc/brand/{id}", s.auth(s.brand))
@@ -185,25 +196,108 @@ func (s *simulator) sellNumbers(w http.ResponseWriter, r *http.Request) {
 		p := fmt.Sprintf("+1%s55501%02d", r.URL.Query().Get("filter[national_destination_code]"), i)
 		if len(out) < 10 && !slices.Contains(s.numbers, p) {
 			out = append(out, map[string]any{"phone_number": p, "region_information": []map[string]any{{"region_type": "rate_center", "region_name": "SIMULATED"}},
-				"cost_information": map[string]any{"upfront_cost": "1.00", "monthly_cost": "1.00", "currency": "USD"}})
+				"cost_information": map[string]any{"upfront_cost": cmp.Or(s.price, "1.00"), "monthly_cost": "1.00", "currency": "USD"}})
 		}
 	}
 	writeJSON(w, http.StatusOK, map[string]any{"data": out})
 }
 
-func (s *simulator) orderNumbers(w http.ResponseWriter, r *http.Request) {
-	var ask struct {
-		Numbers []struct {
-			Phone string `json:"phone_number"`
-		} `json:"phone_numbers"`
-	}
+type simOrder struct {
+	ID        string           `json:"id"`
+	Status    string           `json:"status"`
+	Reference string           `json:"customer_reference"`
+	Phones    []map[string]any `json:"phone_numbers"`
+}
+
+type simNumbersAsk struct {
+	Numbers []struct {
+		Phone string `json:"phone_number"`
+	} `json:"phone_numbers"`
+	Reference string `json:"customer_reference"`
+}
+
+func (s *simulator) reserveNumbers(w http.ResponseWriter, r *http.Request) {
+	var ask simNumbersAsk
 	_ = json.NewDecoder(r.Body).Decode(&ask)
 	s.mu.Lock()
 	defer s.mu.Unlock()
+	out := []map[string]any{}
 	for _, n := range ask.Numbers {
-		s.numbers = append(s.numbers, n.Phone)
+		status := "success"
+		if s.sold[n.Phone] || slices.Contains(s.numbers, n.Phone) {
+			status = "failure"
+		}
+		out = append(out, map[string]any{"phone_number": n.Phone, "status": status, "expired_at": s.now().Add(30 * time.Minute).UTC().Format(time.RFC3339)})
 	}
-	writeJSON(w, http.StatusOK, map[string]any{"data": map[string]any{"id": newUUID(), "status": "success"}})
+	writeJSON(w, http.StatusOK, map[string]any{"data": map[string]any{"id": newUUID(), "status": "success", "customer_reference": ask.Reference, "phone_numbers": out}})
+}
+
+func (s *simulator) orderNumbers(w http.ResponseWriter, r *http.Request) {
+	var ask simNumbersAsk
+	_ = json.NewDecoder(r.Body).Decode(&ask)
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if s.orderSaid == "refused" {
+		telnyxError(w, http.StatusUnprocessableEntity, "85001", "Numbers unavailable", "These numbers are no longer for sale.")
+		return
+	}
+	if s.orderSaid == "down" {
+		telnyxError(w, http.StatusBadGateway, "10007", "Bad gateway", "")
+		return
+	}
+	o := &simOrder{ID: newUUID(), Status: "success", Reference: ask.Reference}
+	for _, n := range ask.Numbers {
+		o.Phones = append(o.Phones, map[string]any{"phone_number": n.Phone, "status": "pending"})
+	}
+	s.orders = append(s.orders, o)
+	if s.orderSaid == "pending" {
+		o.Status = "pending"
+	} else {
+		s.fill(o)
+	}
+	if s.orderSaid == "lost" {
+		telnyxError(w, http.StatusBadGateway, "10007", "Bad gateway", "")
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"data": o})
+}
+
+// fill sells an order's numbers, but those somebody else has. s.mu is held.
+func (s *simulator) fill(o *simOrder) {
+	o.Status = "success"
+	for _, n := range o.Phones {
+		n["status"] = "success"
+		if phone := n["phone_number"].(string); s.sold[phone] {
+			n["status"], o.Status = "failure", "failure"
+		} else {
+			s.numbers = append(s.numbers, phone)
+		}
+	}
+}
+
+// listOrders leaves out how each number stands, as Telnyx does.
+func (s *simulator) listOrders(w http.ResponseWriter, r *http.Request) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	out := []map[string]any{}
+	for _, o := range s.orders {
+		if o.Reference == r.URL.Query().Get("filter[customer_reference]") {
+			out = append(out, map[string]any{"id": o.ID, "status": o.Status, "customer_reference": o.Reference})
+		}
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"data": out})
+}
+
+func (s *simulator) oneOrder(w http.ResponseWriter, r *http.Request) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	for _, o := range s.orders {
+		if o.ID == r.PathValue("id") {
+			writeJSON(w, http.StatusOK, map[string]any{"data": o})
+			return
+		}
+	}
+	telnyxError(w, http.StatusNotFound, "10005", "Resource not found", "")
 }
 
 func (s *simulator) auth(h http.HandlerFunc) http.HandlerFunc {

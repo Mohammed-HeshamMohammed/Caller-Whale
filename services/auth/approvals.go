@@ -1,16 +1,16 @@
 package main
 
-// A second approval for the dangerous staff actions: pausing an agency, giving a membership, sending breach notices, making someone a
-// system admin, and a management invitation that gives system admin or an agency. The request is stored and answered 202; another founder (never the person who asked) approves or refuses it, and
-// approving runs the stored action as the person who asked. With no other founder to ask, a founder's own request runs at once. The owner
-// (the original founder, not a cofounder) is the last word: their own requests run at once, and they may decide any waiting request,
-// their own included.
+// Approval for the dangerous staff actions: pausing an agency, giving a membership, sending breach notices, making someone a system
+// admin, and a management invitation that gives system admin or an agency. The founders (the owner and the cofounder) never wait: theirs
+// run at once, with a second step done just now. What any other staff ask for is stored and answered 202; a founder approves or refuses
+// it, and approving runs the stored action as the person who asked (D438).
 
 import (
 	"encoding/json"
 	"errors"
 	"log"
 	"net/http"
+	"slices"
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
@@ -26,28 +26,19 @@ const (
 	actionInvite      = "management_invite" // the invitation is kept, and its link does nothing until it is approved
 )
 
-// otherFounders is how many founders besides this person could approve, and whether the person is a founder.
-func (s *server) otherFounders(r *http.Request, user string) (others int, founder bool, err error) {
+// anyFounder is whether there is a founder to ask.
+func (s *server) anyFounder(r *http.Request) (bool, error) {
 	var listed struct {
 		Staff []adminStaffMember `json:"staff"`
 	}
 	if _, err := s.authzCall(r, http.MethodGet, "/v1/staff", nil, &listed); err != nil {
-		return 0, false, err
+		return false, err
 	}
-	for _, m := range listed.Staff {
-		switch {
-		case !founderRole(m.Role):
-		case m.UserID == user:
-			founder = true
-		default:
-			others++
-		}
-	}
-	return others, founder, nil
+	return slices.ContainsFunc(listed.Staff, func(m adminStaffMember) bool { return founderRole(m.Role) }), nil
 }
 
-// askApproval stores a dangerous action for another founder and answers 202 {approval_id}. It returns false when the action should run
-// now: the person asking is the only founder. Asking twice for the same thing gives the same request.
+// askApproval stores a dangerous action for a founder and answers 202 {approval_id}. It returns false when the action should run now:
+// a founder is asking. Asking twice for the same thing gives the same request.
 func (s *server) askApproval(w http.ResponseWriter, r *http.Request, c claims, action, summary string, payload any) (bool, error) {
 	if needed, err := s.needsApproval(r, c); err != nil || !needed {
 		return false, err
@@ -60,31 +51,37 @@ func (s *server) askApproval(w http.ResponseWriter, r *http.Request, c claims, a
 	return true, nil
 }
 
-// isOwner is whether the person holds the owner role: the original founder, above the cofounders.
-func (s *server) isOwner(r *http.Request, user string) (bool, error) {
+// isFounder is whether the person is the owner or the cofounder now, as authz says.
+func (s *server) isFounder(r *http.Request, user string) (bool, error) {
 	profile, err := readAccess(r.Context(), s.cfg.authzURL, s.cfg.authzToken, user)
 	if err != nil {
 		return false, errAccessUnavailable
 	}
-	return profile.PlatformRole == "owner", nil
+	return founderRole(profile.PlatformRole), nil
 }
 
-// needsApproval is whether there is another founder to ask; the owner's own requests and the only founder's are not.
+// needsApproval is whether a founder has to approve this first. A founder's own does not wait, but nobody else looks at it, so it needs
+// a second step done just now.
 func (s *server) needsApproval(r *http.Request, c claims) (bool, error) {
-	if owner, err := s.isOwner(r, c.Sub); err != nil || owner {
-		return false, err
-	}
-	others, founder, err := s.otherFounders(r, c.Sub)
+	founder, err := s.isFounder(r, c.Sub)
 	if err != nil {
 		return false, err
 	}
-	if others == 0 && !founder {
+	if founder {
+		if problem := requireFreshSecondStep(c, now()); problem != nil {
+			return false, problem
+		}
+		return false, nil
+	}
+	if found, err := s.anyFounder(r); err != nil {
+		return false, err
+	} else if !found {
 		return false, forbidden("This needs a founder's approval, and there is no founder to ask.")
 	}
-	return others > 0, nil
+	return true, nil
 }
 
-// storeApproval keeps a request for another founder and gives its id.
+// storeApproval keeps a request for a founder and gives its id.
 func (s *server) storeApproval(r *http.Request, c claims, action, summary string, payload any) (string, error) {
 	raw, err := json.Marshal(payload)
 	if err != nil {
@@ -123,11 +120,7 @@ func (s *server) staffApprovals(w http.ResponseWriter, r *http.Request) error {
 	if err != nil {
 		return err
 	}
-	_, founder, err := s.otherFounders(r, c.Sub)
-	if err != nil {
-		return err
-	}
-	owner, err := s.isOwner(r, c.Sub)
+	founder, err := s.isFounder(r, c.Sub)
 	if err != nil {
 		return err
 	}
@@ -148,7 +141,7 @@ func (s *server) staffApprovals(w http.ResponseWriter, r *http.Request) error {
 		}
 		out = append(out, map[string]any{"id": id, "action": action, "payload": payload, "summary": summary, "asked_by": askedBy, "asked_name": askedName, "asked_at": asked,
 			"ends_at": asked + approvalDays*86_400, "decided_name": decidedName, "decided_at": decided, "decision": decision, "failure": failure,
-			"can_approve": decided == 0 && founder && (askedBy != c.Sub || owner), "can_refuse": decided == 0 && (founder || askedBy == c.Sub)})
+			"can_approve": decided == 0 && founder, "can_refuse": decided == 0 && (founder || askedBy == c.Sub)})
 	}
 	if err := rows.Err(); err != nil {
 		return err
@@ -157,8 +150,8 @@ func (s *server) staffApprovals(w http.ResponseWriter, r *http.Request) error {
 	return nil
 }
 
-// decideApproval is POST /v1/admin/approvals/{id}/{approve|refuse}, with a second step done just now: another founder approves, which
-// runs the action as the person who asked; a founder refuses, or the person who asked takes it back.
+// decideApproval is POST /v1/admin/approvals/{id}/{approve|refuse}, with a second step done just now: a founder approves, which runs
+// the action as the person who asked; a founder refuses, or the person who asked takes it back.
 func (s *server) decideApproval(w http.ResponseWriter, r *http.Request) error {
 	c, err := s.ownerActor(r)
 	if err != nil {
@@ -179,18 +172,11 @@ func (s *server) decideApproval(w http.ResponseWriter, r *http.Request) error {
 	if err != nil {
 		return err
 	}
-	_, founder, err := s.otherFounders(r, c.Sub)
+	founder, err := s.isFounder(r, c.Sub)
 	if err != nil {
 		return err
 	}
-	owner, err := s.isOwner(r, c.Sub)
-	if err != nil {
-		return err
-	}
-	switch {
-	case decision == "approved" && askedBy == c.Sub && !owner:
-		return forbidden("Someone else approves what you asked for.")
-	case !founder && askedBy != c.Sub:
+	if !founder && (decision == "approved" || askedBy != c.Sub) {
 		return forbidden("Only the owner or cofounder decides this.")
 	}
 	var asker claims

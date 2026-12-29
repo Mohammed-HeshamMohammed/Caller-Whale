@@ -189,6 +189,50 @@ groups:
         for: 0s
         labels: { severity: routine }
         annotations: { summary: "At least 80% of the calls Telnyx allows at once are going. Ask support@telnyx.com for more, then raise TELNYX_CALLS_AT_ONCE" }
+      - uid: numbers-stuck
+        title: "Phone numbers cannot be bought"
+        condition: C
+        data:
+          - refId: A
+            relativeTimeRange: { from: 900, to: 0 }
+            datasourceUid: loki
+            model:
+              refId: A
+              expr: "sum(count_over_time({container=~\".+\"} |= \"number_purchase_stuck\" [15m])) or vector(0)"
+              queryType: instant
+          - refId: B
+            datasourceUid: __expr__
+            model: { refId: B, type: reduce, expression: A, reducer: last }
+          - refId: C
+            datasourceUid: __expr__
+            model: { refId: C, type: threshold, expression: B, conditions: [{ evaluator: { type: gt, params: [0] } }] }
+        noDataState: OK
+        execErrState: Error
+        for: 0s
+        labels: { severity: routine }
+        annotations: { summary: "A purchase of phone numbers waits for Telnyx for over 15 minutes, or the Telnyx balance is too low. Look at the log lines with number_purchase_stuck, and at the balance and the orders in the Telnyx portal" }
+      - uid: numbers-payment
+        title: "A payment for phone numbers needs a look"
+        condition: C
+        data:
+          - refId: A
+            relativeTimeRange: { from: 900, to: 0 }
+            datasourceUid: loki
+            model:
+              refId: A
+              expr: "sum(count_over_time({container=~\".+\"} |= \"number_payment_look\" [15m])) or vector(0)"
+              queryType: instant
+          - refId: B
+            datasourceUid: __expr__
+            model: { refId: B, type: reduce, expression: A, reducer: last }
+          - refId: C
+            datasourceUid: __expr__
+            model: { refId: C, type: threshold, expression: B, conditions: [{ evaluator: { type: gt, params: [0] } }] }
+        noDataState: OK
+        execErrState: Error
+        for: 0s
+        labels: { severity: routine }
+        annotations: { summary: "A payment for an agency's phone numbers was disputed, made twice, for another amount, or waits over 15 minutes for its numbers or its refund. Look at billing's log lines with number_payment_look, and at the payment provider" }
       - uid: service-down
         title: "A service is down"
         condition: C
