@@ -177,7 +177,17 @@ var lateIndexes = []struct{ name, create string }{
 	// The Reports page (pages_mine.go) counts every lead a person sees by source.
 	{"leads_by_source", `CREATE INDEX CONCURRENTLY IF NOT EXISTS leads_by_source ON crm.leads (org_id, source, stage, verdict, do_not_call) WHERE deleted_at IS NULL AND archived_at IS NULL`},
 	{"notes_recent", `CREATE INDEX CONCURRENTLY IF NOT EXISTS notes_recent ON crm.notes (org_id, occurred_at)`},
+	// The Leads page and the Calls queue (leadSearch) find their leads in these alone, one in each order they list: everything they look at
+	// and filter by is in them, so a search, or a list with few leads to call, never reads the leads it does not show.
+	{"leads_search", `CREATE INDEX CONCURRENTLY IF NOT EXISTS leads_search ON crm.leads (org_id, created_at DESC, id DESC)
+		INCLUDE (name, phone, email, stage, property_id, team_id, project_id, assignee_id, archived_at) WHERE deleted_at IS NULL`},
+	{"leads_queue", `CREATE INDEX CONCURRENTLY IF NOT EXISTS leads_queue ON crm.leads (org_id, name, id)
+		INCLUDE (phone, email, stage, property_id, team_id, project_id, assignee_id, archived_at) WHERE deleted_at IS NULL`},
+	{"properties_search", `CREATE INDEX CONCURRENTLY IF NOT EXISTS properties_search ON crm.properties (org_id) INCLUDE (id, address, city, postal_code)`},
 }
+
+// replacedIndexes are indexes of earlier migrations that a late index does the work of, in the same order: dropped once it is there.
+var replacedIndexes = map[string]string{"leads_search": "leads_newest", "leads_queue": "leads_by_name"}
 
 // buildLateIndexes builds the late indexes that are missing; one left unfinished by a stopped build is dropped and built again. Only
 // one copy of crm-core builds at a time: done is false when another copy was building, so the caller tries again later.
@@ -206,22 +216,27 @@ func (s *store) buildLateIndexes(ctx context.Context) (done bool, err error) {
 		var valid bool
 		err := conn.QueryRow(ctx, `SELECT i.indisvalid FROM pg_index i JOIN pg_class c ON c.oid = i.indexrelid
 			JOIN pg_namespace n ON n.oid = c.relnamespace WHERE n.nspname = 'crm' AND c.relname = $1`, ix.name).Scan(&valid)
-		switch {
-		case err == nil && valid:
-			continue
-		case err == nil:
+		if err != nil && err != pgx.ErrNoRows {
+			return false, err
+		}
+		if err == nil && !valid {
 			if _, err = conn.Exec(ctx, `DROP INDEX CONCURRENTLY IF EXISTS crm.`+ix.name); err != nil {
 				return false, fmt.Errorf("%s: %w", ix.name, err)
 			}
-		case err != pgx.ErrNoRows:
-			return false, err
 		}
-		start := time.Now()
-		log.Printf("INFO building index %s in the background", ix.name)
-		if _, err = conn.Exec(ctx, ix.create); err != nil {
-			return false, fmt.Errorf("%s: %w", ix.name, err)
+		if !valid {
+			start := time.Now()
+			log.Printf("INFO building index %s in the background", ix.name)
+			if _, err = conn.Exec(ctx, ix.create); err != nil {
+				return false, fmt.Errorf("%s: %w", ix.name, err)
+			}
+			log.Printf("INFO built index %s in %s", ix.name, time.Since(start).Round(time.Second))
 		}
-		log.Printf("INFO built index %s in %s", ix.name, time.Since(start).Round(time.Second))
+		if old := replacedIndexes[ix.name]; old != "" {
+			if _, err = conn.Exec(ctx, `DROP INDEX CONCURRENTLY IF EXISTS crm.`+old); err != nil {
+				return false, fmt.Errorf("%s: %w", old, err)
+			}
+		}
 	}
 	return true, nil
 }
