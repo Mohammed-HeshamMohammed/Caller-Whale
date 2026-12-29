@@ -2,6 +2,8 @@ import { Fragment, useEffect, useLayoutEffect, useMemo, useRef, useState } from 
 import { PropertyMap } from "./PropertyMap.jsx";
 import { AttachMenu, ChatMessage, ExpressionPanel, MentionPicker, PollDialog, ReplyBar } from "./chat.jsx";
 import { LeadPicker, TalkEmpty, TextConversation, TextLead } from "./LeadTalk.jsx";
+import { NoPartnerChats, PartnerEmpty, PartnerPeople } from "./PartnerChat.jsx";
+import { isTeam } from "./remote/messaging.ts";
 import { textId } from "./remote/leadtalk.ts";
 import {
   Phone,
@@ -61,6 +63,7 @@ import {
   Card,
   Empty,
   Field,
+  formatPhone,
   LeadLink,
   Modal,
   PageHeader,
@@ -1937,8 +1940,11 @@ export function Inbox() {
   const [newChannel, setNewChannel] = useState("SMS");
   const [recipientMode, setRecipientMode] = useState("Phone number");
   const [newNumber, setNewNumber] = useState("");
+  const [choosingPeople, setChoosingPeople] = useState(false);
   const leads = visibleLeads(state);
   const talk = state.talk?.client;
+  // Signed in as a client or partner: one conversation with the agency, which the server opens. There is nothing to start or to filter.
+  const outsider = Boolean(state.remote) && state.role === "client";
 
   // Email lives in Mail; Inbox holds the chats.
   const all = visibleThreads(state).filter(thread => thread.channel !== "Email");
@@ -1959,7 +1965,9 @@ export function Inbox() {
   // One conversation stays open until the person opens another: not another when a newer text moves its own to the top, or when reading or
   // archiving takes this one out of the list. Otherwise someone writing would find their words under another lead.
   const named = Boolean(requestedThread || requested || selected);
-  const wanted = all.find(item => item.id === selected) || (requestedThread && all.find(item => item.id === requestedThread)) || (requested && all.find(item => item.leadId === requested && item.channel === "SMS")) || (requested && all.find(item => item.leadId === requested));
+  // An unknown number that became a lead is still the conversation that was open (`was`).
+  const byId = id => all.find(item => item.id === id) || all.find(item => item.was?.includes(id));
+  const wanted = byId(selected) || (requestedThread && byId(requestedThread)) || (requested && all.find(item => item.leadId === requested && item.channel === "SMS")) || (requested && all.find(item => item.leadId === requested));
   const thread = wanted || (named && state.remote ? undefined : threads[0]);
   const openThread = thread?.id;
   useEffect(() => setSelected(""), [route]);
@@ -1982,7 +1990,7 @@ export function Inbox() {
   const byNumber = newChannel === "SMS" && recipientMode === "Phone number" && state.role !== "client" && !state.remote;
   const me = state.remote ? state.remote.user.name : ROLES[state.role].person;
   // Connected with team chat on the server: direct chats and groups are made there, with the workspace's own people.
-  const teammates = state.chatOn ? (state.remote.people || []).filter(person => person.id !== state.remote.user.id) : [];
+  const teammates = state.chatOn ? (state.remote.people || []).filter(person => person.id !== state.remote.user.id && isTeam(person)) : [];
   // Text, an attachment (with the draft as its caption), or both; a reply keeps the message it answers.
   const send = attach => {
     if (!thread || (!attach && !draft.trim())) return;
@@ -1995,7 +2003,7 @@ export function Inbox() {
   return (
     <>
       <PageHeader title="Inbox" description={state.remote ? (state.role === "client" ? "Messages with your project team." : "Texts with leads, and chats with your team.") : "Email, SMS and team messages, with leads or phone numbers."}>
-        {canMessage && (
+        {canMessage && !outsider && (
           <Button
             variant="primary new-action"
             icon={Plus}
@@ -2018,7 +2026,7 @@ export function Inbox() {
       <div className="inbox-layout">
         <Card className="thread-list">
           <Search value={query} onChange={setQuery} placeholder="Search conversations" />
-          <div className="thread-chips" role="group" aria-label="Show conversations">
+          {!outsider && <div className="thread-chips" role="group" aria-label="Show conversations">
             {chips.map(chip => {
               const unread = inView.filter(thread => thread.unread && matchesChip(thread, chip)).length;
               return (
@@ -2036,7 +2044,7 @@ export function Inbox() {
                 </button>
               );
             })}
-          </div>
+          </div>}
           {section !== "all" ? (
             <button type="button" className="archive-entry back" onClick={() => showSection("all")}>
               <ArrowLeft size={17} />
@@ -2086,7 +2094,7 @@ export function Inbox() {
                   </span>
                   <span className="thread-preview">{item.preview}</span>
                   <span className="thread-meta">
-                    {item.channel} · {item.channel === "Group" ? item.members.length + " members" : item.chat ? "Direct chat" : person?.address || item.address || "Phone number"}
+                    {item.channel} · {item.channel === "Group" ? item.members.length + " members" : item.chat ? (item.channel === "Partner" ? (outsider ? "Your project team" : "Client") : "Direct chat") : item.stranger ? "Not a lead yet" : person?.address || item.address || "Phone number"}
                   </span>
                 </span>
                 {item.unread && <span className="unread-dot" aria-label="Unread" />}
@@ -2110,6 +2118,10 @@ export function Inbox() {
                 <Empty title="All caught up">Nothing is waiting on a reply.</Empty>
               ) : section === "archived" ? (
                 <Empty title="Nothing archived">Archive a conversation to keep it out of the way without deleting it.</Empty>
+              ) : outsider ? (
+                <PartnerEmpty />
+              ) : state.remote && channel === "Partner" ? (
+                <NoPartnerChats />
               ) : (
                 <TalkEmpty of="texts">
                   <Empty title="No conversations here">{state.remote ? "Start one with New conversation." : "Start a conversation with a lead or phone number."}</Empty>
@@ -2125,8 +2137,8 @@ export function Inbox() {
                   <h2>{thread.title || lead?.name || thread.phone}</h2>
                   <small>
                     <Badge>{thread.channel}</Badge>
-                    {thread.channel === "SMS" && (lead?.phone || thread.phone) ? <span>{lead?.phone || thread.phone}</span> : null}
-                    <span>{thread.channel === "Group" ? thread.members.join(", ") : thread.chat ? "Direct chat" : lead?.address || thread.address || "Phone number"}</span>
+                    {thread.channel === "SMS" && !thread.stranger && (lead?.phone || thread.phone) ? <span>{formatPhone(lead?.phone || thread.phone)}</span> : null}
+                    <span>{thread.channel === "Group" || (thread.chat && thread.channel === "Partner") ? thread.members.join(", ") : thread.chat ? "Direct chat" : thread.stranger ? "Not a lead yet" : lead?.address || thread.address || "Phone number"}</span>
                     {thread.answeredBy && !thread.mine && <span>{thread.answeredBy} answers</span>}
                     {thread.handBack && (
                       <span>
@@ -2139,6 +2151,7 @@ export function Inbox() {
                   </small>
                 </div>
                 <div className="conversation-actions">
+                  {thread.chat && thread.channel === "Partner" && capability(state, "admin") && <RoundButton icon={UsersThree} label="Choose who talks with this client" onClick={() => setChoosingPeople(true)} />}
                   {!thread.unread && (
                     <RoundButton
                       icon={ChatCircleDots}
@@ -2154,7 +2167,7 @@ export function Inbox() {
                     label={thread.archived ? "Unarchive conversation" : "Archive conversation"}
                     onClick={() => dispatch({ type: "ARCHIVE", id: thread.id, archived: !thread.archived })}
                   />
-                  {(lead || thread.talk) && <RoundButton label="Open conversation lead" onClick={() => navigate("work/leads/" + thread.leadId)} />}
+                  {(lead || (thread.talk && !thread.stranger)) && <RoundButton label="Open conversation lead" onClick={() => navigate("work/leads/" + thread.leadId)} />}
                 </div>
               </header>
               {thread.talk && <TextConversation thread={thread} />}
@@ -2196,7 +2209,8 @@ export function Inbox() {
                   {["Team", "Group"].includes(thread.channel) && <MentionPicker draft={draft} onPick={setDraft} people={thread.chat ? thread.members.filter(name => name !== me) : undefined} />}
                   {replyTo !== null && thread.messages[replyTo] && <ReplyBar message={thread.messages[replyTo]} onCancel={() => setReplyTo(null)} />}
                   <div className="composer-row">
-                    <AttachMenu thread={thread} lead={lead} leads={leads} onAttach={attach => send(attach)} onPoll={() => setPolling(true)} />
+                    {/* A client's conversation carries text only, so it offers nothing else. */}
+                    {!(thread.chat && thread.channel === "Partner") && <AttachMenu thread={thread} lead={lead} leads={leads} onAttach={attach => send(attach)} onPoll={() => setPolling(true)} />}
                     <textarea
                       ref={composerInput}
                       aria-label="Message text"
@@ -2209,7 +2223,7 @@ export function Inbox() {
                       }}
                       placeholder={state.online ? "Write a message…" : "Write an offline draft…"}
                     />
-                    <ExpressionPanel online={state.online} onEmoji={emoji => setDraft(text => text + emoji)} onGif={gif => send({ kind: "gif", gif })} />
+                    <ExpressionPanel online={state.online} onEmoji={emoji => setDraft(text => text + emoji)} onGif={thread.chat && thread.channel === "Partner" ? undefined : gif => send({ kind: "gif", gif })} />
                     <button className="button primary composer-send" type="submit" disabled={!draft.trim()} aria-label={state.online ? (state.remote ? "Send message" : "Send demo message") : "Save draft"} title={state.online ? (state.remote ? "Send message" : "Send demo message") : "Save draft"}>
                       <PaperPlaneTilt size={18} />
                     </button>
@@ -2219,9 +2233,10 @@ export function Inbox() {
                 </form>
               )}
               {polling && <PollDialog onSend={attach => send(attach)} onClose={() => setPolling(false)} />}
+              {choosingPeople && <PartnerPeople key={thread.id} thread={thread} onClose={() => setChoosingPeople(false)} />}
             </>
           ) : (
-            <Empty title="A conversation belongs here">Choose a thread or start a new one.</Empty>
+            <Empty title={outsider ? "Nothing open" : "A conversation belongs here"}>{!outsider ? "Choose a thread or start a new one." : ["refused", ""].includes(state.chatStatus) ? "Notes stay with the property they are about." : "What you and your project team write shows here."}</Empty>
           )}
         </Card>
       </div>
@@ -2338,7 +2353,7 @@ export function Inbox() {
                     {(!state.remote || state.chatOn) && <option>Group</option>}
                   </>
                 )}
-                {(!state.remote || state.role === "client") && <option>Partner</option>}
+                {!state.remote && <option>Partner</option>}
               </Select>
             </Field>
             <button type="submit" className="button primary" disabled={newChannel === "Group" ? !groupName.trim() || !groupMembers.length : byNumber ? Boolean(recipient.error) : !newLeadId}>

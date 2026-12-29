@@ -21,9 +21,13 @@ The CRM signs in with the auth service (`services/auth`) through `@callerwhale/a
 
 ## Texts and emails with leads
 
-In a signed-in workspace they are real (D446). `src/remote/leadtalk.ts` keeps the conversations: texts from the phone service (`services/telnyx`, asked for changes every 5 seconds) and emails from the CRM's server (`services/crm-core`, every minute or when the records change). `src/LeadTalk.jsx` draws them in the Inbox, beside a call and in Mail. The servers decide who may write to whom and when; `helpFor` and `reasonFor` turn their answer into words and a button. The sample workspace never uses either file.
+In a signed-in workspace they are real (D446). `src/remote/leadtalk.ts` keeps the conversations: texts from the phone service (`services/telnyx`, asked for changes every 5 seconds) and emails from the CRM's server (`services/crm-core`, every minute or when the records change). `src/LeadTalk.jsx` draws them in the Inbox, beside a call and in Mail. The servers decide who may write to whom and when; `helpFor` and `reasonFor` turn their answer into words and a button. A number that is no lead yet (D447) is a conversation too, `stranger: true` and without a `leadId`; `becomeLead` adds or links the lead, and the lead's conversation keeps the old id in `was`, so the page that had it open shows it. The sample workspace never uses either file.
 
 To try it without a carrier or a mail account, run `services/telnyx` in simulate mode (`POST /telnyx-sim/...` makes a lead text in) and leave crm-core's email settings empty: Mail then says that email to leads is not open yet.
+
+## The conversation with a client
+
+A client and the agency have one conversation, kept by the messaging service (D137, D448; `services/messaging`, "Client conversations"). `src/remote/messaging.ts` shows it under Partner: the agency reads the client's name, the client the agency's. The service opens it, so nobody starts one here; `src/PartnerChat.jsx` says why there is none yet, and lets the owner and admins choose who of the agency is in it. A partner who is no client's person has no conversation there (the service answers 403, status `refused`): they write notes on the property, and a note says whether the client or the partners read it (`noteSeenBy` in `src/model.ts`). The sample workspace keeps its own Partner demo.
 
 ## What is in this folder
 

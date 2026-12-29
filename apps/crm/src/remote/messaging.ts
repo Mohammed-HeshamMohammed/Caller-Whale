@@ -18,7 +18,7 @@ export function messagingBase() {
   return (remembered("callerwhale.messaging.url") || import.meta.env?.VITE_CALLERWHALE_MESSAGING_URL || "").replace(/\/$/, "");
 }
 
-type Person = { id: string; name: string };
+type Person = { id: string; name: string; roles?: string[] };
 type ServerMessage = {
   id: string; conversation_id: string; seq: number; sender_id: string; kind: string; body: string; reply_to: string | null; mentions: string[];
   created_at: string; edited_at: string | null; deleted: boolean; reactions: { emoji: string; user_id: string }[];
@@ -27,7 +27,11 @@ type ServerMessage = {
 type ServerConversation = {
   id: string; kind: string; title: string; last_seq: number; last_read_seq: number; unread: number; archived: boolean; muted: boolean;
   members: { user_id: string; role: string }[]; last_message: ServerMessage | null; last_message_at: string | null;
+  /** A client's conversation with the agency (kind "client", D137): which client, and the names of who is or was in it. */
+  client_id?: string | null; names?: Record<string, string>;
 };
+/** How the chats stand: "refused" is someone the service has no conversation for, such as a partner who is no client's person. */
+export type ChatStatus = "loading" | "ready" | "error" | "refused";
 
 const lower = (id: string) => String(id || "").toLowerCase();
 
@@ -46,7 +50,7 @@ export function toMessage(message: ServerMessage, all: ServerMessage[], nameOf: 
   const base = { id: message.id, seq: message.seq, from, at: messageTime(message.created_at, now) + (message.edited_at && !message.deleted ? " · edited" : ""), incoming: lower(message.sender_id) !== lower(me) };
   if (message.deleted) return { ...base, kind: "system", text: "Message deleted" };
   if (message.kind === "system") {
-    const who = (message.mentions || []).map(nameOf).join(", ");
+    const who = (message.mentions || []).map(id => nameOf(id).replace(/^Someone at /, "someone at ")).join(", ");
     const text = message.body === "left" ? `${who} left` : message.body === "removed" ? `${from} removed ${who}` : `${from} added ${who}`;
     return { ...base, kind: "system", incoming: true, text };
   }
@@ -63,27 +67,36 @@ export function toMessage(message: ServerMessage, all: ServerMessage[], nameOf: 
 
 const previewOf = (message: Record<string, any> | undefined) => (message ? (message.kind === "poll" ? "Poll: " + message.poll.question : message.text) : "");
 
-/** One conversation as an Inbox thread: a group, or a direct chat titled with the other person's name. */
-export function toThread(conversation: ServerConversation, messages: ServerMessage[], people: Person[], me: string, now = new Date()) {
-  const names = new Map(people.map(person => [lower(person.id), person.name]));
-  const nameOf = (id: string) => names.get(lower(id)) || "Former member";
-  const members = conversation.members.map(member => nameOf(member.user_id));
+/** The agency's own people: a client's people are only ever in their client's conversation, never in a chat or a group (D137). */
+export const isTeam = (person: Person) => !person.roles?.length || person.roles.some(role => role !== "client");
+
+/**
+ * One conversation as an Inbox thread: a direct chat is titled with the other person's name, a client's conversation with the client's
+ * name (for the client: the agency's), any other with its own. `agency` is set for a client's person only: they have no directory.
+ */
+export function toThread(conversation: ServerConversation, messages: ServerMessage[], people: Person[], me: string, now = new Date(), { agency = "", clientName = "" } = {}) {
+  const { kind } = conversation;
+  const names = new Map([...Object.entries(conversation.names || {}).map(([id, name]) => [lower(id), name] as const), ...people.map(person => [lower(person.id), person.name] as const)]);
+  const nameOf = (id: string) => names.get(lower(id)) || (agency ? "Someone at " + agency : "Former member");
+  const everyone = conversation.members.map(member => nameOf(member.user_id));
+  const members = agency ? [...new Set(everyone)] : everyone; // several unnamed people of the agency read as one
   const other = conversation.members.find(member => lower(member.user_id) !== lower(me));
   const shown = messages.map(message => toMessage(message, messages, nameOf, me, now));
   const last = shown.at(-1) || (conversation.last_message ? toMessage(conversation.last_message, [], nameOf, me, now) : undefined);
   return {
     id: conversation.id,
     chat: true, // lives in the messaging service, not in this device's records
-    channel: conversation.kind === "group" ? "Group" : "Team",
-    title: conversation.kind === "group" ? conversation.title : other ? nameOf(other.user_id) : "Direct chat",
+    channel: kind === "direct" ? "Team" : kind === "client" ? "Partner" : "Group",
+    title: kind === "client" ? agency || clientName || "Client" : kind !== "direct" ? conversation.title : other ? nameOf(other.user_id) : "Direct chat",
     leadId: null,
     members,
+    memberIds: conversation.members.map(member => lower(member.user_id)),
     owner: nameOf(conversation.members.find(member => member.role === "owner")?.user_id || ""),
     shared: false,
     unread: conversation.unread > 0,
     archived: conversation.archived,
     latestAt: conversation.last_message_at || "",
-    preview: previewOf(last) || (conversation.kind === "group" ? "New group" : "New conversation"),
+    preview: previewOf(last) || (kind === "group" ? "New group" : kind === "direct" ? "New conversation" : "No messages yet"),
     messages: shown.length ? shown : last ? [last] : [],
   };
 }
@@ -93,7 +106,14 @@ export function mentionedIds(text: string, people: Person[]) {
   return people.filter(person => person.name && text.includes("@" + person.name)).map(person => person.id);
 }
 
-type Options = { base?: string; me: string; people: Person[]; onThreads: (threads: any[]) => void; onError?: (message: string) => void; interval?: number; ask?: typeof request; live?: boolean };
+type Options = {
+  base?: string; me: string; people: Person[]; onThreads: (threads: any[], status: ChatStatus) => void;
+  /** A client's person: the agency's name. */
+  agency?: string;
+  /** For the agency: its clients, asked for once there is a conversation with one. */
+  clients?: () => Promise<{ id: string; name: string }[]>;
+  onError?: (message: string) => void; interval?: number; ask?: typeof request; live?: boolean;
+};
 
 export class Messaging {
   private base: string;
@@ -101,6 +121,10 @@ export class Messaging {
   private people: Person[];
   private onThreads: Options["onThreads"];
   private onError: (message: string) => void;
+  private agency: string;
+  private clients: Options["clients"];
+  private clientNames = new Map<string, string>();
+  private status: ChatStatus = "loading";
   private ask: typeof request;
   private conversations = new Map<string, ServerConversation>();
   private messages = new Map<string, ServerMessage[]>();
@@ -114,8 +138,8 @@ export class Messaging {
   private busy: Promise<void> | null = null;
   private flagged = new Set<string>(); // conversations the person marked unread again, on this device
 
-  constructor({ base = messagingBase(), me, people, onThreads, onError = () => {}, interval = 5000, ask = request, live = true }: Options) {
-    Object.assign(this, { base, me, people, onThreads, onError, interval, ask, wantLive: live });
+  constructor({ base = messagingBase(), me, people, onThreads, onError = () => {}, interval = 5000, ask = request, live = true, agency = "", clients }: Options) {
+    Object.assign(this, { base, me, people, onThreads, onError, interval, ask, wantLive: live, agency, clients });
   }
 
   has(id: string) {
@@ -127,8 +151,9 @@ export class Messaging {
   }
 
   async start() {
-    await this.refresh();
-    if (this.stopped) return;
+    this.emit();
+    await this.refresh().catch(() => {});
+    if (this.stopped || this.status === "refused") return;
     this.timer = setInterval(() => void this.refresh().catch(() => {}), this.interval);
     if (this.wantLive) void this.listen().catch(() => {});
   }
@@ -142,8 +167,21 @@ export class Messaging {
 
   /** Takes the list again and, for each conversation with something new, the messages after the last number held. */
   refresh(): Promise<void> {
-    this.busy ||= this.load().finally(() => (this.busy = null));
+    this.busy ||= this.load().catch(error => {
+      const status = error?.status === 403 ? "refused" : "error";
+      if (status !== this.status) (this.status = status), this.emit();
+      throw error;
+    }).finally(() => (this.busy = null));
     return this.busy;
+  }
+
+  /** The clients' names, for the titles. Asked again only when a conversation with another client appears. */
+  private async nameClients(conversations: ServerConversation[]) {
+    const unnamed = conversations.filter(item => item.kind === "client" && !this.clientNames.has(lower(item.client_id)));
+    if (!unnamed.length || !this.clients) return;
+    const clients = await this.clients().catch(() => null);
+    if (!clients) return; // asked again with the next refresh
+    for (const item of [...unnamed.map(item => ({ id: item.client_id, name: "" })), ...clients]) this.clientNames.set(lower(item.id), item.name);
   }
 
   private async load() {
@@ -160,6 +198,8 @@ export class Messaging {
     }
     for (const id of [...this.conversations.keys()]) if (!seen.has(id)) (this.conversations.delete(id), this.messages.delete(id), this.unsent.delete(id));
     this.order = (conversations as ServerConversation[]).map(item => item.id);
+    await this.nameClients(conversations);
+    this.status = "ready";
     this.emit();
   }
 
@@ -175,11 +215,13 @@ export class Messaging {
     const now = new Date();
     this.onThreads(
       this.order.filter(id => this.conversations.has(id)).map(id => {
-        const made = toThread(this.conversations.get(id), this.messages.get(id) || [], this.people, this.me, now);
+        const conversation = this.conversations.get(id);
+        const made = toThread(conversation, this.messages.get(id) || [], this.people, this.me, now, { agency: this.agency, clientName: this.clientNames.get(lower(conversation.client_id)) });
         const thread = this.flagged.has(id) ? { ...made, unread: true } : made;
         const waiting = this.unsent.get(id) || [];
         return waiting.length ? { ...thread, preview: previewOf(waiting.at(-1)), messages: [...thread.messages, ...waiting] } : thread;
       }),
+      this.status,
     );
   }
 
@@ -294,6 +336,17 @@ export class Messaging {
     if (!this.conversations.has(id)) return;
     this.flagged.add(id);
     this.emit();
+  }
+
+  /** The owner or an admin chooses who of the agency is in a client's conversation. Answers why not, or "". */
+  async setMembers(id: string, add: string[], remove: string[]): Promise<string> {
+    try {
+      await this.call("POST", `/conversations/${id}/members`, { add, remove });
+    } catch (error) {
+      return error?.message || "That could not be saved.";
+    }
+    await this.refresh().catch(() => {});
+    return "";
   }
 
   /** Starts a group, or opens the direct chat with one person (the one that exists, if there is one). Answers its id. */

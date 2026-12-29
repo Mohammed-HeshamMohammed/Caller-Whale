@@ -6,7 +6,7 @@ import { coordinates } from "./skiptrace-fields.ts";
 import { Archive, ArrowUpRight, ArrowLeft, Plus, Phone, Envelope, Handshake, Clock, FileText, CheckCircle, Export, HouseLine } from "@phosphor-icons/react";
 import { LEAD_STAGES, ROLES, today } from "./data.ts";
 import { AssignLeadsDialog } from "./AssignLeads.jsx";
-import { archivedLeads, callbackLabel, canEditLead, capability, companyName, scopedLeads, uid, visibleLeads, teamNames, assignableNames } from "./model.ts";
+import { archivedLeads, callbackLabel, canEditLead, capability, companyName, noteSeenBy, scopedLeads, uid, visibleLeads, teamNames, assignableNames } from "./model.ts";
 import { CallHistory, NewDealModal } from "./Work.jsx";
 import { HandoffDialog } from "./HandoffDialog.jsx";
 import { useCrm } from "./context.jsx";
@@ -535,7 +535,7 @@ export function LeadDetail({ id }) {
     );
   const client = state.role === "client";
   const editable = canEditLead(state, id);
-  const notes = lead.notes.filter(item => !client || item.visibility === "shared");
+  const notes = lead.notes.filter(item => !client || ["shared", "partner"].includes(item.visibility));
   const activities = state.activities.filter(item => item.leadId === id);
   const tasks = state.tasks.filter(item => item.leadId === id && (!client || item.shared));
   const pending = state.queue.some(item => item.leadId === id);
@@ -692,6 +692,7 @@ export function LeadDetail({ id }) {
                       event.preventDefault();
                       dispatch({ type: "NOTE", leadId: id, text: note, visibility });
                       setNote("");
+                      setVisibility("internal"); // the next note is the agency's own until someone chooses to share it
                       notify(state.online ? "Note saved" : "Note added to the offline queue");
                     }}
                   >
@@ -709,7 +710,8 @@ export function LeadDetail({ id }) {
                       {!client && (
                         <Select aria-label="Note visibility" value={visibility} onChange={event => setVisibility(event.target.value)}>
                           <option value="internal">Internal note</option>
-                          {lead.shared && <option value="shared">Shared with partner</option>}
+                          {lead.shared && <option value="shared">{noteSeenBy(state, "shared")}</option>}
+                          {lead.sharedPeople && <option value="partner">{noteSeenBy(state, "partner")}</option>}
                         </Select>
                       )}
                       <Button variant="primary" disabled={!note.trim()} onClick={event => event.currentTarget.closest("form").requestSubmit()}>
@@ -758,7 +760,7 @@ export function LeadDetail({ id }) {
                         <small>
                           {item.actor} · {item.at}
                         </small>
-                        <Badge>{item.visibility === "shared" ? "Shared with partner" : "Internal"}</Badge>
+                        <Badge>{noteSeenBy(state, item.visibility)}</Badge>
                         {manage && editingNote?.id !== item.id && (
                           <span className="note-tools">
                             <button type="button" onClick={() => setEditingNote({ id: item.id, text: item.text })}>

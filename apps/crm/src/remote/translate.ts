@@ -119,7 +119,8 @@ export function leadFromServer(lead, { directory = [], teams = [], calls = [], n
     callback,
     callbackDate,
     value: lead.value_amount == null ? 0 : Number(lead.value_amount),
-    shared: Boolean(lead.shared_external),
+    shared: Boolean(lead.shared_external || lead.shared_with_client), // with chosen outsiders, or with everyone of its client (D137)
+    sharedPeople: Boolean(lead.shared_external),
     verdict: lead.do_not_call ? "Do not call" : lead.verdict || "Unverified",
     phone: lead.phone || "",
     email: lead.email || "",
