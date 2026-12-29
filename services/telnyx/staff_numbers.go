@@ -4,7 +4,7 @@ package telnyx
 // staff dashboard. crm-core checks who asks and passes it on, with the secret the two share.
 //
 //   GET  /internal/v1/numbers?org=                 the agency's numbers, those nobody has, and what staff did
-//   GET  /internal/v1/numbers/for-sale?area_code=  what Telnyx sells there, with its prices
+//   GET  /internal/v1/numbers/for-sale?…           what Telnyx sells, with its prices (number_search.go)
 //   POST /internal/v1/numbers/buy                  buys the numbers picked and gives them to the agency (number_purchases.go)
 //   PUT  /internal/v1/numbers/{phone}              gives a number Caller Whale has, or changes who uses it
 //   POST /internal/v1/numbers/{phone}/take-back    the agency no longer has it; Caller Whale keeps it
@@ -19,7 +19,6 @@ import (
 	"fmt"
 	"log"
 	"net/http"
-	"net/url"
 	"regexp"
 	"slices"
 	"strings"
@@ -68,47 +67,6 @@ type forSale struct {
 	Place   string `json:"place"`
 	Once    string `json:"upfront_cost"`
 	Monthly string `json:"monthly_cost"`
-}
-
-// numbersForSale is what the carrier sells in an area code, for calls and texts.
-func (t *telnyx) numbersForSale(ctx context.Context, area string, reservable bool) ([]forSale, error) {
-	q := url.Values{"filter[country_code]": {"US"}, "filter[national_destination_code]": {area}, "filter[features][]": {"voice", "sms"},
-		"filter[phone_number_type]": {"local"}, "filter[best_effort]": {"false"}, "filter[limit]": {"20"},
-		"filter[exclude_held_numbers]": {"true"}} // those an agency's owner is taking just now
-	if reservable {
-		q.Set("filter[reservable]", "true")
-	}
-	var out struct {
-		Data []struct {
-			Phone  string `json:"phone_number"`
-			Region []struct {
-				Type string `json:"region_type"`
-				Name string `json:"region_name"`
-			} `json:"region_information"`
-			Cost struct {
-				Once    string `json:"upfront_cost"`
-				Monthly string `json:"monthly_cost"`
-			} `json:"cost_information"`
-		} `json:"data"`
-	}
-	if err := t.do(ctx, http.MethodGet, "/available_phone_numbers?"+q.Encode(), nil, "", &out); err != nil {
-		return nil, err
-	}
-	list := []forSale{}
-	for _, n := range out.Data {
-		place := map[string]string{}
-		for _, r := range n.Region {
-			place[r.Type] = r.Name
-		}
-		where := []string{}
-		for _, part := range []string{place["rate_center"], place["state"]} {
-			if part != "" {
-				where = append(where, part)
-			}
-		}
-		list = append(list, forSale{n.Phone, strings.Join(where, ", "), n.Cost.Once, n.Cost.Monthly})
-	}
-	return list, nil
 }
 
 // ownNumbers is every number on the account that is this service's or nothing's: one another application uses is left alone.
@@ -223,16 +181,16 @@ func (s *server) freeNumbers(ctx context.Context) ([]string, error) {
 }
 
 func (s *server) numbersForSale(w http.ResponseWriter, r *http.Request) error {
-	area := r.URL.Query().Get("area_code")
-	if !areaCode.MatchString(area) {
-		return bad("Type a US area code of three digits, like 512.")
+	q, err := readNumberSearch(r)
+	if err != nil {
+		return err
 	}
-	list, err := s.carrier.numbersForSale(r.Context(), area, false)
+	list, near, err := s.findNumbers(r.Context(), q, func(forSale) bool { return true })
 	if err != nil {
 		log.Printf("WARN looking for numbers to buy: %v", err)
 		return carrierErr(err, "The phone company did not say which numbers it sells. Try again in a moment.")
 	}
-	writeJSON(w, http.StatusOK, map[string]any{"numbers": list})
+	writeJSON(w, http.StatusOK, map[string]any{"numbers": list, "close": near})
 	return nil
 }
 

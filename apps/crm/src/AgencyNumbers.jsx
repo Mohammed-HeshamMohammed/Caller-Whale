@@ -1,12 +1,13 @@
 import { useCallback, useEffect, useState } from "react";
 import { ArrowsLeftRight, ArrowUpRight, Copy, HandPalm, MagnifyingGlass, Phone, Star, Trash, X } from "@phosphor-icons/react";
-import { dayWords, dueWords, eventWords, movedWords, moveWords, numbersLeft, numbersToBuy, numberState, orderEnded, paidWords, phoneWords, tidyMoveCode, usedBy, usedByAsk } from "@callerwhale/phone-numbers";
+import { canSearch, changeSearch, dayWords, dueWords, eventWords, foundWords, movedWords, moveWords, NO_SEARCH, numbersLeft, numbersToBuy, numberState, orderEnded, paidWords, phoneWords, searchQuery, tidyMoveCode, US_STATES, usedBy, usedByAsk } from "@callerwhale/phone-numbers";
 import { useCrm } from "./context.jsx";
 import { useFreshCode } from "./SecondStep.jsx";
 import { api, SITE } from "./remote/api.ts";
 import { Badge, Button, Card, ConfirmDialog, Field, Modal, MoreMenu, Select } from "./ui.jsx";
 
 const MOST_AT_ONCE = 10;
+const A_PAGE = 12;
 const DASHBOARD = SITE + "/dashboard";
 const many = n => `${n} ${n === 1 ? "number" : "numbers"}`;
 const them = (n, one = "it", more = "them") => (n === 1 ? one : more);
@@ -60,10 +61,10 @@ export function AgencyNumbers({ notify }) {
       )}
       <NumberList mine={mine} owner={owner} busy={busy} work={work} notify={notify} />
       {owner && (
-        <div className="two-columns">
+        <>
           <GetNumbers mine={mine} busy={busy} work={work} notify={notify} reload={load} />
           {!mine.buying?.stopped && <ReceiveNumber busy={busy} work={work} notify={notify} />}
-        </div>
+        </>
       )}
       {mine.history.length > 0 && (
         <Card title="What was done with your numbers">
@@ -204,12 +205,56 @@ function MoveCode({ code, onClose }) {
   );
 }
 
-/** The owner looks in an area code, holds some for 30 minutes and takes them: those the plan comes with. */
+/** Look for a number by area code, city, state and digits, in any mix (D445). */
+function NumberSearch({ busy, onFind }) {
+  const [search, setSearch] = useState(NO_SEARCH);
+  const change = part => setSearch(changeSearch(search, part));
+  const find = event => {
+    event.preventDefault();
+    if (canSearch(search)) onFind(search);
+  };
+  return (
+    <form className="number-search" onSubmit={find}>
+      <Field label="Area code">
+        <input value={search.area} onChange={event => change({ area: event.target.value })} inputMode="numeric" placeholder="512" />
+      </Field>
+      <Field label="City">
+        <input value={search.city} onChange={event => change({ city: event.target.value })} placeholder="Austin" maxLength={60} autoComplete="off" />
+      </Field>
+      <Field label="State">
+        <Select value={search.state} onChange={event => change({ state: event.target.value })} aria-label="State">
+          <option value="">Any state</option>
+          {US_STATES.map(([code, name]) => (
+            <option key={code} value={code}>
+              {name}
+            </option>
+          ))}
+        </Select>
+      </Field>
+      <Field label="Digits">
+        <input value={search.digits} onChange={event => change({ digits: event.target.value })} inputMode="numeric" placeholder="777" />
+      </Field>
+      <Field label="Where the digits are">
+        <Select value={search.where} disabled={!search.digits} onChange={event => change({ where: event.target.value })} aria-label="Where the digits are">
+          <option value="contains">Anywhere</option>
+          <option value="starts">{search.area ? "Right after the area code" : "At the start"}</option>
+          <option value="ends">At the end</option>
+        </Select>
+      </Field>
+      <Button type="submit" icon={MagnifyingGlass} disabled={busy || !canSearch(search)}>
+        {busy ? "Searching…" : "Search"}
+      </Button>
+      <small className="muted">Fill in one or more. Local US numbers for calls and texts.</small>
+    </form>
+  );
+}
+
+/** The owner looks for numbers, holds some for 30 minutes and takes them: those the plan comes with. */
 function GetNumbers({ mine, busy, work: run, notify, reload }) {
   const [error, setError] = useState("");
   const work = job => run(job, setError);
-  const [area, setArea] = useState("");
   const [sale, setSale] = useState(null);
+  const [shown, setShown] = useState(A_PAGE);
   const [picked, setPicked] = useState([]);
   const { buying, order } = mine;
   const left = numbersLeft(buying, mine.numbers.length);
@@ -223,14 +268,13 @@ function GetNumbers({ mine, busy, work: run, notify, reload }) {
     return () => clearInterval(timer);
   }, [waiting, reload]);
 
-  const find = event => {
-    event.preventDefault();
-    void work(async () => {
+  const find = search =>
+    work(async () => {
       setPicked([]);
       setSale(null);
-      setSale({ area, numbers: (await api.phoneNumbers.forSale(area)).numbers });
+      setShown(A_PAGE);
+      setSale({ search, ...(await api.phoneNumbers.forSale(searchQuery(search))) });
     });
-  };
   const hold = () =>
     work(async () => {
       await api.phoneNumbers.hold(picked);
@@ -246,6 +290,7 @@ function GetNumbers({ mine, busy, work: run, notify, reload }) {
 
   const plan = buying?.included ? `Your plan comes with ${many(buying.included)}. ` : "Your plan does not come with phone numbers. ";
   const said = paidWords(buying?.paid) || orderEnded(order);
+  const found = sale && foundWords(sale.search, sale.numbers.length, sale.close);
   return (
     <Card title="Get a new number">
       {buying?.stopped ? (
@@ -286,19 +331,12 @@ function GetNumbers({ mine, busy, work: run, notify, reload }) {
       ) : (
         most > 0 && (
           <>
-            <form className="settings-inline" onSubmit={find}>
-              <Field label="Area code your leads will know">
-                <input value={area} onChange={event => setArea(event.target.value.replace(/\D/g, "").slice(0, 3))} inputMode="numeric" placeholder="512" required minLength={3} />
-              </Field>
-              <Button type="submit" icon={MagnifyingGlass} disabled={busy || area.length !== 3}>
-                Find numbers
-              </Button>
-            </form>
-            {sale && sale.numbers.length === 0 && <p className="body-copy">No numbers in {sale.area} right now. Try an area code near it.</p>}
+            <NumberSearch busy={busy} onFind={find} />
+            {found && <p className={sale.numbers.length ? "notice" : "body-copy"} role="status">{found}</p>}
             {sale && sale.numbers.length > 0 && (
               <fieldset className="number-sale" disabled={busy}>
                 <legend>Pick up to {most}</legend>
-                {sale.numbers.map(number => {
+                {sale.numbers.slice(0, shown).map(number => {
                   const on = picked.includes(number.phone_number);
                   return (
                     <label key={number.phone_number}>
@@ -315,6 +353,9 @@ function GetNumbers({ mine, busy, work: run, notify, reload }) {
                     </label>
                   );
                 })}
+                {sale.numbers.length > shown && (
+                  <Button onClick={() => setShown(shown + A_PAGE)}>Show {Math.min(sale.numbers.length - shown, A_PAGE)} more</Button>
+                )}
                 <Button variant="primary" disabled={!picked.length} onClick={hold}>
                   {picked.length ? `Hold ${many(picked.length)} for 30 minutes` : "Hold"}
                 </Button>

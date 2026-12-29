@@ -9055,10 +9055,16 @@ html:has(.crm-window) {
 
 /* Settings → Phone numbers */
 .agency-numbers { display: grid; gap: 17px; }
-.agency-numbers > .notice, .agency-numbers .card, .agency-numbers .two-columns { margin: 0; }
-.agency-numbers .two-columns > .card { align-self: start; }
+.agency-numbers > .notice, .agency-numbers .card { margin: 0; }
 .agency-numbers .field { margin: 0; }
 .agency-numbers .settings-inline { margin-top: 14px; }
+.number-search { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px 10px; align-items: end; margin: 14px 0; }
+.number-search .select, .number-search .select-trigger { width: 100%; }
+.number-search > small { grid-column: 1 / -1; font-size: 12px; }
+@media (max-width: 720px) {
+  .number-search { grid-template-columns: 1fr 1fr; }
+  .number-search > :nth-child(n + 5) { grid-column: 1 / -1; }
+}
 .number-rows { display: grid; margin: 0; padding: 0; list-style: none; }
 .number-rows > li { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(170px, 1fr) minmax(150px, 0.8fr) auto; gap: 8px 18px; align-items: center; padding: 14px 0; border-top: 1px solid var(--line); }
 .number-rows > li:first-child { border-top: 0; }
