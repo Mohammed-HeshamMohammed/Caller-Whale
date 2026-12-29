@@ -32,7 +32,21 @@ var (
 	tollFree  = []string{"800", "833", "844", "855", "866", "877", "888"}
 	digitsAt  = map[string]string{"starts": "starts_with", "contains": "contains", "ends": "ends_with"}
 	noneFound = regexp.MustCompile(`(?i)no (phone |available )?numbers`)
+	cityZone  = regexp.MustCompile(`(?i)[ :]+(zone|da) \d+$`) // "NEW YORK CITY ZONE 15", "LOS ANGELES:DA 04"
 )
+
+// titled writes a place the way people do: "FORT WORTH" is Fort Worth.
+func titled(place string) string {
+	start := true
+	return strings.Map(func(c rune) rune {
+		was := start
+		start = c == ' ' || c == '-'
+		if was {
+			return unicode.ToUpper(c)
+		}
+		return unicode.ToLower(c)
+	}, place)
+}
 
 func readNumberSearch(r *http.Request) (numberSearch, error) {
 	get := func(name string) string { return strings.TrimSpace(r.URL.Query().Get(name)) }
@@ -57,15 +71,11 @@ func readNumberSearch(r *http.Request) (numberSearch, error) {
 	}
 	// Telnyx's documents write "Boston" and do not say whether another way of writing it is found too.
 	if q.city == strings.ToLower(q.city) || q.city == strings.ToUpper(q.city) {
-		start := true
-		q.city = strings.Map(func(c rune) rune {
-			was := start
-			start = c == ' ' || c == '-'
-			if was {
-				return unicode.ToUpper(c)
-			}
-			return unicode.ToLower(c)
-		}, q.city)
+		q.city = titled(q.city)
+	}
+	// Telnyx has nothing in "New York" and plenty in "New York City" (tried on 29 December 2026).
+	if strings.EqualFold(q.city, "New York") {
+		q.city = "New York City"
 	}
 	return q, nil
 }
@@ -127,7 +137,7 @@ func (t *telnyx) numbersForSale(ctx context.Context, q numberSearch) ([]forSale,
 			continue
 		}
 		where := []string{}
-		for _, part := range []string{cmp.Or(place["rate_center"], place["location"]), place["state"]} {
+		for _, part := range []string{titled(cityZone.ReplaceAllString(cmp.Or(place["rate_center"], place["location"]), "")), place["state"]} {
 			if part != "" {
 				where = append(where, part)
 			}

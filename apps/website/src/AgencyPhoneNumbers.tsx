@@ -3,7 +3,7 @@ import type { Auth } from "@callerwhale/auth-client";
 import { gatewayCall } from "./ReviewsInbox.tsx";
 import { NumberBuying } from "./NumberBuying.tsx";
 import { NumberSearchForm, NumbersFound, type ForSale, type Found } from "./NumberSearch.tsx";
-import { eventWords, moveWords, numbersIncluded, numberState, orderTotal, phoneWords, searchQuery, usedBy, usedByAsk, type NumberEvent, type NumberSearch, type StaffNumber } from "@callerwhale/phone-numbers";
+import { eventWords, moveWords, numberPrice, numbersIncluded, numberState, orderTotal, phoneWords, searchQuery, usedBy, usedByAsk, type NumberEvent, type NumberSearch, type StaffNumber } from "@callerwhale/phone-numbers";
 
 type Sale = ForSale & { upfront_cost: string; monthly_cost: string };
 type Held = { numbers: StaffNumber[]; free: string[]; free_unavailable?: boolean; free_resting?: number; simulated: boolean; health_days: number; history: NumberEvent[] };
@@ -125,7 +125,7 @@ export function AgencyPhoneNumbers({ auth, org, canManage, owner, people, teams,
         {Boolean(held.free_resting) && <p className="muted">{held.free_resting === 1 ? "1 more number rests" : `${held.free_resting} more numbers rest`}: another agency had {held.free_resting === 1 ? "it" : "them"} in the last 90 days.</p>}
         <h3 className="number-search-title">Buy new numbers</h3>
         <NumberSearchForm busy={busy} onFind={find} />
-        {sale && <NumbersFound found={sale} busy={busy} legend="For sale: pick the ones to buy" picked={picked} setPicked={setPicked} about={number => `${number.place ? `${number.place} · ` : ""}$${number.upfront_cost} once, $${number.monthly_cost} a month`}>
+        {sale && <NumbersFound found={sale} busy={busy} legend="For sale: pick the ones to buy" picked={picked} setPicked={setPicked} about={number => `${number.place ? `${number.place} · ` : ""}${numberPrice(number)}`}>
           <button type="button" className="button primary" disabled={!picked.length} onClick={buy}>{picked.length ? `Buy ${picked.length}: ${orderTotal(chosen)}` : "Buy"}</button>
         </NumbersFound>}
       </>}

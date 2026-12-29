@@ -8,6 +8,9 @@ export const numbersIncluded = (plan: string | undefined, people: number | undef
 
 export const phoneWords = (phone: string) => /^\+1\d{10}$/.test(phone) ? `(${phone.slice(2, 5)}) ${phone.slice(5, 8)}-${phone.slice(8)}` : phone;
 
+/** What one number costs, from Telnyx's own way of writing it ("1.00000"). */
+export const numberPrice = (number: { upfront_cost?: string; monthly_cost?: string }) => `$${(Number(number.upfront_cost) || 0).toFixed(2)} once, $${(Number(number.monthly_cost) || 0).toFixed(2)} a month`;
+
 /** What buying costs, once and each month, in the carrier's prices. */
 export function orderTotal(numbers: { upfront_cost: string; monthly_cost: string }[]) {
   const sum = (key: "upfront_cost" | "monthly_cost") => numbers.reduce((total, number) => total + (Number(number[key]) || 0), 0).toFixed(2);
