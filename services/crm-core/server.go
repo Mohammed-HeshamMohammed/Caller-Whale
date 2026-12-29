@@ -196,6 +196,7 @@ func (s *server) handler() http.Handler {
 	s.numberBuyingRoutes(mux)
 	s.numberPayingRoutes(mux)
 	s.numbersOverTimeRoutes(mux)
+	s.numberMoveRoutes(mux)
 	s.platformOpsRoutes(mux)
 	s.platformActivityRoutes(mux)
 	s.platformRuleRoutes(mux)

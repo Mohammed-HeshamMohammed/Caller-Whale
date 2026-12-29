@@ -2,7 +2,7 @@ import { useEffect, useState, type FormEvent } from "react";
 import type { Auth } from "@callerwhale/auth-client";
 import { gatewayCall } from "./ReviewsInbox.tsx";
 import { needsSecondStep, useSecondStep } from "./SecondStep.tsx";
-import { dayWords, money, numbersLeft, numbersToBuy, orderEnded, paidWords, phoneWords, type Buying, type NumberOrder } from "./staff-numbers.ts";
+import { dayWords, money, numbersLeft, numbersToBuy, orderEnded, paidWords, phoneWords, type Buying, type NumberOrder } from "@callerwhale/phone-numbers";
 
 const MOST_AT_ONCE = 10;
 const count = (n: number) => `${n} ${n === 1 ? "number" : "numbers"}`;

@@ -384,7 +384,8 @@ func (s *server) replayTextEvents(ctx context.Context, tx pgx.Tx, carrierID stri
 func (s *server) textReceived(ctx context.Context, ev event, raw []byte) error {
 	to, from := e164(ev.phone("to")), e164(ev.phone("from"))
 	var org, user string
-	err := s.st.db.QueryRow(ctx, `SELECT org_id::text, user_id::text FROM numbers WHERE phone_number = $1 AND texts`, to).Scan(&org, &user)
+	err := s.st.db.QueryRow(ctx, `SELECT org_id::text, user_id::text FROM numbers n WHERE phone_number = $1
+		AND (texts OR EXISTS (SELECT 1 FROM number_moves m WHERE m.phone_number = n.phone_number AND m.to_org IS NOT NULL))`, to).Scan(&org, &user)
 	if errors.Is(err, pgx.ErrNoRows) {
 		log.Printf("WARN text to %s, which no workspace has", maskNumber(to))
 		_, err = s.st.db.Exec(ctx, `INSERT INTO webhook_events (id, event_type, occurred_at, payload) VALUES ($1, $2, $3, $4) ON CONFLICT (id) DO NOTHING`, ev.ID, ev.EventType, ev.OccurredAt, raw)
@@ -431,6 +432,9 @@ func (s *server) textReceived(ctx context.Context, ev event, raw []byte) error {
 		}
 		if err == nil {
 			blockID, err = queueBlock(ctx, tx, org, user, from, map[string]any{"calls": reading.calls, "texts": reading.texts, "note": "Replied: " + truncate(text, 200)})
+		}
+		if err == nil {
+			err = s.stopForThoseBefore(ctx, tx, org, to, from, word, reading)
 		}
 	case reading.unclear:
 		_, err = tx.Exec(ctx, `UPDATE sms_messages SET opt_out_question = 'waiting' WHERE id = $1`, id)

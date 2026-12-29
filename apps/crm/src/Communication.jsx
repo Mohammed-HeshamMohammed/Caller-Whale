@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { Phone } from "@phosphor-icons/react";
 import { useCrm } from "./context.jsx";
 import { registrationView } from "./carrierRegistration.ts";
 import { api } from "./remote/api.ts";
@@ -60,7 +61,7 @@ export function Communication({ notify }) {
 }
 
 function CallSettings({ notify }) {
-  const { state } = useCrm();
+  const { state, navigate } = useCrm();
   const { answer: phone, error, set } = useAnswer(() => dialer.phoneSettings());
   const { answer: numbers } = useAnswer(() => dialer.numbers());
   const [busy, save] = useSaver(notify);
@@ -81,7 +82,7 @@ function CallSettings({ notify }) {
             ) : (
               <p className="body-copy">{numbers ? "Your agency has no number for calls yet." : "Loading…"}</p>
             )}
-            <p className="muted">The owner chooses who calls from each one under Phone numbers in their dashboard.</p>
+            <Button icon={Phone} onClick={() => navigate("settings/numbers")}>Get, assign or move numbers</Button>
           </div>
           <div className="settings-pair">
             <Field label="Call and text leads from">

@@ -407,8 +407,14 @@ label.admin-sidebar-note { display: grid; gap: 6px; font-size: 13px; }
 .held-numbers .staff-text-button { align-self: center; }
 .number-buying .phone-add { margin-top: 10px; }
 .number-buying .phone-add small { flex-basis: 100%; }
+.phone-state small { display: block; }
+.move-code { display: grid; gap: 10px; justify-items: start; padding: 16px; border-radius: 14px; background: var(--well); }
+.move-code p { margin: 0; }
+.move-code output { font: 600 26px/1.2 ui-monospace, Consolas, monospace; letter-spacing: 0.08em; user-select: all; }
+.move-code > div { display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: center; }
 .phone-lock { display: flex; flex-wrap: wrap; gap: 10px; align-items: end; }
-.phone-lock label { display: grid; flex: 1 1 280px; gap: 6px; font-weight: 550; }
+.phone-lock label { display: grid; flex: 1 1 280px; gap: 6px; min-width: 0; font-weight: 550; }
+.phone-lock select { width: 100%; }
 .phone-lock small { flex-basis: 100%; }
 .phone-add { display: flex; flex-wrap: wrap; gap: 10px; align-items: end; padding: 14px; border-radius: 14px; background: var(--well); }
 .phone-add label { display: grid; gap: 6px; font-weight: 550; }
