@@ -106,11 +106,18 @@ test("the texts and emails with leads are listed as conversations, and read in f
 test("a text shows at once, is what the server kept a moment later, and counts as reading the conversation", async t => {
   const { talk, phone, text } = await started(t);
   await talk.open(textId(ROSA));
+  const list = phone.textThreads;
+  let meanwhile = null;
+  phone.textThreads = since => {
+    meanwhile = text().messages.map(message => message.text); // on the screen for as long as the list takes to answer
+    return list(since);
+  };
   const sending = talk.sendText(textId(ROSA), "  Yes, until Friday.  ");
   assert.deepEqual([text().messages.at(-1).text, text().messages.at(-1).delivery], ["Yes, until Friday.", "Sending…"]);
   assert.equal((await sending).ok, true);
   await settle();
   assert.deepEqual(text().messages.map(message => message.text), ["Is the offer still open?", "Yes, until Friday."], "once, not twice");
+  assert.deepEqual(meanwhile, ["Is the offer still open?", "Yes, until Friday."], "nor twice while the list is asked again");
   assert.equal(text().messages.at(-1).byOther, false);
   assert.equal(text().preview, "Yes, until Friday.");
   assert.equal(phone.leads[ROSA].at(-1).body, "Yes, until Friday.");

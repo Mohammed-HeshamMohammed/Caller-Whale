@@ -160,6 +160,10 @@ func TestTextInbox(t *testing.T) {
 	if status, out := e.call("POST", "/api/v1/sms", map[string]any{"lead_id": quiet, "text": "Good morning", "send_at": e.now().Format(time.RFC3339)}); status != 200 || out["status"] != "scheduled" {
 		t.Fatalf("a text for the morning: %d %v", status, out)
 	}
+	// Its answer hides the lead's number like that of a text sent at once.
+	if status, out := e.callAs(agent, "POST", "/api/v1/sms", map[string]any{"lead_id": theirs, "text": "Talk tomorrow", "send_at": e.now().Format(time.RFC3339)}); status != 200 || out["status"] != "scheduled" || out["to"] != "••• 3333" {
+		t.Fatalf("the agent's text for the morning: %d %v", status, out)
+	}
 	e.advance(10 * time.Hour)
 	inbound("maybe stop texting me so late")
 	why(agent, theirs, "opt_out_waiting")

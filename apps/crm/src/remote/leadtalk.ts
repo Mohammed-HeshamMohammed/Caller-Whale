@@ -347,6 +347,7 @@ export class LeadTalk {
     // What the server kept is the truth, whichever way it went.
     await this.load(id).catch(() => {});
     this.unsent.set(id, (this.unsent.get(id) || []).filter(item => item.id !== mine.id));
+    this.emit(); // now, or it shows twice until the list below answers
     await this.askTexts().catch(() => {});
     this.emit();
     if (answer.ok) void this.markRead(id); // answered, so read
