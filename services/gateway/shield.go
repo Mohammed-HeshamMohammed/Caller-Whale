@@ -46,7 +46,7 @@ var authRoutes = []string{
 	"GET /v1/orgs/{org}/members", "PUT /v1/orgs/{org}/members/{user}", "DELETE /v1/orgs/{org}/members/{user}",
 	"PUT /v1/orgs/{org}/members/{user}/calls", "POST /v1/orgs/{org}/members/{user}/suspend", "POST /v1/orgs/{org}/members/{user}/restore",
 	"GET /v1/orgs/{org}/teams", "PUT /v1/orgs/{org}/teams/{team}", "DELETE /v1/orgs/{org}/teams/{team}",
-	"GET /v1/orgs/{org}/roles", "GET /v1/orgs/{org}/standing",
+	"GET /v1/orgs/{org}/roles", "PUT /v1/orgs/{org}/roles/{key}", "DELETE /v1/orgs/{org}/roles/{key}", "GET /v1/orgs/{org}/standing",
 	"GET /v1/orgs/{org}/billing", "POST /v1/orgs/{org}/checkout", "POST /v1/orgs/{org}/plan-upgrade", "POST /v1/orgs/{org}/billing-portal",
 	"GET /v1/orgs/{org}/invitations", "POST /v1/orgs/{org}/invitations",
 	"DELETE /v1/invitations/{id}",
