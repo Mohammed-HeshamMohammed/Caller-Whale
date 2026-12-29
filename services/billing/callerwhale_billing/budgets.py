@@ -11,7 +11,7 @@ from uuid import UUID, uuid4
 
 from psycopg.rows import dict_row
 
-from .store import Refused, Store, month_of, take_allowance
+from .store import NAMES, Refused, Store, month_of, take_allowance
 
 KINDS = ("minutes", "texts", "ai", "skiptrace")  # ai: one use of the in-app assistant (D323); skiptrace: one record traced (D221)
 # What each kind takes from the plan's allowance for the period, in billing.ledger (the workspace is the account).
@@ -27,8 +27,9 @@ def use(store: Store, org: UUID, kind: str, amount: int, request_id: UUID, team:
         now: datetime, check_only: bool, already_used: bool = False) -> dict:
     if kind not in KINDS:
         raise Refused(400, "bad_request", "kind is minutes, texts, ai or skiptrace")
-    if not 1 <= amount <= 100_000:
-        raise Refused(400, "bad_request", "Use 1 to 100,000 at a time.")
+    most = 1_000_000 if kind == "skiptrace" else 100_000  # a whole list is traced in one use
+    if not 1 <= amount <= most:
+        raise Refused(400, "bad_request", f"Use 1 to {most:,} at a time.")
     start, end = month_of(now)
     subjects = {"team": team, "person": user, "client": client}
     with store.pool.connection() as conn, conn.transaction(), conn.cursor(row_factory=dict_row) as cur:
@@ -59,7 +60,7 @@ def use(store: Store, org: UUID, kind: str, amount: int, request_id: UUID, team:
             if used + amount > budget["monthly"] and not already_used:
                 left = max(0, budget["monthly"] - used)
                 raise Refused(402, "budget_reached",
-                              f"{WHOSE[budget['scope']]} {kind} budget for this month is used up ({left:,} left). Ask your team lead or the owner to raise it.")
+                              f"{WHOSE[budget['scope']]} {NAMES.get(kind, kind)} budget for this month is used up ({left:,} left). Ask your team lead or the owner to raise it.")
         if kind in FROM_ALLOWANCE:
             # The agency's own allowance: the plan's minutes or skip tracing credits. With no client budget, this is what pays (D218).
             # Taken in this transaction, so the budgets stay locked until the use is written and a check sees the plan's limit too.

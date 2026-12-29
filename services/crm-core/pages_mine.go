@@ -1,6 +1,6 @@
 package crm
 
-// What the Tasks, Calendar, Deals, Handoffs and Reports pages and the menu's counts show, asked for a page at a time. Like the Overview (overview_mine.go), they used to
+// What the Tasks, Calendar, Calls, Deals, Handoffs and Reports pages and the menu's counts show, asked for a page at a time. Like the Overview (overview_mine.go), they used to
 // work from the leads the device had downloaded, which in a big workspace is a small part of them. Each answer is counted over every
 // record the person sees and carries only the records its page shows, in the snapshot's shape. A client's device already holds what was
 // shared with them, so these are not for clients.
@@ -24,6 +24,7 @@ const (
 
 func (s *server) pageRoutes(mux *http.ServeMux) {
 	mux.Handle("GET /api/v1/tasks", s.member(s.myTasks))
+	mux.Handle("GET /api/v1/calls", s.member(s.myCalls))
 	mux.Handle("GET /api/v1/deals", s.member(s.myDeals))
 	mux.Handle("GET /api/v1/handoffs", s.member(s.myHandoffs))
 	mux.Handle("GET /api/v1/menu", s.member(s.myMenu))
@@ -42,6 +43,24 @@ func (f *filter) value(v any) string {
 }
 
 func (f *filter) and(condition string) { f.where += " AND " + condition }
+
+// between keeps what falls from the moment in the address's from to the one in its to, and tells whether either was given.
+func (f *filter) between(q *req, column string) (bool, error) {
+	dated := false
+	for _, edge := range []struct{ key, test string }{{"from", " >= "}, {"to", " < "}} {
+		given := q.r.URL.Query().Get(edge.key)
+		if given == "" {
+			continue
+		}
+		at, err := time.Parse(time.RFC3339, given)
+		if err != nil {
+			return false, bad(edge.key + " is a moment, like 2026-12-01T00:00:00Z.")
+		}
+		f.and(column + edge.test + f.value(at))
+		dated = true
+	}
+	return dated, nil
+}
 
 // reach starts a filter from the leads (as l) the person sees.
 func reach(sc scope) filter {
@@ -128,16 +147,11 @@ func (s *server) myTasks(q *req) error {
 		}
 		f.and(`strpos(lower(t.title), lower(` + f.value(term) + `)) > 0`)
 	}
-	for _, edge := range []struct{ key, test string }{{"from", "t.due_at >= "}, {"to", "t.due_at < "}} {
-		given := query.Get(edge.key)
-		if given == "" {
-			continue
-		}
-		at, err := time.Parse(time.RFC3339, given)
-		if err != nil {
-			return bad(edge.key + " is a moment, like 2026-12-01T00:00:00Z.")
-		}
-		f.and(edge.test + f.value(at))
+	dated, err := f.between(q, "t.due_at")
+	if err != nil {
+		return err
+	}
+	if dated {
 		order = ` ORDER BY t.due_at, t.id`
 	}
 
@@ -162,6 +176,133 @@ func (s *server) myTasks(q *req) error {
 	}
 	writeJSON(q.w, http.StatusOK, map[string]any{"total": total, "sent": len(tasks), "records": map[string]any{"tasks": tasks, "leads": leads}})
 	return nil
+}
+
+// myCalls is GET /api/v1/calls?from=&to=&outcome=&agent=&direction=incoming|outgoing&q=&rows=: the Calls page's log, latest first, of
+// every lead the person works with. agent is a person's id, or the name on calls that came with a name alone (an imported history).
+// With the calls come how many reached a person, the outcomes and people to choose from, and, when there are more calls than were sent, the moment of the oldest one
+// sent: what the page holds from before then may have gaps, so it lists nothing older.
+func (s *server) myCalls(q *req) error {
+	if q.sc.external() {
+		return forbidden("A client sees the calls shared with them on their leads.")
+	}
+	query := q.r.URL.Query()
+	f := reach(q.sc)
+	f.and(`l.archived_at IS NULL`)
+	everything, args := f.where, slices.Clone(f.args)
+	dated, err := f.between(q, "c.occurred_at")
+	if err != nil {
+		return err
+	}
+	outcome, agent, direction, term := query.Get("outcome"), query.Get("agent"), query.Get("direction"), strings.TrimSpace(query.Get("q"))
+	if len(outcome) > 100 || len(agent) > 200 || len(term) > 100 {
+		return bad("That search is too long.")
+	}
+	if outcome != "" {
+		f.and(`c.outcome = ` + f.value(outcome))
+	}
+	if validID(agent) {
+		f.and(`c.agent_id = ` + f.value(agent) + `::uuid`)
+	} else if agent != "" {
+		f.and(`c.agent_id IS NULL AND c.agent_label = ` + f.value(agent))
+	}
+	switch direction {
+	case "":
+	case "incoming", "outgoing":
+		f.and(`c.details->>'direction' = ` + f.value(direction))
+	default:
+		return bad("direction is incoming or outgoing.")
+	}
+	const phone = `cw_phone_for(c.phone, l.team_id)` // as the person may see it: a search must not find out a number that is hidden from them
+	if term != "" {
+		found := `strpos(lower(concat_ws(' ', l.name, ` + phone + `, c.outcome, c.notes)), lower(` + f.value(term) + `)) > 0`
+		if digits := phoneDigits(term); digits != "" {
+			found += ` OR strpos(regexp_replace(` + phone + `, '\D', '', 'g'), ` + f.value(digits) + `) > 0`
+		}
+		f.and(`(` + found + `)`)
+	}
+
+	ctx := q.r.Context()
+	tx, err := s.st.begin(ctx, q.sc)
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback(ctx)
+	// One pass over all of them gives what there is to choose from, and the total when nothing was chosen.
+	groups, err := tx.Query(ctx, `SELECT c.outcome, coalesce(c.agent_id::text, ''), max(c.agent_label), count(*), count(*) FILTER (WHERE c.meaning = 'reached')
+		FROM call_events c JOIN leads l ON l.id = c.lead_id WHERE `+everything+`
+		GROUP BY c.outcome, c.agent_id, CASE WHEN c.agent_id IS NULL THEN c.agent_label END ORDER BY 3, 2`, args...)
+	if err != nil {
+		return err
+	}
+	var total, reached int64
+	outcomes, callers, listed := []string{}, []map[string]string{}, map[string]bool{}
+	for groups.Next() {
+		var was, id, name string
+		var n, spoke int64
+		if err = groups.Scan(&was, &id, &name, &n, &spoke); err != nil {
+			groups.Close()
+			return err
+		}
+		total, reached = total+n, reached+spoke
+		if was != "" && !slices.Contains(outcomes, was) {
+			outcomes = append(outcomes, was)
+		}
+		if id == "" {
+			id = name
+		}
+		if id != "" && !listed[id] {
+			listed[id] = true
+			callers = append(callers, map[string]string{"id": id, "name": name})
+		}
+	}
+	groups.Close()
+	if err = groups.Err(); err != nil {
+		return err
+	}
+	slices.Sort(outcomes)
+
+	from := ` FROM call_events c JOIN leads l ON l.id = c.lead_id WHERE ` + f.where
+	if dated || outcome != "" || agent != "" || direction != "" || term != "" {
+		if err = tx.QueryRow(ctx, `SELECT count(*), count(*) FILTER (WHERE c.meaning = 'reached')`+from, f.args...).Scan(&total, &reached); err != nil {
+			return err
+		}
+	}
+	calls, err := queryJSON(ctx, tx, `SELECT `+callAs(`l.team_id`)+from+`
+		ORDER BY c.occurred_at DESC, c.id LIMIT `+strconv.Itoa(queryRows(q)), f.args...)
+	if err != nil {
+		return err
+	}
+	leads, err := leadRecords(ctx, tx, q.sc, idsOf(calls, "lead_id"))
+	if err != nil {
+		return err
+	}
+	answer := map[string]any{"total": total, "reached": reached, "sent": len(calls), "outcomes": outcomes, "callers": callers, "records": map[string]any{"calls": calls, "leads": leads}}
+	if n := len(calls); int64(n) < total && n > 0 {
+		var last struct {
+			At time.Time `json:"occurred_at"`
+		}
+		if err = json.Unmarshal(calls[n-1], &last); err != nil {
+			return err
+		}
+		answer["oldest"] = last.At
+	}
+	writeJSON(q.w, http.StatusOK, answer)
+	return nil
+}
+
+// phoneDigits are the digits of a search that can be part of a phone number, however it was typed, or "" when it is not one.
+func phoneDigits(term string) string {
+	digits := strings.Map(func(r rune) rune {
+		if r >= '0' && r <= '9' {
+			return r
+		}
+		return -1
+	}, term)
+	if len(digits) < 3 || strings.Trim(term, "0123456789+()-. ") != "" {
+		return ""
+	}
+	return digits
 }
 
 // myDeals is GET /api/v1/deals?team_id=&id=&rows=: the deals board, open deals first, with each stage's count, offers and fees; or one deal.
@@ -308,7 +449,11 @@ func (s *server) myMenu(q *req) error {
 	return nil
 }
 
-// myReport is GET /api/v1/reports/mine?team_id=: the Reports page's totals, and what each source brought (the 500 biggest).
+// callTalk is how long the two sides of a call (c) talked, in seconds, where the dialer measured it.
+const callTalk = `CASE WHEN c.details->>'talk_seconds' ~ '^[0-9]+(\.[0-9]+)?$' AND c.details->>'answered' IS DISTINCT FROM 'false' THEN (c.details->>'talk_seconds')::numeric ELSE 0 END`
+
+// myReport is GET /api/v1/reports/mine?team_id=&from=&to=: the Reports page's totals, what each source brought (the 500 biggest), and the
+// calls, minutes and new leads from one moment to another (all of them without). The calls are those the Calls page lists.
 func (s *server) myReport(q *req) error {
 	if q.sc.external() {
 		return forbidden("A client's report covers the records shared with them.")
@@ -321,6 +466,13 @@ func (s *server) myReport(q *req) error {
 	f.and(`l.archived_at IS NULL`)
 	if team != "" {
 		f.and(`l.team_id = ` + f.value(team) + `::uuid`)
+	}
+	called, added := filter{f.where, slices.Clone(f.args)}, filter{f.where, slices.Clone(f.args)}
+	if _, err = called.between(q, "c.occurred_at"); err == nil {
+		_, err = added.between(q, "l.created_at")
+	}
+	if err != nil {
+		return err
 	}
 	ctx := q.r.Context()
 	tx, err := s.st.begin(ctx, q.sc)
@@ -335,6 +487,9 @@ func (s *server) myReport(q *req) error {
 		Ready     int64  `json:"ready"`
 		Qualified int64  `json:"qualified"`
 		Deals     int64  `json:"deals"`
+		Calls     int64  `json:"calls"` // these three in the period
+		Reached   int64  `json:"reached"`
+		Seconds   int64  `json:"seconds"`
 	}
 	sources, stages := map[string]*source{}, map[string]int64{}
 	var total int64
@@ -392,6 +547,40 @@ func (s *server) myReport(q *req) error {
 		}
 	}
 
+	var period struct {
+		Calls    int64 `json:"calls"`
+		Reached  int64 `json:"reached"`
+		Missed   int64 `json:"missed"`
+		Seconds  int64 `json:"seconds"`
+		NewLeads int64 `json:"new_leads"`
+	}
+	worked, err := tx.Query(ctx, `SELECT l.source, count(*) FILTER (WHERE c.outcome <> 'Missed call'), count(*) FILTER (WHERE c.meaning = 'reached'),
+		count(*) FILTER (WHERE c.outcome = 'Missed call'), round(sum(`+callTalk+`))::bigint
+		FROM call_events c JOIN leads l ON l.id = c.lead_id WHERE `+called.where+` GROUP BY 1`, called.args...)
+	if err != nil {
+		return err
+	}
+	for worked.Next() {
+		var name string
+		var calls, reached, missed, seconds int64
+		if err = worked.Scan(&name, &calls, &reached, &missed, &seconds); err != nil {
+			worked.Close()
+			return err
+		}
+		if row := sources[name]; row != nil {
+			row.Calls, row.Reached, row.Seconds = calls, reached, seconds
+		}
+		period.Calls, period.Reached = period.Calls+calls, period.Reached+reached
+		period.Missed, period.Seconds = period.Missed+missed, period.Seconds+seconds
+	}
+	worked.Close()
+	if err = worked.Err(); err != nil {
+		return err
+	}
+	if err = tx.QueryRow(ctx, `SELECT count(*) FROM leads l WHERE `+added.where, added.args...).Scan(&period.NewLeads); err != nil {
+		return err
+	}
+
 	// The team does not narrow tasks: it does not on the Tasks page either.
 	var open, done int64
 	t := taskReach(q.sc)
@@ -410,6 +599,6 @@ func (s *server) myReport(q *req) error {
 		return strings.Compare(a.Source, b.Source)
 	})
 	writeJSON(q.w, http.StatusOK, map[string]any{"leads": map[string]any{"total": total, "stages": stages}, "sources": rows[:min(len(rows), 500)],
-		"tasks": map[string]any{"open": open, "done": done}, "pipeline": pipeline})
+		"tasks": map[string]any{"open": open, "done": done}, "pipeline": pipeline, "period": period})
 	return nil
 }

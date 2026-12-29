@@ -6,7 +6,7 @@ import { InviteManager, PendingInvitations, WorkspaceManager } from "./AccessMan
 import { AccessHistory } from "./AccessHistory.tsx";
 import { Settings } from "./Settings.tsx";
 import { chooseWorkspace, chosenWorkspace, useAsked } from "./dashboard-link.ts";
-import { authCall, isWorking, loadActivity, makesCalls, percent, planWords, takesSeat, type Members, type Person, type Plan, type Totals } from "./workspace-data.ts";
+import { authCall, isWorking, loadActivity, makesCalls, minutesWords, percent, planWords, takesSeat, type Members, type Person, type Plan, type Totals } from "./workspace-data.ts";
 import { profilePath } from "./profile-path.ts";
 import { crmUrl, openCrm } from "./crm-url.ts";
 import { SurveyCard } from "./StaffTools.tsx";
@@ -14,6 +14,7 @@ import { MyPhoneNumbers } from "./MyPhoneNumbers.tsx";
 import { SeatChoice } from "./Ownership.tsx";
 import { ChoosePlan, PaymentNotes, PlanActions, plansToChoose, usePayment } from "./PlanPayment.tsx";
 import { EarlyFeatures, FeedbackButton, SupportChats, WhatsNew } from "./Help.tsx";
+import { Loading } from "./ui.tsx";
 
 type View = "overview" | "team" | "numbers" | "invitations" | "activity" | "support" | "account";
 
@@ -54,16 +55,17 @@ function WorkspaceOverview({ auth, authBase, orgId, owner, pays, open }: { auth:
     <div className="dashboard-panels">
       <section className="card" aria-labelledby="ws-plan">
         <h2 id="ws-plan">Plan</h2>
-        {planError ? <p className="muted">{planError}</p> : !plan ? <p className="muted" role="status">Loading…</p> : !plan.plan ? <p className="muted">{canBuy ? "No plan yet. Choose one above to start." : "No plan yet. Caller Whale gives your workspace its plan."}</p> : <>
+        {planError ? <p className="muted">{planError}</p> : !plan ? <Loading rows={2} /> : !plan.plan ? <p className="muted">{canBuy ? "No plan yet. Choose one above to start." : "No plan yet. Caller Whale gives your workspace its plan."}</p> : <>
           <p><strong>{plan.plan_name || plan.plan}</strong><br /><span className="muted">{planWords(plan, canBuy || payment.billing?.manage)}</span></p>
-          <p className="muted">{plan.seats ? `${calling} of ${plan.seats} ${plan.seats === 1 ? "seat" : "seats"} used` : `${calling} ${calling === 1 ? "person makes" : "people make"} calls`}{free ? ` · ${free} ${free === 1 ? "manages" : "manage"} without a seat` : ""}{plan.minutes_allowed ? ` · ${plan.minutes_allowed.toLocaleString()} calling minutes a month` : ""}</p>
+          <p className="muted">{plan.seats ? `${calling} of ${plan.seats} ${plan.seats === 1 ? "seat" : "seats"} used` : `${calling} ${calling === 1 ? "person makes" : "people make"} calls`}{free ? ` · ${free} ${free === 1 ? "manages" : "manage"} without a seat` : ""}</p>
+          {minutesWords(plan) && <p className="muted">{minutesWords(plan)}</p>}
           {holdsSeat && <p className="muted">You use a seat because you make calls. If you only manage, <button type="button" className="staff-text-button" onClick={() => open("team")}>stop making calls</button> to give it to a caller.</p>}
         </>}
         <PlanActions payment={payment} choosing={choosing} onChoose={() => setAsked(true)} />
       </section>
       <section className="card" aria-labelledby="ws-people">
         <h2 id="ws-people">People</h2>
-        {!people ? <p className="muted" role="status">Loading…</p> : <p><strong>{working.length}</strong> working{owner ? ` · ${people.teams.length} ${people.teams.length === 1 ? "team" : "teams"}` : ""}{clients ? ` · ${clients} ${clients === 1 ? "client" : "clients"}` : ""}{suspended ? ` · ${suspended} suspended` : ""}</p>}
+        {!people ? <Loading rows={1} /> : <p><strong>{working.length}</strong> working{owner ? ` · ${people.teams.length} ${people.teams.length === 1 ? "team" : "teams"}` : ""}{clients ? ` · ${clients} ${clients === 1 ? "client" : "clients"}` : ""}{suspended ? ` · ${suspended} suspended` : ""}</p>}
         <button type="button" className="staff-text-button" onClick={() => open("team")}>{owner ? "Manage teams and members →" : "See your team →"}</button>
       </section>
       <section className="card" aria-labelledby="ws-work">
@@ -93,7 +95,7 @@ function TeamActivity({ auth, orgId }: { auth: Auth; orgId: string }) {
   return <section className="admin-manage card" aria-labelledby="ws-activity">
     <div className="admin-section-heading"><div><h2 id="ws-activity">What everyone did</h2><p className="muted">Counted from calls, notes and tasks in the CRM.</p></div>
       <div className="settings-tabs" role="tablist" aria-label="Range">{[[1, "Today"], [7, "7 days"], [30, "30 days"]].map(([value, label]) => <button key={value} type="button" role="tab" aria-selected={days === value} className={days === value ? "is-current" : ""} onClick={() => setDays(Number(value))}>{label}</button>)}</div></div>
-    {error ? <p className="notice bad" role="alert">{error}</p> : !data ? <p className="muted" role="status">Counting…</p> : rows.length === 0 ? <p className="muted">Nobody to show yet.</p> : <div className="admin-table-wrap"><table className="admin-table"><thead><tr><th>Person</th><th>Calls</th><th>Reached</th><th>Qualified</th><th>Callbacks</th><th>Wrong / DNC</th><th>Leads held</th><th>Tasks done</th><th>Open tasks</th><th>Last active</th></tr></thead><tbody>{rows.map(row => <tr key={row.user_id}>
+    {error ? <p className="notice bad" role="alert">{error}</p> : !data ? <Loading kind="table">Counting…</Loading> : rows.length === 0 ? <p className="muted">Nobody to show yet.</p> : <div className="admin-table-wrap"><table className="admin-table"><thead><tr><th>Person</th><th>Calls</th><th>Reached</th><th>Qualified</th><th>Callbacks</th><th>Wrong / DNC</th><th>Leads held</th><th>Tasks done</th><th>Open tasks</th><th>Last active</th></tr></thead><tbody>{rows.map(row => <tr key={row.user_id}>
       <td>{row.name}<small className="admin-member-email">{row.roles.map(role => ROLE_NAMES[role] || role).join(", ")}{row.team_name ? ` · ${row.team_name}` : ""}{row.suspended ? " · Suspended" : ""}</small></td>
       <td>{n(row.dials)}</td><td>{n(row.connects)} <small>{percent(row.connects || 0, row.dials || 0)}</small></td><td>{n(row.qualified)}</td><td>{n(row.callbacks)}</td>
       <td>{n(row.bad_numbers)} / {n(row.do_not_call)}</td><td>{n(row.leads_held)}</td><td>{n(row.tasks_done)}</td><td>{n(row.tasks_open)}{row.tasks_overdue ? <small> {row.tasks_overdue} overdue</small> : null}</td><td>{when(row.last_active)}</td>

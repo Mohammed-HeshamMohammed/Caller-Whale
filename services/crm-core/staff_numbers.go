@@ -19,6 +19,13 @@ func (s *server) staffNumberRoutes(mux *http.ServeMux) {
 	mux.Handle("GET /api/v1/platform/agencies/{org}/phone-numbers", s.user(func(q *req) error {
 		return s.phoneNumbers(q, s.staff, http.MethodGet, "?org="+url.QueryEscape(q.r.PathValue("org")))
 	}))
+	mux.Handle("GET /api/v1/platform/agencies/{org}/phone-numbers/{phone}/calls", s.user(func(q *req) error {
+		ask := url.Values{"org": {q.r.PathValue("org")}}
+		if after := q.r.URL.Query().Get("after"); after != "" {
+			ask.Set("after", after)
+		}
+		return s.phoneNumbers(q, s.staff, http.MethodGet, "/"+url.PathEscape(q.r.PathValue("phone"))+"/calls?"+ask.Encode())
+	}))
 	mux.Handle("GET /api/v1/platform/phone-numbers/for-sale", s.user(func(q *req) error {
 		return s.phoneNumbers(q, s.crossAgencyStaff, http.MethodGet, "/for-sale?"+numberSearch(q, url.Values{}))
 	}))

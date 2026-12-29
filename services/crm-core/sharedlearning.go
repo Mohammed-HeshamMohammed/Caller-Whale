@@ -229,7 +229,7 @@ func patternsOf(ctx context.Context, tx pgx.Tx) ([]patternRow, error) {
 	_, _, zone := agencyDay(ctx, tx, time.Now())
 	rows, err := tx.Query(ctx, `WITH usable AS (
 			SELECT c.lead_id, c.occurred_at, c.meaning = 'reached' AS reached FROM call_events c JOIN leads l ON l.id = c.lead_id
-			WHERE c.occurred_at > now() - make_interval(days => $2) AND c.meaning <> ''
+			WHERE c.occurred_at > now() - make_interval(days => $2) AND c.meaning <> '' AND c.outcome <> 'Missed call'
 				AND (l.client_id IS NULL OR EXISTS (SELECT 1 FROM client_learning_consents k WHERE k.client_id = l.client_id AND k.withdrawn_at IS NULL))),
 		numbered AS (SELECT reached, occurred_at, row_number() OVER (PARTITION BY lead_id ORDER BY occurred_at) AS attempt FROM usable)
 		SELECT 'reach_by_hour', extract(isodow FROM occurred_at AT TIME ZONE $1)::int || ':' || extract(hour FROM occurred_at AT TIME ZONE $1)::int, count(*), count(*) FILTER (WHERE reached)

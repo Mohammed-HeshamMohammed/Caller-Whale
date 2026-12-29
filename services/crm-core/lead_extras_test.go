@@ -43,6 +43,9 @@ func TestTagsMergesAndRetention(t *testing.T) {
 		}
 		return status, ""
 	}
+	if status, _ := tagOf(alice, map[string]any{"name": "Styled", "color": "red;background:url(//x.test)"}); status != 400 {
+		t.Fatalf("a color that carries more styles: %d", status)
+	}
 	status, hot := tagOf(alice, map[string]any{"name": "Hot"})
 	if status != 201 {
 		t.Fatalf("an agency tag: %d", status)

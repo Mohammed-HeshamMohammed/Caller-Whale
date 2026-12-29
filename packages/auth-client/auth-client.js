@@ -7,6 +7,8 @@
 // answer says "device": "shared") only in this tab's storage, so closing the tab signs out. Anything that can run script in the page could read it, so the
 // pages that use this must not load scripts from other sites.
 
+import { steadyFetch } from "./steady-fetch.js";
+
 export class AuthError extends Error {
   constructor(status, code, message, data = null) {
     super(message);
@@ -40,7 +42,7 @@ const ACTIVE_KEY = "callerwhale.auth.active";
 const ACTIVE_WRITE_MS = 15_000;
 const ACTIVITY_EVENTS = ["pointerdown", "keydown", "wheel", "touchstart", "scroll"];
 
-export function createAuth({ base, oneBrowser = false, storage = globalThis.localStorage, tabStorage = globalThis.sessionStorage, fetchImpl = (...args) => fetch(...args), now = () => Date.now(), onChange = () => {}, locks = globalThis.navigator?.locks, wait = ms => new Promise(resolve => setTimeout(resolve, ms)), onCall = () => false, activity = globalThis.window, every = (fn, ms) => globalThis.setInterval?.(fn, ms)?.unref?.() }) {
+export function createAuth({ base, oneBrowser = false, storage = globalThis.localStorage, tabStorage = globalThis.sessionStorage, fetchImpl = (url, init) => (init?.method && init.method !== "GET" ? fetch(url, init) : steadyFetch(url, init, { quiet: 20000 })), now = () => Date.now(), onChange = () => {}, locks = globalThis.navigator?.locks, wait = ms => new Promise(resolve => setTimeout(resolve, ms)), onCall = () => false, activity = globalThis.window, every = (fn, ms) => globalThis.setInterval?.(fn, ms)?.unref?.() }) {
   base = String(base || "").replace(/\/$/, "");
   // Idle time (D244): the server ends a session past the agencies' idle limit, never during a call. Opening the app counts as a touch.
   let touchedAt = now();

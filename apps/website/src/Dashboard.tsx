@@ -29,6 +29,8 @@ import { PutIn, SideBar, TopLinks, usePhone, type BarItem } from "./DashboardBar
 import { DAILY, EVERYONE, MANAGEMENT } from "./staff-layout.ts";
 import { VIEW_TITLES } from "./staff-places.ts";
 import { FeedbackButton, StaffHelp, WhatsNew } from "./Help.tsx";
+import { Loading } from "./ui.tsx";
+import { steadyFetch } from "@callerwhale/auth-client/steady-fetch.js";
 
 let looking: ReturnType<typeof setTimeout> | undefined;
 /** Opens a part of the page just opened, as the page names it: each tab is picked, and the heading brought into view. Pages load first, so it
@@ -86,7 +88,7 @@ const resetDashboardScroll = () => {
 async function leave(auth: Auth, authBase: string, orgId: string) {
   if (!confirm("Leave this agency? You lose access to it at once. Your leads stay with your team, and the agency can invite you again later.")) return;
   const token = await auth.accessToken();
-  const response = await fetch(`${authBase}/v1/orgs/${orgId}/leave`, { method: "POST", headers: token ? { Authorization: `Bearer ${token}` } : {} });
+  const response = await steadyFetch(`${authBase}/v1/orgs/${orgId}/leave`, { method: "POST", headers: token ? { Authorization: `Bearer ${token}` } : {} });
   const result = await response.json().catch(() => null);
   if (!response.ok) { alert(result?.error || "You could not leave the agency right now."); return; }
   location.reload();
@@ -188,7 +190,7 @@ function StaffDashboard({ access, auth, authBase, me, onSaved }: { access: Acces
   const request = async (method: string, path: string, body?: object) => {
     const token = await auth.accessToken();
     if (!token) throw new Error("Sign in again to continue.");
-    const response = await fetch(`${authBase}${path}`, {
+    const response = await steadyFetch(`${authBase}${path}`, {
       method, headers: { Authorization: `Bearer ${token}`, ...(body ? { "Content-Type": "application/json" } : {}) },
       body: body ? JSON.stringify(body) : undefined,
     });
@@ -349,7 +351,7 @@ function StaffDashboard({ access, auth, authBase, me, onSaved }: { access: Acces
     </SideBar>
     <div className="admin-main"><section className={`admin-workspace admin-view-${shownView}`} aria-labelledby="dashboard-administration">
     <header className={`admin-view-header${named ? " is-named" : ""}`}><h1 id="dashboard-administration">{viewTitles[shownView]}</h1></header>
-    {shownView !== "account" && shownView !== "profile" && !recovery.length && status === "loading" && <div className="admin-feedback card" role="status">Loading platform staff…</div>}
+    {shownView !== "account" && shownView !== "profile" && !recovery.length && status === "loading" && <Loading kind="page">Loading platform staff…</Loading>}
     {shownView !== "account" && shownView !== "profile" && !recovery.length && status === "verify" && <div className="staff-verify">
       <span className="eyebrow">Two-step security</span>
       <h3>{setupDetails ? "Connect your authenticator" : me.mfa_enrolled ? "Confirm it’s you" : "Protect your staff access"}</h3>
@@ -396,10 +398,10 @@ function StaffDashboard({ access, auth, authBase, me, onSaved }: { access: Acces
     {status === "ready" && shownView === "reviews" && <ReviewsInbox request={request} auth={auth} canManage={canManage} canAct={canAct} />}
     {canManage && status === "ready" && shownView === "monitoring" && <Monitor request={request} auth={auth} />}
     {status === "ready" && shownView === "team" && <section className="admin-team card" aria-labelledby="admin-team-title"><div className="admin-section-heading"><div><h2 id="admin-team-title">Staff</h2></div><span className="admin-count">{query || roleFilter !== "all" ? `${visibleStaff.length} of ${staff.length}` : staff.length} {staff.length === 1 ? "person" : "people"}</span></div>
-        <div className="admin-toolbar"><label>Search people<input type="search" placeholder="Name or email" value={query} onChange={event => setQuery(event.target.value)} /></label><label>Role<select value={roleFilter} onChange={event => setRoleFilter(event.target.value)}><option value="all">All roles</option><option value="owner">Owner</option><option value="cofounder">Cofounder</option><option value="system_admin">System admin</option><option value="support">Support</option><option value="viewer">Viewer</option><option value="tester">Tester</option></select></label></div>
+        <div className="admin-toolbar"><label>Search people<input maxLength={200} type="search" placeholder="Name or email" value={query} onChange={event => setQuery(event.target.value)} /></label><label>Role<select value={roleFilter} onChange={event => setRoleFilter(event.target.value)}><option value="all">All roles</option><option value="owner">Owner</option><option value="cofounder">Cofounder</option><option value="system_admin">System admin</option><option value="support">Support</option><option value="viewer">Viewer</option><option value="tester">Tester</option></select></label></div>
         {canManage && (idleStaff.length > 0 || openTesters.length > 0) && <p className="notice" role="note"><strong>Access check-up:</strong> {idleStaff.length > 0 ? `${idleStaff.length === 1 ? "1 staff member has" : `${idleStaff.length} staff members have`} not been active for ${idleDays} days or more (${idleStaff.slice(0, 5).map(person => person.name || person.email).join(", ")}). ` : ""}{openTesters.length > 0 ? `${openTesters.length === 1 ? "1 tester has" : `${openTesters.length} testers have`} no end date. ` : ""}Remove the role or set an end date for anyone who no longer needs it.</p>}{staff.length === 0 ? <div className="admin-empty"><h3>No staff to show yet</h3><p>When an account receives platform access, it will appear here.</p>{canManage && <button type="button" className="button primary" onClick={() => document.getElementById("staff-role-form")?.scrollIntoView({ block: "center", behavior: "smooth" })}>Assign a role</button>}</div> : visibleStaff.length === 0 ? <div className="admin-empty"><h3>No matches</h3><p>Try a different name, email, or role.</p><button type="button" className="button raised" onClick={() => { setQuery(""); setRoleFilter("all"); }}>Clear filters</button></div> : <div className="admin-table-wrap"><table className="admin-table"><thead><tr><th scope="col">Person</th><th scope="col">Role</th><th scope="col">Access</th><th scope="col"><span className="sr-only">Action</span></th></tr></thead><tbody>{visibleStaff.map((person, index) => <tr key={person.email || `${person.role}-${index}`}><td data-label="Person"><span className="admin-person"><span className="admin-person-avatar" aria-hidden="true">{(person.name || person.email || "?").charAt(0).toUpperCase()}</span><span><strong>{person.name || person.email}</strong>{person.email && <small>{person.email}</small>}</span></span></td><td data-label="Role"><span className={`staff-role staff-role-${person.role}`}>{roleNames[person.role] || person.role}</span></td><td data-label="Access">{person.role === "owner" || person.role === "cofounder" ? "Permanent" : person.access_ends_at ? `Ends ${new Date(person.access_ends_at * 1000).toLocaleDateString()}` : "Until removed"}{person.user_id && <small className={`staff-last-active${isIdle(person.last_active_at) && person.role !== "owner" && person.role !== "cofounder" ? " idle-flag" : ""}`}>{activeWords(person.last_active_at)}</small>}</td><td data-label="Action">{canManage && person.email && (person.role === "system_admin" || person.role === "tester") && <span className="invitation-row-actions"><button type="button" className="staff-text-button" onClick={() => editRole(person)}>Edit role</button>{person.user_id && <button type="button" className="staff-text-button" disabled={busy} onClick={() => void endStaffAccess(person)}>{person.access_ends_at ? "Change end date" : "Set end date"}</button>}</span>}</td></tr>)}</tbody></table></div>}
       </section>}
-    {canManage && status === "ready" && shownView === "team" && <section id="staff-role-form" className="admin-manage card" aria-labelledby="admin-manage-title"><div><h2 id="admin-manage-title">Give or change a role</h2><p className="muted">For an account that has already signed in. Owner and cofounder roles are permanent.</p></div>{second.prompt}<form className="staff-form" onSubmit={assign}><div className="staff-fields"><label>Account email<input type="email" required value={email} onChange={event => setEmail(event.target.value)} placeholder="person@example.com" /></label><label>Role<select value={role} onChange={event => setRole(event.target.value)}><option value="system_admin">System admin</option><option value="support">Support</option><option value="viewer">Viewer (read-only)</option><option value="tester">Tester</option><option value="">Remove role</option></select></label><button className="button primary" disabled={busy}>{busy ? "Saving…" : "Save access"}</button></div>{message && <p className={message.includes("saved") || message.includes("removed") || message.startsWith("Sent for approval") ? "notice" : "notice bad"} role="status">{message}</p>}</form></section>}
+    {canManage && status === "ready" && shownView === "team" && <section id="staff-role-form" className="admin-manage card" aria-labelledby="admin-manage-title"><div><h2 id="admin-manage-title">Give or change a role</h2><p className="muted">For an account that has already signed in. Owner and cofounder roles are permanent.</p></div>{second.prompt}<form className="staff-form" onSubmit={assign}><div className="staff-fields"><label>Account email<input maxLength={254} type="email" required value={email} onChange={event => setEmail(event.target.value)} placeholder="person@example.com" /></label><label>Role<select value={role} onChange={event => setRole(event.target.value)}><option value="system_admin">System admin</option><option value="support">Support</option><option value="viewer">Viewer (read-only)</option><option value="tester">Tester</option><option value="">Remove role</option></select></label><button className="button primary" disabled={busy}>{busy ? "Saving…" : "Save access"}</button></div>{message && <p className={message.includes("saved") || message.includes("removed") || message.startsWith("Sent for approval") ? "notice" : "notice bad"} role="status">{message}</p>}</form></section>}
     {canManage && status === "ready" && shownView === "access" && <InviteManager auth={auth} authBase={authBase} scope="platform" founder={access.platform_role === "owner" || access.platform_role === "cofounder"} myOrgId={access.workspaces.find(space => space.business_owner)?.org_id || ""} />}
     {canManage && status === "ready" && shownView === "access" && <AccessReview request={request} auth={auth} />}
     {canManage && status === "ready" && shownView === "access" && <AccessHistory auth={auth} authBase={authBase} scope="platform" />}
@@ -423,7 +425,7 @@ export function Dashboard({ me, auth, authBase, onSaved = () => {} }: { me: Me |
     setStatus("loading");
     auth.accessToken().then(async token => {
       if (!token) throw new Error("No session");
-      const response = await fetch(`${authBase}/v1/me/access`, {
+      const response = await steadyFetch(`${authBase}/v1/me/access`, {
         headers: { Authorization: `Bearer ${token}` },
         signal: controller.signal,
       });
@@ -439,8 +441,8 @@ export function Dashboard({ me, auth, authBase, onSaved = () => {} }: { me: Me |
     return () => controller.abort();
   }, [me?.id, auth, authBase, retry]);
 
-  if (!me) return <div className="form-wrap"><p className="muted">Loading your dashboard…</p></div>;
-  if (status === "loading") return <div className="admin-feedback card" role="status"><h1>Preparing your dashboard</h1><p>Checking your account and access…</p></div>;
+  if (!me) return <div className="admin-feedback card"><Loading kind="page">Loading your dashboard…</Loading></div>;
+  if (status === "loading") return <div className="admin-feedback card"><Loading kind="page">Checking your account and access…</Loading></div>;
   if (status === "unavailable" || !access) return <div className="admin-feedback card" role="alert"><h1>We couldn’t load your dashboard</h1><p>Your account is signed in, but access details are unavailable right now.</p><button type="button" className="button primary" onClick={() => setRetry(value => value + 1)}>Try again</button></div>;
   if (staffRoles.has(access.platform_role)) return <StaffDashboard access={access} auth={auth} authBase={authBase} me={me} onSaved={onSaved} />;
   // An agency owner, solo operator or team manager runs a workspace from a dashboard of its own, with a sidebar.

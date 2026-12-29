@@ -5,8 +5,9 @@ import { importStatusMessage } from "./remote/source-list-imports.js";
 import { IMPORT_FIELDS, SOURCE_IMPORT_FIELDS, follow, mappingBody, mappingProblem, uploadFile } from "./remote/imports.ts";
 import { useCrm } from "./context.jsx";
 import { SourceRows } from "./SourceRows.jsx";
-import { Badge, Breadcrumb, Button, Card, Checkbox, Field, PageHeader, Select } from "./ui.jsx";
+import { Badge, Breadcrumb, Button, Card, Checkbox, Field, PageHeader, Select, downloadCsv } from "./ui.jsx";
 import { LiquidProgress } from "./LiquidProgress.jsx";
+import { SkeletonLines } from "./Skeleton.jsx";
 
 // One page for every step of a server import. The upload's project ID ties this page to its source list.
 
@@ -82,13 +83,7 @@ function ClearedRows({ jobId, field, label }) {
     }
   }
   function download() {
-    const quote = value => `"${String(value ?? "").replaceAll('"', '""')}"`;
-    const lines = [["Row", "Name", ...page.headers], ...page.rows.map(row => [row.row_no, row.name, ...row.values])].map(line => line.map(quote).join(","));
-    const link = document.createElement("a");
-    link.href = URL.createObjectURL(new Blob(["\ufeff" + lines.join("\r\n")], { type: "text/csv" }));
-    link.download = `${field}-rows.csv`;
-    link.click();
-    URL.revokeObjectURL(link.href);
+    downloadCsv(`${field}-rows.csv`, [["Row", "Name", ...page.headers], ...page.rows.map(row => [row.row_no, row.name, ...row.values])]);
   }
   if (!page) return <Button disabled={busy} onClick={() => load(0)}>{busy ? "Loading…" : "Show the rows"}</Button>;
   return (
@@ -421,7 +416,7 @@ export function ServerImport({ resume = "", initialFile = null, projectId = null
             </div>
           </>
         )}
-        {!job && resume && !error && <p className="muted">Loading this source list import…</p>}
+        {!job && resume && !error && <SkeletonLines>Loading this source list import…</SkeletonLines>}
 
         {working && (
           <div className="job-progress">
@@ -546,7 +541,7 @@ export function ServerImport({ resume = "", initialFile = null, projectId = null
                 </section>
               ))}
             </div>
-            {!repeats && <p className="muted">Loading possible repeats…</p>}
+            {!repeats && <SkeletonLines>Loading possible repeats…</SkeletonLines>}
             {repeats && (repeatLimit < repeatGroups.length || repeats.rows.length < repeats.total) &&
               <Button disabled={loadingMore} onClick={showMoreRepeats}>{loadingMore ? "Loading…" : "Show more possible repeats"}</Button>}
             {repeats && <small className="muted">Showing {number(Math.min(repeats.rows.length, repeats.total))} of {number(repeats.total)} rows needing a decision.</small>}

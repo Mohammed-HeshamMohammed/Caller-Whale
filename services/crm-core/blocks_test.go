@@ -45,6 +45,9 @@ func TestDoNotCallByNumber(t *testing.T) {
 	if status, _ := e.call(bob, orgA, "POST", "/api/v1/blocks/lift", map[string]any{"phone": "5125550101", "reason": "Asked us to call again"}); status != 403 {
 		t.Fatalf("a caller lifts a block: %d", status)
 	}
+	if status, out := e.call(alice, orgA, "POST", "/api/v1/blocks/lift", map[string]any{"phone": "5125550101", "reason": "They asked\x00us to call again"}); status != 400 {
+		t.Fatalf("a reason no database holds: %d %v", status, out)
+	}
 	if status, _ := e.call(alice, orgA, "POST", "/api/v1/blocks/lift", map[string]any{"phone": "5125550101"}); status != 400 {
 		t.Fatalf("lifted without a reason: %d", status)
 	}

@@ -136,8 +136,8 @@ func (s *server) maySeeStranger(ctx context.Context, sc scope, phone string) err
 
 // shownPhone is a number as this person sees numbers: masked for a caller (D163).
 func shownPhone(phone string, masked bool) string {
-	if masked && len(phone) > 4 {
-		return "••• " + phone[len(phone)-4:]
+	if masked {
+		return maskedNumber(phone)
 	}
 	return phone
 }
@@ -265,7 +265,7 @@ func (s *server) strangerView(ctx context.Context, sc scope, st stranger) (map[s
 	if err != nil {
 		return nil, err
 	}
-	rows, err := s.st.db.Query(ctx, `SELECT * FROM sms_messages WHERE org_id = $1 AND lead_id IS NULL AND from_number = $2 ORDER BY created_at, id`, sc.orgID, st.phone)
+	rows, err := s.st.db.Query(ctx, `SELECT `+textFields+` FROM sms_messages WHERE org_id = $1 AND lead_id IS NULL AND from_number = $2 ORDER BY created_at, id`, sc.orgID, st.phone)
 	if err != nil {
 		return nil, err
 	}

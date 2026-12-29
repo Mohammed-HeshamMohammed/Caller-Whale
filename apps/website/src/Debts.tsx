@@ -5,6 +5,7 @@ import { convertMinor, formatMinor } from "./currency.ts";
 import { useMainCurrency } from "./MainCurrency.tsx";
 import { needsSecondStep, useSecondStep } from "./SecondStep.tsx";
 import { CostsManager, dayText, inMain, money, moneyDigits, useLoad, type Api } from "./OwnerViews.tsx";
+import { Loading } from "./ui.tsx";
 
 type Payment = { id: string; amount_minor: number; day: string; note: string };
 type Debt = {
@@ -163,7 +164,7 @@ export function DebtsManager({ request, auth, saved }: { request: Api; auth: Aut
           </select></label>
           {person === "" && <label>Name<input required maxLength={80} value={party} onChange={event => setParty(event.target.value)} placeholder="City Bank, supplier…" autoComplete="off" /></label>}
           <label>Reason<input required maxLength={120} value={reason} onChange={event => setReason(event.target.value)} placeholder={direction === "we_owe" ? "Loan, unpaid bill, paid from own pocket…" : "Pay advance, unpaid invoice…"} autoComplete="off" /></label>
-          <label>Amount<input required inputMode="decimal" value={amount} onChange={event => setAmount(event.target.value.replace(/[^0-9.]/g, ""))} placeholder="0.00" /></label>
+          <label>Amount<input maxLength={15} required inputMode="decimal" value={amount} onChange={event => setAmount(event.target.value.replace(/[^0-9.]/g, ""))} placeholder="0.00" /></label>
           <CurrencySelect label="Currency" value={currency} onChange={setCurrency} required />
           <label>Started<input type="date" required max={today()} value={started} onChange={event => setStarted(event.target.value)} /></label>
           <label>Due (optional)<input type="date" min={started} value={due} onChange={event => setDue(event.target.value)} /></label>
@@ -193,7 +194,7 @@ export function DebtsManager({ request, auth, saved }: { request: Api; auth: Aut
           <button key={key} type="button" aria-pressed={show === key} className={show === key ? "is-current" : ""} onClick={() => setShow(key)}>{name}</button>)}</div>}
       </div>
       {main.ratesUnavailable && new Set(debts.map(d => d.currency)).size > 1 && <p className="notice" role="note">Exchange rates are not available right now, so totals in more than one currency are listed per currency.</p>}
-      {loading && !data ? <p role="status" className="muted">Loading…</p> : error ? <p className="notice bad" role="alert">{error}</p> : shown.length === 0 ?
+      {loading && !data ? <Loading kind="table" /> : error ? <p className="notice bad" role="alert">{error}</p> : shown.length === 0 ?
         <div className="admin-empty"><h3>{debts.length ? "Nothing left open" : "No debts yet"}</h3><p>{debts.length ? "Every debt is paid. Choose All to see them." : "Add what the company owes or is owed, by the company or by one person."}</p></div> :
         <div className="admin-table-wrap"><table className="admin-table debts-table"><thead><tr><th scope="col">Who</th><th scope="col">Which way</th><th scope="col">Reason</th><th scope="col">Amount</th><th scope="col">Left</th><th scope="col">Due</th><th scope="col"><span className="sr-only">Actions</span></th></tr></thead>
           <tbody>{shown.map(debt => <Fragment key={debt.id}>
@@ -212,7 +213,7 @@ export function DebtsManager({ request, auth, saved }: { request: Api; auth: Aut
             </tr>
             {paying === debt.id && <tr className="row-detail"><td colSpan={7}>
               <form className="staff-form debt-pay" onSubmit={pay(debt)}><div className="staff-fields">
-                <label>Payment ({debt.currency})<input required inputMode="decimal" autoFocus value={payAmount} onChange={event => setPayAmount(event.target.value.replace(/[^0-9.]/g, ""))} /></label>
+                <label>Payment ({debt.currency})<input maxLength={15} required inputMode="decimal" autoFocus value={payAmount} onChange={event => setPayAmount(event.target.value.replace(/[^0-9.]/g, ""))} /></label>
                 <label>Paid on<input type="date" required min={debt.started} max={today()} value={payDay} onChange={event => setPayDay(event.target.value)} /></label>
                 <label>Note (optional)<input maxLength={200} value={payNote} onChange={event => setPayNote(event.target.value)} autoComplete="off" /></label>
                 <button type="submit" className="button primary" disabled={busy}>{busy ? "Saving…" : "Save payment"}</button>

@@ -18,10 +18,12 @@ import (
 	"net/http/httputil"
 	"net/url"
 	"os"
+	"slices"
 	"strconv"
 	"strings"
 	"sync"
 	"time"
+	"unicode/utf8"
 )
 
 const (
@@ -40,6 +42,7 @@ type config struct {
 	monitoring     *route
 	importWorker   *route // upload admission and pieces stay in the import worker's own container
 	skipTracing    *route // checks of a list's phone numbers run in their own container (DAT-11)
+	notifications  *route // what each person was told, kept by the notification service in its own container
 	billing        *route // the payment providers' signed webhooks and the public plans go to billing (nil: off)
 	routes         map[string]*route
 	authJWKS       string // the auth service's public keys: the only thing the gateway knows about sign-in
@@ -121,6 +124,17 @@ func loadConfig(getenv func(string) string) (config, error) {
 			return c, errors.New("SKIP_TRACING_URL needs an http(s) origin and CORE_HOST")
 		}
 		c.skipTracing = &route{host: core, upstream: u}
+	}
+	noticeTarget := strings.TrimSpace(getenv("NOTIFICATIONS_URL"))
+	if noticeTarget == "" && core != "" {
+		noticeTarget = "http://notifications:8102"
+	}
+	if noticeTarget != "" {
+		u, err := url.Parse(noticeTarget)
+		if err != nil || (u.Scheme != "http" && u.Scheme != "https") || u.Host == "" || u.Path != "" || u.RawQuery != "" || u.Fragment != "" || core == "" {
+			return c, errors.New("NOTIFICATIONS_URL needs an http(s) origin and CORE_HOST")
+		}
+		c.notifications = &route{host: core, upstream: u}
 	}
 	if target := strings.TrimSpace(getenv("BILLING_URL")); target != "" {
 		u, err := url.Parse(target)
@@ -292,6 +306,9 @@ func newGateway(cfg config) *gateway {
 	if cfg.skipTracing != nil {
 		routes = append(routes, cfg.skipTracing)
 	}
+	if cfg.notifications != nil {
+		routes = append(routes, cfg.notifications)
+	}
 	if cfg.billing != nil {
 		routes = append(routes, cfg.billing)
 	}
@@ -390,11 +407,17 @@ func (g *gateway) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	// One spelling per path: what is checked here is what the service behind reads, with no ".." or encoded slash
-	// between them.
+	// between them. Text no database holds (a NUL, bytes that are not UTF-8) goes no further, in the path or the query.
 	lower := strings.ToLower(r.URL.EscapedPath())
-	if strings.Contains(r.URL.Path, "..") || strings.Contains(r.URL.Path, "//") || strings.Contains(lower, "%2f") || strings.Contains(lower, "%5c") || strings.Contains(lower, "%00") || strings.Contains(lower, "%2e") {
+	if strings.Contains(r.URL.Path, "..") || strings.Contains(r.URL.Path, "//") || strings.Contains(lower, "%2f") || strings.Contains(lower, "%5c") || strings.Contains(lower, "%2e") || !plainText(r.URL.Path) || !plainQuery(r.URL.RawQuery) {
 		g.scans.miss(caller, g.now())
 		writeJSON(w, http.StatusBadRequest, map[string]any{"error": "Bad request."})
+		return
+	}
+	// Whether a service runs, which version it is and what it is busy with is for the private network, where the monitoring asks it.
+	if !rt.core && slices.Contains([]string{"/healthz", "/readyz", "/version", "/status", "/metrics"}, strings.ToLower(strings.TrimRight(r.URL.Path, "/"))) {
+		g.scans.miss(caller, g.now())
+		notFound(w)
 		return
 	}
 	limit := g.ips
@@ -539,6 +562,10 @@ func (g *gateway) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		g.cfg.skipTracing.proxy.ServeHTTP(w, r)
 		return
 	}
+	if rt.core && g.cfg.notifications != nil && (r.URL.Path == "/api/v1/notifications" || strings.HasPrefix(r.URL.Path, "/api/v1/notifications/")) {
+		g.cfg.notifications.proxy.ServeHTTP(w, r)
+		return
+	}
 	rt.proxy.ServeHTTP(w, r)
 }
 
@@ -639,4 +666,18 @@ func (l *limiter) allow(key string, now time.Time) bool {
 	}
 	l.counts[key]++
 	return l.counts[key] <= l.limit
+}
+
+// plainText is text every service and database can hold.
+func plainText(s string) bool { return utf8.ValidString(s) && !strings.Contains(s, "\x00") }
+
+// plainQuery is a query of plain text only, read as the services behind read it.
+func plainQuery(raw string) bool {
+	values, _ := url.ParseQuery(raw)
+	for name, list := range values {
+		if !plainText(name) || slices.ContainsFunc(list, func(v string) bool { return !plainText(v) }) {
+			return false
+		}
+	}
+	return true
 }

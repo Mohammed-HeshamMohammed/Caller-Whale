@@ -220,6 +220,31 @@ func TestDraftingAReply(t *testing.T) {
 	if n := w.count(`SELECT count(*) FROM support_messages`); n != 1 {
 		t.Error("the draft was sent")
 	}
+	// As it is written: the pieces, then the whole draft; one that breaks off says so and is not counted as a draft.
+	for end, want := range map[string]string{
+		`data: {"text":"Open Import.","usage":{"cost_micros":5}}` + "\n\n": `data: {"text":"Open Import."}`,
+		`data: {"error":{"message":"x"}}` + "\n\n":                         `data: {"error":"The assistant did not answer. Try again in a moment."}`,
+		"": `data: {"error":"The assistant did not answer. Try again in a moment."}`,
+	} {
+		writing := httptest.NewServer(http.HandlerFunc(func(rw http.ResponseWriter, r *http.Request) {
+			rw.Header().Set("Content-Type", "text/event-stream")
+			_, _ = rw.Write([]byte("data: {\"more\":\"Open \"}\n\n" + end))
+		}))
+		w.s.cfg.assistantURL = writing.URL
+		before := w.count(`SELECT count(*) FROM access_log WHERE action = 'staff.reply_drafted'`)
+		req := httptest.NewRequest("POST", "/v1/admin/support-chats/"+chat+"/draft", strings.NewReader(`{"help":"","stream":true}`))
+		req.Header.Set("Authorization", "Bearer "+token["owner@example.com"])
+		rec := httptest.NewRecorder()
+		w.h.ServeHTTP(rec, req)
+		writing.Close()
+		if got := strings.TrimSpace(rec.Body.String()); rec.Header().Get("Content-Type") != "text/event-stream" || got != "data: {\"more\":\"Open \"}\n\n"+want {
+			t.Errorf("as it is written: %q", got)
+		}
+		if made := w.count(`SELECT count(*) FROM access_log WHERE action = 'staff.reply_drafted'`) - before; (made == 1) != strings.Contains(want, "text") {
+			t.Errorf("%d drafts counted for %q", made, want)
+		}
+	}
+	w.s.cfg.assistantURL = ai.URL
 	// A long conversation is cut from its oldest end: the message being answered is always in the draft (CRM-47).
 	for i := 0; i < 9; i++ {
 		if _, err := w.s.db.Exec(context.Background(), `INSERT INTO support_messages (thread_id, author_id, from_staff, body, created_at) VALUES ($1, $2, false, $3, now() + $4 * interval '1 second')`,

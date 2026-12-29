@@ -4,6 +4,7 @@ import type { Api } from "./OwnerViews.tsx";
 import { describeEntry, type HistoryEntry } from "./AccessHistory.tsx";
 import { FEATURES } from "./Agencies.tsx";
 import { needsSecondStep, useSecondStep } from "./SecondStep.tsx";
+import { Loading } from "./ui.tsx";
 
 type Agency = { org_id: string; name: string; owner_name: string; features: string[] };
 
@@ -27,7 +28,7 @@ export function Switches({ request, auth, onAgency }: { request: Api; auth: Auth
     catch (error) { if (needsSecondStep(error)) { setBusy(false); throw error; } setMessage(error instanceof Error ? error.message : "That could not be changed."); }
     setBusy(false);
   });
-  if (!agencies) return <p className="muted" role="status">Loading…</p>;
+  if (!agencies) return <Loading kind="table" />;
   // A switch an agency still has on but this page has no words for is shown too, by its key.
   const names = [...new Set([...Object.keys(FEATURES), ...agencies.flatMap(agency => agency.features)])];
   return <section className="admin-manage card" aria-label="Feature switches">
@@ -49,6 +50,6 @@ export function Switches({ request, auth, onAgency }: { request: Api; auth: Auth
       </div>;
     })}
     <h3>Changes</h3>
-    {log === null ? <p className="muted" role="status">Loading…</p> : log.length === 0 ? <p className="muted">No change is recorded yet.</p> : <ol className="access-history-list">{log.map(entry => <li key={String(entry.id)}><time>{new Date(entry.at * 1000).toLocaleString()}</time><span>{describeEntry(entry, "platform")}</span></li>)}</ol>}
+    {log === null ? <Loading /> : log.length === 0 ? <p className="muted">No change is recorded yet.</p> : <ol className="access-history-list">{log.map(entry => <li key={String(entry.id)}><time>{new Date(entry.at * 1000).toLocaleString()}</time><span>{describeEntry(entry, "platform")}</span></li>)}</ol>}
   </section>;
 }

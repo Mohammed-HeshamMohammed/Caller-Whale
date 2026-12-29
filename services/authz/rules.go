@@ -149,6 +149,9 @@ func settleScopes(f *facts, scopeSet map[string]bool, restrictions, ownTeams []s
 	if !scopeSet["team"] {
 		f.teamScope = nil
 	}
+	if slices.Equal(f.scopes, []string{"shared"}) { // a client's person sees what is shared with them; a team left on their membership gives nothing
+		f.teams = nil
+	}
 }
 
 // knownAction is true for an action a grant can be asked for.

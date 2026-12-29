@@ -211,6 +211,34 @@ func TestSkipTracingHasItsOwnContainerBehindTheTokenCheck(t *testing.T) {
 	}
 }
 
+func TestTheNotificationListHasItsOwnContainerBehindTheTokenCheck(t *testing.T) {
+	var reached atomic.Int32
+	notices := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if reached.Add(1); r.Header.Get("Authorization") == "" {
+			t.Error("the person's sign-in did not come along")
+		}
+	}))
+	defer notices.Close()
+	w := newWorld(t, map[string]string{"NOTIFICATIONS_URL": notices.URL})
+	for path, there := range map[string]bool{"/api/v1/notifications": true, "/api/v1/notifications/read": true, "/api/v1/notificationsx": false, "/api/v1/projects": false} {
+		before := reached.Load()
+		if rec := w.do(appHost, "GET", path, w.token(nil)); rec.Code != 200 || (reached.Load() > before) != there {
+			t.Fatalf("%s: %d, went to the notification service: %v", path, rec.Code, reached.Load() > before)
+		}
+		if rec := w.do(appHost, "GET", path, ""); there && (rec.Code != 401 || reached.Load() != before+1) {
+			t.Fatalf("%s reached the notification service without a sign-in: %d", path, rec.Code)
+		}
+	}
+	// What only other services may ask stays inside, whichever way it is written.
+	if rec := w.do(appHost, "POST", "/v1/notices", w.token(nil)); rec.Code != 404 {
+		t.Fatalf("adding a notice from outside: %d", rec.Code)
+	}
+	notices.Close()
+	if rec := w.do(appHost, "GET", "/api/v1/projects", w.token(nil)); rec.Code != 200 {
+		t.Fatal("the rest of the CRM stopped with it")
+	}
+}
+
 func TestInternalRoutesNeverLeave(t *testing.T) {
 	w := newWorld(t, nil)
 	for _, path := range []string{"/internal/jobs/claim", "/internal", "/readyz"} {
@@ -380,8 +408,17 @@ func TestOddSpellingsOfAPathAreRefused(t *testing.T) {
 			t.Fatalf("%s: got %d", path, rec.Code)
 		}
 	}
+	// Text no database holds: a NUL or bytes that are not UTF-8, in the path or in the query, whatever else the query carries.
+	for _, address := range []string{"/api/v1/leads/%ff", "/api/v1/leads/search?q=a%00b", "/api/v1/leads/search?q=%ff%fe", "/api/v1/leads/search?%00=1", "/api/v1/leads/search?x=%zz&q=%00"} {
+		if rec := w.do(appHost, "GET", address, w.token(nil)); rec.Code != 400 {
+			t.Fatalf("%s: got %d", address, rec.Code)
+		}
+	}
 	if w.reached.Load() != 0 {
 		t.Fatal("an odd path reached the core API")
+	}
+	if rec := w.do(appHost, "GET", "/api/v1/leads/search?q=%D8%A3%D8%AD%D9%85%D8%AF%20100%25", w.token(nil)); rec.Code != 200 {
+		t.Fatalf("an Arabic name and a percent sign: %d", rec.Code)
 	}
 }
 
@@ -617,5 +654,18 @@ func TestMCPHostMustBeOneOfTheRoutes(t *testing.T) {
 	env := map[string]string{"ROUTES": "a.example=http://a:1", "CORE_HOST": "a.example", "AUTH_JWKS_URL": "http://auth:8101/.well-known/jwks.json", "MCP_HOST": "other.example"}
 	if _, err := loadConfig(func(k string) string { return env[k] }); err == nil {
 		t.Fatal("MCP_HOST outside ROUTES must stop the gateway starting")
+	}
+}
+
+// A service behind the gateway says how it is and which version runs to the private network only, whatever the spelling.
+func TestAServicesOwnHealthIsNotForOutside(t *testing.T) {
+	w := newWorld(t, nil)
+	for _, path := range []string{"/healthz", "/readyz", "/version", "/status", "/metrics", "/Healthz", "/healthz/"} {
+		if rec := w.do(grafHost, "GET", path, w.staffToken()); rec.Code != 404 || strings.Contains(rec.Body.String(), "path") {
+			t.Errorf("%s: %d %s", path, rec.Code, rec.Body)
+		}
+	}
+	if rec := w.do(grafHost, "GET", "/api/health", w.staffToken()); rec.Code != 200 {
+		t.Errorf("a path that only resembles one: %d", rec.Code)
 	}
 }

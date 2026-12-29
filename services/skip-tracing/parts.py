@@ -166,17 +166,51 @@ def whole_list_rows(why: str, numbers: array) -> str:
 
 
 class Results:
-    """What a finished check found, best first. In memory, so nothing of a list is left when the service stops, but packed: a list of
-    400,000 leads takes under 100 MB."""
+    """What a finished check found, best first, in a file of its own until it is saved: no phone number, email or address, and packed (a
+    list of 400,000 leads takes under 100 MB). With `leads` the file is made; without, one made earlier is opened."""
 
-    def __init__(self, leads: Leads, order: str) -> None:
-        self.db = sqlite3.connect(":memory:", check_same_thread=False)
-        self.db.execute("CREATE TABLE results (place INTEGER PRIMARY KEY, id TEXT, name TEXT, before TEXT, blocked INTEGER, verdict TEXT, why TEXT)")
-        self.db.executemany("INSERT INTO results (id, name, before, blocked, verdict, why) VALUES (?, ?, ?, ?, ?, ?)",
-                            leads.db.execute(f"SELECT id, name, before, blocked, verdict, why FROM leads ORDER BY {order}, n"))
-        self.db.commit()
-        self.count = leads.count
-        self.counts = dict(self.db.execute("SELECT verdict, count(*) FROM results GROUP BY verdict ORDER BY min(place)"))
+    def __init__(self, path: Path, leads: Leads | None = None, order: str = "", about: dict | None = None) -> None:
+        self.path = path
+        if leads:
+            making = path.with_suffix(".making")  # one half written is never taken for a whole one
+            making.unlink(missing_ok=True)
+            db = sqlite3.connect(making)
+            try:
+                db.executescript("""
+                    PRAGMA journal_mode = OFF; PRAGMA synchronous = OFF;
+                    CREATE TABLE results (place INTEGER PRIMARY KEY, id TEXT, name TEXT, before TEXT, blocked INTEGER, verdict TEXT, why TEXT);
+                    CREATE TABLE about (one INTEGER PRIMARY KEY, about TEXT);
+                """)
+                db.executemany("INSERT INTO results (id, name, before, blocked, verdict, why) VALUES (?, ?, ?, ?, ?, ?)",
+                               leads.db.execute(f"SELECT id, name, before, blocked, verdict, why FROM leads ORDER BY {order}, n"))
+                db.execute("INSERT INTO about VALUES (1, ?)", (json.dumps(about),))
+                db.commit()
+            except BaseException:
+                db.close()
+                making.unlink(missing_ok=True)
+                raise
+            db.close()
+            making.replace(path)
+        self.size = path.stat().st_size
+        self.db = sqlite3.connect(path, check_same_thread=False)
+        try:
+            self.count = self.db.execute("SELECT count(*) FROM results").fetchone()[0]
+            self.counts = dict(self.db.execute("SELECT verdict, count(*) FROM results GROUP BY verdict ORDER BY min(place)"))
+        except sqlite3.Error:  # not a file of ours, or a damaged one
+            self.db.close()
+            raise
+
+    def note(self, about: dict) -> None:
+        """Keeps what the check is, and how far its saving got, with the results."""
+        with self.db:
+            self.db.execute("INSERT OR REPLACE INTO about VALUES (1, ?)", (json.dumps(about),))
+
+    def about(self) -> dict:
+        return json.loads(self.db.execute("SELECT about FROM about").fetchone()[0])
+
+    def discard(self) -> None:
+        self.db.close()
+        self.path.unlink(missing_ok=True)
 
     def rows(self, offset: int, limit: int) -> list[dict]:
         found = self.db.execute("SELECT id, name, verdict, why FROM results WHERE place > ? ORDER BY place LIMIT ?", (offset, limit)).fetchall()

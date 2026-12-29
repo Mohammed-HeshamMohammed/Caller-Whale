@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import type { Auth } from "@callerwhale/auth-client";
 import { CurrencySelect } from "./CurrencySelect.tsx";
 import { applyLiveCurrencyData, currencyForCountry, currencyForLocale, currencyName, type Rates } from "./currency.ts";
+import { steadyFetch } from "@callerwhale/auth-client/steady-fetch.js";
 
 type Fx = Rates & { country?: string; currency?: string; digits?: Record<string, number>; regions?: Record<string, string> };
 
@@ -30,7 +31,7 @@ export function useMainCurrency(load: () => Promise<Fx | null>, saved: string | 
 
 /** The Profile page's "Main currency" setting, beside the connected accounts. */
 export function MainCurrency({ auth, authBase, saved, onSaved }: { auth: Auth; authBase: string; saved: string; onSaved: () => void }) {
-  const main = useMainCurrency(() => fetch(`${authBase}/v1/fx`).then(res => (res.ok ? res.json() : null)), saved);
+  const main = useMainCurrency(() => steadyFetch(`${authBase}/v1/fx`).then(res => (res.ok ? res.json() : null)), saved);
   const [choice, setChoice] = useState(saved || "");
   const [state, setState] = useState({ busy: false, message: "", error: "" });
   useEffect(() => setChoice(saved || ""), [saved]);
@@ -40,7 +41,7 @@ export function MainCurrency({ auth, authBase, saved, onSaved }: { auth: Auth; a
     try {
       const token = await auth.accessToken();
       if (!token) throw new Error("Sign in again to continue.");
-      const response = await fetch(`${authBase}/v1/me/currency`, { method: "POST", headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" }, body: JSON.stringify({ currency: value }) });
+      const response = await steadyFetch(`${authBase}/v1/me/currency`, { method: "POST", headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" }, body: JSON.stringify({ currency: value }) });
       const answer = await response.json().catch(() => null);
       if (!response.ok) throw new Error(answer?.error || "Could not save your currency.");
       setChoice(value);

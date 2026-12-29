@@ -18,6 +18,9 @@ ENV PYTHONUNBUFFERED=1
 RUN python -c "import server, checks; e = checks.Engine(); e.call('project.open_workspace', {'name': 'build'}); e.close()"
 ENV PORT=8128
 EXPOSE 8128
+# Results wait here until they are saved; a new volume mounted here takes over the owner.
+RUN mkdir /results && chown 65532:65532 /results
+ENV RESULTS_DIR=/results
 USER 65532:65532
 # The image has no curl or wget, so it checks itself; in Coolify turn its own Health Check off and this one is used.
 HEALTHCHECK --interval=30s --timeout=5s --start-period=15s CMD ["python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8128/healthz', timeout=3)"]

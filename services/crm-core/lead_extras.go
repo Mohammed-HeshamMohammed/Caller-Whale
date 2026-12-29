@@ -6,6 +6,7 @@ import (
 	"context"
 	"errors"
 	"net/http"
+	"regexp"
 	"slices"
 	"strings"
 	"time"
@@ -38,6 +39,9 @@ func (s *server) listTags(q *req) error {
 	return nil
 }
 
+// tagColor is a color and nothing else: it goes into the page's styles.
+var tagColor = regexp.MustCompile(`^(#[0-9a-fA-F]{3,8}|[a-zA-Z]*)$`)
+
 // createTag answers POST /api/v1/tags: an agency tag by the owner or an admin, a team tag by that team's leads (D230).
 func (s *server) createTag(q *req) error {
 	var body struct {
@@ -51,6 +55,9 @@ func (s *server) createTag(q *req) error {
 	body.Name = strings.TrimSpace(body.Name)
 	if body.Name == "" || len(body.Name) > 40 || len(body.Color) > 20 {
 		return bad("Name the tag in 40 characters or fewer.")
+	}
+	if !tagColor.MatchString(body.Color) {
+		return bad("A tag's color is a name or a code like #2f6fed.")
 	}
 	var team any
 	if body.TeamID == "" {

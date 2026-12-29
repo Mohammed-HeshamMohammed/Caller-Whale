@@ -63,11 +63,17 @@ func (s *server) connectorPeople(w http.ResponseWriter, r *http.Request) error {
 	if _, err := s.authzCall(r, http.MethodGet, "/v1/orgs/"+body.Org+"/members", nil, &listed); err != nil {
 		return err
 	}
+	ids := []string{}
+	for _, m := range listed.Members {
+		ids = append(ids, m.UserID)
+	}
+	accounts, err := s.accounts(r.Context(), ids)
+	if err != nil {
+		return err
+	}
 	people := []map[string]any{}
 	for _, m := range listed.Members {
-		var name string
-		_ = s.db.QueryRow(r.Context(), "SELECT display_name FROM users WHERE id=$1", m.UserID).Scan(&name)
-		people = append(people, map[string]any{"user_id": m.UserID, "name": name, "roles": nonNilStrings(m.Roles), "team_ids": nonNilStrings(m.TeamIDs), "suspended": m.SuspendedAt != nil})
+		people = append(people, map[string]any{"user_id": m.UserID, "name": accounts[m.UserID].Name, "roles": nonNilStrings(m.Roles), "team_ids": nonNilStrings(m.TeamIDs), "suspended": m.SuspendedAt != nil})
 	}
 	teams := []map[string]any{}
 	for _, t := range listed.Teams {

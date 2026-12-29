@@ -28,20 +28,20 @@ const refusedBeforeRinging = "403"
 var errLinesBusy = &apiError{http.StatusServiceUnavailable, "lines_busy", "All phone lines are busy right now. Try again in a moment."}
 
 // takeLine keeps a line for a person's call: insert makes its record, once the account has room. It waits for that until the time given.
-func (s *server) takeLine(ctx context.Context, user string, until time.Time, insert func(pgx.Tx) error) error {
+func (s *server) takeLine(ctx context.Context, org, user string, until time.Time, insert func(pgx.Tx) error) error {
 	for {
-		took, err := s.tryLine(ctx, user, insert)
+		took, err := s.tryLine(ctx, org, user, insert)
 		if took || err != nil {
 			return err
 		}
 		if !sleepUntil(ctx, until, lineLook) {
-			log.Printf("WARN account_calls_high: a call found no free line, all %d are taken", s.cfg.callsAtOnce)
+			log.Printf("WARN account_calls_high: a call found no free line of the account's %d", s.cfg.callsAtOnce)
 			return errLinesBusy
 		}
 	}
 }
 
-func (s *server) tryLine(ctx context.Context, user string, insert func(pgx.Tx) error) (bool, error) {
+func (s *server) tryLine(ctx context.Context, org, user string, insert func(pgx.Tx) error) (bool, error) {
 	tx, err := s.st.db.Begin(ctx)
 	if err != nil {
 		return false, err
@@ -56,9 +56,11 @@ func (s *server) tryLine(ctx context.Context, user string, insert func(pgx.Tx) e
 		if _, err = tx.Exec(ctx, `SELECT pg_advisory_xact_lock(hashtext('telnyx:lines'))`); err != nil {
 			return false, err
 		}
-		if going, err = s.linesTaken(ctx, tx); err != nil || going >= limit {
+		taken, err := s.linesTaken(ctx, tx, org)
+		if err != nil || !taken.roomFor(limit) {
 			return false, err
 		}
+		going = taken.all
 	}
 	if err = insert(tx); err != nil {
 		return false, err
@@ -73,15 +75,30 @@ func (s *server) tryLine(ctx context.Context, user string, insert func(pgx.Tx) e
 	return true, nil
 }
 
+// lines are the account's calls going out now: everybody's, the asking agency's own, and how many other agencies have one.
+type lines struct{ all, own, others int }
+
+// roomFor says whether the agency may take one more line. Any free one is good while it has less than its share, which is what each
+// would have if one more agency came than are calling now. Past that it leaves the last tenth free (1 of 10), so an agency with many
+// callers never keeps another's first call waiting, and the lines that come free go to those who have fewer.
+func (l lines) roomFor(limit int) bool {
+	if l.all >= limit {
+		return false
+	}
+	share := max(1, limit/(l.others+2))
+	return l.own < share || l.all < limit-(limit+5)/10
+}
+
 // linesTaken is how many calls go out on the account now, every agency's: each call to a lead, and each call passed on to a phone
 // number, which is a second one. As in oneCallAtATime, one that was never answered counts only while it can still be ringing. A call's
 // way to the agent's browser is not counted.
-func (s *server) linesTaken(ctx context.Context, tx pgx.Tx) (n int, err error) {
-	err = tx.QueryRow(ctx, `SELECT coalesce(sum((direction = 'outgoing')::int + (transfer_to <> '' AND transfer_to NOT LIKE 'sip:%')::int), 0)::int FROM calls
-		WHERE report_state = 'live' AND ended_at IS NULL
-			AND created_at > now() - CASE WHEN answered_at IS NULL THEN make_interval(secs => $1) ELSE interval '4 hours' END`,
-		float64(s.cfg.ringSeconds+60)).Scan(&n)
-	return n, err
+func (s *server) linesTaken(ctx context.Context, tx pgx.Tx, org string) (l lines, err error) {
+	err = tx.QueryRow(ctx, `SELECT coalesce(sum(n), 0)::int, coalesce(sum(n) FILTER (WHERE org_id = $2), 0)::int, (count(*) FILTER (WHERE n > 0 AND org_id <> $2))::int
+		FROM (SELECT org_id, sum((direction = 'outgoing')::int + (transfer_to <> '' AND transfer_to NOT LIKE 'sip:%')::int) AS n FROM calls
+			WHERE report_state = 'live' AND ended_at IS NULL
+				AND created_at > now() - CASE WHEN answered_at IS NULL THEN make_interval(secs => $1) ELSE interval '4 hours' END GROUP BY org_id) going`,
+		float64(s.cfg.ringSeconds+60), org).Scan(&l.all, &l.own, &l.others)
+	return l, err
 }
 
 // dialWhenFree dials, and asks again after 1, 2, 4... seconds while Telnyx says the account has too many calls. Any other answer, or

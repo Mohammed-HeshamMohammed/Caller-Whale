@@ -17,6 +17,7 @@ import (
 	"regexp"
 	"slices"
 	"strings"
+	"unicode/utf8"
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
@@ -85,7 +86,7 @@ func (s *server) agencySupportChats(w http.ResponseWriter, r *http.Request) erro
 			return err
 		}
 		subject, text := strings.TrimSpace(body.Subject), strings.TrimSpace(body.Body)
-		if len(subject) < 3 || len(subject) > 150 || text == "" || len(text) > 5000 {
+		if n := utf8.RuneCountInString(subject); n < 3 || n > 150 || text == "" || len(text) > 5000 {
 			return bad("Give a subject (3 to 150 characters) and your message (up to 5,000).")
 		}
 		var open int
@@ -152,7 +153,11 @@ func (s *server) chatAccess(r *http.Request, id string) (c claims, staff bool, o
 	return c, false, org, openedBy, status, nil
 }
 
-// supportChat is GET /v1/support-chats/{id}: the conversation with its messages.
+// supportPage is how many messages of a conversation come at once.
+const supportPage = 50
+
+// supportChat is GET /v1/support-chats/{id}?before=: the conversation with its latest messages, or the ones before that message. `more`:
+// there are earlier ones.
 func (s *server) supportChat(w http.ResponseWriter, r *http.Request) error {
 	id := r.PathValue("id")
 	_, _, org, _, status, err := s.chatAccess(r, id)
@@ -161,7 +166,9 @@ func (s *server) supportChat(w http.ResponseWriter, r *http.Request) error {
 	}
 	rows, err := s.db.Query(r.Context(), `SELECT jsonb_build_object('id', m.id, 'from_staff', m.from_staff, 'author', CASE WHEN m.from_staff THEN 'Caller Whale' ELSE coalesce(u.display_name, '') END,
 			'body', m.body, 'created_at', m.created_at)
-		FROM support_messages m LEFT JOIN users u ON u.id::text = m.author_id::text WHERE m.thread_id = $1 ORDER BY m.created_at`, id)
+		FROM support_messages m LEFT JOIN users u ON u.id::text = m.author_id::text
+		WHERE m.thread_id = $1 AND ($2 = '' OR (m.created_at, m.id::text) < (SELECT created_at, id::text FROM support_messages WHERE thread_id = $1 AND id::text = $2))
+		ORDER BY m.created_at DESC, m.id::text DESC LIMIT $3`, id, r.URL.Query().Get("before"), supportPage+1)
 	if err != nil {
 		return err
 	}
@@ -169,7 +176,12 @@ func (s *server) supportChat(w http.ResponseWriter, r *http.Request) error {
 	if err != nil {
 		return err
 	}
-	writeJSON(w, http.StatusOK, map[string]any{"id": id, "org_id": org, "status": status, "messages": list})
+	more := len(list) > supportPage
+	if more {
+		list = list[:supportPage]
+	}
+	slices.Reverse(list)
+	writeJSON(w, http.StatusOK, map[string]any{"id": id, "org_id": org, "status": status, "messages": list, "more": more})
 	return nil
 }
 
@@ -499,14 +511,14 @@ func (s *server) sendFeedback(w http.ResponseWriter, r *http.Request) error {
 		return err
 	}
 	note := strings.TrimSpace(body.Note)
-	if len(note) < 3 || len(note) > 3000 {
+	if n := utf8.RuneCountInString(note); n < 3 || n > 3000 {
 		return bad("Write your feedback (3 to 3,000 characters).")
 	}
 	if !versionShape.MatchString(body.Version) {
 		body.Version = ""
 	}
 	var org any
-	if _, err := uuid.Parse(body.OrgID); err == nil {
+	if _, err := s.workspaceMember(r, body.OrgID); err == nil { // never another agency's name on it
 		org = body.OrgID
 	}
 	ctx := r.Context()

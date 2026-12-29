@@ -14,6 +14,7 @@ import (
 type facts struct {
 	Direction        string
 	Answered         bool
+	TakenByPerson    bool // an incoming call one of the agency's people answered; this service answers every one first
 	Ended            bool
 	AMD              string // human, machine, not_sure, silence, fax, or empty when detection was not asked for or not heard
 	HangupCause      string
@@ -27,6 +28,9 @@ type facts struct {
 
 // The outcomes the person may choose after a call that a human answered (wrap-up). The others come from the carrier.
 var dispositions = []string{"Reached", "Not interested", "Callback", "Transfer", "Language barrier", "Wrong person", "Wrong number", "Do not call", "Dead call"}
+
+// missedCall is a lead's call that nobody took, with or without a voicemail: the CRM gives their agent a callback to make now.
+const missedCall = "Missed call"
 
 func validDisposition(label string) string {
 	for _, d := range dispositions {
@@ -61,16 +65,10 @@ func (f facts) dropped() bool {
 }
 
 // classify answers the outcome label for the CRM and whether it must wait for the person's wrap-up first. An empty label
-// means the call is not logged in the CRM (a missed inbound call: there was no attempt to reach the lead).
+// means the call is not logged in the CRM.
 func classify(f facts) (label string, waitForPerson bool) {
-	if f.Direction == "incoming" {
-		if f.Answered {
-			if d := validDisposition(f.Disposition); d != "" {
-				return d, false
-			}
-			return "Reached", false
-		}
-		return "", false
+	if f.Direction == "incoming" && !f.TakenByPerson {
+		return missedCall, false
 	}
 	if f.Transferred {
 		return "Transfer", false
@@ -115,7 +113,7 @@ func classify(f facts) (label string, waitForPerson bool) {
 // reason is a short sentence for the call log: what the carrier said, in words.
 func reason(f facts) string {
 	switch {
-	case f.Direction == "incoming" && !f.Answered:
+	case f.Direction == "incoming" && !f.TakenByPerson:
 		return "Missed inbound call"
 	case f.Direction == "incoming":
 		return "Inbound call"

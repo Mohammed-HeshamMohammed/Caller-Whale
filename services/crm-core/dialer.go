@@ -11,6 +11,7 @@ package crm
 import (
 	"context"
 	"crypto/subtle"
+	"log"
 	"net/http"
 	"regexp"
 	"slices"
@@ -26,6 +27,7 @@ func (s *server) dialerRoutes(mux *http.ServeMux) {
 	mux.Handle("POST /internal/v1/dialer/leads-seen", s.dialerOnly(s.dialerLeadsSeen))
 	mux.Handle("POST /internal/v1/dialer/number", s.dialerOnly(s.dialerNumber))
 	mux.Handle("POST /internal/v1/dialer/find-lead", s.dialerOnly(s.dialerFindLead))
+	mux.Handle("POST /internal/v1/dialer/caller", s.dialerForAgency(s.dialerCaller))
 	mux.Handle("POST /internal/v1/dialer/strangers", s.dialerOnly(s.dialerStrangers)) // strangers.go
 	mux.Handle("POST /internal/v1/dialer/stranger-lead", s.dialerOnly(s.dialerStrangerLead))
 	mux.Handle("POST /internal/v1/dialer/calls", s.dialerOnly(s.dialerOp("call.record")))
@@ -186,9 +188,16 @@ func (s *server) dialerLead(w http.ResponseWriter, r *http.Request, ask dialerAs
 	// the asker's rank toward it, for who may send and take over.
 	reply["assignee_id"], reply["team_id"], reply["client_id"] = lead["assignee_id"], lead["team_id"], lead["client_id"]
 	reply["rank"] = threadRank(sc, lead)
-	leads, deputies := []string{}, []string{}
-	if team := asString(lead["team_id"]); team != "" {
-		if teams, err := s.rules.teams(ctx, sc.orgID); err == nil {
+	reply["team_leads"], reply["team_deputies"], reply["team_agents"] = s.teamPeople(ctx, sc.orgID, asString(lead["team_id"]))
+	writeJSON(w, http.StatusOK, reply)
+	return nil
+}
+
+// teamPeople are a team's leads, its deputies and its other people; without a team, or without a lead, the owner stands in (D20).
+func (s *server) teamPeople(ctx context.Context, org, team string) (leads, deputies, agents []string) {
+	leads, deputies, agents = []string{}, []string{}, []string{}
+	if team != "" {
+		if teams, err := s.rules.teams(ctx, org); err == nil {
 			for _, t := range teams {
 				if t.TeamID == team {
 					leads, deputies = nonNil(t.leads()), nonNil(t.DeputyIDs)
@@ -196,28 +205,61 @@ func (s *server) dialerLead(w http.ResponseWriter, r *http.Request, ask dialerAs
 			}
 		}
 	}
-	if len(leads) == 0 { // a team without a lead: the owner is told instead (D20)
-		if members, err := s.rules.members(ctx, sc.orgID); err == nil {
-			for _, m := range members {
-				if slices.Contains(m.Roles, "owner") || slices.Contains(m.Roles, "solo") {
-					leads = append(leads, m.UserID)
-				}
+	members, err := s.rules.members(ctx, org)
+	if err != nil {
+		return leads, deputies, agents
+	}
+	if len(leads) == 0 {
+		for _, m := range members {
+			if slices.Contains(m.Roles, "owner") || slices.Contains(m.Roles, "solo") {
+				leads = append(leads, m.UserID)
 			}
 		}
 	}
-	// The team's agents, for an incoming call that its own agent cannot take (D150).
-	agents := []string{}
-	if team := asString(lead["team_id"]); team != "" {
-		if members, err := s.rules.members(ctx, sc.orgID); err == nil {
-			for _, m := range members {
-				if slices.Contains(m.TeamIDs, team) && !slices.Contains(leads, m.UserID) {
-					agents = append(agents, m.UserID)
-				}
-			}
+	for _, m := range members {
+		if team != "" && slices.Contains(m.TeamIDs, team) && !slices.Contains(leads, m.UserID) {
+			agents = append(agents, m.UserID)
 		}
 	}
-	reply["team_agents"] = agents
-	reply["team_leads"], reply["team_deputies"] = leads, deputies
+	return leads, deputies, agents
+}
+
+// dialerCaller is POST /internal/v1/dialer/caller {org_id, user_id, phone}: the lead who calls from this number, whoever works it, with
+// who may be rung, and the number as user_id may see it. One that is no lead's is shown as a lead's of their own team is.
+func (s *server) dialerCaller(w http.ResponseWriter, r *http.Request, ask dialerAsk, sc scope) error {
+	key := phoneKey(ask.Phone)
+	if key == "" {
+		return bad("phone is required.")
+	}
+	ctx := r.Context()
+	shown := func(phone string, masks func(scope) bool) string {
+		if person, err := s.dialerScope(ctx, ask.OrgID, ask.UserID); err == nil {
+			if person, err = s.shownTo(ctx, person); err == nil && !masks(person) {
+				return phone
+			}
+		}
+		return maskPhone(phone)
+	}
+	tx, err := s.st.begin(ctx, sc)
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback(ctx)
+	lead, err := queryOne(ctx, tx, `SELECT to_jsonb(l) FROM leads l WHERE l.org_id = cw_org() AND l.deleted_at IS NULL AND l.id IN (`+leadsWithNumber("$1")+`)
+		ORDER BY l.archived_at IS NOT NULL, l.updated_at DESC LIMIT 1`, key)
+	if err != nil {
+		return err
+	}
+	tx.Rollback(ctx) // what follows asks on connections of its own
+	if lead == nil {
+		writeJSON(w, http.StatusOK, map[string]any{"found": false, "phone_shown": shown(ask.Phone, masksStrangers)})
+		return nil
+	}
+	team := asString(lead["team_id"])
+	reply := map[string]any{"found": true, "lead_id": lead["id"], "name": lead["name"], "phone": lead["phone"], "stage": lead["stage"], "verdict": lead["verdict"],
+		"do_not_call": lead["do_not_call"] == true, "assignee_id": lead["assignee_id"], "team_id": lead["team_id"], "client_id": lead["client_id"],
+		"phone_shown": shown(asString(lead["phone"]), func(person scope) bool { return masksFor(person, team) })}
+	reply["team_leads"], reply["team_deputies"], reply["team_agents"] = s.teamPeople(ctx, sc.orgID, team)
 	writeJSON(w, http.StatusOK, reply)
 	return nil
 }
@@ -424,8 +466,42 @@ func (s *server) dialerOp(kind string) func(http.ResponseWriter, *http.Request, 
 		if err != nil {
 			return err
 		}
+		if lead := str(ask.Payload, "lead_id"); kind == "call.record" && res.Status == "applied" && str(ask.Payload, "outcome") == missedCall {
+			s.tellMissedCall(r.Context(), sc.orgID, lead)
+		}
 		writeJSON(w, http.StatusOK, res)
 		return nil
+	}
+}
+
+// tellMissedCall puts a lead's call nobody took on the notification list of their agent, or of their team's leads when nobody works them.
+func (s *server) tellMissedCall(ctx context.Context, org, lead string) {
+	tx, err := s.st.begin(ctx, scope{orgID: org, scopes: []string{"organization"}})
+	if err != nil {
+		log.Printf("WARN missed call notice: %v", err)
+		return
+	}
+	defer tx.Rollback(ctx)
+	var agent, team string
+	if err := tx.QueryRow(ctx, `SELECT coalesce(assignee_id::text, ''), coalesce(team_id::text, '') FROM leads WHERE id = $1 AND org_id = cw_org()`, lead).Scan(&agent, &team); err != nil {
+		log.Printf("WARN missed call notice: %v", err)
+		return
+	}
+	to := []string{agent}
+	if agent == "" {
+		to, _, _ = s.teamPeople(ctx, org, team)
+	}
+	if len(to) == 0 {
+		return
+	}
+	send := s.noticer
+	if send == nil {
+		send = s.sendNotice
+	}
+	if err := send(ctx, map[string]any{"user_ids": to, "category": "work", "org_id": org, "kind": "call.missed", "group": "missed-calls",
+		"text": "A lead called and nobody answered. Call them back.", "text_many": "{n} leads called and nobody answered. Call them back.",
+		"link": "work/leads/" + lead, "link_many": "work/calls"}); err != nil {
+		log.Printf("WARN missed call notice: %v", err)
 	}
 }
 

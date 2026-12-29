@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import type { Auth } from "@callerwhale/auth-client";
 import { askedFrom, returnKind } from "./connect-check.ts";
+import { steadyFetch } from "@callerwhale/auth-client/steady-fetch.js";
 
 
 const SCOPE_TEXT: Record<string, string> = {
@@ -18,7 +19,7 @@ export function Connect({ auth, authBase, search }: { auth: Auth; authBase: stri
   useEffect(() => {
     if (!asked) return;
     let live = true;
-    fetch(`${authBase}/v1/connectors/clients/${encodeURIComponent(asked.clientId)}?redirect_uri=${encodeURIComponent(asked.redirectUri)}`)
+    steadyFetch(`${authBase}/v1/connectors/clients/${encodeURIComponent(asked.clientId)}?redirect_uri=${encodeURIComponent(asked.redirectUri)}`)
       .then(async response => {
         const body = await response.json();
         if (!response.ok) throw new Error(body.error || "This request is not valid.");
@@ -35,7 +36,7 @@ export function Connect({ auth, authBase, search }: { auth: Auth; authBase: stri
     try {
       const token = await auth.accessToken();
       if (!token) throw new Error("Sign in again to continue.");
-      const response = await fetch(`${authBase}/v1/connectors/consent`, {
+      const response = await steadyFetch(`${authBase}/v1/connectors/consent`, {
         method: "POST", headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
         body: JSON.stringify({ client_id: asked.clientId, redirect_uri: asked.redirectUri, scope: asked.scope, state: asked.state, code_challenge: asked.challenge, deny }),
       });

@@ -232,11 +232,15 @@ func (s *server) scheduleText(ctx context.Context, sc scope, ask textAsk, at tim
 	if err != nil {
 		return nil, err
 	}
-	id := newUUID()
-	if _, err = s.st.db.Exec(ctx, `INSERT INTO sms_messages (id, org_id, user_id, lead_id, direction, from_number, to_number, body, route, status, send_at, batch_id)
-		VALUES ($1, $2, $3, $4, 'outgoing', $5, $6, $7, $8, 'scheduled', $9, nullif($10, '')::uuid)`,
-		id, sc.orgID, sc.userID, lead.LeadID, from, to, strings.TrimSpace(ask.Text), s.route(), at, batch); err != nil {
+	id := ask.newTextID()
+	saved, err := s.st.db.Exec(ctx, `INSERT INTO sms_messages (id, org_id, user_id, lead_id, direction, from_number, to_number, body, route, status, send_at, batch_id)
+		VALUES ($1, $2, $3, $4, 'outgoing', $5, $6, $7, $8, 'scheduled', $9, nullif($10, '')::uuid) ON CONFLICT (id) DO NOTHING`,
+		id, sc.orgID, sc.userID, lead.LeadID, from, to, strings.TrimSpace(ask.Text), s.route(), at, batch)
+	if err != nil {
 		return nil, err
+	}
+	if saved.RowsAffected() == 0 {
+		return s.askedBefore(ctx, sc, ask)
 	}
 	m, err := s.loadText(ctx, `id = $1`, id)
 	if err == nil {

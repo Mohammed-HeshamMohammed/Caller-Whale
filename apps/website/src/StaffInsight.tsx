@@ -6,6 +6,7 @@ import { platformRoleName } from "./roles.ts";
 import { needsSecondStep, useSecondStep } from "./SecondStep.tsx";
 import { SettingsCheck } from "./StaffTools.tsx";
 import { downloadCsv, firstSteps, healthOf, type Activity, type HealthAgency } from "./staff-health.ts";
+import { Loading } from "./ui.tsx";
 
 const when = (seconds?: number | null) => (seconds ? new Date(seconds * 1000).toLocaleString([], { dateStyle: "medium", timeStyle: "short" }) : "—");
 const day = (seconds?: number | null) => (seconds ? new Date(seconds * 1000).toLocaleDateString([], { dateStyle: "medium" }) : "—");
@@ -23,7 +24,7 @@ export function Health({ request, auth, canAct, onAgency }: { request: Api; auth
     gatewayCall(auth, "GET", "/api/v1/platform/activity").then(result => setActivity(new Map((result.agencies || []).map((a: Activity) => [a.org_id, a]))), () => { setActivity(new Map()); setProblem("The CRM cannot be reached, so calls are not counted here."); });
   }, []);
   const rows = useMemo(() => (agencies || []).map(a => ({ a, activity: activity?.get(a.org_id), health: healthOf(a, activity?.get(a.org_id)) })).sort((x, y) => x.health.score - y.health.score || x.a.name.localeCompare(y.a.name)), [agencies, activity]);
-  if (!agencies || !activity) return <p className="muted" role="status">Loading…</p>;
+  if (!agencies || !activity) return <Loading kind="table" />;
   const soon = rows.filter(({ a }) => a.period_end && a.period_end * 1000 < Date.now() + 60 * 86400_000).sort((x, y) => x.a.period_end - y.a.period_end);
   const fresh = rows.filter(({ a }) => a.created_at && Date.now() / 1000 - a.created_at < 90 * 86400).sort((x, y) => y.a.created_at - x.a.created_at);
   const name = (a: HealthAgency) => <><button type="button" className="staff-text-button" onClick={() => onAgency(a.org_id)}>{a.name || "Unnamed agency"}</button><small className="admin-member-email">{a.owner_name || a.owner_email}</small></>;
@@ -46,7 +47,7 @@ export function Health({ request, auth, canAct, onAgency }: { request: Api; auth
   </section>;
 }
 
-const kindWords: Record<string, string> = { minutes: "Minutes", texts: "Texts", ai: "AI uses" };
+const kindWords: Record<string, string> = { minutes: "Minutes", phone_cost: "Cost of calls and texts", texts: "Texts", ai: "AI uses" };
 /** Usage and money by agency and month: who uses what, what it costs, failed payments, how revenue moves and who stays. */
 const noAgency = "00000000-0000-0000-0000-000000000000"; // charges that name no call or number of ours
 const noUsage = { agencies: [], usage: [], payments: [], past_due: [], moves: [], cohorts: [], months: [], currency: "USD", minute_micros: 0 };
@@ -62,7 +63,12 @@ export function Usage({ request, onAgency, openCosts }: { request: Api; onAgency
   const link = (org: string) => <button type="button" className="staff-text-button" onClick={() => onAgency(org)}>{nameOf(org)}</button>;
   const months: string[] = data.months.slice(-6);
   const now = data.months[data.months.length - 1];
-  const used = (org: string, month: string, what: string) => data.usage.filter((u: any) => u.org_id === org && u.month === month && u.kind === what).reduce((sum: number, u: any) => sum + u.amount, 0);
+  // What the phone company charged (D435), in US cents; the rest is counted by billing.
+  const charged = (org: string, month: string) => Math.round((data.phone_costs || []).filter((c: any) => c.org_id === org && c.month === month).reduce((sum: number, c: any) => sum + c.cost_micros, 0) / 1e4);
+  const used = (org: string, month: string, what: string): number => what === "phone_cost" ? charged(org, month) : data.usage.filter((u: any) => u.org_id === org && u.month === month && u.kind === what).reduce((sum: number, u: any) => sum + u.amount, 0);
+  const whose = (org: string) => (org === noAgency ? "Not tied to one agency" : nameOf(org));
+  const priced = new Set((data.phone_costs || []).map((c: any) => c.month)); // before the first of these the cost is not known: it is not nothing
+  const amount = (n: number, month: string) => (kind !== "phone_cost" ? n.toLocaleString() : priced.has(month) ? money(n, "USD") : "—");
   const orgs: string[] = [...new Set<string>([...data.usage.map((u: any) => u.org_id), ...data.payments.map((p: any) => p.org_id)])];
   const paid = (org: string, month: string) => data.payments.filter((p: any) => p.org_id === org && p.currency === data.currency && p.at.startsWith(month) && ["completed", "paid", "billed"].includes(p.status)).reduce((sum: number, p: any) => sum + p.amount_minor, 0);
   const digits = new Intl.NumberFormat(undefined, { style: "currency", currency: data.currency }).resolvedOptions().maximumFractionDigits ?? 2;
@@ -72,8 +78,12 @@ export function Usage({ request, onAgency, openCosts }: { request: Api; onAgency
   const aiOff = data.currency === "USD";
   // Calls and texts, as the phone company charged them (D435), when it is known for this month and the figures are in its dollars; else minutes at the owner's price.
   const phoneReal = aiOff && (data.phone_costs || []).some((c: any) => c.month === now);
-  const callCost = (org: string) => (phoneReal ? Math.round(data.phone_costs.filter((c: any) => c.org_id === org && c.month === now).reduce((sum: number, c: any) => sum + c.cost_micros, 0) / 1e4) : cost(used(org, now, "minutes")));
+  const callCost = (org: string) => (phoneReal ? charged(org, now) : cost(used(org, now, "minutes")));
   const numberCost = (org: string) => Math.round((data.phone_numbers || []).filter((n: any) => n.org_id === org && n.since <= now).reduce((sum: number, n: any) => sum + n.count, 0) * (data.number_micros || 0) / 1e6 * 10 ** digits);
+  const usageRows = [...new Set<string>([...orgs, ...(kind === "phone_cost" ? (data.phone_costs || []).map((c: any) => c.org_id) : [])])].map(org => ({ org, rows: months.map(month => used(org, month, kind)) })).filter(row => row.rows.some(Boolean)).sort((x, y) => y.rows[y.rows.length - 1] - x.rows[x.rows.length - 1]);
+  const profitRows = [...new Set<string>([...orgs, ...[data.ai_costs, data.phone_costs, data.phone_numbers].flatMap((list: any[]) => (list || []).map(row => row.org_id))])].map(org => { const minutes = used(org, now, "minutes"), income = paid(org, now), ai = aiCost(org, now), calls = callCost(org), numbers = numberCost(org); return { org, minutes, income, ai, calls, numbers, left: income - calls - numbers - (aiOff ? ai : 0) }; }).filter(row => row.minutes || row.income || row.ai || row.calls || row.numbers).sort((x, y) => x.left - y.left);
+  const profitCells = (row: Omit<(typeof profitRows)[number], "org">) => <><td>{money(row.income, data.currency)}</td><td>{row.minutes.toLocaleString()}</td><td>{money(row.calls, data.currency)}</td><td>{money(row.numbers, data.currency)}</td>{data.ai_counted && <td>{money(row.ai, "USD")}</td>}<td className={row.left < 0 ? "reviews-bad" : ""}>{money(row.left, data.currency)}</td></>;
+  const profitTotal = (key: "minutes" | "income" | "ai" | "calls" | "numbers" | "left") => profitRows.reduce((sum, row) => sum + row[key], 0);
   const failed = data.payments.filter((p: any) => !["completed", "paid", "billed", "refunded", "test"].includes(p.status));
   return <section className="admin-manage card" aria-label="Usage">
     <div><h2 className="sr-only">Usage and money</h2><p className="muted">By month (UTC).</p></div>
@@ -81,12 +91,14 @@ export function Usage({ request, onAgency, openCosts }: { request: Api; onAgency
     {tab === "months" && <MoneyByMonth request={request} openCosts={openCosts} />}
     {tab !== "months" && !answer?.connected && (error ? <p className="notice bad" role="alert">{error}</p> : <p className="muted" role={answer ? undefined : "status"}>{answer ? "Billing is not connected, so there is no usage or payment to show." : "Loading…"}</p>)}
     {answer?.connected && <>
-    {tab === "usage" && <><div className="access-history-tools"><label>What<select value={kind} onChange={event => setKind(event.target.value)}>{Object.entries(kindWords).map(([key, label]) => <option key={key} value={key}>{label}</option>)}</select></label><button type="button" className="button raised" onClick={() => downloadCsv("usage", [["Agency", "Month", "What", "Amount"], ...data.usage.map((u: any) => [nameOf(u.org_id), u.month, kindWords[u.kind] || u.kind, u.amount])])}>Download CSV</button></div>
-      <div className="admin-table-wrap"><table className="admin-table"><thead><tr><th>Agency</th>{months.map(month => <th key={month}>{month}</th>)}<th>Change</th></tr></thead><tbody>
-        {orgs.map(org => ({ org, rows: months.map(month => used(org, month, kind)) })).filter(row => row.rows.some(Boolean)).sort((x, y) => y.rows[y.rows.length - 1] - x.rows[x.rows.length - 1]).map(({ org, rows }) => { const [before, last] = rows.slice(-2); const spike = last >= 100 && last > before * 2; return <tr key={org}><td>{link(org)}</td>{rows.map((n, index) => <td key={months[index]}>{n.toLocaleString()}</td>)}<td className={spike ? "reviews-bad" : ""}>{spike ? "More than doubled" : before ? `${Math.round((last - before) / before * 100)}%` : "—"}</td></tr>; })}
-      </tbody></table></div><p className="muted">This month is not over, so it is usually lower. "More than doubled" may be growth or fraud: look at it.</p></>}
+    {tab === "usage" && <><div className="access-history-tools"><label>What<select value={kind} onChange={event => setKind(event.target.value)}>{Object.entries(kindWords).map(([key, label]) => <option key={key} value={key}>{label}</option>)}</select></label><button type="button" className="button raised" onClick={() => downloadCsv("usage", [["Agency", "Month", "What", "Amount"], ...data.usage.map((u: any) => [nameOf(u.org_id), u.month, kindWords[u.kind] || u.kind, u.amount]), ...(data.phone_costs || []).map((c: any) => [whose(c.org_id), c.month, `${kindWords.phone_cost}, USD`, (c.cost_micros / 1e6).toFixed(2)])])}>Download CSV</button></div>
+      {kind === "phone_cost" && !data.phone_counted ? <p className="muted">The phone service did not say what calls and texts cost. Try again in a moment.</p> : <><div className="admin-table-wrap"><table className="admin-table"><thead><tr><th>Agency</th>{months.map(month => <th key={month}>{month}</th>)}<th>Change</th></tr></thead><tbody>
+        {usageRows.length > 0 && <tr className="total-row"><td>Every agency</td>{months.map((month, index) => <td key={month}>{amount(usageRows.reduce((sum, row) => sum + row.rows[index], 0), month)}</td>)}<td /></tr>}
+        {usageRows.map(({ org, rows }) => { const [before, last] = rows.slice(-2); const spike = last >= (kind === "phone_cost" ? 1000 : 100) && last > before * 2; return <tr key={org}><td>{org === noAgency ? whose(org) : link(org)}</td>{rows.map((n, index) => <td key={months[index]}>{amount(n, months[index])}</td>)}<td className={spike ? "reviews-bad" : ""}>{spike ? "More than doubled" : before ? `${Math.round((last - before) / before * 100)}%` : "—"}</td></tr>; })}
+      </tbody></table></div><p className="muted">{kind === "phone_cost" ? "In US dollars, as the phone company charged them; the numbers' own monthly price is not in it. " : ""}This month is not over, so it is usually lower. "More than doubled" may be growth or fraud: look at it.</p></>}</>}
     {tab === "profit" && (data.minute_micros || phoneReal ? <><p className="muted">{now}, in {data.currency}: what each agency paid, less its phone numbers and {phoneReal ? "what the phone company charged for its calls and texts" : "call minutes at your price"}{data.ai_counted ? (aiOff ? " and what its AI really cost" : ". The AI's real cost is in US dollars and not taken off") : ""}. Storage and fees are not split by agency{data.ai_counted ? "" : ", and the AI is not counted: the CRM is not connected to the sign-in service"}.</p><div className="admin-table-wrap"><table className="admin-table"><thead><tr><th>Agency</th><th>Paid</th><th>Minutes</th><th>{phoneReal ? "Calls and texts" : "Minutes cost"}</th><th>Numbers</th>{data.ai_counted && <th>AI (USD)</th>}<th>Left</th></tr></thead><tbody>
-      {[...new Set<string>([...orgs, ...(data.ai_costs || []).map((c: any) => c.org_id), ...(data.phone_costs || []).map((c: any) => c.org_id), ...(data.phone_numbers || []).map((n: any) => n.org_id)])].map(org => { const minutes = used(org, now, "minutes"), income = paid(org, now), ai = aiCost(org, now), calls = callCost(org), numbers = numberCost(org); return { org, minutes, income, ai, calls, numbers, left: income - calls - numbers - (aiOff ? ai : 0) }; }).filter(row => row.minutes || row.income || row.ai || row.calls || row.numbers).sort((x, y) => x.left - y.left).map(row => <tr key={row.org}><td>{row.org === noAgency ? "Not tied to one agency" : link(row.org)}</td><td>{money(row.income, data.currency)}</td><td>{row.minutes.toLocaleString()}</td><td>{money(row.calls, data.currency)}</td><td>{money(row.numbers, data.currency)}</td>{data.ai_counted && <td>{money(row.ai, "USD")}</td>}<td className={row.left < 0 ? "reviews-bad" : ""}>{money(row.left, data.currency)}</td></tr>)}
+      {profitRows.length > 0 && <tr className="total-row"><td>Every agency</td>{profitCells({ minutes: profitTotal("minutes"), income: profitTotal("income"), ai: profitTotal("ai"), calls: profitTotal("calls"), numbers: profitTotal("numbers"), left: profitTotal("left") })}</tr>}
+      {profitRows.map(row => <tr key={row.org}><td>{row.org === noAgency ? whose(row.org) : link(row.org)}</td>{profitCells(row)}</tr>)}
     </tbody></table></div></> : <p className="muted"><button type="button" className="staff-text-button" onClick={openCosts}>Enter what a call minute costs in {data.currency}</button> and this shows what each agency leaves you.</p>)}
     {tab === "payments" && <>
       {data.past_due.length > 0 && <><h3>Past due</h3><div className="admin-table-wrap"><table className="admin-table"><thead><tr><th>Agency</th><th>Plan</th><th>State</th><th>Since</th></tr></thead><tbody>{data.past_due.map((row: any) => <tr key={row.org_id}><td>{link(row.org_id)}</td><td>{row.plan_key}</td><td className="reviews-bad">{row.status}</td><td>{new Date(row.period_end).toLocaleDateString()}</td></tr>)}</tbody></table></div></>}
@@ -113,7 +125,7 @@ export function Signals({ request, auth, onAgency, onPerson }: { request: Api; a
   }, [again]);
   const act = (work: () => Promise<unknown>, done: string) => second.guard(async () => { setMessage(""); try { await work(); setMessage(done); setAgain(n => n + 1); } catch (reason) { if (needsSecondStep(reason)) throw reason; setMessage(errorText(reason, "That could not be done.")); } });
   if (error) return <p role="alert">{error}</p>;
-  if (!data || !keys) return <p className="muted" role="status">Loading…</p>;
+  if (!data || !keys) return <Loading kind="table" />;
   const off = (item: any) => { const why = prompt("Why is it switched off? The owner reads this.", ""); if (why?.trim()) void act(() => gatewayCall(auth, "POST", `/api/v1/platform/agencies/${item.org_id}/${item.what}/${item.id}/off`, { why: why.trim() }), "Switched off."); };
   const iso = (value?: string | null) => (value ? new Date(value).toLocaleDateString([], { dateStyle: "medium" }) : "Never");
   return <section className="admin-manage card" aria-label="Signals">
@@ -150,7 +162,7 @@ export function AccessReview({ request, auth }: { request: Api; auth: Auth }) {
     request("GET", "/v1/admin/staff").then(result => setStaff((result.staff || []).filter((person: any) => person.user_id && !["owner", "cofounder"].includes(person.role))), reason => { setStaff([]); setMessage(errorText(reason, "The staff could not be loaded.")); });
     request("GET", "/v1/admin/access-reviews").then(result => setReviews(result.reviews || []), () => setReviews([]));
   }, [again]);
-  if (!staff) return <p className="muted" role="status">Loading…</p>;
+  if (!staff) return <Loading />;
   const last = reviews[0];
   const due = !last || Date.now() / 1000 - last.at > 90 * 86400;
   const ready = staff.every(person => choice[person.user_id]?.keep !== undefined);

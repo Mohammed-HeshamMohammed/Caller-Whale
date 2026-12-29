@@ -45,9 +45,10 @@ type agentAsk struct {
 	Task    string `json:"task"`
 	Facts   string `json:"facts"`
 	Request string `json:"request"`
+	Stream  bool   `json:"stream"` // the words as they are written (stream.go), then the answer
 }
 
-// agentComplete is POST /v1/agent/complete {task, facts, request}: one answer for the CRM or the dialer.
+// agentComplete is POST /v1/agent/complete {task, facts, request, stream}: one answer for the CRM, the dialer or support.
 func (s *server) agentComplete(w http.ResponseWriter, r *http.Request) {
 	if s.agentToken == "" || subtle.ConstantTimeCompare([]byte(strings.TrimPrefix(r.Header.Get("Authorization"), "Bearer ")), []byte(s.agentToken)) != 1 {
 		fail(w, http.StatusUnauthorized, "Only Caller Whale's own services may ask this.")
@@ -79,13 +80,19 @@ func (s *server) agentComplete(w http.ResponseWriter, r *http.Request) {
 	user := "FACTS\n" + ask.Facts + "\n\nREQUEST\n" + strings.TrimSpace(ask.Request)
 	ctx, cancel := context.WithTimeout(r.Context(), 40*time.Second)
 	defer cancel()
-	reply, used, err := s.ai.complete(ctx, system, []message{{Role: "user", Content: user}}, 500)
+	var words *stream
+	var onText func(string)
+	if ask.Stream {
+		words = &stream{w: w}
+		onText = words.say
+	}
+	reply, used, err := s.ai.complete(ctx, system, []message{{Role: "user", Content: user}}, 500, onText)
 	if err != nil {
 		log.Printf("WARN agent %s: %v", ask.Task, err)
-		fail(w, http.StatusBadGateway, "The assistant did not answer. Try again in a moment.")
+		words.finish(w, http.StatusBadGateway, failure("The assistant did not answer. Try again in a moment."))
 		return
 	}
 	log.Printf("agent %s", ask.Task) // never the facts or the request
 	// What it cost goes back to the caller, which knows the agency and keeps the count (CRM-48); nothing is kept here.
-	writeJSON(w, http.StatusOK, map[string]any{"text": clean(reply, s.ai.site), "usage": used})
+	words.finish(w, http.StatusOK, map[string]any{"text": clean(reply, s.ai.site), "usage": used})
 }

@@ -8,6 +8,7 @@ package telnyx
 //   POST /internal/v1/numbers/buy                  buys the numbers picked and gives them to the agency (number_purchases.go)
 //   PUT  /internal/v1/numbers/{phone}              gives a number Caller Whale has, or changes who uses it
 //   POST /internal/v1/numbers/{phone}/take-back    the agency no longer has it; Caller Whale keeps it
+//   GET  /internal/v1/numbers/{phone}/calls?org=   what it did in a month, and its calls (number_calls.go)
 //   PUT  /internal/v1/numbers/{phone}/lock         staff stop its calls and texts out, whatever the agency wants
 //
 // What an agency does with its own numbers is in agency_numbers.go.
@@ -42,6 +43,7 @@ func (s *server) staffNumberRoutes(mux *http.ServeMux) {
 	mux.HandleFunc("PUT /internal/v1/numbers/{phone}", s.fromCRM(s.giveNumber))
 	mux.HandleFunc("POST /internal/v1/numbers/{phone}/take-back", s.fromCRM(s.takeNumberBack))
 	mux.HandleFunc("PUT /internal/v1/numbers/{phone}/lock", s.fromCRM(s.lockNumber))
+	mux.HandleFunc("GET /internal/v1/numbers/{phone}/calls", s.fromCRM(s.numberCalls))
 	mux.HandleFunc("GET /internal/v1/numbers/agency", s.fromCRM(s.agencyNumbers))
 	mux.HandleFunc("PUT /internal/v1/numbers/{phone}/use", s.fromCRM(s.useNumber))
 	mux.HandleFunc("PUT /internal/v1/numbers/{phone}/hold", s.fromCRM(s.holdNumber))

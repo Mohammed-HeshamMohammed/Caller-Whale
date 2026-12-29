@@ -28,6 +28,8 @@ import (
 	"slices"
 	"strings"
 	"time"
+	"unicode"
+	"unicode/utf8"
 
 	"github.com/jackc/pgx/v5"
 )
@@ -191,7 +193,36 @@ func (w *campaignWords) fill(name string) {
 	}
 }
 
+// check keeps the words to what the carriers take: no text without an end, and links that are links.
+func (w campaignWords) check() error {
+	for _, text := range []string{w.Description, w.MessageFlow, w.Sample1, w.Sample2, w.Sample3} {
+		if utf8.RuneCountInString(text) > 4000 {
+			return bad("Keep each text about your campaign to 4,000 characters.")
+		}
+	}
+	for _, link := range []string{w.PrivacyLink, w.TermsLink} {
+		if !webLink(link) {
+			return bad("The links to your privacy policy and terms start with https://.")
+		}
+	}
+	return nil
+}
+
+// webLink is an address a browser opens as a page, or none.
+func webLink(link string) bool {
+	if link = strings.TrimSpace(link); link == "" {
+		return true
+	}
+	u, err := url.Parse(link)
+	return err == nil && (u.Scheme == "https" || u.Scheme == "http") && u.Host != "" && u.User == nil && len(link) <= 500
+}
+
 func (b business) check() error {
+	for _, text := range []string{b.LegalName, b.FirstName, b.LastName, b.Email, b.Phone, b.Street, b.City, b.PostalCode, b.Website} {
+		if utf8.RuneCountInString(text) > 200 || strings.ContainsFunc(text, unicode.IsControl) {
+			return bad("Keep each of the business's details to one line of 200 characters.")
+		}
+	}
 	if !slices.Contains(entityTypes, b.EntityType) {
 		return bad("entity_type is PRIVATE_PROFIT, NON_PROFIT or SOLE_PROPRIETOR.")
 	}
@@ -481,6 +512,9 @@ func (s *server) submitCarrier(q *req) error {
 		r.Business = *body.Business
 	}
 	if body.Campaign != nil {
+		if err := body.Campaign.check(); err != nil {
+			return err
+		}
 		r.Campaign = *body.Campaign
 	}
 	if err := r.Business.check(); err != nil {

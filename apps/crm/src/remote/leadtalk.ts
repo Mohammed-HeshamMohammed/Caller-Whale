@@ -168,6 +168,7 @@ export class LeadTalk {
   private emailViews = new Map<string, { emails: LeadEmail[]; sending: MayWrite }>(); // by lead
   private drafts = new Map<string, unknown>(); // email replies being written, by thread id
   private unsent = new Map<string, any[]>();
+  private unanswered = new Map<string, { id: string; text: string }>(); // by conversation: the text the server may or may not have
   private flagged = new Set<string>(); // marked unread again, on this device
   /** Texts being written, by conversation: what is typed beside a call is there in the Inbox too. */
   written = new Map<string, string>();
@@ -287,7 +288,7 @@ export class LeadTalk {
       ...[...this.emails.values()].map(item => emailThread(item, this.emailViews.get(item.lead_id), this.options.leadOf?.(item.lead_id), names, this.drafts.get(emailId(item.id)))),
     ].map(thread => {
       const made = this.flagged.has(thread.id) ? { ...thread, unread: true } : thread;
-      const waiting = this.unsent.get(thread.id) || [];
+      const waiting = (this.unsent.get(thread.id) || []).filter(mine => !made.messages.some(message => message.id === mine.id));
       return waiting.length ? { ...made, preview: waiting.at(-1).text, latestAt: new Date().toISOString(), messages: [...made.messages, ...waiting] } : made;
     });
     this.options.onChange(threads, this.status);
@@ -355,16 +356,23 @@ export class LeadTalk {
     }
   }
 
-  /** Sends a text; `later` sends it when the lead's hours open. It shows at once, and goes again when it was refused. */
+  /** Sends a text; `later` sends it when the lead's hours open. It shows at once, and goes again when it was refused. One the server never
+   * answered may have gone: when the conversation has it, it did, and until then the same words go under the same id, so never twice. */
   async sendText(id: string, words: string, later = false): Promise<Answer> {
     const text = words.trim(), lead = id.slice(4);
     if (!text || !this.phone) return { ok: false, code: "empty", error: NO_PHONE.message };
-    const mine = { id: crypto.randomUUID(), from: this.names.get(lower(this.options.me)) || "You", incoming: false, text, at: "Now", delivery: "Sending…" };
+    const open = this.unanswered.get(id);
+    const mine = { id: open?.text === text ? open.id : crypto.randomUUID(), from: this.names.get(lower(this.options.me)) || "You", incoming: false, text, at: "Now", delivery: "Sending…" };
     this.unsent.set(id, [...(this.unsent.get(id) || []), mine]);
     this.emit();
-    const answer = await this.attempt(() => this.phone.sendText(lead, text, later ? new Date().toISOString() : "").then(() => undefined));
+    let answer = await this.attempt(() => this.phone.sendText(lead, text, later ? new Date().toISOString() : "", mine.id).then(() => undefined));
     // What the server kept is the truth, whichever way it went.
-    await this.load(id).catch(() => {});
+    const looked = await this.load(id).then(() => true, () => false);
+    const lost = answer.ok === false && answer.code === "offline";
+    const kept = looked && this.textViews.get(lead)?.messages.find(message => message.id === mine.id);
+    if (lost && kept && !undelivered.has(kept.status)) answer = { ok: true };
+    if (lost && !kept) this.unanswered.set(id, { id: mine.id, text });
+    else this.unanswered.delete(id);
     this.unsent.set(id, (this.unsent.get(id) || []).filter(item => item.id !== mine.id));
     this.emit(); // now, or it shows twice until the list below answers
     await this.askTexts().catch(() => {});

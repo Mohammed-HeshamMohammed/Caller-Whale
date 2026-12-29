@@ -9,6 +9,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"log"
 	"net/http"
 	"slices"
 
@@ -148,14 +149,23 @@ func (s *server) withinCaps(ctx context.Context, sc scope, lead leadInfo, to str
 	return nil
 }
 
-// typedCalls is GET /api/v1/calls/typed: the finished calls to numbers that are not leads, for the CRM's call log, which has no lead to
+// typedCalls is GET /api/v1/calls/typed: the finished calls to and from numbers that are not leads, for the CRM's call log, which has no lead to
 // keep them on: the person's own, or everyone's for someone who sees the whole agency's leads (not only a team's); the last 90 days,
-// newest first.
+// newest first. Whoever called in is masked for someone who sees numbers masked, as in the Inbox (D163, D447), and until the CRM says
+// how they see them; a number the person typed themselves is theirs to see.
 func (s *server) typedCalls(q *req) error {
-	rows, err := s.st.db.Query(q.r.Context(), `SELECT jsonb_build_object('id', id, 'user_id', user_id, 'phone', to_number, 'started_at', coalesce(initiated_at, created_at),
-			'answered_at', answered_at, 'ended_at', ended_at, 'ended_by_contact', hangup_source = 'callee', 'outcome', outcome)
-		FROM calls WHERE org_id = $1 AND ($2 OR user_id = $3) AND lead_id IS NULL AND direction = 'outgoing' AND ended_at IS NOT NULL
-			AND created_at > $4::timestamptz - interval '90 days' ORDER BY created_at DESC LIMIT 1000`, q.sc.orgID, slices.Contains(q.sc.scopes, "organization"), q.sc.userID, s.now())
+	seen, err := s.crm.strangers(q.r.Context(), q.sc.orgID, q.sc.userID, nil)
+	if err != nil {
+		log.Printf("WARN the CRM did not say how %s sees numbers: %v", q.sc.userID, err)
+		seen.Masked = true
+	}
+	rows, err := s.st.db.Query(q.r.Context(), `SELECT jsonb_build_object('id', id, 'user_id', user_id, 'direction', direction,
+			'phone', CASE WHEN direction = 'outgoing' THEN to_number WHEN $5 AND length(from_number) > 4 THEN '••• ' || right(from_number, 4) ELSE from_number END, 'started_at', coalesce(initiated_at, created_at),
+			'answered_at', CASE direction WHEN 'incoming' THEN agent_answered_at ELSE answered_at END, 'ended_at', ended_at,
+			'ended_by_contact', hangup_source = CASE direction WHEN 'incoming' THEN 'caller' ELSE 'callee' END,
+			'outcome', outcome, 'recording_url', recording_url)
+		FROM calls LEFT JOIN call_rings ON call_id = id WHERE org_id = $1 AND ($2 OR user_id = $3) AND lead_id IS NULL AND ended_at IS NOT NULL
+			AND created_at > $4::timestamptz - interval '90 days' ORDER BY created_at DESC LIMIT 1000`, q.sc.orgID, slices.Contains(q.sc.scopes, "organization"), q.sc.userID, s.now(), seen.Masked)
 	if err != nil {
 		return err
 	}

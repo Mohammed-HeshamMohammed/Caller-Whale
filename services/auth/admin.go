@@ -87,17 +87,19 @@ func (s *server) adminStaff(w http.ResponseWriter, r *http.Request) error {
 	if err != nil {
 		return err
 	}
+	people, err := s.accounts(r.Context(), ids)
+	if err != nil {
+		return err
+	}
 	staff := []map[string]any{}
 	for _, member := range listed.Staff {
-		var email, name string
-		if err := s.db.QueryRow(r.Context(), "SELECT email, display_name FROM users WHERE id = $1", member.UserID).Scan(&email, &name); errors.Is(err, pgx.ErrNoRows) {
+		who, found := people[member.UserID]
+		if !found {
 			// Bootstrap roles can refer to an account that has not yet signed in here.
 			staff = append(staff, map[string]any{"role": member.Role, "name": "Account not found in auth"})
 			continue
-		} else if err != nil {
-			return err
 		}
-		person := map[string]any{"role": member.Role, "name": name, "email": email, "user_id": member.UserID, "last_active_at": seen[member.UserID]}
+		person := map[string]any{"role": member.Role, "name": who.Name, "email": who.Email, "user_id": member.UserID, "last_active_at": seen[member.UserID]}
 		if at := ends[member.UserID]; at > 0 {
 			person["access_ends_at"] = at
 		}
@@ -203,4 +205,6 @@ func endableStaffRole(role string) bool {
 }
 
 // dashboardStaff may open the staff dashboard: platformStaff, support (works there, manages nothing) and viewers (read only).
-func dashboardStaff(role string) bool { return platformStaff(role) || role == "support" || role == "viewer" }
+func dashboardStaff(role string) bool {
+	return platformStaff(role) || role == "support" || role == "viewer"
+}

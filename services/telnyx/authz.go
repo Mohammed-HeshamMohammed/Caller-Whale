@@ -112,6 +112,9 @@ type scope struct {
 
 func (s scope) can(capability string) bool { return slices.Contains(s.caps, capability) }
 
+// external is a client's person, who sees only what the agency shared with them and is not one of its own people.
+func (s scope) external() bool { return len(s.scopes) == 1 && s.scopes[0] == "shared" }
+
 // wide is true for someone who sees the whole workspace (or a team or project of it), not only their own work.
 func (s scope) wide() bool {
 	return slices.ContainsFunc(s.scopes, func(x string) bool { return x == "organization" || x == "team" || x == "project" })

@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { api } from "./remote/api.ts";
 import { Button, Card, Checkbox, Field } from "./ui.jsx";
+import { SkeletonLines } from "./Skeleton.jsx";
 
 /** Settings → Statuses: when a person's status changes on its own (D427). The owner or an admin sets it. */
 export function StatusRules({ notify }) {
@@ -31,7 +32,7 @@ export function StatusRules({ notify }) {
     <Card title="Statuses" subtitle="Everyone picks Taking calls, Break, Meeting or Off in the menu under their picture. Only Taking calls gets calls and can call; Meeting counts as work time.">
       {error && <p className="notice bad" role="alert">{error}</p>}
       {!rules ? (
-        !error && <p className="muted">Loading…</p>
+        !error && <SkeletonLines />
       ) : (
         <form className="status-rules" onSubmit={save}>
           <Field label="Go on Break after this many minutes with no activity (0: never)">

@@ -7,6 +7,7 @@ import (
 	"context"
 	"math"
 	"net/http"
+	"slices"
 	"strings"
 	"time"
 
@@ -22,7 +23,8 @@ func (s *server) commissionRoutes(mux *http.ServeMux) {
 	mux.Handle("GET /api/v1/commissions", s.member(s.commissions))
 }
 
-// commissionSettings is GET (anyone in the agency: whether it is on, the split and the rules) and PUT {on, split} (the owner).
+// commissionSettings is GET (anyone in the agency: whether it is on, the split and the rules; what one person earns is shown to them
+// and to who sees the whole agency) and PUT {on, split} (the owner).
 func (s *server) commissionSettings(q *req) error {
 	if q.sc.external() {
 		return forbidden("Clients do not see commissions.")
@@ -58,7 +60,8 @@ func (s *server) commissionSettings(q *req) error {
 		return err
 	}
 	rules, err := queryJSON(ctx, tx, `SELECT jsonb_build_object('id', id, 'role', role, 'user_id', user_id, 'per_appointment', per_appointment::float8,
-		'deal_percent', deal_percent::float8) FROM commission_rules ORDER BY role NULLS LAST, user_id`)
+		'deal_percent', deal_percent::float8) FROM commission_rules WHERE user_id IS NULL OR user_id = $1 OR $2 ORDER BY role NULLS LAST, user_id`,
+		q.sc.userID, slices.Contains(q.sc.scopes, "organization"))
 	if err != nil {
 		return err
 	}

@@ -1,6 +1,8 @@
 import { useEffect, useState } from "react";
 import type { Auth } from "@callerwhale/auth-client";
 import { PLATFORM_ROLES, prettyRole, workspaceRoleName } from "./roles.ts";
+import { Loading } from "./ui.tsx";
+import { steadyFetch } from "@callerwhale/auth-client/steady-fetch.js";
 
 /** One change to who can get in: an invitation, a role, a suspension, a team, a staff role or a membership. */
 export type HistoryEntry = { id: string | number; at: number; actor_id: string; actor_name?: string; target_id?: string; target_name?: string; target_email?: string; action: string; detail?: Record<string, unknown> };
@@ -117,7 +119,7 @@ export function AccessHistory({ auth, authBase, scope, orgId = "" }: { auth: Aut
     (async () => {
       try {
         const token = await auth.accessToken();
-        const response = await fetch(`${authBase}${path}`, { headers: { Authorization: `Bearer ${token}` } });
+        const response = await steadyFetch(`${authBase}${path}`, { headers: { Authorization: `Bearer ${token}` } });
         if (!response.ok) throw new Error("unavailable");
         const result = await response.json();
         if (live) { setEntries(result.entries || []); setState("ready"); }
@@ -133,9 +135,9 @@ export function AccessHistory({ auth, authBase, scope, orgId = "" }: { auth: Aut
     <div className="access-history-tools">
       <label>Show<select value={kind} onChange={event => { setKind(event.target.value as Kind); setShown(50); }}>{choices.map(key => <option key={key} value={key}>{kinds[key]}</option>)}</select></label>
       <label>From the last<select value={days} onChange={event => { setDays(Number(event.target.value)); setShown(50); }}>{[7, 30, 90, 365, 730].map(n => <option key={n} value={n}>{n === 365 ? "year" : n === 730 ? "two years" : `${n} days`}</option>)}</select></label>
-      <label>Person<input type="search" value={search} onChange={event => { setSearch(event.target.value); setShown(50); }} placeholder="Name or email" /></label>
+      <label>Person<input maxLength={200} type="search" value={search} onChange={event => { setSearch(event.target.value); setShown(50); }} placeholder="Name or email" /></label>
     </div>
-    {state === "loading" ? <p className="muted" role="status">Loading the history…</p>
+    {state === "loading" ? <Loading>Loading the history…</Loading>
       : state === "error" ? <p role="alert">The history is unavailable. <button type="button" className="staff-text-button" onClick={() => setAgain(n => n + 1)}>Retry</button></p>
       : matching.length === 0 ? <p className="muted">{entries.length ? "Nothing matches." : "Nothing has changed in this time."}</p>
       : <>

@@ -298,6 +298,7 @@ export class SyncEngine {
     try {
       if (!this.store && this.held) await this.renew();
       if (!this.store) await this.snapshot();
+      else if (this.store.partial) await this.restOfSnapshot(this.store.partial); // the connection dropped before the last page
       await this.push();
       await this.pull();
       this.reachable = true;
@@ -334,10 +335,12 @@ export class SyncEngine {
     leadSource.clear();
   }
 
-  /** An unreachable server is tried again every few seconds (and when the browser or tab comes back), so the records are never left stale. */
+  /** An unreachable server is tried again every few seconds (and when the browser or tab comes back), so the records are never left stale.
+   * So is a first load that was cut short, whatever cut it: until its last page is in, leads are missing on the screen. */
   retryWhenUnreachable() {
     clearTimeout(this.retryTimer);
-    if (this.reachable || !this.online || this.stopped) return;
+    const unfinished = this.status === "error" && this.store?.partial;
+    if ((this.reachable && !unfinished) || !this.online || this.stopped) return;
     this.retryTimer = setTimeout(() => this.sync(), 5000);
   }
 
@@ -367,7 +370,7 @@ export class SyncEngine {
 
   /**
    * Takes the workspace's records a page of leads at a time. The first page has the totals, the lists and the cursor, and is shown at
-   * once; each later page is added and shown as it arrives. The copy kept on the device is marked partial until the last page is in.
+   * once; each later page is added and shown as it arrives.
    */
   async snapshot() {
     // Used once: a later snapshot asks again. If asking early failed, it is asked for here.
@@ -378,19 +381,26 @@ export class SyncEngine {
     // What the Overview names may be outside the records taken here: it stays held, under anything the snapshot has itself.
     if (this.overview) this.store = { ...this.store, ...addSnapshotPage(addSnapshotPage({}, this.overview.records), first) };
     this.preview = null;
-    let next = first.next;
+    if (first.next) {
+      this.store = { ...this.store, partial: first.next };
+      await this.save();
+    }
+    await this.restOfSnapshot(first.next);
+  }
+
+  /**
+   * Takes the pages after the first. Until the last one is in, `partial` holds where the next page starts: a connection that drops half way
+   * leaves the leads that came, and the next sync goes on from there. What changed meanwhile comes with the changes since the first page.
+   */
+  async restOfSnapshot(next) {
     const total = Math.min(this.store.leadsTotal ?? 0, 3000);
     try {
-      if (next) {
-        this.store = { ...this.store, partial: true };
-        await this.save();
-      }
       while (next && !this.stopped) {
         this.progress = { loaded: Object.keys(this.store.leads).length, total };
         this.emit();
         const page = await this.api.snapshot({ limit: SNAPSHOT_PAGE, after: next });
-        this.store = addSnapshotPage(this.store, page);
         next = page.next;
+        this.store = { ...addSnapshotPage(this.store, page), partial: next };
       }
     } finally {
       this.progress = null;

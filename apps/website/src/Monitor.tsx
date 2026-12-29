@@ -5,6 +5,7 @@ import type { Auth } from "@callerwhale/auth-client";
 import type { Api } from "./OwnerViews.tsx";
 import { MonitoringPanel } from "./MonitoringPanel.tsx";
 import { answered, answersOf, axisTop, byLabel, last, lasted, now, serviceName, trafficOf, words, type PageData, type Series, type Unit } from "./monitor-data.ts";
+import { Loading } from "./ui.tsx";
 
 const TABS = [["server", "Server"], ["containers", "Containers"], ["services", "Services"], ["traffic", "Traffic"], ["logs", "Logs"], ["alerts", "Alerts"], ["grafana", "Grafana"]] as const;
 type Tab = (typeof TABS)[number][0];
@@ -38,7 +39,7 @@ function Page({ request, page, range }: { request: Api; page: "server" | "contai
     const timer = setInterval(() => { if (!document.hidden) void load(); }, 60_000);
     return () => { live = false; clearInterval(timer); };
   }, [page, range]);
-  if (!data) return error ? <p role="alert" className="card admin-feedback">{error}</p> : <p className="muted" role="status">Loading…</p>;
+  if (!data) return error ? <p role="alert" className="card admin-feedback">{error}</p> : <Loading kind="page" />;
   return <div className={`monitor-page${shown !== range ? " is-old" : ""}`} aria-busy={shown !== range}>
     {error && <p className="notice bad" role="alert">{error} These numbers are from {new Date(at).toLocaleTimeString()}.</p>}
     {data.failed.length > 0 && <p className="notice bad" role="alert">Some numbers could not be read just now ({data.failed.join(", ").replace(/_/g, " ")}). They show as —.</p>}
@@ -146,7 +147,7 @@ function Containers({ data }: { data: PageData }) {
       <Stat name="Memory of all" value={words(sum(memory), "bytes")} />
       <Stat name="Restarts in a day" value={words(again, "count")} state={level(again, 10, 50)} note="Deploys count too" />
     </div>
-    <div className="access-history-tools"><label>Search<input type="search" value={query} onChange={event => setQuery(event.target.value)} /></label><label>Sort by<select value={sort} onChange={event => setSort(event.target.value as typeof sort)}><option value="memory">Memory</option><option value="cpu">CPU</option><option value="name">Name</option></select></label></div>
+    <div className="access-history-tools"><label>Search<input maxLength={200} type="search" value={query} onChange={event => setQuery(event.target.value)} /></label><label>Sort by<select value={sort} onChange={event => setSort(event.target.value as typeof sort)}><option value="memory">Memory</option><option value="cpu">CPU</option><option value="name">Name</option></select></label></div>
     {running.length === 0 ? <p className="muted">Nothing matches.</p> : <div className="admin-table-wrap card"><table className="admin-table monitor-table mt-containers"><thead><tr><th>Container</th><th>CPU</th><th>Over time</th><th>Memory</th><th>Network in, out</th><th>Disk read, written</th><th>Restarts</th></tr></thead><tbody>
       {running.map(name => <tr key={name}><td className="monitor-name">{name}</td><td>{words(cpuNow.get(name), "percent")}</td><td><Spark values={cpu.get(name) || []} /></td><td>{words(memory.get(name), "bytes")}</td><td>{words(netIn.get(name), "rate")}<small className="admin-member-email">{words(netOut.get(name), "rate")}</small></td><td>{words(read.get(name), "rate")}<small className="admin-member-email">{words(write.get(name), "rate")}</small></td><td className={(restarts.get(name) || 0) > 2 ? "reviews-bad" : ""}>{words(restarts.get(name) ?? 0, "count")}</td></tr>)}
     </tbody></table></div>}
@@ -218,7 +219,7 @@ function Logs({ request, range }: { request: Api; range: string }) {
     <form className="access-history-tools" onSubmit={search}><label>Lines<select value={kind} onChange={event => setKind(event.target.value)}><option value="problems">Warnings, errors and refusals</option><option value="all">Every line</option></select></label><label>With these words<input type="search" maxLength={200} value={find} onChange={event => setFind(event.target.value)} /></label><button className="button raised">Look</button></form>
     <p className="muted">Kept 14 days. Lines can name people, so each search for words is kept in the access history.</p>
     {error && <p className="notice bad" role="alert">{error}</p>}
-    {!lines ? <p className="muted" role="status">Loading…</p> : lines.length === 0 ? <p className="muted">{error ? "" : "Nothing in this time."}</p> : <><ol className="log-lines">{lines.map((item, i) => <li key={i} className={/\[ERROR\]/.test(item.text) ? "is-error" : /\[(WARN|REJECTED)\]/.test(item.text) ? "is-warn" : ""}><time>{new Date(item.at).toLocaleString([], { dateStyle: "short", timeStyle: "medium" })}</time> <strong>{item.container}</strong><code>{item.text}</code></li>)}</ol>{more && <p className="muted">These are the newest {lines.length}. Choose a shorter time or look for words to see others.</p>}</>}
+    {!lines ? <Loading rows={8} /> : lines.length === 0 ? <p className="muted">{error ? "" : "Nothing in this time."}</p> : <><ol className="log-lines">{lines.map((item, i) => <li key={i} className={/\[ERROR\]/.test(item.text) ? "is-error" : /\[(WARN|REJECTED)\]/.test(item.text) ? "is-warn" : ""}><time>{new Date(item.at).toLocaleString([], { dateStyle: "short", timeStyle: "medium" })}</time> <strong>{item.container}</strong><code>{item.text}</code></li>)}</ol>{more && <p className="muted">These are the newest {lines.length}. Choose a shorter time or look for words to see others.</p>}</>}
   </section>;
 }
 
@@ -227,7 +228,7 @@ function Alerts({ request }: { request: Api }) {
   const [error, setError] = useState("");
   useEffect(() => { let live = true; request("GET", "/v1/admin/monitoring/alerts").then(result => live && setData(result), reason => live && setError(reason instanceof Error ? reason.message : "The alerts could not be read.")); return () => { live = false; }; }, []);
   if (error) return <p role="alert" className="card admin-feedback">{error}</p>;
-  if (!data) return <p className="muted" role="status">Loading…</p>;
+  if (!data) return <Loading kind="table" />;
   return <section className="card monitor-logs" aria-label="Alerts">
     {data.on_call ? <p><strong>On call this week:</strong> {data.on_call}</p> : <p className="notice bad">No phone gets these alerts yet. They are only listed here until each person's ntfy address is set.</p>}
     {data.alerts.length === 0 ? <p className="muted">No alert was sent since {new Date(data.since * 1000).toLocaleString()}, when the alert program last started. Anything before then is not kept here.</p> : <><div className="admin-table-wrap"><table className="admin-table"><thead><tr><th>When</th><th>Alert</th><th>State</th><th>Who was told</th></tr></thead><tbody>{data.alerts.map((item, i) => <tr key={i}><td>{new Date(item.at * 1000).toLocaleString()}</td><td>{item.text || item.name}</td><td><span className={`health-dot ${item.firing ? "health-red" : "health-green"}`}>{item.firing ? "Started" : "Fixed"}</span></td><td>{item.urgent ? "On call, at once" : "Everyone"}</td></tr>)}</tbody></table></div><p className="muted">Since {new Date(data.since * 1000).toLocaleString()}, when the alert program last started.</p></>}

@@ -73,6 +73,11 @@ func TestHoursTemplatesScheduledAndBulk(t *testing.T) {
 	if status, out := e.call("POST", "/api/v1/sms/templates", map[string]any{"name": "Hello", "body": "Hi {first_name}, it's about {name}."}); status != 200 {
 		t.Fatalf("template: %d %v", status, out)
 	}
+	for _, team := range []string{"' OR 1=1--", "13"} { // refused as the sender's mistake, not answered as a fault
+		if status, out := e.call("POST", "/api/v1/sms/templates", map[string]any{"name": "Hello", "body": "Hi", "team_id": team}); status != 400 {
+			t.Fatalf("a template for team %q: %d %v", team, status, out)
+		}
+	}
 	_, list := e.callAs(agent, "GET", "/api/v1/sms/templates?lead_id="+lead, nil)
 	if items := list["templates"].([]any); len(items) != 1 || items[0].(map[string]any)["text"] != "Hi Lead, it's about Lead +15125554444." {
 		t.Fatalf("filled in: %v", list)

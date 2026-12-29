@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { COMPANY_KINDS, mayAddCompany, onlyWords, registrationBody, registrationForm, registrationView, textsCode, wasTaken } from "./carrierRegistration.ts";
 import { dialer } from "./remote/dialer.ts";
 import { Badge, Button, Card, Field, Segmented, Select } from "./ui.jsx";
+import { SkeletonLines } from "./Skeleton.jsx";
 
 const CHECK_EVERY = 10_000;
 
@@ -67,7 +68,7 @@ export function CarrierRegistration({ notify }) {
       {carrier?.practice && <p className="notice subtle">Practice: nothing is sent to the carriers and no text message arrives. The code is always 123456.</p>}
       {view && <p ref={standing} className="body-copy" role="status">{view.text}</p>}
       {error && !showForm && <p className="notice bad" role="alert">{error}</p>}
-      {!carrier && !error && <p className="muted">Loading…</p>}
+      {!carrier && !error && <SkeletonLines />}
       {carrier && !carrier.can_submit && <p className="muted">The agency&apos;s owner registers it.</p>}
       {carrier?.can_submit && (
         <>
@@ -133,13 +134,13 @@ function DetailsForm({ carrier, toCompany, busy, error, onSubmit, onCancel }) {
   const { individual, business, campaign } = form;
   const input = (name, label, props = {}, help) => (
     <Field label={label} help={help}>
-      <input required value={business[name]} onChange={event => setForm({ ...form, business: { ...business, [name]: event.target.value } })} {...props} />
+      <input maxLength={200} required value={business[name]} onChange={event => setForm({ ...form, business: { ...business, [name]: event.target.value } })} {...props} />
     </Field>
   );
   // Until the owner writes their own, the box shows what the carriers will be told.
   const words = (name, label, help) => (
     <Field label={label} help={help}>
-      <textarea
+      <textarea maxLength={4000}
         rows={6}
         required
         value={campaign[name] ?? carrier.words[name].replaceAll("{agency}", business.display_name.trim() || "Your business")}
@@ -149,7 +150,7 @@ function DetailsForm({ carrier, toCompany, busy, error, onSubmit, onCancel }) {
   );
   const link = (name, label) => (
     <Field label={label}>
-      <input type="url" placeholder="https://" value={campaign[name] ?? ""} onChange={event => setForm({ ...form, campaign: { ...campaign, [name]: event.target.value } })} />
+      <input maxLength={500} type="url" placeholder="https://" value={campaign[name] ?? ""} onChange={event => setForm({ ...form, campaign: { ...campaign, [name]: event.target.value } })} />
     </Field>
   );
   return (

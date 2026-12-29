@@ -49,6 +49,7 @@ type simulator struct {
 	seq         int64
 	Dupes       bool
 	Reorder     bool
+	NoPickUp    []string // the logins of browser phones that ring and are not answered
 	// OutboundProfile: the credential SIP connection has an outbound voice profile (TEL-34), so browsers could dial out.
 	OutboundProfile bool
 	refuseDials     int // how many of the next calls are refused, as when the account has too many at once
@@ -125,6 +126,7 @@ func (s *simulator) handler() http.Handler {
 		writeJSON(w, http.StatusOK, map[string]any{"data": map[string]any{"id": r.PathValue("id"), "record_type": "credential_connection",
 			"outbound": map[string]any{"outbound_voice_profile_id": profile}}})
 	}))
+	mux.HandleFunc("GET /v2/recordings", s.auth(s.listRecordings))
 	mux.HandleFunc("GET /v2/phone_numbers", s.auth(s.ownedNumbers))
 	mux.HandleFunc("GET /v2/available_phone_numbers", s.auth(s.sellNumbers))
 	mux.HandleFunc("POST /v2/number_reservations", s.auth(s.reserveNumbers))
@@ -591,15 +593,33 @@ func (s *simulator) hangup(c *simCall, cause, source, sip string) {
 	events := [][2]any{ev("call.hangup", map[string]any{"hangup_cause": cause, "hangup_source": source, "sip_hangup_cause": sip,
 		"start_time": start.UTC().Format(time.RFC3339Nano), "end_time": end.UTC().Format(time.RFC3339Nano)})}
 	if rec {
-		url := "https://sim.callerwhale.invalid/recordings/" + c.leg + ".mp3"
-		events = append(events, ev("call.recording.saved", map[string]any{"recording_urls": map[string]any{"mp3": url}, "public_recording_urls": map[string]any{"mp3": url},
-			"recording_started_at": recStart.UTC().Format(time.RFC3339Nano), "recording_ended_at": end.UTC().Format(time.RFC3339Nano), "channels": "single"}))
+		events = append(events, savedRecording(c, recStart, end))
 	}
 	s.callEvents(c, events...)
 	// A transferred lead's closer leg ends with it.
 	if t := transferred; t != nil {
 		s.hangup(t, "normal_clearing", "callee", "200")
 	}
+}
+
+func savedRecording(c *simCall, start, end time.Time) [2]any {
+	url := "https://sim.callerwhale.invalid/recordings/" + c.leg + ".mp3"
+	return ev("call.recording.saved", map[string]any{"recording_urls": map[string]any{"mp3": url}, "public_recording_urls": map[string]any{"mp3": url},
+		"recording_started_at": start.UTC().Format(time.RFC3339Nano), "recording_ended_at": end.UTC().Format(time.RFC3339Nano), "channels": "single"})
+}
+
+// listRecordings answers with links of its own, as the ones sent when a recording was saved stop working.
+func (s *simulator) listRecordings(w http.ResponseWriter, r *http.Request) {
+	session, found := r.URL.Query().Get("filter[call_session_id]"), []map[string]any{}
+	s.mu.Lock()
+	for _, c := range s.calls {
+		if c.session == session && !c.recStart.IsZero() {
+			found = append(found, map[string]any{"record_type": "recording", "call_control_id": c.ccid, "call_session_id": c.session, "status": "completed",
+				"download_urls": map[string]any{"mp3": "https://sim.callerwhale.invalid/fresh/" + c.leg + ".mp3"}})
+		}
+	}
+	s.mu.Unlock()
+	writeJSON(w, http.StatusOK, map[string]any{"data": found})
 }
 
 func (s *simulator) isEnded(c *simCall) bool {
@@ -728,7 +748,7 @@ func (s *simulator) action(w http.ResponseWriter, r *http.Request) {
 	case "answer":
 		s.after(c, 300*time.Millisecond, func() {
 			s.answer(c, "")
-			s.after(c, 20*time.Second, func() { s.hangup(c, "normal_clearing", "caller", "200") })
+			s.after(c, time.Minute, func() { s.hangup(c, "normal_clearing", "caller", "200") })
 		})
 	case "hangup":
 		s.after(c, 200*time.Millisecond, func() {
@@ -745,6 +765,17 @@ func (s *simulator) action(w http.ResponseWriter, r *http.Request) {
 		s.mu.Lock()
 		c.recording, c.recStart = true, c.t
 		s.mu.Unlock()
+		if most, ok := body["max_length"].(float64); ok && most > 0 {
+			s.after(c, time.Duration(most)*time.Second, func() {
+				s.mu.Lock()
+				going := c.recording && !c.ended
+				c.recording = c.recording && c.ended
+				s.mu.Unlock()
+				if going {
+					s.callEvents(c, savedRecording(c, c.recStart, c.t))
+				}
+			})
+		}
 	case "playback_start":
 		s.after(c, 300*time.Millisecond, func() { s.callEvents(c, ev("call.playback.started", map[string]any{"media_url": body["audio_url"]})) })
 		s.after(c, 6*time.Second, func() {
@@ -770,6 +801,18 @@ func (s *simulator) action(w http.ResponseWriter, r *http.Request) {
 		c.transferred = leg
 		s.mu.Unlock()
 		s.after(leg, 0, func() { s.callEvents(leg, ev("call.initiated", nil)) })
+		if login, _, _ := strings.Cut(strings.TrimPrefix(to, "sip:"), "@"); slices.Contains(s.NoPickUp, login) {
+			ring, _ := body["timeout_secs"].(float64)
+			s.after(leg, time.Duration(ring)*time.Second, func() {
+				s.mu.Lock()
+				if leg.t.After(c.t) {
+					c.t = leg.t // the caller waited meanwhile
+				}
+				s.mu.Unlock()
+				s.hangup(leg, "timeout", "unknown", "480")
+			})
+			break
+		}
 		s.after(leg, 3*time.Second, func() {
 			s.answer(leg, "")
 			s.callEvents(c, ev("call.bridged", nil))
@@ -805,6 +848,11 @@ func (s *simulator) action(w http.ResponseWriter, r *http.Request) {
 		s.mu.Lock()
 		s.actions = append(s.actions, c.ccid+"|speak")
 		s.mu.Unlock()
+		s.after(c, 5*time.Second, func() {
+			if !s.isEnded(c) {
+				s.callEvents(c, ev("call.speak.ended", map[string]any{"status": "completed"}))
+			}
+		})
 	case "record_stop", "playback_stop", "bridge", "record_pause", "record_resume":
 		s.mu.Lock()
 		s.actions = append(s.actions, c.ccid+"|"+r.PathValue("action"))

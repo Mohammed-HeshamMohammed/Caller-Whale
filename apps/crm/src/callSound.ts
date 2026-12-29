@@ -79,7 +79,7 @@ function soundOut(): AudioContext | null {
   const context: any = new Context();
   // Through the headphones they chose; a browser that cannot choose uses the computer's.
   if (chosenSpeaker() && context.setSinkId) context.setSinkId(chosenSpeaker()).catch(() => undefined);
-  void context.resume?.();
+  void context.resume?.()?.catch(() => undefined); // closed before the browser let it play
   return context;
 }
 
@@ -115,7 +115,7 @@ export function startRinging(rings = RING.rings, context: AudioContext | null = 
 /** Calls `onLevel` with how loud a microphone is, 0 to 1, about ten times a second, until the function it gives back is called. */
 export function watchLevel(stream: MediaStream, onLevel: (level: number) => void): () => void {
   const context = new AudioContext();
-  void context.resume();
+  void context.resume().catch(() => undefined);
   const meter = context.createAnalyser();
   meter.fftSize = 1024;
   context.createMediaStreamSource(stream).connect(meter);

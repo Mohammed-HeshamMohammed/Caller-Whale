@@ -32,6 +32,7 @@ PART_LEADS = int(os.environ.get("PART_LEADS", "25000"))  # checked together; a l
 MAX_SECONDS = 1800  # a step of a part that takes longer than this is stopped
 PAGE = 1000
 SAVE_BATCH = 200
+SHORT_LEADS = 5000  # a list up to this long does not wait behind the long ones
 OPEN = ("queued", "reading", "checking")  # not finished yet
 BLOCKED = "Do not call"
 
@@ -178,6 +179,35 @@ def remove_leftovers() -> None:
         remove(folder)
 
 
+def results_folder() -> Path:
+    """Where results wait to be saved. On a volume (RESULTS_DIR) they outlive a new version of this service; else only a restart. A place
+    this service may not write to never stops a check: its results then wait beside the other temporary files."""
+    for place in filter(None, (os.environ.get("RESULTS_DIR"), Path(tempfile.gettempdir()) / "callerwhale-results")):
+        folder = Path(place)
+        try:
+            folder.mkdir(parents=True, exist_ok=True)
+        except OSError:
+            continue
+        if os.access(folder, os.W_OK | os.X_OK):
+            return folder
+    raise OSError("no folder for results")
+
+
+def kept_checks() -> list[Check]:
+    """At the start of the service: the checks whose results were kept, oldest first. What cannot be read goes."""
+    found = []
+    for path in results_folder().iterdir():
+        results = None
+        try:
+            results = parts.Results(path)
+            found.append(Check.kept(results))
+        except (sqlite3.Error, ValueError, KeyError, TypeError):
+            if results:
+                results.db.close()
+            path.unlink(missing_ok=True)
+    return sorted(found, key=lambda check: check.created)
+
+
 class Engine:
     """One engine process in a folder of its own. `close` ends it and removes the folder, whatever state it is in."""
 
@@ -230,6 +260,51 @@ class Engine:
             store.close()
 
 
+class Lane:
+    """Checks that take about as much of the computer as each other, `places` of them at a time. The others wait their turn: in the order
+    they came, but no workspace's second check goes before another workspace's first."""
+
+    def __init__(self, places: int) -> None:
+        self.places, self.running, self.line, self.turn = places, [], [], threading.Condition()
+
+    def order(self) -> list[Check]:
+        before = [check.org for check in self.running]
+        ranks = []
+        for check in self.line:
+            ranks.append(before.count(check.org))
+            before.append(check.org)
+        return [check for _, check in sorted(zip(ranks, self.line), key=lambda pair: pair[0])]  # sorted keeps the order they came in
+
+    def take(self, check: Check) -> None:
+        with self.turn:
+            self.line.append(check)
+            check.lane = self
+            try:
+                while len(self.running) >= self.places or self.order()[0] is not check:
+                    check.now("queued")
+                    self.turn.wait(0.5)
+                check.checkpoint()
+                self.running.append(check)
+            finally:
+                self.line.remove(check)
+                self.turn.notify_all()
+
+    def leave(self, check: Check) -> None:
+        with self.turn:
+            self.running.remove(check)
+            self.turn.notify_all()
+
+    def ahead(self, check: Check) -> int:
+        with self.turn:
+            order = self.order()
+            return len(self.running) + order.index(check) if check in order else 0
+
+
+# An engine takes about 200 MB for a short list and 400 MB for a part of a long one, and up to 1 GB with a registry file; reading a list
+# takes hardly any, but asks a lot of the CRM.
+READING, SHORT, LONG = Lane(3), Lane(int(os.environ.get("SHORT_CHECKS_AT_ONCE", "2"))), Lane(int(os.environ.get("CHECKS_AT_ONCE", "1")))
+
+
 def unpacked(path: Path) -> int:
     """How big a file is once unzipped, as the zip says; the engine reads no more than that of each member."""
     if path.suffix != ".zip":
@@ -251,6 +326,7 @@ class Check:
         self.region, self.duplicates, self.outcomes = region, duplicates, outcomes
         self.state, self.error = "queued", ""
         self.stage, self.done, self.total = "queued", 0, 0
+        self.paid = ""  # the request that took this check's credits: an earlier check's, when that one took them and brought no results
         self.owners: dict[str, int] | None = None  # only for a list without phone numbers
         self.results: parts.Results | None = None
         self.saved = {"changed": 0, "kept": 0}
@@ -259,6 +335,31 @@ class Check:
         self.cancelled = threading.Event()
         self.lock = threading.Lock()  # the state changes that a request and the worker could both make
         self.engine: Engine | None = None
+        self.lane: Lane | None = None  # where it waits, or runs
+
+    def about(self) -> dict:
+        """What is kept with its results, so they are found again after a restart. Never the sign-in."""
+        return {name: getattr(self, name) for name in ("id", "org", "user", "project", "region", "duplicates", "outcomes", "registry", "blocks", "owners", "saved", "saved_to", "created", "touched", "state")}
+
+    @classmethod
+    def kept(cls, results: parts.Results) -> Check:
+        """The check whose results were kept from before a restart. One that was being saved goes on when the person saves again."""
+        about = results.about()
+        check = cls(about["org"], about["user"], about["project"], "")
+        for name, value in about.items():
+            setattr(check, name, value)
+        check.results = results
+        if check.state != "saved":
+            check.state = "done"
+            if check.saved_to:
+                check.error = "The verdicts could not all be saved. Save again to finish."
+        return check
+
+    def now(self, state: str) -> None:
+        with self.lock:
+            if self.state == "cancelled":
+                raise Cancelled()
+            self.state = state
 
     def view(self) -> dict:
         return {"id": self.id, "project_id": self.project, "state": self.state, "error": self.error, "stage": self.stage, "done": self.done,
@@ -380,23 +481,29 @@ def read_evidence(check: Check, folder: Path) -> Path:
 
 def run(check: Check, crm) -> None:
     """The whole check, start to end. Never raises: how it went is in the check's state."""
-    folder, leads = None, None
+    folder, leads, lane, evidence = None, None, None, None
     try:
-        with check.lock:
-            if check.state != "queued":
-                return  # cancelled while it waited: its files go below
-            check.state = "reading"
         folder = Path(tempfile.mkdtemp(prefix=FOLDER))
-        evidence = read_evidence(check, folder) if check.files else None  # first: a wrong file costs no credits
-        check.discard_files()
-        leads, phones = read_leads(check, crm, folder)
+        if check.files:
+            LONG.take(check)
+            lane = LONG
+            check.now("reading")
+            evidence = read_evidence(check, folder)  # first: a wrong file costs no credits
+            check.discard_files()
+        READING.take(check)
+        try:
+            check.now("reading")
+            leads, phones = read_leads(check, crm, folder)
+        finally:
+            READING.leave(check)
         if not leads.count:
             raise CheckError("This list has no leads you can see.")
-        crm(check, "POST", "/api/v1/credits/use", {"kind": "skip_trace", "credits": leads.count, "request_id": check.id, "detail": "List check"})
-        with check.lock:
-            if check.state == "cancelled":
-                raise Cancelled()
-            check.state = "checking"
+        crm(check, "POST", "/api/v1/credits/use", {"kind": "skip_trace", "credits": leads.count, "request_id": check.paid or check.id, "detail": "List check"})
+        check.paid = check.paid or check.id
+        if not lane:
+            (SHORT if leads.count <= SHORT_LEADS else LONG).take(check)
+            lane = check.lane
+        check.now("checking")
         check.step("reading_file")
         if not phones:
             check.owners = {}
@@ -410,7 +517,8 @@ def run(check: Check, crm) -> None:
         # A list without numbers is reviewed best owner first, a phone check with what can be called first.
         order = {verdict: n for n, verdict in enumerate(("Ready to call", "Unverified", "Needs review", "Possible duplicate", "Wrong number", BLOCKED))}
         ranks = " ".join(f"WHEN '{verdict}' THEN {n}" for verdict, n in order.items())
-        check.results = parts.Results(leads, f"CASE verdict {ranks} ELSE 9 END" if phones else "score DESC")
+        check.results = parts.Results(results_folder() / f"{check.id}.sqlite3", leads, f"CASE verdict {ranks} ELSE 9 END" if phones else "score DESC",
+                                      {**check.about(), "state": "done", "touched": time.time()})
         check.finish("done")
     except Cancelled:
         check.finish("cancelled")
@@ -420,7 +528,11 @@ def run(check: Check, crm) -> None:
         print(json.dumps({"level": "WARN", "message": "a check failed", "check": check.id, "error": type(error).__name__}), flush=True)
         check.finish("failed", "The check could not finish. Try again.")
     finally:
+        if lane:
+            lane.leave(check)
         check.discard_files()
+        if check.results and check.state == "cancelled":  # at the very end
+            check.results.discard()
         if leads:
             leads.close()
         if folder:
@@ -507,6 +619,7 @@ def save(check: Check, crm) -> None:
                 check.saved["changed" if fine else "kept"] += 1
             check.saved_to = batch[-1][0]
             check.done = check.saved["changed"] + check.saved["kept"]
+            check.results.note(check.about())
         check.finish("saved")
     except CheckError as error:
         check.finish("done", f"{error} Save again to finish.")
@@ -515,3 +628,7 @@ def save(check: Check, crm) -> None:
         check.finish("done", "The verdicts could not all be saved. Save again to finish.")
     finally:
         check.touched = time.time()
+        try:
+            check.results.note(check.about())
+        except sqlite3.Error as error:
+            print(json.dumps({"level": "WARN", "message": "a check's results could not be noted", "check": check.id, "error": type(error).__name__}), flush=True)

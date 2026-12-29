@@ -8,6 +8,7 @@ import { RowMenu, type RowAction } from "./RowMenu.tsx";
 import { needsSecondStep, useSecondStep } from "./SecondStep.tsx";
 import { authCall, isWorking } from "./workspace-data.ts";
 import { eventWords, moveWords, numberState, phoneWords, usedBy, usedByAsk, type Buying, type MoveCode, type NumberEvent, type NumberOrder, type StaffNumber } from "@callerwhale/phone-numbers";
+import { Loading } from "./ui.tsx";
 
 type Mine = { numbers: StaffNumber[]; health_days: number; simulated: boolean; history: NumberEvent[]; buying?: Buying; order?: NumberOrder | null };
 type Someone = { user_id: string; name?: string; email?: string; roles: string[]; suspended_at?: number };
@@ -57,7 +58,7 @@ export function MyPhoneNumbers({ auth, authBase, orgId, owner }: { auth: Auth; a
     {second.prompt}
     {code && <MoveCodeShown code={code} onDone={() => setCode(null)} />}
     {mine && owner && <NumbersDue auth={auth} orgId={orgId} buying={mine.buying} reload={load} />}
-    {!mine ? !message && <p className="muted" role="status">Loading the numbers…</p> : mine.numbers.length === 0 ? <p className="muted">Your agency has no phone number yet.{owner ? "" : " The agency's owner can take some here."}</p>
+    {!mine ? !message && <Loading kind="table">Loading the numbers…</Loading> : mine.numbers.length === 0 ? <p className="muted">Your agency has no phone number yet.{owner ? "" : " The agency's owner can take some here."}</p>
       : <div className="admin-table-wrap"><table className="admin-table"><thead><tr><th>Number</th><th>Who calls from it</th><th>Calls, 24 hours</th><th>Answered, {mine.health_days} days</th><th>State</th><th><span className="sr-only">Change</span></th></tr></thead><tbody>
         {mine.numbers.map(number => {
           const state = numberState(number), value = usedBy(number), items = actions(number);

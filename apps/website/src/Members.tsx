@@ -4,6 +4,8 @@ import type { Auth } from "@callerwhale/auth-client";
 import { GiveMembership, type Api, type Member } from "./OwnerViews.tsx";
 import { workspaceRoleName } from "./roles.ts";
 import { needsSecondStep, useSecondStep } from "./SecondStep.tsx";
+import { downloadCsv } from "./staff-health.ts";
+import { Loading } from "./ui.tsx";
 
 /**
  * The Members page of the staff dashboard: everyone with an account who is not staff. The server searches, filters, sorts and pages
@@ -81,7 +83,7 @@ function AgencyPicker({ agencies, value, onChange }: { agencies: Agency[]; value
   }, [agencies, query]);
   return <label className="members-agency">Agency
     <span className="members-agency-box">
-      <input role="combobox" aria-expanded={open} aria-autocomplete="list" autoComplete="off" placeholder="Any agency"
+      <input maxLength={200} role="combobox" aria-expanded={open} aria-autocomplete="list" autoComplete="off" placeholder="Any agency"
         value={open ? query : chosen ? chosen.name : ""} onFocus={() => { setOpen(true); setQuery(""); }} onBlur={() => setTimeout(() => setOpen(false), 150)} onChange={event => setQuery(event.target.value)} />
       {value && <button type="button" className="members-agency-clear" aria-label="Any agency" onClick={() => onChange("")}>×</button>}
       {open && <span className="members-agency-list" role="listbox">
@@ -222,15 +224,10 @@ export function MembersPage({ request, auth, role, find = "", onOpen, onAgency }
   };
 
   const csv = (list: Row[]) => {
-    const cell = (value: string) => /[",\n]/.test(value) ? `"${value.replace(/"/g, '""')}"` : value;
-    const lines = [["Name", "Email", "Agencies", "Plan", "Two-step", "Email confirmed", "Disabled", "Joined", "Last seen"].join(",")];
+    const lines = [["Name", "Email", "Agencies", "Plan", "Two-step", "Email confirmed", "Disabled", "Joined", "Last seen"]];
     for (const m of list) lines.push([m.name, m.email, (m.spaces || []).map(s => `${s.name} (${s.owner ? "owner" : s.roles.join("/")})`).join("; "), planNames[m.plan || ""] || m.plan || "", m.two_step ? "on" : "off", m.email_verified ? "yes" : "no", m.disabled ? "yes" : "no",
-      m.joined_at ? new Date(m.joined_at * 1000).toISOString().slice(0, 10) : "", m.last_active ? new Date(m.last_active * 1000).toISOString().slice(0, 10) : ""].map(v => cell(String(v))).join(","));
-    const link = document.createElement("a");
-    link.href = URL.createObjectURL(new Blob([lines.join("\n")], { type: "text/csv" }));
-    link.download = `caller-whale-members-${new Date().toISOString().slice(0, 10)}.csv`;
-    link.click();
-    URL.revokeObjectURL(link.href);
+      m.joined_at ? new Date(m.joined_at * 1000).toISOString().slice(0, 10) : "", m.last_active ? new Date(m.last_active * 1000).toISOString().slice(0, 10) : ""]);
+    downloadCsv(`caller-whale-members-${new Date().toISOString().slice(0, 10)}`, lines);
   };
   const exportAll = async () => {
     setBusy(true);
@@ -295,7 +292,7 @@ export function MembersPage({ request, auth, role, find = "", onOpen, onAgency }
     })}</div>
 
     <div className="members-tools">
-      <label className="members-search">Search<input type="search" placeholder="Name or email" value={typed} onChange={event => setTyped(event.target.value)} /></label>
+      <label className="members-search">Search<input maxLength={200} type="search" placeholder="Name or email" value={typed} onChange={event => setTyped(event.target.value)} /></label>
       <AgencyPicker agencies={agencies} value={org} onChange={setOrg} />
       <div className="members-tool-buttons">
         <button type="button" className="button raised" aria-expanded={choosing} onClick={() => setChoosing(!choosing)}>Columns</button>
@@ -323,7 +320,7 @@ export function MembersPage({ request, auth, role, find = "", onOpen, onAgency }
       <button type="button" className="staff-text-button" onClick={() => setPicked({})}>Clear</button>
     </div>}
 
-    {!data && !error ? <p className="muted" role="status">Loading members…</p> : data && data.total === 0 ? <div className="admin-empty"><h3>No members yet</h3><p>People who sign up will appear here.</p></div> : data && rows.length === 0 ? <div className="admin-empty"><h3>No matches</h3><p>Try a different name, email, agency or filter.</p><button type="button" className="button raised" onClick={() => { setShows([]); setTyped(""); setOrg(""); }}>Clear filters</button></div> : data &&
+    {!data && !error ? <Loading kind="table">Loading members…</Loading> : data && data.total === 0 ? <div className="admin-empty"><h3>No members yet</h3><p>People who sign up will appear here.</p></div> : data && rows.length === 0 ? <div className="admin-empty"><h3>No matches</h3><p>Try a different name, email, agency or filter.</p><button type="button" className="button raised" onClick={() => { setShows([]); setTyped(""); setOrg(""); }}>Clear filters</button></div> : data &&
       <div className={`admin-table-wrap${loading ? " is-loading" : ""}`}><table className="admin-table members-table">
         <thead><tr>
           {canHelp && <th scope="col" className="members-pick"><input type="checkbox" aria-label="Pick everyone on this page" checked={allPicked} onChange={pickAll} /></th>}
@@ -349,7 +346,7 @@ export function MembersPage({ request, auth, role, find = "", onOpen, onAgency }
             <td data-label="Actions" className="members-actions"><RowMenu label={nameOf(m)} items={menu(m)} /></td>
           </tr>,
           team && <tr key={`${m.id}-team`} className="members-team-row"><td colSpan={shown.length + (canHelp ? 3 : 2)}>
-            {team === "loading" ? <p className="muted">Loading their team…</p> : team.length === 0 ? <p className="muted">Nobody else is in {space?.name}.</p> : <>
+            {team === "loading" ? <Loading>Loading their team…</Loading> : team.length === 0 ? <p className="muted">Nobody else is in {space?.name}.</p> : <>
               <div className="members-team-head"><strong>{space?.name}: {plural(team.length, "person", "people")} under {nameOf(m)}</strong>
                 {canHelp && <button type="button" className="staff-text-button" onClick={() => setPicked(list => ({ ...list, ...Object.fromEntries(team.map(p => [p.id, p])) }))}>Pick all {number(team.length)}</button>}
                 <button type="button" className="staff-text-button" onClick={() => setOrg(space!.org_id)}>Show only this agency</button></div>
@@ -379,7 +376,7 @@ export function MembersPage({ request, auth, role, find = "", onOpen, onAgency }
         <p className="muted">About {nameOf(asking.who[0])}. Every staff member can read these; they are kept in the access history.</p>
         <textarea rows={3} value={reason} maxLength={2000} placeholder="What happened, e.g. called about billing" onChange={event => setReason(event.target.value)} />
         <div className="members-ask-buttons"><button type="button" className="button primary" disabled={busy || !reason.trim()} onClick={() => void saveNote(asking.who[0])}>Save note</button><button type="button" className="button raised" onClick={() => setAsking(null)}>Close</button></div>
-        {notes === null ? <p className="muted">Loading notes…</p> : notes.length === 0 ? <p className="muted">No notes yet.</p> : <ol className="members-notes">{notes.map(n => <li key={n.id}><p>{n.note}</p><small className="muted">{n.author || "Staff"} · {day(n.created_at)}</small></li>)}</ol>}
+        {notes === null ? <Loading rows={2}>Loading notes…</Loading> : notes.length === 0 ? <p className="muted">No notes yet.</p> : <ol className="members-notes">{notes.map(n => <li key={n.id}><p>{n.note}</p><small className="muted">{n.author || "Staff"} · {day(n.created_at)}</small></li>)}</ol>}
       </> : <>
         <p>{{
           reset: `A link to choose a new password goes to ${asking.who[0]?.email}. You never see it.`,
@@ -389,7 +386,7 @@ export function MembersPage({ request, auth, role, find = "", onOpen, onAgency }
           "bulk-disable": `${plural(asking.who.length, "account")} are signed out everywhere and can't sign in until enabled. Each agency is told they are suspended, not why.`,
           note: "", confirm: "",
         }[asking.kind]}</p>
-        {(asking.kind === "disable" || asking.kind === "bulk-disable") && <>{teamNote(asking.who)}<label className="members-reason">Why (kept in the history)<textarea rows={2} value={reason} onChange={event => setReason(event.target.value)} /></label></>}
+        {(asking.kind === "disable" || asking.kind === "bulk-disable") && <>{teamNote(asking.who)}<label className="members-reason">Why (kept in the history)<textarea maxLength={1000} rows={2} value={reason} onChange={event => setReason(event.target.value)} /></label></>}
         <div className="members-ask-buttons">
           <button type="button" className={`button primary${asking.kind.includes("disable") ? " danger" : ""}`} disabled={busy || (asking.kind.includes("disable") && !reason.trim())} onClick={() => {
             const who = asking.who;

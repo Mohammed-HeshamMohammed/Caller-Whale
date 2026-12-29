@@ -9,6 +9,7 @@ import termsText from "./legal/terms.md?raw";
 import privacyText from "./legal/privacy.md?raw";
 import dpaText from "./legal/dpa.md?raw";
 import acceptableUseText from "./legal/acceptable-use.md?raw";
+import { steadyFetch } from "@callerwhale/auth-client/steady-fetch.js";
 
 const contactBase = import.meta.env.VITE_CALLERWHALE_GATEWAY_URL || "https://gate.callerwhale.com";
 
@@ -35,7 +36,7 @@ export function Contact({ getAuth, me }: { getAuth: () => Promise<Auth>; me: Me 
     const form = event.currentTarget;
     const data = new FormData(form);
     try {
-      const response = await fetch(`${contactBase}/api/v1/public/contact`, {
+      const response = await steadyFetch(`${contactBase}/api/v1/public/contact`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ name: data.get("name"), email: data.get("email"), message, website: data.get("website"), human_token: await humanToken(getAuth, "contact") }),
@@ -59,9 +60,9 @@ export function Contact({ getAuth, me }: { getAuth: () => Promise<Auth>; me: Me 
       : <PageHead eyebrow="Contact" title="Talk to" accent="the Caller Whale team." lead="Questions, feedback or a security report? Send us a message and include an email address where we can reply." />}
     <section className="section"><form className="card contact-form" onSubmit={submit}>
       <label>Your name <input key={`name-${me?.id ?? ""}`} name="name" maxLength={120} autoComplete="name" defaultValue={me?.name || ""} /></label>
-      <label>Email <input key={`email-${me?.id ?? ""}`} name="email" type="email" required autoComplete="email" defaultValue={me?.email || ""} /></label>
+      <label>Email <input maxLength={254} key={`email-${me?.id ?? ""}`} name="email" type="email" required autoComplete="email" defaultValue={me?.email || ""} /></label>
       <label>Message <textarea name="message" required maxLength={4000} rows={8} value={message} onChange={event => setMessage(event.target.value)} /></label>
-      <div className="contact-trap" aria-hidden="true"><label>Website <input name="website" tabIndex={-1} autoComplete="off" /></label></div>
+      <div className="contact-trap" aria-hidden="true"><label>Website <input maxLength={200} name="website" tabIndex={-1} autoComplete="off" /></label></div>
       <HumanCheck getAuth={getAuth} />
       {error && <p className="notice bad" role="alert">{error}</p>}
       {sent && <p className="notice" role="status">{plan ? "Your request was sent. We will email you to set a time." : "Your message was sent. Thank you."}</p>}
@@ -88,7 +89,7 @@ export function RemoveMyInformation({ getAuth }: { getAuth: () => Promise<Auth> 
       return;
     }
     try {
-      const response = await fetch(`${contactBase}/api/v1/public/remove-my-information`, {
+      const response = await steadyFetch(`${contactBase}/api/v1/public/remove-my-information`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ phone, email, human_token: await humanToken(getAuth, "removal") }),

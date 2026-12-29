@@ -11,10 +11,10 @@ export function NumberSearchForm({ busy, onFind }: { busy: boolean; onFind: (sea
   const change = (part: Partial<NumberSearch>) => setSearch(changeSearch(search, part));
   const find = (event: FormEvent) => { event.preventDefault(); if (canSearch(search)) onFind(search); };
   return <form className="phone-add number-search" onSubmit={find}>
-    <label><span>Area code</span><input value={search.area} onChange={event => change({ area: event.target.value })} inputMode="numeric" placeholder="512" /></label>
+    <label><span>Area code</span><input maxLength={5} value={search.area} onChange={event => change({ area: event.target.value })} inputMode="numeric" placeholder="512" /></label>
     <label><span>City</span><input value={search.city} onChange={event => change({ city: event.target.value })} placeholder="Austin" maxLength={60} autoComplete="off" /></label>
     <label><span>State</span><select value={search.state} onChange={event => change({ state: event.target.value })}><option value="">Any state</option>{US_STATES.map(([code, name]) => <option key={code} value={code}>{name}</option>)}</select></label>
-    <label><span>Digits</span><input value={search.digits} onChange={event => change({ digits: event.target.value })} inputMode="numeric" placeholder="777" /></label>
+    <label><span>Digits</span><input maxLength={10} value={search.digits} onChange={event => change({ digits: event.target.value })} inputMode="numeric" placeholder="777" /></label>
     <label><span>Where the digits are</span><select value={search.where} disabled={!search.digits} onChange={event => change({ where: event.target.value as NumberSearch["where"] })}><option value="contains">Anywhere</option><option value="starts">{search.area ? "Right after the area code" : "At the start"}</option><option value="ends">At the end</option></select></label>
     <button type="submit" className="button raised" disabled={busy || !canSearch(search)}>{busy ? "Searching…" : "Search"}</button>
     <small className="muted">Fill in one or more. Local US numbers for calls and texts.</small>

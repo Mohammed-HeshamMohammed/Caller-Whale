@@ -80,9 +80,14 @@ type agencyHas struct {
 	} `json:"order"`
 }
 
-// billingNumbers makes one request about paid numbers to billing. Its refusals keep their words.
+// billingNumbers makes one request about paid numbers to billing.
 func (s *server) billingNumbers(ctx context.Context, method, path string, ask, into any) error {
-	away := &apiError{http.StatusServiceUnavailable, "billing_unavailable", "Paying is not available right now. Try again in a minute."}
+	return s.askBilling(ctx, method, path, ask, into, "Paying is not available right now. Try again in a minute.")
+}
+
+// askBilling makes one request to billing. Its refusals keep their words; when it does not answer, the person reads whenAway.
+func (s *server) askBilling(ctx context.Context, method, path string, ask, into any, whenAway string) error {
+	away := &apiError{http.StatusServiceUnavailable, "billing_unavailable", whenAway}
 	if s.cfg.billingURL == "" {
 		return away
 	}
@@ -99,7 +104,7 @@ func (s *server) billingNumbers(ctx context.Context, method, path string, ask, i
 	r.Header.Set("Content-Type", "application/json")
 	res, err := (&http.Client{Timeout: 25 * time.Second}).Do(r)
 	if err != nil {
-		log.Printf("WARN paid numbers: billing did not answer: %v", err)
+		log.Printf("WARN billing did not answer: %v", err)
 		return away
 	}
 	defer res.Body.Close()
@@ -113,7 +118,7 @@ func (s *server) billingNumbers(ctx context.Context, method, path string, ask, i
 	var refused struct{ Error, Code string }
 	_ = answer.Decode(&refused)
 	if refused.Error == "" || res.StatusCode == http.StatusUnauthorized || res.StatusCode == http.StatusForbidden {
-		log.Printf("WARN paid numbers: billing answered %d %s", res.StatusCode, refused.Code)
+		log.Printf("WARN billing answered %d %s", res.StatusCode, refused.Code)
 		return away
 	}
 	return &apiError{res.StatusCode, refused.Code, refused.Error}

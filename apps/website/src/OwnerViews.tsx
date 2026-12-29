@@ -6,6 +6,7 @@ import { convertMinor, formatMinor, type Rates } from "./currency.ts";
 import { useMainCurrency } from "./MainCurrency.tsx";
 import type { Auth } from "@callerwhale/auth-client";
 import { SecondStep, needsSecondStep, useSecondStep } from "./SecondStep.tsx";
+import { Loading } from "./ui.tsx";
 
 /** The dashboard's authed request to the auth service (it adds the token and turns refusals into messages). */
 export type Api = (method: string, path: string, body?: object) => Promise<any>;
@@ -60,7 +61,7 @@ const categoryNames: Record<string, string> = { hosting: "Hosting", tools: "Tool
 
 export function PlatformOverview({ request, openCosts, waiting = 0, openReviews }: { request: Api; openCosts?: () => void; waiting?: number; openReviews?: () => void }) {
   const { data, error, loading } = useLoad<Overview>(request, "/v1/admin/overview");
-  if (loading && !data) return <p role="status" className="muted">Loading the overview…</p>;
+  if (loading && !data) return <Loading kind="page">Loading the overview…</Loading>;
   if (error || !data) return <div className="admin-feedback card" role="alert"><h2>The overview is unavailable</h2><p>{error || "Try again in a moment."}</p></div>;
   const { people, plans, usage, finance } = data;
   const best = data.most_requested_plan;
@@ -151,7 +152,7 @@ function MoneyNow({ data }: { data: Money }) {
 export function MoneyByMonth({ request, openCosts }: { request: Api; openCosts: () => void }) {
   const { data, error } = useLoad<{ money?: Money }>(request, "/v1/admin/costs");
   if (error) return <p className="notice bad" role="alert">{error}</p>;
-  if (!data) return <p className="muted" role="status">Loading…</p>;
+  if (!data) return <Loading kind="table" />;
   if (!data.money) return <p className="muted">The figures are being updated. Try again in a few minutes.</p>;
   const { months, currency } = data.money;
   const show = (minor: number) => money(minor, currency);
@@ -220,7 +221,7 @@ export function CostsManager({ request, auth, saved, openUsage }: { request: Api
         <div className="staff-fields">
           <label>Name<input required maxLength={80} value={label} onChange={event => setLabel(event.target.value)} placeholder={income ? "Setup work, sponsor…" : "Server, ads, designer…"} /></label>
           <label>Type<select value={category} onChange={event => setCategory(event.target.value)}>{Object.entries(income ? incomeNames : categoryNames).map(([key, name]) => <option key={key} value={key}>{name}</option>)}</select></label>
-          <label>Amount<input required inputMode="decimal" value={amount} onChange={event => setAmount(event.target.value.replace(/[^0-9.]/g, ""))} placeholder="0.00" /></label>
+          <label>Amount<input maxLength={15} required inputMode="decimal" value={amount} onChange={event => setAmount(event.target.value.replace(/[^0-9.]/g, ""))} placeholder="0.00" /></label>
           <CurrencySelect label="Currency" value={currency} onChange={setCurrency} required />
           <label>{income ? "Received" : "Paid"}<select value={interval} onChange={event => setInterval(event.target.value)}><option value="monthly">Every month</option><option value="yearly">Every year</option><option value="once">Once</option></select></label>
           <label>{interval === "once" ? "On" : "Starting"}<input type="date" required value={day} onChange={event => setDay(event.target.value)} /></label>
@@ -234,7 +235,7 @@ export function CostsManager({ request, auth, saved, openUsage }: { request: Api
     <section className="admin-team card" aria-labelledby="costs-list-title">
       {main.ratesUnavailable && <p className="notice" role="note">Exchange rates are not available right now, so each amount shows in the currency it was entered in, and the overview in the currency it was taken in, until they are.</p>}
       <div className="admin-section-heading"><div><h2 id="costs-list-title">Costs and income entered</h2></div></div>
-      {loading && !data ? <p role="status" className="muted">Loading…</p> : error ? <p className="notice bad" role="alert">{error}</p> : costs.length === 0 ? <div className="admin-empty"><h3>Nothing yet</h3><p>Add what you pay for and what you earn besides customers' payments.</p></div> :
+      {loading && !data ? <Loading kind="table" /> : error ? <p className="notice bad" role="alert">{error}</p> : costs.length === 0 ? <div className="admin-empty"><h3>Nothing yet</h3><p>Add what you pay for and what you earn besides customers' payments.</p></div> :
         <div className="admin-table-wrap"><table className="admin-table"><thead><tr><th scope="col">Name</th><th scope="col">What</th><th scope="col">Type</th><th scope="col">Amount</th><th scope="col">When</th><th scope="col"><span className="sr-only">Action</span></th></tr></thead><tbody>{costs.map(cost => <tr key={cost.id}>
           <td data-label="Name"><strong>{cost.label}</strong>{cost.note && <small className="owner-sub">{cost.note}</small>}</td><td data-label="What">{cost.direction === "income" ? "Income" : "Cost"}</td><td data-label="Type">{(cost.direction === "income" ? incomeNames : categoryNames)[cost.category] || cost.category}</td><td data-label="Amount">{money(cost.amount_minor, cost.currency)}{inMain(cost.amount_minor, cost.currency, main)}</td><td data-label="When">{cost.interval === "monthly" ? "Every month" : cost.interval === "yearly" ? "Every year" : "Once"}<small className="owner-sub">{cost.interval === "once" ? "" : "from "}{dayText(cost.day || new Date(cost.created_at * 1000).toISOString().slice(0, 10), { day: "numeric", month: "short", year: "numeric" })}</small></td>
           <td data-label="Action"><button type="button" className="staff-text-button" disabled={busy} onClick={() => void remove(cost.id)}>Remove</button></td></tr>)}</tbody></table></div>}
@@ -295,18 +296,18 @@ function RatesManager({ request, auth, main, changed }: { changed: () => void; r
         <label>What for<select value={kind} onChange={event => setKind(event.target.value)}>{Object.entries(kindNames).map(([key, name]) => <option key={key} value={key}>{name}</option>)}</select></label>
         <label>Name<input required maxLength={80} value={label} onChange={event => setLabel(event.target.value)} placeholder={{ minute: "VOIP provider", number: "Phone number", gb: "Storage" }[kind] || "Stripe fee"} /></label>
         {kind === "payment_fee" ? <>
-          <label>Percent of each payment<input inputMode="decimal" value={percent} onChange={event => setPercent(event.target.value.replace(/[^0-9.]/g, ""))} placeholder="3.6" /></label>
-          <label>Plus a fixed amount per payment<input inputMode="decimal" value={fixed} onChange={event => setFixed(event.target.value.replace(/[^0-9.]/g, ""))} placeholder="0.30" /></label>
+          <label>Percent of each payment<input maxLength={6} inputMode="decimal" value={percent} onChange={event => setPercent(event.target.value.replace(/[^0-9.]/g, ""))} placeholder="3.6" /></label>
+          <label>Plus a fixed amount per payment<input maxLength={12} inputMode="decimal" value={fixed} onChange={event => setFixed(event.target.value.replace(/[^0-9.]/g, ""))} placeholder="0.30" /></label>
         </> : <>
-          <label>{{ minute: "Price of one minute", number: "Price of one number a month" }[kind] || "Price of one GB"}<input required inputMode="decimal" value={price} onChange={event => setPrice(event.target.value.replace(/[^0-9.]/g, ""))} placeholder={{ minute: "0.013", number: "1.10" }[kind] || "0.02"} /></label>
-          {kind === "gb" && <label>GB used each month<input required inputMode="numeric" value={quantity} onChange={event => setQuantity(event.target.value.replace(/\D/g, ""))} placeholder="50" /></label>}
+          <label>{{ minute: "Price of one minute", number: "Price of one number a month" }[kind] || "Price of one GB"}<input maxLength={15} required inputMode="decimal" value={price} onChange={event => setPrice(event.target.value.replace(/[^0-9.]/g, ""))} placeholder={{ minute: "0.013", number: "1.10" }[kind] || "0.02"} /></label>
+          {kind === "gb" && <label>GB used each month<input maxLength={10} required inputMode="numeric" value={quantity} onChange={event => setQuantity(event.target.value.replace(/\D/g, ""))} placeholder="50" /></label>}
         </>}
         <CurrencySelect label="Currency" value={currency} onChange={setCurrency} required />
         <button className="button primary" disabled={busy}>{busy ? "Saving…" : "Add rate"}</button>
       </div>
       {message && <p className="notice bad" role="alert">{message}</p>}
     </form>
-    {loading && !data ? <p role="status" className="muted">Loading…</p> : error ? <p className="notice bad" role="alert">{error}</p> : rates.length > 0 && <div className="admin-table-wrap"><table className="admin-table"><thead><tr><th scope="col">Rate</th><th scope="col">For</th><th scope="col">Price</th><th scope="col"><span className="sr-only">Action</span></th></tr></thead><tbody>{rates.map(rate => <tr key={rate.id}>
+    {loading && !data ? <Loading kind="table" /> : error ? <p className="notice bad" role="alert">{error}</p> : rates.length > 0 && <div className="admin-table-wrap"><table className="admin-table"><thead><tr><th scope="col">Rate</th><th scope="col">For</th><th scope="col">Price</th><th scope="col"><span className="sr-only">Action</span></th></tr></thead><tbody>{rates.map(rate => <tr key={rate.id}>
       <td data-label="Rate"><strong>{rate.label}</strong></td><td data-label="For">{kindNames[rate.kind] || rate.kind}</td>
       <td data-label="Price">{rate.kind === "payment_fee" ? `${rate.percent_bp / 100}%${rate.fixed_micros ? ` + ${fromMicros(rate.fixed_micros, rate.currency)}` : ""} per payment` : rate.kind === "gb" ? `${fromMicros(rate.rate_micros, rate.currency)} × ${rate.quantity.toLocaleString()} GB a month` : `${fromMicros(rate.rate_micros, rate.currency)} ${rate.kind === "number" ? "a number each month" : "a minute"}`}{rate.kind !== "payment_fee" && main.rates && rate.currency !== main.currency && main.rates.rates[rate.currency] && main.rates.rates[main.currency] ? <small className="owner-sub">≈ {fromMicros(Math.round(rate.rate_micros * main.rates.rates[main.currency] / main.rates.rates[rate.currency]), main.currency)}{{ gb: " per GB", number: " a number each month" }[rate.kind] || " a minute"}</small> : null}</td>
       <td data-label="Action"><button type="button" className="staff-text-button" disabled={busy} onClick={() => void remove(rate.id)}>Remove</button></td></tr>)}</tbody></table></div>}
@@ -384,14 +385,14 @@ export function GiveMembership({ request, auth, member, onClose, onGiven }: { re
         <label>Plan<select value={plan || plans[0]?.key || ""} onChange={event => setPlan(event.target.value)} required>{plans.map(option => <option key={option.key} value={option.key}>{option.name}{option.price ? ` · ${money(option.price_minor, option.currency)} a month` : ""}</option>)}</select></label>
         <label>How it is paid<select value={payment} onChange={event => setPayment(event.target.value)}>{Object.entries(paymentNames).map(([key, name]) => <option key={key} value={key}>{name}</option>)}</select></label>
         <label>Their role<select value={role} onChange={event => setRole(event.target.value)}>{(roles.length ? roles : [{ key: "owner", name: "Agency owner" }, { key: "solo", name: "Solo operator" }]).map(entry => <option key={entry.key} value={entry.key}>{entry.name}</option>)}</select></label>
-        {payment === "trial" ? <label>Trial length (days)<input inputMode="numeric" required value={days} onChange={event => setDays(event.target.value.replace(/\D/g, ""))} /></label> : <label>For how many months<input inputMode="numeric" required value={months} onChange={event => setMonths(event.target.value.replace(/\D/g, ""))} /></label>}
-        {payment === "manual" && chosen && <label>Amount they paid ({chosen.currency})<input inputMode="decimal" value={amount} onChange={event => setAmount(event.target.value.replace(/[^0-9.]/g, ""))} placeholder={`${(chosen.price_minor * Number(months || 1) / 10 ** moneyDigits(chosen.currency)).toFixed(moneyDigits(chosen.currency))}`} /></label>}
+        {payment === "trial" ? <label>Trial length (days)<input maxLength={4} inputMode="numeric" required value={days} onChange={event => setDays(event.target.value.replace(/\D/g, ""))} /></label> : <label>For how many months<input maxLength={4} inputMode="numeric" required value={months} onChange={event => setMonths(event.target.value.replace(/\D/g, ""))} /></label>}
+        {payment === "manual" && chosen && <label>Amount they paid ({chosen.currency})<input maxLength={15} inputMode="decimal" value={amount} onChange={event => setAmount(event.target.value.replace(/[^0-9.]/g, ""))} placeholder={`${(chosen.price_minor * Number(months || 1) / 10 ** moneyDigits(chosen.currency)).toFixed(moneyDigits(chosen.currency))}`} /></label>}
         <button className="button primary" disabled={busy || !chosen}>{busy ? "Giving…" : "Give membership"}</button>
         <button type="button" className="button raised" disabled={busy} onClick={onClose}>Cancel</button>
       </div>
       {chosen?.limits && <fieldset className="staff-fields" aria-describedby="limits-note">
         <legend>Limits for this workspace</legend>
-        {limitFields.map(field => <label key={field.key}>{field.label}{field.key === "seats" && chosen.per_person ? ` · ${chosen.limits?.seats} or more` : ""}<input inputMode="numeric" value={limits[field.key] ?? ""} placeholder="Unlimited" onChange={event => setLimits(current => ({ ...current, [field.key]: event.target.value.replace(/\D/g, "") }))} /></label>)}
+        {limitFields.map(field => <label key={field.key}>{field.label}{field.key === "seats" && chosen.per_person ? ` · ${chosen.limits?.seats} or more` : ""}<input maxLength={12} inputMode="numeric" value={limits[field.key] ?? ""} placeholder="Unlimited" onChange={event => setLimits(current => ({ ...current, [field.key]: event.target.value.replace(/\D/g, "") }))} /></label>)}
         <button type="button" className="button raised" disabled={busy || changed.length === 0} onClick={() => setLimits(Object.fromEntries(limitFields.map(field => [field.key, limitText(chosen.limits?.[field.key])])))}>Use the plan's limits</button>
       </fieldset>}
       {chosen?.limits && <p className="muted" id="limits-note">These start from the {chosen.name} plan. Leave a box empty for unlimited.{changed.length > 0 ? ` Changed from the plan: ${changed.map(field => field.label.replace(/ \(.*\)/, "").toLowerCase()).join(", ")}.` : ""}</p>}

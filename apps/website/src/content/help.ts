@@ -41,7 +41,7 @@ export const helpArticles: HelpArticle[] = [
   { slug: "support", title: "Getting help from Caller Whale", topic: "Account", roles: [], body: [
     "Ask the helper chat on callerwhale.com first, the round button at the bottom right.",
     "Owners and admins can open a support conversation from the dashboard. Members ask their agency's owner, who can ask us.",
-    "Use Send feedback on your dashboard to tell us what to improve. It sends the page and the app version, never your leads.",
+    "Use Send feedback on your dashboard, or in your own menu in the CRM, to tell us what to improve. It sends the page and the app version, never your leads.",
   ] },
   { slug: "early-features", title: "Early features", topic: "Account", roles: ["owner"], body: [
     "Owners can switch on features before they reach everyone, under Dashboard → Settings → Early features. They may still change.",

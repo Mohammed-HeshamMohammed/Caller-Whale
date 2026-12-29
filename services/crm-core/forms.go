@@ -295,7 +295,7 @@ func (s *server) formSend(w http.ResponseWriter, r *http.Request) {
 	name, phone, email := strings.TrimSpace(r.PostFormValue("name")), strings.TrimSpace(r.PostFormValue("phone")), strings.TrimSpace(r.PostFormValue("email"))
 	address, message := strings.TrimSpace(r.PostFormValue("address")), strings.TrimSpace(r.PostFormValue("message"))
 	consent := r.PostFormValue("consent") == "yes"
-	if name == "" || len(name) > 120 || phoneKey(phone) == "" || len(phone) > 40 || len(address) > 300 || len(message) > 2000 || len(email) > 200 {
+	if name == "" || len(name) > 120 || phoneKey(phone) == "" || len(phone) > 40 || !phoneText.MatchString(phone) || len(address) > 300 || len(message) > 2000 || len(email) > 200 {
 		page(http.StatusBadRequest, "Please check the form.", "Your name and a phone number are needed.")
 		return
 	}

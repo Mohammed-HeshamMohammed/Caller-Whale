@@ -5,6 +5,7 @@ import { useCrm } from "./context.jsx";
 import { useFreshCode } from "./SecondStep.jsx";
 import { api, SITE } from "./remote/api.ts";
 import { Badge, Button, Card, ConfirmDialog, Field, Modal, MoreMenu, Select } from "./ui.jsx";
+import { SkeletonLines } from "./Skeleton.jsx";
 
 const MOST_AT_ONCE = 10;
 const A_PAGE = 12;
@@ -46,7 +47,7 @@ export function AgencyNumbers({ notify }) {
       setBusy(false);
     });
 
-  if (!mine) return error ? <p className="notice bad" role="alert">{error}</p> : <Card title="Your numbers"><p className="muted" role="status">Loading the numbers…</p></Card>;
+  if (!mine) return error ? <p className="notice bad" role="alert">{error}</p> : <Card title="Your numbers"><SkeletonLines>Loading the numbers…</SkeletonLines></Card>;
   const due = owner ? dueWords(mine.buying) : "";
   return (
     <div className="agency-numbers">
@@ -216,7 +217,7 @@ function NumberSearch({ busy, onFind }) {
   return (
     <form className="number-search" onSubmit={find}>
       <Field label="Area code">
-        <input value={search.area} onChange={event => change({ area: event.target.value })} inputMode="numeric" placeholder="512" />
+        <input maxLength={5} value={search.area} onChange={event => change({ area: event.target.value })} inputMode="numeric" placeholder="512" />
       </Field>
       <Field label="City">
         <input value={search.city} onChange={event => change({ city: event.target.value })} placeholder="Austin" maxLength={60} autoComplete="off" />
@@ -232,7 +233,7 @@ function NumberSearch({ busy, onFind }) {
         </Select>
       </Field>
       <Field label="Digits">
-        <input value={search.digits} onChange={event => change({ digits: event.target.value })} inputMode="numeric" placeholder="777" />
+        <input maxLength={10} value={search.digits} onChange={event => change({ digits: event.target.value })} inputMode="numeric" placeholder="777" />
       </Field>
       <Field label="Where the digits are">
         <Select value={search.where} disabled={!search.digits} onChange={event => change({ where: event.target.value })} aria-label="Where the digits are">
@@ -398,7 +399,7 @@ function ReceiveNumber({ busy, work, notify }) {
       {said && !error && <p className="notice" role="status">{said}</p>}
       <form className="settings-inline" onSubmit={take}>
         <Field label="Code from the other owner">
-          <input value={code} onChange={event => setCode(tidyMoveCode(event.target.value))} placeholder="ABCDE-23456" autoComplete="off" autoCapitalize="characters" spellCheck={false} required minLength={11} />
+          <input maxLength={20} value={code} onChange={event => setCode(tidyMoveCode(event.target.value))} placeholder="ABCDE-23456" autoComplete="off" autoCapitalize="characters" spellCheck={false} required minLength={11} />
         </Field>
         <Button type="submit" icon={ArrowsLeftRight} disabled={busy || code.length !== 11}>
           Move it here

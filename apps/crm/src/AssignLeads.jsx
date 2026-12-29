@@ -184,7 +184,7 @@ export function AssignLeadsDialog({ state, picked = [], stage = "", onClose, not
                   </Select>
                 </Field>
                 <Field label="How many" help={matching ? (limit > matching ? `Only ${leads(matching)} match, so all of them are given.` : "Leave empty for all of them.") : " "}>
-                  <input inputMode="numeric" value={howMany} placeholder={matching ? `All ${number(matching)}` : "All"} onChange={event => setHowMany(event.target.value.replace(/\D/g, "").replace(/^0+/, ""))} />
+                  <input maxLength={7} inputMode="numeric" value={howMany} placeholder={matching ? `All ${number(matching)}` : "All"} onChange={event => setHowMany(event.target.value.replace(/\D/g, "").replace(/^0+/, ""))} />
                 </Field>
               </div>
               <div className="assign-switches">
@@ -230,7 +230,7 @@ export function AssignLeadsDialog({ state, picked = [], stage = "", onClose, not
             <div className={mode === "give" ? "assign-people-area" : "assign-people-area is-off"} aria-disabled={mode !== "give"} inert={mode !== "give"}>
                 {targets.length > 8 && (
                   <div className="assign-find">
-                    <input type="search" placeholder="Find a person" aria-label="Find a person" value={find} onChange={event => setFind(event.target.value)} />
+                    <input maxLength={100} type="search" placeholder="Find a person" aria-label="Find a person" value={find} onChange={event => setFind(event.target.value)} />
                     <button type="button" className="text-button" onClick={() => setTo(to.length === receivers.length ? [] : receivers.map(p => p.user_id))}>
                       {to.length === receivers.length ? "Clear all" : `Pick all ${receivers.length}`}
                     </button>

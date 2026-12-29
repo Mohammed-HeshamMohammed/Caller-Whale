@@ -4,6 +4,7 @@ import { Link, go } from "./nav.tsx";
 import { ApiError } from "./SecondStep.tsx";
 import { givesWords, type Invitation } from "./AccessManagement.tsx";
 import { rememberInvitationLink } from "./invitation-link.ts";
+import { steadyFetch } from "@callerwhale/auth-client/steady-fetch.js";
 
 // The page every invitation link opens (/dashboard?invitation=<id>&key=<key>), emailed or copied, signed in or not. It says who the
 // invitation is from and what it gives, shows the steps (an account, a confirmed email, the access), and does each one it can:
@@ -25,7 +26,7 @@ type Phase =
 async function ask(auth: Auth, base: string, method: string, path: string, body?: object) {
   const token = await auth.accessToken();
   if (!token) throw new ApiError("Sign in again to continue.", "signed_out");
-  const response = await fetch(`${base}${path}`, { method, headers: { Authorization: `Bearer ${token}`, ...(body ? { "Content-Type": "application/json" } : {}) }, body: body ? JSON.stringify(body) : undefined });
+  const response = await steadyFetch(`${base}${path}`, { method, headers: { Authorization: `Bearer ${token}`, ...(body ? { "Content-Type": "application/json" } : {}) }, body: body ? JSON.stringify(body) : undefined });
   const result = await response.json().catch(() => null);
   if (!response.ok) throw new ApiError(result?.error || "The request could not be completed.", result?.code || "");
   return result;
@@ -59,7 +60,7 @@ export function InvitationPage({ me, auth, authBase }: { me: Me | null; auth: Au
   // What the link says, before anyone is signed in (the key proves the link; it is used up once the invitation is claimed or used).
   useEffect(() => {
     if (!key) { if (!me) setPhase({ kind: "signed-out" }); return; }
-    fetch(`${authBase}/v1/invitations/${encodeURIComponent(named ? key : raw)}/preview?key=${encodeURIComponent(key)}`)
+    steadyFetch(`${authBase}/v1/invitations/${encodeURIComponent(named ? key : raw)}/preview?key=${encodeURIComponent(key)}`)
       .then(async response => {
         const body: Preview = await response.json().catch(() => ({}));
         if (!response.ok) { if (!me || named) setPhase({ kind: "ended", message: (body as { error?: string }).error || "This invitation link has ended or was already used." }); return; }

@@ -271,8 +271,11 @@ func (s *server) toolAddLeads(w http.ResponseWriter, r *http.Request, k toolKey,
 		if name == "" || len(name) > 200 || len(phone) > 40 || len(email) > 200 || len(l.Note) > 2000 || (phone == "" && email == "") {
 			return 0, 0, bad(fmt.Sprintf("Lead %d needs a name and a phone or an email.", i+1))
 		}
+		if !phoneText.MatchString(phone) {
+			return 0, 0, bad(fmt.Sprintf("Lead %d's phone is not a number.", i+1))
+		}
 		if email != "" {
-			if _, err := mail.ParseAddress(email); err != nil {
+			if a, err := mail.ParseAddress(email); err != nil || a.Address != email { // the address alone, not "Name <address>"
 				return 0, 0, bad(fmt.Sprintf("Lead %d's email is not an address.", i+1))
 			}
 		}

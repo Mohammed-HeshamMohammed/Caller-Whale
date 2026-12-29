@@ -14,6 +14,19 @@ export function PageHead({ eyebrow, crumbs, title, accent, lead, children }: { e
   );
 }
 
+/** The shape of what is being loaded, in grey, where it will be: a few lines, a table's rows, or a page's figures over its table. The words
+ *  are for screen readers. It shows only when the wait is long enough to notice. */
+export function Loading({ kind = "lines", rows, children = "Loading…" }: { kind?: "lines" | "table" | "page"; rows?: number; children?: string }) {
+  const lines = (count: number, columns: number) => Array.from({ length: count }, (_, row) => <span key={row} className="loading-row">{Array.from({ length: columns }, (_, column) => <i key={column} style={{ width: `${46 + ((row * 17 + column * 29) % 46)}%` }} />)}</span>);
+  return <div className={`loading loading-${kind}`} role="status">
+    <span className="sr-only">{children}</span>
+    <div aria-hidden="true">
+      {kind === "page" && <><b /><div className="loading-figures"><i /><i /><i /></div></>}
+      {kind === "lines" ? lines(rows ?? 3, 1) : lines(rows ?? 6, 4)}
+    </div>
+  </div>;
+}
+
 /** How far along something is: in the app now, in preview, or coming at launch. */
 export function StatusBadge({ status }: { status: Status }) {
   return <span className={`badge status-${status}`}>{STATUS[status]}</span>;

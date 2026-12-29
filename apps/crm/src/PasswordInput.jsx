@@ -7,7 +7,7 @@ export function PasswordInput({ onBlur, ...props }) {
   const [shown, setShown] = useState(false);
   return (
     <span className="password-input">
-      <input {...props} type={shown ? "text" : "password"} onBlur={(event) => (setShown(false), onBlur?.(event))} />
+      <input maxLength={1000} {...props} type={shown ? "text" : "password"} onBlur={(event) => (setShown(false), onBlur?.(event))} />
       <button
         type="button"
         className="password-eye"

@@ -1,6 +1,7 @@
 // Translation between the Caller Whale API's records and this prototype's state, and from prototype actions to API
 // operations. Pure functions: the sync engine and the tests use them the same way.
 
+import { knownAs } from "./names.ts";
 import { ROLES } from "../data.ts";
 
 const STANDARD_ROLES = ["solo", "owner", "manager", "closer", "caller", "researcher", "client", "admin"];
@@ -146,7 +147,10 @@ export function leadFromServer(lead, { directory = [], teams = [], calls = [], n
         outcome: call.outcome,
         code: call.code,
         meaning: call.meaning || "",
-        agent: call.agent_label || nameOf(directory, call.agent_id),
+        agent: knownAs(call.agent_id, call.agent_label || nameOf(directory, call.agent_id)),
+        agentId: call.agent_id || "",
+        // The dialer logs a call under its own id for it, which is what its recording is asked for by.
+        recordingId: call.details?.recording_url ? call.operation_id || "" : "",
         scheduled: call.scheduled_at ? localParts(call.scheduled_at).join("T") : "",
         notes: call.notes || "",
         phone: call.phone || "",
@@ -160,7 +164,7 @@ export function leadFromServer(lead, { directory = [], teams = [], calls = [], n
         id: note.id,
         text: note.body,
         visibility: note.visibility,
-        actor: note.author_label,
+        actor: knownAs(note.author_id, note.author_label),
         authorId: note.author_id || "",
         at: new Date(note.occurred_at).toLocaleString(),
         ...(note.edited_at ? { edited: true } : {}),
@@ -269,8 +273,8 @@ function buildCollections(store) {
   const callsOf = byLead(calls);
   const notesOf = byLead(notes);
   const activities = [
-    ...calls.map(record => translatedActivity(record, directory, call => ({ id: "call-" + call.id, leadId: call.lead_id, actor: call.agent_label || nameOf(directory, call.agent_id), text: "Recorded call: " + (call.outcome || "Outcome not recorded"), time: call.occurred_at ? new Date(call.occurred_at).toLocaleString() : "", kind: "Call", occurredAt: call.occurred_at || "" }))),
-    ...notes.map(record => translatedActivity(record, directory, note => ({ id: "note-" + note.id, leadId: note.lead_id, actor: note.author_label || "Team member", text: "Added a note", time: note.occurred_at ? new Date(note.occurred_at).toLocaleString() : "", kind: "Note", occurredAt: note.occurred_at || "" }))),
+    ...calls.map(record => translatedActivity(record, directory, call => ({ id: "call-" + call.id, leadId: call.lead_id, actor: knownAs(call.agent_id, call.agent_label || nameOf(directory, call.agent_id)), text: "Recorded call: " + (call.outcome || "Outcome not recorded"), time: call.occurred_at ? new Date(call.occurred_at).toLocaleString() : "", kind: "Call", occurredAt: call.occurred_at || "" }))),
+    ...notes.map(record => translatedActivity(record, directory, note => ({ id: "note-" + note.id, leadId: note.lead_id, actor: knownAs(note.author_id, note.author_label || "Team member"), text: "Added a note", time: note.occurred_at ? new Date(note.occurred_at).toLocaleString() : "", kind: "Note", occurredAt: note.occurred_at || "" }))),
   ].sort(newestFirst);
   return {
     leadsTotal: Math.max(store.leadsTotal || 0, sourceLeads.length),

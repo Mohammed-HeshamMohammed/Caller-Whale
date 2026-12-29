@@ -25,6 +25,7 @@ test("the first steps are done in their own right", () => {
 
 test("a CSV value that would run as a formula is kept as text", () => {
   assert.equal(toCsv([["=1+1", "@x", "-5", "-cmd", "a,b", 'say "hi"', null, 7]]), `'=1+1,'@x,-5,'-cmd,"a,b","say ""hi""",,7`);
+  assert.equal(toCsv([["  =1+1", "\t=1", "+1 (813) 555-0100", "+1+cmd|x"]]), `'  =1+1,'\t=1,+1 (813) 555-0100,'+1+cmd|x`);
 });
 
 test("every kind of staff work has steps and words, and a date says how late it is", () => {

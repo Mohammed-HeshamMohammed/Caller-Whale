@@ -22,6 +22,7 @@ GOOD_STANDING = {"trialing", "active"}
 # any of them for one workspace (billing.org_limit_overrides). None means unlimited.
 DISCOUNT_REASONS = ("shared_learning",)
 DISCOUNT_KINDS = ("ai", "minutes", "texts")
+NAMES = {"minutes": "call minutes", "skiptrace": "skip tracing credits"}  # what people read
 LIMIT_KEYS = ("seats", "clients", "active_leads", "imports_monthly", "monthly_minutes", "skiptrace_credits", "file_storage_mb", "phone_numbers")
 
 
@@ -586,7 +587,7 @@ def take_allowance(cur, kind: str, account_id: UUID, amount: int, request_id: UU
         return Reservation(limited=True, duplicate=True, used=used, allowed=allowed)
     if used + amount > allowed and enforce:
         left = max(0, allowed - used)
-        raise Refused(402, "limit_reached", f"Not enough {kind} left this period: {left:,} left, and this needs {amount:,}.")
+        raise Refused(402, "limit_reached", f"Not enough {NAMES.get(kind, kind)} left this period: {left:,} left, and this needs {amount:,}.")
     if not write:
         return Reservation(limited=True, used=used, allowed=allowed)
     cur.execute(

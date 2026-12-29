@@ -1,22 +1,29 @@
 // Help and feedback (D292-D295). The help pages, the support conversation for owners and admins, "What's new",
 // early features, the "Send feedback" button, and staff's side of each.
-import { useCallback, useEffect, useState } from "react";
+import { lazy, Suspense, useCallback, useEffect, useState, type ComponentType } from "react";
 import type { Auth } from "@callerwhale/auth-client";
 import { useAsked } from "./dashboard-link.ts";
 import { Link } from "./nav.tsx";
-import { PageHead } from "./ui.tsx";
+import { Loading, PageHead } from "./ui.tsx";
 import { helpArticles, searchHelp, withWritten, type HelpArticle } from "./content/help.ts";
-import { HelpEditor } from "./StaffTools.tsx";
+import { steadyFetch } from "@callerwhale/auth-client/steady-fetch.js";
+import { isStreamed, readAnswer } from "./streamed.ts";
+
+// The staff's own tools: a visitor reading the help page does not fetch them.
+const HelpEditor = lazy<ComponentType<Parameters<typeof import("./StaffTools.tsx").HelpEditor>[0]>>(() => import("./StaffTools.tsx").then(module => ({ default: module.HelpEditor }),
+  () => ({ default: () => <p className="notice bad" role="alert">The help articles did not open. Check your connection, then reload the page.</p> })));
 
 const appVersion = String(import.meta.env.VITE_APP_VERSION || "web");
 
 function useAuthRequest(auth: Auth, authBase: string) {
-  return useCallback(async (path: string, method = "GET", body?: unknown) => {
+  return useCallback(async (path: string, method = "GET", body?: unknown, onText: (soFar: string) => void = () => {}) => {
     const token = await auth.accessToken();
     if (!token) throw new Error("Sign in again.");
-    const response = await fetch(`${authBase}${path}`, { method, headers: { Authorization: `Bearer ${token}`, ...(body === undefined ? {} : { "Content-Type": "application/json" }) }, body: body === undefined ? undefined : JSON.stringify(body) });
-    const result = await response.json().catch(() => ({}));
-    if (!response.ok) throw Object.assign(new Error(result.error || "That did not work. Try again in a moment."), { code: result.code });
+    const send = path.endsWith("/draft") ? fetch : steadyFetch; // a draft comes as it is written
+    const response = await send(`${authBase}${path}`, { method, headers: { Authorization: `Bearer ${token}`, ...(body === undefined ? {} : { "Content-Type": "application/json" }) }, body: body === undefined ? undefined : JSON.stringify(body) });
+    const written = isStreamed(response);
+    const result = await readAnswer<any>(response, onText).catch(() => (written ? { error: "It broke off. Try again in a moment." } : {}));
+    if (!response.ok || (written && result.error)) throw Object.assign(new Error(result.error || "That did not work. Try again in a moment."), { code: result.code });
     return result;
   }, [auth, authBase]);
 }
@@ -33,7 +40,7 @@ export function HelpPage({ authBase }: { authBase: string }) {
   return <>
     <PageHead eyebrow="Help" title="Short answers to" accent="common questions." lead="In the app, the assistant answers the rest; owners and admins can also write to us from the dashboard." />
     <section className="section help">
-      <label className="help-search">Search help<input type="search" value={query} onChange={event => setQuery(event.target.value)} placeholder="Try: import, texting, files" /></label>
+      <label className="help-search">Search help<input maxLength={200} type="search" value={query} onChange={event => setQuery(event.target.value)} placeholder="Try: import, texting, files" /></label>
       {found.length === 0 ? <p className="muted help-none" role="status">Nothing matches. Ask the assistant in the app, or <Link to="/contact">contact us</Link>.</p> : <div className="help-list">{found.map(article => <section key={article.slug} id={article.slug} className="card">
         <span className="eyebrow">{article.topic}</span>
         <h2>{article.title}</h2>
@@ -118,15 +125,17 @@ function Conversation({ request, id, onBack, drafts = false }: { request: Return
   const [drafting, setDrafting] = useState(false);
   const draft = async () => {
     setDrafting(true); setError("");
-    try { const result = await request(`/v1/admin/support-chats/${id}/draft`, "POST", { help: helpArticles.map(article => `${article.title}: ${article.body.join(" ")}`).join("\n") }); setReply(result.text); }
-    catch (failure) { setError(failure instanceof Error ? failure.message : "No draft could be made."); }
+    try { const result = await request(`/v1/admin/support-chats/${id}/draft`, "POST", { stream: true, help: helpArticles.map(article => `${article.title}: ${article.body.join(" ")}`).join("\n") }, setReply); setReply(result.text); }
+    catch (failure) { setReply(""); setError(failure instanceof Error ? failure.message : "No draft could be made."); }
     setDrafting(false);
   };
-  const [messages, setMessages] = useState<Message[]>([]);
+  const [messages, setMessages] = useState<Message[] | null>(null);
+  const [more, setMore] = useState(false); // earlier messages that are not shown yet
   const [status, setStatus] = useState("");
   const [reply, setReply] = useState("");
   const [error, setError] = useState("");
-  const load = useCallback(() => request(`/v1/support-chats/${id}`).then(result => { setMessages(result.messages || []); setStatus(result.status); }, failure => setError(failure.message)), [request, id]);
+  const load = useCallback(() => request(`/v1/support-chats/${id}`).then(result => { setMessages(result.messages || []); setMore(Boolean(result.more)); setStatus(result.status); }, failure => { setMessages(shown => shown || []); setError(failure.message); }), [request, id]);
+  const earlier = () => request(`/v1/support-chats/${id}?before=${messages?.[0]?.id}`).then(result => { setMessages(shown => [...(result.messages || []), ...(shown || [])]); setMore(Boolean(result.more)); }, failure => setError(failure.message));
   useEffect(() => { void load(); }, [load]);
   const send = async () => {
     try { await request(`/v1/support-chats/${id}/messages`, "POST", { body: reply }); setReply(""); await load(); } catch (failure) { setError(failure instanceof Error ? failure.message : "That did not send."); }
@@ -134,11 +143,12 @@ function Conversation({ request, id, onBack, drafts = false }: { request: Return
   const close = async () => { await request(`/v1/support-chats/${id}/close`, "POST").catch(() => undefined); onBack(); };
   return <div>
     <button type="button" className="staff-text-button" onClick={onBack}>← All conversations</button>
-    <ol className="support-messages">{messages.map(message => <li key={message.id} className={message.from_staff ? "from-staff" : "from-agency"}>
+    {more && <button type="button" className="staff-text-button" onClick={() => void earlier()}>Show earlier messages</button>}
+    {!messages ? <Loading>Loading the conversation…</Loading> : <ol className="support-messages">{messages.map(message => <li key={message.id} className={message.from_staff ? "from-staff" : "from-agency"}>
       <strong>{message.author || "You"}</strong> <span className="muted">{when(message.created_at)}</span><p>{message.body}</p>
-    </li>)}</ol>
-    <label className="support-reply">Reply<textarea value={reply} rows={3} maxLength={5000} onChange={event => setReply(event.target.value)} /></label>
-    <button type="button" className="button primary" disabled={!reply.trim()} onClick={() => void send()}>Send</button>{" "}
+    </li>)}</ol>}
+    <label className="support-reply">Reply<textarea value={reply} rows={3} maxLength={5000} readOnly={drafting} onChange={event => setReply(event.target.value)} /></label>
+    <button type="button" className="button primary" disabled={drafting || !reply.trim()} onClick={() => void send()}>Send</button>{" "}
     {drafts && status === "open" && <button type="button" className="staff-text-button" disabled={drafting || Boolean(reply.trim())} title={reply.trim() ? "Empty the reply first" : "The AI reads this conversation and the help articles"} onClick={() => void draft()}>{drafting ? "Drafting…" : "Draft a reply"}</button>}{" "}
     {status === "open" && <button type="button" className="staff-text-button" onClick={() => void close()}>Close conversation</button>}
     {error && <p className="notice" role="alert">{error}</p>}
@@ -211,15 +221,15 @@ export function StaffHelp({ auth, authBase, canAct, open = "" }: { auth: Auth; a
       {canAct && <div className="staff-fields">
         <label>Title<input value={draft.title} maxLength={120} onChange={event => setDraft({ ...draft, title: event.target.value })} /></label>
         <label>Note<textarea value={draft.body} rows={3} maxLength={4000} onChange={event => setDraft({ ...draft, body: event.target.value })} /></label>
-        <label>Roles (comma-separated; empty: everyone)<input value={draft.roles} onChange={event => setDraft({ ...draft, roles: event.target.value })} placeholder="caller, closer" /></label>
-        <label>Switch (only where it is on)<input value={draft.feature} onChange={event => setDraft({ ...draft, feature: event.target.value })} placeholder="teams_v2" /></label>
+        <label>Roles (comma-separated; empty: everyone)<input maxLength={200} value={draft.roles} onChange={event => setDraft({ ...draft, roles: event.target.value })} placeholder="caller, closer" /></label>
+        <label>Switch (only where it is on)<input maxLength={60} value={draft.feature} onChange={event => setDraft({ ...draft, feature: event.target.value })} placeholder="teams_v2" /></label>
         <label>Kind<select value={draft.kind} onChange={event => setDraft({ ...draft, kind: event.target.value })}><option value="feature">Feature</option><option value="fix">Fix</option><option value="terms">Terms or privacy</option></select></label>
         <button type="button" className="button" onClick={() => void publish()}>Publish</button>
       </div>}
       <ul className="membership-list">{notes.map(note => <li key={note.id}><strong>{note.title}</strong> <span className="muted">{note.roles.length ? note.roles.join(", ") : "everyone"}{note.feature ? ` · ${note.feature}` : ""} · seen by {note.seen_by}</span></li>)}</ul>
       {message && <p className="notice" role="status">{message}</p>}
     </section>
-    <section className="card" aria-labelledby="staff-help-articles"><h2 id="staff-help-articles">Help articles</h2><HelpEditor request={request} canAct={canAct} /></section>
+    <section className="card" aria-labelledby="staff-help-articles"><h2 id="staff-help-articles">Help articles</h2><Suspense fallback={<Loading />}><HelpEditor request={request} canAct={canAct} /></Suspense></section>
     <section className="card" aria-labelledby="staff-feedback"><h2 id="staff-feedback">Feedback</h2>
       {feedback.length === 0 ? <p className="muted">Nothing new.</p> : <ul className="membership-list">{feedback.map(item => <li key={item.id}>
         <p>{item.note}</p><span className="muted">{item.from} · {item.page || "—"} · {item.version} · {when(item.created_at)}</span>{" "}

@@ -4,6 +4,7 @@ package main
 // articles the staff write, a drafted answer to a support conversation, and which settings this service is missing.
 
 import (
+	"bufio"
 	"bytes"
 	"context"
 	"encoding/json"
@@ -374,8 +375,10 @@ func (s *server) deleteHelpArticle(w http.ResponseWriter, r *http.Request) error
 
 const draftsPerDay = 200 // for all the staff together: the bill has a ceiling
 
-// draftReply is POST /v1/admin/support-chats/{id}/draft {help}: the AI drafts an answer for the member of staff to change and send, from
-// the conversation, the help articles and the ready security answers. Nothing is sent from here. Off without AUTH_ASSISTANT_URL.
+// draftReply is POST /v1/admin/support-chats/{id}/draft {help, stream}: the AI drafts an answer for the member of staff to change and send,
+// from the conversation, the help articles and the ready security answers. With stream it comes as it is written: server-sent events,
+// {"more": "..."} for each new piece and last the whole {"text": "..."} or an {"error": "..."}. Nothing is sent from here. Off without
+// AUTH_ASSISTANT_URL.
 func (s *server) draftReply(w http.ResponseWriter, r *http.Request) error {
 	c, err := s.staffActor(r, false)
 	if err != nil {
@@ -389,7 +392,8 @@ func (s *server) draftReply(w http.ResponseWriter, r *http.Request) error {
 		return newError(http.StatusNotFound, "not_found", "No such conversation.")
 	}
 	var b struct {
-		Help string `json:"help"` // the built-in help articles, which are in the website
+		Help   string `json:"help"` // the built-in help articles, which are in the website
+		Stream bool   `json:"stream"`
 	}
 	if err := readJSON(w, r, &b); err != nil {
 		return err
@@ -419,7 +423,7 @@ func (s *server) draftReply(w http.ResponseWriter, r *http.Request) error {
 	// the oldest, so the message being answered is always there (CRM-47).
 	said = lastBytes(said, 12_000)
 	facts := "CONVERSATION: " + subject + "\n" + said + "\n\nHELP ARTICLES\n" + cutBytes(written+"\n"+b.Help, 7_000) + "\n\nREADY ANSWERS\n" + cutBytes(ready, 4_000)
-	raw, _ := json.Marshal(map[string]any{"task": "support_reply", "facts": cutBytes(facts, 23_900), "request": ""})
+	raw, _ := json.Marshal(map[string]any{"task": "support_reply", "facts": cutBytes(facts, 23_900), "request": "", "stream": b.Stream})
 	req, err := http.NewRequestWithContext(ctx, http.MethodPost, s.cfg.assistantURL+"/v1/agent/complete", bytes.NewReader(raw))
 	if err != nil {
 		return err
@@ -432,6 +436,39 @@ func (s *server) draftReply(w http.ResponseWriter, r *http.Request) error {
 		return unavailable
 	}
 	defer res.Body.Close()
+	made := func() {
+		s.logAccess(ctx, "platform", "", c.Sub, "", "", "staff.reply_drafted", map[string]any{"chat": id})
+	}
+	if strings.HasPrefix(res.Header.Get("Content-Type"), "text/event-stream") {
+		h := w.Header()
+		h.Set("Content-Type", "text/event-stream")
+		h.Set("Cache-Control", "no-store, no-transform")
+		send := func(body map[string]any) {
+			raw, _ := json.Marshal(body)
+			_, _ = fmt.Fprintf(w, "data: %s\n\n", raw)
+			_ = http.NewResponseController(w).Flush()
+		}
+		whole := ""
+		lines := bufio.NewScanner(io.LimitReader(res.Body, 1<<20))
+		lines.Buffer(nil, 256<<10)
+		for lines.Scan() {
+			var part struct{ More, Text string }
+			if data, ok := strings.CutPrefix(lines.Text(), "data: "); !ok || json.Unmarshal([]byte(data), &part) != nil {
+				continue
+			}
+			if whole = part.Text; part.More != "" {
+				send(map[string]any{"more": part.More})
+			}
+		}
+		if whole == "" {
+			log.Print("WARN drafting a reply: the assistant's answer broke off")
+			send(map[string]any{"error": unavailable.Error()})
+			return nil
+		}
+		made()
+		send(map[string]any{"text": whole})
+		return nil
+	}
 	var out struct {
 		Text string `json:"text"`
 	}
@@ -439,7 +476,7 @@ func (s *server) draftReply(w http.ResponseWriter, r *http.Request) error {
 		log.Printf("WARN drafting a reply: the assistant answered %d", res.StatusCode)
 		return unavailable
 	}
-	s.logAccess(ctx, "platform", "", c.Sub, "", "", "staff.reply_drafted", map[string]any{"chat": id})
+	made()
 	writeJSON(w, http.StatusOK, map[string]any{"text": out.Text})
 	return nil
 }

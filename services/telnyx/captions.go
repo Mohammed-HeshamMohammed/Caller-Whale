@@ -311,27 +311,22 @@ func (s *server) presetOutcome(ctx context.Context, call string) error {
 	return err
 }
 
-// mayReadCall is the call's agent, or someone who may join or review the lead's team's calls (the lead's rank).
+// mayReadCall is whoever may see the call, and a deputy of the lead's team, who may join it.
 func (s *server) mayReadCall(ctx context.Context, sc scope, id string) (*callRow, error) {
-	if !validID(id) {
-		return nil, notFound("No such call.")
+	c, err := s.seenCall(ctx, sc, id)
+	var missing *apiError
+	if err == nil || !errors.As(err, &missing) || !validID(id) {
+		return c, err
 	}
-	c, err := s.loadCall(ctx, nil, `id = $1 AND org_id = $2`, id, sc.orgID)
-	if err != nil {
+	if c, err = s.loadCall(ctx, nil, `id = $1 AND org_id = $2`, id, sc.orgID); err != nil {
 		return nil, err
 	}
-	if c == nil {
-		return nil, notFound("No such call.")
-	}
-	if c.UserID == sc.userID || sc.wide() {
-		return c, nil
-	}
-	if c.LeadID != nil {
-		if lead, err := s.crm.lead(ctx, sc.orgID, sc.userID, *c.LeadID); err == nil && (lead.Rank == "owner" || lead.Rank == "lead" || lead.Rank == "deputy") {
+	if c != nil && c.LeadID != nil {
+		if lead, err := s.crm.lead(ctx, sc.orgID, sc.userID, *c.LeadID); err == nil && rankOrder[lead.Rank] >= rankOrder["deputy"] {
 			return c, nil
 		}
 	}
-	return nil, notFound("No such call.")
+	return nil, missing
 }
 
 // callCaptions is GET /api/v1/calls/{id}/captions[?after=]: the finished lines (after the given line's id, when the app already has

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import type { Auth, Me } from "@callerwhale/auth-client";
+import { Loading } from "./ui.tsx";
 
 type Factors = Awaited<ReturnType<Auth["factors"]>>;
 
@@ -54,7 +55,7 @@ export function SettingsSecurity({ me, auth, onChanged }: { me: Me; auth: Auth; 
   };
 
   if (loadError) return <p className="notice bad" role="alert">{loadError} <button type="button" className="text-button" onClick={() => void load()}>Try again</button></p>;
-  if (!data) return <p className="muted" role="status"><span className="spinner" aria-hidden="true" />Loading…</p>;
+  if (!data) return <Loading />;
 
   const devices = data.factors.filter(item => item.kind === "totp");
   const telegram = data.factors.find(item => item.kind === "telegram");
@@ -116,7 +117,7 @@ export function SettingsSecurity({ me, auth, onChanged }: { me: Me; auth: Auth; 
           <form className="settings-setup" onSubmit={confirm}>
             {qr ? <img src={qr} width="192" height="192" alt="QR code for your authenticator app" /> : <span className="muted">Preparing the code…</span>}
             <p className="muted">Scan it with your app, or type this key: <code>{setup.secret}</code></p>
-            <label className="field">Six-digit code<input inputMode="numeric" autoComplete="one-time-code" pattern="[0-9 ]{6,8}" required value={code} onChange={event => setCode(event.target.value)} /></label>
+            <label className="field">Six-digit code<input maxLength={8} inputMode="numeric" autoComplete="one-time-code" pattern="[0-9 ]{6,8}" required value={code} onChange={event => setCode(event.target.value)} /></label>
             <div className="profile-picture-actions"><button className="button primary" disabled={Boolean(busy) || !code.trim()}><Busy busy={busy === "confirm"} label="Confirm" /></button><button type="button" className="text-button" onClick={() => { setSetup(null); setCode(""); }}>Cancel</button></div>
           </form>
         ) : (

@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { cameBack, order, priceWords, seatWarning, startPeople, upgrades, whoFor } from "../src/pay.ts";
-import { planWords, takesSeat } from "../src/workspace-data.ts";
+import { minutesWords, planWords, takesSeat } from "../src/workspace-data.ts";
 
 const solo = { key: "solo", name: "Solo", price_minor: 17900, currency: "USD", per_person: false, people: 1, minutes: 3000 };
 const duo = { key: "duo", name: "Duo", price_minor: 28800, currency: "USD", per_person: false, people: 2, minutes: 6000 };
@@ -34,6 +34,13 @@ test("the number of people starts at everyone who calls now, and at least the fe
 
 test("coming back from the payment page says one of three things, and nothing else is read from the address", () => {
   assert.deepEqual(["?checkout=done", "?checkout=cancelled", "?checkout=changed", "?checkout=free", "?x=1", ""].map(cameBack), ["done", "cancelled", "changed", "", "", ""]);
+});
+
+test("the plan card says how many calling minutes were used, of those the plan comes with", () => {
+  assert.equal(minutesWords({ minutes_allowed: 5000, minutes_used: 1250 }), "1,250 of 5,000 calling minutes used");
+  assert.equal(minutesWords({ minutes_allowed: 5000 }), "0 of 5,000 calling minutes used", "the answer leaves out a zero");
+  assert.equal(minutesWords({ minutes_used: 111 }), "111 calling minutes used", "a plan without a limit");
+  assert.equal(minutesWords({}), "");
 });
 
 test("a plan that ended is paid here by who can, and asked for by everyone else", () => {

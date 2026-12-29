@@ -109,6 +109,26 @@ func TestAttendanceShiftsAndTimesheets(t *testing.T) {
 	if status, _ := e.call(dave, orgA, "PUT", "/api/v1/workforce/timesheets/"+bob+"/"+day, map[string]any{"adjusted_minutes": 400, "note": "Changed my mind", "approved": true}); status != 200 {
 		t.Fatalf("approving the change: %d", status)
 	}
+	// Many days are approved at once, each as it stands; one the asker may not approve stops all of them.
+	earlier := time.Now().UTC().AddDate(0, 0, -5).Format(time.DateOnly)
+	picked := map[string]any{"days": []map[string]any{{"user_id": bob, "day": day}, {"user_id": bob, "day": earlier}}}
+	if status, _ := e.call(bob, orgA, "POST", "/api/v1/workforce/timesheets/approve", picked); status != 403 {
+		t.Fatalf("a caller approves their own days: %d", status)
+	}
+	if status, _ := e.call(dave, orgA, "POST", "/api/v1/workforce/timesheets/approve", map[string]any{"days": []map[string]any{{"user_id": bob, "day": earlier}, {"user_id": dave, "day": earlier}}}); status != 403 {
+		t.Fatalf("a lead approves their own day among others: %d", status)
+	}
+	approvals := `SELECT count(*) FROM crm.timesheet_days WHERE user_id = $1 AND approved_at IS NOT NULL AND (day = $2::date AND adjusted_minutes = 400 AND note = 'Changed my mind' OR day = $3::date AND adjusted_minutes IS NULL AND note = '')`
+	var approved int
+	if err := e.admin.QueryRow(t.Context(), approvals, bob, day, earlier).Scan(&approved); err != nil || approved != 1 {
+		t.Fatalf("before: %d %v", approved, err)
+	}
+	if status, _ := e.call(dave, orgA, "POST", "/api/v1/workforce/timesheets/approve", picked); status != 200 {
+		t.Fatalf("a lead approves many days: %d", status)
+	}
+	if err := e.admin.QueryRow(t.Context(), approvals, bob, day, earlier).Scan(&approved); err != nil || approved != 2 {
+		t.Fatalf("after: %d %v", approved, err)
+	}
 	// Nobody sets a shift or a timesheet for someone who does not work here, not even the owner.
 	const stranger = "99999999-9999-4999-8999-999999999999"
 	if status, _ := e.call(alice, orgA, "PUT", "/api/v1/workforce/shifts/"+stranger, map[string]any{"time_zone": "UTC", "days": map[string]any{weekday: []string{"09:00", "17:00"}}}); status != 403 {

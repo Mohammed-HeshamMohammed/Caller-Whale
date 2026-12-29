@@ -46,6 +46,7 @@ var (
 )
 
 type textAsk struct {
+	ID       string `json:"id"` // the app's own id for this text: asked for again with the same one, it is not sent again
 	LeadID   string `json:"lead_id"`
 	Text     string `json:"text"`
 	From     string `json:"from"`
@@ -54,7 +55,44 @@ type textAsk struct {
 	SendAt *time.Time `json:"send_at"`
 }
 
+// newTextID is the id a new text gets: the one it was asked for with, or one of ours.
+func (a textAsk) newTextID() string {
+	if a.ID != "" {
+		return a.ID
+	}
+	return newUUID()
+}
+
+// askedBefore answers a text that was already asked for with this id: the app got no answer the first time and asks again. Nil: it is new.
+func (s *server) askedBefore(ctx context.Context, sc scope, ask textAsk) (*smsRow, error) {
+	if ask.ID == "" {
+		return nil, nil
+	}
+	if !validID(ask.ID) {
+		return nil, bad("The text's id is not valid.")
+	}
+	m, err := s.loadText(ctx, `id = $1`, ask.ID)
+	if err != nil || m == nil {
+		return nil, err
+	}
+	if m.OrgID != sc.orgID || m.Direction != "outgoing" || m.UserID == nil || *m.UserID != sc.userID || m.LeadID == nil || *m.LeadID != ask.LeadID || m.Body != strings.TrimSpace(ask.Text) {
+		return nil, textRefused("text_id_used", "This text's id belongs to another text. Send it again.")
+	}
+	if m.Status == "failed" {
+		return nil, textRefused("not_sent", "The carrier did not take the text. Send it again.")
+	}
+	lead, _, err := s.leadThread(ctx, sc, ask.LeadID)
+	if err != nil {
+		return nil, err
+	}
+	*m = lead.shown(*m)
+	return m, nil
+}
+
 func (s *server) sendText(ctx context.Context, sc scope, ask textAsk) (*smsRow, error) {
+	if m, err := s.askedBefore(ctx, sc, ask); m != nil || err != nil {
+		return m, err
+	}
 	// A time given: the text waits for it (D211).
 	if ask.SendAt != nil {
 		return s.scheduleText(ctx, sc, ask, *ask.SendAt, "", false)
@@ -74,11 +112,16 @@ func (s *server) sendText(ctx context.Context, sc scope, ask textAsk) (*smsRow, 
 	if err != nil {
 		return nil, err
 	}
-	id := newUUID()
-	if _, err = s.st.db.Exec(ctx, `INSERT INTO sms_messages (id, org_id, user_id, lead_id, direction, from_number, to_number, body, route)
-		VALUES ($1, $2, $3, $4, 'outgoing', $5, $6, $7, $8)`, id, sc.orgID, sc.userID, ask.LeadID, from, to, strings.TrimSpace(ask.Text), s.route()); err != nil {
+	id := ask.newTextID()
+	saved, err := s.st.db.Exec(ctx, `INSERT INTO sms_messages (id, org_id, user_id, lead_id, direction, from_number, to_number, body, route)
+		VALUES ($1, $2, $3, $4, 'outgoing', $5, $6, $7, $8) ON CONFLICT (id) DO NOTHING`, id, sc.orgID, sc.userID, ask.LeadID, from, to, strings.TrimSpace(ask.Text), s.route())
+	if err != nil {
 		return nil, err
 	}
+	if saved.RowsAffected() == 0 { // the same text asked for twice at once
+		return s.askedBefore(ctx, sc, ask)
+	}
+	ctx = context.WithoutCancel(ctx) // it goes even when the person's internet drops now: the app asks for it again and finds it sent
 	m, err := s.deliver(ctx, sc.orgID, ask.LeadID, id, from, to, strings.TrimSpace(ask.Text), ask.Scenario)
 	if err == nil {
 		s.charge(ctx, sc.orgID, sc.userID, lead, "texts", 1, id) // to the lead's team and the sender
@@ -289,10 +332,13 @@ func (s *server) loadText(ctx context.Context, where string, args ...any) (*smsR
 
 type queryer interface {
 	Query(ctx context.Context, sql string, args ...any) (pgx.Rows, error)
+	QueryRow(ctx context.Context, sql string, args ...any) pgx.Row
 }
 
+var textFields = fieldsOf[smsRow]()
+
 func (s *server) loadTextIn(ctx context.Context, q queryer, where string, args ...any) (*smsRow, error) {
-	rows, err := q.Query(ctx, `SELECT * FROM sms_messages WHERE `+where, args...)
+	rows, err := q.Query(ctx, `SELECT `+textFields+` FROM sms_messages WHERE `+where, args...)
 	if err != nil {
 		return nil, err
 	}
@@ -525,7 +571,7 @@ func (s *server) textThread(ctx context.Context, sc scope, lead string) ([]smsRo
 		}
 		return nil, err
 	}
-	rows, err := s.st.db.Query(ctx, `SELECT * FROM sms_messages WHERE org_id = $1 AND lead_id = $2 ORDER BY created_at, id`, sc.orgID, lead)
+	rows, err := s.st.db.Query(ctx, `SELECT `+textFields+` FROM sms_messages WHERE org_id = $1 AND lead_id = $2 ORDER BY created_at, id`, sc.orgID, lead)
 	if err != nil {
 		return nil, err
 	}

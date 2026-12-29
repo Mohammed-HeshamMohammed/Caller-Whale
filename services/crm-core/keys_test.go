@@ -85,6 +85,12 @@ func TestKeysAndEvents(t *testing.T) {
 	if code != 200 || len(added["ids"].([]any)) != 1 {
 		t.Fatalf("add: %d %v", code, added)
 	}
+	for _, wrong := range []map[string]any{{"phone": "=HYPERLINK(8135550100)"}, {"phone": "<b>8135550100"}, {"phone": "512-555-1209", "email": "Pat <pat@example.com>"}, {"phone": "512-555-1209", "email": "javascript:1"}} {
+		wrong["name"] = "Wrong"
+		if code, out := tool("POST", "/api/v1/tools/leads", key, map[string]any{"leads": []map[string]any{wrong}}); code != 400 {
+			t.Fatalf("a tool sends %v: %d %v", wrong, code, out)
+		}
+	}
 	newLead := added["ids"].([]any)[0].(string)
 	var team, assignee *string
 	if err := e.admin.QueryRow(ctx, `SELECT team_id::text, assignee_id::text FROM crm.leads WHERE id = $1`, newLead).Scan(&team, &assignee); err != nil || team == nil || *team != teamT || assignee != nil {

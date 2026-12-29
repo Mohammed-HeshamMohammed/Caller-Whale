@@ -40,11 +40,12 @@ export function firstSteps(a: HealthAgency, activity: Activity | undefined): Ste
   ];
 }
 
-/** A CSV of rows, safe to open in a spreadsheet: a value that would run as a formula is kept as text. */
+/** A CSV of rows, safe to open in a spreadsheet: a value that would run as a formula (= + - @ first, after any spaces, or a tab or a
+ * carriage return first) is kept as text. A plain number or a phone number with its sign runs nothing. */
 export function toCsv(rows: (string | number | null | undefined)[][]): string {
   return rows.map(row => row.map(value => {
     let text = value === null || value === undefined ? "" : String(value);
-    if (/^[=+@\t\r]|^-(?!\d+(\.\d+)?$)/.test(text)) text = `'${text}`;
+    if (/^[\t\r]|^ *[=+\-@]/.test(text) && !/^ *[+-]?[\d ().-]+$/.test(text)) text = `'${text}`;
     return /[",\n\r]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text;
   }).join(",")).join("\r\n");
 }

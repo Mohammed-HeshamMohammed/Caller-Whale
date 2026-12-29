@@ -36,9 +36,22 @@ test("the question goes to the assistant service as JSON and a busy or broken se
   };
   const turn = await ask([{ role: "user", content: "free trial?" }], "/pricing", undefined, "https://assistant.example", fetcher(200));
   assert.equal(turn.content, "Yes, 7 days.");
-  assert.deepEqual(calls[0], ["https://assistant.example/v1/chat", { messages: [{ role: "user", content: "free trial?" }], page: "/pricing", a2ui: { audience: "visitor", capabilities } }]);
+  assert.deepEqual(calls[0], ["https://assistant.example/v1/chat", { stream: true, messages: [{ role: "user", content: "free trial?" }], page: "/pricing", a2ui: { audience: "visitor", capabilities } }]);
   await assert.rejects(ask([{ role: "user", content: "x" }], "/", undefined, "https://a.example", fetcher(429)), /a lot of messages/);
   await assert.rejects(ask([{ role: "user", content: "x" }], "/", undefined, "https://a.example", fetcher(500)), /not available/);
+});
+
+test("the AI's words are heard as they are written, however they are cut on the way, and the whole answer replaces them", async () => {
+  const sent = ['data: {"more":"Yes, "}\n\nda', 'ta: {"more":"\u062a\u0645 "}\n', '\ndata: {"source":"ai","answer":{"reply":"Yes, all of it."}}\n\n'].map(text => new TextEncoder().encode(text));
+  const streaming = events => async () => new Response(new ReadableStream({ start(out) { events.forEach(event => out.enqueue(event)); out.close(); } }), { headers: { "Content-Type": "text/event-stream" } });
+  const heard = [];
+  const asked = events => ask([{ role: "user", content: "x" }], "/", undefined, "https://a.example", streaming(events), undefined, "visitor", words => heard.push(words));
+  // Cut inside a letter too: an Arabic letter is two bytes.
+  const bytes = sent.flatMap(part => [...part]);
+  const turn = await asked(Array.from({ length: Math.ceil(bytes.length / 7) }, (_, i) => new Uint8Array(bytes.slice(i * 7, i * 7 + 7))));
+  assert.equal(turn.content, "Yes, all of it.");
+  assert.deepEqual(heard, ["Yes, ", "Yes, \u062a\u0645 "]);
+  await assert.rejects(asked(sent.slice(0, 1)), /broke off/);
 });
 
 test("the chat steps through its sizes, and a phone skips the one at the side", () => {

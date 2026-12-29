@@ -183,10 +183,14 @@ func TestProtectingLeads(t *testing.T) {
 		t.Fatalf("alerts: %v", alerts)
 	}
 
-	// A "phone" that is really a formula (a public web form takes any text with ten digits) is kept as text; a number
-	// written +1... is not touched (CRM-29 review).
+	// A "phone" that is really a formula (a list brought in holds any text) is kept as text; a number written +1... is not touched
+	// (CRM-29 review). Typed in, it is refused.
 	formula := newID(t)
-	e.want(e.op(alice, orgA, "lead.create", map[string]any{"id": formula, "name": "Mallory", "phone": `=HYPERLINK("http://x",5125550199)`}), "applied")
+	e.want(e.op(alice, orgA, "lead.create", map[string]any{"name": "Mallory", "phone": `=HYPERLINK("http://x",5125550199)`}), "rejected")
+	e.want(e.op(alice, orgA, "lead.create", map[string]any{"id": formula, "name": "Mallory", "phone": "5125550199"}), "applied")
+	if _, err := e.admin.Exec(ctx, `UPDATE crm.leads SET phone = '=HYPERLINK("http://x",5125550199)' WHERE id = $1`, formula); err != nil {
+		t.Fatal(err)
+	}
 	plus := newID(t)
 	e.want(e.op(alice, orgA, "lead.create", map[string]any{"id": plus, "name": "Plus", "phone": "+1 512 555 0198"}), "applied")
 	if _, err := e.admin.Exec(ctx, `UPDATE crm.leads SET team_id = $2 WHERE id = ANY($1::uuid[])`, []string{formula, plus}, teamT); err != nil {

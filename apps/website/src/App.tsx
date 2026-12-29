@@ -1,13 +1,13 @@
-import { useEffect, useRef, useState, type ChangeEvent, type FormEvent, type InputHTMLAttributes } from "react";
+import { lazy, Suspense, useEffect, useRef, useState, type ChangeEvent, type ComponentType, type FormEvent, type InputHTMLAttributes } from "react";
 import { createAuth, type Me } from "@callerwhale/auth-client";
 import { HumanCheck, HumanNotice, humanToken } from "@callerwhale/auth-client/human-check.jsx";
 import { needsCode, useSignInFlow } from "@callerwhale/auth-client/sign-in-flow.jsx";
+import { PICTURES } from "./avatar-image.ts";
 import { redirectFor, waitingForSecondStep } from "./guard.ts";
 import { readProfile, writeProfile, type CachedProfile } from "./profile-cache.ts";
 import { applyMetadata, metadataFor } from "./metadata.ts";
 import { Link, go, useRoute } from "./nav.tsx";
 import { rememberInvitationLink, waitingInvitationLink } from "./invitation-link.ts";
-import { InvitationPage } from "./Invitation.tsx";
 import { Pricing } from "./Pricing.tsx";
 import { FeaturesIndex, FeaturePage } from "./Features.tsx";
 import { Security } from "./Security.tsx";
@@ -30,15 +30,28 @@ import { BirthDateField } from "./BirthDate.tsx";
 import { AvatarCropper } from "./AvatarCropper.tsx";
 import { splitName } from "./person-name.ts";
 import { SiteFooter } from "./components/ui/site-footer.tsx";
-import { Dashboard } from "./Dashboard.tsx";
-import { Settings } from "./Settings.tsx";
-import { Profile } from "./Profile.tsx";
 import { profilePath, usernameInPath } from "./profile-path.ts";
 import { Connect } from "./Connect.tsx";
 import { Setup } from "./Setup.tsx";
 import { Assistant } from "./Assistant.tsx";
 import { TERMS_VERSION, setupStep } from "./setup.ts";
 import { cleanPath, routeFor } from "./routes.ts";
+import { Loading } from "./ui.tsx";
+import { steadyFetch } from "@callerwhale/auth-client/steady-fetch.js";
+
+// The signed-in pages come when they are opened, so a visitor on a slow connection does not wait for code they never see. One that cannot
+// come (the connection dropped, or a newer version replaced it) says so.
+function DidNotOpen() {
+  return <div className="admin-feedback card" role="alert"><h1>This page did not open</h1><p>Check your connection, then reload the page.</p><button type="button" className="button primary" onClick={() => window.location.reload()}>Reload</button></div>;
+}
+const lazyPage = <P extends object>(load: () => Promise<ComponentType<P>>) => lazy(() => load().then(page => ({ default: page }), () => ({ default: DidNotOpen as ComponentType<P> })));
+const loadDashboard = () => import("./Dashboard.tsx");
+// Someone opening their dashboard has its code asked for at once, not after their session is checked; after signing in, it is next.
+if (typeof window !== "undefined" && window.location.pathname.startsWith("/dashboard")) void loadDashboard().catch(() => {});
+const Dashboard = lazyPage(() => loadDashboard().then(module => module.Dashboard));
+const InvitationPage = lazyPage(() => import("./Invitation.tsx").then(module => module.InvitationPage));
+const Settings = lazyPage(() => import("./Settings.tsx").then(module => module.Settings));
+const Profile = lazyPage(() => import("./Profile.tsx").then(module => module.Profile));
 
 // Anything that changes who is signed in (new tokens, a refresh the server refused, signing out) tells the page.
 const listeners = new Set<() => void>();
@@ -120,7 +133,7 @@ function AccountPending({ error, onRetry }: { error: boolean; onRetry: () => voi
   return <div className="form-wrap"><div className="card session-card" role="status">
     <span className="eyebrow">Your account</span>
     <h1>{error ? "We could not check your session" : "Checking your session"}</h1>
-    <p className="muted">{error ? "Your account is still saved on this device. Check your connection and try again." : "Restoring your account and access…"}</p>
+    {error ? <p className="muted">Your account is still saved on this device. Check your connection and try again.</p> : <Loading>Restoring your account and access…</Loading>}
     {error && <button className="button primary" type="button" onClick={onRetry}>Try again</button>}
   </div></div>;
 }
@@ -135,10 +148,10 @@ function Field({ label, ...input }: { label: string } & InputHTMLAttributes<HTML
         {label}
         {secret
           ? <span className="password-box">
-            <input {...input} type={shown ? "text" : "password"} style={{ width: "100%", marginTop: 6 }} />
+            <input maxLength={1000} {...input} type={shown ? "text" : "password"} style={{ width: "100%", marginTop: 6 }} />
             <button type="button" className="password-toggle" aria-label={shown ? `Hide ${label.toLowerCase()}` : `Show ${label.toLowerCase()}`} aria-pressed={shown} onClick={() => setShown(value => !value)}>{shown ? "Hide" : "Show"}</button>
           </span>
-          : <input {...input} style={{ width: "100%", marginTop: 6 }} />}
+          : <input maxLength={300} {...input} style={{ width: "100%", marginTop: 6 }} />}
       </label>
     </div>
   );
@@ -285,7 +298,7 @@ function SignUp({ onDone }: { onDone: () => void }) {
     const search = typeof window === "undefined" ? "" : window.location.search;
     const id = paramOf(search, "invitation"), key = paramOf(search, "key");
     if (!id || !key) return;
-    fetch(`${authBase}/v1/invitations/${encodeURIComponent(id)}/preview?key=${encodeURIComponent(key)}`)
+    steadyFetch(`${authBase}/v1/invitations/${encodeURIComponent(id)}/preview?key=${encodeURIComponent(key)}`)
       .then(async response => {
         const body = await response.json().catch(() => ({}));
         if (!response.ok) { setInviteProblem(body.error || "This invitation link cannot be used."); return; }
@@ -350,7 +363,7 @@ function SignUp({ onDone }: { onDone: () => void }) {
       try {
         const token = await auth.accessToken();
         if (token) {
-          await fetch(`${authBase}/v1/me/profile`, {
+          await steadyFetch(`${authBase}/v1/me/profile`, {
             method: "POST", headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
             body: JSON.stringify({ name: name.trim(), phone: phone.trim(), avatar: picture, first_name: first, middle_name: "", last_name: last }),
           });
@@ -372,7 +385,7 @@ function SignUp({ onDone }: { onDone: () => void }) {
           <strong className="signup-preview-name">{shownName || name.trim() || "Your name"}</strong>
           <span className="muted signup-preview-email">{email.trim() || "you@example.com"}</span>
           {picture ? <button type="button" className="text-button" onClick={() => setPicture("")}>Remove picture</button> : <span className="muted signup-preview-hint">Press the picture to add one</span>}
-          <input ref={filePicker} type="file" hidden accept="image/*" onChange={(e: ChangeEvent<HTMLInputElement>) => { const file = e.target.files?.[0]; e.target.value = ""; if (file) setChoosing(file); }} />
+          <input ref={filePicker} type="file" hidden accept={PICTURES} onChange={(e: ChangeEvent<HTMLInputElement>) => { const file = e.target.files?.[0]; e.target.value = ""; if (file) setChoosing(file); }} />
         </aside>
       )}
       {step === 1 ? (
@@ -522,12 +535,13 @@ export function App({ path: first = "/" }) {
     const controller = new AbortController();
     auth.accessToken().then(async token => {
       if (!token) return;
-      const response = await fetch(`${authBase}/v1/me/access`, { headers: { Authorization: `Bearer ${token}` }, signal: controller.signal });
+      const response = await steadyFetch(`${authBase}/v1/me/access`, { headers: { Authorization: `Bearer ${token}` }, signal: controller.signal });
       if (response.ok && !controller.signal.aborted) setAccess((await response.json()) as Access);
     }).catch(() => {});
     return () => controller.abort();
   }, [me?.id, me ? setupStep(me) : null]);
   useEffect(() => { if (me === null) forgetDashboard(); }, [me]);
+  useEffect(() => { if (me) void loadDashboard().catch(() => {}); }, [Boolean(me)]);
   const leaving = useRef(false); // true while the person themselves is signing out
   const wasIn = useRef(false);
   const signedIn = () => {
@@ -624,7 +638,7 @@ export function App({ path: first = "/" }) {
       <AnnouncementBanner authBase={authBase} auth={auth} signedIn={Boolean(me)} targetedOnly={cleanPath(path) === "/dashboard"} />
       {cleanPath(path) !== "/status" && <OutageBanner authBase={authBase} />}
       <SiteHeader path={path} onDark={cleanPath(path) === "/" || publicPage} me={me} onSignOut={signOut} savedSession={savedSession} cached={cached} openCrm={crmLink ? openCrm : undefined} dashboard={dashboardLinks} />
-      <main>{pages[cleanPath(path)] || (ownPageName ? ownPage : null) || (routeFor(path).key.startsWith("feature:") ? <FeaturePage slug={featureSlug} /> : <NotFound />)}</main>
+      <main><Suspense fallback={<div className="admin-feedback card"><Loading kind="page" /></div>}>{pages[cleanPath(path)] || (ownPageName ? ownPage : null) || (routeFor(path).key.startsWith("feature:") ? <FeaturePage slug={featureSlug} /> : <NotFound />)}</Suspense></main>
       <SiteFooter compact={cleanPath(path) === "/dashboard"} />
       <Assistant me={me} access={access} auth={auth} authBase={authBase} path={cleanPath(path)} />
     </div>

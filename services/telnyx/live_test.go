@@ -2,6 +2,7 @@ package telnyx
 
 import (
 	"context"
+	"fmt"
 	"slices"
 	"strings"
 	"testing"
@@ -107,7 +108,30 @@ func TestLiveCallsRecordingVoicemailAndCallbacks(t *testing.T) {
 	if _, seen := e.callAs(agent, "GET", "/api/v1/calls/"+id+"/joins", nil); len(seen["recording_pauses"].([]any)) != 1 || seen["recording_pauses"].([]any)[0].(map[string]any)["resumed_at"] == nil {
 		t.Fatalf("the pause is kept: %v", seen)
 	}
+	if status, _ := e.callAs(agent, "GET", "/api/v1/calls/"+id+"/recording", nil); status != 404 {
+		t.Fatalf("a recording before it is saved: %d", status)
+	}
 	e.sim.drain()
+
+	// The recording plays from a link asked for now, not the one saved with the call, which stops working after ten minutes. Not for
+	// somebody who only sees the lead, nor in another agency, nor once the agency no longer keeps it.
+	for _, u := range []string{agent, teamLead, owner} {
+		if status, got := e.callAs(u, "GET", "/api/v1/calls/"+id+"/recording", nil); status != 200 || !strings.Contains(fmt.Sprint(got["url"]), "/fresh/") {
+			t.Fatalf("%s plays the recording: %d %v", u, status, got)
+		}
+	}
+	if status, got := e.callAs(stranger, "GET", "/api/v1/calls/"+id+"/recording", nil); status != 403 || got["url"] != nil {
+		t.Fatalf("someone else plays the recording: %d %v", status, got)
+	}
+	if status, _ := e.call("GET", "/api/v1/calls/"+newUUID()+"/recording", nil); status != 404 {
+		t.Fatalf("a call that is not there: %d", status)
+	}
+	if _, err := e.s.st.db.Exec(ctx, `UPDATE calls SET recording_url = '' WHERE id = $1`, id); err != nil {
+		t.Fatal(err)
+	}
+	if status, _ := e.call("GET", "/api/v1/calls/"+id+"/recording", nil); status != 404 {
+		t.Fatalf("a recording past its time: %d", status)
+	}
 
 	// A callback due while the agent is off: after the agency's wait, the team's lead is told, once.
 	if _, err := e.s.st.db.Exec(ctx, `INSERT INTO calls (id, org_id, user_id, lead_id, direction, from_number, to_number, disposition, callback_at, created_at, ended_at)

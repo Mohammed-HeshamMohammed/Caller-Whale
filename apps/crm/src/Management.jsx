@@ -21,6 +21,8 @@ import { ROLES } from "./data.ts";
 import { capability, leadCounts, visibleLeads, visibleTasks } from "./model.ts";
 import { useCrm } from "./context.jsx";
 import { usePage } from "./usePage.js";
+import { usePeriod } from "./Period.jsx";
+import { callMoment, callTotals, visibleCallLog } from "./callLog.ts";
 import { PageSkeleton } from "./Skeleton.jsx";
 import { activeTeam } from "./team-switch.ts";
 import { LearningChoice } from "./LearningChoice.jsx";
@@ -38,16 +40,22 @@ import { Communication } from "./Communication.jsx";
 import { ServicesStatus } from "./ServicesStatus.jsx";
 import { ReportSchedules, maySchedule } from "./ReportSchedules.jsx";
 import { PhoneNumbers } from "./PhoneNumbers.jsx";
-import { Badge, Select, Button, Card, Empty, Field, Modal, PageHeader, Person, Segmented, DataTable, Status, count, downloadCsv, money, useTableView } from "./ui.jsx";
+import { Badge, Select, Button, Card, Empty, Field, Modal, PageHeader, Person, DataTable, Status, count, downloadCsv, money, useTableView } from "./ui.jsx";
+
+const minutes = seconds => Math.round((seconds || 0) / 60);
 
 export function Reports() {
   const { state, dispatch, notify } = useCrm();
-  const [range, setRange] = useState(state.remote ? "All time" : "This month");
+  const period = usePeriod("month");
   const [schedule, setSchedule] = useState(false);
   const leads = visibleLeads(state);
   const held = leadCounts(state);
   // Counted by the server over every record the person sees; from the records at hand when it cannot be asked.
-  const { answer, waiting } = usePage("reports/mine", { team_id: activeTeam(state) });
+  const { answer: now, waiting } = usePage("reports/mine", { team_id: activeTeam(state), ...period.asked });
+  // Another period was chosen: the page stays, and only the period's numbers wait.
+  const [last, setLast] = useState(null);
+  if (now && now !== last) setLast(now);
+  const answer = now || (waiting ? last : null);
   const counts = answer ? { partial: false, total: answer.leads.total, stage: name => answer.leads.stages[name] ?? 0 } : held;
   const tasks = visibleTasks(state);
   const openTasks = answer ? answer.tasks.open : tasks.filter(task => !task.done).length;
@@ -56,6 +64,11 @@ export function Reports() {
   const finance = capability(state, "finance");
   const sampleSchedules = finance && !state.remote;
   const client = state.role === "client";
+  const inPeriod = at => at >= period.from && (!period.to || at < period.to);
+  const calls = answer?.period ? [] : visibleCallLog(state).filter(call => call.leadId && inPeriod(callMoment(call)));
+  const work = answer?.period
+    ? { ...answer.period, newLeads: answer.period.new_leads }
+    : { ...callTotals(calls), newLeads: leads.filter(lead => (lead.createdAt ? inPeriod(Date.parse(lead.createdAt)) : !period.from && !period.to)).length };
   const sources = [...new Set(leads.map(lead => (client ? lead.city : lead.source)))];
   const rows = answer ? answer.sources.map(row => ({ ...row, count: row.leads })) : sources.map(source => {
     const found = leads.filter(lead => (client ? lead.city : lead.source) === source);
@@ -65,6 +78,7 @@ export function Reports() {
       ready: found.filter(lead => lead.verdict === "Ready to call").length,
       qualified: found.filter(lead => lead.stage === "Qualified").length,
       deals: deals.filter(deal => found.some(lead => lead.id === deal.leadId)).length,
+      ...callTotals(calls.filter(call => found.some(lead => lead.id === call.leadId))),
     };
   });
   const table = useTableView(
@@ -75,12 +89,15 @@ export function Reports() {
       ready: { value: row => row.ready },
       qualified: { value: row => row.qualified },
       deals: { value: row => row.deals },
+      calls: { value: row => row.calls || 0 },
+      reached: { value: row => row.reached || 0 },
+      minutes: { value: row => row.seconds || 0 },
       share: { value: row => row.count },
     },
     "reports",
   );
   const listed = answer ? counts.total : leads.length; // what the shares are of
-  if (waiting) return <PageSkeleton route="reports" />;
+  if (waiting && !answer) return <PageSkeleton route="reports" />;
   return (
     <>
       <PageHeader title="Reports" description="Based only on the records you can see.">
@@ -94,15 +111,29 @@ export function Reports() {
         )}
       </PageHeader>
       <div className="filter-bar">
-        {/* The totals do not follow a period yet, so only the sample workspace shows how choosing one will look. */}
-        {!state.remote && (
-          <>
-            <Segmented label="Report period" value={range} onChange={setRange} options={["This week", "This month", "All time"]} />
-            <Badge>{range} · layout preview</Badge>
-          </>
-        )}
-        <span>Totals show your records as they are now.</span>
+        {!client && period.chooser}
+        {client && <span>Totals show your records as they are now.</span>}
       </div>
+      {!client && (
+        <>
+          <h2 className="report-heading">{period.name}</h2>
+          <div className="metrics-grid" aria-busy={waiting}>
+            {[
+              ["Calls", count(work.calls), work.missed ? count(work.missed) + " missed as well" : "With your leads"],
+              ["People reached", count(work.reached), work.calls ? Math.round((work.reached / work.calls) * 100) + "% of calls" : "No calls yet"],
+              ["Minutes talked", count(minutes(work.seconds)), work.reached ? "About " + (work.seconds / 60 / work.reached).toFixed(1) + " for each person reached" : "Once someone answers"],
+              ["New leads", count(work.newLeads), "Added in this period"],
+            ].map(([label, value, note]) => (
+              <Card className="metric" key={label}>
+                <span>{label}</span>
+                <strong>{waiting ? "…" : value}</strong>
+                <small>{waiting ? "Counting" : note}</small>
+              </Card>
+            ))}
+          </div>
+          <h2 className="report-heading">Now</h2>
+        </>
+      )}
       <div className="metrics-grid">
         {[
           [client ? "Shared properties" : "Visible leads", count(counts.total)],
@@ -122,15 +153,15 @@ export function Reports() {
       </div>
       <Card
         title={client ? "Shared property locations" : "Source effectiveness"}
-        subtitle={client ? "Only approved shared records are included." : "Which sources are producing the next conversation?" + (counts.partial ? " Counted over the " + leads.length.toLocaleString() + " most recent leads this device holds." : "")}
+        subtitle={client ? "Only approved shared records are included." : "Which sources are producing the next conversation? Calls, reached and minutes: " + period.name.toLowerCase() + "." + (counts.partial ? " Counted over the " + leads.length.toLocaleString() + " most recent leads this device holds." : "")}
         action={
           capability(state, "export") && (
             <Button
               icon={DownloadSimple}
               onClick={() => {
                 downloadCsv("callerwhale-report.csv", [
-                  [client ? "Location" : "Source", "Visible leads", "Ready", "Qualified", ...(finance ? ["Deals"] : [])],
-                  ...rows.map(row => [row.source, row.count, row.ready, row.qualified, ...(finance ? [row.deals] : [])]),
+                  [client ? "Location" : "Source", "Visible leads", "Ready", "Qualified", ...(finance ? ["Deals"] : []), ...(client ? [] : ["Calls", "Reached", "Minutes"].map(name => `${name} (${period.name})`))],
+                  ...rows.map(row => [row.source, row.count, row.ready, row.qualified, ...(finance ? [row.deals] : []), ...(client ? [] : [row.calls || 0, row.reached || 0, minutes(row.seconds)])]),
                 ]);
                 notify("Scoped report exported");
               }}
@@ -149,6 +180,11 @@ export function Reports() {
             ...(!client ? [{ id: "ready", label: "Ready to call", cell: row => row.ready }] : []),
             { id: "qualified", label: "Qualified", cell: row => row.qualified },
             ...(finance ? [{ id: "deals", label: "Deals", cell: row => row.deals }] : []),
+            ...(client ? [] : [
+              { id: "calls", label: "Calls", cell: row => count(row.calls || 0) },
+              { id: "reached", label: "Reached", cell: row => count(row.reached || 0) },
+              { id: "minutes", label: "Minutes", cell: row => count(minutes(row.seconds)) },
+            ]),
             {
               id: "share",
               label: "Share of records",
@@ -216,14 +252,14 @@ export function Reports() {
               const data = new FormData(event.currentTarget);
               dispatch({
                 type: "REPORT_SCHEDULE",
-                schedule: { email: String(data.get("email")), frequency: String(data.get("frequency")), role: state.role, range },
+                schedule: { email: String(data.get("email")), frequency: String(data.get("frequency")), role: state.role, range: period.name },
               });
               setSchedule(false);
               notify("Demo report schedule saved");
             }}
           >
             <Field label="Recipient">
-              <input type="email" name="email" placeholder="team@example.com" required />
+              <input maxLength={254} type="email" name="email" placeholder="team@example.com" required />
             </Field>
             <Field label="Frequency">
               <Select name="frequency">
@@ -457,7 +493,7 @@ export function Settings({ section = "workspace" }) {
               }}
             >
               <Field label="Workspace name">
-                <input name="workspace" defaultValue={state.settings.workspace} required />
+                <input maxLength={200} name="workspace" defaultValue={state.settings.workspace} required />
               </Field>
               <Field label="Display timezone">
                 <Select name="timezone" defaultValue={state.settings.timezone}>
@@ -646,7 +682,7 @@ export function Settings({ section = "workspace" }) {
           >
             <p className="body-copy">Preview the connection state without entering real provider credentials.</p>
             <Field label="Display name">
-              <input placeholder={"Team " + integration.toLowerCase() + " account"} required />
+              <input maxLength={200} placeholder={"Team " + integration.toLowerCase() + " account"} required />
             </Field>
             <Field label="Provider">
               <Select>

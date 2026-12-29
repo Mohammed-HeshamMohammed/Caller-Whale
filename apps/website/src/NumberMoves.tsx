@@ -40,7 +40,7 @@ export function ReceiveNumber({ auth, orgId, reload }: { auth: Auth; orgId: stri
     {message && <p className={`notice${message.bad ? " bad" : ""}`} role={message.bad ? "alert" : "status"}>{message.words}</p>}
     {second.prompt}
     <form className="phone-add" onSubmit={take}>
-      <label><span>Code from the other owner</span><input value={code} onChange={event => setCode(tidyMoveCode(event.target.value))} placeholder="ABCDE-23456" autoComplete="off" autoCapitalize="characters" spellCheck={false} required minLength={11} /></label>
+      <label><span>Code from the other owner</span><input maxLength={20} value={code} onChange={event => setCode(tidyMoveCode(event.target.value))} placeholder="ABCDE-23456" autoComplete="off" autoCapitalize="characters" spellCheck={false} required minLength={11} /></label>
       <button type="submit" className="button raised" disabled={busy || code.length !== 11}>{busy ? "One moment…" : "Move it here"}</button>
     </form>
   </div>;

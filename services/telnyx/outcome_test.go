@@ -22,8 +22,12 @@ func TestClassifyReadsTheCarriersReasons(t *testing.T) {
 		{facts{Direction: "outgoing", Answered: true, HangupCause: "unspecified", Disposition: "auto"}, "Dead call", false},
 		{facts{Direction: "outgoing", Answered: true, HangupCause: "normal_clearing", WrapupTimedOut: true}, "Reached", false},
 		{facts{Direction: "outgoing", Answered: true, Transferred: true, Disposition: "Not interested"}, "Transfer", false},
-		{facts{Direction: "incoming", Answered: true}, "Reached", false},
-		{facts{Direction: "incoming"}, "", false},
+		// This service answers every incoming call: only a person's own phone answering counts, and then they say how it went.
+		{facts{Direction: "incoming"}, "Missed call", false},
+		{facts{Direction: "incoming", Answered: true}, "Missed call", false},
+		{facts{Direction: "incoming", Answered: true, TakenByPerson: true}, "", true},
+		{facts{Direction: "incoming", Answered: true, TakenByPerson: true, WrapupTimedOut: true}, "Reached", false},
+		{facts{Direction: "incoming", Answered: true, TakenByPerson: true, Disposition: "Callback"}, "Callback", false},
 	}
 	for i, c := range cases {
 		got, wait := classify(c.f)

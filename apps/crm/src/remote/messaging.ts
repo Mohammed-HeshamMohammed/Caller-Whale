@@ -112,7 +112,7 @@ type Options = {
   agency?: string;
   /** For the agency: its clients, asked for once there is a conversation with one. */
   clients?: () => Promise<{ id: string; name: string }[]>;
-  onError?: (message: string) => void; interval?: number; ask?: typeof request; live?: boolean;
+  onError?: (message: string) => void; onNotice?: () => void; interval?: number; ask?: typeof request; live?: boolean;
 };
 
 export class Messaging {
@@ -120,6 +120,7 @@ export class Messaging {
   private me: string;
   private people: Person[];
   private onThreads: Options["onThreads"];
+  private onNotice: () => void;
   private onError: (message: string) => void;
   private agency: string;
   private clients: Options["clients"];
@@ -138,8 +139,8 @@ export class Messaging {
   private busy: Promise<void> | null = null;
   private flagged = new Set<string>(); // conversations the person marked unread again, on this device
 
-  constructor({ base = messagingBase(), me, people, onThreads, onError = () => {}, interval = 5000, ask = request, live = true, agency = "", clients }: Options) {
-    Object.assign(this, { base, me, people, onThreads, onError, interval, ask, wantLive: live, agency, clients });
+  constructor({ base = messagingBase(), me, people, onThreads, onError = () => {}, onNotice = () => {}, interval = 5000, ask = request, live = true, agency = "", clients }: Options) {
+    Object.assign(this, { base, me, people, onThreads, onError, onNotice, interval, ask, wantLive: live, agency, clients });
   }
 
   has(id: string) {
@@ -242,6 +243,7 @@ export class Messaging {
   }
 
   private heard(data: any) {
+    if (data?.type === "notice") return this.onNotice(); // the notification list has something new; the chats do not
     const held = data?.conversation_id && this.messages.get(data.conversation_id);
     if (data?.type === "message_changed" && held && data.message) {
       this.messages.set(data.conversation_id, held.map(item => (item.id === data.message.id ? data.message : item)));

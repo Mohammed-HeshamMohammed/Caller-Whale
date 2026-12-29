@@ -2,6 +2,7 @@
 // file into pieces the server names (about 8 MB), sends three at a time, each with its SHA-256 fingerprint; a piece that fails is sent
 // again, and an upload that was interrupted carries on from the pieces the server already holds. The server does the rest.
 
+import { listProblem } from "../fileCheck.ts";
 import { api as defaultApi, ApiError, apiBase, auth, organization } from "./api.ts";
 
 export type ImportJob = {
@@ -158,6 +159,8 @@ export type UploadOptions = {
 /** Sends the file. Resolves with the job once the server has every piece and has queued it. */
 export async function uploadFile(file: Blob & { name: string }, options: UploadOptions = {}): Promise<ImportJob> {
   const api = options.api ?? importApi;
+  const problem = await listProblem(file);
+  if (problem) throw new Error(problem);
   const job = options.resumeId
     ? await api.get(options.resumeId)
     : await api.start({

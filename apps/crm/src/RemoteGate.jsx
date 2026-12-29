@@ -6,6 +6,7 @@ import { MemoryVault, Vault } from "./remote/vault.ts";
 import { preferredWorkspace, readWorkspaceChoice, saveWorkspaceChoice } from "./remote/workspace-choice.ts";
 import { mergeAuthProfile } from "./remote/profile.ts";
 import { inDesktopApp } from "./popout.ts";
+import { Opening } from "./Opening.jsx";
 import { Button, Card, DatePicker, Field, Select } from "./ui.jsx";
 import { SecondStep } from "./SecondStep.jsx";
 import { PasswordStrength, PasswordTips } from "./DevicePasswordHelp.jsx";
@@ -372,6 +373,7 @@ export function RemoteGate({ onReady, onLeave }) {
     </p>
   );
 
+  if (step === "checking" && !error) return <Opening />;
   return (
     <div className={"remote-gate" + (step === "unlock" && !hasCopy ? " with-help" : "")}>
       {step === "unlock" && !hasCopy && <PasswordTips />}
@@ -435,7 +437,7 @@ export function RemoteGate({ onReady, onLeave }) {
                   </p>
                 </div>
                 <Field label="Email">
-                  <input type="email" autoComplete="username" value={form.email} onChange={field("email")} required />
+                  <input maxLength={254} type="email" autoComplete="username" value={form.email} onChange={field("email")} required />
                 </Field>
                 <Field label="Password">
                   <PasswordInput autoComplete="current-password" value={form.password} onChange={field("password")} required />
@@ -466,7 +468,7 @@ export function RemoteGate({ onReady, onLeave }) {
           <form className="remote-step" onSubmit={stepUp}>
             <p className="body-copy">Your role needs your authenticator code too. {auth.startUrl ? "Enter the six-digit code, or one of your recovery codes." : "Enter the six-digit code from the app."}</p>
             <Field label="Sign-in code">
-              <input inputMode="numeric" autoComplete="one-time-code" value={form.code} onChange={field("code")} required />
+              <input maxLength={40} inputMode="numeric" autoComplete="one-time-code" value={form.code} onChange={field("code")} required />
             </Field>
             <Button type="submit" variant="primary" icon={ShieldCheck} disabled={busy}>
               Confirm
@@ -563,7 +565,7 @@ export function RemoteGate({ onReady, onLeave }) {
                   <input readOnly value={enrolment.secret} onFocus={event => event.target.select()} />
                 </Field>
                 <Field label="Code from the app">
-                  <input inputMode="numeric" value={form.code} onChange={field("code")} required />
+                  <input maxLength={40} inputMode="numeric" value={form.code} onChange={field("code")} required />
                 </Field>
                 <Button type="submit" variant="primary" disabled={busy}>
                   Confirm

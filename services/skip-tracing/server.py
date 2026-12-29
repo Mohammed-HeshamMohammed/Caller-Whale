@@ -2,8 +2,9 @@
 
 A signed-in person's page asks through the gateway, which sends /api/v1/skip-tracing/ here. Their own sign-in and agency are passed on
 to crm-core for everything: who they are and whether they may check lists (/api/v1/me), the list's leads (only those they see), and the
-verdicts they save. Nothing is kept: a check's results live in memory for an hour after they were last looked at, and the list's copy is
-removed when the check ends, and so are the files the person brought: each agency's registry is its own (D363). A restart loses checks that are running or not saved; the page says so and the person runs it again.
+verdicts they save. The list's copy is removed when the check ends, and so are the files the person brought: each agency's registry is its
+own (D363). Its results (lead ids, names and verdicts, no numbers) wait in a file for a week, or for an hour once saved. A restart loses
+only the checks that are running; the page says so and the person runs them again.
 
   GET  /api/v1/skip-tracing/checks?project_id=   the person's latest check of that list: {"check": {...} or null}
   POST /api/v1/skip-tracing/files?id=&kind=&name=&offset=  a piece (8 MB at most) of the person's own do-not-call registry or NANPA file
@@ -13,13 +14,14 @@ removed when the check ends, and so are the files the person brought: each agenc
   POST /api/v1/skip-tracing/checks/{id}/cancel
   POST /api/v1/skip-tracing/checks/{id}/save     gives the leads their verdicts, under the CRM's own rules
 
-Settings: PORT (8128), CORE_URL (crm-core on the private network), CORS_ORIGINS, CHECKS_AT_ONCE (1), MAX_LEADS, PART_LEADS.
+Settings: PORT (8128), CORE_URL (crm-core on the private network), CORS_ORIGINS, CHECKS_AT_ONCE (1), SHORT_CHECKS_AT_ONCE (2), RESULTS_DIR,
+MAX_LEADS, PART_LEADS.
 """
 import hashlib
 import json
 import os
-import queue
 import re
+import sqlite3
 import tempfile
 import threading
 import time
@@ -39,7 +41,10 @@ CHUNK = 8 << 20  # the most of a file one request brings
 MAX_FILES, MAX_UPLOADED = 10, 1 << 30  # what one workspace may have waiting for its next check
 SUFFIXES = {"dnc_registry": (".txt", ".csv", ".zip", ".xml", ".dat"), "nanpa_blocks": (".txt", ".csv", ".zip", ".tsv", ".dat")}
 KEEP_SECONDS = 3600
+KEEP_UNSAVED_SECONDS = 7 * 24 * 3600  # results nobody saved yet
+KEEP_RESULTS, KEEP_BYTES = 300, 5 << 30  # the most kept in all; past that the oldest go, saved ones first
 MAX_WAITING = 20
+WORKSPACE_CHECKS = 3  # running or waiting at the same time
 ROWS_PAGE = 100
 ROWS_SHOWN = 3000  # as many leads as a browser holds anyway: results are for review, not a way to take a whole list out
 ME_SECONDS = 30
@@ -97,22 +102,24 @@ class Upload:
 
 
 class Checks:
-    """The checks this service knows, and the workers that run them."""
+    """The checks this service knows. Each runs in a thread of its own and waits its turn in a lane (checks.Lane)."""
 
     def __init__(self) -> None:
         self.lock = threading.Lock()
         self.known: dict[str, checks.Check] = {}
-        self.waiting: queue.Queue = queue.Queue()
         self.people: dict[str, tuple[float, dict]] = {}
         self.uploads: dict[str, Upload] = {}
 
-    def start_workers(self, count: int) -> None:
-        for _ in range(count):
-            threading.Thread(target=self._work, daemon=True).start()
+    def restore(self) -> None:
+        """At the start of the service: the results that were waiting to be saved when it last stopped."""
+        with self.lock:
+            self.known = {check.id: check for check in checks.kept_checks()}
+            self.sweep()
 
-    def _work(self) -> None:
-        while True:
-            checks.run(self.waiting.get(), core_for)
+    def forget(self, check: checks.Check) -> None:
+        del self.known[check.id]
+        if check.results:
+            check.results.discard()
 
     def person(self, token: str, org: str) -> dict:
         """Who is asking, as crm-core says; kept half a minute, for a page follows its check every second or two."""
@@ -150,8 +157,8 @@ class Checks:
         with self.lock:
             self.sweep()
             open_ = [c for c in self.known.values() if c.state in checks.OPEN]
-            if any(c.org == check.org for c in open_):
-                raise APIError(409, "Your workspace already has a check running. Wait for it to finish, or cancel it.", "check_running")
+            if sum(c.org == check.org for c in open_) >= WORKSPACE_CHECKS:
+                raise APIError(409, f"Your workspace already has {WORKSPACE_CHECKS} checks running. Wait for one to finish, or cancel one.", "check_running")
             if len(open_) >= MAX_WAITING:
                 raise APIError(429, "Many checks are waiting right now. Try again in a few minutes.", "busy")
             mine = [self.uploads.get(f) for f in dict.fromkeys(files)]
@@ -161,19 +168,31 @@ class Checks:
             for old in [c for c in self.known.values() if (c.org, c.user, c.project) == (check.org, check.user, project)]:
                 if old.state == "saving":
                     raise APIError(409, "The last check of this list is still being saved.", "saving")
-                del self.known[old.id]
+                if old.state in checks.OPEN:
+                    raise APIError(409, "This list is already being checked. Wait for it to finish, or cancel it.", "check_running")
+                if old.state in ("failed", "cancelled"):
+                    check.paid = old.paid  # it took the list's credits and brought nothing: this one takes none
+                self.forget(old)
             self.known[check.id] = check
             check.files = [(u.kind, u.path) for u in mine]
             for f in files:
                 self.uploads.pop(f, None)
-        self.waiting.put(check)
+        threading.Thread(target=checks.run, args=(check, core_for), daemon=True).start()
         return check
 
     def sweep(self) -> None:
-        """Forgets results nobody looked at for an hour. Called with the lock held."""
-        until = time.time() - KEEP_SECONDS
-        for check in [c for c in self.known.values() if c.touched < until and c.state not in (*checks.OPEN, "saving")]:
-            del self.known[check.id]
+        """Forgets what nobody looked at for an hour, and results not saved yet after a week. Called with the lock held."""
+        now = time.time()
+        until = now - KEEP_SECONDS
+        idle = [c for c in self.known.values() if c.state not in (*checks.OPEN, "saving")]
+        for check in [c for c in idle if c.touched < (now - KEEP_UNSAVED_SECONDS if c.state == "done" else until)]:
+            self.forget(check)
+            idle.remove(check)
+        kept = sorted((c for c in idle if c.results), key=lambda c: (c.state == "saved", -c.touched))  # the first to go last
+        room = KEEP_BYTES - sum(c.results.size for c in kept)
+        while len(kept) > KEEP_RESULTS or room < 0:
+            room += kept[-1].results.size
+            self.forget(kept.pop())
         for key in [k for k, u in self.uploads.items() if u.touched < until]:
             checks.remove(self.uploads.pop(key).path.parent)
 
@@ -223,9 +242,8 @@ class Checks:
 
     def view(self, check: checks.Check) -> dict:
         answer = check.view()
-        if check.state == "queued":
-            with self.lock:
-                answer["ahead"] = sum(1 for c in self.known.values() if c.state in checks.OPEN and c.created < check.created)
+        if check.state == "queued" and (lane := check.lane):
+            answer["ahead"] = lane.ahead(check)
         return answer
 
     def save(self, check: checks.Check) -> None:
@@ -259,7 +277,7 @@ def route(method: str, path: str, query: dict, headers: dict, body: bytes) -> tu
             return 200, {"check": CHECKS.view(check) if check else None}
         try:
             asked = json.loads(body or b"{}")
-        except ValueError:
+        except (ValueError, RecursionError):
             asked = None
         if not isinstance(asked, dict):
             raise APIError(400, "Send a valid JSON body.")
@@ -272,7 +290,11 @@ def route(method: str, path: str, query: dict, headers: dict, body: bytes) -> tu
         offset = int(query["offset"]) if query.get("offset", "").isdecimal() else 0
         total = check.results.count if check.results else 0
         shown = min(total, ROWS_SHOWN)
-        return 200, {"rows": check.rows(offset, min(ROWS_PAGE, max(0, shown - offset))), "shown": shown, "total": total}
+        try:
+            rows = check.rows(offset, min(ROWS_PAGE, max(0, shown - offset)))
+        except sqlite3.ProgrammingError:  # let go of since it was found, a moment ago
+            raise APIError(404, "That check is no longer here. Run it again.", "not_found") from None
+        return 200, {"rows": rows, "shown": shown, "total": total}
     if (method, action) == ("POST", "cancel"):
         check.cancel()
         return 200, CHECKS.view(check)
@@ -351,7 +373,10 @@ class Handler(BaseHTTPRequestHandler):
 def main() -> None:
     port = int(os.environ.get("PORT", "8128"))
     checks.remove_leftovers()
-    CHECKS.start_workers(int(os.environ.get("CHECKS_AT_ONCE", "1")))
+    CHECKS.restore()
+    wanted = os.environ.get("RESULTS_DIR")
+    if wanted and checks.results_folder() != Path(wanted):
+        print(json.dumps({"level": "WARN", "message": "RESULTS_DIR cannot be written to: a new version of this service will lose unsaved results"}), flush=True)
     server = ThreadingHTTPServer(("0.0.0.0", port), Handler)
     print(f"{SERVICE} listening on http://localhost:{port}", flush=True)
     server.serve_forever()

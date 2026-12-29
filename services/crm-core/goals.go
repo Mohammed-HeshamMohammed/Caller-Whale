@@ -130,7 +130,7 @@ func (s *server) listGoals(q *req) error {
 				SELECT c.agent_id AS u, count(*) AS dials, count(*) FILTER (WHERE c.meaning = 'reached') AS connects,
 					count(*) FILTER (WHERE c.outcome = 'Callback') AS callbacks, count(DISTINCT c.lead_id) AS leads_worked
 				FROM call_events c, bounds
-				WHERE c.org_id = cw_org() AND c.agent_id = ANY($1::uuid[]) AND c.import_job_id IS NULL AND c.occurred_at >= bounds.a
+				WHERE c.org_id = cw_org() AND c.agent_id = ANY($1::uuid[]) AND c.import_job_id IS NULL AND c.outcome <> 'Missed call' AND c.occurred_at >= bounds.a
 				GROUP BY c.agent_id),
 			qualified AS (
 				-- A lead qualified by accepting a handoff counts for whoever handed it off, not for who accepted it (CRM-40 review). The accept

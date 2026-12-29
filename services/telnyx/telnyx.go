@@ -38,6 +38,8 @@ type carrier interface {
 	sendText(ctx context.Context, from, to, text string) (string, error)
 	credential(ctx context.Context, name string) (id, username string, err error)
 	webrtcToken(ctx context.Context, credentialID string) (string, error)
+	// recording is a link that plays a call's recording, good for a short while (recordings.go).
+	recording(ctx context.Context, callControlID, session string) (string, error)
 	// browserDialsOut is whether a browser login could place calls on its own, around the dialer and its checks.
 	browserDialsOut(ctx context.Context) (bool, error)
 	// attachNumber sends a number's incoming calls and texts here (setup.go).

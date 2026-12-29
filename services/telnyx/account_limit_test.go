@@ -30,7 +30,11 @@ func (e *env) going(direction, transferTo string, answered bool, age time.Durati
 
 func (e *env) taken() (n int) {
 	e.t.Helper()
-	err := pgx.BeginFunc(context.Background(), e.s.st.db, func(tx pgx.Tx) (err error) { n, err = e.s.linesTaken(context.Background(), tx); return err })
+	err := pgx.BeginFunc(context.Background(), e.s.st.db, func(tx pgx.Tx) error {
+		taken, err := e.s.linesTaken(context.Background(), tx, e.org)
+		n = taken.all
+		return err
+	})
 	if err != nil {
 		e.t.Fatal(err)
 	}
@@ -90,7 +94,7 @@ func TestACallWaitsForAFreeLine(t *testing.T) {
 	ctx, cancel := context.WithCancel(context.Background())
 	cancel()
 	placed := false
-	if err := e.s.takeLine(ctx, newUUID(), time.Now().Add(time.Minute), func(pgx.Tx) error { placed = true; return nil }); err == nil || placed {
+	if err := e.s.takeLine(ctx, e.org, newUUID(), time.Now().Add(time.Minute), func(pgx.Tx) error { placed = true; return nil }); err == nil || placed {
 		t.Fatal("a call went out for someone who had left")
 	}
 }
@@ -103,7 +107,7 @@ func TestTwoCallsNeverShareTheLastLine(t *testing.T) {
 	took := 0
 	for range 12 {
 		wg.Go(func() {
-			ok, err := e.s.tryLine(context.Background(), newUUID(), func(tx pgx.Tx) error {
+			ok, err := e.s.tryLine(context.Background(), newUUID(), newUUID(), func(tx pgx.Tx) error {
 				_, err := tx.Exec(context.Background(), `INSERT INTO calls (id, org_id, user_id, direction, from_number, to_number) VALUES ($1, $2, $3, 'outgoing', '+15125550900', '+15125550901')`, newUUID(), newUUID(), newUUID())
 				return err
 			})
@@ -128,7 +132,7 @@ func TestStaffHearWhenLinesRunLow(t *testing.T) {
 	e.lines(10, 0)
 	place := func() string {
 		return logOf(func() {
-			if ok, err := e.s.tryLine(context.Background(), newUUID(), func(pgx.Tx) error { return nil }); !ok || err != nil {
+			if ok, err := e.s.tryLine(context.Background(), newUUID(), newUUID(), func(pgx.Tx) error { return nil }); !ok || err != nil {
 				t.Fatal(ok, err)
 			}
 		})
@@ -213,5 +217,58 @@ func TestTheAccountsLimitIsASetting(t *testing.T) {
 		return base[name]
 	}); err == nil {
 		t.Error("a limit that is no number was taken")
+	}
+}
+
+// One agency with many callers leaves room for the others: its calls stop at 9 of 10 lines, and as lines come free they go to those with
+// fewer, until each has its share.
+func TestTheLinesAreSharedBetweenAgencies(t *testing.T) {
+	for _, c := range []struct {
+		now   lines
+		limit int
+		room  bool
+	}{
+		{lines{all: 8, own: 8}, 10, true},
+		{lines{all: 9, own: 9}, 10, false},            // the last one is another agency's
+		{lines{all: 9, own: 0, others: 1}, 10, true},  // which takes it at once
+		{lines{all: 9, own: 1, others: 1}, 10, true},  // and then the first that comes free
+		{lines{all: 9, own: 3, others: 1}, 10, false}, // up to its share
+		{lines{all: 10, own: 0, others: 3}, 10, false},
+		{lines{all: 9, own: 0, others: 9}, 10, true},
+		{lines{all: 44, own: 44}, 50, true},
+		{lines{all: 45, own: 45}, 50, false},
+		{lines{all: 1, own: 1}, 2, true},
+	} {
+		if got := c.now.roomFor(c.limit); got != c.room {
+			t.Errorf("%+v of %d: %v", c.now, c.limit, got)
+		}
+	}
+
+	e := newEnv(t)
+	e.lines(10, 0)
+	place := func(org string) bool {
+		took, err := e.s.tryLine(t.Context(), org, newUUID(), func(tx pgx.Tx) error {
+			_, err := tx.Exec(t.Context(), `INSERT INTO calls (id, org_id, user_id, direction, from_number, to_number) VALUES ($1, $2, $3, 'outgoing', '+15125550900', '+15125550901')`, newUUID(), org, newUUID())
+			return err
+		})
+		if err != nil {
+			t.Fatal(err)
+		}
+		return took
+	}
+	big, small := newUUID(), newUUID()
+	for i := range 12 {
+		if place(big) != (i < 9) {
+			t.Fatalf("call %d of the agency with many callers", i+1)
+		}
+	}
+	if !place(small) || place(small) {
+		t.Fatal("the small agency gets the line that was left, and then all 10 are taken")
+	}
+	if _, err := e.s.st.db.Exec(t.Context(), `UPDATE calls SET ended_at = now() WHERE id = (SELECT id FROM calls WHERE org_id = $1 LIMIT 1)`, big); err != nil {
+		t.Fatal(err)
+	}
+	if place(big) || !place(small) {
+		t.Fatal("a line that came free goes to the agency with fewer")
 	}
 }

@@ -87,8 +87,10 @@ func writeJSON(w http.ResponseWriter, status int, body any) {
 	_ = json.NewEncoder(w).Encode(body)
 }
 
-func fail(w http.ResponseWriter, status int, text string) {
-	writeJSON(w, status, map[string]any{"error": map[string]any{"message": text}})
+func fail(w http.ResponseWriter, status int, text string) { writeJSON(w, status, failure(text)) }
+
+func failure(text string) map[string]any {
+	return map[string]any{"error": map[string]any{"message": text}}
 }
 
 func (s *server) handler() http.Handler {
@@ -142,6 +144,7 @@ type chatRequest struct {
 	Messages []message    `json:"messages"`
 	Page     string       `json:"page"`
 	A2UI     *a2uiRequest `json:"a2ui,omitempty"`
+	Stream   bool         `json:"stream,omitempty"` // the AI's words as they are written (stream.go), then the answer
 }
 
 const (
@@ -184,11 +187,12 @@ func (s *server) chat(w http.ResponseWriter, r *http.Request) {
 	if cards {
 		audience = req.A2UI.who()
 	}
+	var words *stream
 	give := func(source string, a answer) {
 		if cards {
 			a = withSurface(a, audience)
 		}
-		writeJSON(w, http.StatusOK, map[string]any{"source": source, "answer": a})
+		words.finish(w, http.StatusOK, map[string]any{"source": source, "answer": a})
 	}
 	if cards && req.A2UI.Message != nil {
 		pressed := req.A2UI.Message
@@ -213,7 +217,12 @@ func (s *server) chat(w http.ResponseWriter, r *http.Request) {
 	if s.ai.enabled() && s.aiPerIP.allow(who, now) && s.aiAll.allow("all", now) {
 		ctx, cancel := context.WithTimeout(r.Context(), 25*time.Second)
 		defer cancel()
-		reply, show, err := s.ai.ask(ctx, req.Messages, page, audience)
+		var onText func(string)
+		if req.Stream {
+			words = &stream{w: w}
+			onText = words.say
+		}
+		reply, show, err := s.ai.ask(ctx, req.Messages, page, audience, onText)
 		if err == nil {
 			log.Printf("chat ai page=%s", page)
 			give("ai", answer{Reply: reply, Suggestions: nudges(page), show: show})
@@ -222,7 +231,7 @@ func (s *server) chat(w http.ResponseWriter, r *http.Request) {
 		log.Printf("WARN the AI failed, answering from the script: %v", err)
 	}
 	log.Printf("chat fallback page=%s", page)
-	writeJSON(w, http.StatusOK, map[string]any{"source": "scripted", "answer": fallback})
+	words.finish(w, http.StatusOK, map[string]any{"source": "scripted", "answer": fallback})
 }
 
 // nudges are the follow-up buttons under an AI answer: where this page's visitors usually go next.

@@ -1,5 +1,6 @@
 // What the dashboard and the chat both read about a workspace. Every request is made as the signed-in person, so each sees only what they may.
 import type { Auth } from "@callerwhale/auth-client";
+import { steadyFetch } from "@callerwhale/auth-client/steady-fetch.js";
 
 const gateway = (import.meta.env?.VITE_CALLERWHALE_GATEWAY_URL || "https://gate.callerwhale.com").replace(/\/$/, "");
 
@@ -11,7 +12,7 @@ export type Totals = { user_id: string; dials: number; connects: number; qualifi
 export async function authCall(auth: Auth, base: string, path: string, headers: Record<string, string> = {}, problem = "That could not be loaded.") {
   const token = await auth.accessToken();
   if (!token) throw new Error("Sign in again to continue.");
-  const response = await fetch(`${base}${path}`, { headers: { Authorization: `Bearer ${token}`, ...headers } });
+  const response = await steadyFetch(`${base}${path}`, { headers: { Authorization: `Bearer ${token}`, ...headers } });
   const body = await response.json().catch(() => null);
   if (!response.ok) throw new Error(body?.error || problem);
   return body;
@@ -31,6 +32,12 @@ export async function loadActivity(auth: Auth, orgId: string, days: number): Pro
 
 /** How a plan stands. canPay: the person can pay for it here, so they are not sent to ask. */
 export const planWords = (plan: Plan, canPay = false) => `${plan.payment_required ? canPay ? "Needs paying" : "Ended: ask Caller Whale to renew it" : plan.status === "trialing" ? "Trial" : "Active"}${plan.period_end ? ` · until ${new Date(plan.period_end).toLocaleDateString()}` : ""}`;
+/** The calling minutes used in the plan's current period, of those it comes with; "" when there is nothing to tell. */
+export const minutesWords = (plan: Pick<Plan, "minutes_allowed" | "minutes_used">) => {
+  const used = plan.minutes_used || 0; // left out of the answer when none were used
+  if (plan.minutes_allowed) return `${used.toLocaleString()} of ${plan.minutes_allowed.toLocaleString()} calling minutes used`;
+  return used ? `${used.toLocaleString()} calling minutes used` : "";
+};
 export const isWorking = (person: { roles: string[] }) => !(person.roles.length === 1 && person.roles[0] === "client");
 /** Someone whose every role runs the workspace: the owner, an admin or a team lead. They take a seat only while they make calls. */
 export const onlyManages = (roles: string[]) => roles.some(role => role !== "client") && roles.every(role => ["owner", "admin", "manager", "client"].includes(role));

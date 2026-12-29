@@ -4,6 +4,7 @@ import { canSetGoals, closeGoals, hasProgress, loadGoals, openGoals, useGoals } 
 import { usePhone } from "./remote/phone.ts";
 import { useCallSession } from "./callSession.ts";
 import { Badge, Button, Card, DataTable, Modal, Segmented, Select, useTableView } from "./ui.jsx";
+import { SkeletonLines } from "./Skeleton.jsx";
 
 export const METRIC_NAMES = { dials: "Calls", connects: "Reached", qualified: "Qualified", callbacks: "Callbacks", tasks_done: "Tasks done", leads_worked: "Leads worked" };
 export const PERIOD_NAMES = { day: "today", week: "this week", month: "this month" };
@@ -104,7 +105,7 @@ export function Goals({ solo = false }) {
       className="goals-card"
       action={can && <Button variant="primary" onClick={() => openGoals()}>{data.goals.length ? "Add a goal" : "Set a goal"}</Button>}
     >
-      {error && !data ? <p className="notice bad" role="alert">{error}</p> : !data ? <p className="muted" role="status">Loading goals…</p> : (
+      {error && !data ? <p className="notice bad" role="alert">{error}</p> : !data ? <SkeletonLines>Loading goals…</SkeletonLines> : (
         <>
           {message && <p className="notice" role="status">{message}</p>}
           {hasProgress(data) ? (

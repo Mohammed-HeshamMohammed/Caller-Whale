@@ -106,11 +106,13 @@ func (s *server) seatUse(w http.ResponseWriter, r *http.Request) error {
 	if _, err := s.authzCall(r, http.MethodGet, "/v1/orgs/"+org+"/seats", nil, &use); err != nil {
 		return err
 	}
+	accounts, err := s.accounts(r.Context(), use.Using)
+	if err != nil {
+		return err
+	}
 	people := []map[string]any{}
 	for _, id := range use.Using {
-		var name, email string
-		_ = s.db.QueryRow(r.Context(), "SELECT display_name, email FROM users WHERE id=$1", id).Scan(&name, &email)
-		people = append(people, map[string]any{"user_id": id, "name": name, "email": email, "you": id == c.Sub, "manages": slices.Contains(use.Managing, id)})
+		people = append(people, map[string]any{"user_id": id, "name": accounts[id].Name, "email": accounts[id].Email, "you": id == c.Sub, "manages": slices.Contains(use.Managing, id)})
 	}
 	writeJSON(w, http.StatusOK, map[string]any{"seats": use.Seats, "used": use.Used, "over": use.Over, "people": people})
 	return nil

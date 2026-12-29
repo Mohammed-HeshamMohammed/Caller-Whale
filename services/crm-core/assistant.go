@@ -150,7 +150,7 @@ func (s *server) leadFacts(q *req, id string) (string, map[string]any, error) {
 	}
 	rows.Close()
 	var attempts int
-	_ = tx.QueryRow(ctx, `SELECT count(*) FROM call_events WHERE lead_id = $1 AND meaning <> ''`, id).Scan(&attempts)
+	_ = tx.QueryRow(ctx, `SELECT count(*) FROM call_events WHERE lead_id = $1 AND meaning <> '' AND outcome <> 'Missed call'`, id).Scan(&attempts)
 	b.WriteString(s.sharedFacts(ctx, attempts))
 	return b.String(), lead, nil
 }

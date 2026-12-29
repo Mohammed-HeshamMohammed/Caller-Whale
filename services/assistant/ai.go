@@ -5,6 +5,7 @@ package main
 // before it reaches the page. The API key never leaves this service.
 
 import (
+	"bufio"
 	"bytes"
 	"context"
 	"encoding/json"
@@ -87,18 +88,20 @@ func clean(reply, site string) string {
 		}
 		return "[link removed]"
 	})
-	if r := []rune(reply); len(r) > 900 {
-		reply = strings.TrimSpace(string(r[:900])) + "…"
+	if r := []rune(reply); len(r) > maxReply {
+		reply = strings.TrimSpace(string(r[:maxReply])) + "…"
 	}
 	return reply
 }
 
+const maxReply = 900 // characters
+
 var errAI = errors.New("the AI did not answer")
 
 // ask answers a visitor. When the page can draw screens, audience says who is looking (it is empty otherwise) and the AI may name a
-// screen to show beside its words; the second value is which.
-func (a *ai) ask(ctx context.Context, history []message, page, audience string) (string, string, error) {
-	reply, _, err := a.complete(ctx, a.system(page, audience), history, 350)
+// screen to show beside its words; the second value is which. onText, when given, hears the words as they are written.
+func (a *ai) ask(ctx context.Context, history []message, page, audience string, onText func(string)) (string, string, error) {
+	reply, _, err := a.complete(ctx, a.system(page, audience), history, 350, onText)
 	if err != nil {
 		return "", "", err
 	}
@@ -120,13 +123,29 @@ type usage struct {
 	CostMicros       int64 `json:"cost_micros"`
 }
 
-// complete is one answer from the model to a system prompt and messages, at most maxTokens long, and what it cost.
-func (a *ai) complete(ctx context.Context, system string, history []message, maxTokens int) (string, usage, error) {
+// charged is the usage OpenRouter reports with an answer.
+type charged struct {
+	PromptTokens     int64   `json:"prompt_tokens"`
+	CompletionTokens int64   `json:"completion_tokens"`
+	Cost             float64 `json:"cost"` // US dollars
+}
+
+func (c charged) usage() usage {
+	cost := int64(math.Round(c.Cost * 1e6))
+	if cost < 0 || math.IsNaN(c.Cost) {
+		cost = 0
+	}
+	return usage{c.PromptTokens, c.CompletionTokens, cost}
+}
+
+// complete is one answer from the model to a system prompt and messages, at most maxTokens long, and what it cost. With onText the
+// answer is asked for as it is written, and each new piece of it that may be shown is handed over at once (sayable).
+func (a *ai) complete(ctx context.Context, system string, history []message, maxTokens int, onText func(string)) (string, usage, error) {
 	msgs := append([]message{{Role: "system", Content: system}}, history...)
 	// Only providers that neither keep nor train on what is sent (D321): OpenRouter routes around any that would. "usage" asks
 	// OpenRouter to say what the answer cost.
 	body, _ := json.Marshal(map[string]any{"model": a.model, "messages": msgs, "max_tokens": maxTokens, "temperature": 0.3,
-		"provider": map[string]any{"data_collection": "deny"}, "usage": map[string]any{"include": true}})
+		"provider": map[string]any{"data_collection": "deny"}, "usage": map[string]any{"include": true}, "stream": onText != nil})
 	req, err := http.NewRequestWithContext(ctx, http.MethodPost, a.url, bytes.NewReader(body))
 	if err != nil {
 		return "", usage{}, err
@@ -140,26 +159,101 @@ func (a *ai) complete(ctx context.Context, system string, history []message, max
 		return "", usage{}, fmt.Errorf("%w: %v", errAI, err)
 	}
 	defer res.Body.Close()
-	data, _ := io.ReadAll(io.LimitReader(res.Body, 1<<20))
 	if res.StatusCode != http.StatusOK {
 		return "", usage{}, fmt.Errorf("%w: status %d", errAI, res.StatusCode)
 	}
+	// A provider that cannot stream answers whole, as without onText.
+	if onText != nil && strings.HasPrefix(res.Header.Get("Content-Type"), "text/event-stream") {
+		return a.readStream(res.Body, onText)
+	}
+	data, _ := io.ReadAll(io.LimitReader(res.Body, 1<<20))
 	var out struct {
 		Choices []struct {
 			Message message `json:"message"`
 		} `json:"choices"`
-		Usage struct {
-			PromptTokens     int64   `json:"prompt_tokens"`
-			CompletionTokens int64   `json:"completion_tokens"`
-			Cost             float64 `json:"cost"` // US dollars
-		} `json:"usage"`
+		Usage charged `json:"usage"`
 	}
 	if json.Unmarshal(data, &out) != nil || len(out.Choices) == 0 || strings.TrimSpace(out.Choices[0].Message.Content) == "" {
 		return "", usage{}, fmt.Errorf("%w: empty answer", errAI)
 	}
-	cost := int64(math.Round(out.Usage.Cost * 1e6))
-	if cost < 0 || math.IsNaN(out.Usage.Cost) {
-		cost = 0
-	}
-	return out.Choices[0].Message.Content, usage{out.Usage.PromptTokens, out.Usage.CompletionTokens, cost}, nil
+	return out.Choices[0].Message.Content, out.Usage.usage(), nil
 }
+
+// readStream reads an answer as it is written (server-sent events: "data: {...}" lines, ended by "data: [DONE]"; lines starting with ":"
+// only keep the connection open). One that breaks off is an error, however much of it came: a half answer is not kept.
+func (a *ai) readStream(body io.Reader, onText func(string)) (string, usage, error) {
+	var reply strings.Builder
+	var used usage
+	said, done := 0, false
+	lines := bufio.NewScanner(io.LimitReader(body, 1<<20))
+	lines.Buffer(nil, 256<<10)
+	for !done && lines.Scan() {
+		data, ok := strings.CutPrefix(lines.Text(), "data:")
+		if data = strings.TrimSpace(data); !ok || data == "" {
+			continue
+		}
+		if done = data == "[DONE]"; done {
+			break
+		}
+		var part struct {
+			Choices []struct {
+				Delta message `json:"delta"`
+			} `json:"choices"`
+			Usage *charged        `json:"usage"`
+			Error json.RawMessage `json:"error"`
+		}
+		if json.Unmarshal([]byte(data), &part) != nil || len(part.Error) > 0 {
+			return "", used, fmt.Errorf("%w: it broke off", errAI)
+		}
+		if part.Usage != nil {
+			used = part.Usage.usage()
+		}
+		if len(part.Choices) == 0 || part.Choices[0].Delta.Content == "" {
+			continue
+		}
+		words := part.Choices[0].Delta.Content
+		if reply.Len() == 0 {
+			words = strings.TrimLeft(words, " \n")
+		}
+		reply.WriteString(words)
+		if show := sayable(reply.String()); len(show) > said {
+			onText(show[said:])
+			said = len(show)
+		}
+	}
+	if !done {
+		return "", used, fmt.Errorf("%w: it broke off", errAI)
+	}
+	if strings.TrimSpace(reply.String()) == "" {
+		return "", used, fmt.Errorf("%w: empty answer", errAI)
+	}
+	return reply.String(), used, nil
+}
+
+// heldBack is how many of the last words of an answer being written wait: a price takes up to three ("12 per seat"), and the last word
+// may still grow into one.
+const heldBack = 4
+
+var wordPattern = regexp.MustCompile(`\S+`)
+
+// sayable is how much of an answer being written may be shown already: its start, up to the first thing the finished answer may lose or
+// change (a price, a web address, a card's tag, clean's length limit), and without its last few words, which may still become one of
+// those. The finished answer replaces all of it.
+func sayable(reply string) string {
+	words := wordPattern.FindAllStringIndex(reply, -1)
+	if len(words) <= heldBack {
+		return ""
+	}
+	end := words[len(words)-heldBack][0]
+	for _, stop := range []*regexp.Regexp{pricePattern, addressPattern, tagStart} {
+		if at := stop.FindStringIndex(reply); at != nil {
+			end = min(end, at[0])
+		}
+	}
+	if show := []rune(reply[:end]); len(show) > maxReply {
+		return string(show[:maxReply])
+	}
+	return reply[:end]
+}
+
+var tagStart = regexp.MustCompile(`\[\[`)

@@ -194,11 +194,11 @@ export function EmailThread({ thread, lead, me, canMessage, online, onSend, onDr
             <>
               <label>
                 <span>To</span>
-                <input type="text" inputMode="email" value={compose.to} onChange={set("to")} placeholder="name@example.com" required />
+                <input maxLength={254} type="text" inputMode="email" value={compose.to} onChange={set("to")} placeholder="name@example.com" required />
               </label>
               <label>
                 <span>Cc</span>
-                <input type="text" inputMode="email" value={compose.cc} onChange={set("cc")} placeholder="Optional, separate with commas" />
+                <input maxLength={1000} type="text" inputMode="email" value={compose.cc} onChange={set("cc")} placeholder="Optional, separate with commas" />
               </label>
               <label>
                 <span>Subject</span>
@@ -206,7 +206,7 @@ export function EmailThread({ thread, lead, me, canMessage, online, onSend, onDr
               </label>
             </>
           )}
-          <textarea
+          <textarea maxLength={50000}
             ref={body}
             aria-label="Email text"
             value={compose.text}
