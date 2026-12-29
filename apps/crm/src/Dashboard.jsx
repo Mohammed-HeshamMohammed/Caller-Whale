@@ -427,7 +427,7 @@ function NeedsToday({ overview, all, onAll }) {
             key: "thread-" + thread.id,
             at: "~2",
             icon: ChatCircle,
-            title: "Reply to " + (byId[thread.leadId]?.name || thread.phone),
+            title: "Reply to " + (byId[thread.leadId]?.name || thread.title || thread.phone),
             detail: thread.channel + " · " + thread.preview,
             action: { label: "Reply", go: conversationPath(thread) },
           }))

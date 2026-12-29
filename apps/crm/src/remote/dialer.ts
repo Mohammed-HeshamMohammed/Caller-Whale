@@ -80,6 +80,22 @@ export type Carrier = {
   words: CarrierWords; // what the carriers are told unless the owner writes their own; {agency} is the business's name
 };
 
+/** Whether a text may go to a lead now, and when not, why (texting in services/telnyx/inbox.go). `code` picks the help the page offers. */
+export type MayWrite = { allowed: boolean; code: string; message: string; opens_at?: string };
+/** One line of the Inbox (textConversation in services/telnyx/inbox.go): the lead as this person may see them, and the latest text. */
+export type TextConversation = {
+  lead_id: string; name: string; address: string; phone: string; direction: "incoming" | "outgoing" | ""; body: string; status: string; user_id: string | null; at: string;
+  sender_id: string; waiting_since: string | null; unread: boolean; archived: boolean;
+};
+/** One text (smsRow in services/telnyx/sms.go), only the fields the app reads. */
+export type LeadText = {
+  id: string; user_id: string | null; direction: "incoming" | "outgoing"; body: string; status: string; error: string; created_at: string; send_at: string | null; opt_out_question: string;
+};
+export type TextThread = {
+  messages: LeadText[]; texting: MayWrite; sender_id: string; may_send: boolean; may_take_over: boolean; may_hand_back: boolean; may_ask_back: boolean;
+  control: { holder_id: string | null; back_asked_at: string | null };
+};
+
 type Send = (method: string, path: string, body?: unknown, options?: { base?: string; timeout?: number }) => Promise<any>;
 
 // What the person may choose after a call (dispositions in services/telnyx/outcome.go) that the CRM also offers.
@@ -121,6 +137,17 @@ export function dialerClient(send: Send = request, base: () => string = dialerBa
     setRecording: (on: boolean, teamId = ""): Promise<unknown> => call("PUT", "/api/v1/recording", { team_id: teamId, on }),
     setCallKeep: (days: number | null): Promise<unknown> => call("PUT", "/api/v1/calls/keep", { days }),
     saveTextSettings: (body: { wait_minutes?: number; contact_from?: number; contact_until?: number; local_presence?: boolean }): Promise<unknown> => call("PUT", "/api/v1/sms/settings", body),
+    /** The text conversations of the leads the person sees, newest first; with `since`, only those that changed. `at` is what to ask from next. */
+    textThreads: (since = ""): Promise<{ at: string; conversations: TextConversation[]; more: boolean }> => call("GET", "/api/v1/sms/threads" + (since ? "?since=" + encodeURIComponent(since) : "")),
+    textThread: (leadId: string): Promise<TextThread> => call("GET", `/api/v1/sms/threads/${encodeURIComponent(leadId)}`),
+    /** read, archive and unarchive are this person's own; takeover, handback and ask-back say who answers the lead. */
+    textAction: (leadId: string, action: "read" | "archive" | "unarchive" | "takeover" | "handback" | "ask-back"): Promise<TextThread> => call("POST", `/api/v1/sms/threads/${encodeURIComponent(leadId)}/${action}`, {}),
+    /** Texts the lead from the agency's number. `sendAt` (a moment) waits for it, and for the lead's hours. */
+    sendText: (leadId: string, text: string, sendAt = ""): Promise<LeadText> => call("POST", "/api/v1/sms", { lead_id: leadId, text, ...(sendAt ? { send_at: sendAt } : {}) }),
+    /** The lead agreed to texts, on a form or on a call. */
+    textConsent: (leadId: string, source: "form" | "call"): Promise<unknown> => call("POST", "/api/v1/sms/consent", { lead_id: leadId, source }),
+    /** The person's answer to whether a lead's reply means "stop texting me". */
+    answerOptOut: (textId: string, optOut: boolean): Promise<unknown> => call("POST", `/api/v1/sms/${encodeURIComponent(textId)}/opt-out`, { opt_out: optOut }),
     carrier: (): Promise<Carrier> => call("GET", "/api/v1/carrier"),
     submitCarrier: (details: { business?: CarrierBusiness; campaign: CarrierWords }): Promise<Carrier> => call("POST", "/api/v1/carrier/submit", details),
     confirmCarrierCode: (code: string): Promise<Carrier> => call("POST", "/api/v1/carrier/code", { code }),

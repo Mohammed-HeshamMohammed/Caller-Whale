@@ -1,9 +1,10 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Archive, ArrowUUpLeft, EnvelopeSimple, PaperPlaneTilt, Plus } from "@phosphor-icons/react";
 import { useCrm } from "./context.jsx";
 import { ROLES } from "./data.ts";
 import { EmailThread, subjectOf } from "./email.jsx";
 import { capability, uid, visibleLeads, visibleThreads } from "./model.ts";
+import { EmailLead, TalkEmpty, WhyNot } from "./LeadTalk.jsx";
 import { Badge, Button, Card, Empty, Field, Modal, PageHeader, RoundButton, Search, Select } from "./ui.jsx";
 
 // Mail: email with leads and partners, kept apart from the chats in Inbox. Folders, subject-first rows, and the email
@@ -11,7 +12,7 @@ import { Badge, Button, Card, Empty, Field, Modal, PageHeader, RoundButton, Sear
 
 const FOLDERS = {
   Inbox: thread => !thread.archived,
-  Sent: thread => !thread.archived && thread.messages.some(message => !message.incoming && !message.draft),
+  Sent: thread => !thread.archived && (thread.sent || thread.messages.some(message => !message.incoming && !message.draft)),
   Drafts: thread => Boolean(thread.emailDraft) || thread.messages.some(message => message.draft),
   Archived: thread => Boolean(thread.archived),
 };
@@ -74,31 +75,54 @@ export function Mail() {
   const me = ROLES[state.role].person;
   const canMessage = capability(state, "message");
   const all = visibleThreads(state).filter(thread => thread.channel === "Email");
+  // Email with leads in a signed-in workspace (remote/leadtalk.ts), and whether the agency can send any.
+  const talk = state.talk?.client;
+  const agency = state.talk?.status.sending;
   // Opened for a lead with no email yet (the lead page's address link): start a new email to them.
-  const [writing, setWriting] = useState(() => (requestedLead && !all.some(thread => thread.leadId === requestedLead) ? requestedLead : null));
-  const name = thread => leads.find(item => item.id === thread.leadId)?.name || "Unknown";
+  const [writing, setWriting] = useState(() => (!state.remote && requestedLead && !all.some(thread => thread.leadId === requestedLead) ? requestedLead : null));
+  const toStart = state.talk?.status.emails === "ready" && requestedLead && !all.some(thread => thread.leadId === requestedLead) ? requestedLead : "";
+  const [started, setStarted] = useState("");
+  useEffect(() => {
+    if (!toStart || started === toStart) return;
+    setStarted(toStart);
+    setWriting(toStart);
+  }, [toStart, started]);
+  const name = thread => leads.find(item => item.id === thread.leadId)?.name || thread.title || "Unknown";
   const threads = all.filter(FOLDERS[folder]).filter(thread => {
     const words = [name(thread), subjectOf(thread), ...thread.messages.map(message => message.text)].join(" ").toLowerCase();
     return words.includes(query.trim().toLowerCase());
   });
+  // One email stays open until the person opens another, whatever arrives meanwhile (as in the Inbox).
   const thread =
-    threads.find(item => item.id === selected) ||
-    threads.find(item => item.id === params.get("thread")) ||
-    (requestedLead && threads.find(item => item.leadId === requestedLead)) ||
+    all.find(item => item.id === selected) ||
+    all.find(item => item.id === params.get("thread")) ||
+    (requestedLead && all.find(item => item.leadId === requestedLead)) ||
     threads[0];
+  const openThread = thread?.id;
+  useEffect(() => setSelected(""), [route]);
+  useEffect(() => {
+    if (openThread && selected !== openThread) setSelected(openThread);
+  }, [openThread, selected]);
   const lead = leads.find(item => item.id === thread?.leadId);
+  const openId = thread?.talk ? thread.id : "";
+  useEffect(() => {
+    if (!openId) return undefined;
+    void talk.open(openId).then(answer => !answer.ok && notify("The email could not be loaded: " + answer.error));
+    return () => talk.close(openId);
+  }, [talk, openId, notify]);
   const count = key => (key === "Inbox" ? all.filter(item => FOLDERS.Inbox(item) && item.unread).length : key === "Drafts" ? all.filter(FOLDERS.Drafts).length : 0);
   const withEmail = leads.filter(item => item.email);
-  const startNew = () => setWriting(lead?.id || withEmail[0]?.id || "");
+  const startNew = () => setWriting(state.remote ? "" : lead?.id || withEmail[0]?.id || "");
   return (
     <>
-      <PageHeader title="Mail" description="Email with leads and partners, kept apart from chats.">
+      <PageHeader title="Mail" description={state.remote ? "Email with leads, kept apart from chats." : "Email with leads and partners, kept apart from chats."}>
         {canMessage && (
           <Button variant="primary new-action" icon={Plus} onClick={startNew}>
             New email
           </Button>
         )}
       </PageHeader>
+      {agency && !agency.allowed && <WhyNot may={agency} />}
       <div className="inbox-layout mail-layout">
         <Card className="thread-list">
           <Search value={query} onChange={setQuery} placeholder="Search mail" />
@@ -136,7 +160,7 @@ export function Mail() {
                     <span className="thread-body">
                       <span className="thread-top">
                         <strong>{folder === "Sent" ? "To: " + name(item) : name(item)}</strong>
-                        <time>{shown?.at}</time>
+                        <time>{item.talk ? item.when : shown?.at}</time>
                       </span>
                       <span className="mail-subject">
                         {item.emailDraft && <em>Draft</em>}
@@ -158,7 +182,7 @@ export function Mail() {
                 </div>
               );
             })}
-            {!threads.length && (query ? <Empty title="Nothing matches">Try another name, subject or word.</Empty> : <Empty title={EMPTY[folder][0]}>{EMPTY[folder][1]}</Empty>)}
+            {!threads.length && (query ? <Empty title="Nothing matches">Try another name, subject or word.</Empty> : <TalkEmpty of="emails"><Empty title={EMPTY[folder][0]}>{EMPTY[folder][1]}</Empty></TalkEmpty>)}
           </div>
         </Card>
         <Card className="conversation">
@@ -166,7 +190,7 @@ export function Mail() {
             <>
               <header>
                 <div>
-                  <h2>{lead?.name || "Unknown"}</h2>
+                  <h2>{name(thread)}</h2>
                   <small>
                     <Badge>Email</Badge>
                     {lead?.email && <span>{lead.email}</span>}
@@ -187,14 +211,20 @@ export function Mail() {
                 thread={thread}
                 lead={lead}
                 me={me}
-                canMessage={canMessage}
+                canMessage={canMessage && (!thread.talk || Boolean(thread.writing?.allowed))}
                 online={state.online}
                 onDraft={draft => dispatch({ type: "EMAIL_DRAFT", id: thread.id, draft })}
-                onSend={({ text, email }) => {
+                onSend={({ text, email, subject }) => {
+                  if (thread.talk)
+                    return talk.sendEmail(thread.leadId, subject, text).then(answer => {
+                      if (answer.ok) notify("Email sent");
+                      return answer;
+                    });
                   dispatch({ type: "MESSAGE", id: thread.id, text, email });
-                  notify(state.online ? "Demo email added — nothing was sent externally" : "Email draft saved offline");
+                  return notify(state.online ? "Demo email added — nothing was sent externally" : "Email draft saved offline");
                 }}
               />
+              {thread.writing && !thread.writing.allowed && agency?.allowed && <WhyNot may={thread.writing} leadId={thread.leadId} />}
             </>
           ) : (
             <Empty title="Choose an email" action={canMessage && <Button onClick={startNew}>New email</Button>}>
@@ -203,7 +233,20 @@ export function Mail() {
           )}
         </Card>
       </div>
-      {writing !== null && canMessage && (
+      {writing !== null && canMessage && state.remote && (
+        <EmailLead
+          key={writing}
+          initialLead={writing}
+          onClose={() => setWriting(null)}
+          onSent={id => {
+            setFolder("Inbox");
+            if (id) setSelected(id);
+            setWriting(null);
+            notify("Email sent");
+          }}
+        />
+      )}
+      {writing !== null && canMessage && !state.remote && (
         <NewEmail
           leads={withEmail}
           initialLead={writing}

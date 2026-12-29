@@ -427,6 +427,13 @@ export class SyncEngine {
     return { ids: (found.leads || []).map(lead => lead.id), total: found.total ?? null };
   }
 
+  /** Holds records another request came with (the leads of the emails), so the pages can show them. */
+  hold(records) {
+    if (!this.store) return;
+    this.store = addSnapshotPage(this.store, records);
+    this.emit();
+  }
+
   /** The tasks, notes, calls, handoffs and deals of one lead, held with the rest so its page can show them. */
   async leadDetails(id) {
     const found = await this.api.leadDetails(id);
