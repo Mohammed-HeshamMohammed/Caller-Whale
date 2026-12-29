@@ -10,6 +10,7 @@ import (
 	"fmt"
 	"io"
 	"log"
+	"maps"
 	"net/http"
 	"slices"
 	"strings"
@@ -96,6 +97,35 @@ func maskPhone(phone string) string {
 // masksFor is whether this person sees a lead's numbers masked.
 func masksFor(sc scope, team string) bool {
 	return sc.maskPhones && !(team != "" && slices.Contains(sc.fullTeams, team))
+}
+
+// numbersInDetails are the call details that hold phone numbers: who called whom (the dialer), and the lead's numbers from a ReadyMode file.
+var numbersInDetails = []string{"from", "to", "phone", "phones"}
+
+// leadTeam is the team of the lead of a call "c", for callAs where the query has no lead at hand.
+const leadTeam = `(SELECT team_id FROM leads WHERE id = c.lead_id)`
+
+// callAs selects a call "c" of a lead of this team as the person may see it: a number hidden from them (D163) is not in its details either.
+// Whether it is hidden is asked with a number of its own, since a call may have none.
+func callAs(team string) string {
+	return `to_jsonb(c) || CASE WHEN cw_phone_for('0', ` + team + `) = '0' THEN '{}'::jsonb
+		ELSE jsonb_build_object('phone', cw_phone_for(c.phone, ` + team + `), 'details', c.details - ARRAY['` + strings.Join(numbersInDetails, `', '`) + `']) END`
+}
+
+// hideCallNumbers is callAs for a call already read.
+func hideCallNumbers(call map[string]any) map[string]any {
+	call = maps.Clone(call)
+	if p, ok := call["phone"].(string); ok && p != "" {
+		call["phone"] = maskPhone(p)
+	}
+	if d, ok := call["details"].(map[string]any); ok {
+		d = maps.Clone(d)
+		for _, k := range numbersInDetails {
+			delete(d, k)
+		}
+		call["details"] = d
+	}
+	return call
 }
 
 // maskNumbers masks every phone number in a value (a lead's other contacts included).

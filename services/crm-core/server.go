@@ -57,11 +57,21 @@ func writeError(w http.ResponseWriter, err error) {
 	case errors.Is(err, errUnavailable), errors.Is(err, errNoCaller):
 		log.Printf("ERROR %v", err)
 		api = &apiError{http.StatusServiceUnavailable, "unavailable", "Caller Whale cannot check your access right now. Try again in a moment."}
+	case badInput(err):
+		log.Printf("WARN refused input: %v", err)
+		api = &apiError{http.StatusBadRequest, "bad_request", "Something you sent can't be used. Check it and try again."}
 	default:
 		log.Printf("ERROR %v", err)
 		api = &apiError{http.StatusInternalServerError, "internal", "Something went wrong on our side."}
 	}
 	writeJSON(w, api.status, map[string]any{"error": map[string]any{"code": api.code, "message": api.message}})
+}
+
+// badInput is the database refusing a value someone sent: a character text cannot hold, or an id, number, date or length that is not
+// one. It is their mistake, not a fault of ours.
+func badInput(err error) bool {
+	var refused interface{ SQLState() string }
+	return errors.As(err, &refused) && slices.Contains([]string{"22021", "22P02", "22P05", "22001", "22003", "22007", "22008", "23514"}, refused.SQLState())
 }
 
 func readJSON(w http.ResponseWriter, r *http.Request, into any) error {
@@ -96,10 +106,9 @@ type server struct {
 	seenOrgs   sync.Map // workspace ids that have a row
 	seenDays   sync.Map // org|user|day already written to member_days
 	sharedName sync.Map // workspace id -> the agency name authz was last told
-	// Files on leads: the virus scanner (nil when CLAMD_ADDR is not set: files wait unopened), the plan's storage per
-	// agency kept a minute, and a stand-in for billing in tests.
+	planLimits sync.Map // workspace id -> what its plan allows (plan_limits.go)
+	// Files on leads: the virus scanner (nil when CLAMD_ADDR is not set: files wait unopened), and a stand-in for billing in tests.
 	scanner        fileScanner
-	storageLimits  sync.Map
 	storageLimitFn func(context.Context, string) (int64, error)
 	planNumbersFn  func(ctx context.Context, org string) (int, error)
 	// A test's stand-in for a deletion carried out while a workspace download is being built: run after the build has read everything.
@@ -149,7 +158,7 @@ func (s *server) handler() http.Handler {
 	mux.Handle("GET /api/v1/me", s.user(s.me))
 	mux.Handle("GET /api/v1/account", s.user(s.account))
 	mux.Handle("PUT /api/v1/me/picture", s.user(s.setPicture))
-	mux.Handle("POST /api/v1/credits/use", s.user(func(q *req) error { writeJSON(q.w, 200, map[string]any{"limited": false}); return nil }))
+	mux.Handle("POST /api/v1/credits/use", s.member(s.useCredits))
 
 	mux.Handle("GET /api/v1/directory", s.member(s.directory))
 	mux.Handle("GET /api/v1/admin/teams", s.member(s.teams))
@@ -230,6 +239,7 @@ func (s *server) handler() http.Handler {
 	mux.Handle("GET /api/v1/stats/members/{user}/activity", s.member(s.memberActivity))
 
 	mux.Handle("GET /api/v1/leads/search", s.member(s.searchLeads))
+	mux.Handle("GET /api/v1/leads/map", s.member(s.leadsMap))
 	mux.Handle("GET /api/v1/leads/{id}/details", s.member(s.leadDetails))
 	s.fileRoutes(mux)
 	mux.HandleFunc("POST /api/v1/public/remove-my-information", s.removeMyInformation)
@@ -243,6 +253,7 @@ func (s *server) handler() http.Handler {
 	mux.HandleFunc("GET /events", s.events)
 
 	mux.Handle("GET /api/v1/imports", s.member(s.importList))
+	mux.Handle("GET /api/v1/imports/allowed", s.member(s.importAllowed))
 	mux.Handle("GET /api/v1/imports/{id}", s.member(s.importGet))
 	mux.Handle("GET /api/v1/imports/{id}/rows", s.member(s.importRows))
 	mux.Handle("PUT /api/v1/imports/{id}/mapping", s.member(s.importMapping))

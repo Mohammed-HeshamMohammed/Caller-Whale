@@ -58,7 +58,9 @@ type fakeCRM struct {
 	picked     ownerChoices // the owner's choices, and whether the CRM cannot be asked for them
 	pickedDown bool
 	gone       func([]numberPeople) []numberPeople // D439: numbers whose person or team left
+	callerDown bool                                // the CRM does not say who calls
 	blind      map[string]bool                     // people who see none of the leads
+	outside    map[string]bool                     // people the CRM refuses every lead
 	masked     map[string]bool                     // people who see numbers masked (D163)
 	findsNone  bool                                // the number's owner sees none of the leads
 	blockLog   []string                            // what the CRM took, in order: "block" or "lift" (TEL-23 review)
@@ -182,7 +184,7 @@ func (f *fakeCRM) lead(_ context.Context, _, user, id string) (leadInfo, error) 
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	l := f.leads[id]
-	if l == nil {
+	if l == nil || f.outside[user] {
 		return leadInfo{}, errCRMRefused{"The lead was not found"}
 	}
 	out := *l
@@ -221,7 +223,7 @@ func (f *fakeCRM) leadsSeen(_ context.Context, _, user string, ids []string) ([]
 	defer f.mu.Unlock()
 	var out []seenLead
 	for _, id := range ids {
-		if l := f.leads[id]; l != nil && !f.blind[user] {
+		if l := f.leads[id]; l != nil && !f.blind[user] && !f.outside[user] {
 			phone := l.Phone
 			if l.PhoneShown != "" {
 				phone = l.PhoneShown
@@ -236,6 +238,9 @@ func (f *fakeCRM) leadsSeen(_ context.Context, _, user string, ids []string) ([]
 func (f *fakeCRM) strangers(_ context.Context, _, user string, phones []string) (strangersReply, error) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
+	if f.callerDown {
+		return strangersReply{}, errors.New("the CRM is down")
+	}
 	out := strangersReply{Masked: f.masked[user], MayAdd: true}
 	for _, phone := range phones {
 		for id, l := range f.leads {
@@ -275,6 +280,23 @@ func (f *fakeCRM) findLead(_ context.Context, _, _, phone string) (leadInfo, err
 		}
 	}
 	return leadInfo{}, nil
+}
+
+// caller is the lead with this number, whoever works it.
+func (f *fakeCRM) caller(_ context.Context, _, user, phone string) (leadInfo, error) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	if f.callerDown {
+		return leadInfo{}, errors.New("the CRM is down")
+	}
+	for id, l := range f.leads {
+		if e164(l.Phone) == e164(phone) {
+			out := *l
+			out.Found, out.LeadID = true, id
+			return out, nil
+		}
+	}
+	return leadInfo{PhoneShown: shownPhone(phone, f.masked[user])}, nil
 }
 
 func (f *fakeCRM) recordCall(_ context.Context, _, _, id string, payload map[string]any) (opAnswer, error) {

@@ -615,6 +615,14 @@ func (s *server) accessReviews(w http.ResponseWriter, r *http.Request) error {
 		}
 		decided[d.UserID] = i + 1
 	}
+	ids := []string{}
+	for _, m := range listed.Staff {
+		ids = append(ids, m.UserID)
+	}
+	accounts, err := s.accounts(ctx, ids)
+	if err != nil {
+		return err
+	}
 	kept := []map[string]any{}
 	for _, m := range listed.Staff {
 		if !endableStaffRole(m.Role) {
@@ -625,9 +633,7 @@ func (s *server) accessReviews(w http.ResponseWriter, r *http.Request) error {
 			return bad("Decide for everyone on the list: someone was added since it was opened. Load it again.")
 		}
 		d := body.Decisions[i-1]
-		var name, email string
-		_ = s.db.QueryRow(ctx, "SELECT display_name, email FROM users WHERE id = $1", m.UserID).Scan(&name, &email)
-		kept = append(kept, map[string]any{"user_id": m.UserID, "name": name, "email": email, "role": m.Role, "keep": d.Keep, "note": strings.TrimSpace(d.Note)})
+		kept = append(kept, map[string]any{"user_id": m.UserID, "name": accounts[m.UserID].Name, "email": accounts[m.UserID].Email, "role": m.Role, "keep": d.Keep, "note": strings.TrimSpace(d.Note)})
 	}
 	// Each removal is tried, and the review is kept with what happened: one that authorization refuses does not undo or hide the
 	// ones already done.

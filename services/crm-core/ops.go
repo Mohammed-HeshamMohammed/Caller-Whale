@@ -13,7 +13,6 @@ import (
 	"errors"
 	"fmt"
 	"log"
-	"maps"
 	"math"
 	"slices"
 	"strconv"
@@ -71,8 +70,12 @@ var outcomes = []outcome{
 	{"Language barrier", "Lang", "reached", 0}, {"Reached", "R", "reached", 0}, {"Voicemail", "VM", "voicemail", 1},
 	{"Not available", "NA", "no_answer", 1}, {"No answer", "NoA", "no_answer", 1}, {"Dead call", "Dead", "no_answer", 1},
 	{"Wrong number", "W#", "wrong_number", 0}, {"Wrong person", "WP", "wrong_person", 0}, {"Disconnected", "Disc", "disconnected", 0},
-	{"Do not call", "DNC", "do_not_call", 0},
+	{"Do not call", "DNC", "do_not_call", 0}, {missedCall, "Miss", "no_answer", 0},
 }
+
+// missedCall is a lead's own call that nobody took: their agent gets a callback to make now. It is no dial of the agent's, so what
+// counts dials leaves it out.
+const missedCall = "Missed call"
 
 func findOutcome(label string) *outcome {
 	label = strings.ToLower(strings.TrimSpace(label))
@@ -99,6 +102,9 @@ func (s *server) apply(ctx context.Context, sc scope, o op) (opResult, error) {
 	}
 	if o.Payload == nil {
 		o.Payload = map[string]any{}
+	}
+	if why := o.check(); why != "" {
+		return opResult{ID: o.ID, Status: "rejected", Message: why}, nil
 	}
 	tx, err := s.st.begin(ctx, sc)
 	if err != nil {
@@ -415,6 +421,19 @@ func (r *run) visibleLead(id string, lock bool) (map[string]any, error) {
 	return l, err
 }
 
+// agencyLead is any lead of the agency, whoever works it: for a call that came in from them.
+func (r *run) agencyLead(id string, lock bool) (map[string]any, error) {
+	sql := `SELECT to_jsonb(l) FROM leads l WHERE l.id = $1 AND l.org_id = cw_org() AND l.deleted_at IS NULL`
+	if lock {
+		sql += ` FOR UPDATE`
+	}
+	l, err := r.one(sql, id)
+	if err == nil && l == nil {
+		err = reject("The lead was not found or was deleted")
+	}
+	return l, err
+}
+
 // redactStored applies redactLead again to an answer replayed from the operations table: the first answer may have been for
 // the dialer, which sees full numbers, or from before the person's numbers were masked (CRM-29 review).
 func redactStored(result any, sc scope) any {
@@ -425,14 +444,15 @@ func redactStored(result any, sc scope) any {
 	if lead, ok := m["lead"].(map[string]any); ok {
 		team := asString(lead["team_id"])
 		m["lead"] = redactLead(lead, sc)
-		if call, ok := m["call"].(map[string]any); ok {
-			if p, ok := call["phone"].(string); ok && p != "" && masksFor(sc, team) {
-				call["phone"] = maskPhone(p)
-			}
+		if call, ok := m["call"].(map[string]any); ok && masksFor(sc, team) {
+			m["call"] = hideCallNumbers(call)
 		}
 		return m
 	}
 	if _, ok := m["phone"]; ok {
+		if _, call := m["lead_id"]; call && masksFor(sc, "") { // a call on its own: its lead's team is not in the answer
+			return hideCallNumbers(m)
+		}
 		return redactLead(m, sc)
 	}
 	return m
@@ -1104,7 +1124,13 @@ func (r *run) noteAdd(p map[string]any) (any, error) {
 }
 
 func (r *run) callRecord(p map[string]any) (any, error) {
-	if err := r.need("call"); err != nil {
+	// The lead called: that happened whatever this person may do. Whoever took it may not work the lead, and a lead who asked not to be
+	// called may still call.
+	cameIn, load := false, r.visibleLead
+	if d, ok := p["details"].(map[string]any); ok && r.op.internal && d["direction"] == "incoming" {
+		cameIn, load = true, r.agencyLead
+	}
+	if err := r.need("call"); err != nil && !cameIn {
 		return nil, err
 	}
 	leadID, err := uuidField(p, "lead_id")
@@ -1116,20 +1142,21 @@ func (r *run) callRecord(p map[string]any) (any, error) {
 	if out == nil {
 		return nil, reject("%s is not a call outcome", label)
 	}
-	before, err := r.visibleLead(leadID, true)
+	before, err := load(leadID, true)
 	if err != nil {
 		return nil, err
 	}
-	if !canEditLead(r.sc, before) {
+	if !cameIn && !canEditLead(r.sc, before) {
 		return nil, reject("You can only log calls on leads assigned to you")
 	}
-	if before["do_not_call"] == true {
+	if !cameIn && before["do_not_call"] == true {
 		return nil, reject("This lead is do-not-call; calls cannot be logged")
 	}
-	if b, err := numberBlocked(r.ctx, r.tx, asString(before["phone"])); err != nil {
+	blocked, err := numberBlocked(r.ctx, r.tx, asString(before["phone"]))
+	if err != nil {
 		return nil, err
-	} else if b.Calls {
-		return nil, reject("%s Calls cannot be logged", b.Why)
+	} else if blocked.Calls && !cameIn {
+		return nil, reject("%s Calls cannot be logged", blocked.Why)
 	}
 	occurred := time.Now()
 	if t, err := optTime(p, "occurred_at"); err != nil {
@@ -1150,6 +1177,9 @@ func (r *run) callRecord(p map[string]any) (any, error) {
 			return nil, reject("A callback needs a time")
 		}
 		scheduled = callback
+	case before["do_not_call"] == true || blocked.Calls: // they called; nobody may call them back
+	case out.label == missedCall:
+		scheduled = &occurred
 	case out.meaning == "voicemail" || out.meaning == "no_answer":
 		rules, err := readFollowUpRules(r.ctx, r.tx)
 		if err != nil {
@@ -1211,7 +1241,7 @@ func (r *run) callRecord(p map[string]any) (any, error) {
 		verdict = "Do not call"
 	}
 	nextAction := "Try again"
-	if out.label == "Callback" {
+	if out.label == "Callback" || out.label == missedCall {
 		nextAction = "Callback"
 	}
 	err = r.exec(`UPDATE leads SET stage = $2, verdict = $3, do_not_call = do_not_call OR $4, next_action_at = $5,
@@ -1250,6 +1280,8 @@ func (r *run) callRecord(p map[string]any) (any, error) {
 		title := "Try again: " + name
 		if out.label == "Callback" {
 			title = "Callback: " + name
+		} else if out.label == missedCall {
+			title = "Call back: " + name + " called and nobody answered"
 		}
 		var taskID string
 		if err = r.tx.QueryRow(r.ctx, `INSERT INTO tasks (org_id, lead_id, assignee_id, title, type, due_at, timezone) VALUES (cw_org(), $1, nullif($2, '')::uuid, $3, 'Callback', $4, $5) RETURNING id::text`,
@@ -1270,7 +1302,7 @@ func (r *run) callRecord(p map[string]any) (any, error) {
 			return nil, err
 		}
 	}
-	after, err := r.visibleLead(leadID, false)
+	after, err := load(leadID, false)
 	if err != nil {
 		return nil, err
 	}
@@ -1285,9 +1317,9 @@ func (r *run) callRecord(p map[string]any) (any, error) {
 		return nil, err
 	}
 	// The call keeps the real number, which the agent's device never had: it is shown as the lead's is (CRM-29 review).
-	shown := maps.Clone(event)
-	if p, ok := shown["phone"].(string); ok && p != "" && masksFor(r.sc, asString(after["team_id"])) {
-		shown["phone"] = maskPhone(p)
+	shown := event
+	if masksFor(r.sc, asString(after["team_id"])) {
+		shown = hideCallNumbers(event)
 	}
 	return map[string]any{"call": shown, "lead": redactLead(after, r.sc)}, nil
 }

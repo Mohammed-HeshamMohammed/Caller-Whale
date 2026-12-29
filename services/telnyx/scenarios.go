@@ -38,7 +38,7 @@ var catalog = []scenario{
 	{"dropped", "A person answers, then the call drops", "call", "0009", "Dead call", "auto"},
 	{"transfer", "A person answers and is transferred to a closer", "call", "0010", "Transfer", "transfer"},
 	{"callback", "A person answers and asks to be called back", "call", "0011", "Callback", "Callback"},
-	{"inbound_call", "The lead calls a workspace number", "inbound", "", "Reached", ""},
+	{"inbound_call", "The lead calls a workspace number and nobody takes it", "inbound", "", "Missed call", ""},
 	{"sms_inbound_reply", "The lead texts the workspace", "sms", "", "received", ""},
 	{"sms_delivered", "A text to the lead is delivered", "sms", "", "delivered", ""},
 	{"sms_failed", "A text to the lead fails", "sms", "", "failed", ""},

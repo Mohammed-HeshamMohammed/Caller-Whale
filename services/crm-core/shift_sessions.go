@@ -297,27 +297,39 @@ func statusMinutes(changes []statusChange, from, to time.Time) map[string]time.D
 	return out
 }
 
-// statusChangesOf reads a person's status changes from the one in force at from up to to.
-func statusChangesOf(ctx context.Context, tx pgx.Tx, user string, from, to time.Time) ([]statusChange, error) {
-	rows, err := tx.Query(ctx, `
-		(SELECT user_id::text, status, at, id FROM agent_status_log WHERE user_id = $1 AND at < $2 ORDER BY at DESC, id DESC LIMIT 1)
-		UNION ALL
-		(SELECT user_id::text, status, at, id FROM agent_status_log WHERE user_id = $1 AND at >= $2 AND at < $3)
-		ORDER BY 3, 4`, user, from, to)
+// statusChangesIn reads, for each span, the person's status changes from the one in force at its start up to its end.
+func statusChangesIn(ctx context.Context, tx pgx.Tx, spans []span) ([][]statusChange, error) {
+	users, from, to := []string{}, []time.Time{}, []time.Time{}
+	for _, sp := range spans {
+		users, from, to = append(users, sp.user), append(from, sp.from), append(to, sp.until)
+	}
+	rows, err := tx.Query(ctx, `SELECT s.n, l.user_id::text, l.status, l.at
+		FROM unnest($1::uuid[], $2::timestamptz[], $3::timestamptz[]) WITH ORDINALITY AS s(who, since, until, n)
+		CROSS JOIN LATERAL (
+			(SELECT user_id, status, at, id FROM agent_status_log WHERE user_id = s.who AND at < s.since ORDER BY at DESC, id DESC LIMIT 1)
+			UNION ALL
+			(SELECT user_id, status, at, id FROM agent_status_log WHERE user_id = s.who AND at >= s.since AND at < s.until)
+		) l ORDER BY s.n, l.at, l.id`, users, from, to)
 	if err != nil {
 		return nil, err
 	}
 	defer rows.Close()
-	var out []statusChange
+	out := make([][]statusChange, len(spans))
 	for rows.Next() {
 		var c statusChange
-		var id int64
-		if err := rows.Scan(&c.user, &c.status, &c.at, &id); err != nil {
+		var n int64
+		if err := rows.Scan(&n, &c.user, &c.status, &c.at); err != nil {
 			return nil, err
 		}
-		out = append(out, c)
+		out[n-1] = append(out[n-1], c)
 	}
 	return out, rows.Err()
+}
+
+// span is a stretch of one person's time.
+type span struct {
+	user        string
+	from, until time.Time
 }
 
 type shiftRecord struct {
@@ -391,43 +403,57 @@ func (s *server) shiftHistory(q *req) error {
 		return err
 	}
 	now := s.now()
-	out := []shiftRecord{}
+	shiftIDs, spans := []int64{}, []span{}
 	for _, sh := range sessions {
 		stop := now
 		if sh.EndedAt != nil {
 			stop = *sh.EndedAt
 		}
-		changes, err := statusChangesOf(ctx, tx, sh.UserID, sh.StartedAt, stop)
-		if err != nil {
+		shiftIDs, spans = append(shiftIDs, sh.ID), append(spans, span{sh.UserID, sh.StartedAt, stop})
+	}
+	changes, err := statusChangesIn(ctx, tx, spans)
+	if err != nil {
+		return err
+	}
+	// The calls made during each shift, by result.
+	type made struct {
+		meaning string
+		n, talk int64
+	}
+	calls := map[int64][]made{}
+	if rows, err = tx.Query(ctx, `SELECT s.id, e.meaning, count(*), coalesce(sum(CASE WHEN e.details->>'talk_seconds' ~ '^[0-9]+(\.[0-9]+)?$' THEN (e.details->>'talk_seconds')::numeric END), 0)::bigint
+		FROM shift_sessions s JOIN call_events e ON e.org_id = cw_org() AND e.agent_id = s.user_id AND e.import_job_id IS NULL AND e.outcome <> 'Missed call'
+			AND e.occurred_at >= s.started_at AND e.occurred_at < coalesce(s.ended_at, $2)
+		WHERE s.id = ANY($1::bigint[]) GROUP BY s.id, e.meaning`, shiftIDs, now); err != nil {
+		return err
+	}
+	for rows.Next() {
+		var id int64
+		var m made
+		if err := rows.Scan(&id, &m.meaning, &m.n, &m.talk); err != nil {
+			rows.Close()
 			return err
 		}
-		spent := statusMinutes(changes, sh.StartedAt, stop)
+		calls[id] = append(calls[id], m)
+	}
+	rows.Close()
+	if err := rows.Err(); err != nil {
+		return err
+	}
+	out := []shiftRecord{}
+	for i, sh := range sessions {
+		stop := spans[i].until
+		spent := statusMinutes(changes[i], sh.StartedAt, stop)
 		total := stop.Sub(sh.StartedAt)
 		rec := shiftRecord{shiftSession: sh, Minutes: int(total.Minutes()), AvailableMinutes: int(spent["available"].Minutes()),
 			BreakMinutes: int(spent["break"].Minutes()), MeetingMinutes: int(spent["meeting"].Minutes()), Results: map[string]int{}}
 		if idle := total - spent["available"] - spent["break"] - spent["meeting"]; idle > 0 {
 			rec.IdleMinutes = int(idle.Minutes())
 		}
-		calls, err := tx.Query(ctx, `SELECT meaning, count(*), coalesce(sum(CASE WHEN details->>'talk_seconds' ~ '^[0-9]+(\.[0-9]+)?$' THEN (details->>'talk_seconds')::numeric END), 0)::bigint
-			FROM call_events WHERE org_id = cw_org() AND agent_id = $1 AND import_job_id IS NULL AND occurred_at >= $2 AND occurred_at < $3 GROUP BY meaning`,
-			sh.UserID, sh.StartedAt, stop)
-		if err != nil {
-			return err
-		}
-		for calls.Next() {
-			var meaning string
-			var n, talk int64
-			if err := calls.Scan(&meaning, &n, &talk); err != nil {
-				calls.Close()
-				return err
-			}
-			rec.Results[meaning] = int(n)
-			rec.Calls += int(n)
-			rec.TalkSeconds += int(talk)
-		}
-		calls.Close()
-		if err := calls.Err(); err != nil {
-			return err
+		for _, m := range calls[sh.ID] {
+			rec.Results[m.meaning] = int(m.n)
+			rec.Calls += int(m.n)
+			rec.TalkSeconds += int(m.talk)
 		}
 		out = append(out, rec)
 	}
@@ -472,35 +498,76 @@ func (s *server) liveShifts(q *req) error {
 		return err
 	}
 	now := s.now()
-	out := []liveShift{}
+	// Each person's status now, and the shifts they are on or were on within the last day (a day can have 25 hours).
+	status, worked := map[string]string{}, map[string][]shiftSession{}
+	rows, err := tx.Query(ctx, `SELECT p.who::text, l.status FROM unnest($1::uuid[]) AS p(who)
+		CROSS JOIN LATERAL (SELECT status FROM agent_status_log WHERE user_id = p.who ORDER BY at DESC, id DESC LIMIT 1) l`, ids)
+	if err != nil {
+		return err
+	}
+	for rows.Next() {
+		var user, is string
+		if err := rows.Scan(&user, &is); err != nil {
+			rows.Close()
+			return err
+		}
+		status[user] = is
+	}
+	rows.Close()
+	if err := rows.Err(); err != nil {
+		return err
+	}
+	if rows, err = tx.Query(ctx, `SELECT user_id::text, started_at, ended_at FROM shift_sessions WHERE user_id = ANY($1::uuid[]) AND (ended_at IS NULL OR ended_at >= $2)`, ids, now.Add(-25*time.Hour)); err != nil {
+		return err
+	}
+	for rows.Next() {
+		var sh shiftSession
+		if err := rows.Scan(&sh.UserID, &sh.StartedAt, &sh.EndedAt); err != nil {
+			rows.Close()
+			return err
+		}
+		worked[sh.UserID] = append(worked[sh.UserID], sh)
+	}
+	rows.Close()
+	if err := rows.Err(); err != nil {
+		return err
+	}
+	// Today is the person's shift day, in their shift's time zone; without a shift, the workspace's day in UTC.
+	today := []span{}
 	for _, p := range people {
-		row := liveShift{watched: p, Status: "off"}
-		open, err := openShift(ctx, tx, p.UserID)
-		if err != nil {
-			return err
-		}
-		if open != nil {
-			row.OnShift, row.ShiftStarted = true, &open.StartedAt
-		}
-		if err := tx.QueryRow(ctx, `SELECT status FROM agent_status_log WHERE user_id = $1 ORDER BY at DESC, id DESC LIMIT 1`, p.UserID).Scan(&row.Status); err != nil && !errors.Is(err, pgx.ErrNoRows) {
-			return err
-		}
-		// Today is the person's shift day, in their shift's time zone; without a shift, the workspace's day in UTC.
 		zone := time.UTC
-		sh, hasShift := shifts[p.UserID]
-		if hasShift {
+		if sh, ok := shifts[p.UserID]; ok {
 			if z, err := time.LoadLocation(sh.TimeZone); err == nil {
 				zone = z
 			}
-			row.MeetingLimit = sh.MeetingLimitMinutes
 		}
 		local := now.In(zone)
-		dayStart := time.Date(local.Year(), local.Month(), local.Day(), 0, 0, 0, 0, zone)
-		changes, err := statusChangesOf(ctx, tx, p.UserID, dayStart, now)
-		if err != nil {
-			return err
+		today = append(today, span{p.UserID, time.Date(local.Year(), local.Month(), local.Day(), 0, 0, 0, 0, zone), now})
+	}
+	changes, err := statusChangesIn(ctx, tx, today)
+	if err != nil {
+		return err
+	}
+	out := []liveShift{}
+	for i, p := range people {
+		row := liveShift{watched: p, Status: "off"}
+		if is := status[p.UserID]; is != "" {
+			row.Status = is
 		}
-		row.MeetingMinutes = int(statusMinutes(changes, dayStart, now)["meeting"].Minutes())
+		// Where the clock moves at midnight, the day begins at 1 am or at 11 pm of the day before: its name is read from now, not from there.
+		dayStart, local := today[i].from, now.In(today[i].from.Location())
+		startedToday := false
+		for _, was := range worked[p.UserID] {
+			if was.EndedAt == nil {
+				row.OnShift, row.ShiftStarted = true, &was.StartedAt
+			}
+			startedToday = startedToday || ((was.EndedAt == nil || !was.EndedAt.Before(dayStart)) && was.StartedAt.Before(time.Date(local.Year(), local.Month(), local.Day()+1, 0, 0, 0, 0, local.Location())))
+		}
+		sh, hasShift := shifts[p.UserID]
+		if hasShift {
+			row.MeetingLimit = sh.MeetingLimitMinutes
+		}
+		row.MeetingMinutes = int(statusMinutes(changes[i], dayStart, now)["meeting"].Minutes())
 		if row.MeetingLimit != nil && row.MeetingMinutes > *row.MeetingLimit {
 			row.MeetingOver = true
 		}
@@ -508,13 +575,8 @@ func (s *server) liveShifts(q *req) error {
 			if hours, ok := sh.Days[weekdays[local.Weekday()]]; ok {
 				row.ShiftStart, row.ShiftEnd = hours[0], hours[1]
 				name := local.Format(time.DateOnly)
-				start, _ := time.ParseInLocation("2006-01-02 15:04", name+" "+hours[0], zone)
-				stop, _ := time.ParseInLocation("2006-01-02 15:04", name+" "+hours[1], zone)
-				var startedToday bool
-				if err := tx.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM shift_sessions WHERE user_id = $1 AND (ended_at IS NULL OR ended_at >= $2) AND started_at < $3)`,
-					p.UserID, dayStart, dayStart.AddDate(0, 0, 1)).Scan(&startedToday); err != nil {
-					return err
-				}
+				start, _ := time.ParseInLocation("2006-01-02 15:04", name+" "+hours[0], dayStart.Location())
+				stop, _ := time.ParseInLocation("2006-01-02 15:04", name+" "+hours[1], dayStart.Location())
 				if !startedToday {
 					switch {
 					case now.After(stop):

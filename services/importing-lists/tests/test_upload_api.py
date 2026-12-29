@@ -19,7 +19,7 @@ USER_ID = "33333333-3333-4333-8333-333333333333"
 
 class FakeConnection:
     def __init__(self, size):
-        self.job = {"id": JOB_ID, "status": "uploading", "size": size, "total_chunks": 1}
+        self.job = {"id": JOB_ID, "status": "uploading", "filename": "owners.csv", "size": size, "total_chunks": 1}
         self.pieces = {}
         self.queued = False
 
@@ -29,12 +29,15 @@ class FakeConnection:
     def __exit__(self, *_):
         return False
 
+    def commit(self):
+        pass
+
     def execute(self, query, args):
         if query.startswith("INSERT INTO importing.chunks"):
             self.pieces[args[1]] = {"n": args[1], "size": args[2]}
         elif query.startswith("UPDATE importing.jobs SET status"):
-            self.job["status"] = "queued"
-            self.queued = True
+            self.job["status"] = "failed" if "'failed'" in query else "queued"
+            self.queued = "'queued'" in query
         elif query.startswith("SELECT n, size"):
             return FakeResult(list(self.pieces.values()))
         elif query.startswith("SELECT id::text, org_id::text"):
@@ -105,7 +108,29 @@ class UploadTest(unittest.TestCase):
                 self.assertEqual(job["id"], JOB_ID)
                 self.assertEqual(job["received"], [])
                 self.assertTrue((Path(tmp) / JOB_ID).is_dir())
-                core.assert_called_once_with(handler, "POST", "/api/v1/projects", {"name": "Owners"})
+                self.assertEqual([call.args[1:] for call in core.call_args_list], [("GET", "/api/v1/imports/allowed"), ("POST", "/api/v1/projects", {"name": "Owners"})])
+
+    def test_a_plan_without_room_refuses_before_anything_is_kept(self):
+        me = {"organization_id": ORG_ID, "user": {"id": USER_ID}, "capabilities": ["import"], "team_ids": []}
+        body = {"filename": "owners.csv", "size": 42, "name": "Owners"}
+        full = upload_api.APIError(402, "Your plan brings in 5 lists a month and this month's are used.", "limit_reached")
+        with patch.object(upload_api, "core_request", side_effect=full) as core, patch.object(upload_api, "database") as database:
+            with self.assertRaises(upload_api.APIError) as caught:
+                upload_api.start(Handler(json.dumps(body).encode()), me)
+        self.assertEqual((caught.exception.status, caught.exception.code), (402, "limit_reached"))
+        self.assertEqual(core.call_count, 1)
+        database.assert_not_called()
+
+    def test_a_crm_that_does_not_know_the_question_yet_does_not_stop_a_list(self):
+        me = {"organization_id": ORG_ID, "user": {"id": USER_ID}, "capabilities": ["import"], "team_ids": []}
+        conn = FakeConnection(42)
+        answers = [upload_api.APIError(404, "The CRM refused this request."), {"id": ORG_ID}]
+        with tempfile.TemporaryDirectory() as tmp, patch.dict(os.environ, {"IMPORT_DIR": tmp}), \
+                patch.object(upload_api, "database", return_value=conn), \
+                patch.object(upload_api, "core_request", side_effect=answers), \
+                patch.object(upload_api, "get_job", side_effect=lambda *_: dict(conn.job)):
+            job = upload_api.start(Handler(json.dumps({"filename": "owners.csv", "size": 42, "name": "Owners"}).encode()), me)
+        self.assertEqual(job["id"], JOB_ID)
 
     def test_an_agency_the_carriers_have_not_verified_cannot_start_an_import(self):
         me = {"organization_id": ORG_ID, "user": {"id": USER_ID}, "capabilities": ["import"], "carrier": {"may_import": False}}
@@ -136,8 +161,38 @@ class UploadTest(unittest.TestCase):
                     upload_api.complete(me, JOB_ID)
                 self.assertFalse(conn.queued)
                 piece.write_bytes(data)
+                piece.write_bytes(b"MZ" + data[2:])  # a program with a list's name
+                with self.assertRaises(upload_api.APIError) as program:
+                    upload_api.complete(me, JOB_ID)
+                self.assertEqual((program.exception.status, program.exception.code), (400, "not_a_list"))
+                self.assertFalse(conn.queued)
+                self.assertEqual(conn.job["status"], "failed")
+                self.assertFalse(piece.exists())
+                conn.job["status"] = "uploading"
+                piece.parent.mkdir()
+                piece.write_bytes(data)
                 self.assertEqual(upload_api.complete(me, JOB_ID)["status"], "queued")
                 self.assertTrue(conn.queued)
+
+    def test_a_file_is_the_list_its_name_says(self):
+        xls = b"\xd0\xcf\x11\xe0\xa1\xb1\x1a\xe1"
+        for extension, top in ((".csv", b"name,phone\n"), (".csv", "\ufeffاسم,هاتف".encode()), (".csv", "name,phone".encode("utf-16")), (".txt", "José".encode("cp1252")),
+                               (".xlsx", b"PK\x03\x04rest"), (".xls", xls), (".xls", b"\x09\x08\x10\x00")):
+            self.assertEqual(upload_api.not_a_list(extension, top), "", (extension, top))
+        for extension, top in ((".csv", b"MZ\x90\x00"), (".csv", b"PK\x03\x04"), (".txt", b"%PDF-1.7"), (".csv", b"\x7fELF"), (".csv", b"a,b\n\x00\x01"), (".csv", xls),
+                               (".xlsx", b"MZ\x90"), (".xlsx", b"<html>"), (".xlsx", xls), (".xls", b"<html><table>"), (".xls", b"PK\x03\x04")):
+            self.assertTrue(upload_api.not_a_list(extension, top), (extension, top))
+
+    def test_a_name_no_database_keeps_and_an_xls_too_big_to_read_are_refused(self):
+        me = {"organization_id": ORG_ID, "user": {"id": USER_ID}, "capabilities": ["import"], "team_ids": []}
+        for body in ({"filename": "a\x00.csv", "size": 5}, {"filename": "a.csv", "name": "a\nb", "size": 5}, {"filename": "x" * 400 + ".csv", "size": 5, "name": "x"},
+                     {"filename": "old.xls", "size": upload_api.MAX_XLS + 1}):
+            with self.assertRaises(upload_api.APIError) as caught:
+                upload_api.start(Handler(json.dumps(body).encode()), me)
+            self.assertEqual(caught.exception.status, 400, body["filename"][:10])
+        with self.assertRaises(upload_api.APIError) as deep:
+            upload_api.start(Handler(b"[" * 60000), me)
+        self.assertEqual(deep.exception.status, 400)
 
 
 if __name__ == "__main__":

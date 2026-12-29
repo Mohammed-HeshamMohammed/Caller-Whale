@@ -5,6 +5,7 @@ import (
 	"errors"
 	"log"
 	"net/http"
+	"slices"
 )
 
 // apiError is a refusal: a status, a stable code for programs and a sentence for people.
@@ -46,11 +47,23 @@ func serve(h handler) http.Handler {
 		}
 		var api *apiError
 		if !errors.As(err, &api) {
-			log.Printf("ERROR %s %s: %v", r.Method, r.URL.Path, err)
-			api = newError(http.StatusInternalServerError, "internal", "Something went wrong.")
+			if badInput(err) {
+				log.Printf("WARN %s %s: %v", r.Method, r.URL.Path, err)
+				api = bad("Something you sent can't be used. Check it and try again.")
+			} else {
+				log.Printf("ERROR %s %s: %v", r.Method, r.URL.Path, err)
+				api = newError(http.StatusInternalServerError, "internal", "Something went wrong.")
+			}
 		}
 		writeJSON(w, api.status, map[string]any{"error": api.message, "code": api.code})
 	})
+}
+
+// badInput is the database refusing a value someone sent: a character text cannot hold, or an id, number, date or length that is not
+// one. It is their mistake, not a fault of ours.
+func badInput(err error) bool {
+	var refused interface{ SQLState() string }
+	return errors.As(err, &refused) && slices.Contains([]string{"22021", "22P02", "22P05", "22001", "22003", "22007", "22008", "23514"}, refused.SQLState())
 }
 
 func writeJSON(w http.ResponseWriter, status int, body any) {

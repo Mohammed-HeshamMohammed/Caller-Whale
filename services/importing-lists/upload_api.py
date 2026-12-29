@@ -19,6 +19,23 @@ from psycopg.rows import dict_row
 
 CHUNK_SIZE = int(os.environ.get("IMPORT_CHUNK_KB", "1024")) << 10  # 1 MiB pieces: a dropped connection loses little, and progress moves smoothly
 MAX_ACTIVE = 3
+MAX_XLS = 200 << 20  # an old .xls is read whole into memory; the kind holds 65,536 rows a sheet, so a real one is far smaller
+
+# How files that are not a list begin: Excel (new, old), a program (Windows, Linux, Mac), a PDF, and other archives.
+XLSX, XLS = b"PK\x03\x04", b"\xd0\xcf\x11\xe0\xa1\xb1\x1a\xe1"
+NOT_TEXT = (XLSX, XLS, b"MZ", b"\x7fELF", b"\xcf\xfa\xed\xfe", b"\xca\xfe\xba\xbe", b"%PDF-", b"Rar!", b"7z\xbc\xaf", b"\x1f\x8b")
+CONTROL = re.compile(r"[\x00-\x1f\x7f]")
+
+
+def not_a_list(extension: str, top: bytes) -> str:
+    """Why a file that begins like this is not the list its name says, or "" when it can be."""
+    if extension == ".xlsx":
+        return "" if top.startswith(XLSX) else "That file ends in .xlsx but is not an Excel file. Open it in Excel, save it as .xlsx or CSV and send it again."
+    if extension == ".xls":  # or one from before Excel kept its files in folders, which begins with its own marker
+        return "" if top.startswith((XLS, b"\x09\x08", b"\x09\x04", b"\x09\x02", b"\x09\x00")) else \
+            "That file ends in .xls but is not an Excel file. Open it in Excel, save it as .xlsx or CSV and send it again."
+    text = top.startswith((b"\xff\xfe", b"\xfe\xff")) or b"\x00" not in top
+    return "" if text and not top.startswith(NOT_TEXT) else "That file is not a text list, whatever its name says. Export the list as CSV or Excel and send it again."
 # A list needs room for the pieces, the joined file and (for text) its UTF-8 copy: this many times its size must be free, plus a reserve.
 SPACE_FACTOR = 3
 RESERVE = 1 << 30
@@ -145,7 +162,7 @@ def start(handler, me):
         raise APIError(400, "Invalid request length.")
     try:
         body = json.loads(handler.rfile.read(length))
-    except (ValueError, UnicodeDecodeError):
+    except (ValueError, RecursionError):
         raise APIError(400, "Send a valid list description.")
     if not isinstance(body, dict):
         raise APIError(400, "Send a valid list description.")
@@ -157,9 +174,13 @@ def start(handler, me):
     maximum = int(os.environ.get("MAX_IMPORT_MB", "20480"))
     if type(size) is not int or size < 1 or size > maximum << 20:
         raise APIError(400, f"That file is empty or larger than {maximum} MB.")
+    if extension == ".xls" and size > MAX_XLS:
+        raise APIError(400, "An .xls file this big can't be read. Save it as .xlsx or CSV and send it again.")
     name = str(body.get("name") or Path(filename).stem).strip()
     if not name or len(name) > 200:
         raise APIError(400, "Name the list in 200 characters or fewer.")
+    if CONTROL.search(name) or CONTROL.search(filename) or len(filename) > 300:
+        raise APIError(400, "Rename the file with plain letters and numbers, then send it again.")
     header = body.get("has_header", True)
     if type(header) is not bool:
         raise APIError(400, "Choose whether the list has a header row.")
@@ -178,6 +199,12 @@ def start(handler, me):
         raise APIError(400, "Choose a valid time zone for the export.")
     if kind == "readymode_calls" and (extension != ".csv" or not header or body.get("project_id")):
         raise APIError(400, "ReadyMode call history needs a CSV with headings and no source list.")
+    if kind == "lead_list":
+        try:
+            core_request(handler, "GET", "/api/v1/imports/allowed")  # refuses, in words, a list the agency's plan has no room for
+        except APIError as error:
+            if error.status != 404:  # a crm-core that does not know the question yet, during a release: the list goes on
+                raise
     with database() as conn:
         active = conn.execute("SELECT count(*) AS n FROM importing.jobs WHERE org_id = %s AND status NOT IN ('done', 'failed', 'cancelled')",
                               (me["organization_id"],)).fetchone()["n"]
@@ -291,6 +318,13 @@ def complete(me, job_id):
                 p["n"] != i or not (folder / f"{i}.part").is_file() or (folder / f"{i}.part").stat().st_size != p["size"]
                 for i, p in enumerate(pieces)):
             raise APIError(400, "Some pieces are missing; send them first.")
+        with open(folder / "0.part", "rb") as first:
+            why = not_a_list(Path(job["filename"]).suffix.lower(), first.read(8192))
+        if why:  # this upload is over: it holds none of the agency's places, and nothing of it is kept
+            conn.execute("UPDATE importing.jobs SET status = 'failed', error = %s, updated_at = now() WHERE id = %s AND status = 'uploading'", (why, job_id))
+            conn.commit()
+            shutil.rmtree(folder, ignore_errors=True)
+            raise APIError(400, why, "not_a_list")
         conn.execute("UPDATE importing.jobs SET status = 'queued', progress = '{\"phase\":\"queued\",\"done\":0}', updated_at = now() WHERE id = %s AND status = 'uploading'", (job_id,))
         return reply(conn, me, job_id)
 

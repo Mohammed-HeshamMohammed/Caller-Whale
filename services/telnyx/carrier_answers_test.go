@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"slices"
+	"strings"
 	"sync"
 	"testing"
 	"time"
@@ -766,5 +767,35 @@ func TestWaitingForTheRegistrationKeepsNoConnection(t *testing.T) {
 	hangUp()
 	if work.Err() != nil {
 		t.Fatal("the work stopped with the request")
+	}
+}
+
+// What the owner writes for the carriers keeps to a length, to one line where it is one, and to links that are links.
+func TestWhatARegistrationMayHold(t *testing.T) {
+	long := strings.Repeat("x", 4001)
+	for name, c := range map[string]struct {
+		business, campaign map[string]any
+	}{
+		"a name without an end":  {business: map[string]any{"legal_name": long}},
+		"a name with a new line": {business: map[string]any{"city": "Austin\r\nBcc: x"}},
+		"a text without an end":  {campaign: map[string]any{"description": long}},
+		"a link that runs":       {campaign: map[string]any{"privacy_link": "javascript:alert(1)"}},
+		"a link with a login":    {campaign: map[string]any{"terms_link": "https://me:pass@example.com"}},
+	} {
+		t.Run(name, func(t *testing.T) {
+			e := newEnv(t)
+			asOwner(e)
+			business := company()
+			for k, v := range c.business {
+				business[k] = v
+			}
+			body := map[string]any{"business": business}
+			if c.campaign != nil {
+				body["campaign"] = c.campaign
+			}
+			if status, out := e.call("POST", "/api/v1/carrier/submit", body); status != 400 {
+				t.Fatalf("it was taken: %d %v", status, out)
+			}
+		})
 	}
 }

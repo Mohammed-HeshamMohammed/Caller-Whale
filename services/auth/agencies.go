@@ -154,11 +154,14 @@ func (s *server) adminAgency(w http.ResponseWriter, r *http.Request) error {
 	if err != nil {
 		return err
 	}
+	accounts, err := s.accounts(ctx, ids)
+	if err != nil {
+		return err
+	}
 	people := []map[string]any{}
 	for _, m := range listed.Members {
-		var name, email string
-		_ = s.db.QueryRow(ctx, `SELECT display_name, email FROM users WHERE id = $1`, m.UserID).Scan(&name, &email)
-		people = append(people, map[string]any{"user_id": m.UserID, "name": name, "email": email, "roles": m.Roles, "team_ids": m.TeamIDs,
+		who := accounts[m.UserID]
+		people = append(people, map[string]any{"user_id": m.UserID, "name": who.Name, "email": who.Email, "roles": m.Roles, "team_ids": m.TeamIDs,
 			"suspended_at": m.SuspendedAt, "last_active_at": seen[m.UserID]})
 	}
 	var standing map[string]any
@@ -205,22 +208,23 @@ func (s *server) adminAgency(w http.ResponseWriter, r *http.Request) error {
 				"target_name": e.TargetName, "target_email": e.TargetEmail, "action": e.Action, "detail": e.Detail})
 		}
 	}
-	names := map[string]string{}
+	named := []string{}
 	for _, e := range history {
 		for _, k := range []string{"actor_id", "target_id"} {
-			if id, _ := e[k].(string); id != "" && names[id] == "" {
-				var name string
-				_ = s.db.QueryRow(ctx, `SELECT display_name FROM users WHERE id = $1`, id).Scan(&name)
-				names[id] = name
+			if id, _ := e[k].(string); id != "" {
+				named = append(named, id)
 			}
 		}
 	}
+	if accounts, err = s.accounts(ctx, named); err != nil {
+		return err
+	}
 	for _, e := range history {
 		if id, _ := e["actor_id"].(string); id != "" && e["actor_name"] == nil {
-			e["actor_name"] = names[id]
+			e["actor_name"] = accounts[id].Name
 		}
 		if id, _ := e["target_id"].(string); id != "" && e["target_name"] == nil {
-			e["target_name"] = names[id]
+			e["target_name"] = accounts[id].Name
 		}
 	}
 	sortByAt(history)

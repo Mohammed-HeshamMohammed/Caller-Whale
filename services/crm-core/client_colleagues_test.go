@@ -1,6 +1,7 @@
 package crm
 
 import (
+	"strings"
 	"testing"
 	"time"
 )
@@ -44,6 +45,11 @@ func TestAClientsColleaguesAndTwoAgencies(t *testing.T) {
 	_, mine := e.call(dan, orgA, "GET", "/api/v1/clients", nil)
 	if list, _ := mine["clients"].([]any); len(list) != 1 || list[0].(map[string]any)["id"] != acmeID {
 		t.Fatalf("the colleague does not see their client: %v", mine)
+	}
+
+	// How the agency is organised is not theirs to see.
+	if status, raw := e.raw(dan, orgA, "GET", "/api/v1/admin/teams", nil, nil); status != 200 || strings.TrimSpace(string(raw)) != "[]" {
+		t.Fatalf("a client reads the teams: %d %s", status, raw)
 	}
 
 	// Unlinking tells authz too.

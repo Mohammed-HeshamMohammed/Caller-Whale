@@ -232,13 +232,35 @@ class UnreadableFile(ValueError):
     """The source file has an invalid or unsupported structure."""
 
 
+MAX_STRINGS = 1 << 30  # the workbook's list of texts, which is read whole into memory
+MAX_SMALL_PART = 64 << 20  # its styles, names and links, which are too
+MAX_XLS = 200 << 20  # an old .xls, read whole into memory; the kind holds 65,536 rows a sheet, so a real one is far smaller
+
+
 def check_unpacked(path: Path) -> None:
     import zipfile
 
+    from defusedxml.ElementTree import ParseError, fromstring
+
     with zipfile.ZipFile(path) as archive:
-        total = 0
-        for part in archive.infolist():
+        parts, total = archive.infolist(), 0
+        # Only the sheets are read row by row. What each part is, the workbook says itself: that is what the reader goes by too.
+        kinds = {}
+        listed = next((p for p in parts if p.filename == "[Content_Types].xml"), None)
+        if listed:
+            if listed.file_size > MAX_SMALL_PART:
+                raise UnsafeFile("its list of parts is too big")
+            try:
+                kinds = {e.get("PartName", "").lstrip("/"): e.get("ContentType", "") for e in fromstring(archive.read(listed)) if e.get("PartName")}
+            except ParseError:
+                pass  # the reader refuses it in its own words
+        for part in parts:
             total += part.file_size
+            name, kind = part.filename, kinds.get(part.filename, "")
+            whole = name.endswith(".rels") or name.startswith(("docProps/", "xl/theme/")) or kind.endswith(("styles+xml", "main+xml", "theme+xml"))
+            limit = MAX_STRINGS if kind.endswith("sharedStrings+xml") else MAX_SMALL_PART if whole else None
+            if limit and part.file_size > limit:
+                raise UnsafeFile(f"{name} unpacks to {part.file_size >> 20} MB")
             if part.file_size > (50 << 20) and part.compress_size and part.file_size / part.compress_size > MAX_SQUASH:
                 raise UnsafeFile(f"{part.filename} is squashed {part.file_size // part.compress_size} times")
         if total > MAX_UNPACKED:
@@ -280,6 +302,8 @@ def _xlsx_rows(path: Path) -> tuple[int, Iterator]:
 def _xls_rows(path: Path) -> tuple[int, Iterator]:
     import xlrd
 
+    if path.stat().st_size > MAX_XLS:
+        raise UnsafeFile(f"an .xls of {path.stat().st_size >> 20} MB")
     book = xlrd.open_workbook(path, on_demand=True)
     sheet = next((s for s in book.sheets() if s.nrows and s.visibility == 0), book.sheet_by_index(0))
 

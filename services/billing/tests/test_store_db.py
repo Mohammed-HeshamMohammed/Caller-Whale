@@ -317,6 +317,8 @@ class StoreTest(unittest.TestCase):
         self.store.start_trial(org, "trial", 14, NOW)
         with self.pool.connection() as conn:
             conn.execute("INSERT INTO billing.org_limit_overrides (org_id, key, value) VALUES (%s, 'skiptrace_credits', 6)", (org,))
+        with self.assertRaisesRegex(Refused, "Not enough skip tracing credits left this period: 6 left, and this needs 400,000"):
+            budgets.use(self.store, org, "skiptrace", 400_000, uuid4(), None, lead_of_team, None, NOW, False)  # a whole list at once
         budgets.set_budget(self.store, org, "client", acme, "skiptrace", 3, None)
         trace = lambda amount, client, rid=None: budgets.use(self.store, org, "skiptrace", amount, rid or uuid4(), team, lead_of_team, client, NOW, False)
         rid = uuid4()

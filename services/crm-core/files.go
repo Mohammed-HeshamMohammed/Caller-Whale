@@ -12,7 +12,6 @@ import (
 	"net/http"
 	"slices"
 	"strings"
-	"time"
 
 	"github.com/jackc/pgx/v5"
 )
@@ -23,12 +22,6 @@ import (
 // admins and the owner (files_share.go).
 
 const maxFile = 25 << 20
-
-var fileTypes = []string{
-	"application/pdf", "image/png", "image/jpeg", "image/webp", "image/gif", "image/heic",
-	"application/msword", "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
-	"application/vnd.ms-excel", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-}
 
 // looksLike is whether a file's first bytes match the type it claims, so a program can't come in named as a document.
 func looksLike(kind string, b []byte) bool {
@@ -151,7 +144,8 @@ func (s *server) uploadFile(q *req) error {
 		return bad("A file is internal or shared.")
 	}
 	kind, _, _ := mime.ParseMediaType(q.r.Header.Get("Content-Type"))
-	if !slices.Contains(fileTypes, kind) {
+	known := kindOf(kind)
+	if known == nil {
 		return bad("Upload a PDF, a Word or Excel document, or a photo (PNG, JPEG, WebP, GIF or HEIC).")
 	}
 	body, err := io.ReadAll(http.MaxBytesReader(q.w, q.r.Body, maxFile+1))
@@ -161,8 +155,11 @@ func (s *server) uploadFile(q *req) error {
 	if len(body) == 0 {
 		return bad("That file is empty.")
 	}
-	if !looksLike(kind, body) {
-		return bad("That file is not the kind it says it is.")
+	if why := known.refuse(body); why != "" {
+		return bad(why)
+	}
+	if name = known.named(name); name == "" {
+		return bad("Give the file a name (up to 200 characters).")
 	}
 	ctx := q.r.Context()
 	if err := s.roomFor(ctx, q.sc, int64(len(body))); err != nil {
@@ -344,35 +341,20 @@ func (s *server) deleteFile(q *req) error {
 
 // ---- storage against the plan (D257, D289) ----
 
-type storageLimit struct {
-	bytes int64 // -1: no limit
-	at    time.Time
-}
-
 // fileStorageLimit is the agency's file storage in bytes from billing's entitlements (file_storage_mb), -1 when unlimited or when
-// billing is not set up. Kept a minute.
+// billing is not set up.
 func (s *server) fileStorageLimit(ctx context.Context, org string) (int64, error) {
 	if s.storageLimitFn != nil {
 		return s.storageLimitFn(ctx, org)
 	}
-	if s.cfg.billingURL == "" {
-		return -1, nil
-	}
-	if v, ok := s.storageLimits.Load(org); ok && time.Since(v.(storageLimit).at) < time.Minute {
-		return v.(storageLimit).bytes, nil
-	}
-	var out struct {
-		Limits map[string]*int64 `json:"limits"`
-	}
-	if err := getJSON(ctx, s.cfg.billingURL+"/v1/orgs/"+org+"/entitlements", s.cfg.billingToken, &out); err != nil {
+	limits, err := s.planLimitsOf(ctx, org)
+	if err != nil {
 		return 0, err
 	}
-	limit := int64(-1)
-	if mb := out.Limits["file_storage_mb"]; mb != nil {
-		limit = *mb << 20
+	if mb := limits["file_storage_mb"]; mb != nil {
+		return *mb << 20, nil
 	}
-	s.storageLimits.Store(org, storageLimit{limit, time.Now()})
-	return limit, nil
+	return -1, nil
 }
 
 // roomFor refuses a file that would take the agency past its plan's storage.

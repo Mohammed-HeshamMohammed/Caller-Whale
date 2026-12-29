@@ -84,17 +84,12 @@ func (b *billingClient) call(ctx context.Context, method, path string, body, int
 	defer res.Body.Close()
 	data, _ := io.ReadAll(io.LimitReader(res.Body, 1<<20))
 	if res.StatusCode >= 300 {
-		var refused struct {
-			Error struct {
-				Code    string `json:"code"`
-				Message string `json:"message"`
-			} `json:"error"`
-		}
+		var refused struct{ Error, Code string } // the sentence people read, and the code programs read
 		_ = json.Unmarshal(data, &refused)
-		if refused.Error.Code == "" {
-			return fmt.Errorf("billing answered %d", res.StatusCode)
+		if refused.Code == "" || res.StatusCode == http.StatusUnauthorized || res.StatusCode == http.StatusForbidden {
+			return fmt.Errorf("billing answered %d %s", res.StatusCode, refused.Code) // what is wrong is between the services, not the person's
 		}
-		return &apiError{res.StatusCode, refused.Error.Code, refused.Error.Message}
+		return &apiError{res.StatusCode, refused.Code, refused.Error}
 	}
 	if into != nil {
 		return json.Unmarshal(data, into)
@@ -196,17 +191,24 @@ func (s *server) sendCharges(ctx context.Context) error {
 	return first
 }
 
-// chargeCall charges a finished call's talk time, rounded up to the minute, to the lead's team and the person who called. A call to a
-// number that is not a lead has no team: it counts for the person and the agency.
+// chargeCall charges a finished call's time, rounded up to the minute, to the lead's team and the person who called or took it, from when
+// it was answered: for one that came in that is this service, as the carrier counts it. A call with a number that is not a lead has no
+// team: it counts for the person and the agency.
 func (s *server) chargeCall(ctx context.Context, c *callRow) {
-	if s.budget == nil || c.AnsweredAt == nil || c.EndedAt == nil || (c.LeadID == nil && c.Direction != "outgoing") {
+	if s.budget == nil || c.AnsweredAt == nil || c.EndedAt == nil {
 		return
 	}
 	minutes := int(math.Ceil(c.EndedAt.Sub(*c.AnsweredAt).Minutes()))
 	var lead leadInfo
 	if c.LeadID != nil {
-		if found, err := s.crm.lead(ctx, c.OrgID, c.UserID, *c.LeadID); err == nil {
-			lead = found
+		var err error
+		if c.Direction == "incoming" { // whoever took it may not work the lead
+			lead, err = s.crm.caller(ctx, c.OrgID, c.UserID, c.FromNumber)
+		} else {
+			lead, err = s.crm.lead(ctx, c.OrgID, c.UserID, *c.LeadID)
+		}
+		if err != nil {
+			lead = leadInfo{}
 		}
 	}
 	s.charge(ctx, c.OrgID, c.UserID, lead, "minutes", max(minutes, 1), c.ID)

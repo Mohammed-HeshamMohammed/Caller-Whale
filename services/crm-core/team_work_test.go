@@ -71,6 +71,18 @@ func TestLeadsAndTeams(t *testing.T) {
 	if out := e.op(frank, orgA, "lead.claim", map[string]any{"id": ids[0]}); out["status"] != "rejected" {
 		t.Fatalf("a lead someone holds is claimed again: %v", out)
 	}
+	// A client's person placed in the team by mistake still takes none of the agency's leads.
+	const cara = "77777777-7777-4777-8777-777777777777"
+	e.rules.mu.Lock()
+	e.rules.roster[orgA] = append(e.rules.roster[orgA], member{UserID: cara, Roles: []string{"client"}, TeamIDs: []string{teamT}})
+	e.rules.grants[cara+"|"+orgA] = grantReply{Allowed: true, Scopes: []string{"shared"}, TeamIDs: []string{teamT}, Capabilities: []string{"publicComment"}, Roles: []string{"client"}}
+	e.rules.mu.Unlock()
+	if out := e.op(cara, orgA, "lead.claim", map[string]any{"id": ids[1]}); out["status"] != "rejected" {
+		t.Fatalf("a client takes a lead: %v", out)
+	}
+	if status, out := e.call(cara, orgA, "GET", "/api/v1/teams/"+teamT+"/pool", nil); status != 403 {
+		t.Fatalf("a client sees the pool: %d %v", status, out)
+	}
 	e.want(e.op(dave, orgA, "lead.claim", map[string]any{"id": ids[1]}), "applied") // the lead is not limited
 
 	// A team lead moves leads only between teams they lead; the owner moves them anywhere (D108).

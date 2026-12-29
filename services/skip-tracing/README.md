@@ -8,7 +8,7 @@ desktop app. It runs the desktop app's own engine (`engines/skip-engine`), so bo
 | Part | Feature service (server) |
 | Language | Python 3.13 or newer; the standard library, and the engine's `phonenumbers` and `rapidfuzz` |
 | Default port | 8128 |
-| Owns data | No. Results live in memory for an hour after they were last looked at |
+| Owns data | No. Results not saved yet wait in a file each (lead ids, names and verdicts, no numbers) for a week; saved ones for an hour |
 | Public address | None of its own: the gateway sends `/api/v1/skip-tracing/` on the CRM's address here |
 
 ## How it works
@@ -26,8 +26,10 @@ desktop app. It runs the desktop app's own engine (`engines/skip-engine`), so bo
    someone changed meanwhile. The page must stay open, as it brings the person's newer sign-ins. A save that broke off goes on where it
    stopped: nothing is applied twice.
 
-One check at a time for each workspace, `CHECKS_AT_ONCE` in all; the others wait. A restart loses running and unsaved checks, and the
-page offers to run them again. A lead's number is never in an answer or a log line, so people who see
+A workspace can have 3 checks at the same time. Lists of up to 5,000 leads run `SHORT_CHECKS_AT_ONCE` (2) at a time and never wait behind a
+long one; longer lists, and checks with a registry file, run `CHECKS_AT_ONCE` (1) at a time. In the queue no workspace's second check goes
+before another workspace's first. A restart loses the running checks, and the page offers to run them again. Results outlive it when
+`RESULTS_DIR` is on a volume. A lead's number is never in an answer or a log line, so people who see
 numbers masked (a data researcher) can check lists too.
 
 It finds no new numbers.
@@ -63,5 +65,6 @@ CORE_URL=http://localhost:8107 PORT=8128 python services/skip-tracing/server.py
 The tests use the real engine and a stand-in crm-core. Build with the repository root as the context:
 `docker build -f services/skip-tracing/Dockerfile -t callerwhale-skip-tracing .`
 
-To deploy on Coolify: an application `Skip Tracing` from the image `cw-skip-tracing`, port 8128, network alias `skip-tracing`, no domain
-and no volume, with a memory limit (2 GB) so a very long list cannot take memory from the other containers. The gateway needs no setting.
+To deploy on Coolify: an application `Skip Tracing` from the image `cw-skip-tracing`, port 8128, network alias `skip-tracing`, no domain,
+a volume at `/results` (without it a new version of the service loses the results nobody saved), and a
+memory limit (2 GB) so a very long list cannot take memory from the other containers. The gateway needs no setting.

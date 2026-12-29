@@ -153,7 +153,7 @@ func (s *server) teamPool(q *req) error {
 		return err
 	}
 	handsOut := runsTeam(q.sc, q.grant, team) || slices.Contains(q.grant.DeputyTeamIDs, team)
-	if !handsOut && !(slices.Contains(q.sc.teamIDs, team) && ts.AgentsClaim) {
+	if q.sc.external() || !handsOut && !(slices.Contains(q.sc.teamIDs, team) && ts.AgentsClaim) {
 		return forbidden("This team's unassigned leads are handed out by its leads.")
 	}
 	rows, err := queryJSON(ctx, tx, `SELECT jsonb_build_object('id', l.id, 'name', l.name, 'stage', l.stage, 'source', l.source, 'priority', l.priority, 'created_at', l.created_at)
@@ -169,6 +169,9 @@ func (s *server) teamPool(q *req) error {
 // leadClaim gives an unassigned lead of a team to the person asking (D111): its leads and deputies always, its agents when the team
 // lets them, and an agent only below the team's limit of open leads (D183).
 func (r *run) leadClaim(p map[string]any) (any, error) {
+	if r.sc.external() {
+		return nil, reject("Leads are worked by the agency's own people")
+	}
 	id, err := uuidField(p, "id")
 	if err != nil {
 		return nil, err

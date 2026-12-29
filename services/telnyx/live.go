@@ -151,6 +151,9 @@ func (s *server) phoneSettings(q *req) error {
 // pauseRecording is POST /api/v1/calls/{id}/recording {pause}: the call's agent pauses or resumes its recording; the pauses are kept
 // so the recording shows where and how long (D277).
 func (s *server) pauseRecording(ctx context.Context, sc scope, id string, pause bool) error {
+	if !validID(id) {
+		return notFound("No such call.")
+	}
 	c, err := s.loadCall(ctx, nil, `id = $1 AND org_id = $2`, id, sc.orgID)
 	if err != nil {
 		return err

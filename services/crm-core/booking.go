@@ -299,36 +299,47 @@ func freeSlots(ctx context.Context, tx pgx.Tx, closers []string, now time.Time, 
 	if err != nil {
 		zone = time.UTC
 	}
+	workHours, booked := map[string]map[int][2]int{}, map[string][][2]time.Time{}
+	rows, err := tx.Query(ctx, `SELECT user_id::text, weekday, from_minute, until_minute FROM closer_hours WHERE user_id = ANY($1::uuid[])`, closers)
+	if err != nil {
+		return nil, err
+	}
+	for rows.Next() {
+		var who string
+		var wd, from, until int
+		if err := rows.Scan(&who, &wd, &from, &until); err != nil {
+			rows.Close()
+			return nil, err
+		}
+		if workHours[who] == nil {
+			workHours[who] = map[int][2]int{}
+		}
+		workHours[who][wd] = [2]int{from, until}
+	}
+	rows.Close()
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	if rows, err = tx.Query(ctx, `SELECT closer_id::text, starts_at, ends_at FROM appointments WHERE closer_id = ANY($1::uuid[]) AND status = 'booked' AND ends_at > $2`, closers, now); err != nil {
+		return nil, err
+	}
+	for rows.Next() {
+		var who string
+		var a, b time.Time
+		if err := rows.Scan(&who, &a, &b); err != nil {
+			rows.Close()
+			return nil, err
+		}
+		booked[who] = append(booked[who], [2]time.Time{a, b})
+	}
+	rows.Close()
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
 	out := []slot{}
 	for _, closer := range closers {
-		hours := map[int][2]int{}
-		rows, err := tx.Query(ctx, `SELECT weekday, from_minute, until_minute FROM closer_hours WHERE user_id = $1`, closer)
-		if err != nil {
-			return nil, err
-		}
-		for rows.Next() {
-			var wd, from, until int
-			if err := rows.Scan(&wd, &from, &until); err != nil {
-				rows.Close()
-				return nil, err
-			}
-			hours[wd] = [2]int{from, until}
-		}
-		rows.Close()
-		busy := append([][2]time.Time{}, elsewhere[closer]...) // busy on their Google Calendar (D158)
-		rows, err = tx.Query(ctx, `SELECT starts_at, ends_at FROM appointments WHERE closer_id = $1 AND status = 'booked' AND ends_at > $2`, closer, now)
-		if err != nil {
-			return nil, err
-		}
-		for rows.Next() {
-			var a, b time.Time
-			if err := rows.Scan(&a, &b); err != nil {
-				rows.Close()
-				return nil, err
-			}
-			busy = append(busy, [2]time.Time{a, b})
-		}
-		rows.Close()
+		hours := workHours[strings.ToLower(closer)]
+		busy := append(booked[strings.ToLower(closer)], elsewhere[closer]...) // and busy on their Google Calendar (D158)
 		local := now.In(zone)
 		for d := 0; d < days; d++ {
 			day := time.Date(local.Year(), local.Month(), local.Day()+d, 0, 0, 0, 0, zone)

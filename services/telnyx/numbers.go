@@ -164,20 +164,33 @@ func (s *server) putContactHours(ctx context.Context, sc scope, from, until int)
 
 // statusOf is a person's status: on a call when a call of theirs has not ended, else what they set (off when they set nothing).
 func (s *server) statusOf(ctx context.Context, org, user string) (string, error) {
-	var onCall bool
-	if err := s.st.db.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM calls WHERE org_id = $1 AND user_id = $2 AND ended_at IS NULL AND created_at > $3)`,
-		org, user, s.now().Add(-4*time.Hour)).Scan(&onCall); err != nil {
+	people, err := s.statusesOf(ctx, org, []string{user})
+	if err != nil {
 		return "", err
 	}
-	if onCall {
-		return "on_call", nil
+	return people[0].Status, nil
+}
+
+// personStatus is one person's status, and since when: the start of the call they are on, else their last change (D427).
+type personStatus struct {
+	UserID string     `json:"user_id"`
+	Status string     `json:"status"`
+	Since  *time.Time `json:"since"`
+}
+
+// statusesOf reads the status of each of these people at once, in the order asked.
+func (s *server) statusesOf(ctx context.Context, org string, users []string) ([]personStatus, error) {
+	// A call that came in is on its number's owner from the start: it keeps busy only someone it rings or who took it.
+	rows, err := s.st.db.Query(ctx, `SELECT p.who::text, CASE WHEN live.busy THEN 'on_call' ELSE coalesce(a.status, 'off') END, CASE WHEN live.busy THEN live.since ELSE a.updated_at END
+		FROM unnest($2::uuid[]) WITH ORDINALITY AS p(who, n)
+		LEFT JOIN agent_status a ON a.org_id = $1 AND a.user_id = p.who
+		CROSS JOIN LATERAL (SELECT min(created_at) AS since, coalesce(bool_or(created_at > $3 AND (direction = 'outgoing' OR (rung <> '{}' AND voicemail_at IS NULL))), false) AS busy
+			FROM calls LEFT JOIN call_rings ON call_id = id WHERE org_id = $1 AND user_id = p.who AND ended_at IS NULL) live
+		ORDER BY p.n`, org, users, s.now().Add(-4*time.Hour))
+	if err != nil {
+		return nil, err
 	}
-	status := "off"
-	err := s.st.db.QueryRow(ctx, `SELECT status FROM agent_status WHERE org_id = $1 AND user_id = $2`, org, user).Scan(&status)
-	if errors.Is(err, pgx.ErrNoRows) {
-		err = nil
-	}
-	return status, err
+	return pgx.CollectRows(rows, pgx.RowToStructByPos[personStatus])
 }
 
 func (s *server) setStatus(ctx context.Context, sc scope, status string) error {
@@ -252,7 +265,7 @@ func (s *server) sendStatuses(ctx context.Context, org, user string) error {
 
 // teamStatus is GET /api/v1/status: everyone's status for the owner, admins and team leads (who see their team's at work, D152);
 // the person's own for anyone else.
-func (s *server) teamStatus(ctx context.Context, sc scope) ([]map[string]any, error) {
+func (s *server) teamStatus(ctx context.Context, sc scope) ([]personStatus, error) {
 	ids := []string{sc.userID}
 	if sc.runsAgency() || len(sc.managed) > 0 {
 		rows, err := s.st.db.Query(ctx, `SELECT user_id::text FROM agent_status WHERE org_id = $1 UNION SELECT DISTINCT user_id::text FROM calls WHERE org_id = $1 AND ended_at IS NULL`, sc.orgID)
@@ -264,61 +277,5 @@ func (s *server) teamStatus(ctx context.Context, sc scope) ([]map[string]any, er
 			return nil, err
 		}
 	}
-	out := []map[string]any{}
-	for _, id := range ids {
-		status, err := s.statusOf(ctx, sc.orgID, id)
-		if err != nil {
-			return nil, err
-		}
-		// Since when, for the live board's "for 12 min" (D427): the live call's start, else the last status change.
-		var since *time.Time
-		if err := s.st.db.QueryRow(ctx, `SELECT CASE WHEN $3 = 'on_call'
-				THEN (SELECT min(created_at) FROM calls WHERE org_id = $1 AND user_id = $2 AND ended_at IS NULL)
-				ELSE (SELECT updated_at FROM agent_status WHERE org_id = $1 AND user_id = $2) END`, sc.orgID, id, status).Scan(&since); err != nil {
-			return nil, err
-		}
-		out = append(out, map[string]any{"user_id": id, "status": status, "since": since})
-	}
-	return out, nil
-}
-
-// ---- who an incoming call rings (D150) ----
-
-// inboundTarget is who a lead's call rings: the lead's own agent; if they are not available, the team's other available agents; then
-// its leads and deputies; "" sends it to voicemail in the lead's thread. Someone rings only when available with a calling login.
-func (s *server) inboundTarget(ctx context.Context, org, numberOwner, from string) (string, error) {
-	candidates := []string{}
-	if found, err := s.crm.findLead(ctx, org, numberOwner, from); err == nil && found.Found {
-		if lead, err := s.crm.lead(ctx, org, numberOwner, found.LeadID); err == nil {
-			candidates = append(candidates, lead.AssigneeID)
-			candidates = append(candidates, lead.TeamAgents...)
-			candidates = append(candidates, lead.TeamLeads...)
-			candidates = append(candidates, lead.TeamDeputies...)
-		}
-	} else {
-		candidates = append(candidates, numberOwner) // a number with no lead behind it: the number's owner
-	}
-	seen := map[string]bool{}
-	for _, id := range candidates {
-		if id == "" || seen[id] {
-			continue
-		}
-		seen[id] = true
-		status, err := s.statusOf(ctx, org, id)
-		if err != nil {
-			return "", err
-		}
-		var login string
-		_ = s.st.db.QueryRow(ctx, `SELECT sip_username FROM agent_credentials WHERE user_id = $1`, id).Scan(&login)
-		if status != "available" || login == "" {
-			continue
-		}
-		// Their status outlives their place: someone removed from the workspace, or no longer allowed to call, is not rung. If
-		// the rules cannot be asked, the call goes on down the list and, at worst, to voicemail.
-		if g, err := s.rules.grant(ctx, id, org, false); err != nil || !g.Allowed || !slices.Contains(g.Capabilities, "call") {
-			continue
-		}
-		return id, nil
-	}
-	return "", nil
+	return s.statusesOf(ctx, sc.orgID, ids)
 }

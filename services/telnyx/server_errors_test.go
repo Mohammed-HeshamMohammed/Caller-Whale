@@ -1,6 +1,7 @@
 package telnyx
 
 import (
+	"errors"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -27,6 +28,22 @@ func TestARefusalByTheCarrierReachesThePerson(t *testing.T) {
 		writeError(w, carrierErr(err, "The carrier did not issue a calling token. Try again in a moment."))
 		if w.Code != http.StatusServiceUnavailable || !strings.Contains(w.Body.String(), want) {
 			t.Errorf("%s: %d %s", given, w.Code, w.Body)
+		}
+	}
+}
+
+// A CRM that says no is taken at its word; one that does not know the question yet (its new version is still to start) is asked again.
+func TestOnlyTheCRMsOwnNoIsFinal(t *testing.T) {
+	for body, final := range map[string]bool{`{"error":{"message":"You cannot reach that lead"}}`: true, "404 page not found\n": false} {
+		srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			w.WriteHeader(http.StatusNotFound)
+			_, _ = w.Write([]byte(body))
+		}))
+		_, err := (&crmClient{base: srv.URL, token: "t", http: srv.Client()}).caller(t.Context(), "org", "user", "+15125550100")
+		srv.Close()
+		var refused errCRMRefused
+		if err == nil || errors.As(err, &refused) != final {
+			t.Errorf("%q: %v", body, err)
 		}
 	}
 }

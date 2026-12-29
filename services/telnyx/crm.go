@@ -64,6 +64,8 @@ type crm interface {
 	// number says whether the person may call a number typed on the dial pad; LeadID names the lead it is, if it is one of theirs.
 	number(ctx context.Context, org, user, phone string) (leadInfo, error)
 	findLead(ctx context.Context, org, user, phone string) (leadInfo, error)
+	// caller is the lead who calls from this number, whoever works it, with who may be rung; its number as the user may see it.
+	caller(ctx context.Context, org, user, phone string) (leadInfo, error)
 	// leadsSeen answers which of these leads the person may see, as the CRM shows them to them.
 	leadsSeen(ctx context.Context, org, user string, leads []string) ([]seenLead, error)
 	// strangers says which numbers are leads of the agency; strangerLead makes one a lead, a new one by name or one there is (strangers.go).
@@ -168,7 +170,10 @@ func (c *crmClient) post(ctx context.Context, path string, body, into any) error
 		var e struct {
 			Error struct{ Message string } `json:"error"`
 		}
-		_ = json.Unmarshal(data, &e)
+		// "404 page not found" is a crm-core that does not know this question yet, during a release: asked again, not taken as a no.
+		if json.Unmarshal(data, &e) != nil && res.StatusCode == http.StatusNotFound {
+			break
+		}
 		return errCRMRefused{e.Error.Message}
 	}
 	return fmt.Errorf("crm-core %s: status %d", path, res.StatusCode)
@@ -190,6 +195,12 @@ func (c *crmClient) number(ctx context.Context, org, user, phone string) (leadIn
 func (c *crmClient) findLead(ctx context.Context, org, user, phone string) (leadInfo, error) {
 	var out leadInfo
 	err := c.post(ctx, "/internal/v1/dialer/find-lead", map[string]any{"org_id": org, "user_id": user, "phone": phone}, &out)
+	return out, err
+}
+
+func (c *crmClient) caller(ctx context.Context, org, user, phone string) (leadInfo, error) {
+	var out leadInfo
+	err := c.post(ctx, "/internal/v1/dialer/caller", map[string]any{"org_id": org, "user_id": user, "phone": phone}, &out)
 	return out, err
 }
 

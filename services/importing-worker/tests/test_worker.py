@@ -6,6 +6,7 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 HERE = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(HERE))
@@ -180,6 +181,20 @@ class ReadersTest(unittest.TestCase):
                     readers.check_unpacked(big)
             finally:
                 readers.MAX_UNPACKED = old
+            # The parts read whole into memory have limits of their own, whatever they are called inside the file.
+            book = "application/vnd.openxmlformats-officedocument.spreadsheetml."
+            for name, kind in (("xl/anything.xml", "sharedStrings+xml"), ("xl/other.xml", "styles+xml"), ("_rels/.rels", "")):
+                path = Path(tmp) / "whole.xlsx"
+                with zipfile.ZipFile(path, "w", zipfile.ZIP_STORED) as archive:
+                    archive.writestr("[Content_Types].xml", f'<Types><Override PartName="/{name}" ContentType="{book + kind if kind else ""}"/></Types>')
+                    archive.writestr(name, b"x" * 2048)
+                with mock.patch.multiple(readers, MAX_STRINGS=1024, MAX_SMALL_PART=1024), self.assertRaises(readers.UnsafeFile, msg=name):
+                    readers.check_unpacked(path)
+                readers.check_unpacked(path)
+            xls = Path(tmp) / "old.xls"
+            xls.write_bytes(b"\xd0\xcf\x11\xe0\xa1\xb1\x1a\xe1" + b"0" * 2048)
+            with mock.patch.object(readers, "MAX_XLS", 1024), self.assertRaises(readers.UnsafeFile):
+                list(readers.read_batches(xls, True))
 
     def test_a_spreadsheet_with_an_xml_entity_trick_inside_is_refused(self) -> None:
         import zipfile

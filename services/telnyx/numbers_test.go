@@ -81,7 +81,8 @@ func TestTeamNumbersHoursStatusAndInboundRinging(t *testing.T) {
 		t.Fatalf("setting on a call by hand: %d", status)
 	}
 	ring := func() string {
-		target, err := e.s.inboundTarget(ctx, e.org, e.user, "+15125556666")
+		from, _ := e.crm.caller(ctx, e.org, e.user, "+15125556666")
+		target, err := e.s.inboundTarget(ctx, e.org, e.user, from, nil)
 		if err != nil {
 			t.Fatal(err)
 		}

@@ -17,8 +17,11 @@ import (
 	"fmt"
 	"log"
 	"math"
+	"reflect"
+	"slices"
 	"strings"
 	"time"
+	"unicode/utf8"
 
 	"github.com/jackc/pgx/v5"
 )
@@ -64,22 +67,40 @@ type callRow struct {
 	CRMMessage         string     `db:"crm_message" json:"crm_message"`
 	RecordingReported  bool       `db:"recording_reported" json:"recording_reported"`
 	// Captions and the AI's suggestions on this call, and what the captions pre-selected.
-	Captions         bool      `db:"captions" json:"captions"`
-	Suggestions      bool      `db:"suggestions" json:"suggestions"`
-	CaptionsPaused   bool      `db:"captions_paused" json:"captions_paused"`
-	SuggestedOutcome string    `db:"suggested_outcome" json:"suggested_outcome"`
-	DNCKind          string    `db:"dnc_kind" json:"dnc_kind"`
-	AISummary        string    `db:"ai_summary" json:"ai_summary"`
-	CreatedAt        time.Time `db:"created_at" json:"created_at"`
-	UpdatedAt        time.Time `db:"updated_at" json:"updated_at"`
+	Captions         bool   `db:"captions" json:"captions"`
+	Suggestions      bool   `db:"suggestions" json:"suggestions"`
+	CaptionsPaused   bool   `db:"captions_paused" json:"captions_paused"`
+	SuggestedOutcome string `db:"suggested_outcome" json:"suggested_outcome"`
+	DNCKind          string `db:"dnc_kind" json:"dnc_kind"`
+	AISummary        string `db:"ai_summary" json:"ai_summary"`
+	// An incoming call: who it rang, when one of them answered, and when the caller was asked for a voicemail (call_rings; incoming.go).
+	Rung            []string   `db:"-" json:"-"`
+	AgentAnsweredAt *time.Time `db:"-" json:"-"`
+	VoicemailAt     *time.Time `db:"-" json:"-"`
+	CreatedAt       time.Time  `db:"created_at" json:"created_at"`
+	UpdatedAt       time.Time  `db:"updated_at" json:"updated_at"`
 }
+
+// fieldsOf names the columns a row is read from. Never SELECT *: a column a later version adds would then stop this one, while a release
+// is under way or after going back to it.
+func fieldsOf[T any]() string {
+	var names []string
+	for _, f := range reflect.VisibleFields(reflect.TypeFor[T]()) {
+		if name := f.Tag.Get("db"); name != "" && name != "-" {
+			names = append(names, name)
+		}
+	}
+	return strings.Join(names, ", ")
+}
+
+var callFields = fieldsOf[callRow]()
 
 func (c callRow) facts(now time.Time) facts {
 	return facts{
 		Direction: c.Direction, Answered: c.AnsweredAt != nil, Ended: c.EndedAt != nil, AMD: c.AMDResult,
 		HangupCause: c.HangupCause, HangupSource: c.HangupSource, SIPCode: c.SIPCode, Transferred: c.TransferAnsweredAt != nil,
 		Disposition: c.Disposition, VoicemailDropped: c.VoicemailDropped,
-		WrapupTimedOut: c.ReportState == "wrapup" && c.SettleAfter != nil && !now.Before(*c.SettleAfter),
+		TakenByPerson: c.AgentAnsweredAt != nil, WrapupTimedOut: c.ReportState == "wrapup" && c.SettleAfter != nil && !now.Before(*c.SettleAfter),
 	}
 }
 
@@ -90,21 +111,35 @@ func (c callRow) ccid() string {
 	return *c.CallControlID
 }
 
-func (s *server) loadCall(ctx context.Context, q pgx.Tx, where string, args ...any) (*callRow, error) {
-	var rows pgx.Rows
-	var err error
-	sql := `SELECT * FROM calls WHERE ` + where
-	if q != nil {
-		rows, err = q.Query(ctx, sql, args...)
-	} else {
-		rows, err = s.st.db.Query(ctx, sql, args...)
+// shown is a call as the phone service answers it to anyone: a lead's number, and any number that called in, keep the last four digits.
+// Who may see the whole number is the CRM's to say (D163): on the lead's own page, while it rings (ringing) and in the call log (typedCalls).
+func (c callRow) shown() callRow {
+	if c.Direction == "incoming" {
+		c.FromNumber = maskedNumber(c.FromNumber)
+	} else if c.LeadID != nil {
+		c.ToNumber = maskedNumber(c.ToNumber)
 	}
+	return c
+}
+
+func (s *server) loadCall(ctx context.Context, q pgx.Tx, where string, args ...any) (*callRow, error) {
+	db := queryer(s.st.db)
+	if q != nil {
+		db = q
+	}
+	rows, err := db.Query(ctx, `SELECT `+callFields+` FROM calls WHERE `+where, args...)
 	if err != nil {
 		return nil, err
 	}
 	c, err := pgx.CollectOneRow(rows, pgx.RowToStructByName[callRow])
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, nil
+	}
+	if err == nil && c.Direction == "incoming" {
+		// Asked after the call itself: once its lock is held, what the event before this one wrote is there.
+		if err = db.QueryRow(ctx, `SELECT rung, agent_answered_at, voicemail_at FROM call_rings WHERE call_id = $1`, c.ID).Scan(&c.Rung, &c.AgentAnsweredAt, &c.VoicemailAt); errors.Is(err, pgx.ErrNoRows) {
+			err = nil // nobody was rung yet
+		}
 	}
 	return &c, err
 }
@@ -196,7 +231,7 @@ func (s *server) placeCall(ctx context.Context, sc scope, ask dialAsk) (*callRow
 	}
 	id := newUUID()
 	until := time.Now().Add(s.cfg.lineWait)
-	if err = s.takeLine(ctx, sc.userID, until, func(tx pgx.Tx) error {
+	if err = s.takeLine(ctx, sc.orgID, sc.userID, until, func(tx pgx.Tx) error {
 		// Captions when the agency requires them or the AI's suggestions are on for this person (D148).
 		_, err := tx.Exec(ctx, `INSERT INTO calls (id, org_id, user_id, lead_id, direction, from_number, to_number, route, scenario, amd_mode, record, voicemail_drop_url,
 				captions, suggestions)
@@ -300,6 +335,7 @@ func (s *server) callEvent(ctx context.Context, ev event) (*callRow, bool, error
 	if !validID(ourID) {
 		ourID, leg = "", ""
 	}
+	leg, person, _ := strings.Cut(leg, ":") // "agent:<who it rings>" for an incoming call
 	var call *callRow
 	if leg == "" && ccid != "" {
 		if call, err = s.loadCall(ctx, tx, `call_control_id = $1 FOR UPDATE`, ccid); err != nil {
@@ -349,6 +385,12 @@ func (s *server) callEvent(ctx context.Context, ev event) (*callRow, bool, error
 	case "call.answered":
 		if leg == "transfer" {
 			upd(`transfer_answered_at = least(coalesce(transfer_answered_at, $2), $2)`, at)
+		} else if leg == "agent" && call.Direction == "incoming" {
+			upd(`user_id = coalesce($2, user_id)`, optional(person))
+			if err == nil {
+				_, err = tx.Exec(ctx, `INSERT INTO call_rings (call_id, agent_answered_at) VALUES ($1, $2)
+					ON CONFLICT (call_id) DO UPDATE SET agent_answered_at = least(call_rings.agent_answered_at, EXCLUDED.agent_answered_at)`, call.ID, at)
+			}
 		} else if leg == "" {
 			upd(`answered_at = least(coalesce(answered_at, $2), $2), initiated_at = least(coalesce(initiated_at, $2), $2)`, at)
 		}
@@ -440,7 +482,7 @@ func recordingURL(ev event) string {
 func (s *server) react(ctx context.Context, ev event, c *callRow) {
 	leg := ""
 	if _, l, ok := strings.Cut(ev.clientState(), ":"); ok {
-		leg = l
+		leg, _, _ = strings.Cut(l, ":")
 	}
 	do := func(action string, body map[string]any) {
 		if err := s.carrier.action(ctx, ev.str("call_control_id"), action, body); err != nil {
@@ -473,18 +515,13 @@ func (s *server) react(ctx context.Context, ev event, c *callRow) {
 		do("speak", map[string]any{"payload": recordingNotice, "voice": "female", "service_level": "basic", "language": "en-US"})
 		do("record_start", map[string]any{"format": "mp3", "channels": "single"})
 	case ev.EventType == "call.answered" && leg == "" && live && c.Direction == "incoming":
-		// Ring the lead's agent, else the team's available agents, then its leads (D150); nobody available: the caller leaves
-		// a voicemail, recorded on the lead.
-		target, err := s.inboundTarget(ctx, c.OrgID, c.UserID, c.FromNumber)
-		var username string
-		if err == nil && target != "" {
-			_ = s.st.db.QueryRow(ctx, `SELECT sip_username FROM agent_credentials WHERE user_id = $1`, target).Scan(&username)
-		}
-		if username != "" {
-			do("transfer", map[string]any{"to": "sip:" + username + "@sip.telnyx.com", "target_leg_client_state": base64.StdEncoding.EncodeToString([]byte(c.ID + ":agent"))})
-		} else {
-			do("record_start", map[string]any{"format": "mp3", "channels": "single"})
-		}
+		s.ringNext(ctx, c)
+	case ev.EventType == "call.hangup" && leg == "agent" && live && c.Direction == "incoming" && c.AgentAnsweredAt == nil && c.VoicemailAt == nil:
+		s.ringNext(ctx, c) // they did not pick up, or declined
+	case ev.EventType == "call.speak.ended" && leg == "" && live && c.VoicemailAt != nil:
+		s.recordVoicemail(ctx, c)
+	case ev.EventType == "call.recording.saved" && leg == "" && live && c.VoicemailAt != nil:
+		do("hangup", nil) // the voicemail reached its longest
 	case strings.HasSuffix(ev.EventType, "detection.ended") && live && c.AMDResult == "machine" && c.VoicemailDropURL == "":
 		do("hangup", nil) // the auto dialer skips machines
 	case strings.HasSuffix(ev.EventType, "greeting.ended") && live && c.AMDResult == "machine" && c.VoicemailDropURL != "" && c.PlaybackEndedAt == nil:
@@ -500,8 +537,7 @@ func (s *server) react(ctx context.Context, ev event, c *callRow) {
 	// the captions listen beside the call and never hold it up: nobody who answers waits in silence for them. When a machine is heard,
 	// the call is ended (above), so the caller may hear a voicemail's first seconds.
 	if c.Direction == "outgoing" && leg == "" && live && c.TransferTo == "" && ev.EventType == "call.answered" {
-		var username string
-		_ = s.st.db.QueryRow(ctx, `SELECT sip_username FROM agent_credentials WHERE user_id = $1`, c.UserID).Scan(&username)
+		username := s.sipUser(ctx, c.UserID)
 		if username == "" {
 			log.Printf("WARN call %s: the caller has no browser phone login, so nobody hears the lead", c.ID)
 			return
@@ -582,6 +618,9 @@ func (s *server) wrapUp(ctx context.Context, sc scope, id string, ask wrapAsk) (
 	c, err := s.ownCall(ctx, sc, id)
 	if err != nil {
 		return nil, err
+	}
+	if utf8.RuneCountInString(ask.Notes) > 20000 {
+		return nil, bad("A call note is up to 20,000 characters.")
 	}
 	label := validDisposition(ask.Outcome)
 	if strings.EqualFold(ask.Outcome, "auto") {
@@ -676,19 +715,52 @@ func (s *server) sendAskedOnCall(ctx context.Context, c *callRow, number string)
 	}
 }
 
-// ownCall is a call the person made or took; someone who sees the whole workspace may act on any of its calls.
+// seenCall is a call this person may read: their own, any for someone who sees the whole agency, and the lead's for someone who sees a
+// team's or a list's leads (they go by the lead, never by seeing some other team).
+func (s *server) seenCall(ctx context.Context, sc scope, id string) (*callRow, error) {
+	c, _, err := s.reachCall(ctx, sc, id)
+	return c, err
+}
+
+// ownCall is a call this person may act on (end it, transfer it, say how it went): their own, or one of a lead they manage.
 func (s *server) ownCall(ctx context.Context, sc scope, id string) (*callRow, error) {
-	if !validID(id) {
-		return nil, notFound("No such call.")
-	}
-	c, err := s.loadCall(ctx, nil, `id = $1 AND org_id = $2`, id, sc.orgID)
+	c, rank, err := s.reachCall(ctx, sc, id)
 	if err != nil {
 		return nil, err
 	}
-	if c == nil || (c.UserID != sc.userID && !sc.wide()) {
-		return nil, notFound("No such call.")
+	if c.UserID != sc.userID && !sc.runsAgency() && rankOrder[rank] < rankOrder["deputy"] {
+		return nil, forbidden("Only the person on this call, their team lead, an admin or the owner does that.")
 	}
 	return c, nil
+}
+
+// reachCall is a call and, for a lead of a team or a list this person sees, their rank over it.
+func (s *server) reachCall(ctx context.Context, sc scope, id string) (*callRow, string, error) {
+	if !validID(id) {
+		return nil, "", notFound("No such call.")
+	}
+	c, err := s.loadCall(ctx, nil, `id = $1 AND org_id = $2`, id, sc.orgID)
+	if err != nil {
+		return nil, "", err
+	}
+	if c == nil {
+		return nil, "", notFound("No such call.")
+	}
+	if c.UserID == sc.userID || slices.Contains(sc.scopes, "organization") {
+		return c, "", nil
+	}
+	if !sc.wide() || c.LeadID == nil {
+		return nil, "", notFound("No such call.")
+	}
+	lead, err := s.crm.lead(ctx, sc.orgID, sc.userID, *c.LeadID)
+	var refused errCRMRefused
+	if errors.As(err, &refused) {
+		return nil, "", notFound("No such call.")
+	}
+	if err != nil {
+		return nil, "", err
+	}
+	return c, lead.Rank, nil
 }
 
 // ------------------------------------------------------------------------------------------------------------- settling
@@ -796,27 +868,20 @@ func (s *server) settle(ctx context.Context, id string) error {
 		}
 		return tx.Commit(ctx)
 	}
-	lead := ""
-	if c.LeadID != nil {
-		lead = *c.LeadID
-	} else if c.Direction == "outgoing" {
-		return s.settleTyped(ctx, tx, c, label)
-	} else {
-		found, err := s.crm.findLead(ctx, c.OrgID, c.UserID, c.FromNumber)
-		if err != nil || !found.Found {
-			msg := "No lead has this number"
-			if err != nil {
-				msg = "The CRM could not look up the number: " + err.Error()
-			}
-			if err = set(`report_state = 'skipped', outcome = $2, crm_message = $3`, label, msg); err != nil {
+	if c.Direction == "incoming" {
+		if err := s.foundCaller(ctx, tx, c); err != nil && c.Attempts < 30 {
+			log.Printf("WARN call %s: the CRM did not say who called (attempt %d): %v", c.ID, c.Attempts+1, err)
+			if err = set(`attempts = attempts + 1, settle_after = $2, outcome = $3, crm_message = $4`, s.now().Add(retryWait(c.Attempts)), label, err.Error()); err != nil {
 				return err
 			}
 			return tx.Commit(ctx)
 		}
-		lead = found.LeadID
-		if err = set(`lead_id = $2`, lead); err != nil {
-			return err
-		}
+	}
+	lead := ""
+	if c.LeadID != nil {
+		lead = *c.LeadID
+	} else {
+		return s.settleTyped(ctx, tx, c, label)
 	}
 	payload := s.callPayload(c, f, label, lead)
 	answer, err := s.crm.recordCall(ctx, c.OrgID, c.UserID, c.ID, payload)
@@ -826,7 +891,7 @@ func (s *server) settle(ctx context.Context, id string) error {
 		err = set(`report_state = 'failed', outcome = $2, crm_status = 'refused', crm_message = $3`, label, refused.message)
 	case err != nil:
 		// The CRM is away: try again later, less often each time, and give up after a day.
-		wait := time.Duration(math.Min(float64(time.Hour), float64(time.Duration(1<<min(c.Attempts, 12))*time.Second*5)))
+		wait := retryWait(c.Attempts)
 		state := "due"
 		if c.Attempts >= 30 {
 			state = "failed"
@@ -849,16 +914,22 @@ func (s *server) settle(ctx context.Context, id string) error {
 	return nil
 }
 
-// settleTyped finishes a call to a number that is not a lead (dial_pad.go): there is no lead to log it on, so it stays here, and the
+// retryWait is how long a call waits for the CRM before it is tried again: longer each time, up to an hour.
+func retryWait(attempts int) time.Duration {
+	return min(time.Hour, time.Duration(1<<min(attempts, 12))*5*time.Second)
+}
+
+// settleTyped finishes a call to or from a number that is not a lead (dial_pad.go): there is no lead to log it on, so it stays here, and the
 // CRM's call log reads it from here (typedCalls). When the
 // person asked for no more calls, their number goes on the agency's do-not-call list, which waits here while the CRM is away.
 func (s *server) settleTyped(ctx context.Context, tx pgx.Tx, c *callRow, label string) error {
 	if _, err := tx.Exec(ctx, `UPDATE calls SET report_state = 'skipped', outcome = $2, crm_message = 'The number is not a lead', updated_at = now() WHERE id = $1`, c.ID, label); err != nil {
 		return err
 	}
-	block := label == "Do not call"
+	block, number := label == "Do not call", ""
 	if block {
-		if _, err := queueAskedOnCall(ctx, tx, c, c.UserID, c.DNCKind, c.Notes); err != nil {
+		var err error
+		if number, err = queueAskedOnCall(ctx, tx, c, c.UserID, c.DNCKind, c.Notes); err != nil {
 			return err
 		}
 	}
@@ -866,7 +937,7 @@ func (s *server) settleTyped(ctx context.Context, tx pgx.Tx, c *callRow, label s
 		return err
 	}
 	if block {
-		s.sendAskedOnCall(ctx, c, c.ToNumber)
+		s.sendAskedOnCall(ctx, c, number)
 	}
 	s.chargeCall(ctx, c)
 	return nil
@@ -888,18 +959,23 @@ func (s *server) callPayload(c *callRow, f facts, label, lead string) map[string
 		}
 		return int(b.Sub(*a).Round(time.Second) / time.Second)
 	}
-	talk := seconds(c.AnsweredAt, c.EndedAt)
-	ring := seconds(c.InitiatedAt, c.AnsweredAt)
-	if c.AnsweredAt == nil {
+	// A call that came in was answered when a person did; until then it rang, whatever this service said to the caller.
+	answeredAt := c.AnsweredAt
+	if c.Direction == "incoming" {
+		answeredAt = c.AgentAnsweredAt
+	}
+	talk := seconds(answeredAt, c.EndedAt)
+	ring := seconds(c.InitiatedAt, answeredAt)
+	if answeredAt == nil {
 		ring = seconds(c.InitiatedAt, c.EndedAt)
 	}
 	details := map[string]any{
 		"carrier": "telnyx", "route": c.Route, "simulated": c.Route == "telnyx-sim", "direction": c.Direction,
 		"from": c.FromNumber, "to": c.ToNumber, "call_control_id": c.ccid(), "call_session_id": c.CallSessionID,
 		"ring_seconds": ring, "talk_seconds": talk, "duration_seconds": seconds(c.InitiatedAt, c.EndedAt),
-		"billed_minutes": int(math.Ceil(float64(talk) / 60)),
+		"billed_minutes": int(math.Ceil(float64(seconds(c.AnsweredAt, c.EndedAt)) / 60)),
 		"hangup_cause":   c.HangupCause, "hangup_source": c.HangupSource, "sip_code": c.SIPCode,
-		"answered": f.Answered, "machine_detection": c.AMDResult, "greeting": c.Greeting,
+		"answered": answeredAt != nil, "voicemail": c.VoicemailAt != nil, "machine_detection": c.AMDResult, "greeting": c.Greeting,
 		"voicemail_dropped": c.VoicemailDropped, "transferred_to": c.TransferTo, "reason": reason(f),
 	}
 	if c.Scenario != "" {

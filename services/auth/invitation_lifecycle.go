@@ -15,6 +15,8 @@ import (
 	"sort"
 	"strconv"
 	"strings"
+	"sync"
+	"sync/atomic"
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
@@ -66,6 +68,29 @@ func (item *invitation) settle() {
 // with the reason (a team that is gone, no free seat after the plan was lowered), so nobody meets it at the last step. When authz
 // cannot answer, nothing is marked.
 func (s *server) markBlocked(r *http.Request, items []invitation) {
+	// Eight are asked about at a time, so a long list does not wait for each in turn; the first that fails ends the asking.
+	var failed atomic.Bool
+	var all sync.WaitGroup
+	turns := make(chan struct{}, 8)
+	check := func(item *invitation) {
+		var earlier int
+		if err := s.db.QueryRow(r.Context(), `SELECT count(*) FROM access_invitations WHERE scope='workspace' AND org_id=$1 AND accepted_at IS NULL AND revoked_at IS NULL AND expires_at>$2
+			AND (role='client') = $3 AND calls AND (created_at < $4 OR (created_at = $4 AND id < $5))`, item.OrgID, now(), item.Role == "client", item.CreatedAt, item.ID).Scan(&earlier); err != nil {
+			failed.Store(true)
+			return
+		}
+		var verdict struct {
+			Allowed bool   `json:"allowed"`
+			Reason  string `json:"reason"`
+		}
+		if _, err := s.authzCall(r, http.MethodPost, "/v1/orgs/"+item.OrgID+"/relations/check", invitationCheck(item.InvitedBy, true, *item, earlier), &verdict); err != nil {
+			failed.Store(true)
+			return
+		}
+		if !verdict.Allowed {
+			item.Status, item.StatusReason = "blocked", verdict.Reason
+		}
+	}
 	asked := 0
 	for i := range items {
 		item := &items[i]
@@ -73,23 +98,17 @@ func (s *server) markBlocked(r *http.Request, items []invitation) {
 			continue
 		}
 		asked++
-		var earlier int
-		if err := s.db.QueryRow(r.Context(), `SELECT count(*) FROM access_invitations WHERE scope='workspace' AND org_id=$1 AND accepted_at IS NULL AND revoked_at IS NULL AND expires_at>$2
-			AND (role='client') = $3 AND calls AND (created_at < $4 OR (created_at = $4 AND id < $5))`, item.OrgID, now(), item.Role == "client", item.CreatedAt, item.ID).Scan(&earlier); err != nil {
-			return
+		turns <- struct{}{}
+		if failed.Load() {
+			break
 		}
-		var verdict struct {
-			Allowed bool   `json:"allowed"`
-			Reason  string `json:"reason"`
-		}
-		check := invitationCheck(item.InvitedBy, true, *item, earlier)
-		if _, err := s.authzCall(r, http.MethodPost, "/v1/orgs/"+item.OrgID+"/relations/check", check, &verdict); err != nil {
-			return
-		}
-		if !verdict.Allowed {
-			item.Status, item.StatusReason = "blocked", verdict.Reason
-		}
+		all.Add(1)
+		go func() {
+			defer func() { <-turns; all.Done() }()
+			check(item)
+		}()
 	}
+	all.Wait()
 }
 
 type invitationSettings struct {

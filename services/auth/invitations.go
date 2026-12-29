@@ -1268,11 +1268,19 @@ func (s *server) workspaceMembers(w http.ResponseWriter, r *http.Request) error 
 	// This list is for the owner, admins and team leads, so a phone set to "my agencies' leads" shows; platform staff who are not in
 	// the agency see a phone only when its owner shows it to everyone in their agencies, which staff are not (D22): never here.
 	leadOrAbove := seat.owner || !seat.staff
+	ids := make([]string, 0, len(shown))
+	for _, m := range shown {
+		ids = append(ids, m.UserID)
+	}
+	accounts, err := s.accounts(r.Context(), ids)
+	if err != nil {
+		return err
+	}
 	for i := range shown {
-		var phone, visible string
-		_ = s.db.QueryRow(r.Context(), "SELECT email,display_name,tag,phone,phone_visible FROM users WHERE id=$1", shown[i].UserID).Scan(&shown[i].Email, &shown[i].Name, &shown[i].Tag, &phone, &visible)
-		if shown[i].UserID == seat.c.Sub || (phoneShown(visible, leadOrAbove) && !(seat.staff && !seat.owner)) {
-			shown[i].Phone = phone
+		who := accounts[shown[i].UserID]
+		shown[i].Email, shown[i].Name, shown[i].Tag = who.Email, who.Name, who.Tag
+		if shown[i].UserID == seat.c.Sub || (phoneShown(who.PhoneVisible, leadOrAbove) && !(seat.staff && !seat.owner)) {
+			shown[i].Phone = who.Phone
 		}
 	}
 	// When anyone's access is set to end (access_ends.go), and when each person was last active (access_checkup.go).
@@ -1280,10 +1288,6 @@ func (s *server) workspaceMembers(w http.ResponseWriter, r *http.Request) error 
 		for i := range shown {
 			shown[i].AccessEndsAt = ends[shown[i].UserID]
 		}
-	}
-	ids := make([]string, 0, len(shown))
-	for _, m := range shown {
-		ids = append(ids, m.UserID)
 	}
 	if seen, err := s.lastActive(r.Context(), ids); err == nil {
 		for i := range shown {

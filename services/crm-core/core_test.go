@@ -1112,7 +1112,8 @@ func TestLeadSearchFindsByEveryWayPeopleType(t *testing.T) {
 	}
 }
 
-// A person's account picture, sent by their CRM, reaches everyone's team list; anything but a small image or an https address is refused.
+// A person's account picture, sent by their CRM, reaches everyone's team list; anything but a small image is refused: an address elsewhere would tell
+// whoever runs it who looked at the person, and from where.
 func TestAPersonsPictureReachesTheTeam(t *testing.T) {
 	e := newEnv(t)
 	e.seed()
@@ -1120,8 +1121,11 @@ func TestAPersonsPictureReachesTheTeam(t *testing.T) {
 	if status, out := e.call(bob, orgA, "PUT", "/api/v1/me/picture", map[string]any{"avatar": pic}); status != 200 {
 		t.Fatalf("set picture: %d %v", status, out)
 	}
-	if status, _ := e.call(bob, orgA, "PUT", "/api/v1/me/picture", map[string]any{"avatar": "javascript:alert(1)"}); status != 400 {
-		t.Errorf("a script address is not a picture: %d", status)
+	for _, address := range []string{"javascript:alert(1)", "https://tracker.example/bob.png", "data:image/png;base64,PHNjcmlwdD4=", "data:image/png;base64,not base64",
+		"data:image/svg+xml;base64,PHN2Zy8+", "data:text/html;base64,iVBORw0KGgo="} {
+		if status, _ := e.call(bob, orgA, "PUT", "/api/v1/me/picture", map[string]any{"avatar": address}); status != 400 {
+			t.Errorf("%s is not a picture: %d", address, status)
+		}
 	}
 	_, raw := e.raw(alice, orgA, "GET", "/api/v1/directory", nil, nil)
 	var people []map[string]any

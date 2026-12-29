@@ -145,7 +145,7 @@ func (s *server) threadView(ctx context.Context, sc scope, lead string) (map[str
 	if err := s.linkTexts(ctx, sc.orgID, e164(info.Phone), lead); err != nil {
 		return nil, err
 	}
-	rows, err := s.st.db.Query(ctx, `SELECT * FROM sms_messages WHERE org_id = $1 AND lead_id = $2 ORDER BY created_at, id`, sc.orgID, lead)
+	rows, err := s.st.db.Query(ctx, `SELECT `+textFields+` FROM sms_messages WHERE org_id = $1 AND lead_id = $2 ORDER BY created_at, id`, sc.orgID, lead)
 	if err != nil {
 		return nil, err
 	}
@@ -386,6 +386,9 @@ func (s *server) myAlerts(ctx context.Context, sc scope) ([]map[string]any, erro
 }
 
 func (s *server) seenAlert(ctx context.Context, sc scope, id string) error {
+	if !validID(id) {
+		return notFound("No such alert.")
+	}
 	_, err := s.st.db.Exec(ctx, `UPDATE sms_alerts SET seen_by = array_append(seen_by, $3::uuid) WHERE id = $1 AND org_id = $2 AND $3::uuid = ANY(to_users) AND NOT ($3::uuid = ANY(seen_by))`, id, sc.orgID, sc.userID)
 	return err
 }

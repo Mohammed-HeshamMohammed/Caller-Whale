@@ -227,3 +227,36 @@ func TestShiftIndicatorMeetingAndIdleEnd(t *testing.T) {
 		t.Fatalf("frank's day is missing: %+v", days)
 	}
 }
+
+// In Havana the clock goes from midnight to 1 am on the day summer time begins: that day's own hours count, not the day before's.
+func TestTheLiveViewOnADayWhoseMidnightDoesNotExist(t *testing.T) {
+	e := newEnv(t)
+	e.seed()
+	e.rules.mu.Lock()
+	e.rules.roster[orgA] = []member{{UserID: alice, Roles: []string{"owner"}}, {UserID: bob, Roles: []string{"caller"}}}
+	e.rules.people_[bob] = peopleReply{UserID: bob, Workspaces: []workspaceRoles{{OrgID: orgA, Roles: []string{"caller"}}}}
+	e.rules.mu.Unlock()
+	if status, out := e.call(alice, orgA, "PUT", "/api/v1/workforce/shifts/"+bob, map[string]any{"time_zone": "America/Havana", "grace_minutes": 0,
+		"days": map[string]any{weekdays[time.Saturday]: []string{"01:00", "02:00"}, weekdays[time.Sunday]: []string{"10:00", "18:00"}}}); status != 200 {
+		t.Fatalf("shift: %d %v", status, out)
+	}
+	// Sunday noon in Havana. Asked past the door: nobody's sign-in is good on another day.
+	e.s.now = func() time.Time { return time.Date(2026, 3, 8, 16, 0, 0, 0, time.UTC) }
+	w := httptest.NewRecorder()
+	if err := e.s.liveShifts(&req{w: w, r: httptest.NewRequest("GET", "/api/v1/workforce/live", nil), sc: scope{userID: alice, orgID: orgA, roles: []string{"owner"}, scopes: []string{"organization"}}}); err != nil {
+		t.Fatal(err)
+	}
+	var out struct{ People []liveShift }
+	raw := w.Body.Bytes()
+	_ = json.Unmarshal(raw, &out)
+	live := out.People
+	for _, p := range live {
+		if p.UserID == bob {
+			if p.ShiftStart != "10:00" || p.ShiftEnd != "18:00" || !p.Late || p.Missing {
+				t.Fatalf("bob's Sunday: %+v", p)
+			}
+			return
+		}
+	}
+	t.Fatalf("bob is not there: %s", raw)
+}

@@ -1,9 +1,11 @@
 package crm
 
 import (
+	"bytes"
 	"context"
 	"crypto/rand"
 	"database/sql"
+	"encoding/base64"
 	"errors"
 	"fmt"
 	"log"
@@ -234,6 +236,10 @@ func onlyIDs(ids []string) []string {
 // teams lists the workspace's teams. authz holds the tree (each team and its manager); the CRM keeps a copy of the names so its
 // leads can point at a team, refreshed here from authz each time the list is read.
 func (s *server) teams(q *req) error {
+	if q.sc.external() { // a client's person sees the leads shared with them, not how the agency is organised
+		writeJSON(q.w, 200, []any{})
+		return nil
+	}
 	ctx := q.r.Context()
 	managers := map[string]string{}
 	if listed, err := s.rules.teams(ctx, q.sc.orgID); err == nil {
@@ -598,8 +604,27 @@ func randomID() string {
 	return fmt.Sprintf("%x-%x-%x-%x-%x", b[0:4], b[4:6], b[6:8], b[8:10], b[10:16])
 }
 
+// isPicture is a data address that holds what it says: a PNG, JPEG or WebP image.
+func isPicture(address string) bool {
+	kind, encoded, ok := strings.Cut(address, ";base64,")
+	image, err := base64.StdEncoding.DecodeString(encoded)
+	if !ok || err != nil {
+		return false
+	}
+	switch kind {
+	case "data:image/png":
+		return bytes.HasPrefix(image, []byte("\x89PNG\r\n\x1a\n"))
+	case "data:image/jpeg":
+		return bytes.HasPrefix(image, []byte("\xff\xd8\xff"))
+	case "data:image/webp":
+		return len(image) > 12 && string(image[:4]) == "RIFF" && string(image[8:12]) == "WEBP"
+	}
+	return false
+}
+
 // setPicture answers PUT /api/v1/me/picture: the person's CRM sends the picture their account has, so the team sees the same face. A
-// small PNG, JPEG or WebP image (as a data address, at most 300 KB) or an https address; an empty one removes it.
+// small PNG, JPEG or WebP image as a data address, at most 300 KB; an empty one removes it. Never an address elsewhere: everyone who saw
+// the person would load it, and whoever runs that address would know who looked and from where.
 func (s *server) setPicture(q *req) error {
 	var body struct {
 		Avatar string `json:"avatar"`
@@ -608,15 +633,11 @@ func (s *server) setPicture(q *req) error {
 		return err
 	}
 	avatar := strings.TrimSpace(body.Avatar)
-	switch {
-	case avatar == "":
-	case strings.HasPrefix(avatar, "data:image/png;base64,"), strings.HasPrefix(avatar, "data:image/jpeg;base64,"), strings.HasPrefix(avatar, "data:image/webp;base64,"):
-		if len(avatar) > 400_000 {
-			return bad("That picture is too big.")
-		}
-	case strings.HasPrefix(avatar, "https://") && len(avatar) <= 1000 && !strings.ContainsAny(avatar, " \"<>"):
-	default:
-		return bad("A picture is a PNG, JPEG or WebP image, or an https address.")
+	if len(avatar) > 400_000 {
+		return bad("That picture is too big.")
+	}
+	if avatar != "" && !isPicture(avatar) {
+		return bad("A picture is a PNG, JPEG or WebP image.")
 	}
 	if _, err := s.st.db.Exec(q.r.Context(), `INSERT INTO people (user_id, name, email, avatar) VALUES ($1, $2, $3, $4)
 		ON CONFLICT (user_id) DO UPDATE SET avatar = EXCLUDED.avatar`, q.c.Sub, label(q.c), q.c.Email, avatar); err != nil {

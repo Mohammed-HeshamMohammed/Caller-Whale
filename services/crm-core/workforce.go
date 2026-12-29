@@ -26,6 +26,7 @@ func (s *server) workforceRoutes(mux *http.ServeMux) {
 	mux.Handle("GET /api/v1/workforce/shifts", s.member(s.listShifts))
 	mux.Handle("PUT /api/v1/workforce/shifts/{user}", s.member(s.putShift))
 	mux.Handle("PUT /api/v1/workforce/timesheets/{user}/{day}", s.member(s.putTimesheetDay))
+	mux.Handle("POST /api/v1/workforce/timesheets/approve", s.member(s.approveTimesheetDays))
 	mux.Handle("GET /api/v1/workforce/shift", s.member(s.myShift))
 	mux.Handle("POST /api/v1/workforce/shift/start", s.member(s.startShift))
 	mux.Handle("POST /api/v1/workforce/shift/end", s.member(s.endMyShift))
@@ -94,17 +95,22 @@ func (s *server) managesPerson(ctx context.Context, q *req, user string) (bool, 
 	if err != nil {
 		return false, err
 	}
+	return q.manages(members, user), nil
+}
+
+// manages says whether the asking person manages this one of the workspace's members.
+func (q *req) manages(members []member, user string) bool {
 	i := slices.IndexFunc(members, func(m member) bool { return m.UserID == user })
 	if i < 0 {
-		return false, nil
+		return false
 	}
 	if roles := members[i].Roles; len(roles) == 0 || (len(roles) == 1 && roles[0] == "client") {
-		return false, nil
+		return false
 	}
 	if slices.Contains(q.sc.scopes, "organization") {
-		return true, nil
+		return true
 	}
-	return user != q.sc.userID && inTeams(members[i], q.grant.ManagedTeamIDs), nil
+	return user != q.sc.userID && inTeams(members[i], q.grant.ManagedTeamIDs)
 }
 
 type shift struct {
@@ -218,6 +224,54 @@ func (s *server) putShift(q *req) error {
 			user, body.TimeZone, days, body.GraceMinutes, q.sc.userID, body.MeetingLimitMinutes); err != nil {
 			return err
 		}
+	}
+	if err := tx.Commit(ctx); err != nil {
+		return err
+	}
+	writeJSON(q.w, http.StatusOK, map[string]any{"ok": true})
+	return nil
+}
+
+// approveTimesheetDays answers POST /api/v1/workforce/timesheets/approve {days: [{user_id, day}]}: a manager approves many days at once, each
+// as it stands (its counted or corrected time and its note stay). All of them, or none.
+func (s *server) approveTimesheetDays(q *req) error {
+	var body struct {
+		Days []struct {
+			UserID string `json:"user_id"`
+			Day    string `json:"day"`
+		} `json:"days"`
+	}
+	if err := readJSON(q.w, q.r, &body); err != nil {
+		return err
+	}
+	if len(body.Days) == 0 || len(body.Days) > 2000 {
+		return bad("Choose 1 to 2,000 days.")
+	}
+	ctx := q.r.Context()
+	members, err := s.rules.members(ctx, q.sc.orgID)
+	if err != nil {
+		return err
+	}
+	users, days, checked := []string{}, []string{}, map[string]bool{}
+	for _, d := range body.Days {
+		if _, err := time.Parse(time.DateOnly, d.Day); err != nil {
+			return bad("day is YYYY-MM-DD.")
+		}
+		if !checked[d.UserID] && !q.manages(members, d.UserID) {
+			return forbidden("The owner, an admin or the person's team lead corrects and approves their timesheet.")
+		}
+		checked[d.UserID] = true
+		users, days = append(users, d.UserID), append(days, d.Day)
+	}
+	tx, err := s.st.begin(ctx, q.sc)
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback(ctx)
+	if _, err := tx.Exec(ctx, `INSERT INTO timesheet_days (org_id, user_id, day, approved_by, approved_at)
+		SELECT DISTINCT cw_org(), who, day, $3::uuid, now() FROM unnest($1::uuid[], $2::date[]) AS picked(who, day)
+		ON CONFLICT (org_id, user_id, day) DO UPDATE SET approved_by = EXCLUDED.approved_by, approved_at = EXCLUDED.approved_at`, users, days, q.sc.userID); err != nil {
+		return err
 	}
 	if err := tx.Commit(ctx); err != nil {
 		return err

@@ -131,6 +131,41 @@ func TestMyPages(t *testing.T) {
 		t.Fatalf("the team leader's report: %v", r)
 	}
 
+	// A period: the calls and minutes in it on the leads the person sees, and the leads added in it. A call nobody answered has no minutes,
+	// whatever its row says, and a missed one is not counted as a call made.
+	call := func(lead, outcome, meaning, details string, at time.Time) {
+		t.Helper()
+		exec(`INSERT INTO crm.call_events (id, org_id, lead_id, agent_id, outcome, meaning, occurred_at, details) VALUES ($1, $2, $3, $4, $5, $6, $7, $8)`, newID(t), orgA, lead, bob, outcome, meaning, at, details)
+	}
+	call(bobs, "Callback", "reached", `{"talk_seconds": 90, "answered": true}`, day)
+	call(bobs, "No answer", "no_answer", `{"talk_seconds": 40, "answered": false}`, day)
+	call(bobs, "Missed call", "no_answer", `{"direction": "incoming"}`, day)
+	call(bobs, "Callback", "reached", `{"talk_seconds": 600}`, day.AddDate(0, -1, 0))
+	call(won, "Callback", "reached", `{"talk_seconds": 31.4}`, day)
+	call(won, "Callback", "reached", `{"talk_seconds": "soon"}`, day)
+	call(archived, "Callback", "reached", `{"talk_seconds": 500}`, day)
+	exec(`UPDATE crm.leads SET created_at = $2 WHERE id = $1`, bobs, day)
+	exec(`UPDATE crm.leads SET created_at = $2 WHERE id = ANY($1)`, []string{other, won}, day.AddDate(0, -2, 0))
+	inPeriod := func(user, query string, calls, reached, missed, seconds, added float64) map[string]any {
+		t.Helper()
+		r := get(user, "reports/mine?"+query)
+		if p := part(r, "period"); p["calls"] != calls || p["reached"] != reached || p["missed"] != missed || p["seconds"] != seconds || p["new_leads"] != added {
+			t.Fatalf("the period %q for %s: %v", query, user, p)
+		}
+		return r
+	}
+	rows = inPeriod(alice, december, 4, 3, 1, 121, 1)["sources"].([]any)
+	if mail, web := rows[0].(map[string]any), rows[1].(map[string]any); mail["calls"] != float64(2) || mail["reached"] != float64(1) || mail["seconds"] != float64(90) || mail["leads"] != float64(2) || web["seconds"] != float64(31) {
+		t.Fatalf("each source in the period: %v", rows)
+	}
+	inPeriod(alice, "", 5, 4, 1, 721, 3)
+	inPeriod(alice, december+"&team_id="+teamT, 2, 1, 1, 90, 1)
+	inPeriod(dave, december, 2, 1, 1, 90, 1)
+	if code, _ := e.call(alice, orgA, "GET", "/api/v1/reports/mine?from=yesterday", nil); code != 400 {
+		t.Fatalf("a period that is none: %d", code)
+	}
+	exec(`DELETE FROM crm.call_events WHERE org_id = $1`, orgA)
+
 	// After the report: a handoff lets the person it was sent to see its lead.
 	accepted, asked, asked2, hidden := newID(t), newID(t), newID(t), newID(t)
 	for _, h := range []struct {

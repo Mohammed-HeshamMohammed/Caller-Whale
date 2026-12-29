@@ -92,6 +92,11 @@ func TestWebForms(t *testing.T) {
 		t.Fatalf("submissions: %v", subs)
 	}
 
+	// A phone that is no phone is refused, with nothing kept.
+	if rec := send(url.Values{"name": {"Formula"}, "phone": {"=1+5125551305"}}, "203.0.113.10"); rec.Code != 400 {
+		t.Fatalf("a formula for a phone: %d", rec.Code)
+	}
+
 	// A robot fills the hidden field: thanked, nothing kept. A flood from one address is slowed.
 	send(url.Values{"name": {"Robot"}, "phone": {"512-555-1303"}, "website": {"spam.test"}}, "203.0.113.9")
 	var robots int

@@ -56,10 +56,13 @@ func (s *server) dialerStrangers(w http.ResponseWriter, r *http.Request, ask dia
 	if err := rows.Err(); err != nil {
 		return err
 	}
-	// As a lead of their own team would be shown to them.
-	masked := shown.maskPhones && !slices.ContainsFunc(sc.teamIDs, func(team string) bool { return slices.Contains(shown.fullTeams, team) })
-	writeJSON(w, http.StatusOK, map[string]any{"masked": masked, "may_add": sc.can("edit"), "leads": leads})
+	writeJSON(w, http.StatusOK, map[string]any{"masked": masksStrangers(shown), "may_add": sc.can("edit"), "leads": leads})
 	return nil
+}
+
+// masksStrangers is whether a person (shownTo) sees a number that is no lead's masked: as a lead of their own team would be.
+func masksStrangers(sc scope) bool {
+	return sc.maskPhones && !slices.ContainsFunc(sc.teamIDs, func(team string) bool { return slices.Contains(sc.fullTeams, team) })
 }
 
 // dialerStrangerLead is POST /internal/v1/dialer/stranger-lead {org_id, user_id, operation_id, phone, lead_id, payload: {name}}: the number

@@ -9,6 +9,7 @@ import (
 	"encoding/json"
 	"io"
 	"net/http"
+	"slices"
 	"time"
 
 	"github.com/google/uuid"
@@ -128,8 +129,17 @@ func (s *server) standingFor(ctx context.Context, org string) (workspacePlan, er
 
 func (s *server) workspaceStanding(w http.ResponseWriter, r *http.Request) error {
 	org := r.PathValue("org")
-	if _, err := s.workspaceMember(r, org); err != nil {
+	c, err := s.workspaceMember(r, org)
+	if err != nil {
 		return err
+	}
+	// A client's person is in the workspace to see their leads. What the agency pays for is not theirs to see.
+	if profile, err := readAccess(r.Context(), s.cfg.authzURL, s.cfg.authzToken, c.Sub); err != nil {
+		return errAccessUnavailable
+	} else if slices.ContainsFunc(profile.Workspaces, func(w workspaceAccess) bool {
+		return w.OrgID == org && !w.BusinessOwner && len(w.Roles) == 1 && w.Roles[0] == "client"
+	}) {
+		return forbidden("The agency's plan is for its own people.")
 	}
 	plan, err := s.standingFor(r.Context(), org)
 	if err != nil {

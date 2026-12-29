@@ -148,7 +148,7 @@ func (s *server) memberStats(q *req) error {
 				count(*) FILTER (WHERE c.outcome = 'Callback') AS callbacks,
 				count(DISTINCT c.lead_id) AS leads_worked, max(c.occurred_at) AS last_call
 			FROM call_events c, bounds
-			WHERE c.org_id = cw_org() AND c.agent_id = ANY($1::uuid[]) AND c.import_job_id IS NULL AND c.occurred_at >= bounds.a AND c.occurred_at < bounds.b
+			WHERE c.org_id = cw_org() AND c.agent_id = ANY($1::uuid[]) AND c.import_job_id IS NULL AND c.outcome <> 'Missed call' AND c.occurred_at >= bounds.a AND c.occurred_at < bounds.b
 			GROUP BY c.agent_id),
 		qualified AS (
 			-- A lead qualified by accepting a handoff counts for whoever handed it off, not for who accepted it (CRM-40 review). The accept
@@ -206,7 +206,7 @@ func (s *server) memberStats(q *req) error {
 			SELECT to_char((c.occurred_at AT TIME ZONE tz.name)::date, 'YYYY-MM-DD') AS day, c.agent_id,
 				count(*) AS dials, count(*) FILTER (WHERE c.meaning = 'reached') AS connects
 			FROM call_events c, tz
-			WHERE c.org_id = cw_org() AND c.agent_id = ANY($1::uuid[]) AND c.import_job_id IS NULL
+			WHERE c.org_id = cw_org() AND c.agent_id = ANY($1::uuid[]) AND c.import_job_id IS NULL AND c.outcome <> 'Missed call'
 			  AND c.occurred_at >= ($2::date)::timestamp AT TIME ZONE tz.name AND c.occurred_at < ($3::date + 1)::timestamp AT TIME ZONE tz.name
 			GROUP BY 1, 2)
 		SELECT jsonb_build_object('day', day, 'user_id', agent_id, 'dials', dials, 'connects', connects) FROM per_day ORDER BY day`, ids, from, to)

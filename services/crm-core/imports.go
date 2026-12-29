@@ -431,6 +431,9 @@ func (s *server) importMerge(q *req) error {
 	if job["kind"] != "lead_list" || job["status"] != "ready" {
 		return bad("This import is not ready to be added to your leads yet.")
 	}
+	if err = s.roomForLeads(q.r.Context(), q.sc, id); err != nil {
+		return err
+	}
 	if _, err = s.startWork(q.r.Context(), leadMergeArgs{Job: id}, `UPDATE importing.jobs SET status = 'merging', progress = '{"phase":"merging","done":0}', updated_at = now() WHERE id = $1 AND status = 'ready'`, id); err != nil {
 		return err
 	}

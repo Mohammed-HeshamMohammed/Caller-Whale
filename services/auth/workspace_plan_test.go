@@ -26,3 +26,21 @@ func TestAMemberSeesThePlanAndUsageAndNothingElse(t *testing.T) {
 		t.Fatalf("%+v", none)
 	}
 }
+
+// What an agency pays for is for its own people: its owner reads the plan, a client's person and a stranger do not.
+func TestAClientDoesNotReadTheAgencysPlan(t *testing.T) {
+	w, fake, _ := staffWorld(t, nil)
+	owner, client, both, stranger := w.confirmed("owner2@example.com"), w.confirmed("client@example.com"), w.confirmed("both@example.com"), w.confirmed("stranger@example.com")
+	fake.mu.Lock()
+	fake.owns[w.idOf("owner2@example.com")] = mgmtOrg
+	fake.members[mgmtOrg] = map[string][]string{w.idOf("client@example.com"): {"client"}, w.idOf("both@example.com"): {"client", "caller"}}
+	fake.mu.Unlock()
+	for name, c := range map[string]struct {
+		token string
+		want  int
+	}{"owner": {owner.access(), 200}, "client": {client.access(), 403}, "a client who also works there": {both.access(), 200}, "stranger": {stranger.access(), 403}} {
+		if a := w.call("GET", "/v1/orgs/"+mgmtOrg+"/standing", nil, c.token); a.status != c.want {
+			t.Errorf("%s: %d %v", name, a.status, a.body)
+		}
+	}
+}

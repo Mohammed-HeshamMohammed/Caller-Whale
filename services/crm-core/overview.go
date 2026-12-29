@@ -177,15 +177,41 @@ func (s *server) membersActivity(q *req) error {
 		return err
 	}
 	defer tx.Rollback(ctx)
-	out := []map[string]any{}
-	month := time.Date(s.now().Year(), s.now().Month(), 1, 0, 0, 0, 0, time.UTC)
+	ids := []string{}
 	for _, m := range members {
-		var last *time.Time
-		var days int
-		if err := tx.QueryRow(ctx, `SELECT max(day)::timestamptz, count(*) FILTER (WHERE day >= $2) FROM member_days WHERE user_id = $1`, m.UserID, month).Scan(&last, &days); err != nil {
+		ids = append(ids, m.UserID)
+	}
+	month := time.Date(s.now().Year(), s.now().Month(), 1, 0, 0, 0, 0, time.UTC)
+	rows, err := tx.Query(ctx, `SELECT user_id::text, max(day)::timestamptz, count(*) FILTER (WHERE day >= $2) FROM member_days WHERE user_id = ANY($1::uuid[]) GROUP BY user_id`, ids, month)
+	if err != nil {
+		return err
+	}
+	type activity struct {
+		last time.Time
+		days int
+	}
+	active := map[string]activity{}
+	for rows.Next() {
+		var user string
+		var a activity
+		if err := rows.Scan(&user, &a.last, &a.days); err != nil {
+			rows.Close()
 			return err
 		}
-		out = append(out, map[string]any{"user_id": m.UserID, "roles": nonNil(m.Roles), "suspended": m.SuspendedAt != nil, "last_active_day": last, "days_active_this_month": days})
+		active[user] = a
+	}
+	rows.Close()
+	if err := rows.Err(); err != nil {
+		return err
+	}
+	out := []map[string]any{}
+	for _, m := range members {
+		var last *time.Time
+		a, ever := active[m.UserID]
+		if ever {
+			last = &a.last
+		}
+		out = append(out, map[string]any{"user_id": m.UserID, "roles": nonNil(m.Roles), "suspended": m.SuspendedAt != nil, "last_active_day": last, "days_active_this_month": a.days})
 	}
 	writeJSON(q.w, 200, map[string]any{"members": out})
 	return nil

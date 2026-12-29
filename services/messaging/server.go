@@ -8,6 +8,7 @@ import (
 	"log"
 	"net/http"
 	"regexp"
+	"slices"
 	"strings"
 	"sync"
 	"time"
@@ -46,11 +47,21 @@ func writeError(w http.ResponseWriter, err error) {
 	case errors.Is(err, errUnavailable), errors.Is(err, errNoCaller):
 		log.Printf("ERROR %v", err)
 		api = &apiError{http.StatusServiceUnavailable, "unavailable", "Caller Whale cannot check your access right now. Try again in a moment."}
+	case badInput(err):
+		log.Printf("WARN refused input: %v", err)
+		api = &apiError{http.StatusBadRequest, "bad_request", "Something you sent can't be used. Check it and try again."}
 	default:
 		log.Printf("ERROR %v", err)
 		api = &apiError{http.StatusInternalServerError, "internal", "Something went wrong on our side."}
 	}
 	writeJSON(w, api.status, map[string]any{"error": map[string]any{"code": api.code, "message": api.message}})
+}
+
+// badInput is the database refusing a value someone sent: a character text cannot hold, or an id, number, date or length that is not
+// one. It is their mistake, not a fault of ours.
+func badInput(err error) bool {
+	var refused interface{ SQLState() string }
+	return errors.As(err, &refused) && slices.Contains([]string{"22021", "22P02", "22P05", "22001", "22003", "22007", "22008", "23514"}, refused.SQLState())
 }
 
 func readJSON(w http.ResponseWriter, r *http.Request, into any) error {

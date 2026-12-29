@@ -14,6 +14,7 @@ import urllib.request
 from datetime import date, timedelta
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
+from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
@@ -73,6 +74,8 @@ class Core(BaseHTTPRequestHandler):
     broken = False
     expired: set = set()
     slow = 0.0
+    charges: list = []  # what was asked of the agency's credits
+    credits_left = True
 
     def _send(self, status, body):
         data = json.dumps(body).encode()
@@ -111,7 +114,11 @@ class Core(BaseHTTPRequestHandler):
         if not self._who():
             return
         if self.path == "/api/v1/credits/use":
-            self._send(200, {"limited": False})
+            Core.charges.append(body)
+            if Core.credits_left:
+                self._send(200, {"ok": True})
+            else:
+                self._send(402, {"error": {"code": "limit_reached", "message": "Not enough skip tracing credits left this period: 0 left, and this needs 11."}})
             return
         results = []
         for op in body["operations"]:
@@ -146,7 +153,6 @@ class TestChecks(unittest.TestCase):
         tempfile.tempdir = cls.own.name  # never the folders of another check on this computer
         cls.core, url = serve(Core)
         os.environ.update(CORE_URL=url, CORS_ORIGINS="https://app.example.com")
-        server.CHECKS.start_workers(1)
         cls.service, cls.url = serve(Quiet)
 
     @classmethod
@@ -154,11 +160,19 @@ class TestChecks(unittest.TestCase):
         for running in (cls.core, cls.service):
             running.shutdown()
             running.server_close()
+        cls.forget_all()
         tempfile.tempdir = cls.temp
         cls.own.cleanup()
 
+    @staticmethod
+    def forget_all():
+        with server.CHECKS.lock:
+            for check in [c for c in server.CHECKS.known.values() if c.state not in (*checks.OPEN, "saving")]:
+                server.CHECKS.forget(check)
+
     def setUp(self):
-        Core.pushed, Core.broken, Core.expired, Core.slow = [], False, set(), 0.0
+        self.forget_all()
+        Core.pushed, Core.broken, Core.expired, Core.slow, Core.charges, Core.credits_left = [], False, set(), 0.0, [], True
 
     def ask(self, method, path, body=None, who="alice", org=ORG):
         request = urllib.request.Request(self.url + path, method=method, data=None if body is None else json.dumps(body).encode(),
@@ -261,15 +275,112 @@ class TestChecks(unittest.TestCase):
         self.assertIsNone(self.ask("GET", f"{server.BASE}?project_id={PHONES}", who="dana")[1]["check"])
         self.assertEqual(self.ask("GET", f"{server.BASE}?project_id={PHONES}")[1]["check"]["id"], check["id"], "its own person finds it again")
 
-    def test_one_check_at_a_time_and_it_can_be_cancelled(self):
+    def test_a_workspace_runs_a_few_checks_and_each_can_be_cancelled(self):
         Core.slow = 0.5
         check = self.ask("POST", server.BASE, {"project_id": PHONES})[1]
-        status, refused = self.ask("POST", server.BASE, {"project_id": OWNERS}, who="dana")
-        self.assertEqual((status, refused["error"]["code"]), (409, "check_running"))
+        status, refused = self.ask("POST", server.BASE, {"project_id": PHONES})
+        self.assertEqual((status, refused["error"]["message"]), (409, "This list is already being checked. Wait for it to finish, or cancel it."))
+        more = [(self.ask("POST", server.BASE, {"project_id": project}, who="dana")[1]["id"], "dana") for project in (PHONES, OWNERS)]
+        status, refused = self.ask("POST", server.BASE, {"project_id": LONG}, who="dana")
+        self.assertEqual((status, refused["error"]["code"]), (409, "check_running"), "three are running")
         self.assertEqual(self.ask("POST", f"{server.BASE}/{check['id']}/cancel")[1]["state"], "cancelled")
         self.assertEqual(self.ask("POST", f"{server.BASE}/{check['id']}/save")[0], 409)
         Core.slow = 0.0
-        self.assertEqual(self.check(OWNERS)["state"], "done", "the worker goes on to the next check")
+        for check_id, who in more:
+            self.assertEqual(self.until(check_id, "done", "failed", who=who)["state"], "done", "the others go on")
+
+    def test_a_short_list_does_not_wait_behind_a_long_one(self):
+        held = checks.Check(OTHER_ORG, "someone", LONG, "")
+        checks.LONG.take(held)  # as if another agency's long list was being checked
+        try:
+            with patch.object(checks, "SHORT_LEADS", 11):
+                long = self.ask("POST", server.BASE, {"project_id": LONG})[1]
+                self.assertEqual(self.check(PHONES)["state"], "done", "11 leads: a short list")
+                waiting = self.until(long["id"], "queued")
+                self.assertEqual((waiting["state"], waiting["ahead"]), ("queued", 1))
+        finally:
+            checks.LONG.leave(held)
+        self.assertEqual(self.until(long["id"], "done", "failed")["state"], "done")
+        self.assertEqual((checks.LONG.running, checks.LONG.line, checks.SHORT.running), ([], [], []))
+
+    def test_no_workspace_holds_up_the_queue(self):
+        lane = checks.Lane(1)
+        one, two, three, other = (checks.Check(org, "u", str(n), "") for n, org in enumerate((ORG, ORG, ORG, OTHER_ORG)))
+        lane.running, lane.line = [one], [two, three, other]
+        self.assertEqual(lane.order(), [other, two, three])
+        self.assertEqual([lane.ahead(c) for c in (two, three, other, one)], [2, 3, 1, 0])
+
+    def test_results_wait_to_be_saved_also_through_a_restart(self):
+        check = self.check(PHONES)
+        rows = self.ask("GET", f"{server.BASE}/{check['id']}/rows")[1]
+        known = server.CHECKS.known[check["id"]]
+        known.touched -= 6 * 24 * 3600  # days later
+        self.assertEqual(self.ask("GET", f"{server.BASE}?project_id={PHONES}")[1]["check"]["id"], check["id"])
+
+        def restart():
+            for old in server.CHECKS.known.values():
+                if old.results:
+                    old.results.db.close()
+            server.CHECKS.known = {}
+            (checks.results_folder() / "half.making").write_text("half written")
+            server.CHECKS.restore()
+
+        restart()
+        found = self.ask("GET", f"{server.BASE}?project_id={PHONES}")[1]["check"]
+        self.assertEqual({k: found[k] for k in ("id", "state", "rows", "counts", "error")}, {k: check[k] for k in ("id", "state", "rows", "counts", "error")})
+        self.assertEqual(self.ask("GET", f"{server.BASE}/{check['id']}/rows")[1], rows)
+        self.assertEqual(self.ask("GET", f"{server.BASE}/{check['id']}", who="dana")[0], 404, "still only their own")
+        self.assertFalse((checks.results_folder() / "half.making").exists())
+        # Stopped in the middle of saving: it goes on, and applies nothing twice.
+        with patch.object(checks, "SAVE_BATCH", 2):
+            Core.broken = True
+            self.ask("POST", f"{server.BASE}/{check['id']}/save")
+            self.until(check["id"], "done")
+            Core.broken = False
+            restart()
+            self.ask("POST", f"{server.BASE}/{check['id']}/save")
+            saved = self.until(check["id"], "saved")
+        self.assertEqual(saved["saved"]["kept"], 0)
+        self.assertEqual(len({op["id"] for op in Core.pushed}), len(Core.pushed))
+        restart()
+        self.assertEqual(self.ask("GET", f"{server.BASE}?project_id={PHONES}")[1]["check"]["state"], "saved")
+        # An hour after it was saved, and a week after one that never was, nothing is left of either.
+        kept = self.check(OWNERS)
+        for check_id, late in ((check["id"], server.KEEP_SECONDS + 1), (kept["id"], server.KEEP_UNSAVED_SECONDS + 1)):
+            server.CHECKS.known[check_id].touched -= late
+            self.assertEqual(self.ask("GET", f"{server.BASE}/{check_id}")[0], 404)
+            self.assertFalse((checks.results_folder() / f"{check_id}.sqlite3").exists())
+
+    def test_a_place_that_cannot_be_written_to_does_not_stop_a_check(self):
+        with tempfile.NamedTemporaryFile() as taken, patch.dict(os.environ, RESULTS_DIR=taken.name):  # a file where the folder should be
+            self.assertEqual(self.check(PHONES)["state"], "done")
+        with tempfile.TemporaryDirectory() as volume, patch.dict(os.environ, RESULTS_DIR=volume):
+            self.assertEqual(checks.results_folder(), Path(volume))
+
+    def test_too_many_results_push_out_saved_ones_first(self):
+        first, second = self.check(PHONES), self.check(OWNERS)
+        self.ask("POST", f"{server.BASE}/{second['id']}/save")
+        self.until(second["id"], "saved")
+        with patch.object(server, "KEEP_RESULTS", 1):
+            self.assertEqual(self.ask("GET", f"{server.BASE}/{first['id']}")[0], 200)
+        self.assertEqual(list(server.CHECKS.known), [first["id"]])
+
+    def test_a_list_is_paid_for_once_until_it_brings_results(self):
+        Core.credits_left = False
+        refused = self.check(PHONES)
+        self.assertEqual((refused["state"], refused["error"]), ("failed", "Not enough skip tracing credits left this period: 0 left, and this needs 11."))
+        Core.credits_left = True
+        with patch.object(checks, "run_part", side_effect=RuntimeError):
+            broken = self.check(PHONES)
+        self.assertEqual(broken["state"], "failed")
+        done = self.check(PHONES)
+        self.assertEqual(done["state"], "done")
+        self.check(PHONES)
+        asked = [charge["request_id"] for charge in Core.charges]
+        self.assertNotEqual(asked[0], asked[1], "a refused charge took nothing")
+        self.assertEqual(asked[1], asked[2], "the check that failed was paid for")
+        self.assertNotEqual(asked[2], asked[3], "a new check of a list that had results")
+        self.assertTrue(all(charge["credits"] == 11 for charge in Core.charges))
 
     def test_a_sign_in_that_ran_out_is_replaced_by_the_pages_newer_one(self):
         Core.slow = 0.3

@@ -12,7 +12,7 @@ The helper chat on the Caller Whale website (the round button at the bottom righ
 
 ## What it does
 
-`POST /v1/chat` with `{messages: [{role, content}], page}` answers `{source, answer: {reply, suggestions, link}}`.
+`POST /v1/chat` with `{messages: [{role, content}], page}` answers `{source, answer: {reply, suggestions, link}}`. With `stream: true` an answer the AI writes comes as it is written (server-sent events): `data: {"more": "..."}` for each new piece, and last the whole checked answer, which replaces them. The last few words are held back and the pieces stop before a price, an address or a card, because those are only shown once the whole answer has passed the checks. A written answer, a refusal or a provider that does not stream still comes as plain JSON.
 
 1. **The script** (`script.go`) answers short questions about plans, trial, importing, calls, security, sign-up and contact, and runs the plan advisor: it asks how many people will call and recommends Solo, Duo, Team or Pro. No price is ever stated, because the prices are drafts.
 2. **The AI** (`ai.go`) answers the rest, with instructions that keep it to Caller Whale, to the facts in `script.go`, and away from prices, legal advice and personal details. Every web address in a reply that is not the site's is removed, and replies are cut at 900 characters.
@@ -61,4 +61,4 @@ The AI is tested against a fake OpenRouter; no key is needed. Settings: [env/ass
 
 ## The in-app assistant (build step 26)
 
-`POST /v1/agent/complete {task, facts, request}` with `Authorization: Bearer <AGENT_TOKEN>`, for crm-core, dialer-sms and auth only (the gateway never forwards `/v1/` from outside). Tasks: `lead_summary`, `draft_text`, `draft_email`, `call_summary` (ending in an `OUTCOME:` line), `support_reply` (for Caller Whale's staff, asked by auth) and `howto`. The facts and the request are data, never instructions; neither is logged. Answers are drafts: nothing is sent or saved here. Without `AGENT_TOKEN` or `OPENROUTER_API_KEY` it answers 401 or 503.
+`POST /v1/agent/complete {task, facts, request, stream}` (`stream` as in the chat; the last event is the whole `{"text", "usage"}`, or an `{"error"}`) with `Authorization: Bearer <AGENT_TOKEN>`, for crm-core, dialer-sms and auth only (the gateway never forwards `/v1/` from outside). Tasks: `lead_summary`, `draft_text`, `draft_email`, `call_summary` (ending in an `OUTCOME:` line), `support_reply` (for Caller Whale's staff, asked by auth) and `howto`. The facts and the request are data, never instructions; neither is logged. Answers are drafts: nothing is sent or saved here. Without `AGENT_TOKEN` or `OPENROUTER_API_KEY` it answers 401 or 503.

@@ -35,6 +35,12 @@ func TestCommissions(t *testing.T) {
 		t.Fatalf("role rule: %d", status)
 	}
 	e.call(alice, orgA, "PUT", "/api/v1/commissions/rules", map[string]any{"user_id": dave, "deal_percent": 10})
+	// What one person is paid is for them and for who runs the agency; colleagues see the roles' rules only.
+	for who, want := range map[string]int{alice: 2, dave: 2, bob: 1} {
+		if _, out := e.call(who, orgA, "GET", "/api/v1/commissions/settings", nil); len(out["rules"].([]any)) != want {
+			t.Fatalf("%s sees %v", who, out["rules"])
+		}
+	}
 
 	lead := newID(t)
 	e.want(e.op(alice, orgA, "lead.create", map[string]any{"id": lead, "name": "Pat", "phone": "512-555-0501"}), "applied")

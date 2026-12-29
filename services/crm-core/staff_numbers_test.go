@@ -61,6 +61,14 @@ func TestOnlyStaffHandlePhoneNumbers(t *testing.T) {
 	if last.path != "/internal/v1/numbers?org="+orgA {
 		t.Errorf("read %s", last.path)
 	}
+	for who, want := range map[string]int{admin: 200, support: 200, tester: 403, alice: 403} {
+		if got, _ := e.call(who, "", "GET", base+"/+15125550100/calls?after="+alice+"&org="+orgB, nil); got != want {
+			t.Errorf("a number's calls: %d, want %d", got, want)
+		}
+	}
+	if last.path != "/internal/v1/numbers/+15125550100/calls?after="+alice+"&org="+orgA {
+		t.Errorf("a number's calls: %s", last.path)
+	}
 	if got, _ := e.call(admin, "", "GET", "/api/v1/platform/phone-numbers/for-sale?area_code=512", nil); got != 200 || last.path != "/internal/v1/numbers/for-sale?area_code=512" {
 		t.Errorf("for sale: %d %s", got, last.path)
 	}

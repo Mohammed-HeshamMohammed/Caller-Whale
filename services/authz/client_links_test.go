@@ -95,3 +95,17 @@ func TestAClientsMainContactAddsAndRemovesTheirColleagues(t *testing.T) {
 		t.Error("an unlinked client's person may still invite")
 	}
 }
+
+// Authz never puts a client's person in a team, and a team left on their membership from before gives them nothing of it.
+func TestATeamLeftOnAClientGivesThemNothing(t *testing.T) {
+	f := facts{capabilities: map[string]bool{}}
+	settleScopes(&f, map[string]bool{"shared": true}, nil, []string{team1}, false)
+	if len(f.teams) != 0 || len(f.teamScope) != 0 {
+		t.Fatalf("a client is given the team: %v %v", f.teams, f.teamScope)
+	}
+	f = facts{capabilities: map[string]bool{}}
+	settleScopes(&f, map[string]bool{"shared": true, "own": true}, nil, []string{team1}, false)
+	if len(f.teams) != 1 {
+		t.Fatalf("a client who also works there loses their team: %v", f.teams)
+	}
+}

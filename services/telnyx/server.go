@@ -65,11 +65,21 @@ func writeError(w http.ResponseWriter, err error) {
 	case errors.Is(err, errUnavailable), errors.Is(err, errNoCaller):
 		log.Printf("ERROR %v", err)
 		api = &apiError{http.StatusServiceUnavailable, "unavailable", "Caller Whale cannot check your access right now. Try again in a moment."}
+	case badInput(err):
+		log.Printf("WARN refused input: %v", err)
+		api = &apiError{http.StatusBadRequest, "bad_request", "Something you sent can't be used. Check it and try again."}
 	default:
 		log.Printf("ERROR %v", err)
 		api = &apiError{http.StatusInternalServerError, "internal", "Something went wrong on our side."}
 	}
 	writeJSON(w, api.status, map[string]any{"error": map[string]any{"code": api.code, "message": api.message}})
+}
+
+// badInput is the database refusing a value someone sent: a character text cannot hold, or an id, number, date or length that is not
+// one. It is their mistake, not a fault of ours.
+func badInput(err error) bool {
+	var refused interface{ SQLState() string }
+	return errors.As(err, &refused) && slices.Contains([]string{"22021", "22P02", "22P05", "22001", "22003", "22007", "22008", "23514"}, refused.SQLState())
 }
 
 func readJSON(w http.ResponseWriter, r *http.Request, into any) error {
@@ -138,16 +148,17 @@ func (s *server) handler() http.Handler {
 		}
 		c, err := s.placeCall(q.r.Context(), q.sc, ask)
 		if err == nil {
-			writeJSON(q.w, http.StatusOK, c)
+			writeJSON(q.w, http.StatusOK, c.shown())
 		}
 		return err
 	}))
 	mux.Handle("GET /api/v1/calls", s.member(s.listCalls))
 	mux.Handle("GET /api/v1/calls/typed", s.member(s.typedCalls)) // dial_pad.go
+	mux.Handle("GET /api/v1/calls/ringing", s.member(s.ringing))  // incoming.go
 	mux.Handle("GET /api/v1/calls/{id}", s.member(func(q *req) error {
-		c, err := s.ownCall(q.r.Context(), q.sc, q.r.PathValue("id"))
+		c, err := s.seenCall(q.r.Context(), q.sc, q.r.PathValue("id"))
 		if err == nil {
-			writeJSON(q.w, http.StatusOK, c)
+			writeJSON(q.w, http.StatusOK, c.shown())
 		}
 		return err
 	}))
@@ -166,7 +177,7 @@ func (s *server) handler() http.Handler {
 		return err
 	}))
 	mux.Handle("GET /api/v1/calls/{id}/joins", s.member(func(q *req) error {
-		c, err := s.ownCall(q.r.Context(), q.sc, q.r.PathValue("id"))
+		c, err := s.seenCall(q.r.Context(), q.sc, q.r.PathValue("id"))
 		if err != nil {
 			return err
 		}
@@ -180,6 +191,7 @@ func (s *server) handler() http.Handler {
 		}
 		return err
 	}))
+	mux.Handle("GET /api/v1/calls/{id}/recording", s.member(s.playRecording)) // recordings.go
 	mux.Handle("POST /api/v1/calls/{id}/recording", s.member(func(q *req) error {
 		var body struct {
 			Pause bool `json:"pause"`
@@ -258,7 +270,7 @@ func (s *server) handler() http.Handler {
 	mux.Handle("POST /api/v1/calls/{id}/hangup", s.member(func(q *req) error {
 		c, err := s.hangupCall(q.r.Context(), q.sc, q.r.PathValue("id"))
 		if err == nil {
-			writeJSON(q.w, http.StatusOK, c)
+			writeJSON(q.w, http.StatusOK, c.shown())
 		}
 		return err
 	}))
@@ -271,7 +283,7 @@ func (s *server) handler() http.Handler {
 		}
 		c, err := s.transferCall(q.r.Context(), q.sc, q.r.PathValue("id"), ask.To)
 		if err == nil {
-			writeJSON(q.w, http.StatusOK, c)
+			writeJSON(q.w, http.StatusOK, c.shown())
 		}
 		return err
 	}))
@@ -282,7 +294,7 @@ func (s *server) handler() http.Handler {
 		}
 		c, err := s.wrapUp(q.r.Context(), q.sc, q.r.PathValue("id"), ask)
 		if err == nil {
-			writeJSON(q.w, http.StatusOK, c)
+			writeJSON(q.w, http.StatusOK, c.shown())
 		}
 		return err
 	}))
@@ -410,6 +422,7 @@ func (s *server) handler() http.Handler {
 		}
 		m, err := s.sendText(q.r.Context(), q.sc, ask)
 		if err == nil {
+			m.ToNumber = maskedNumber(m.ToNumber) // the lead's, which only the CRM shows whole
 			writeJSON(q.w, http.StatusOK, m)
 		}
 		return err
@@ -711,9 +724,30 @@ func (s *server) enter(w http.ResponseWriter, r *http.Request) (*req, error) {
 	return &req{w: w, r: r, sc: scope{userID: c.Sub, orgID: org, scopes: g.Scopes, caps: g.Capabilities, roles: g.Roles, managed: g.ManagedTeamIDs, teams: g.TeamIDs}}, nil
 }
 
+// callsSeen keeps the person's own calls and those of the leads they see.
+func (s *server) callsSeen(ctx context.Context, sc scope, calls []callRow) ([]callRow, error) {
+	leads := []string{}
+	for _, c := range calls {
+		if c.UserID != sc.userID && c.LeadID != nil && !slices.Contains(leads, *c.LeadID) {
+			leads = append(leads, *c.LeadID)
+		}
+	}
+	seen := map[string]bool{}
+	if len(leads) > 0 {
+		shown, err := s.crm.leadsSeen(ctx, sc.orgID, sc.userID, leads)
+		if err != nil {
+			return nil, err
+		}
+		for _, l := range shown {
+			seen[l.LeadID] = true
+		}
+	}
+	return slices.DeleteFunc(calls, func(c callRow) bool { return c.UserID != sc.userID && (c.LeadID == nil || !seen[*c.LeadID]) }), nil
+}
+
 func (s *server) listCalls(q *req) error {
 	lead := q.r.URL.Query().Get("lead_id")
-	sql := `SELECT * FROM calls WHERE org_id = $1 AND ($2 OR user_id = $3) AND ($4 = '' OR lead_id::text = $4) ORDER BY created_at DESC LIMIT 100`
+	sql := `SELECT ` + callFields + ` FROM calls WHERE org_id = $1 AND ($2 OR user_id = $3) AND ($4 = '' OR lead_id::text = $4) ORDER BY created_at DESC LIMIT 100`
 	rows, err := s.st.db.Query(q.r.Context(), sql, q.sc.orgID, q.sc.wide(), q.sc.userID, lead)
 	if err != nil {
 		return err
@@ -722,11 +756,22 @@ func (s *server) listCalls(q *req) error {
 	if err != nil {
 		return err
 	}
+	if !slices.Contains(q.sc.scopes, "organization") {
+		if calls, err = s.callsSeen(q.r.Context(), q.sc, calls); err != nil {
+			return err
+		}
+	}
+	for i := range calls {
+		calls[i] = calls[i].shown()
+	}
 	writeJSON(q.w, http.StatusOK, map[string]any{"calls": calls})
 	return nil
 }
 
 func (s *server) listNumbers(q *req) error {
+	if q.sc.external() {
+		return forbidden("The agency's numbers are for its own people.")
+	}
 	rows, err := s.st.db.Query(q.r.Context(), `SELECT jsonb_build_object('phone_number', phone_number, 'user_id', user_id, 'calls', calls, 'texts', texts)
 		FROM numbers WHERE org_id = $1 ORDER BY created_at`, q.sc.orgID)
 	if err != nil {

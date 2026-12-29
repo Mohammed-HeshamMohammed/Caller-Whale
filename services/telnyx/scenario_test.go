@@ -179,7 +179,7 @@ func TestAnInboundCallIsAnsweredAndLoggedOnTheLeadWhoCalled(t *testing.T) {
 			t.Fatalf("reorder %v: logged %v", reorder, e.crm.logged)
 		}
 		for _, p := range e.crm.logged {
-			if p["outcome"] != "Reached" || p["lead_id"] != lead || p["details"].(map[string]any)["direction"] != "incoming" {
+			if p["outcome"] != "Missed call" || p["lead_id"] != lead || p["details"].(map[string]any)["direction"] != "incoming" {
 				t.Fatalf("inbound log: %v", p)
 			}
 		}

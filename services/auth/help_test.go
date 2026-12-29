@@ -49,6 +49,23 @@ func TestHelpSupportWhatsNewAndFeedback(t *testing.T) {
 	if msgs := a.body["messages"].([]any); len(msgs) != 2 || msgs[1].(map[string]any)["author"] != "Caller Whale" {
 		t.Fatalf("the conversation: %v", a.body)
 	}
+	// A long conversation comes in pages, the latest first, and none is missed or repeated between them.
+	w.exec(`INSERT INTO support_messages (id, thread_id, author_id, from_staff, body, created_at) SELECT gen_random_uuid(), $1, author_id, false, 'n' || n, now() + (n / 3) * interval '1 minute' FROM generate_series(1, 120) n, (SELECT author_id FROM support_messages WHERE thread_id = $1 LIMIT 1) a`, id)
+	seen, before, pages := map[string]bool{}, "", 0
+	for ; pages < 5; pages++ {
+		a := w.call("GET", "/v1/support-chats/"+id+"?before="+before, nil, owner)
+		list := a.body["messages"].([]any)
+		for _, m := range list {
+			seen[m.(map[string]any)["id"].(string)] = true
+		}
+		before = list[0].(map[string]any)["id"].(string)
+		if a.body["more"] != true {
+			break
+		}
+	}
+	if pages != 2 || len(seen) != 122 {
+		t.Errorf("122 messages came as %d in %d pages", len(seen), pages+1)
+	}
 	if a := w.call("POST", "/v1/support-chats/"+id+"/close", nil, owner); a.status != 200 {
 		t.Fatalf("close: %d", a.status)
 	}
@@ -106,8 +123,26 @@ func TestHelpSupportWhatsNewAndFeedback(t *testing.T) {
 	if len(list) != 1 || list[0].(map[string]any)["page"] != "/leads/:id" || list[0].(map[string]any)["version"] != "1.4.2" {
 		t.Fatalf("staff feedback: %v", a.body)
 	}
+	if list[0].(map[string]any)["org_id"] != flowOrg {
+		t.Fatalf("the agency it came from: %v", list[0])
+	}
 	fid := list[0].(map[string]any)["id"].(string)
 	w.call("POST", "/v1/admin/feedback/"+fid+"/handled", nil, staff)
+	// Someone else's agency is not put on it; what the database cannot keep is the sender's mistake, not a fault; two Arabic letters
+	// are two characters.
+	if a := w.call("POST", "/v1/feedback", map[string]any{"note": "From nowhere", "org_id": "00000000-0000-4000-8000-00000000abcd"}, caller); a.status != 201 {
+		t.Fatalf("feedback naming another agency: %d %v", a.status, a.body)
+	}
+	other := w.call("GET", "/v1/admin/feedback", nil, staff).body["feedback"].([]any)
+	if len(other) != 1 || (other[0].(map[string]any)["org_id"] != nil && other[0].(map[string]any)["org_id"] != "") {
+		t.Fatalf("feedback carries another agency's id: %v", other)
+	}
+	w.call("POST", "/v1/admin/feedback/"+other[0].(map[string]any)["id"].(string)+"/handled", nil, staff)
+	for _, note := range []string{"a\x00bcd", "لا"} {
+		if a := w.call("POST", "/v1/feedback", map[string]any{"note": note}, caller); a.status != 400 {
+			t.Fatalf("feedback %q: %d %v", note, a.status, a.body)
+		}
+	}
 	if a := w.call("GET", "/v1/admin/feedback", nil, staff); len(a.body["feedback"].([]any)) != 0 {
 		t.Fatalf("handled feedback still listed: %v", a.body)
 	}

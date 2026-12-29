@@ -7,29 +7,14 @@ import (
 	"strings"
 )
 
-// searchLeads finds leads the person may see by name, phone, email or address, a page at a time. A snapshot carries only a window of a big
-// workspace; this is how the rest is reached. Answers {"leads": [...], "total": n}: the leads as the snapshot sends them.
-// Without `q` it browses every lead the person may see (archived ones left out), optionally of one `stage`: that is how the Leads page
-// pages through a workspace of hundreds of thousands. `count=0` skips the total (the caller already knows it).
-// Search is served by trigram indexes (0020): names, emails and addresses by any part, phones by their digits whatever the format,
-// city and ZIP from their start. Each part is its own simple query on one table, so each can use its index.
-func (s *server) searchLeads(q *req) error {
-	ctx := q.r.Context()
+// leadSearch is what a search of leads asks for, from the address: the rows (leads as l, their properties as p) it finds, among those the
+// person sees. The Leads page's list and map read it the same way, so both show the same leads.
+func leadSearch(q *req) (where string, args []any, term string, err error) {
 	query := q.r.URL.Query()
-	term := strings.TrimSpace(query.Get("q"))
+	term = strings.TrimSpace(query.Get("q"))
 	if term != "" && (len([]rune(term)) < 2 || len(term) > 100) {
-		return bad("Type at least two characters to search.")
+		return "", nil, "", bad("Type at least two characters to search.")
 	}
-	limit, _ := strconv.Atoi(query.Get("limit"))
-	if limit < 1 || limit > 100 {
-		limit = 50
-	}
-	offset, _ := strconv.Atoi(query.Get("offset"))
-	offset = max(offset, 0)
-	// The person's own scopes are written into the query (leadVisible): the cw_visible_lead function runs a query for every lead it is asked
-	// about, which counted a workspace of hundreds of thousands in minutes while the page showed "0 leads".
-	args := []any{}
-	where := ""
 	if term != "" {
 		escaped := strings.NewReplacer(`\`, `\\`, `%`, `\%`, `_`, `\_`).Replace(term)
 		args = append(args, "%"+escaped+"%", strings.ToLower(escaped)+"%")
@@ -43,6 +28,8 @@ func (s *server) searchLeads(q *req) error {
 			UNION SELECT x.id FROM leads x JOIN properties a ON a.id = x.property_id WHERE x.deleted_at IS NULL
 				AND (a.address ILIKE $1 OR lower(a.city) LIKE $2 OR lower(a.postal_code) LIKE $2)) AND `
 	}
+	// The person's own scopes are written into the query (leadVisible): the cw_visible_lead function runs a query for every lead it is asked
+	// about, which counted a workspace of hundreds of thousands in minutes while the page showed "0 leads".
 	visible, args := leadSeen(q.sc, "l", args)
 	where += visible
 	if term == "" {
@@ -52,7 +39,7 @@ func (s *server) searchLeads(q *req) error {
 	// leads with an email.
 	if project := strings.TrimSpace(query.Get("project")); project != "" {
 		if !uuidPattern.MatchString(project) {
-			return bad("That list does not exist.")
+			return "", nil, "", bad("That list does not exist.")
 		}
 		args = append(args, project)
 		where += ` AND l.project_id = $` + strconv.Itoa(len(args))
@@ -61,7 +48,7 @@ func (s *server) searchLeads(q *req) error {
 	// see, so a team outside their reach gives none.
 	if team := strings.TrimSpace(query.Get("team")); team != "" {
 		if !uuidPattern.MatchString(team) {
-			return bad("That team does not exist.")
+			return "", nil, "", bad("That team does not exist.")
 		}
 		args = append(args, team)
 		where += ` AND l.team_id = $` + strconv.Itoa(len(args))
@@ -79,7 +66,7 @@ func (s *server) searchLeads(q *req) error {
 		where += ` AND l.assignee_id IS NULL`
 	case assignee != "":
 		if !uuidPattern.MatchString(assignee) {
-			return bad("That person does not exist.")
+			return "", nil, "", bad("That person does not exist.")
 		}
 		args = append(args, assignee)
 		where += ` AND l.assignee_id = $` + strconv.Itoa(len(args))
@@ -88,6 +75,28 @@ func (s *server) searchLeads(q *req) error {
 		args = append(args, stage)
 		where += ` AND l.stage = $` + strconv.Itoa(len(args))
 	}
+	return where, args, term, nil
+}
+
+// searchLeads finds leads the person may see by name, phone, email or address, a page at a time. A snapshot carries only a window of a big
+// workspace; this is how the rest is reached. Answers {"leads": [...], "total": n}: the leads as the snapshot sends them.
+// Without `q` it browses every lead the person may see (archived ones left out), optionally of one `stage`: that is how the Leads page
+// pages through a workspace of hundreds of thousands. `count=0` skips the total (the caller already knows it).
+// Search is served by trigram indexes (0020): names, emails and addresses by any part, phones by their digits whatever the format,
+// city and ZIP from their start. Each part is its own simple query on one table, so each can use its index.
+func (s *server) searchLeads(q *req) error {
+	ctx := q.r.Context()
+	query := q.r.URL.Query()
+	where, args, term, err := leadSearch(q)
+	if err != nil {
+		return err
+	}
+	limit, _ := strconv.Atoi(query.Get("limit"))
+	if limit < 1 || limit > 100 {
+		limit = 50
+	}
+	offset, _ := strconv.Atoi(query.Get("offset"))
+	offset = max(offset, 0)
 	tx, err := s.st.begin(ctx, q.sc)
 	if err != nil {
 		return err
@@ -169,7 +178,7 @@ func (s *server) leadDetails(q *req) error {
 	for name, sql := range map[string]string{
 		"tasks":    taskVisible + ` AND t.lead_id = $1`,
 		"notes":    `SELECT to_jsonb(n) FROM notes n WHERE n.lead_id = $1 AND cw_note_seen(n.visibility)`,
-		"calls":    `SELECT to_jsonb(c) || jsonb_build_object('phone', cw_call_phone(c.phone, c.lead_id)) FROM call_events c WHERE c.lead_id = $1 AND (NOT cw_external() OR c.shared_with_client)`,
+		"calls":    `SELECT ` + callAs(leadTeam) + ` FROM call_events c WHERE c.lead_id = $1 AND (NOT cw_external() OR c.shared_with_client)`,
 		"handoffs": `SELECT to_jsonb(h) FROM handoffs h WHERE h.lead_id = $1 AND NOT cw_external()`,
 		// Co-owners: other leads at the same property under another name, each kept as its own lead (linkCoOwners).
 		"related": `SELECT jsonb_build_object('id', b.id, 'name', b.name, 'kind', k.kind) FROM lead_links k JOIN leads b ON b.id = k.related_id
