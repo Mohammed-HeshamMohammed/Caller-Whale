@@ -6,6 +6,10 @@ const INCLUDED: Record<string, (people: number) => number> = { solo: () => 5, du
 /** How many numbers an agency should have; null when its plan does not say. */
 export const numbersIncluded = (plan: string | undefined, people: number | undefined): number | null => (plan && INCLUDED[plan] ? INCLUDED[plan](Math.max(plan === "team" ? 3 : 1, people || 0)) : null);
 
+/** What a phone number may be written with, for an input's `pattern`: digits, the marks people put between them, and an extension. The
+ * server holds the same rule (phoneText in services/crm-core/opcheck.go). */
+export const PHONE_PATTERN = String.raw`[\p{Nd}\s\(\)\+\.,;:\/#\*\u2010-\u2015\-]*(?:(?:[Ee]xtension|[Ee]xt|x)[\.:\s]*\p{Nd}+)?`;
+
 export const phoneWords = (phone: string) => /^\+1\d{10}$/.test(phone) ? `(${phone.slice(2, 5)}) ${phone.slice(5, 8)}-${phone.slice(8)}` : phone;
 
 /** What one number costs, from Telnyx's own way of writing it ("1.00000"). */
@@ -36,6 +40,20 @@ export function numberState(number: StaffNumber): { words: string; look: boolean
 }
 
 export const HISTORY_WORDS: Record<string, string> = { moving: "given a code to move to another agency", not_moving: "kept here after all", moved_out: "moved to another agency", moved_in: "moved here from another agency", bought: "bought", given: "given", changed: "changed", taken_back: "taken back", held: "put on hold", released: "used again", locked: "locked", unlocked: "unlocked", freed: "opened to everyone", unpaid: "stopped because it was not paid for", covered: "used again, now that it is covered,", giving_back: "being given back", kept: "kept after all", given_back: "given back" };
+
+/** A number's calls as staff see them: the other side is its last four digits, and who called or answered is one of the agency's people. */
+export type NumberCall = { id: string; at: string; direction: string; user_id: string | null; other: string; result: string; seconds: number };
+export type NumberCalls = { days: number; out: number; in: number; answered: number; minutes: number; calls: NumberCall[]; more: boolean };
+const RESULT_WORDS: Record<string, string> = { live: "On now", answered: "Answered", voicemail: "Voicemail", refused: "Refused by the phone company", missed: "Missed", no_answer: "No answer" };
+
+/** How a call went and, when people talked, for how long. */
+export const callWords = (call: NumberCall) => `${RESULT_WORDS[call.result] || call.result}${call.seconds && call.result !== "live" ? ` · ${Math.floor(call.seconds / 60)}:${String(call.seconds % 60).padStart(2, "0")}` : ""}`;
+
+/** What a number did in its last days. */
+export const callsDone = (done: NumberCalls) => {
+  const some = (n: number, word: string) => `${n.toLocaleString("en-US")} ${word}${n === 1 ? "" : "s"}`;
+  return done.out + done.in === 0 ? `No calls in the last ${done.days} days.` : `Last ${done.days} days: ${some(done.out, "call")} made, ${done.in.toLocaleString("en-US")} came in, ${done.answered.toLocaleString("en-US")} answered, ${some(done.minutes, "minute")} talked.`;
+};
 
 /** The code a number's owner gives the owner of another agency (D444). */
 export type MoveCode = { phone_number: string; code: string; expires_at: string };

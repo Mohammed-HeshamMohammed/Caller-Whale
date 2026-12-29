@@ -47,6 +47,14 @@ test("different searches, stages and lists do not share answers", async () => {
   assert.equal(calls.length, 3);
 });
 
+test("two people's leads, and two teams', do not share answers, whatever order a filter is named in", async () => {
+  const source = createLeadSource();
+  const found = async ask => (await source.load({ limit: 25, ...ask }, async asked => ({ ids: [asked.assignee || asked.team || "all"], total: 1 }))).ids[0];
+  assert.deepEqual([await found({ assignee: "sam" }), await found({ assignee: "maya" }), await found({ team: "t1" }), await found({ assignee: "", team: "" })], ["sam", "maya", "t1", "all"]);
+  await source.load({ assignee: "sam", team: "t1", limit: 25 }, async () => ({ ids: ["both"], total: 1 }));
+  assert.deepEqual(source.peek({ team: "t1", limit: 25, assignee: "sam" }).page.ids, ["both"]);
+});
+
 test("after the records change a held page is still shown, marked stale, and asked for again", async () => {
   const source = createLeadSource();
   const calls = [];

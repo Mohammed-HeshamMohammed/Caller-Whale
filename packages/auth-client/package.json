@@ -13,6 +13,10 @@
       "types": "./human-check.d.ts",
       "default": "./human-check.jsx"
     },
+    "./steady-fetch.js": {
+      "types": "./steady-fetch.d.ts",
+      "default": "./steady-fetch.js"
+    },
     "./sign-in-flow.js": {
       "types": "./sign-in-flow.d.ts",
       "default": "./sign-in-flow.js"

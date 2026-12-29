@@ -1,9 +1,11 @@
 import { useEffect, useRef, useState } from "react";
-import { ArrowSquareOut, Bell, CalendarBlank, CheckCircle, Lifebuoy, ShieldCheck, SignOut, SlidersHorizontal, Target, UserCircle } from "@phosphor-icons/react";
+import { ArrowSquareOut, Bell, CalendarBlank, ChatTeardropText, CheckCircle, Lifebuoy, ShieldCheck, SignOut, SlidersHorizontal, Target, UserCircle } from "@phosphor-icons/react";
 import { SignInMark } from "./SignInMarks.jsx";
 import { ROLES } from "./data.ts";
 import { AVATAR_PRESETS, squareAvatar } from "./avatars.ts";
+import { PICTURES } from "./fileCheck.ts";
 import { EmailChange } from "./EmailChange.jsx";
+import { Feedback } from "./Feedback.jsx";
 import { SITE } from "./remote/api.ts";
 import { personalProfile } from "./model.ts";
 import { PhoneStatus, PhoneStatusDot } from "./PhoneStatus.jsx";
@@ -21,6 +23,7 @@ export function PersonalMenu({ onOpen }) {
   const showGoals = calls && Boolean(goals) && (hasProgress(goals) || canSetGoals(goals));
   const myGoal = (calls && goals?.people?.find(person => person.user_id === state.remote.user.id)?.goals[0]) || null;
   const [open, setOpen] = useState(false);
+  const [feedback, setFeedback] = useState(false);
   const panel = usePresence(open);
   const root = useRef(null);
   const trigger = useRef(null);
@@ -131,6 +134,10 @@ export function PersonalMenu({ onOpen }) {
                 <span>Help</span>
                 <ArrowSquareOut size={15} aria-label="Opens the website" />
               </a>
+              <button onClick={() => { setOpen(false); trigger.current?.focus(); setFeedback(true); }}>
+                <ChatTeardropText size={19} />
+                <span>Send feedback</span>
+              </button>
               <button onClick={() => { setOpen(false); signOut(); }}>
                 <SignOut size={19} />
                 <span>Sign out</span>
@@ -143,6 +150,7 @@ export function PersonalMenu({ onOpen }) {
           </div>
         </div>
       )}
+      {feedback && <Feedback onClose={() => setFeedback(false)} />}
     </div>
   );
 }
@@ -218,7 +226,7 @@ export function PersonalPage({ section = "profile" }) {
                   Upload a photo
                   <input
                     type="file"
-                    accept="image/*"
+                    accept={PICTURES}
                     onChange={async event => {
                       const file = event.target.files?.[0];
                       event.target.value = "";

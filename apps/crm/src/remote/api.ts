@@ -1,8 +1,11 @@
 // The Caller Whale API over fetch. Signing in is the auth service's job (./auth-client.js): every request here carries its
 // access token, and the organization the person is working in. No cookies: the token is the session.
 
+import { withKnownNames } from "./names.ts";
 import type { MayWrite } from "./dialer.ts";
 import { createAuth } from "@callerwhale/auth-client";
+import { steadyFetch } from "@callerwhale/auth-client/steady-fetch.js";
+import { leadFileType } from "../fileCheck.ts";
 import { inDesktopApp } from "../popout.ts";
 
 export class ApiError extends Error {
@@ -53,7 +56,7 @@ let callInProgress = () => false;
 export const setCallCheck = (check: () => boolean) => { callInProgress = check; };
 
 /** Where the auth service is, for the settings it keeps. Its paths name the organization themselves. */
-const onAuth = () => ({ base: (remembered("callerwhale.auth.url") || AUTH_SERVER).replace(/\/$/, ""), includeOrganization: false });
+export const onAuth = () => ({ base: (remembered("callerwhale.auth.url") || AUTH_SERVER).replace(/\/$/, ""), includeOrganization: false });
 
 export type FollowUpRules = { missed_call_days: number; handoff_wait_hours: number; qualified_task: boolean; can_change: boolean };
 export type ReportSchedule = { id: string; frequency: "weekly" | "monthly"; team_id: string | null; client_id: string | null; to_client: boolean; created_by: string; next_at: string; last_sent_at: string | null };
@@ -79,11 +82,10 @@ export const setOrganization = id => remember("callerwhale.org", id || "");
 export async function request(method: string, path: string, body?: unknown, { base = apiBase(), timeout = 15000, retried = false, includeOrganization = true }: { base?: string; timeout?: number; retried?: boolean; includeOrganization?: boolean } = {}): Promise<any> {
   const token = await auth.accessToken().catch(() => null);
   const org = organization();
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), timeout);
   let response;
   try {
-    response = await fetch(base + path, {
+    // The same request pressed or asked for twice goes once, and a read is tried again when the connection drops.
+    response = await steadyFetch(base + path, {
       method,
       headers: {
         "Content-Type": "application/json",
@@ -91,13 +93,10 @@ export async function request(method: string, path: string, body?: unknown, { ba
         ...(token && org && includeOrganization ? { "x-callerwhale-org": org } : {}),
       },
       body: body === undefined ? undefined : JSON.stringify(body),
-      signal: controller.signal,
-    });
+    }, { quiet: timeout });
   } catch {
-    // Unreachable or timed out: the caller treats this as offline.
+    // Unreachable, broken off or timed out: the caller treats this as offline.
     throw new ApiError(0, "offline", "The server cannot be reached");
-  } finally {
-    clearTimeout(timer);
   }
   // A token that expired in flight: refresh once and try again.
   if (response.status === 401 && token && !retried) {
@@ -113,16 +112,6 @@ export async function request(method: string, path: string, body?: unknown, { ba
   }
   if (!response.ok) throw new ApiError(response.status, data?.error?.code || data?.code || "error", data?.error?.message || (typeof data?.error === "string" && data.error) || "The server refused the request");
   return data;
-}
-
-// A browser sometimes leaves a file's type empty: the type is then taken from its extension.
-const FILE_TYPES: Record<string, string> = {
-  pdf: "application/pdf", png: "image/png", jpg: "image/jpeg", jpeg: "image/jpeg", webp: "image/webp", gif: "image/gif", txt: "text/plain", csv: "text/csv",
-  doc: "application/msword", docx: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
-  xls: "application/vnd.ms-excel", xlsx: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-};
-export function fileType(file: { name: string; type?: string }): string {
-  return file.type || FILE_TYPES[file.name.split(".").pop()?.toLowerCase() || ""] || "application/octet-stream";
 }
 
 /** A request whose body or answer is a file rather than JSON (a lead's documents). */
@@ -150,12 +139,15 @@ export async function sendFile(method: string, path: string, file?: Blob, type?:
   return response;
 }
 
+/** An answer about people, with two of the same name told apart (names.ts). */
+const named = (answer: any): any => (answer?.people ? { ...answer, people: withKnownNames(answer.people) } : answer);
+
 export const api = {
-  /** A lead's documents: listed, uploaded (up to 10 MB, internal or shared with clients), downloaded and removed. */
+  /** A lead's documents: listed, uploaded (up to 25 MB, internal or shared with clients), downloaded and removed. */
   files: {
     list: (leadId: string): Promise<any> => request("GET", `/api/v1/leads/${encodeURIComponent(leadId)}/files`),
     upload: async (leadId: string, file: File, visibility: string): Promise<any> =>
-      (await sendFile("POST", `/api/v1/leads/${encodeURIComponent(leadId)}/files?name=${encodeURIComponent(file.name)}&visibility=${encodeURIComponent(visibility)}`, file, fileType(file))).json(),
+      (await sendFile("POST", `/api/v1/leads/${encodeURIComponent(leadId)}/files?name=${encodeURIComponent(file.name)}&visibility=${encodeURIComponent(visibility)}`, file, leadFileType(file.name))).json(),
     download: async (id: string): Promise<Blob> => (await sendFile("GET", `/api/v1/files/${encodeURIComponent(id)}`)).blob(),
     remove: (id: string): Promise<any> => request("DELETE", `/api/v1/files/${encodeURIComponent(id)}`),
   },
@@ -207,13 +199,15 @@ export const api = {
     request("GET", `/api/v1/assignments/holders?${new URLSearchParams({ stage, project, ...(open ? { open: "1" } : {}), ...(phone ? { phone: "1" } : {}) })}`),
   startAssignment: (body: unknown): Promise<any> => request("POST", "/api/v1/assignments", body),
   assignment: (id: string): Promise<any> => request("GET", `/api/v1/assignments/${encodeURIComponent(id)}`),
-  goals: (): Promise<any> => request("GET", "/api/v1/goals"),
-  attendance: (from: string, to: string): Promise<any> => request("GET", `/api/v1/workforce/attendance?from=${from}&to=${to}`),
+  goals: (): Promise<any> => request("GET", "/api/v1/goals").then(named),
+  attendance: (from: string, to: string): Promise<any> => request("GET", `/api/v1/workforce/attendance?from=${from}&to=${to}`).then(named),
   myShift: (): Promise<any> => request("GET", "/api/v1/workforce/shift"),
   statusRules: (): Promise<any> => request("GET", "/api/v1/workforce/status-rules"),
   saveStatusRules: (rules: Record<string, unknown>): Promise<any> => request("PUT", "/api/v1/workforce/status-rules", rules),
   shifts: (): Promise<any> => request("GET", "/api/v1/workforce/shifts"),
   setShift: (user: string, body: Record<string, unknown>): Promise<any> => request("PUT", `/api/v1/workforce/shifts/${encodeURIComponent(user)}`, body),
+  /** Many days at once, each approved as it stands. */
+  approveTimesheetDays: (days: { user_id: string; day: string }[]): Promise<any> => request("POST", "/api/v1/workforce/timesheets/approve", { days }),
   setTimesheetDay: (user: string, day: string, body: Record<string, unknown>): Promise<any> => request("PUT", `/api/v1/workforce/timesheets/${encodeURIComponent(user)}/${day}`, body),
   qaScorecards: (): Promise<any> => request("GET", "/api/v1/qa/scorecards"),
   saveQaScorecard: (body: Record<string, unknown>, id = ""): Promise<any> => request(id ? "PUT" : "POST", `/api/v1/qa/scorecards${id ? "/" + encodeURIComponent(id) : ""}`, body),
@@ -223,7 +217,7 @@ export const api = {
   addQaReview: (body: Record<string, unknown>): Promise<any> => request("POST", "/api/v1/qa/reviews", body),
   seeQaReview: (id: string): Promise<any> => request("POST", `/api/v1/qa/reviews/${encodeURIComponent(id)}/seen`),
   setGoal: (body: Record<string, unknown>): Promise<any> => request("PUT", "/api/v1/goals", body),
-  memberStats: (from: string, to: string): Promise<any> => request("GET", `/api/v1/stats/members?from=${from}&to=${to}`),
+  memberStats: (from: string, to: string): Promise<any> => request("GET", `/api/v1/stats/members?from=${from}&to=${to}`).then(named),
   memberActivity: (user: string, before = 0): Promise<any> => request("GET", `/api/v1/stats/members/${encodeURIComponent(user)}/activity${before ? `?before=${before}` : ""}`),
   projects: () => request("GET", "/api/v1/projects"),
   deleteProject: (id: string): Promise<any> => request("DELETE", `/api/v1/projects/${id}`, undefined, { timeout: 120000 }),

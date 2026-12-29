@@ -3,6 +3,7 @@ import { ArrowUpRight } from "@phosphor-icons/react";
 import { api, SITE } from "./remote/api.ts";
 import { sizeWords } from "./workspace-settings.ts";
 import { Badge, Card } from "./ui.jsx";
+import { SkeletonLines } from "./Skeleton.jsx";
 
 const STATES = { up: ["Working", "good"], degraded: ["Slow or partly working", "peach"], down: ["Not working", "danger"] };
 const EVERY = 60_000;
@@ -57,7 +58,7 @@ export function ServicesStatus() {
       </Card>
       <Card title="File storage" subtitle="The documents kept with your leads.">
         {storageError && <p className="notice bad" role="alert">{storageError}</p>}
-        {!storage && !storageError && <p className="muted">Loading…</p>}
+        {!storage && !storageError && <SkeletonLines />}
         {storage && (
           <div className="settings-form">
             <p className="storage-used">

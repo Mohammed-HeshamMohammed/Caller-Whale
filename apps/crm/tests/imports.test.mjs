@@ -4,7 +4,7 @@ import { ApiError } from "../src/remote/api.ts";
 import { SOURCE_IMPORT_FIELDS, follow, mappingBody, mappingProblem, sha256Hex, uploadFile } from "../src/remote/imports.ts";
 
 const file = (size, name = "owners.csv") =>
-  Object.assign(new Blob([new Uint8Array(size).map((_, i) => i % 251)]), {
+  Object.assign(new Blob([new Uint8Array(size).map((_, i) => 32 + (i % 90))]), {
     name,
   });
 

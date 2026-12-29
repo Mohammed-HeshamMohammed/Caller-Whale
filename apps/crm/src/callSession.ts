@@ -4,6 +4,8 @@ import { useSyncExternalStore } from "react";
 // and what has been said so far. It lives outside any page so the call, its caption bar and the assistant carry on
 // while you move around the app (and so a pop-out window can mirror it).
 const CAPTIONS_KEY = "callerwhale.full-crm.captions";
+// The dialer's id of the call on screen, kept in this tab so a refresh finds the call again (calling.ts resume). Nothing else is kept.
+const CALL_KEY = "callerwhale.full-crm.call";
 
 function read(key, fallback) {
   try {
@@ -59,11 +61,24 @@ export const getCallSession = () => session;
 export function setCallSession(patch) {
   session = { ...session, ...patch };
   try {
+    if ("serverCallId" in patch) {
+      if (session.serverCallId) window.sessionStorage.setItem(CALL_KEY, session.serverCallId);
+      else window.sessionStorage.removeItem(CALL_KEY);
+    }
     if ("captions" in patch) window.localStorage.setItem(CAPTIONS_KEY, session.captions ? "on" : "off");
   } catch {
     /* The choice still holds for this session. */
   }
   listeners.forEach(listener => listener());
+}
+
+/** The call this tab was on before it was refreshed, or "". */
+export function keptCall(): string {
+  try {
+    return window.sessionStorage.getItem(CALL_KEY) || "";
+  } catch {
+    return "";
+  }
 }
 
 /** Starting another call is blocked until the current call's outcome has been saved. Checked before any call is placed. */
@@ -106,6 +121,15 @@ export function beginServerCall(lead, serverCallId, mode = "dialer") {
   return true;
 }
 
+/** Puts a call the dialer knows back on screen after a refresh, as it stands: ringing, in progress, or over with its outcome still to say. */
+export function resumeServerCall(lead, call: { id: string; created_at?: string; initiated_at?: string | null; answered_at?: string | null; ended_at?: string | null }) {
+  if (session.active || session.awaitingOutcome) return false;
+  startSession(lead, "dialer", call.id);
+  setCallSession({ startedAt: Date.parse(call.initiated_at || call.created_at || "") || Date.now(), answeredAt: call.answered_at ? Date.parse(call.answered_at) : null });
+  if (call.ended_at) setCallSession({ active: false, awaitingOutcome: true, endedAt: Date.parse(call.ended_at) });
+  return true;
+}
+
 /** The other side answered. Only the first answer counts. */
 export function markAnswered(at = Date.now()) {
   if (session.active && !session.answeredAt) setCallSession({ answeredAt: at });
@@ -118,7 +142,7 @@ export function endDemoCall(endedBy = "agent") {
   // The dialer records its calls to leads in the CRM itself, so those do not go in the page's call log.
   if (session.mode === "dialer" && !session.lead.adHoc) return true;
   // The dialer's list of these calls (typedCalls) has the same call under the dialer's id, and replaces this one.
-  const call = { id: session.serverCallId || session.callId, leadId: session.lead.adHoc ? null : session.lead.id, name: session.lead.adHoc ? "" : session.lead.name, phone: session.lead.phone, startedAt: session.startedAt, answeredAt: session.answeredAt, endedAt: session.endedAt, endedBy, answered: Boolean(session.answeredAt) };
+  const call = { id: session.serverCallId || session.callId, leadId: session.lead.adHoc ? null : session.lead.id, name: session.lead.adHoc ? "" : session.lead.name, phone: session.lead.phone, direction: "outgoing", startedAt: session.startedAt, answeredAt: session.answeredAt, endedAt: session.endedAt, endedBy, answered: Boolean(session.answeredAt) };
   logListeners.forEach(listener => listener(call));
   return true;
 }

@@ -5,6 +5,7 @@ import { useCrm } from "./context.jsx";
 import { capability, visibleLeads, visibleThreads } from "./model.ts";
 import { helpFor, reasonFor, textId } from "./remote/leadtalk.ts";
 import { Button, Empty, Field, formatPhone, Modal, Search } from "./ui.jsx";
+import { SkeletonLines } from "./Skeleton.jsx";
 
 // Texts and emails with leads in a signed-in workspace (remote/leadtalk.ts): the conversation by text in the Inbox and beside a call,
 // and a new email in Mail. Where something may not be sent, the reason takes the composer's place, with what helps beside it.
@@ -189,7 +190,7 @@ export function TextConversation({ thread, onSent }) {
         ))}
         {thread.loaded && !thread.messages.length && <p className="muted text-start">No texts with {thread.title || "this lead"} yet.</p>}
       </div>
-      {!writing && !error && <p className="muted" role="status">Loading the conversation…</p>}
+      {!writing && !error && <SkeletonLines>Loading the conversation…</SkeletonLines>}
       {!writing && error && (
         <div className="notice bad why-not" role="alert">
           <span>{error}</span>
@@ -225,7 +226,7 @@ export function TextLead({ lead, onClose }) {
             }}
           />
         ) : (
-          <p className="muted" role="status">Loading the conversation…</p>
+          <SkeletonLines>Loading the conversation…</SkeletonLines>
         )}
         <button type="button" className="text-link" onClick={() => navigate("work/inbox?lead=" + lead.id)}>Open in Inbox</button>
       </div>
@@ -352,7 +353,7 @@ export function EmailLead({ initialLead, onSent, onClose }) {
 export function TalkEmpty({ of, children }) {
   const { state } = useCrm();
   const status = state.talk?.status[of];
-  if (status === "loading") return <p className="muted" role="status">Loading…</p>;
+  if (status === "loading") return <SkeletonLines />;
   if (status === "error") return <Empty title={of === "texts" ? "Texts did not load" : "Emails did not load"}>The server did not answer. This page keeps trying.</Empty>;
   return children;
 }

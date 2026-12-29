@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { api } from "./remote/api.ts";
 import { Badge, Button, Card, Field, Select, count } from "./ui.jsx";
+import { SkeletonLines } from "./Skeleton.jsx";
 
 const label = {
   loaded: "Not processed",
@@ -52,7 +53,7 @@ export function SourceRows({ jobs, navigate }) {
       {jobs.map(item => <option key={item.id} value={item.id}>{item.filename} · {new Date(item.created_at).toLocaleString()}</option>)}
     </Select></Field>}
     {error && <p className="notice" role="alert">{error}</p>}
-    {!page && !error && <p className="muted">Loading source rows…</p>}
+    {!page && !error && <SkeletonLines>Loading source rows…</SkeletonLines>}
     {page && rows.length === 0 && <p className="muted">{job?.status === "uploading" || job?.status === "queued" || job?.status === "loading"
       ? "Source rows will appear here as the worker reads the uploaded file."
       : "No source rows are available for this upload."}</p>}

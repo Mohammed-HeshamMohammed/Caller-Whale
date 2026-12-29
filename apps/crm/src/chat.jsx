@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { ArrowBendUpLeft, ChartBar, FileText, Image, MapPin, Plus, Smiley, UserCircle, X } from "@phosphor-icons/react";
 import { PEOPLE } from "./data.ts";
+import { PICTURES } from "./fileCheck.ts";
 import { REACTIONS, messagePreview } from "./model.ts";
 import { Empty, Field, Modal } from "./ui.jsx";
 
@@ -52,7 +53,7 @@ export function AttachMenu({ thread, lead, leads, onAttach, onPoll }) {
   };
   const send = (file, asPhoto) => {
     if (!file) return;
-    const image = asPhoto && file.type.startsWith("image/");
+    const image = asPhoto && PICTURES.split(",").includes(file.type);
     if (image && file.size <= PHOTO_LIMIT) {
       const reader = new FileReader();
       reader.onload = () => onAttach({ kind: "photo", file: { name: file.name, size: file.size, src: reader.result } });
@@ -193,7 +194,7 @@ export function ExpressionPanel({ online, onEmoji, onGif }) {
             <Empty title="GIFs need a connection">They come back as soon as you are online.</Empty>
           ) : (
             <>
-              <input className="gif-search" type="search" aria-label="Search GIFs" placeholder="Search GIPHY" value={query} onChange={event => setQuery(event.target.value)} />
+              <input maxLength={100} className="gif-search" type="search" aria-label="Search GIFs" placeholder="Search GIPHY" value={query} onChange={event => setQuery(event.target.value)} />
               {gifs.status === "error" && <p className="gif-note">{gifs.error}</p>}
               <div className="gif-grid" aria-busy={gifs.status === "loading"}>
                 {gifs.items.map(gif => (

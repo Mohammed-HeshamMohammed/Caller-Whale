@@ -7,6 +7,7 @@ import { api } from "./remote/api.ts";
 import { clearDraft, loadDraft, saveDraft } from "./handoff-draft.ts";
 import { answersInWords, missingAnswers, shownAnswers, shownQuestions } from "./handoff-form.ts";
 import { Field, Modal, Select } from "./ui.jsx";
+import { SkeletonLines } from "./Skeleton.jsx";
 
 // The agency's form, kept for the session after the first handoff opens it, and read again in the background each time.
 let knownForm = null;
@@ -98,10 +99,10 @@ export function HandoffDialog({ lead, onClose, onSent, fillOnly = false }) {
             </Select>
           </Field>
         )}
-        {form === null && <p className="muted" role="status">Loading the agency's handoff form…</p>}
+        {form === null && <SkeletonLines>Loading the agency's handoff form…</SkeletonLines>}
         {form !== null && !withForm && (
           <Field label="Qualification & seller context">
-            <textarea aria-label="Handoff context" required={!fillOnly} value={note} onChange={event => setNote(event.target.value)} />
+            <textarea maxLength={20000} aria-label="Handoff context" required={!fillOnly} value={note} onChange={event => setNote(event.target.value)} />
           </Field>
         )}
         {withForm &&

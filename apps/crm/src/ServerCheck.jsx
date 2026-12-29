@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { ArrowRight, CheckCircle, ShieldCheck } from "@phosphor-icons/react";
 import { useCrm } from "./context.jsx";
+import { BLOCK_ENDINGS, REGISTRY_ENDINGS, registryProblem } from "./fileCheck.ts";
 import { LiquidProgress } from "./LiquidProgress.jsx";
 import { Button, Empty, Field, LeadLink, Status, count, tidyCase } from "./ui.jsx";
 import { countsLeads, hasResults, isRunning, progressOf, serverChecks, serviceMissing } from "./remote/server-check.ts";
@@ -261,6 +262,7 @@ export function ServerCheckResults({ server, leads, onRun, onContinue }) {
       {check.rows > rows.shown && rows.shown > 0 && (
         <p className="muted">The first {count(rows.shown)} results are shown here. Save the check to see every verdict on its lead.</p>
       )}
+      {check.state === "done" && <p className="muted">These results are not on your leads yet. They wait here for 7 days, only for you.</p>}
       <Button variant="primary" onClick={onContinue}>
         {check.state === "saved" ? "See what was saved" : "Continue to save"} <ArrowRight size={16} />
       </Button>
@@ -270,15 +272,24 @@ export function ServerCheckResults({ server, leads, onRun, onContinue }) {
 
 /** The registry and number block files a person brings to a check on the server: used for that check, then deleted there. */
 export function ServerCheckFiles({ files, onChange }) {
+  const [problems, setProblems] = useState({});
+  const choose = async (key, accept, input) => {
+    const chosen = [...input.files];
+    const problem = await registryProblem(chosen, accept);
+    setProblems(previous => ({ ...previous, [key]: problem }));
+    if (problem) input.value = "";
+    onChange(previous => ({ ...previous, [key]: problem ? [] : chosen }));
+  };
   const picker = (key, title, description, accept) => (
     <Field label={title} help={(files[key].length ? files[key].map(file => file.name).join(", ") + ". " : "") + description}>
-      <input type="file" multiple accept={accept} onChange={event => onChange({ ...files, [key]: [...event.target.files] })} />
+      <input type="file" multiple accept={accept} onChange={event => void choose(key, accept, event.target)} />
+      {problems[key] && <span className="notice" role="alert">{problems[key]}</span>}
     </Field>
   );
   return (
     <>
-      {picker("dnc", "National Do Not Call Registry file (optional)", "Your agency's own download from telemarketing.donotcall.gov, no older than 31 days. Used for this check, then deleted.", ".txt,.csv,.zip,.xml,.dat")}
-      {picker("blocks", "NANPA number block file (optional)", "Central office code file from nanpa.com. Marks numbers nobody can have.", ".txt,.csv,.zip,.tsv,.dat")}
+      {picker("dnc", "National Do Not Call Registry file (optional)", "Your agency's own download from telemarketing.donotcall.gov, no older than 31 days. Used for this check, then deleted.", REGISTRY_ENDINGS)}
+      {picker("blocks", "NANPA number block file (optional)", "Central office code file from nanpa.com. Marks numbers nobody can have.", BLOCK_ENDINGS)}
     </>
   );
 }

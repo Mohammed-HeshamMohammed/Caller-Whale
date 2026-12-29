@@ -48,13 +48,13 @@ function NewEmail({ leads, initialLead, onSend, onClose }) {
           </Select>
         </Field>
         <Field label="Cc">
-          <input value={form.cc} onChange={set("cc")} placeholder="Optional, separate with commas" />
+          <input maxLength={1000} value={form.cc} onChange={set("cc")} placeholder="Optional, separate with commas" />
         </Field>
         <Field label="Subject">
           <input value={form.subject} maxLength={200} onChange={set("subject")} placeholder="Your property on Baywood Drive" required />
         </Field>
         <Field label="Message">
-          <textarea value={form.text} onChange={set("text")} rows={8} required />
+          <textarea maxLength={50000} value={form.text} onChange={set("text")} rows={8} required />
         </Field>
         <button type="submit" className="button primary" disabled={!ready}>
           <PaperPlaneTilt size={16} /> Send email

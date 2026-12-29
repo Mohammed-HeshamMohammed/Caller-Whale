@@ -1,7 +1,8 @@
 import { useEffect, useState } from "react";
 import { DISPOSITIONS, answerIncoming, declineIncoming, dialLead, hangUp, phoneConnected, skipWrapUp, startPhone, toggleMute, usePhone, wrapUp } from "./remote/phone.ts";
+import { useCrm } from "./context.jsx";
 import { useRing } from "./SoundCheck.jsx";
-import { Button, Select } from "./ui.jsx";
+import { Button, Select, formatPhone } from "./ui.jsx";
 
 function Elapsed({ since }) {
   const [now, setNow] = useState(Date.now());
@@ -12,6 +13,7 @@ function Elapsed({ since }) {
 
 /** The phone panel: the call a person is on, and how it went. It shows only then; their status is in the avatar menu (PhoneStatus). */
 export function PhonePanel() {
+  const { state, navigate } = useCrm();
   const phone = usePhone();
   const [open, setOpen] = useState(false);
   const [message, setMessage] = useState("");
@@ -19,7 +21,7 @@ export function PhonePanel() {
   const [callbackAt, setCallbackAt] = useState("");
   const [notes, setNotes] = useState("");
   const [busy, setBusy] = useState(false);
-  useRing(Boolean(phone.call && !phone.call.answered));
+  useRing(Boolean((phone.call && !phone.call.answered) || (phone.incoming && !phone.incoming.answering)));
   useEffect(() => { if (phoneConnected()) void startPhone(); }, []);
   useEffect(() => { if (phone.call || phone.wrapUp || phone.incoming) setOpen(true); }, [phone.call, phone.wrapUp, phone.incoming]);
 
@@ -34,17 +36,25 @@ export function PhonePanel() {
     setBusy(false);
   };
 
+  const answer = async () => {
+    setMessage("");
+    setMessage(await answerIncoming());
+  };
+
   if (!phone.call && !phone.wrapUp && !phone.incoming) return null;
-  const label = phone.call ? `${phone.call.state === "talking" ? "On a call" : "Calling"}: ${phone.call.leadName}` : phone.wrapUp ? "How did it go?" : "Incoming call";
+  const caller = phone.incoming;
+  const label = caller ? "Incoming call" : phone.call ? `${phone.call.state === "talking" ? "On a call" : "Calling"}: ${phone.call.leadName}` : "How did it go?";
+  const openLead = id => id && state.leads.some(lead => lead.id === id) && <Button onClick={() => navigate("work/leads/" + id)}>Open lead</Button>;
   return (
     <aside className="live-phone" aria-label="Phone">
       <button type="button" className="phone-tab" onClick={() => setOpen(value => !value)} aria-expanded={open}><span className={"phone-dot" + (phone.call ? " status-on-call" : "")} aria-hidden="true" />{label}</button>
       {open && (
         <div className="phone-body">
-          {phone.incoming && (
-            <div className="phone-call">
-              <strong>A lead is calling</strong>
-              <div className="phone-actions"><Button variant="primary" onClick={answerIncoming}>Answer</Button><Button onClick={declineIncoming}>Decline</Button></div>
+          {caller && (
+            <div className="phone-call" role="alert">
+              <strong>{caller.id ? caller.name || formatPhone(caller.phone) || "Unknown number" : "Someone is calling"}</strong>
+              <span className="muted">{caller.answering ? "Connecting…" : [caller.name && formatPhone(caller.phone), caller.id && !caller.leadID && "Not one of your leads", caller.to && "To " + formatPhone(caller.to)].filter(Boolean).join(" · ") || "Checking who it is…"}</span>
+              <div className="phone-actions"><Button variant="primary" disabled={caller.answering} onClick={() => void answer()}>Answer</Button><Button onClick={declineIncoming}>Decline</Button>{openLead(caller.leadID)}</div>
             </div>
           )}
           {phone.call && (
@@ -54,6 +64,7 @@ export function PhonePanel() {
               <div className="phone-actions">
                 {phone.call.state === "talking" && <Button onClick={toggleMute}>{phone.muted ? "Unmute" : "Mute"}</Button>}
                 <Button variant="danger-button" onClick={() => void hangUp()}>Hang up</Button>
+                {phone.call.incoming && openLead(phone.call.leadID)}
               </div>
             </div>
           )}

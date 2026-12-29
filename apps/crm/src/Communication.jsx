@@ -5,6 +5,7 @@ import { registrationView } from "./carrierRegistration.ts";
 import { api } from "./remote/api.ts";
 import { dialer, dialerBase } from "./remote/dialer.ts";
 import { Badge, Button, Card, Checkbox, Field, Select, formatPhone } from "./ui.jsx";
+import { SkeletonLines } from "./Skeleton.jsx";
 
 const clock = hour => new Date(2000, 0, 1, hour).toLocaleTimeString("en-US", { hour: "numeric" });
 const range = (from, until) => Array.from({ length: until - from + 1 }, (_, i) => from + i);
@@ -72,7 +73,7 @@ function CallSettings({ notify }) {
   return (
     <Card title="Calls" subtitle="Calls go out through Telnyx." action={phone && <Badge tone={phone.practice ? "peach" : calling.length ? "good" : ""}>{phone.practice ? "Practice calls" : calling.length ? "Ready" : "No number yet"}</Badge>}>
       {error && <p className="notice bad" role="alert">{error}</p>}
-      {!phone && !error && <p className="muted">Loading…</p>}
+      {!phone && !error && <SkeletonLines />}
       {phone && (
         <div className="settings-form">
           <div>
@@ -171,7 +172,7 @@ function TextSettings({ notify }) {
   return (
     <Card title="Texts" subtitle="Texts go out through Telnyx, from registered senders only." action={view && <Badge tone={view.tone}>{view.badge}</Badge>}>
       {error && <p className="notice bad" role="alert">{error}</p>}
-      {!view && !error && <p className="muted">Loading…</p>}
+      {!view && !error && <SkeletonLines />}
       <div className="settings-form">
         {view && <p className="body-copy">{view.text}</p>}
         <div className="row">
@@ -220,7 +221,7 @@ function EmailSettings({ notify }) {
   return (
     <Card title="Email" subtitle="The address every email to a lead must carry, and how long a reply may wait." action={email && <Badge tone={email.set_up ? "good" : ""}>{email.set_up ? "Ready" : "Not open yet"}</Badge>}>
       {error && <p className="notice bad" role="alert">{error}</p>}
-      {!email && !error && <p className="muted">Loading…</p>}
+      {!email && !error && <SkeletonLines />}
       {email && (
         <div className="settings-form">
           {!email.set_up && <p className="notice subtle">Caller Whale has not opened email to leads yet. What you save here is used as soon as it does.</p>}
@@ -321,7 +322,7 @@ function EmailDomains({ notify }) {
             }}
           >
             <Field label="Your domain">
-              <input value={domain} placeholder="mail.youragency.com" required onChange={event => setDomain(event.target.value)} />
+              <input maxLength={200} value={domain} placeholder="mail.youragency.com" required onChange={event => setDomain(event.target.value)} />
             </Field>
             <Button type="submit" disabled={busy}>
               Add

@@ -31,8 +31,8 @@ export type DialerCall = {
   notes?: string;
 };
 
-/** A finished call to a number that is not a lead (typedCalls in services/telnyx/dial_pad.go). The CRM has no lead to log it on. */
-export type TypedCall = { id: string; user_id: string; phone: string; started_at: string; answered_at: string | null; ended_at: string; ended_by_contact: boolean; outcome: string };
+/** A finished call to or from a number that is not a lead (typedCalls in services/telnyx/dial_pad.go). The CRM has no lead to log it on. */
+export type TypedCall = { id: string; user_id: string; direction?: "incoming" | "outgoing"; phone: string; recording_url?: string; started_at: string; answered_at: string | null; ended_at: string; ended_by_contact: boolean; outcome: string };
 
 /** A call's captions (callCaptions in services/telnyx/captions.go). */
 export type CaptionLine = { id: number; at: string; speaker: "lead" | "agent"; text: string; confidence: number | null; translation?: string | null };
@@ -124,7 +124,9 @@ export function dialerClient(send: Send = request, base: () => string = dialerBa
     /** Whether this person may call numbers that are not leads, and who managers turned it on for (GET, PUT /api/v1/calls/dial-pad). */
     dialPad: (): Promise<DialPad> => call("GET", "/api/v1/calls/dial-pad"),
     setDialPad: (who: "everyone" | "team" | "me", on: boolean, teamId = ""): Promise<DialPad> => call("PUT", "/api/v1/calls/dial-pad", { for: who, team_id: teamId, on }),
-    /** The last 90 days' calls to numbers that are not leads: the person's own, or everyone's for someone who sees the whole agency. */
+    /** A link that plays a call's recording, good for a few minutes (playRecording in services/telnyx/recordings.go). */
+    recording: (id: string): Promise<string> => call("GET", `/api/v1/calls/${encodeURIComponent(id)}/recording`).then(answer => answer.url),
+    /** The last 90 days' calls to and from numbers that are not leads: the person's own, or everyone's for someone who sees the whole agency. */
     typedCalls: (): Promise<TypedCall[]> => call("GET", "/api/v1/calls/typed").then(answer => answer.calls || []),
     get: (id: string): Promise<DialerCall> => call("GET", `/api/v1/calls/${encodeURIComponent(id)}`),
     /** The call's captions after line `after` (0: all of them), what each side is still saying, and the signals read from them. */
@@ -149,8 +151,9 @@ export function dialerClient(send: Send = request, base: () => string = dialerBa
     /** A number that is no lead yet becomes one: a new lead by that name, or a lead there is, whose number it then is. */
     strangerLead: (id: string, made: { name?: string; leadId?: string }): Promise<{ lead_id: string }> =>
       call("POST", `/api/v1/sms/threads/${encodeURIComponent(id)}/${made.leadId ? "link-lead" : "add-lead"}`, made.leadId ? { lead_id: made.leadId } : { name: made.name }),
-    /** Texts the lead from the agency's number. `sendAt` (a moment) waits for it, and for the lead's hours. */
-    sendText: (leadId: string, text: string, sendAt = ""): Promise<LeadText> => call("POST", "/api/v1/sms", { lead_id: leadId, text, ...(sendAt ? { send_at: sendAt } : {}) }),
+    /** Texts the lead from the agency's number. `sendAt` (a moment) waits for it, and for the lead's hours. Asked for again with the same
+     * `id`, it is not sent again. */
+    sendText: (leadId: string, text: string, sendAt = "", id = ""): Promise<LeadText> => call("POST", "/api/v1/sms", { lead_id: leadId, text, ...(sendAt ? { send_at: sendAt } : {}), ...(id ? { id } : {}) }),
     /** The lead agreed to texts, on a form or on a call. */
     textConsent: (leadId: string, source: "form" | "call"): Promise<unknown> => call("POST", "/api/v1/sms/consent", { lead_id: leadId, source }),
     /** The person's answer to whether a lead's reply means "stop texting me". */

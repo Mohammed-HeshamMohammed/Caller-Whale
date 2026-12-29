@@ -4,6 +4,8 @@ const SKIN = ["#f6d5bd", "#e9b994", "#d19a73", "#a96f4c", "#7b4c32", "#f2c7a5"];
 const HAIR = ["#2b2018", "#4a3020", "#7a5230", "#b98a4e", "#1d1d1d", "#8c8c8c", "#a8442a"];
 const SHIRT = ["#805015", "#2c6a1e", "#3d5a80", "#6b4a8a", "#8a342b", "#44311d", "#2f6f6a"];
 
+import { pictureProblem } from "./fileCheck.ts";
+
 export const AVATAR_PRESETS = Array.from({ length: 12 }, (_, index) => "preset:" + (index + 1));
 
 function hash(text) {
@@ -76,9 +78,10 @@ export function avatarSources(choice, name) {
 }
 
 /** Crops an uploaded image to a small square so it fits comfortably in local storage. */
-export function squareAvatar(file, size = 160) {
+export async function squareAvatar(file, size = 160) {
+  const problem = await pictureProblem(file);
+  if (problem) throw new Error(problem);
   return new Promise((resolve, reject) => {
-    if (!file.type.startsWith("image/")) return reject(new Error("Choose an image file."));
     const url = URL.createObjectURL(file);
     const image = new Image();
     image.onload = () => {

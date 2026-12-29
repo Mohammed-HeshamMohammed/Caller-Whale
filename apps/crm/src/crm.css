@@ -1577,8 +1577,12 @@ input[type="checkbox"]:not([role="switch"]):disabled {
   margin: 0 auto;
   line-height: 1.65;
 }
-.empty > .button {
+.empty > .button,
+.empty > .row {
   margin-top: 19px;
+}
+.empty > .row {
+  justify-content: center;
 }
 .kanban {
   display: flex;
@@ -8257,6 +8261,7 @@ p, li, .notice { text-wrap: pretty; } /* no single word left alone on the last l
 @media (max-width: 900px) { .metrics-grid:has(.sk-metric) { grid-template-columns: repeat(2, minmax(0, 1fr)); } .sk-two, .sk-detail, .sk-split { grid-template-columns: 1fr; } }
 @media (prefers-reduced-motion: reduce) { .sk { animation: none; } }
 .sk-after { margin-top: 8px; }
+.sk-lines { display: grid; gap: 12px; padding: 6px 0; }
 
 /* ---- Leads: actions beside the filters, and a pager that keeps its shape as the numbers grow ---- */
 .filter-actions { display: flex; align-items: center; gap: 10px; margin-left: auto; }
@@ -9189,6 +9194,8 @@ html:has(.crm-window) {
 .call-log-tools .search { flex: 1 1 220px; max-width: 360px; margin: 0; }
 .call-log .row-actions { display: flex; gap: 8px; align-items: center; }
 .call-log-note { display: block; margin-top: 2px; }
+.call-log-direction { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+.call-recording { display: block; width: 150px; height: 36px; }
 .call-log .row-actions .button { min-height: 36px; padding: 6px 12px; font-size: 12px; white-space: nowrap; }
 
 /* Leads page */
@@ -9339,4 +9346,9 @@ html:has(.crm-window) {
 }
 .email-to > span {
   color: var(--muted, #5b6e88);
+}
+.report-heading {
+  margin: 4px 0 12px;
+  font-size: 15px;
+  font-weight: 500;
 }

@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { api } from "./remote/api.ts";
 import { Card, Checkbox } from "./ui.jsx";
+import { SkeletonLines } from "./Skeleton.jsx";
 
 /** The owner's switch, team by team: agents see a lead's whole phone number, or only its last four digits (D163). Team leads,
  * admins and the owner always see whole numbers; the dialer dials the real number either way. */
@@ -43,7 +44,7 @@ export function PhoneNumbers({ notify }) {
   return (
     <Card title="Phone numbers" subtitle="Agents see only the last four digits of a lead's number unless you show their team full numbers. Team leads, admins and you always see them.">
       {error && <p className="notice bad" role="alert">{error}</p>}
-      {teams === null && !error && <p className="muted">Loading the teams…</p>}
+      {teams === null && !error && <SkeletonLines>Loading the teams…</SkeletonLines>}
       {teams?.length === 0 && <p className="muted">There are no teams yet.</p>}
       <div className="phone-number-teams">
         {(teams || []).map(team => (

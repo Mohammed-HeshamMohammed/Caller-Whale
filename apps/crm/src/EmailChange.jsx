@@ -142,7 +142,7 @@ export function EmailChange({ profile, dispatch, notify }) {
       }}
     >
       <Field label="Email address" help="Changing it asks you to confirm the new address first.">
-        <input type="email" value={draft} onChange={event => setDraft(event.target.value)} placeholder={profile.email} aria-invalid={Boolean(draftError)} />
+        <input maxLength={254} type="email" value={draft} onChange={event => setDraft(event.target.value)} placeholder={profile.email} aria-invalid={Boolean(draftError)} />
       </Field>
       <div className="email-current">
         <CheckCircle size={16} weight="fill" />

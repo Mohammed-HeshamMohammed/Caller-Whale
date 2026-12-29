@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { api } from "./remote/api.ts";
-import { Badge, Button, Card, DataTable, Segmented, useTableView } from "./ui.jsx";
+import { Badge, Button, Card, DataTable, Segmented, downloadCsv, useTableView } from "./ui.jsx";
+import { SkeletonLines } from "./Skeleton.jsx";
 
 const RANGES = [
   { id: "today", label: "Today", days: 1 },
@@ -101,20 +102,15 @@ export function TeamMonitor() {
     ["callbacks", "bad", "worked", "held", "open"],
   );
   const download = () => {
-    const cell = value => `"${String(value ?? "").replaceAll('"', "'")}"`;
-    const lines = [["Person", "Calls", "Reached", "Qualified", "Callbacks", "Wrong numbers", "Do not call", "Leads worked", "Leads held", "Tasks done", "Open tasks", "Overdue tasks", "Last active"].join(",")];
-    for (const row of rows) lines.push([row.name, row.dials, row.connects, row.qualified, row.callbacks, row.bad_numbers, row.do_not_call, row.leads_worked, row.leads_held, row.tasks_done, row.tasks_open, row.tasks_overdue, row.last_active || ""].map(cell).join(","));
-    const link = document.createElement("a");
-    link.href = URL.createObjectURL(new Blob([lines.join("\n") + "\n"], { type: "text/csv" }));
-    link.download = `team-results-${data?.from || ""}-to-${data?.to || ""}.csv`;
-    link.click();
-    setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+    const lines = [["Person", "Calls", "Reached", "Qualified", "Callbacks", "Wrong numbers", "Do not call", "Leads worked", "Leads held", "Tasks done", "Open tasks", "Overdue tasks", "Last active"]];
+    for (const row of rows) lines.push([row.name, row.dials, row.connects, row.qualified, row.callbacks, row.bad_numbers, row.do_not_call, row.leads_worked, row.leads_held, row.tasks_done, row.tasks_open, row.tasks_overdue, row.last_active || ""]);
+    downloadCsv(`team-results-${data?.from || ""}-to-${data?.to || ""}.csv`, lines);
   };
   const recent = row => (
     <div className="team-activity" aria-live="polite">
       <h3>Recent activity · {row.name}</h3>
       {activity.loading ? (
-        <p className="muted">Loading…</p>
+        <SkeletonLines />
       ) : activity.error ? (
         <p className="notice bad">{activity.error}</p>
       ) : activity.events.length === 0 ? (

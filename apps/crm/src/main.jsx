@@ -1,6 +1,7 @@
 import React from "react";
 import { createRoot } from "react-dom/client";
 import { App } from "./App.jsx";
+import { ErrorBoundary } from "./ErrorBoundary.jsx";
 import "@fontsource-variable/schibsted-grotesk";
 import "./styles.css";
 import "./crm.css";
@@ -13,11 +14,13 @@ installErrorReports(`${AUTH_SERVER}/v1/client-errors`, "crm", String(import.meta
 const root = createRoot(document.getElementById("root"));
 if (window.location.hash.startsWith("#/captions-window")) {
   // The floating caption window: just the caption bar, streamed from the main window.
-  import("./CaptionsWindow.jsx").then(({ CaptionsWindow }) => root.render(<CaptionsWindow />));
+  import("./CaptionsWindow.jsx").then(({ CaptionsWindow }) => root.render(<ErrorBoundary><CaptionsWindow /></ErrorBoundary>));
 } else {
   root.render(
     <React.StrictMode>
-      <App />
+      <ErrorBoundary>
+        <App />
+      </ErrorBoundary>
     </React.StrictMode>,
   );
 }
