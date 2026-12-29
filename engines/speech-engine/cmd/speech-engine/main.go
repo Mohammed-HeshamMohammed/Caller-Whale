@@ -84,8 +84,11 @@ func newDetector(m *hear.Models) func(int) server.Detector {
 
 func main() {
 	log.SetFlags(0)
+	// "speech-engine -check" opens every model and leaves. The image's build runs it as the user the engine runs as, so models that
+	// cannot be opened stop the build and never reach the server. It needs no settings.
+	check := len(os.Args) == 2 && os.Args[1] == "-check"
 	s, err := fromEnv(os.Getenv)
-	if err != nil {
+	if err != nil && !check {
 		log.Fatal(err)
 	}
 	work := make(chan struct{}, s.threads)
@@ -161,8 +164,13 @@ func main() {
 	for p := range pairs {
 		names = append(names, p)
 	}
+	translations := strings.Join(append(names, "none")[:max(1, len(names))], ", ")
+	if check {
+		log.Printf("every model opens: captions in %s; translations %s", strings.Join(loaded, ", "), translations)
+		return
+	}
 	log.Printf("speech engine on :%d: captions in %s; translations %s; live words refreshed every %.1f s", s.port,
-		strings.Join(loaded, ", "), strings.Join(append(names, "none")[:max(1, len(names))], ", "), s.refresh)
+		strings.Join(loaded, ", "), translations, s.refresh)
 	srv := &http.Server{Addr: ":" + strconv.Itoa(s.port), Handler: e, ReadHeaderTimeout: 10 * time.Second}
 	log.Fatal(srv.ListenAndServe())
 }

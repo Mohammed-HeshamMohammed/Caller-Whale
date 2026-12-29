@@ -83,11 +83,15 @@ RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates
 COPY --from=runtime-log-build /runtime-log /usr/local/bin/callerwhale-log
 COPY --from=build /lib-out /opt/speech/lib
 COPY --from=build /speech-engine /usr/local/bin/speech-engine
-COPY --from=models /models /models
+# Readable by everyone, whatever the archives say: the engine runs as nobody, and Parakeet's archives of 25 December 2026 hold a file
+# only its owner may read (encoder.int8.weights), which stopped the engine at start.
+COPY --from=models --chmod=a+rX /models /models
 ENV CALLERWHALE_LOG_SERVICE="Speech engine"
 ENV LD_LIBRARY_PATH=/opt/speech/lib PORT=8130 SPEECH_MODELS=/models
 EXPOSE 8130
 USER nobody
+# The models are downloaded by name and their publisher replaces them: open each one here, as the user and with the libraries the engine has.
+RUN ["/usr/local/bin/speech-engine", "-check"]
 HEALTHCHECK --interval=30s --timeout=5s --start-period=60s CMD ["curl", "-fsS", "http://127.0.0.1:8130/healthz"]
 CMD ["/usr/local/bin/speech-engine"]
 
