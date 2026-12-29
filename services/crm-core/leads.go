@@ -109,7 +109,7 @@ func (s *server) searchLeads(q *req) error {
 		limit = 50
 	}
 	offset, _ := strconv.Atoi(query.Get("offset"))
-	offset = max(offset, 0)
+	offset = min(max(offset, 0), 100_000_000) // past any list, and still a number that can be added to
 	tx, err := s.st.begin(ctx, q.sc)
 	if err != nil {
 		return err

@@ -1126,6 +1126,9 @@ func TestLeadSearchFindsByEveryWayPeopleType(t *testing.T) {
 			t.Errorf("the pages%s hold %v", order, seen)
 		}
 	}
+	if status, out := e.call(alice, orgA, "GET", "/api/v1/leads/search?q=aus&offset=9223372036854775807", nil); status != 200 || len(out["leads"].([]any)) != 0 || out["total"] != 2.0 {
+		t.Errorf("a page past every number: %d %v", status, out)
+	}
 	if leads := found("555"); len(leads) != 2 {
 		t.Errorf("digits common to both phones find both: %d", len(leads))
 	}
