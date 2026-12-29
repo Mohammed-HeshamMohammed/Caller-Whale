@@ -1,3 +1,5 @@
+// What the website's dashboard and the CRM say about an agency's phone numbers, in one place so that they never say different things.
+
 /** How many phone numbers each plan comes with: what the pricing page promises, and on Team two for each person paid for. */
 const INCLUDED: Record<string, (people: number) => number> = { solo: () => 5, duo: () => 10, team: people => people * 2 };
 
@@ -12,13 +14,14 @@ export function orderTotal(numbers: { upfront_cost: string; monthly_cost: string
   return `$${sum("upfront_cost")} now and $${sum("monthly_cost")} a month`;
 }
 
-export type StaffNumber = { phone_number: string; user_id: string; assigned_to: string | null; team_id: string | null; default: boolean; resting: boolean; daily_limit: number; calls_today: number; calls: number; answered: number; health: string; held?: boolean; locked?: boolean; lock_reason?: string; by_agency?: boolean; unpaid?: boolean; ends_at?: string | null };
+export type StaffNumber = { phone_number: string; user_id: string; assigned_to: string | null; team_id: string | null; default: boolean; resting: boolean; daily_limit: number; calls_today: number; calls: number; answered: number; health: string; held?: boolean; locked?: boolean; lock_reason?: string; by_agency?: boolean; unpaid?: boolean; ends_at?: string | null; move_code_until?: string | null; moving?: boolean };
 export type NumberEvent = { at: string; phone_number: string; action: string; staff: string; note?: string };
 
 export const dayWords = (at: string) => new Date(at).toLocaleDateString("en-US", { month: "long", day: "numeric" });
 
 /** What is going on with a number, in a few words, and whether staff should look at it. */
 export function numberState(number: StaffNumber): { words: string; look: boolean } {
+  if (number.moving) return { words: "On its way to another agency", look: false };
   if (number.locked) return { words: `Locked by Caller Whale: ${number.lock_reason}`, look: true };
   if (number.unpaid) return { words: "Stopped: not paid for", look: true };
   if (number.ends_at) return { words: `${number.held ? "On hold. " : ""}Given back: leaves on ${dayWords(number.ends_at)}`, look: false };
@@ -29,7 +32,23 @@ export function numberState(number: StaffNumber): { words: string; look: boolean
   return { words: "In use", look: false };
 }
 
-export const HISTORY_WORDS: Record<string, string> = { bought: "bought", given: "given", changed: "changed", taken_back: "taken back", held: "put on hold", released: "used again", locked: "locked", unlocked: "unlocked", freed: "opened to everyone", unpaid: "stopped because it was not paid for", covered: "used again, now that it is covered,", giving_back: "being given back", kept: "kept after all", given_back: "given back" };
+export const HISTORY_WORDS: Record<string, string> = { moving: "given a code to move to another agency", not_moving: "kept here after all", moved_out: "moved to another agency", moved_in: "moved here from another agency", bought: "bought", given: "given", changed: "changed", taken_back: "taken back", held: "put on hold", released: "used again", locked: "locked", unlocked: "unlocked", freed: "opened to everyone", unpaid: "stopped because it was not paid for", covered: "used again, now that it is covered,", giving_back: "being given back", kept: "kept after all", given_back: "given back" };
+
+/** The code a number's owner gives the owner of another agency (D444). */
+export type MoveCode = { phone_number: string; code: string; expires_at: string };
+/** What came of a move: arrived, or still waiting for the carriers. `from`: the agency that had it. */
+export type Moved = { phone_number: string; arrived: boolean; from: string };
+
+/** Under a number's state while a code to move it still works, or "". */
+export const moveWords = (number: StaffNumber) => (number.move_code_until && !number.moving ? `Its moving code works until ${dayWords(number.move_code_until)}` : "");
+
+/** What an owner is told after typing in a code. */
+export const movedWords = (moved: Moved) => moved.arrived
+  ? `${phoneWords(moved.phone_number)} is yours now, from ${moved.from}. Everyone in your agency can call from it.`
+  : `${phoneWords(moved.phone_number)} is on its way from ${moved.from}. The phone companies first take it off that agency's texting; then it appears in your list by itself.`;
+
+/** A code as it is typed: letters and digits, in two halves. */
+export const tidyMoveCode = (typed: string) => { const code = typed.toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 10); return code.length > 5 ? `${code.slice(0, 5)}-${code.slice(5)}` : code; };
 
 /** One line of a number's history. */
 export const eventWords = (event: NumberEvent) => `${phoneWords(event.phone_number)} ${HISTORY_WORDS[event.action] || event.action} by ${event.staff}${event.note ? `: ${event.note}` : ""}`;

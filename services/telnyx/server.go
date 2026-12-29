@@ -124,6 +124,7 @@ func (s *server) handler() http.Handler {
 	mux.HandleFunc("GET /internal/v1/phone-costs", s.phoneCosts)       // and what calls and texts really cost (phone_costs.go)
 	s.purchaseRoutes(mux)
 	s.numbersOverTimeRoutes(mux)
+	s.numberMoveRoutes(mux)
 	s.staffNumberRoutes(mux)                                                         // staff buy and give phone numbers, through crm-core
 	mux.HandleFunc("POST /internal/v1/captions", s.captionsLine)                     // our captions server's lines (captions_stream.go)
 	mux.HandleFunc("POST /internal/v1/detection", s.detectionHeard)                  // and what its voicemail detection heard (own_detection.go)

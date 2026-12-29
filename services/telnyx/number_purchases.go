@@ -618,6 +618,9 @@ func (s *server) finishPurchasesPeriodically(ctx context.Context) {
 				if err := s.endNumbers(ctx); err != nil {
 					log.Printf("WARN numbers given back: %v", err)
 				}
+				if err := s.finishMoves(ctx); err != nil {
+					log.Printf("WARN numbers moving to another agency: %v", err)
+				}
 			})
 		}
 	}

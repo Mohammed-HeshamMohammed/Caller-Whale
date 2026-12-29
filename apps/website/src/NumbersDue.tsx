@@ -2,7 +2,7 @@ import { useState } from "react";
 import type { Auth } from "@callerwhale/auth-client";
 import { gatewayCall } from "./ReviewsInbox.tsx";
 import { needsSecondStep, useSecondStep } from "./SecondStep.tsx";
-import { dueWords, money, type Buying } from "./staff-numbers.ts";
+import { dueWords, money, type Buying } from "@callerwhale/phone-numbers";
 
 /** Numbers that are not paid for or that the plan no longer covers, and the way to pay for them (D442). */
 export function NumbersDue({ auth, orgId, buying, reload }: { auth: Auth; orgId: string; buying?: Buying; reload: () => Promise<unknown> }) {

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { dueWords, eventWords, numberState, numbersIncluded, numbersLeft, numbersToBuy, orderEnded, orderTotal, paidWords, phoneWords, usedBy, usedByAsk } from "../src/staff-numbers.ts";
+import { dueWords, eventWords, movedWords, moveWords, numberState, numbersIncluded, numbersLeft, numbersToBuy, orderEnded, orderTotal, paidWords, phoneWords, tidyMoveCode, usedBy, usedByAsk } from "@callerwhale/phone-numbers";
 import { PLANS } from "../src/pricing/plans.ts";
 
 test("each plan comes with the numbers the pricing page promises, and Team with two a person", () => {
@@ -77,4 +77,23 @@ test("the owner is told when numbers stop, when they leave, and that a month was
   assert.deepEqual(numberState({ ...number, unpaid: true, held: true }), { words: "Stopped: not paid for", look: true });
   assert.match(numberState({ ...number, held: true, ends_at: "2027-01-05T12:00:00Z" }).words, /^On hold\. Given back: leaves on January 5$/);
   assert.match(eventWords({ phone_number: "+15125550100", action: "unpaid", staff: "Caller Whale" }), /not paid for by Caller Whale$/);
+});
+
+test("a number that moves to another agency says so, and so do both histories", () => {
+  const number = { phone_number: "+15125550100", calls_today: 0, daily_limit: 100, move_code_until: "2027-01-05T12:00:00Z" };
+  assert.equal(moveWords(number), "Its moving code works until January 5");
+  assert.equal(moveWords({ ...number, move_code_until: null }), "");
+  assert.equal(moveWords({ ...number, moving: true }), "", "it was taken: there is no code any more");
+  assert.deepEqual(numberState({ ...number, moving: true, held: true }), { words: "On its way to another agency", look: false });
+  const moved = { phone_number: "+15125550100", from: "Oak Homes" };
+  assert.match(movedWords({ ...moved, arrived: true }), /^\(512\) 555-0100 is yours now, from Oak Homes\./);
+  assert.match(movedWords({ ...moved, arrived: false }), /on its way from Oak Homes.*by itself\.$/);
+  for (const [action, words] of [["moving", "given a code to move to another agency"], ["not_moving", "kept here after all"], ["moved_out", "moved to another agency"], ["moved_in", "moved here from another agency"]])
+    assert.equal(eventWords({ phone_number: "+15125550100", action, staff: "Sara" }), `(512) 555-0100 ${words} by Sara`);
+});
+
+test("a moving code can be typed or pasted in any way", () => {
+  for (const typed of ["abcde23456", "ABCDE-23456", " abcde 23456 ", "ABCDE–23456", "ABCDE-23456-7"]) assert.equal(tidyMoveCode(typed), "ABCDE-23456");
+  assert.equal(tidyMoveCode("abc"), "ABC");
+  assert.equal(tidyMoveCode("abcde-"), "ABCDE");
 });

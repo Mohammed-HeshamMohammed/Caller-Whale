@@ -145,6 +145,8 @@ type staffNumber struct {
 	ByAgency   bool       `json:"by_agency"`
 	Unpaid     bool       `json:"unpaid"`
 	EndsAt     *time.Time `json:"ends_at"`
+	CodeUntil  *time.Time `json:"move_code_until"` // it can move to another agency with a code that works until then
+	Moving     bool       `json:"moving"`          // taken by another agency: it goes once it is off this one's texting campaign
 }
 
 // numberDone is a line of the numbers' history. By is "agency" or "caller_whale".
@@ -164,7 +166,9 @@ func (s *server) numbersOf(ctx context.Context, org string) ([]staffNumber, []nu
 		return nil, nil, err
 	}
 	rows, _ := s.st.db.Query(ctx, `SELECT n.phone_number, n.user_id::text, n.assigned_to::text, n.team_id::text, n.is_default, n.resting, n.daily_limit, n.texts, n.created_at,
-			`+callsToday+`, 0, 0, '', n.held_at IS NOT NULL, n.locked_at IS NOT NULL, n.lock_reason, n.by_agency, n.unpaid_at IS NOT NULL, n.ends_at FROM numbers n WHERE n.org_id = $1 ORDER BY n.created_at, n.phone_number`, org)
+			`+callsToday+`, 0, 0, '', n.held_at IS NOT NULL, n.locked_at IS NOT NULL, n.lock_reason, n.by_agency, n.unpaid_at IS NOT NULL, n.ends_at,
+			CASE WHEN m.to_org IS NULL AND m.expires_at > $2 THEN m.expires_at END, m.to_org IS NOT NULL
+		FROM numbers n LEFT JOIN number_moves m USING (phone_number) WHERE n.org_id = $1 ORDER BY n.created_at, n.phone_number`, org, s.now())
 	numbers, err := pgx.CollectRows(rows, pgx.RowToStructByPos[staffNumber])
 	if err != nil {
 		return nil, nil, err
@@ -275,17 +279,22 @@ func (s *server) readNumberAsk(w http.ResponseWriter, r *http.Request) (numberAs
 	case ask.DailyLimit < 1 || ask.DailyLimit > 1000:
 		return ask, bad("The daily limit is between 1 and 1,000 calls.")
 	}
-	g, err := s.rules.grant(r.Context(), ask.UserID, ask.OrgID, false)
-	if err != nil {
-		return ask, err
+	return ask, s.worksIn(r.Context(), ask.UserID, ask.OrgID)
+}
+
+// worksIn is nil when this person is in the agency and the agency can work now.
+func (s *server) worksIn(ctx context.Context, user, org string) error {
+	if !validID(user) {
+		return bad("Choose who takes the number's incoming calls.")
 	}
-	if !g.Allowed {
-		if g.Code == "not_member" || g.Reason == "" {
-			return ask, bad("That person is not in this agency.")
-		}
-		return ask, conflictErr("The agency cannot work now: " + g.Reason)
+	g, err := s.rules.grant(ctx, user, org, false)
+	if err != nil || g.Allowed {
+		return err
 	}
-	return ask, nil
+	if g.Code == "not_member" || g.Reason == "" {
+		return bad("That person is not in this agency.")
+	}
+	return conflictErr("The agency cannot work now: " + g.Reason)
 }
 
 // oneAtATime makes buying and giving take turns, so two clicks at once never buy or give a number twice.

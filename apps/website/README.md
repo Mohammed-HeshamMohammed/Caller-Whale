@@ -12,7 +12,7 @@ npm --prefix apps/website run dev      # http://localhost:5200
 npm --prefix apps/website run build    # apps/website/dist
 ```
 
-The auth client and the human check come from `@callerwhale/auth-client` (`packages/auth-client`), the calendar from `@callerwhale/calendar` and the error reporter from `@callerwhale/error-report`: npm workspace packages, so run `npm ci` at the repository root, not here (D383). When the auth service has bot protection on, the forms load the invisible human check on their own.
+The auth client and the human check come from `@callerwhale/auth-client` (`packages/auth-client`), the calendar from `@callerwhale/calendar`, the error reporter from `@callerwhale/error-report` and the words about phone numbers from `@callerwhale/phone-numbers`: npm workspace packages, so run `npm ci` at the repository root, not here (D383). When the auth service has bot protection on, the forms load the invisible human check on their own.
 
 Sign-up answers "by invitation" while the auth service has `AUTH_PUBLIC_SIGNUP=false`. Google sign-in comes back to `/signin` (`AUTH_LANDING_URL` on the auth service). Deploy: Dockerfile in this folder, port 8080.
 
