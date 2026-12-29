@@ -23,6 +23,7 @@ func (s *server) dialerRoutes(mux *http.ServeMux) {
 		return
 	}
 	mux.Handle("POST /internal/v1/dialer/lead", s.dialerOnly(s.dialerLead))
+	mux.Handle("POST /internal/v1/dialer/leads-seen", s.dialerOnly(s.dialerLeadsSeen))
 	mux.Handle("POST /internal/v1/dialer/number", s.dialerOnly(s.dialerNumber))
 	mux.Handle("POST /internal/v1/dialer/find-lead", s.dialerOnly(s.dialerFindLead))
 	mux.Handle("POST /internal/v1/dialer/calls", s.dialerOnly(s.dialerOp("call.record")))
@@ -35,6 +36,7 @@ type dialerAsk struct {
 	OrgID       string         `json:"org_id"`
 	UserID      string         `json:"user_id"`
 	LeadID      string         `json:"lead_id"`
+	LeadIDs     []string       `json:"lead_ids"`
 	Phone       string         `json:"phone"`
 	OperationID string         `json:"operation_id"`
 	Payload     map[string]any `json:"payload"`
@@ -130,10 +132,19 @@ func (s *server) dialerLead(w http.ResponseWriter, r *http.Request, ask dialerAs
 	if err != nil {
 		return err
 	}
-	if lead == nil {
+	if lead == nil || sc.external() { // a lead shared with a client brings neither its number nor its texts
 		return notFound("The lead was not found, was deleted, or is outside this person's access.")
 	}
 	reply := dialerLeadReply(lead, sc)
+	// The dialer dials the whole number; the person is shown it as everywhere else (D163).
+	shown, err := s.shownTo(ctx, sc)
+	if err != nil {
+		return err
+	}
+	reply["phone_shown"] = lead["phone"]
+	if masksFor(shown, asString(lead["team_id"])) {
+		reply["phone_shown"] = maskPhone(asString(lead["phone"]))
+	}
 	// The number's blocks: calls and texts each, with why; and whether its list carries the agency's consent to text (D355).
 	b, err := numberBlocked(ctx, tx, asString(lead["phone"]))
 	if err != nil {
@@ -301,6 +312,52 @@ func threadRank(sc scope, lead map[string]any) string {
 		return "agent"
 	}
 	return ""
+}
+
+// dialerLeadsSeen is POST /internal/v1/dialer/leads-seen {org_id, user_id, lead_ids}: those of these leads the person may see, as they
+// are shown to them, for the list of text conversations (D444).
+func (s *server) dialerLeadsSeen(w http.ResponseWriter, r *http.Request, ask dialerAsk, sc scope) error {
+	if len(ask.LeadIDs) > 1000 {
+		return bad("Ask about 1,000 leads at a time.")
+	}
+	leads := []map[string]any{}
+	if sc.external() {
+		writeJSON(w, http.StatusOK, map[string]any{"leads": leads})
+		return nil
+	}
+	ctx := r.Context()
+	shown, err := s.shownTo(ctx, sc)
+	if err != nil {
+		return err
+	}
+	tx, err := s.st.begin(ctx, sc)
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback(ctx)
+	f := reach(sc)
+	f.and(`l.id = ANY(` + f.value(uuidArray(ask.LeadIDs)) + `::uuid[])`)
+	rows, err := tx.Query(ctx, `SELECT l.id::text, l.name, coalesce(p.address, ''), coalesce(l.phone, ''), coalesce(l.assignee_id::text, ''), coalesce(l.team_id::text, '')
+		FROM leads l LEFT JOIN properties p ON p.id = l.property_id WHERE `+f.where, f.args...)
+	if err != nil {
+		return err
+	}
+	defer rows.Close()
+	for rows.Next() {
+		var id, name, address, phone, assignee, team string
+		if err := rows.Scan(&id, &name, &address, &phone, &assignee, &team); err != nil {
+			return err
+		}
+		if masksFor(shown, team) {
+			phone = maskPhone(phone)
+		}
+		leads = append(leads, map[string]any{"lead_id": id, "name": name, "address": address, "phone": phone, "assignee_id": assignee})
+	}
+	if err := rows.Err(); err != nil {
+		return err
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"leads": leads})
+	return nil
 }
 
 func dialerLeadReply(lead map[string]any, sc scope) map[string]any {

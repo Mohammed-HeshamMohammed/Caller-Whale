@@ -138,12 +138,33 @@ flowchart TB
 | **Handoffs** | Leads passed between people, waiting to be accepted or declined, with the handoff form's questions and answers. |
 | **Tasks** | Callbacks, follow-ups and appointments, with dates. |
 | **Calendar** | Tasks and appointments by day. |
-| **Inbox** | Team chats and groups. See [team chat and inbox](team-chat-and-inbox.md). |
-| **Mail** | Email with leads. |
+| **Inbox** | Texts with leads, and the team's chats and groups, newest first. A lead's texts are one conversation, answered by one person; a team lead, an admin or the owner can take it over and hand it back. When a text may not go, the conversation says why where the message box would be, with what helps: see [when a text or an email cannot go](#when-a-text-or-an-email-cannot-go). The **SMS** button beside a call opens the same conversation without leaving the call. See [team chat and inbox](team-chat-and-inbox.md). |
+| **Mail** | Email with leads: one conversation per lead and subject, with Inbox, Sent, Drafts and Archived. New email goes to a lead with an email address, from the agency's own domain. |
 | **Source lists** | The lists that were imported, and their imports. See [lists and importing](lists-and-importing.md). |
 | **Skip Tracing** | Checking a list's numbers. See [skip tracing](skip-tracing.md). |
 | **Team** | Five tabs: People; Activity (Live now, Results); Goals; Call quality; Time & shifts. See [the Team page](#the-team-page). |
 | **Reports** | Calls, people reached, appointments, deals won and their value, by person, team and client. |
+
+### When a text or an email cannot go
+
+The server decides, and the page asks it before anyone writes ([D444](../../../2-work/plans/in-depth/people-teams-chats-clients/README.md)).
+There is never a dead button: the reason is on the page in plain words, with a button for what helps.
+
+| Why | What the person can do |
+| --- | --- |
+| The phone carriers have not approved the agency yet | The owner opens **Carrier registration**; everyone else reads that the owner does it |
+| The lead never agreed to texts | "They agreed on a call" or "They agreed on a form" |
+| Nobody was in contact for 6 months | Call, and ask again |
+| The lead asked for no more texts | Nothing, until they text START |
+| Their last text may mean "stop" | Answer whether it does |
+| It is outside the hours the lead may be texted | Write now: it goes out when they open |
+| Someone else answers this lead | Take over, or ask for the lead back |
+| Email to leads is not set up at Caller Whale | Nothing yet: it waits for Amazon SES |
+| The agency has no postal address or sending domain | The owner opens the email settings |
+| The lead unsubscribed, or has no email address or phone number | Open the lead |
+
+Texts come in within about 5 seconds, emails within a minute. What was sent shows Sending, Sent, Delivered or Not delivered. A caller
+sees the end of a phone number only. The sample workspace keeps its made-up conversations and sends nothing.
 
 The menu under your picture has your status, goals, account and sign-out. The Caller Whale menu has the workspace: overview, lists,
 sidebar, connection, sync and settings.

@@ -28,10 +28,10 @@ function Initials({ name }) {
   );
 }
 
-function MailCard({ message, open, onToggle, lead, me, last, onReply, onForward }) {
+function MailCard({ message, real, open, onToggle, lead, me, last, onReply, onForward }) {
   const fromName = message.incoming ? lead?.name || message.from : message.from;
-  const fromAddress = message.incoming ? lead?.email : teamAddress(message.from);
-  const to = message.email?.to || [message.incoming ? teamAddress(me) : lead?.email].filter(Boolean);
+  const fromAddress = real ? message.email?.from : message.incoming ? lead?.email : teamAddress(message.from);
+  const to = message.email?.to || (real ? [] : [message.incoming ? teamAddress(me) : lead?.email].filter(Boolean));
   const cc = message.email?.cc || [];
   return (
     <article className={"email-card" + (open ? " open" : "")}>
@@ -42,7 +42,7 @@ function MailCard({ message, open, onToggle, lead, me, last, onReply, onForward 
           {open ? (
             <small>
               {fromAddress && <span>{fromAddress}</span>}
-              <span>to {to.join(", ")}</span>
+              {to.length > 0 && <span>to {to.join(", ")}</span>}
               {cc.length > 0 && <span>cc {cc.join(", ")}</span>}
             </small>
           ) : (
@@ -63,14 +63,17 @@ function MailCard({ message, open, onToggle, lead, me, last, onReply, onForward 
             </span>
           ) : null}
           {message.draft && <small className="email-draft">Not sent · saved as a draft</small>}
+          {message.problem && <small className="message-problem">{message.problem}</small>}
           {last && (
             <div className="email-actions">
               <button type="button" className="button" onClick={onReply}>
                 <ArrowBendUpLeft size={16} /> Reply
               </button>
-              <button type="button" className="button" onClick={onForward}>
-                <ArrowBendUpRight size={16} /> Forward
-              </button>
+              {!real && (
+                <button type="button" className="button" onClick={onForward}>
+                  <ArrowBendUpRight size={16} /> Forward
+                </button>
+              )}
             </div>
           )}
         </div>
@@ -79,12 +82,19 @@ function MailCard({ message, open, onToggle, lead, me, last, onReply, onForward 
   );
 }
 
-/** One email thread: the subject, the messages (the latest open), and a compose card for a reply or forward. */
+/**
+ * One email thread: the subject, the messages (the latest open), and a compose card for a reply or forward. With a lead in a signed-in
+ * workspace (thread.talk) an email goes to the lead's own address in the same subject, so a reply is only its text; `onSend` then
+ * answers whether it went, and what was written stays until it did.
+ */
 export function EmailThread({ thread, lead, me, canMessage, online, onSend, onDraft }) {
   const last = thread.messages.length - 1;
   const [open, setOpen] = useState(() => new Set([last]));
   const [compose, setCompose] = useState(() => thread.emailDraft || null);
   const body = useRef(null);
+  const real = Boolean(thread.talk);
+  const [sending, setSending] = useState(false);
+  const [error, setError] = useState("");
   const subject = subjectOf(thread);
   // Another thread brings back its own unsent draft; a newly arrived message opens and folds the rest.
   useEffect(() => {
@@ -119,7 +129,17 @@ export function EmailThread({ thread, lead, me, canMessage, online, onSend, onDr
     });
   };
   const set = key => event => setCompose({ ...compose, [key]: event.target.value });
-  const send = () => {
+  const send = async () => {
+    if (real) {
+      if (!compose.text.trim() || sending || !online) return;
+      setSending(true);
+      setError("");
+      const answer = await onSend({ text: compose.text, subject: "Re: " + subject });
+      setSending(false);
+      if (answer.ok) discard();
+      else setError(answer.error);
+      return;
+    }
     if (!compose.text.trim() || !compose.to.trim()) return;
     onSend({ text: compose.text, email: { to: compose.to, cc: compose.cc, subject: compose.subject } });
     setCompose(null);
@@ -136,6 +156,7 @@ export function EmailThread({ thread, lead, me, canMessage, online, onSend, onDr
           <MailCard
             key={index}
             message={message}
+            real={real}
             lead={lead}
             me={me}
             open={open.has(index)}
@@ -162,21 +183,29 @@ export function EmailThread({ thread, lead, me, canMessage, online, onSend, onDr
           className="email-compose"
           onSubmit={event => {
             event.preventDefault();
-            send();
+            void send();
           }}
         >
-          <label>
-            <span>To</span>
-            <input type="text" inputMode="email" value={compose.to} onChange={set("to")} placeholder="name@example.com" required />
-          </label>
-          <label>
-            <span>Cc</span>
-            <input type="text" inputMode="email" value={compose.cc} onChange={set("cc")} placeholder="Optional, separate with commas" />
-          </label>
-          <label>
-            <span>Subject</span>
-            <input type="text" value={compose.subject} maxLength={200} onChange={set("subject")} />
-          </label>
+          {real ? (
+            <p className="email-to">
+              <span>To</span> {[lead?.name, lead?.email].filter(Boolean).join(" · ")}
+            </p>
+          ) : (
+            <>
+              <label>
+                <span>To</span>
+                <input type="text" inputMode="email" value={compose.to} onChange={set("to")} placeholder="name@example.com" required />
+              </label>
+              <label>
+                <span>Cc</span>
+                <input type="text" inputMode="email" value={compose.cc} onChange={set("cc")} placeholder="Optional, separate with commas" />
+              </label>
+              <label>
+                <span>Subject</span>
+                <input type="text" value={compose.subject} maxLength={200} onChange={set("subject")} />
+              </label>
+            </>
+          )}
           <textarea
             ref={body}
             aria-label="Email text"
@@ -185,14 +214,15 @@ export function EmailThread({ thread, lead, me, canMessage, online, onSend, onDr
             onKeyDown={event => {
               if (event.key === "Enter" && (event.ctrlKey || event.metaKey)) {
                 event.preventDefault();
-                send();
+                void send();
               }
             }}
             placeholder={compose.mode === "reply" ? "Write your reply…" : "Add a note above the forwarded message…"}
           />
+          {error && <p className="notice bad" role="alert">{error}</p>}
           <div className="email-compose-actions">
-            <button type="submit" className="button primary" disabled={!compose.text.trim() || !compose.to.trim()}>
-              <PaperPlaneTilt size={16} /> {online ? "Send demo email" : "Save draft"}
+            <button type="submit" className="button primary" disabled={!compose.text.trim() || (real ? sending || !online : !compose.to.trim())}>
+              <PaperPlaneTilt size={16} /> {real ? (sending ? "Sending…" : "Send email") : online ? "Send demo email" : "Save draft"}
             </button>
             <small>Ctrl + Enter to send</small>
             <button type="button" className="email-discard" aria-label="Discard" title="Discard" onClick={discard}>

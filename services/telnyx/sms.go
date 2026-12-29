@@ -9,6 +9,7 @@ import (
 	"encoding/json"
 	"errors"
 	"log"
+	"net/http"
 	"slices"
 	"strings"
 	"time"
@@ -81,6 +82,7 @@ func (s *server) sendText(ctx context.Context, sc scope, ask textAsk) (*smsRow, 
 	m, err := s.deliver(ctx, sc.orgID, ask.LeadID, id, from, to, strings.TrimSpace(ask.Text), ask.Scenario)
 	if err == nil {
 		s.charge(ctx, sc.orgID, sc.userID, lead, "texts", 1, id) // to the lead's team and the sender
+		*m = lead.shown(*m)
 	}
 	return m, err
 }
@@ -114,11 +116,7 @@ func (s *server) sendScheduled(ctx context.Context, sc scope, id string, ask tex
 // mayText checks that the person may text the lead now: their role, the conversation's one sender (unless anySender: a bulk text,
 // D212), do-not-call, a number that takes texts, STOP, and that texting is a conversation (the lead texted first or agreed).
 func (s *server) mayText(ctx context.Context, sc scope, ask textAsk, anySender bool) (string, leadInfo, error) {
-	if !sc.can("message") {
-		return "", leadInfo{}, forbidden("Your role does not allow texting.")
-	}
-	// The carriers approved the agency's texting, and its opt-out and complaint rates allow it.
-	if err := s.textingAllowed(ctx, sc.orgID, anySender); err != nil {
+	if err := s.mayTextAtAll(ctx, sc, anySender); err != nil {
 		return "", leadInfo{}, err
 	}
 	text := strings.TrimSpace(ask.Text)
@@ -126,7 +124,7 @@ func (s *server) mayText(ctx context.Context, sc scope, ask textAsk, anySender b
 		return "", leadInfo{}, bad("Write a text of up to 1,600 characters.")
 	}
 	if why := textProblem(text); why != "" {
-		return "", leadInfo{}, conflictErr(why)
+		return "", leadInfo{}, textRefused("text_content", why)
 	}
 	if !validID(ask.LeadID) {
 		return "", leadInfo{}, bad("Choose a lead (lead_id).")
@@ -135,10 +133,30 @@ func (s *server) mayText(ctx context.Context, sc scope, ask textAsk, anySender b
 	if err != nil {
 		return "", lead, err
 	}
+	to, err := s.mayTextLead(ctx, sc, lead, thread, ask.LeadID, anySender)
+	return to, lead, err
+}
+
+// textRefused is why a text may not go, with a code the page can offer help for (inbox.go).
+func textRefused(code, message string) error {
+	return &apiError{http.StatusConflict, code, message}
+}
+
+// mayTextAtAll checks the person's role, that the carriers approved the agency's texting, and that its opt-out and complaint rates
+// allow it.
+func (s *server) mayTextAtAll(ctx context.Context, sc scope, bulk bool) error {
+	if !sc.can("message") {
+		return forbidden("Your role does not allow texting.")
+	}
+	return s.textingAllowed(ctx, sc.orgID, bulk)
+}
+
+// mayTextLead checks what the lead and their conversation allow, and answers the number to text.
+func (s *server) mayTextLead(ctx context.Context, sc scope, lead leadInfo, thread threadRow, id string, anySender bool) (string, error) {
 	// One person sends in a lead's conversation (D17).
 	if !anySender {
 		if err := thread.mustBeSender(sc.userID); err != nil {
-			return "", lead, err
+			return "", err
 		}
 	}
 	if lead.BlockedTexts {
@@ -146,25 +164,25 @@ func (s *server) mayText(ctx context.Context, sc scope, ask textAsk, anySender b
 		if why == "" {
 			why = "This number is blocked for texts."
 		}
-		return "", lead, conflictErr(why)
+		return "", textRefused("blocked", why)
 	}
 	if lead.TextsWait != "" {
-		return "", lead, conflictErr(lead.TextsWait)
+		return "", textRefused("texts_wait", lead.TextsWait)
 	}
 	if lead.WaitingApproval {
-		return "", lead, conflictErr("This list is waiting for its client's approval.")
+		return "", textRefused("waiting_approval", "This list is waiting for its client's approval.")
 	}
 	to := e164(lead.Phone)
 	if to == "" {
-		return "", lead, conflictErr("The lead's phone number cannot receive texts.")
+		return "", textRefused("no_phone", "The lead's phone number cannot receive texts.")
 	}
 	if !numberAllowed(to, s.cfg.allowedPrefixes) {
-		return "", lead, conflictErr("Texts to this country are switched off.")
+		return "", textRefused("country_off", "Texts to this country are switched off.")
 	}
 	// Consent belongs to the agency, the lead's client and the number (D353, D366): the lead's own reply, a form, the agent marking it
 	// on a call, or the agency confirming it for the lead's list. Without contact for 6 months it is confirmed again on a call (D358).
 	var why string
-	err = s.st.db.QueryRow(ctx, `SELECT CASE
+	err := s.st.db.QueryRow(ctx, `SELECT CASE
 			WHEN EXISTS (SELECT 1 FROM sms_opt_outs WHERE org_id = $1 AND phone_number = $2) THEN 'stop'
 			WHEN EXISTS (SELECT 1 FROM sms_messages WHERE org_id = $1 AND lead_id = $3 AND direction = 'incoming' AND opt_out_question = 'waiting') THEN 'choose'
 			WHEN NOT ($5 OR EXISTS (SELECT 1 FROM sms_messages WHERE org_id = $1 AND from_number = $2 AND lead_id = $3 AND direction = 'incoming')
@@ -173,21 +191,21 @@ func (s *server) mayText(ctx context.Context, sc scope, ask textAsk, anySender b
 				(SELECT max(created_at) FROM sms_messages WHERE org_id = $1 AND (from_number = $2 OR to_number = $2) AND status <> 'failed'),
 				(SELECT max(at) FROM sms_consents WHERE org_id = $1 AND client_key = $4 AND phone_number = $2),
 				(SELECT max(answered_at) FROM calls WHERE org_id = $1 AND (from_number = $2 OR to_number = $2))) < now() - interval '180 days' THEN 'stale'
-			ELSE '' END`, sc.orgID, to, ask.LeadID, lead.ClientID, lead.ListConsent).Scan(&why)
+			ELSE '' END`, sc.orgID, to, id, lead.ClientID, lead.ListConsent).Scan(&why)
 	if err != nil {
-		return "", lead, err
+		return "", err
 	}
 	switch why {
 	case "stop":
-		return "", lead, conflictErr("This number opted out of texts. It cannot be texted until it sends START.")
+		return "", textRefused("opted_out", "This number opted out of texts. It cannot be texted until it sends START.")
 	case "choose":
-		return "", lead, conflictErr("The lead's last reply may be an opt-out: choose \"opt-out\" or \"not an opt-out\" first.")
+		return "", textRefused("opt_out_waiting", "The lead's last reply may be an opt-out: choose \"opt-out\" or \"not an opt-out\" first.")
 	case "no_conversation":
-		return "", lead, conflictErr("Texting needs consent: the lead texted first, agreed on a form or a call, or the agency confirmed it for this list.")
+		return "", textRefused("no_consent", "Texting needs consent: the lead texted first, agreed on a form or a call, or the agency confirmed it for this list.")
 	case "stale":
-		return "", lead, conflictErr("No contact with this number for 6 months: confirm on a call that they still agree to texts first.")
+		return "", textRefused("consent_stale", "No contact with this number for 6 months: confirm on a call that they still agree to texts first.")
 	}
-	return to, lead, nil
+	return to, nil
 }
 
 // deliver hands a saved text to the carrier and ends the lead's wait.
@@ -480,7 +498,8 @@ func (s *server) textThread(ctx context.Context, sc scope, lead string) ([]smsRo
 		return nil, bad("Choose a lead (lead_id).")
 	}
 	// The lead must be one the person may see (the CRM decides).
-	if _, err := s.crm.lead(ctx, sc.orgID, sc.userID, lead); err != nil {
+	info, err := s.crm.lead(ctx, sc.orgID, sc.userID, lead)
+	if err != nil {
 		var refused errCRMRefused
 		if errors.As(err, &refused) {
 			return nil, notFound(refused.message)
@@ -491,7 +510,11 @@ func (s *server) textThread(ctx context.Context, sc scope, lead string) ([]smsRo
 	if err != nil {
 		return nil, err
 	}
-	return pgx.CollectRows(rows, pgx.RowToStructByName[smsRow])
+	msgs, err := pgx.CollectRows(rows, pgx.RowToStructByName[smsRow])
+	for i := range msgs {
+		msgs[i] = info.shown(msgs[i])
+	}
+	return msgs, err
 }
 
 func (s *server) textConsent(ctx context.Context, sc scope, lead, source, call string) error {

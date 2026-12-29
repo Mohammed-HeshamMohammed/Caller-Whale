@@ -182,8 +182,7 @@ ordinary login) and are skipped without them. The personal chats tests also need
 
 ## Not done yet
 
-- The CRM's Inbox still shows its sample conversations.
 - Attachments, and notifications when the app is closed (an important announcement breaking through quiet hours comes with them, step 14).
 - The CRM's screens for team chats, announcements, group mentions and search.
-- Text threads with leads (`kind = 'lead'`, team notes): the columns exist, the requests do not.
+- Text threads with leads (`kind = 'lead'`, team notes): the columns exist, the requests do not. Texts with leads stay in the phone service (`services/telnyx`), and the CRM's Inbox shows both (D444).
 - The Centrifugo settings in `services/live/config.json` (the live server's own folder) and `deploy/compose.yml` are written from its documentation; the container has not been built or run locally (no Docker on the build machine).

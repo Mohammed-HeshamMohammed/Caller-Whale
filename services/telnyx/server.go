@@ -451,6 +451,17 @@ func (s *server) handler() http.Handler {
 	}))
 
 	// Lead threads: one sender, takeover by rank, notes, and the unanswered-text wait.
+	mux.Handle("GET /api/v1/sms/threads", s.member(func(q *req) error {
+		since, err := parseSince(q.r.URL.Query().Get("since"))
+		if err != nil {
+			return err
+		}
+		list, err := s.textList(q.r.Context(), q.sc, since)
+		if err == nil {
+			writeJSON(q.w, http.StatusOK, list)
+		}
+		return err
+	}))
 	mux.Handle("GET /api/v1/sms/threads/{lead}", s.member(func(q *req) error {
 		view, err := s.threadView(q.r.Context(), q.sc, q.r.PathValue("lead"))
 		if err == nil {

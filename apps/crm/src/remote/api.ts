@@ -1,6 +1,7 @@
 // The Caller Whale API over fetch. Signing in is the auth service's job (./auth-client.js): every request here carries its
 // access token, and the organization the person is working in. No cookies: the token is the session.
 
+import type { MayWrite } from "./dialer.ts";
 import { createAuth } from "@callerwhale/auth-client";
 import { inDesktopApp } from "../popout.ts";
 
@@ -57,6 +58,14 @@ const onAuth = () => ({ base: (remembered("callerwhale.auth.url") || AUTH_SERVER
 export type FollowUpRules = { missed_call_days: number; handoff_wait_hours: number; qualified_task: boolean; can_change: boolean };
 export type ReportSchedule = { id: string; frequency: "weekly" | "monthly"; team_id: string | null; client_id: string | null; to_client: boolean; created_by: string; next_at: string; last_sent_at: string | null };
 export type EmailSettings = { postal_address: string; wait_minutes: number; set_up: boolean };
+/** One conversation by email with a lead (myEmails in services/crm-core/email_inbox.go): one subject, and its latest email. */
+export type EmailConversation = {
+  id: string; lead_id: string; subject: string; direction: "incoming" | "outgoing"; user_id: string | null; body: string; status: string; at: string;
+  emails: number; waiting: boolean; sent: boolean; unread: boolean; archived: boolean;
+};
+export type LeadEmail = {
+  id: string; conversation: string; direction: "incoming" | "outgoing"; user_id: string | null; from: string; to: string; subject: string; body: string; status: string; created_at: string;
+};
 export type EmailDomain = { id: string; domain: string; from_local: string; status: "pending" | "verified" | "failed"; client_id: string | null; records: { type: string; name: string; value: string }[] };
 export type WorkspaceRole = { key: string; name: string; source: string; capabilities: string[] | null; scope: string; second_step: boolean; assignable: boolean };
 
@@ -221,6 +230,15 @@ export const api = {
   /** The agency's email to leads: its postal address, how long a reply may wait, and the domains it sends from (crm-core email.go). */
   emailSettings: (): Promise<EmailSettings> => request("GET", "/api/v1/email/settings"),
   saveEmailSettings: (body: { postal_address?: string; wait_minutes?: number }): Promise<EmailSettings> => request("PUT", "/api/v1/email/settings", body),
+  /** The conversations by email of the leads this person sees, with those leads, and whether the agency can email leads now (`sending`). */
+  emails: (): Promise<{ conversations: EmailConversation[]; sending: MayWrite; records: any }> => request("GET", "/api/v1/emails", undefined, { timeout: 60000 }),
+  /** Every email with one lead, and whether one may go to them now. */
+  leadEmails: (leadId: string): Promise<{ emails: LeadEmail[]; sending: MayWrite }> => request("GET", `/api/v1/leads/${encodeURIComponent(leadId)}/emails`),
+  /** Emails the lead at their own address, from the agency's domain. */
+  sendLeadEmail: (leadId: string, body: { subject: string; body: string }): Promise<{ id: string }> => request("POST", `/api/v1/leads/${encodeURIComponent(leadId)}/emails`, body, { timeout: 60000 }),
+  /** What this person has read, or put away until the lead writes again. */
+  markEmails: (leadId: string, conversation: string, action: "read" | "archive" | "unarchive"): Promise<unknown> =>
+    request("POST", `/api/v1/leads/${encodeURIComponent(leadId)}/emails/${encodeURIComponent(conversation)}/${action}`, {}),
   emailDomains: (): Promise<EmailDomain[]> => request("GET", "/api/v1/email/domains").then(answer => answer.domains || []),
   addEmailDomain: (body: { domain: string; from_local?: string }): Promise<EmailDomain> => request("POST", "/api/v1/email/domains", body),
   checkEmailDomain: (id: string): Promise<EmailDomain> => request("POST", `/api/v1/email/domains/${encodeURIComponent(id)}/check`, {}),

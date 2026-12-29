@@ -64,11 +64,11 @@ mindmap
       Caller Whale's own emails
     Built, to review
       Email with leads, needs SES
+      Texts in the Inbox, need registration
       Announcements on the server
     Planned
       Search, attachments
       Notifications when closed
-      Texts in the Inbox
 ```
 
 ## Team chat (Inbox)
@@ -88,11 +88,12 @@ every few seconds, so a missed message is only a short delay.
 | Search | Planned |
 | Attachments | Planned |
 | Notifications when the app is closed | Planned |
-| Texts with leads in the same Inbox | Planned (texts live in the dialer for now; see [dialer and SMS](dialer-and-sms.md)) |
+| Texts with leads in the same Inbox | Built, to review: sent, received and read in the Inbox and beside a call. They stay in the dialer, and the Inbox shows both ([D444](../../../2-work/plans/in-depth/people-teams-chats-clients/README.md)). Live texting waits for the carrier registration; see [dialer and SMS](dialer-and-sms.md) |
 
 ## Email with leads (Mail)
 
-**State:** built in `services/crm-core`, needs work and review. It needs Amazon's email service (SES) set up before it sends.
+**State:** built in `services/crm-core` and connected to the CRM's Mail page, to review. It needs Amazon's email service (SES) set
+up before it sends; until then Mail says that email to leads is not open yet.
 
 - **From the agency's own domain.** The owner or an admin adds the agency's domain (or a client's) and the DNS records Caller
   Whale gives them; once checked, emails go out from it.

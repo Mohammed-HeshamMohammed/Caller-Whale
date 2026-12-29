@@ -58,6 +58,7 @@ type fakeCRM struct {
 	picked     ownerChoices // the owner's choices, and whether the CRM cannot be asked for them
 	pickedDown bool
 	gone       func([]numberPeople) []numberPeople // D439: numbers whose person or team left
+	blind      map[string]bool                     // people who see none of the leads
 	blockLog   []string                            // what the CRM took, in order: "block" or "lift" (TEL-23 review)
 }
 
@@ -210,6 +211,23 @@ func (f *fakeCRM) number(_ context.Context, _, _, phone string) (leadInfo, error
 		return n, nil
 	}
 	return leadInfo{Phone: phone, MayCall: true}, nil
+}
+
+// leadsSeen answers every lead the fake holds, but for people named in blind: those see none.
+func (f *fakeCRM) leadsSeen(_ context.Context, _, user string, ids []string) ([]seenLead, error) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	var out []seenLead
+	for _, id := range ids {
+		if l := f.leads[id]; l != nil && !f.blind[user] {
+			phone := l.Phone
+			if l.PhoneShown != "" {
+				phone = l.PhoneShown
+			}
+			out = append(out, seenLead{LeadID: id, Name: l.Name, Phone: phone, AssigneeID: l.AssigneeID})
+		}
+	}
+	return out, nil
 }
 
 func (f *fakeCRM) findLead(_ context.Context, _, _, phone string) (leadInfo, error) {
