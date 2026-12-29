@@ -35,6 +35,11 @@ class Settings:
     authz_url: str = ""
     authz_token: str = ""
 
+    @property
+    def stripe_test(self) -> bool:
+        """The key is one of Stripe's test mode (rk_test_, sk_test_), where no money moves."""
+        return self.stripe_secret_key.startswith(("rk_test_", "sk_test_"))
+
 
 class SettingsError(ValueError):
     pass

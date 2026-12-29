@@ -41,14 +41,16 @@ def main() -> int:
         if not settings.stripe_secret_key:
             print("Set STRIPE_SECRET_KEY, STRIPE_WEBHOOK_SECRET and STRIPE_RETURN_URL first.")
             return 1
-        made = Stripe(settings.stripe_secret_key, settings.stripe_return_url).make_prices(Store(pool))
+        made = Stripe(settings.stripe_secret_key, settings.stripe_return_url).make_prices(Store(pool, settings.stripe_test))
         print("\n".join(made) or "Every plan is already on sale at its price.")
         return 0
     if settings.stripe_secret_key.startswith("sk_"):
         logging.warning("STRIPE_SECRET_KEY is a full-access key: use one limited to what billing does (rk_, see the README)")
+    if settings.stripe_test:
+        logging.warning("STRIPE_SECRET_KEY is a test key: plans can be bought with test cards, and no money moves")
     import uvicorn
 
-    uvicorn.run(create_app(settings, Store(pool)), host="0.0.0.0", port=settings.port, access_log=False, proxy_headers=True)
+    uvicorn.run(create_app(settings, Store(pool, settings.stripe_test)), host="0.0.0.0", port=settings.port, access_log=False, proxy_headers=True)
     return 0
 
 
