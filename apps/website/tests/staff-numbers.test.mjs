@@ -39,6 +39,7 @@ test("a lock is said before a hold, with its reason, and who uses a number survi
 test("an agency can take what is left of its plan, nothing when staff stopped it or the plan is not known", () => {
   assert.equal(numbersLeft({ included: 5 }, 2), 3);
   assert.equal(numbersLeft({ included: 5 }, 9), 0);
+  assert.equal(numbersLeft({ included: 5, closed: true }, 2), 0);
   for (const none of [undefined, { unavailable: true }, { stopped: true, reason: "Spam", included: 5 }]) assert.equal(numbersLeft(none, 0), 0);
 });
 

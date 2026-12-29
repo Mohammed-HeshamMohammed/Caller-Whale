@@ -42,6 +42,8 @@ ASSISTANT_TOKEN=<the same value as the assistant's AGENT_TOKEN>
 BILLING_URL=http://billing:8103
 # Secret: the same value as the billing's BILLING_TOKEN_CRM_CORE, 32+ characters.
 BILLING_TOKEN=<the same value as BILLING_TOKEN_CRM_CORE>
+# Which agencies' owners can take new phone numbers themselves (D443): agencies' ids with commas between, or all. Empty: nobody, and staff give the numbers. Those an agency has go on working either way.
+TAKING_NUMBERS_OPEN_TO=
 
 # Google Calendar (build step 28): a Google Cloud OAuth client (web application) with the Calendar API on, asking only for
 # calendar.freebusy and calendar.app.created. GOOGLE_REDIRECT_URL is this service's callback as the public address serves it.

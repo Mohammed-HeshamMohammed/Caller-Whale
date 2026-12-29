@@ -2,7 +2,7 @@ import { useEffect, useState, type FormEvent } from "react";
 import type { Auth } from "@callerwhale/auth-client";
 import { gatewayCall } from "./ReviewsInbox.tsx";
 
-type Set = { buying: { stopped: boolean; reason: string; included: number | null; updated_by: string }; plan_included: number | null; paid_places?: number; paid_status?: string };
+type Set = { buying: { stopped: boolean; reason: string; included: number | null; updated_by: string }; plan_included: number | null; paid_places?: number; paid_status?: string; open?: boolean };
 
 /** Staff say how many numbers an agency's owner can take without paying, or stop it with a reason the owner reads (D440). */
 export function NumberBuying({ auth, org, canManage, onIncluded }: { auth: Auth; org: string; canManage: boolean; onIncluded: (included: number | null) => void }) {
@@ -32,7 +32,7 @@ export function NumberBuying({ auth, org, canManage, onIncluded }: { auth: Auth;
   };
   if (!set) return message ? <p className="notice" role="status">{message}</p> : null;
   const plan = set.plan_included === null ? "The plan's number can't be read now" : `The plan's: ${set.plan_included}`;
-  return <details className="number-buying"><summary>The owner taking numbers: {set.buying.stopped ? `stopped (${set.buying.reason})` : `up to ${set.buying.included ?? set.plan_included ?? "the plan's number"}`}{set.paid_places ? `, and it pays for ${set.paid_places} more` : ""}{set.paid_status === "past_due" ? " (unpaid this month)" : ""}</summary>
+  return <details className="number-buying"><summary>The owner taking numbers: {set.open === false ? "closed for now: you give the numbers" : set.buying.stopped ? `stopped (${set.buying.reason})` : `up to ${set.buying.included ?? set.plan_included ?? "the plan's number"}`}{set.paid_places ? `, and it pays for ${set.paid_places} more` : ""}{set.paid_status === "past_due" ? " (unpaid this month)" : ""}</summary>
     {canManage ? <form className="phone-add" onSubmit={event => void save(event)}>
       <label><span>Numbers it may have</span><input type="number" min={0} max={200} value={included} placeholder={plan} onChange={event => setIncluded(event.target.value)} /></label>
       <label><span>The owner can take new ones</span><select value={stopped ? "no" : "yes"} onChange={event => setStopped(event.target.value === "no")}><option value="yes">Yes</option><option value="no">No, stop it</option></select></label>

@@ -153,3 +153,39 @@ func TestPlanNumbersComeFromBilling(t *testing.T) {
 		t.Error("without billing the plan is not known")
 	}
 }
+
+// D443: closed for everyone until Caller Whale opens it; what an agency has goes on.
+func TestTakingNumbersIsClosedUntilOpened(t *testing.T) {
+	e := newEnv(t)
+	e.seed()
+	asked := []string{}
+	dialer := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		asked = append(asked, r.Method+" "+r.URL.Path)
+		_, _ = w.Write([]byte(`{"numbers":[]}`))
+	}))
+	defer dialer.Close()
+	e.s.cfg.dialerURL, e.s.cfg.dialerToken = dialer.URL, "dialer"
+	e.s.planNumbersFn = func(context.Context, string) (int, error) { return 5, nil }
+	g := owner()
+	g.Roles = []string{"owner"}
+	e.rules.grants[alice+"|"+orgA] = g
+	const mine = "/api/v1/phone-numbers"
+	for _, open := range [][]string{nil, {orgB}} {
+		e.s.cfg.numbersOpenTo, asked = open, nil
+		for _, c := range []struct{ method, path string }{{"GET", "/for-sale?area_code=737"}, {"POST", "/orders"}, {"POST", "/orders/x/buy"}, {"POST", "/orders/x/pay"}} {
+			if status, _ := e.call(alice, orgA, c.method, mine+c.path, map[string]any{"phone_numbers": []string{"+17375550101"}}); status != 403 || len(asked) != 0 {
+				t.Errorf("open to %v: %s %s answered %d and asked %v", open, c.method, c.path, status, asked)
+			}
+		}
+		if status, out := e.call(alice, orgA, "GET", mine, nil); status != 200 || out["buying"].(map[string]any)["closed"] != true {
+			t.Errorf("the page: %d %v", status, out)
+		}
+	}
+	e.s.cfg.numbersOpenTo = []string{orgA}
+	if status, _ := e.call(alice, orgA, "GET", mine+"/for-sale?area_code=737", nil); status != 200 {
+		t.Errorf("opened for this agency: %d", status)
+	}
+	if _, out := e.call(alice, orgA, "GET", mine, nil); out["buying"].(map[string]any)["closed"] != nil {
+		t.Errorf("the page still says closed: %v", out)
+	}
+}

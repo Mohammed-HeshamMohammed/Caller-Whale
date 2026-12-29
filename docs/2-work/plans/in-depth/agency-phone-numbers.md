@@ -91,6 +91,9 @@ Everything about a provider is behind one small interface, `Gateway` in `service
 month from then on), close a page, give money back, change the monthly amount, name its own page for paying what is due, and read a signed message. Without one, the owner's page is as in step 2:
 nothing to buy and no price. The tests have a provider that takes no money; it is not in the image, so no server can hand out numbers with it.
 
+Taking numbers at all is locked too (D443): `TAKING_NUMBERS_OPEN_TO` of the CRM service, agencies' ids or `all`. Empty, as now, means no owner sees a search,
+and staff give the numbers as before. Control, giving back and paying to keep go on working.
+
 Who can pay is a setting of billing, `NUMBERS_OPEN_TO`: agencies' ids, or `all`. Empty, as now, means nobody, also once there is a provider; so one agency
 can try it before the others see a price.
 
@@ -288,13 +291,14 @@ Two halves. The first needs no payment provider. Each line is done by the person
 | | Who | Does | It is right when |
 | --- | --- | --- | --- |
 | 1 | Whoever releases | Releases steps 1 to 4: the databases of billing, CRM and phone service move by themselves | The page loads; "Phone numbers" is in the owner's dashboard |
-| 2 | Staff | On every other agency's page, sets "The owner can take new ones" to No, until the try is over | Their owners see why, and cannot take any |
+| 2 | Founder | Puts the test agency's id in `TAKING_NUMBERS_OPEN_TO` of crm-core in Coolify, and restarts it | Only that agency's owner sees "Find numbers"; the others are told to write to Support |
 | 3 | Founder | Telnyx portal: at least $10 on the account | The page does not say "try again later" when holding a number |
 | 4 | The test agency's owner | Finds an area code, holds one number, takes it with a code | It says "In use" within minutes; the Telnyx portal shows **one** order, with our id as its customer reference |
 | 5 | The same | Calls a phone of ours from it; calls it back; texts it | All three arrive, and the call shows this number |
 | 6 | The same | Puts it on hold, then calls | The call goes out from another number, or is refused with the reason; a call in still arrives |
 | 7 | The same | Gives it back, keeps it, gives it back again | The state shows the day it leaves; keeping clears it |
 | 8 | Staff | After that day, looks at another agency's page | The number is not offered there; "1 more number rests" is |
+| 9 | Founder | Sets `TAKING_NUMBERS_OPEN_TO` to `all` | Every owner can take the numbers their plan comes with |
 
 **B. A number paid for** ($3 on a real card, and about $2.10 at Telnyx), once a provider is chosen
 
@@ -307,7 +311,7 @@ Two halves. The first needs no payment provider. Each line is done by the person
 | 5 | Founder | After the month's end, looks at both accounts | No second payment; the number has left the agency |
 | 6 | Founder | Sets `NUMBERS_OPEN_TO` to `all` | Every owner with a full plan sees the price |
 
-**To stop at any time:** empty `NUMBERS_OPEN_TO` stops new payments at once; numbers already paid for go on. "The owner can take new ones: No" stops one agency.
+**To stop at any time:** empty `TAKING_NUMBERS_OPEN_TO` closes taking new numbers for everyone; empty `NUMBERS_OPEN_TO` stops new payments at once; numbers already paid for go on. "The owner can take new ones: No" stops one agency.
 Two alerts watch: "Phone numbers cannot be bought" and "A payment for phone numbers needs a look".
 
 Sources: Telnyx [reservations](https://developers.telnyx.com/docs/numbers/phone-numbers/number-reservations.md),

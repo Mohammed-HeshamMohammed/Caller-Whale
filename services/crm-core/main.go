@@ -35,6 +35,7 @@ type config struct {
 	agencyDataToken string
 	// The in-app assistant: the assistant service and its AGENT_TOKEN; billing and crm-core's token there, to charge its use.
 	assistantURL, assistantToken string
+	numbersOpenTo                []string // whose owners take phone numbers themselves (D443): agencies' ids, or "all"
 	billingURL, billingToken     string
 	// Google Calendar: the Google Cloud app, the key that encrypts stored tokens, and the CRM web app for links and returns.
 	googleClientID, googleSecret, googleRedirect string
@@ -115,6 +116,14 @@ func loadConfigFor(role string, getenv func(string) string) (config, error) {
 	}
 	if c.assistantURL != "" && len(c.assistantToken) < 32 {
 		return c, errors.New("ASSISTANT_TOKEN must be at least 32 characters when ASSISTANT_URL is set: the assistant service's AGENT_TOKEN")
+	}
+	for _, part := range strings.Split(getenv("TAKING_NUMBERS_OPEN_TO"), ",") {
+		if part = strings.ToLower(strings.TrimSpace(part)); part == "" {
+			continue
+		} else if part != "all" && !agencyID.MatchString(part) {
+			return c, errors.New("TAKING_NUMBERS_OPEN_TO is agencies' ids with commas between, or all")
+		}
+		c.numbersOpenTo = append(c.numbersOpenTo, part)
 	}
 	if c.billingURL != "" && len(c.billingToken) < 32 {
 		return c, errors.New("BILLING_TOKEN must be at least 32 characters when BILLING_URL is set: crm-core's token in billing's BILLING_TOKEN_CRM_CORE")
