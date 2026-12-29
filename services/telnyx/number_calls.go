@@ -69,6 +69,23 @@ func (s *server) numberCalls(w http.ResponseWriter, r *http.Request) error {
 	return nil
 }
 
+// agencyCalls answers GET /internal/v1/numbers/agency-calls?org=: an agency's calls of the last 30 days from all its numbers, counted the way
+// numberCalls counts one number's.
+func (s *server) agencyCalls(w http.ResponseWriter, r *http.Request) error {
+	org := r.URL.Query().Get("org")
+	if !validID(org) {
+		return bad("Name the agency.")
+	}
+	var calls, answered, callers, seconds int
+	if err := s.st.db.QueryRow(r.Context(), `SELECT count(*)::int, count(`+numberAnswered+`)::int, (count(DISTINCT user_id) FILTER (WHERE direction = 'outgoing' OR agent_answered_at IS NOT NULL))::int,
+			coalesce(sum(extract(epoch FROM ended_at - `+numberAnswered+`)), 0)::int
+		FROM calls LEFT JOIN call_rings ON call_id = id WHERE org_id = $1 AND created_at >= $2`, org, s.now().AddDate(0, 0, -numberCallDays)).Scan(&calls, &answered, &callers, &seconds); err != nil {
+		return err
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"days": numberCallDays, "calls": calls, "answered": answered, "callers": callers, "minutes": (seconds + 30) / 60})
+	return nil
+}
+
 // maskedNumber is how a number is shown to someone who may not see it: the last four digits.
 func maskedNumber(phone string) string {
 	if len(phone) <= 4 {

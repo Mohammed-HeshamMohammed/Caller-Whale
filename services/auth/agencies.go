@@ -4,7 +4,9 @@ package main
 // were last active, teams, standing, support, invitations waiting and its access history), so staff look in one place.
 
 import (
+	"context"
 	"encoding/json"
+	"log"
 	"net/http"
 	"net/url"
 	"time"
@@ -30,21 +32,68 @@ type staffAgency struct {
 	CreatedAt   int64    `json:"created_at"`
 }
 
-// readAgencies is every agency from authorization, with its owner and plan from here.
-// The second list is the switches that are on for every agency by authorization's own settings.
-func (s *server) readAgencies(r *http.Request) ([]staffAgency, []string, error) {
+// agencyPlan is the plan one agency has. Payment is how it is paid for: trial, free, manual, or the payment provider.
+type agencyPlan struct {
+	OrgID       string `json:"org_id"`
+	Plan        string `json:"plan"`
+	Payment     string `json:"payment"`
+	Status      string `json:"status"`
+	PeriodStart int64  `json:"period_start"`
+	PeriodEnd   int64  `json:"period_end"`
+}
+
+// agencyPlans is every agency's plan, from whoever keeps it: billing, or this service while billing is not connected (membership_local.go).
+func (s *server) agencyPlans(ctx context.Context) (map[string]agencyPlan, error) {
+	out := map[string]agencyPlan{}
+	if s.billingConnected() {
+		var answer struct {
+			Plans []agencyPlan `json:"plans"`
+		}
+		if err := s.askBilling(ctx, http.MethodGet, "/v1/admin/agency-plans", nil, &answer); err != nil {
+			return nil, err
+		}
+		for _, p := range answer.Plans {
+			out[p.OrgID] = p
+		}
+		return out, nil
+	}
+	rows, err := s.db.Query(ctx, `SELECT org_id::text, plan, payment, status, period_start, period_end FROM workspace_memberships`)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	for rows.Next() {
+		var p agencyPlan
+		if err := rows.Scan(&p.OrgID, &p.Plan, &p.Payment, &p.Status, &p.PeriodStart, &p.PeriodEnd); err != nil {
+			return nil, err
+		}
+		out[p.OrgID] = p
+	}
+	return out, rows.Err()
+}
+
+// agencyList is every agency, for staff. everywhere: the switches that are on for every agency by authorization's own settings.
+// plansMissing: billing did not answer, so the plans are left out rather than guessed.
+type agencyList struct {
+	agencies     []staffAgency
+	everywhere   []string
+	plansMissing bool
+}
+
+// readAgencies is every agency from authorization, with its owner from here and its plan from billing.
+func (s *server) readAgencies(r *http.Request) (*agencyList, error) {
 	var listed struct {
 		Agencies   []staffAgency `json:"agencies"`
 		Everywhere []string      `json:"everywhere"`
 	}
 	if _, err := s.authzCall(r, http.MethodGet, "/v1/orgs", nil, &listed); err != nil {
-		return nil, nil, err
+		return nil, err
 	}
-	// Owners and plans in two queries for the whole list, not two for each agency: the list is every agency there is.
+	// Owners and plans are each asked for once for the whole list, not for each agency: the list is every agency there is.
 	ctx := r.Context()
-	owners, orgs := []string{}, []string{}
+	owners := []string{}
 	for _, a := range listed.Agencies {
-		owners, orgs = append(owners, a.OwnerID), append(orgs, a.OrgID)
+		owners = append(owners, a.OwnerID)
 	}
 	type ownerRow struct {
 		name, email      string
@@ -54,54 +103,36 @@ func (s *server) readAgencies(r *http.Request) ([]staffAgency, []string, error) 
 	rows, err := s.db.Query(ctx, `SELECT u.id::text, u.display_name, u.email, u.created_at, COALESCE((SELECT MAX(s.last_seen_at) FROM sessions s WHERE s.user_id = u.id), 0)
 		FROM users u WHERE u.id::text = ANY($1::text[])`, owners)
 	if err != nil {
-		return nil, nil, err
+		return nil, err
 	}
 	for rows.Next() {
 		var id string
 		var o ownerRow
 		if err := rows.Scan(&id, &o.name, &o.email, &o.created, &o.lastSaw); err != nil {
 			rows.Close()
-			return nil, nil, err
+			return nil, err
 		}
 		ownerOf[id] = o
 	}
 	rows.Close()
 	if err := rows.Err(); err != nil {
-		return nil, nil, err
+		return nil, err
 	}
-	type planRow struct {
-		plan, status string
-		end          int64
-	}
-	planOf := map[string]planRow{}
-	rows, err = s.db.Query(ctx, `SELECT org_id::text, plan, status, period_end FROM workspace_memberships WHERE org_id::text = ANY($1::text[])`, orgs)
-	if err != nil {
-		return nil, nil, err
-	}
-	for rows.Next() {
-		var org string
-		var p planRow
-		if err := rows.Scan(&org, &p.plan, &p.status, &p.end); err != nil {
-			rows.Close()
-			return nil, nil, err
-		}
-		planOf[org] = p
-	}
-	rows.Close()
-	if err := rows.Err(); err != nil {
-		return nil, nil, err
+	planOf, noPlans := s.agencyPlans(ctx)
+	if noPlans != nil {
+		log.Printf("WARN the agencies are listed without their plans: %v", noPlans)
 	}
 	for i := range listed.Agencies {
 		a := &listed.Agencies[i]
 		o := ownerOf[a.OwnerID]
 		a.OwnerName, a.OwnerEmail, a.CreatedAt, a.OwnerActive = o.name, o.email, o.created, o.lastSaw
 		p := planOf[a.OrgID]
-		a.Plan, a.PlanStatus, a.PeriodEnd = p.plan, p.status, p.end
+		a.Plan, a.PlanStatus, a.PeriodEnd = p.Plan, p.Status, p.PeriodEnd
 		if a.Features == nil {
 			a.Features = []string{}
 		}
 	}
-	return listed.Agencies, nonNilStrings(listed.Everywhere), nil
+	return &agencyList{listed.Agencies, nonNilStrings(listed.Everywhere), noPlans != nil}, nil
 }
 
 // adminAgencies answers GET /v1/admin/agencies: every agency, for staff.
@@ -109,11 +140,11 @@ func (s *server) adminAgencies(w http.ResponseWriter, r *http.Request) error {
 	if _, err := s.staffActor(r, false); err != nil {
 		return err
 	}
-	list, everywhere, err := s.readAgencies(r)
+	list, err := s.readAgencies(r)
 	if err != nil {
 		return err
 	}
-	writeJSON(w, http.StatusOK, map[string]any{"agencies": list, "everywhere": everywhere})
+	writeJSON(w, http.StatusOK, map[string]any{"agencies": list.agencies, "everywhere": list.everywhere, "plans_missing": list.plansMissing})
 	return nil
 }
 
@@ -170,16 +201,13 @@ func (s *server) adminAgency(w http.ResponseWriter, r *http.Request) error {
 	_, _ = s.authzCall(r, http.MethodGet, "/v1/orgs/"+org+"/support", nil, &support)
 	var seats map[string]any
 	_, _ = s.authzCall(r, http.MethodGet, "/v1/orgs/"+org+"/seats", nil, &seats)
-	plan := map[string]any{}
-	var p struct {
-		Plan, Payment, Status string
-		Start, End            int64
-		GivenBy               string
-		GivenAt               int64
-	}
-	if err := s.db.QueryRow(ctx, `SELECT plan, payment, status, period_start, period_end, given_by, given_at FROM workspace_memberships WHERE org_id = $1`, org).
-		Scan(&p.Plan, &p.Payment, &p.Status, &p.Start, &p.End, &p.GivenBy, &p.GivenAt); err == nil {
-		plan = map[string]any{"plan": p.Plan, "payment": p.Payment, "status": p.Status, "period_start": p.Start, "period_end": p.End, "given_by": p.GivenBy, "given_at": p.GivenAt}
+	// The agency's plan; null when billing did not answer, which is not the same as having none.
+	var plan any = map[string]any{}
+	if plans, err := s.agencyPlans(ctx); err != nil {
+		log.Printf("WARN the agency %s is shown without its plan: %v", org, err)
+		plan = nil
+	} else if p, ok := plans[org]; ok {
+		plan = p
 	}
 	var waiting int
 	_ = s.db.QueryRow(ctx, `SELECT count(*) FROM access_invitations WHERE scope='workspace' AND org_id=$1 AND accepted_at IS NULL AND revoked_at IS NULL AND expires_at>$2`, org, now()).Scan(&waiting)

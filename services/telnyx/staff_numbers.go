@@ -44,6 +44,7 @@ func (s *server) staffNumberRoutes(mux *http.ServeMux) {
 	mux.HandleFunc("POST /internal/v1/numbers/{phone}/take-back", s.fromCRM(s.takeNumberBack))
 	mux.HandleFunc("PUT /internal/v1/numbers/{phone}/lock", s.fromCRM(s.lockNumber))
 	mux.HandleFunc("GET /internal/v1/numbers/{phone}/calls", s.fromCRM(s.numberCalls))
+	mux.HandleFunc("GET /internal/v1/numbers/agency-calls", s.fromCRM(s.agencyCalls))
 	mux.HandleFunc("GET /internal/v1/numbers/agency", s.fromCRM(s.agencyNumbers))
 	mux.HandleFunc("PUT /internal/v1/numbers/{phone}/use", s.fromCRM(s.useNumber))
 	mux.HandleFunc("PUT /internal/v1/numbers/{phone}/hold", s.fromCRM(s.holdNumber))

@@ -220,12 +220,12 @@ type agencyLabel struct {
 
 // agencyNamesAndPlans is every agency's name and plan, in one call for the whole page.
 func (s *server) agencyNamesAndPlans(r *http.Request) (map[string]agencyLabel, error) {
-	agencies, _, err := s.readAgencies(r)
+	list, err := s.readAgencies(r)
 	if err != nil {
 		return nil, err
 	}
-	out := make(map[string]agencyLabel, len(agencies))
-	for _, a := range agencies {
+	out := make(map[string]agencyLabel, len(list.agencies))
+	for _, a := range list.agencies {
 		name := strings.TrimSpace(a.Name)
 		if name == "" && a.OwnerName != "" {
 			name = a.OwnerName + "'s workspace"
