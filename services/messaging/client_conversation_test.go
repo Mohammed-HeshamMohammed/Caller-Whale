@@ -106,3 +106,54 @@ func TestEachClientHasOneConversationWithTheAgency(t *testing.T) {
 		t.Fatalf("Best's conversation after the admin left: %v", got)
 	}
 }
+
+// D448: a client's people read the names of who is in their own conversation, and of nobody else: not the agency's other people, not
+// another client's, and not who happened to open it. Someone who left the agency keeps no name.
+func TestAClientReadsTheNamesInTheirConversationOnly(t *testing.T) {
+	e := newEnv(t)
+	org := newID()
+	owner, ann, bob, alice, bea := newID(), newID(), newID(), newID(), newID()
+	acme, best := newID(), newID()
+	e.rules.join(org, owner, ann, bob, alice, bea)
+	e.rules.place(org, owner, []string{"owner"})
+	e.rules.grants[owner+"|"+org] = grantReply{Allowed: true, Scopes: []string{"organization"}, Capabilities: []string{"message", "admin"}}
+	count := func() (n int) {
+		if err := e.admin.QueryRow(t.Context(), `SELECT count(*) FROM messaging.names WHERE org_id = $1`, org).Scan(&n); err != nil {
+			t.Fatal(err)
+		}
+		return n
+	}
+	e.must(200, bob, org, "GET", "/conversations", nil)
+	if n := count(); n != 0 {
+		t.Fatalf("an agency with no client signed in keeps %d names", n)
+	}
+
+	e.rules.link(org, alice, acme)
+	e.rules.link(org, bea, best)
+	for _, who := range []string{bob, owner, ann, alice, bea} { // bob is the one whose request opens the conversations
+		e.must(200, who, org, "GET", "/conversations", nil)
+	}
+	name := func(who string) string { return "Person " + who[:4] }
+	named := func(chat map[string]any) map[string]any { return chat["names"].(map[string]any) }
+	mine := e.clientChat(alice, org, acme)
+	if got := named(mine); len(got) != 2 || got[owner] != name(owner) || got[alice] != name(alice) || mine["created_by"] != nil {
+		t.Fatalf("Acme's person reads: %v, opened by %v", got, mine["created_by"])
+	}
+	id := mine["id"].(string)
+
+	// Whoever the owner adds is named from then on, and stays named beside what they wrote once they are taken out.
+	e.must(200, owner, org, "POST", "/conversations/"+id+"/members", map[string]any{"add": []string{ann}})
+	e.send(ann, org, id, "I run your calls")
+	e.must(200, owner, org, "POST", "/conversations/"+id+"/members", map[string]any{"remove": []string{ann}})
+	if got := named(e.conversation(alice, org, id)); len(got) != 3 || got[ann] != name(ann) {
+		t.Fatalf("after Ann wrote and was taken out: %v", got)
+	}
+	e.rules.leave(org, ann)
+	e.must(200, owner, org, "GET", "/conversations", nil)
+	if got := named(e.conversation(alice, org, id)); got[ann] != nil || got[owner] == nil {
+		t.Fatalf("after Ann left the agency: %v", got)
+	}
+	if _, has := e.kindOf(owner, org, "announcements", "")["names"]; has {
+		t.Fatal("only a client's conversation carries names: the agency's people have the directory")
+	}
+}

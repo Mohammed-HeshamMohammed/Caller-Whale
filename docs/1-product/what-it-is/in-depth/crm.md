@@ -140,6 +140,7 @@ flowchart TB
 | **Calendar** | Tasks and appointments by day. |
 | **Inbox** | Texts with leads, and the team's chats and groups, newest first. A lead's texts are one conversation, answered by one person; a team lead, an admin or the owner can take it over and hand it back. When a text may not go, the conversation says why where the message box would be, with what helps: see [when a text or an email cannot go](#when-a-text-or-an-email-cannot-go). The **SMS** button beside a call opens the same conversation without leaving the call. See [team chat and inbox](team-chat-and-inbox.md). |
 | **A number that is not a lead** | A text from one shows in the Inbox as "Not a lead yet", to whoever answers unknown people on the number it was sent to, their team lead, the owner and admins. **Add as a lead** asks for a name; **It is one of my leads** gives a lead there is this number. The texts move to that lead, and only then can anyone text back. Callers see the last four digits and cannot change a lead's number ([D447](../../../2-work/plans/in-depth/people-teams-chats-clients/README.md)). |
+| **Conversation with a client** | Each client has one, under Partner in the Inbox. It opens by itself once the client's first person has signed in and someone at the agency uses Caller Whale. The owner and admins are always in it and choose which managers and callers join. The client sees that conversation and the names of the people in it, and no other chat, note or person of the agency. It carries text, replies and reactions ([D448](../../../2-work/plans/in-depth/people-teams-chats-clients/README.md)). |
 | **Mail** | Email with leads: one conversation per lead and subject, with Inbox, Sent, Drafts and Archived. New email goes to a lead with an email address, from the agency's own domain. |
 | **Source lists** | The lists that were imported, and their imports. See [lists and importing](lists-and-importing.md). |
 | **Skip Tracing** | Checking a list's numbers. See [skip tracing](skip-tracing.md). |
@@ -216,7 +217,9 @@ numbers, and whether they may see (but not change) all the team's leads.
 
 An agency often calls for someone else: an investor, a brokerage. Each one is a **client** in Caller Whale. A list and its leads
 can belong to a client; scripts and pipeline stages can be the client's own. The agency chooses what to share with the client's
-people: a lead, a call, a deal, a file. A client who wants to approve lists first gets them before anyone calls.
+people: a lead, a call, a deal, a file. They talk with the agency in one conversation in the Inbox, and in notes on a shared
+property. A **partner**, such as a lender or a title company, has only the notes. When the agency writes a note it chooses who
+reads it: nobody outside, the client, or the partners. A client who wants to approve lists first gets them before anyone calls.
 
 ## The Team page
 

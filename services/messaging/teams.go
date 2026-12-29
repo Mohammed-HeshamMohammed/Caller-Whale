@@ -179,6 +179,39 @@ func (s *server) follow(ctx context.Context, sc scope) error {
 	return nil
 }
 
+// remember keeps the name in the person's sign-in token while the workspace has a client signed in, so a client's people read who they
+// talk with (D448; the CRM's directory shows them nobody). It is written again when it changed, looked at once a minute.
+func (s *server) remember(ctx context.Context, q *req) error {
+	name := strings.TrimSpace(q.c.Name)
+	key := q.sc.orgID + "|" + q.sc.userID
+	if last, ok := s.named.Load(key); name == "" || (ok && last.(syncedAt).fingerprint == name && s.now().Sub(last.(syncedAt).at) < resync) {
+		return nil
+	}
+	r, err := s.rules.roster(ctx, q.sc.orgID)
+	if err != nil {
+		return err
+	}
+	// Only whom syncChats keeps: not Caller Whale's staff looking in, who are nobody's member.
+	clients, _, theirs := r.clientChats()
+	if len(clients) == 0 || !slices.Contains(append(r.everyone(), theirs...), strings.ToLower(q.sc.userID)) {
+		return nil
+	}
+	tx, err := s.st.begin(ctx, q.sc)
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback(ctx)
+	if _, err = tx.Exec(ctx, `INSERT INTO names (org_id, user_id, name) VALUES (cw_org(), cw_user(), left($1, 200))
+		ON CONFLICT (org_id, user_id) DO UPDATE SET name = EXCLUDED.name WHERE names.name <> EXCLUDED.name`, name); err != nil {
+		return err
+	}
+	if err = tx.Commit(ctx); err != nil {
+		return err
+	}
+	s.named.Store(key, syncedAt{name, s.now()})
+	return nil
+}
+
 // clientChats are the client conversations to keep (roster.clientChats).
 type clientChats struct{ clients, pairClients, pairUsers []string }
 
@@ -206,6 +239,10 @@ func syncChats(ctx context.Context, tx pgx.Tx, sc scope, teamIDs, names, people,
 	if _, err := tx.Exec(ctx, `INSERT INTO conversations (org_id, kind, title, client_id, created_by)
 		SELECT cw_org(), 'client', $1, c::uuid, cw_user() FROM unnest($2::text[]) AS c
 		ON CONFLICT (org_id, client_id) DO NOTHING`, clientTitle, cc.clients); err != nil {
+		return err
+	}
+	// Whoever left the agency, or its client, keeps no name here: their messages stay, without one, as everywhere in the CRM.
+	if _, err := tx.Exec(ctx, `DELETE FROM names WHERE org_id = cw_org() AND NOT (user_id::text = ANY($1) OR user_id::text = ANY($2))`, all, cc.pairUsers); err != nil {
 		return err
 	}
 	pairTeams, pairUsers := make([]string, 0, len(people)), make([]string, 0, len(people))

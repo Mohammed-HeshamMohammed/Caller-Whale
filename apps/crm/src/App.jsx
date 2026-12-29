@@ -344,9 +344,10 @@ export function App() {
       // Team chats and groups live in the messaging service: what is done to one goes there, and comes back as its new state.
       const talk = chat.current;
       if (talk && action.type === "CHAT_CREATE") return talk.create(action.kind, action.memberIds, action.title);
+      if (talk && action.type === "CHAT_MEMBERS") return talk.setMembers(action.id, action.add, action.remove);
       if (talk?.has(action.id)) {
         if (action.type === "MESSAGE") {
-          if (action.attach && action.attach.kind !== "poll") return void notify("Photos, files and GIFs are not available in team chats yet.");
+          if (action.attach && action.attach.kind !== "poll") return void notify("Photos, files and GIFs are not available in chats yet.");
           return void talk.send(action.id, action.text || "", { replyTo: action.replyTo, poll: action.attach?.poll });
         }
         if (action.type === "REACT") return void talk.react(action.id, action.index, action.emoji);
@@ -451,8 +452,16 @@ export function App() {
       setConnection("remote");
       stopChat(); // two connections started together leave one set of conversations, not two that take turns on the screen
       // Team chat is its own service and the CRM works without it: if it cannot be reached, the Inbox simply has no team chats.
-      if (messagingBase() && me.capabilities.includes("message")) {
-        const talk = new Messaging({ me: me.user.id, people: directory, onThreads: threads => apply({ type: "CHAT_THREADS", threads }), onError: message => notifyRef.current?.(message) });
+      // A client's person has one conversation there, with the agency (D137), and no directory: only their own name is known here.
+      if (messagingBase() && (role === "client" || me.capabilities.includes("message"))) {
+        const talk = new Messaging({
+          me: me.user.id,
+          people: role === "client" ? [{ id: me.user.id, name: me.user.name }] : directory,
+          agency: role === "client" ? organization || "the agency" : "",
+          clients: role === "client" ? undefined : api.clients,
+          onThreads: (threads, status) => apply({ type: "CHAT_THREADS", threads, status }),
+          onError: message => notifyRef.current?.(message),
+        });
         chat.current = talk;
         void talk.start().catch(() => {});
       }

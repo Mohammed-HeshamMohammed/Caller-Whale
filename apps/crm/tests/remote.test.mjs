@@ -53,6 +53,15 @@ const snapshot = {
   handoffs: [],
 };
 
+test("a lead shared with its whole client takes shared notes like one shared by name; partners are only ever chosen by name", () => {
+  const kept = [{}, { shared_external: true }, { shared_with_client: true }].map((more, i) => ({ ...serverLead, ...more, id: "lead-" + i }));
+  const { leads } = collectionsFromStore(storeFromSnapshot({ ...snapshot, leads: kept, tasks: [], notes: [], calls: [] }, { directory }));
+  assert.deepEqual(leads.map(lead => [lead.shared, lead.sharedPeople]), [[false, false], [true, true], [true, false]]);
+  let state = remoteReducer(seedState(), { type: "REMOTE_START", role: "client", remote: { user: { name: "Taylor Reed" }, capabilities: ["publicComment"], organization: "Oak & Palm" } });
+  state = remoteReducer({ ...state, leads }, { type: "NOTE", leadId: "lead-2", text: "Which streets first?" });
+  assert.deepEqual(state.leads[2].notes.map(note => [note.text, note.visibility]), [["Which streets first?", "shared"]], "shown at once, before the server answers");
+});
+
 test("server records become prototype records with local callback times", () => {
   const store = storeFromSnapshot(snapshot, { directory, teams: [{ id: "t1", name: "Tampa" }], projects: [{ id: "p1", name: "Tampa absentee owners" }] });
   const { leads, tasks, datasets } = collectionsFromStore(store);
@@ -158,6 +167,7 @@ test("prototype actions become operations with the values the person edited from
   assert.equal(labelFor(call, before), "Call outcome: Callback · Sarah Johnson");
   const offline = operationFor({ type: "NOTE", leadId: "lead-1", text: " hi " }, { ...before, online: false }, store);
   assert.deepEqual([offline.queued_offline, offline.payload.body], [true, "hi"]);
+  assert.equal(operationFor({ type: "NOTE", leadId: "lead-1", text: "hi", visibility: "partner" }, before, store).payload.visibility, "partner");
   assert.equal(operationFor({ type: "PERSONAL", profile: {} }, before, store), null);
 });
 
