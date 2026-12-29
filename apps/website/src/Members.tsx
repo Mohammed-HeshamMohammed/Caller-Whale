@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type DragEvent, type ReactNode } from "react";
+import { RowMenu } from "./RowMenu.tsx";
 import type { Auth } from "@callerwhale/auth-client";
 import { GiveMembership, type Api, type Member } from "./OwnerViews.tsx";
 import { workspaceRoleName } from "./roles.ts";
@@ -66,24 +67,6 @@ function Ask({ title, children, onClose }: { title: string; children: ReactNode;
   }, [onClose]);
   return <div className="members-ask-backdrop" onMouseDown={event => event.target === event.currentTarget && onClose()}>
     <div className="members-ask card" role="dialog" aria-modal="true" aria-label={title}><h3>{title}</h3>{children}</div>
-  </div>;
-}
-
-/** A row's actions, behind ⋯. It closes on a click outside or Escape. */
-function RowMenu({ label, items }: { label: string; items: { label: string; run: () => void; danger?: boolean }[] }) {
-  const [open, setOpen] = useState(false);
-  const box = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    if (!open) return;
-    const away = (event: MouseEvent) => { if (!box.current?.contains(event.target as Node)) setOpen(false); };
-    const key = (event: KeyboardEvent) => event.key === "Escape" && setOpen(false);
-    document.addEventListener("mousedown", away);
-    document.addEventListener("keydown", key);
-    return () => { document.removeEventListener("mousedown", away); document.removeEventListener("keydown", key); };
-  }, [open]);
-  return <div className="members-menu" ref={box}>
-    <button type="button" className="members-menu-button" aria-haspopup="menu" aria-expanded={open} aria-label={`Actions for ${label}`} onClick={() => setOpen(!open)}>⋯</button>
-    {open && <div className="members-menu-list" role="menu">{items.map(item => <button key={item.label} type="button" role="menuitem" className={item.danger ? "danger" : ""} onClick={() => { setOpen(false); item.run(); }}>{item.label}</button>)}</div>}
   </div>;
 }
 

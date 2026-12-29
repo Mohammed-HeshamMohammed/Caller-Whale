@@ -90,7 +90,7 @@ mindmap
 | **Open link** | An invitation without an email address: the first person to open it and sign in gets it. |
 | **Founder** | Caller Whale's owner or cofounder. |
 | **System admin, Support, Viewer, Tester** | Caller Whale's other staff roles; see [the staff dashboard](staff-dashboard.md#who-may-open-it). |
-| **Second approval** | Another founder's yes before a dangerous staff action runs. |
+| **Second approval** | The owner's or cofounder's yes before a dangerous action another staff member asks for runs. Their own never wait. |
 | **Legal hold** | Staff's mark on an agency: none of its leads can be deleted until it is lifted. |
 | **Traceback** | A carrier or regulator asking who made a call. |
 | **Practice agency** | An agency with made-up leads whose calls and texts stay stopped. |

@@ -43,8 +43,12 @@ type carrier interface {
 	// attachNumber sends a number's incoming calls and texts here (setup.go).
 	attachNumber(ctx context.Context, phone string) error
 	// What the carrier sells in an area code, buying numbers, and those the account has (staff_numbers.go).
-	numbersForSale(ctx context.Context, areaCode string) ([]forSale, error)
-	orderNumbers(ctx context.Context, phones []string) error
+	numbersForSale(ctx context.Context, areaCode string, reservable bool) ([]forSale, error)
+	reserveNumbers(ctx context.Context, phones []string, reference string) (until time.Time, gone []string, err error)
+	orderNumbers(ctx context.Context, phones []string, reference string) (numberOrder, error)
+	numberOrder(ctx context.Context, id string) (numberOrder, error)
+	findOrder(ctx context.Context, reference string) (string, error)
+	credit(ctx context.Context) (float64, error)
 	ownNumbers(ctx context.Context) ([]string, error)
 	// detailRecords gives every record of a kind in one of the carrier's date ranges: what each call and text cost (phone_costs.go).
 	detailRecords(ctx context.Context, kind, dates string, each func(map[string]any)) error

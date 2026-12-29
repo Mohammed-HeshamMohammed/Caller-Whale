@@ -1,13 +1,16 @@
 package telnyx
 
 // Phone numbers are Caller Whale's (D436): its staff buy them, give them to agencies and take them back, on the agency's page in the
-// staff dashboard. crm-core checks who asks and passes it on, with the secret the two share; an agency changes nothing here itself.
+// staff dashboard. crm-core checks who asks and passes it on, with the secret the two share.
 //
 //   GET  /internal/v1/numbers?org=                 the agency's numbers, those nobody has, and what staff did
 //   GET  /internal/v1/numbers/for-sale?area_code=  what Telnyx sells there, with its prices
-//   POST /internal/v1/numbers/buy                  buys the numbers picked and gives them to the agency
+//   POST /internal/v1/numbers/buy                  buys the numbers picked and gives them to the agency (number_purchases.go)
 //   PUT  /internal/v1/numbers/{phone}              gives a number Caller Whale has, or changes who uses it
 //   POST /internal/v1/numbers/{phone}/take-back    the agency no longer has it; Caller Whale keeps it
+//   PUT  /internal/v1/numbers/{phone}/lock         staff stop its calls and texts out, whatever the agency wants
+//
+// What an agency does with its own numbers is in agency_numbers.go.
 
 import (
 	"context"
@@ -39,6 +42,10 @@ func (s *server) staffNumberRoutes(mux *http.ServeMux) {
 	mux.HandleFunc("POST /internal/v1/numbers/buy", s.fromCRM(s.buyNumbers))
 	mux.HandleFunc("PUT /internal/v1/numbers/{phone}", s.fromCRM(s.giveNumber))
 	mux.HandleFunc("POST /internal/v1/numbers/{phone}/take-back", s.fromCRM(s.takeNumberBack))
+	mux.HandleFunc("PUT /internal/v1/numbers/{phone}/lock", s.fromCRM(s.lockNumber))
+	mux.HandleFunc("GET /internal/v1/numbers/agency", s.fromCRM(s.agencyNumbers))
+	mux.HandleFunc("PUT /internal/v1/numbers/{phone}/use", s.fromCRM(s.useNumber))
+	mux.HandleFunc("PUT /internal/v1/numbers/{phone}/hold", s.fromCRM(s.holdNumber))
 }
 
 func (s *server) fromCRM(h func(http.ResponseWriter, *http.Request) error) http.HandlerFunc {
@@ -64,9 +71,13 @@ type forSale struct {
 }
 
 // numbersForSale is what the carrier sells in an area code, for calls and texts.
-func (t *telnyx) numbersForSale(ctx context.Context, area string) ([]forSale, error) {
+func (t *telnyx) numbersForSale(ctx context.Context, area string, reservable bool) ([]forSale, error) {
 	q := url.Values{"filter[country_code]": {"US"}, "filter[national_destination_code]": {area}, "filter[features][]": {"voice", "sms"},
-		"filter[phone_number_type]": {"local"}, "filter[best_effort]": {"false"}, "filter[limit]": {"20"}}
+		"filter[phone_number_type]": {"local"}, "filter[best_effort]": {"false"}, "filter[limit]": {"20"},
+		"filter[exclude_held_numbers]": {"true"}} // those an agency's owner is taking just now
+	if reservable {
+		q.Set("filter[reservable]", "true")
+	}
 	var out struct {
 		Data []struct {
 			Phone  string `json:"phone_number"`
@@ -100,30 +111,6 @@ func (t *telnyx) numbersForSale(ctx context.Context, area string) ([]forSale, er
 	return list, nil
 }
 
-// orderNumbers buys numbers. Their calls and texts come here from the start.
-func (t *telnyx) orderNumbers(ctx context.Context, phones []string) error {
-	list := []map[string]any{}
-	for _, p := range phones {
-		list = append(list, map[string]any{"phone_number": p})
-	}
-	body := map[string]any{"phone_numbers": list, "connection_id": t.connectionID}
-	if t.profileID != "" {
-		body["messaging_profile_id"] = t.profileID
-	}
-	var out struct {
-		Data struct {
-			Status string `json:"status"`
-		} `json:"data"`
-	}
-	if err := t.do(ctx, http.MethodPost, "/number_orders", body, "", &out); err != nil {
-		return err
-	}
-	if out.Data.Status == "failure" {
-		return &refusal{http.StatusOK, "the number order failed", "somebody else may have bought one of them"}
-	}
-	return nil
-}
-
 // ownNumbers is every number on the account that is this service's or nothing's: one another application uses is left alone.
 func (t *telnyx) ownNumbers(ctx context.Context) ([]string, error) {
 	list, err := t.accountNumbers(ctx, "")
@@ -139,35 +126,48 @@ func (t *telnyx) ownNumbers(ctx context.Context) ([]string, error) {
 // ---- what staff ask ----
 
 type staffNumber struct {
-	Phone      string    `json:"phone_number"`
-	UserID     string    `json:"user_id"`
-	AssignedTo *string   `json:"assigned_to"`
-	TeamID     *string   `json:"team_id"`
-	Default    bool      `json:"default"`
-	Resting    bool      `json:"resting"`
-	DailyLimit int       `json:"daily_limit"`
-	Texts      bool      `json:"texts"`
-	Since      time.Time `json:"since"`
-	Today      int       `json:"calls_today"`
-	Calls      int       `json:"calls"`
-	Answered   int       `json:"answered"`
-	Health     string    `json:"health"`
+	Phone      string     `json:"phone_number"`
+	UserID     string     `json:"user_id"`
+	AssignedTo *string    `json:"assigned_to"`
+	TeamID     *string    `json:"team_id"`
+	Default    bool       `json:"default"`
+	Resting    bool       `json:"resting"`
+	DailyLimit int        `json:"daily_limit"`
+	Texts      bool       `json:"texts"`
+	Since      time.Time  `json:"since"`
+	Today      int        `json:"calls_today"`
+	Calls      int        `json:"calls"`
+	Answered   int        `json:"answered"`
+	Health     string     `json:"health"`
+	Held       bool       `json:"held"`
+	Locked     bool       `json:"locked"`
+	LockReason string     `json:"lock_reason"`
+	ByAgency   bool       `json:"by_agency"`
+	Unpaid     bool       `json:"unpaid"`
+	EndsAt     *time.Time `json:"ends_at"`
 }
 
-func (s *server) staffNumbers(w http.ResponseWriter, r *http.Request) error {
-	org, ctx := r.URL.Query().Get("org"), r.Context()
-	if !validID(org) {
-		return bad("Name the agency.")
-	}
+// numberDone is a line of the numbers' history. By is "agency" or "caller_whale".
+type numberDone struct {
+	At     time.Time `json:"at"`
+	Phone  string    `json:"phone_number"`
+	Action string    `json:"action"`
+	Staff  string    `json:"staff"`
+	By     string    `json:"by"`
+	Note   string    `json:"note"`
+}
+
+// numbersOf is an agency's numbers with how each is doing, and the last things done with them.
+func (s *server) numbersOf(ctx context.Context, org string) ([]staffNumber, []numberDone, error) {
 	health, err := s.numberHealth(ctx, org)
 	if err != nil {
-		return err
+		return nil, nil, err
 	}
 	rows, _ := s.st.db.Query(ctx, `SELECT n.phone_number, n.user_id::text, n.assigned_to::text, n.team_id::text, n.is_default, n.resting, n.daily_limit, n.texts, n.created_at,
-			`+callsToday+`, 0, 0, '' FROM numbers n WHERE n.org_id = $1 ORDER BY n.created_at, n.phone_number`, org)
+			`+callsToday+`, 0, 0, '', n.held_at IS NOT NULL, n.locked_at IS NOT NULL, n.lock_reason, n.by_agency, n.unpaid_at IS NOT NULL, n.ends_at FROM numbers n WHERE n.org_id = $1 ORDER BY n.created_at, n.phone_number`, org)
 	numbers, err := pgx.CollectRows(rows, pgx.RowToStructByPos[staffNumber])
 	if err != nil {
-		return err
+		return nil, nil, err
 	}
 	for i, n := range numbers {
 		for _, h := range health {
@@ -176,21 +176,29 @@ func (s *server) staffNumbers(w http.ResponseWriter, r *http.Request) error {
 			}
 		}
 	}
-	type done struct {
-		At     time.Time `json:"at"`
-		Phone  string    `json:"phone_number"`
-		Action string    `json:"action"`
-		Staff  string    `json:"staff"`
+	rows, _ = s.st.db.Query(ctx, `SELECT at, phone_number, action, staff, CASE WHEN by_agency THEN 'agency' ELSE 'caller_whale' END, note FROM number_log WHERE org_id = $1 ORDER BY id DESC LIMIT 30`, org)
+	history, err := pgx.CollectRows(rows, pgx.RowToStructByPos[numberDone])
+	return numbers, history, err
+}
+
+func (s *server) staffNumbers(w http.ResponseWriter, r *http.Request) error {
+	org, ctx := r.URL.Query().Get("org"), r.Context()
+	if !validID(org) {
+		return bad("Name the agency.")
 	}
-	rows, _ = s.st.db.Query(ctx, `SELECT at, phone_number, action, staff FROM number_log WHERE org_id = $1 ORDER BY id DESC LIMIT 30`, org)
-	history, err := pgx.CollectRows(rows, pgx.RowToStructByPos[done])
+	numbers, history, err := s.numbersOf(ctx, org)
 	if err != nil {
 		return err
 	}
 	out := map[string]any{"numbers": numbers, "history": history, "health_days": healthDays, "simulated": s.cfg.simulate, "free": []string{}}
 	// The carrier not answering leaves the free numbers out, not the page.
-	if free, err := s.freeNumbers(ctx); err == nil {
-		out["free"] = free
+	free, err := s.freeNumbers(ctx)
+	resting := 0
+	if err == nil {
+		free, resting, err = s.notResting(ctx, free, org)
+	}
+	if err == nil {
+		out["free"], out["free_resting"] = free, resting
 	} else {
 		log.Printf("WARN reading the account's numbers: %v", err)
 		out["free_unavailable"] = true
@@ -205,7 +213,7 @@ func (s *server) freeNumbers(ctx context.Context) ([]string, error) {
 	if err != nil {
 		return nil, err
 	}
-	rows, _ := s.st.db.Query(ctx, `SELECT phone_number FROM numbers WHERE phone_number = ANY ($1)`, own)
+	rows, _ := s.st.db.Query(ctx, `SELECT phone_number FROM numbers WHERE phone_number = ANY ($1) UNION SELECT unnest(phones) FROM number_purchases WHERE state = 'buying'`, own)
 	taken, err := pgx.CollectRows(rows, pgx.RowTo[string])
 	return slices.DeleteFunc(own, func(p string) bool { return p == s.cfg.fromNumber || slices.Contains(taken, p) }), err
 }
@@ -215,7 +223,7 @@ func (s *server) numbersForSale(w http.ResponseWriter, r *http.Request) error {
 	if !areaCode.MatchString(area) {
 		return bad("Type a US area code of three digits, like 512.")
 	}
-	list, err := s.carrier.numbersForSale(r.Context(), area)
+	list, err := s.carrier.numbersForSale(r.Context(), area, false)
 	if err != nil {
 		log.Printf("WARN looking for numbers to buy: %v", err)
 		return carrierErr(err, "The phone company did not say which numbers it sells. Try again in a moment.")
@@ -238,6 +246,10 @@ type numberAsk struct {
 	Texts      *bool    `json:"texts"`
 	Phones     []string `json:"phone_numbers"` // to buy
 	Staff      string   `json:"staff"`
+	Included   int      `json:"included"` // how many the agency's plan comes with, when the agency takes some itself
+	Paid       bool     `json:"paid"`     // buying what is held: the agency paid for it, so it is bought whatever the plan has (D441)
+
+	byAgency bool // the agency itself asks (agency_numbers.go)
 }
 
 func (s *server) readNumberAsk(w http.ResponseWriter, r *http.Request) (numberAsk, error) {
@@ -319,33 +331,32 @@ func (s *server) buyNumbers(w http.ResponseWriter, r *http.Request) error {
 	if slices.ContainsFunc(ask.Phones, func(p string) bool { return slices.Contains(own, p) }) {
 		return conflictErr("Caller Whale already has one of these numbers. Nothing was bought.")
 	}
-	if err := s.carrier.orderNumbers(ctx, ask.Phones); err != nil {
-		log.Printf("WARN buying %d numbers: %v", len(ask.Phones), err)
-		var no *refusal
-		if errors.As(err, &no) && no.status < 500 {
-			reason := no.reason
-			if reason == "" {
-				reason = "no reason given"
-			}
-			return carrierErr(err, "The phone company did not sell the numbers: "+strings.TrimRight(reason, ".")+". Nothing was bought.")
-		}
-		return carrierErr(err, "The phone company did not say whether it sold the numbers. Look among the numbers no agency has in a few minutes, before buying again.")
-	}
-	log.Printf("INFO %d phone numbers bought for %s", len(ask.Phones), ask.OrgID)
-	for _, p := range ask.Phones {
-		if err = saveGiven(ctx, tx, p, ask, "bought"); err != nil {
-			break
-		}
-	}
-	if err == nil {
-		err = tx.Commit(ctx)
-	}
+	id, err := s.openForStaff(ctx, tx, ask)
 	if err != nil {
-		log.Printf("ERROR numbers were bought but not given to %s: %v", ask.OrgID, err)
-		return &apiError{http.StatusInternalServerError, "not_given", "The numbers were bought but not given to the agency. They are among the numbers no agency has: give them from there."}
+		return err
 	}
-	s.registerNumber(ctx, ask.OrgID)
-	writeJSON(w, http.StatusOK, map[string]any{"bought": ask.Phones})
+	if err := tx.Commit(ctx); err != nil {
+		return err
+	}
+	if err := s.finishPurchase(ctx, id); err != nil {
+		log.Printf("WARN buying numbers, tried again by itself: %v", err)
+	}
+	p, err := loadPurchase(ctx, s.st.db, `id = $1`, id)
+	if err != nil {
+		return err
+	}
+	switch p.State {
+	case "buying":
+		writeJSON(w, http.StatusAccepted, map[string]any{"pending": p.Phones})
+	case "failed":
+		reason := p.Note
+		if reason == "" {
+			reason = "no reason given"
+		}
+		return &apiError{http.StatusServiceUnavailable, "carrier_unavailable", "The phone company did not sell the numbers: " + strings.TrimRight(reason, ".") + ". Nothing was bought."}
+	default:
+		writeJSON(w, http.StatusOK, map[string]any{"bought": slices.DeleteFunc(p.Phones, func(phone string) bool { return slices.Contains(p.Missed, phone) }), "missed": p.Missed})
+	}
 	return nil
 }
 
@@ -368,7 +379,7 @@ func saveGiven(ctx context.Context, tx pgx.Tx, phone string, ask numberAsk, acti
 	if tag.RowsAffected() == 0 {
 		return conflictErr("Another agency has that number. Take it back from there first.")
 	}
-	_, err = tx.Exec(ctx, `INSERT INTO number_log (phone_number, org_id, action, staff) VALUES ($1, $2, $3, $4)`, phone, ask.OrgID, action, ask.Staff)
+	_, err = tx.Exec(ctx, `INSERT INTO number_log (phone_number, org_id, action, staff, by_agency) VALUES ($1, $2, $3, $4, $5)`, phone, ask.OrgID, action, ask.Staff, ask.byAgency)
 	return err
 }
 
@@ -393,6 +404,18 @@ func (s *server) giveNumber(w http.ResponseWriter, r *http.Request) error {
 	action := "changed"
 	if holder == "" {
 		action = "given"
+		var buying bool
+		if err := tx.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM number_purchases WHERE state = 'buying' AND $1 = ANY (phones))`, phone).Scan(&buying); err != nil {
+			return err
+		}
+		if buying {
+			return conflictErr("That number is being bought for an agency right now.")
+		}
+		if rest, err := s.restingFrom(ctx, []string{phone}, ask.OrgID); err != nil {
+			return err
+		} else if len(rest) > 0 {
+			return conflictErr("Another agency had that number in the last 90 days, so its callers still ring it. It rests until then.")
+		}
 		if !s.cfg.simulate {
 			if err := s.carrier.attachNumber(ctx, phone); errors.Is(err, errNotOurNumber) {
 				return conflictErr("That number is not on the Telnyx account yet. Buy it first.")
@@ -426,13 +449,22 @@ func (s *server) takeNumberBack(w http.ResponseWriter, r *http.Request) error {
 	if phone == "" || !validID(ask.OrgID) || strings.TrimSpace(ask.Staff) == "" {
 		return bad("Name the number, the agency and who asks.")
 	}
-	ctx, unlock, err := s.holdRegistration(ctx, ask.OrgID)
+	if err := s.leaveAgency(ctx, phone, ask.OrgID, ask.Staff, "taken_back", false); err != nil {
+		return err
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"phone_number": phone})
+	return nil
+}
+
+// leaveAgency takes a number from an agency, once it is off the agency's texting campaign. ending: only if it is still given back.
+func (s *server) leaveAgency(ctx context.Context, phone, org, staff, action string, ending bool) error {
+	ctx, unlock, err := s.holdRegistration(ctx, org)
 	if err != nil {
 		return err
 	}
 	defer unlock()
 	n := textNumber{phone: phone}
-	err = s.st.db.QueryRow(ctx, `SELECT campaign_id, campaign_status FROM numbers WHERE phone_number = $1 AND org_id = $2`, phone, ask.OrgID).Scan(&n.campaign, &n.status)
+	err = s.st.db.QueryRow(ctx, `SELECT campaign_id, campaign_status FROM numbers WHERE phone_number = $1 AND org_id = $2 AND (NOT $3 OR ends_at <= $4)`, phone, org, ending, s.now()).Scan(&n.campaign, &n.status)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return notFound("This agency does not have that number.")
 	}
@@ -451,15 +483,12 @@ func (s *server) takeNumberBack(w http.ResponseWriter, r *http.Request) error {
 		return err
 	}
 	defer tx.Rollback(ctx)
-	if _, err = tx.Exec(ctx, `DELETE FROM numbers WHERE phone_number = $1 AND org_id = $2`, phone, ask.OrgID); err != nil {
+	// Kept after all while the carriers were asked: it stays.
+	if tag, err := tx.Exec(ctx, `DELETE FROM numbers WHERE phone_number = $1 AND org_id = $2 AND (NOT $3 OR ends_at <= $4)`, phone, org, ending, s.now()); err != nil || tag.RowsAffected() == 0 {
 		return err
 	}
-	if _, err = tx.Exec(ctx, `INSERT INTO number_log (phone_number, org_id, action, staff) VALUES ($1, $2, 'taken_back', $3)`, phone, ask.OrgID, ask.Staff); err != nil {
+	if _, err = tx.Exec(ctx, `INSERT INTO number_log (phone_number, org_id, action, staff) VALUES ($1, $2, $3, $4)`, phone, org, action, staff); err != nil {
 		return err
 	}
-	if err = tx.Commit(ctx); err != nil {
-		return err
-	}
-	writeJSON(w, http.StatusOK, map[string]any{"phone_number": phone})
-	return nil
+	return tx.Commit(ctx)
 }

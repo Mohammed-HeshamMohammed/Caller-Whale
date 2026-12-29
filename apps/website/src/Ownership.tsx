@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import type { Auth } from "@callerwhale/auth-client";
-import { refuseWaiting } from "./SecondStep.tsx";
+import { ApiError, needsSecondStep, refuseWaiting, useSecondStep } from "./SecondStep.tsx";
 
 // Handing an agency to a new owner (D28, D70, D199, D200), and an agency whose owner is gone (D27, D201).
 
@@ -16,7 +16,7 @@ function useRequest(auth: Auth, authBase: string) {
     if (!token) throw new Error("Sign in again.");
     const response = await fetch(`${authBase}${path}`, { method, headers: { Authorization: `Bearer ${token}`, ...(body === undefined ? {} : { "Content-Type": "application/json" }) }, body: body === undefined ? undefined : JSON.stringify(body) });
     const result = await response.json().catch(() => ({}));
-    if (!response.ok) throw Object.assign(new Error(result.error || "That did not work. Try again in a moment."), { code: result.code });
+    if (!response.ok) throw new ApiError(result.error || "That did not work. Try again in a moment.", result.code);
     return refuseWaiting(response.status, result);
   }, [auth, authBase]);
 }
@@ -121,10 +121,11 @@ export function OwnerlessAgencies({ auth, authBase }: { auth: Auth; authBase: st
   const chosen = agencies?.find(agency => agency.org_id === org);
   const load = useCallback(() => request("/v1/admin/takeovers").then(result => setRequests(result.requests || []), () => setRequests([])), [request]);
   useEffect(() => { void load(); }, [load]);
-  const run = async (work: () => Promise<unknown>, done: string) => {
+  const second = useSecondStep(auth, "This change needs a code entered just now.");
+  const run = (work: () => Promise<unknown>, done: string) => second.guard(async () => {
     try { await work(); setMessage(done); await load(); await loadAgencies(); }
-    catch (error) { setMessage(error instanceof Error ? error.message : "That did not work."); }
-  };
+    catch (error) { if (needsSecondStep(error)) throw error; setMessage(error instanceof Error ? error.message : "That did not work."); }
+  });
   const pause = () => {
     if (!chosen || (!chosen.paused && !confirm(`Pause ${chosen.name || "this agency"}? Its members can read but not work until the pause ends.`))) return;
     void run(() => request(`/v1/admin/workspaces/${org}/paused`, "PUT", { on: !chosen.paused }), chosen.paused ? "The pause ended." : "Paused.");
@@ -136,6 +137,7 @@ export function OwnerlessAgencies({ auth, authBase }: { auth: Auth; authBase: st
       <label>Agency<select value={org} onChange={event => setOrg(event.target.value)}><option value="">{agencies ? "Choose an agency" : "Loading agencies…"}</option>{agencies?.map(agency => <option key={agency.org_id} value={agency.org_id}>{agency.name || "Unnamed agency"}{agency.owner_name ? ` · ${agency.owner_name}` : ""}{agency.paused ? " (paused)" : ""}</option>)}</select></label>
       <button className="button raised" disabled={!chosen}>{chosen?.paused ? "End the pause" : "Pause this agency"}</button>
     </form>
+    {second.prompt}
     {requests.length === 0 ? <p className="muted">No takeover requests.</p> : <ul className="membership-list">
       {requests.map(item => <li key={item.request.id}>
         <span><strong>{item.request.org_name || item.request.org_id}</strong> <span className="muted">· {item.request.to_name || "an admin"} asks to take it over from {item.request.from_name || "its owner"}. {item.paused_at ? `Paused since ${day(item.paused_at)}; can be approved from ${day(item.can_be_approved_at)}.` : "Not paused."}</span></span>

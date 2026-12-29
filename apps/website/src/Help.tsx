@@ -62,7 +62,7 @@ export function FeedbackButton({ auth, authBase, orgId }: { auth: Auth; authBase
       <p className="muted">We get this page's address and the app version, never your leads.</p>
       <button type="button" className="button" disabled={note.trim().length < 3} onClick={() => void send()}>Send</button>{" "}
       <button type="button" className="staff-text-button" onClick={() => setOpen(false)}>Cancel</button>
-    </div> : <button type="button" className="button" onClick={() => { setOpen(true); setMessage(""); }}>Send feedback</button>}
+    </div> : <button type="button" className="button raised" onClick={() => { setOpen(true); setMessage(""); }}>Send feedback</button>}
     {message && <p className="notice" role="status">{message}</p>}
   </div>;
 }
@@ -137,8 +137,8 @@ function Conversation({ request, id, onBack, drafts = false }: { request: Return
     <ol className="support-messages">{messages.map(message => <li key={message.id} className={message.from_staff ? "from-staff" : "from-agency"}>
       <strong>{message.author || "You"}</strong> <span className="muted">{when(message.created_at)}</span><p>{message.body}</p>
     </li>)}</ol>
-    <label>Reply<textarea value={reply} rows={3} maxLength={5000} onChange={event => setReply(event.target.value)} /></label>
-    <button type="button" className="button" disabled={!reply.trim()} onClick={() => void send()}>Send</button>{" "}
+    <label className="support-reply">Reply<textarea value={reply} rows={3} maxLength={5000} onChange={event => setReply(event.target.value)} /></label>
+    <button type="button" className="button primary" disabled={!reply.trim()} onClick={() => void send()}>Send</button>{" "}
     {drafts && status === "open" && <button type="button" className="staff-text-button" disabled={drafting || Boolean(reply.trim())} title={reply.trim() ? "Empty the reply first" : "The AI reads this conversation and the help articles"} onClick={() => void draft()}>{drafting ? "Drafting…" : "Draft a reply"}</button>}{" "}
     {status === "open" && <button type="button" className="staff-text-button" onClick={() => void close()}>Close conversation</button>}
     {error && <p className="notice" role="alert">{error}</p>}
@@ -165,10 +165,10 @@ export function SupportChats({ auth, authBase, orgId }: { auth: Auth; authBase: 
     <h2 id={`support-chats-${orgId}`}>Support</h2>
     {openId ? <Conversation request={request} id={openId} onBack={() => { setOpenId(""); void load(); }} /> : <>
       <p className="muted">Write to Caller Whale. We answer here and by email. Many answers are already in <Link to="/help">Help</Link>.</p>
-      <div className="staff-fields">
-        <label>Subject<input value={subject} maxLength={150} onChange={event => setSubject(event.target.value)} /></label>
-        <label>Message<textarea value={body} rows={4} maxLength={5000} onChange={event => setBody(event.target.value)} /></label>
-        <button type="button" className="button" disabled={subject.trim().length < 3 || !body.trim()} onClick={() => void start()}>Send to support</button>
+      <div className="support-form">
+        <label>Subject<input value={subject} maxLength={150} placeholder="What is it about?" onChange={event => setSubject(event.target.value)} /></label>
+        <label>Message<textarea value={body} rows={6} placeholder="What happened, and what did you expect?" maxLength={5000} onChange={event => setBody(event.target.value)} /></label>
+        <button type="button" className="button primary" disabled={subject.trim().length < 3 || !body.trim()} onClick={() => void start()}>Send to support</button>
       </div>
       {chats.length > 0 && <ul className="membership-list">{chats.map(chat => <li key={chat.id}>
         <button type="button" className="staff-text-button" onClick={() => setOpenId(chat.id)}>{chat.subject}</button>{" "}

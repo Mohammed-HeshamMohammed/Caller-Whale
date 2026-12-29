@@ -28,7 +28,7 @@ type offeredPlan struct {
 	DisplayPrice string `json:"price"`
 	// PerPerson: sold for Seats people or more, and the price is for that many.
 	PerPerson bool `json:"per_person,omitempty"`
-	// What the plan allows (seats, clients, active_leads, imports_monthly, monthly_minutes, skiptrace_credits, file_storage_mb); null is unlimited.
+	// What the plan allows (seats, clients, active_leads, imports_monthly, monthly_minutes, skiptrace_credits, file_storage_mb, phone_numbers); null is unlimited.
 	Limits map[string]*int64 `json:"limits,omitempty"`
 }
 
@@ -107,7 +107,7 @@ type membershipBody struct {
 }
 
 // limitKeys are the limits staff may set when they give a membership (billing.org_limit_overrides).
-var limitKeys = []string{"seats", "clients", "active_leads", "imports_monthly", "monthly_minutes", "skiptrace_credits", "file_storage_mb"}
+var limitKeys = []string{"seats", "clients", "active_leads", "imports_monthly", "monthly_minutes", "skiptrace_credits", "file_storage_mb", "phone_numbers"}
 
 // checkMembership says what is wrong with a request, or nothing. Time and money are limited to sensible amounts.
 func checkMembership(b *membershipBody) *apiError {

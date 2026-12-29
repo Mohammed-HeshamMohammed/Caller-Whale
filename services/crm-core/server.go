@@ -101,6 +101,7 @@ type server struct {
 	scanner        fileScanner
 	storageLimits  sync.Map
 	storageLimitFn func(context.Context, string) (int64, error)
+	planNumbersFn  func(ctx context.Context, org string) (int, error)
 	// A test's stand-in for a deletion carried out while a workspace download is being built: run after the build has read everything.
 	workspaceBuilt func()
 }
@@ -191,6 +192,10 @@ func (s *server) handler() http.Handler {
 	s.pageRoutes(mux)
 	s.agencyNumberRoutes(mux)
 	s.staffNumberRoutes(mux)
+	s.agencyPhoneRoutes(mux)
+	s.numberBuyingRoutes(mux)
+	s.numberPayingRoutes(mux)
+	s.numbersOverTimeRoutes(mux)
 	s.platformOpsRoutes(mux)
 	s.platformActivityRoutes(mux)
 	s.platformRuleRoutes(mux)

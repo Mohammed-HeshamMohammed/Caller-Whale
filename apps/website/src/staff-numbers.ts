@@ -12,14 +12,82 @@ export function orderTotal(numbers: { upfront_cost: string; monthly_cost: string
   return `$${sum("upfront_cost")} now and $${sum("monthly_cost")} a month`;
 }
 
-export type StaffNumber = { phone_number: string; user_id: string; assigned_to: string | null; team_id: string | null; default: boolean; resting: boolean; daily_limit: number; calls_today: number; calls: number; answered: number; health: string };
+export type StaffNumber = { phone_number: string; user_id: string; assigned_to: string | null; team_id: string | null; default: boolean; resting: boolean; daily_limit: number; calls_today: number; calls: number; answered: number; health: string; held?: boolean; locked?: boolean; lock_reason?: string; by_agency?: boolean; unpaid?: boolean; ends_at?: string | null };
+export type NumberEvent = { at: string; phone_number: string; action: string; staff: string; note?: string };
+
+export const dayWords = (at: string) => new Date(at).toLocaleDateString("en-US", { month: "long", day: "numeric" });
 
 /** What is going on with a number, in a few words, and whether staff should look at it. */
 export function numberState(number: StaffNumber): { words: string; look: boolean } {
+  if (number.locked) return { words: `Locked by Caller Whale: ${number.lock_reason}`, look: true };
+  if (number.unpaid) return { words: "Stopped: not paid for", look: true };
+  if (number.ends_at) return { words: `${number.held ? "On hold. " : ""}Given back: leaves on ${dayWords(number.ends_at)}`, look: false };
+  if (number.held) return { words: "On hold", look: false };
   if (number.resting) return { words: "Resting", look: false };
   if (number.health === "watch") return { words: "Few people answer it: it may be labelled as spam", look: true };
   if (number.calls_today >= number.daily_limit) return { words: "Made its calls for today", look: true };
   return { words: "In use", look: false };
 }
 
-export const HISTORY_WORDS: Record<string, string> = { bought: "bought", given: "given", changed: "changed", taken_back: "taken back" };
+export const HISTORY_WORDS: Record<string, string> = { bought: "bought", given: "given", changed: "changed", taken_back: "taken back", held: "put on hold", released: "used again", locked: "locked", unlocked: "unlocked", freed: "opened to everyone", unpaid: "stopped because it was not paid for", covered: "used again, now that it is covered,", giving_back: "being given back", kept: "kept after all", given_back: "given back" };
+
+/** One line of a number's history. */
+export const eventWords = (event: NumberEvent) => `${phoneWords(event.phone_number)} ${HISTORY_WORDS[event.action] || event.action} by ${event.staff}${event.note ? `: ${event.note}` : ""}`;
+
+/** What an agency is told about taking numbers its plan comes with (D440). */
+export type Buying = { included?: number; stopped?: boolean; reason?: string; unavailable?: boolean; free?: number; to_pay?: { quantity: number; now_minor: number }; not_covered?: NotCovered; paid?: PaidNumbers };
+/** Numbers the agency took that its plan and payments no longer cover (D442). pay_for: how many one payment covers. */
+export type NotCovered = { how_many: number; stops_at: string; leaves_at: string; pay_for: number; now_minor: number };
+/** Numbers past the plan's, paid by the month (D441). open: there is a payment provider, so more can be bought. */
+export type PaidNumbers = { open: boolean; price_minor: number; currency: string; places: number; most: number; status: string; order: PaidOrder | null; next_places?: number | null; period_end?: string | null };
+export type PaidOrder = { id: string; state: "awaiting_payment" | "paid" | "choosing" | "refunding" | "refunded"; quantity: number; url: string; unused: number; refund_minor: number; choose_until: string | null };
+export type NumberOrder = { id: string; state: "reserved" | "buying" | "done" | "failed" | "released"; phone_numbers: string[]; missed: string[]; expires_at: string | null };
+
+/** How many more numbers the agency can take without paying. */
+export const numbersLeft = (buying: Buying | undefined, has: number) => (!buying || buying.stopped ? 0 : Math.max((buying.free ?? buying.included ?? 0) - has, 0));
+
+/** How many more it can pay for now. None while an order is open or a month is unpaid. */
+export function numbersToBuy(buying: Buying | undefined): number {
+  const paid = buying?.paid;
+  if (!paid?.open || buying?.stopped || paid.status === "past_due" || (paid.order && paid.order.state !== "refunded")) return 0;
+  return Math.max(paid.most - paid.places, 0);
+}
+
+export const money = (minor: number, currency: string) => new Intl.NumberFormat("en-US", { style: "currency", currency }).format(minor / 100);
+
+/** What to tell the owner about numbers that were paid for, or "". */
+export function paidWords(paid: PaidNumbers | undefined): string {
+  const order = paid?.order;
+  if (!paid || !order) return "";
+  const missed = order.unused === 1 ? "1 number you paid for was" : `${order.unused} numbers you paid for were`;
+  switch (order.state) {
+    case "paid": return "Paid. We are getting your numbers now. This can take a few minutes; you can leave this page.";
+    case "choosing": return `${missed} gone by the time we asked. Pick ${order.unused === 1 ? "another" : "others"} at no extra cost${order.choose_until ? ` before ${new Date(order.choose_until).toLocaleString("en-US", { weekday: "long", hour: "numeric", minute: "2-digit" })}` : ""}, or the money goes back to your card.`;
+    case "refunding": return "The money for the numbers you did not get is going back to your card.";
+    case "refunded": return `${money(order.refund_minor, paid.currency)} went back to your card for numbers you did not get. Banks take a few days to show it.`;
+    default: return "";
+  }
+}
+
+/** What the owner is told while something is not paid (D442), or "". */
+export function dueWords(buying: Buying | undefined, now = Date.now()): string {
+  const due = buying?.not_covered, late = buying?.paid?.status === "past_due" ? "This month's payment for your extra numbers did not go through. " : "";
+  if (!due) return late.trim();
+  const one = due.how_many === 1, these = one ? "1 of your numbers" : `${due.how_many} of your numbers`;
+  if (now < Date.parse(due.stops_at)) return `${late}${these} will stop on ${dayWords(due.stops_at)}: your plan and payments no longer cover ${one ? "it" : "them"}. Those you give back stop first, then the newest.`;
+  return `${late}${these} stopped: no call or text goes out from ${one ? "it" : "them"}, because nothing covers ${one ? "it" : "them"}. After ${dayWords(due.leaves_at)} ${one ? "it leaves" : "they leave"} your agency for good.`;
+}
+
+/** How the agency's last order ended, or "" when there is nothing to say. */
+export function orderEnded(order: NumberOrder | null | undefined): string {
+  if (!order || (order.state !== "done" && order.state !== "failed") || !order.missed.length) return "";
+  const missed = order.missed.map(phoneWords).join(", ");
+  return order.state === "failed" ? `The phone company could not give you ${missed}. Nothing was taken from your plan: pick another.` : `${missed} was gone by then. The others are yours; pick another in its place.`;
+}
+
+/** Who uses a number, as the value of its menu: "all", "team:<id>" or "person:<id>". */
+export const usedBy = (number: StaffNumber) => (number.assigned_to ? `person:${number.assigned_to}` : number.team_id ? `team:${number.team_id}` : "all");
+export function usedByAsk(value: string): { assigned_to: string; team_id: string } {
+  const [kind, id] = value.split(":");
+  return { assigned_to: kind === "person" ? id : "", team_id: kind === "team" ? id : "" };
+}

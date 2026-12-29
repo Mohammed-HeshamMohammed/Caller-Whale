@@ -10,16 +10,17 @@ import { authCall, isWorking, loadActivity, makesCalls, percent, planWords, take
 import { profilePath } from "./profile-path.ts";
 import { crmUrl, openCrm } from "./crm-url.ts";
 import { SurveyCard } from "./StaffTools.tsx";
+import { MyPhoneNumbers } from "./MyPhoneNumbers.tsx";
 import { SeatChoice } from "./Ownership.tsx";
 import { ChoosePlan, PaymentNotes, PlanActions, plansToChoose, usePayment } from "./PlanPayment.tsx";
 import { EarlyFeatures, FeedbackButton, SupportChats, WhatsNew } from "./Help.tsx";
 
-type View = "overview" | "team" | "invitations" | "activity" | "support" | "account";
+type View = "overview" | "team" | "numbers" | "invitations" | "activity" | "support" | "account";
 
 const ROLE_NAMES: Record<string, string> = { owner: "Agency owner", solo: "Solo operator", manager: "Team lead", admin: "Admin", researcher: "Data researcher", caller: "Caller", closer: "Acquisitions / closer", client: "Client" };
 const initials = (text: string) => (text.split("@")[0].split(/[\s._-]+/).filter(Boolean).slice(0, 2).map(word => word[0]).join("") || "?").toUpperCase();
 const firstNameOf = (me: Me) => String(me.first_name || "").trim() || (me.name || "").trim().split(/\s+/)[0] || me.email;
-const viewFromHash = (hash: string): View => (["team", "invitations", "activity", "support", "account"].includes(hash.slice(1)) ? (hash.slice(1) as View) : "overview");
+const viewFromHash = (hash: string): View => (["team", "numbers", "invitations", "activity", "support", "account"].includes(hash.slice(1)) ? (hash.slice(1) as View) : "overview");
 const when = (value?: string) => (value ? new Date(value).toLocaleString([], { dateStyle: "medium", timeStyle: "short" }) : "—");
 
 /** The workspace's plan as its owner sees it, the people in it, and what is waiting. `pays` is the agency's owner, who alone pays for it. */
@@ -118,15 +119,15 @@ export function WorkspaceDashboard({ access, auth, authBase, me, onSaved }: { ac
   const canInvite = owner || Boolean(space?.roles.includes("manager"));
   const solo = Boolean(space?.roles.includes("solo"));
   const open = (next: View) => { window.history.replaceState(null, "", next === "overview" ? window.location.pathname : `#${next}`); setView(next); window.scrollTo(0, 0); };
-  const titles: Record<View, string> = { overview: "Overview", team: owner ? (solo ? "Clients" : "Teams and members") : "Your team", invitations: "Invitations", activity: "Activity", support: "Support", account: "Settings" };
+  const titles: Record<View, string> = { overview: "Overview", team: owner ? (solo ? "Clients" : "Teams and members") : "Your team", numbers: "Phone numbers", invitations: "Invitations", activity: "Activity", support: "Support", account: "Settings" };
   const phone = usePhone();
   const item = (key: View): BarItem => ({ key, label: titles[key], current: view === key, onOpen: () => open(key) });
   const crm = <a href={crmUrl} onClick={event => { event.preventDefault(); void openCrm(auth); }}>Open the CRM</a>;
   return <div className="admin-layout">
     {!phone && <PutIn place="dash-top">{crm}</PutIn>}
-    <SideBar side="left" label="Workspace" before={phone ? crm : undefined} groups={[{ items: [item("overview"), item("team"), ...(canInvite ? [item("invitations")] : []), item("activity"), ...(owner ? [item("support")] : [])] }]}
+    <SideBar side="left" label="Workspace" before={phone ? crm : undefined} groups={[{ items: [item("overview"), item("team"), ...(owner ? [item("numbers")] : []), ...(canInvite ? [item("invitations")] : []), item("activity"), ...(owner ? [item("support")] : [])] }]}
       head={<><span className="admin-sidebar-mark" aria-hidden="true">{me.avatar ? <img src={String(me.avatar)} alt="" /> : initials(me.name || me.email)}</span><span><strong>{space?.business_owner ? (solo ? "Solo operator" : "Agency owner") : space?.roles.includes("admin") ? "Admin" : "Team lead"}</strong><small>{firstNameOf(me)}</small></span></>}>
-      {spaces.length > 1 && <label className="admin-sidebar-note">Workspace<select value={space?.org_id} onChange={event => { setOrgId(event.target.value); chooseWorkspace(event.target.value); }}>{spaces.map((item, index) => <option key={item.org_id} value={item.org_id}>Workspace {index + 1}</option>)}</select></label>}
+      {spaces.length > 1 && <label className="admin-sidebar-note">Workspace<select value={space?.org_id} onChange={event => { setOrgId(event.target.value); chooseWorkspace(event.target.value); }}>{spaces.map((item, index) => <option key={item.org_id} value={item.org_id}>{item.name || `Workspace ${index + 1}`}</option>)}</select></label>}
     </SideBar>
     <div className="admin-main"><section className={`admin-workspace admin-view-${view}`} aria-labelledby="ws-title">
       <header className={`admin-view-header${view === "account" ? "" : " is-named"}`}><h1 id="ws-title">{titles[view]}</h1></header>
@@ -134,6 +135,7 @@ export function WorkspaceDashboard({ access, auth, authBase, me, onSaved }: { ac
         {view === "overview" && <WhatsNew key={`news-${space.org_id}`} auth={auth} authBase={authBase} orgId={space.org_id} />}
         {view === "overview" && <WorkspaceOverview key={space.org_id} auth={auth} authBase={authBase} orgId={space.org_id} owner={owner} pays={Boolean(space.business_owner)} open={open} />}
         {view === "team" && <WorkspaceManager key={space.org_id} auth={auth} authBase={authBase} orgId={space.org_id} myId={me.id} />}
+        {view === "numbers" && owner && <MyPhoneNumbers key={space.org_id} auth={auth} authBase={authBase} orgId={space.org_id} owner={Boolean(space.business_owner)} />}
         {view === "invitations" && canInvite && <InviteManager key={space.org_id} auth={auth} authBase={authBase} scope="workspace" orgId={space.org_id} />}
         {view === "invitations" && canInvite && <AccessHistory key={`history-${space.org_id}`} auth={auth} authBase={authBase} scope="workspace" orgId={space.org_id} />}
         {view === "activity" && <TeamActivity key={space.org_id} auth={auth} orgId={space.org_id} />}

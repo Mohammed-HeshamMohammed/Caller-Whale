@@ -25,9 +25,10 @@ const callsToday = `(SELECT count(*)::int FROM calls c WHERE c.org_id = n.org_id
 //
 // Calls are also spread, so no number is labelled as spam (D436): a number that made its calls for the day, or that people stopped
 // answering (overview.go), waits behind the others, and among equals the one that called least today goes first. A number staff rest is
-// last. None of this ever stops a call: when every number is tired, the calls still go out.
+// last. None of that ever stops a call: when every number is tired, the calls still go out.
 //
-// A text goes from a number on the agency's campaign before all of that: the carriers block the others.
+// Some numbers are never used (D439, D442): one on hold, locked or not paid for, and, for a lead who does not know it yet, one given to somebody else or to
+// another team. And once the agency has a number on its campaign, texts go only from those: the carriers block the others.
 func (s *server) numberFor(ctx context.Context, sc scope, lead leadInfo, asked, kind string) (string, error) {
 	to := e164(lead.Phone)
 	code, near := "", []string{}
@@ -43,9 +44,10 @@ func (s *server) numberFor(ctx context.Context, sc scope, lead leadInfo, asked, 
 			UNION ALL SELECT max(created_at) FROM calls c WHERE c.org_id = n.org_id AND c.to_number = n.phone_number AND c.from_number = $4) x) known ON true
 		LEFT JOIN LATERAL (SELECT `+callsToday+` AS today, count(*) >= $11 AND count(c.answered_at) < $12::float8 * count(*) AS unanswered
 			FROM calls c WHERE c.org_id = n.org_id AND c.from_number = n.phone_number AND c.direction = 'outgoing' AND c.sip_code <> '403' AND c.created_at > now() - make_interval(days => $13)) used ON $10
-		WHERE n.org_id = $1 AND n.`+kind+`
-		ORDER BY ($8 AND n.campaign_status = ANY($9)) DESC, ($10 AND n.resting), (n.phone_number = $3) DESC, known.at DESC NULLS LAST,
-			((n.team_id IS NULL OR n.team_id::text = $5) AND (n.assigned_to IS NULL OR n.assigned_to = $2)) DESC,
+		WHERE n.org_id = $1 AND n.`+kind+` AND n.held_at IS NULL AND n.locked_at IS NULL AND n.unpaid_at IS NULL
+			AND (known.at IS NOT NULL OR ((n.team_id IS NULL OR n.team_id::text = $5) AND (n.assigned_to IS NULL OR n.assigned_to = $2)))
+			AND (NOT $8 OR n.campaign_status = ANY($9) OR NOT EXISTS (SELECT 1 FROM numbers m WHERE m.org_id = $1 AND m.texts AND m.campaign_status = ANY($9)))
+		ORDER BY ($10 AND n.resting), (n.phone_number = $3) DESC, known.at DESC NULLS LAST,
 			($10 AND (used.today >= n.daily_limit OR used.unanswered)),
 			(n.team_id IS NOT NULL AND n.team_id::text = $5) DESC,
 			(n.phone_number LIKE '+1%' AND substr(n.phone_number, 3, 3) = $6) DESC,
@@ -54,12 +56,27 @@ func (s *server) numberFor(ctx context.Context, sc scope, lead leadInfo, asked, 
 		LIMIT 1`, sc.orgID, sc.userID, e164(asked), to, lead.TeamID, code, near, kind == "texts" && s.cfg.carrierCheck, onCampaign,
 		kind == "calls", healthMinCalls, healthLowAnswer, healthDays).Scan(&from)
 	if errors.Is(err, pgx.ErrNoRows) {
-		if s.cfg.fromNumber != "" {
-			return s.cfg.fromNumber, nil
-		}
-		return "", conflictErr("Your agency has no phone number yet. Caller Whale gives agencies their numbers: write to support.")
+		return s.noNumberFor(ctx, sc.orgID, kind)
 	}
 	return from, err
+}
+
+// noNumberFor says why none of the agency's numbers can be used. The platform's spare number is only for an agency that has none at all:
+// it must never carry calls that a hold or a lock stopped.
+func (s *server) noNumberFor(ctx context.Context, org, kind string) (string, error) {
+	var has, usable int
+	if err := s.st.db.QueryRow(ctx, `SELECT count(*)::int, count(*) FILTER (WHERE held_at IS NULL AND locked_at IS NULL AND unpaid_at IS NULL)::int FROM numbers WHERE org_id = $1 AND `+kind, org).Scan(&has, &usable); err != nil {
+		return "", err
+	}
+	switch {
+	case has == 0 && s.cfg.fromNumber != "":
+		return s.cfg.fromNumber, nil
+	case has == 0:
+		return "", conflictErr("Your agency has no phone number yet. Caller Whale gives agencies their numbers: write to support.")
+	case usable == 0:
+		return "", conflictErr("All of your agency's phone numbers are on hold or locked, or not paid for. Its owner sees why under Phone numbers in their dashboard.")
+	}
+	return "", conflictErr("None of your agency's phone numbers can be used for this. Its owner can give you one, or open one to everyone, under Phone numbers in their dashboard.")
 }
 
 // localPresence says whether the agency calls each lead from its number nearest them (on unless switched off).

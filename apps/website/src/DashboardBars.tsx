@@ -24,6 +24,7 @@ const ICONS: Record<string, string> = {
   monitoring: "M3 4h18v12H3zM9 20h6M12 16v4M7 11l2.5-3 2.5 4 2-2h3",
   activity: "M3 12h4l2.5-6 4 12 2.5-6h5",
   support: "M4 5h16v11H11l-5 4v-4H4zM8 9h8M8 12h5",
+  numbers: "M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2",
   invitations: "M3 6h18v12H3zM3 7l9 6 9-6",
 };
 

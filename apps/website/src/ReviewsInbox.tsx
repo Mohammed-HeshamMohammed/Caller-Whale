@@ -1,7 +1,7 @@
 import { useEffect, useState, type FormEvent } from "react";
 import type { Auth } from "@callerwhale/auth-client";
 import type { Api } from "./OwnerViews.tsx";
-import { needsSecondStep, useSecondStep } from "./SecondStep.tsx";
+import { ApiError, needsSecondStep, useSecondStep } from "./SecondStep.tsx";
 import { SharedNumbers } from "./SharedNumbers.tsx";
 
 const gateway = (import.meta.env.VITE_CALLERWHALE_GATEWAY_URL || "https://gate.callerwhale.com").replace(/\/$/, "");
@@ -10,13 +10,13 @@ const whenIso = (value?: string) => (value ? new Date(value).toLocaleString([], 
 const phoneWords = (key: string) => (key.length === 10 ? `(${key.slice(0, 3)}) ${key.slice(3, 6)}-${key.slice(6)}` : key);
 const PARTS = [["sign_in", "Sign-in"], ["crm", "CRM"], ["calls", "Calls"], ["texts", "Texts"], ["chats", "Chats"], ["email", "Email"]];
 
-/** A request to the CRM's staff routes through the gateway (the shared do-not-call database and the CRM's numbers live there). */
-export async function gatewayCall(auth: Auth, method: string, path: string, body?: object) {
+/** A request to the CRM through the gateway: its staff routes, or, with `org`, one made inside that workspace. */
+export async function gatewayCall(auth: Auth, method: string, path: string, body?: object, org?: string) {
   const token = await auth.accessToken();
   if (!token) throw new Error("Sign in again to continue.");
-  const response = await fetch(`${gateway}${path}`, { method, headers: { Authorization: `Bearer ${token}`, ...(body ? { "Content-Type": "application/json" } : {}) }, body: body ? JSON.stringify(body) : undefined });
+  const response = await fetch(`${gateway}${path}`, { method, headers: { Authorization: `Bearer ${token}`, ...(org ? { "x-callerwhale-org": org } : {}), ...(body ? { "Content-Type": "application/json" } : {}) }, body: body ? JSON.stringify(body) : undefined });
   const result = await response.json().catch(() => null);
-  if (!response.ok) throw new Error(result?.error?.message || result?.error || "The request could not be completed.");
+  if (!response.ok) throw new ApiError(result?.error?.message || result?.error || "The request could not be completed.", result?.error?.code);
   return result;
 }
 
@@ -88,9 +88,9 @@ export function ReviewsInbox({ request, auth, canManage, canAct }: { request: Ap
     {second.prompt}
     {message && <p className="notice" role="status">{message}</p>}
 
-    {tab === "approvals" && (approvals === null ? <p className="muted" role="status">Loading…</p> : approvals.length === 0 ? <p className="muted">Nothing waits for a second approval. The owner's own never wait. Pausing an agency, giving a membership, breach notices, new system admins, and invitations that give system admin or an agency do.</p> : <div className="admin-table-wrap"><table className="admin-table"><thead><tr><th>What</th><th>Asked by</th><th>Asked</th><th>Decision</th></tr></thead><tbody>
+    {tab === "approvals" && (approvals === null ? <p className="muted" role="status">Loading…</p> : approvals.length === 0 ? <p className="muted">Nothing waits for approval. When a system admin pauses an agency, sends breach notices or makes a new system admin, it waits here for the owner or cofounder. What the owner and cofounder do themselves never waits.</p> : <div className="admin-table-wrap"><table className="admin-table"><thead><tr><th>What</th><th>Asked by</th><th>Asked</th><th>Decision</th></tr></thead><tbody>
       {approvals.map(item => <tr key={item.id}><td className="reviews-text">{item.summary}<ApprovalDetail item={item} /></td><td>{item.asked_name || "—"}</td><td>{when(item.asked_at)}</td><td>{item.decided_at ? <>{item.decision === "approved" ? "Approved" : item.decision === "failed" ? "Approved, but it failed" : "Refused"} by {item.decided_name || "—"}<small className="admin-member-email">{item.failure || when(item.decided_at)}</small></> : <span className="invitation-row-actions">
-        {item.can_approve && <button type="button" className="staff-text-button" disabled={busy} onClick={() => { if (confirm(`Approve this? ${item.summary}. It happens at once.`)) void act(() => request("POST", `/v1/admin/approvals/${item.id}/approve`), "Approved and done."); }}>Approve</button>}
+        {item.can_approve && <button type="button" className="staff-text-button is-main" disabled={busy} onClick={() => { if (confirm(`Approve this? ${item.summary}. It happens at once.`)) void act(() => request("POST", `/v1/admin/approvals/${item.id}/approve`), "Approved and done."); }}>Approve</button>}
         {item.can_refuse && <button type="button" className="staff-text-button" disabled={busy} onClick={() => { if (confirm(`${item.can_approve ? "Refuse this" : "Take this back"}? ${item.summary}.`)) void act(() => request("POST", `/v1/admin/approvals/${item.id}/refuse`), item.can_approve ? "Refused." : "Taken back."); }}>{item.can_approve ? "Refuse" : "Take back"}</button>}
         {!item.can_refuse && "Waits for a founder"}
         <small className="admin-member-email">lapses {when(item.ends_at)}</small>

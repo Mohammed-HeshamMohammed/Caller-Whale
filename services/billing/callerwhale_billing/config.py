@@ -1,6 +1,7 @@
 """Settings, all from environment variables. Secrets are never in files."""
 
 from dataclasses import dataclass, field
+from uuid import UUID
 
 # The services that may call billing's private requests, and what each may do.
 CALLER_RIGHTS = {
@@ -13,7 +14,7 @@ CALLER_RIGHTS = {
     "dialer-sms": {"usage", "budgets"},
     # The CRM charges the in-app assistant's use to the lead's team and client, within each person's daily cap, and reads
     # a workspace's limits for its file storage.
-    "crm-core": {"usage", "standing", "discounts"},  # discounts: the shared-learning discount on AI features
+    "crm-core": {"usage", "standing", "discounts", "numbers"},  # discounts: the shared-learning discount on AI features; numbers: extra phone numbers
 }
 
 
@@ -29,6 +30,8 @@ class Settings:
     stripe_webhook_secret: str = field(default="", repr=False)
     stripe_return_url: str = ""
     stripe_automatic_tax: bool = False
+    # Who can pay for extra phone numbers (D442): agencies by id, or "all". Empty: nobody, also once there is a provider.
+    numbers_open_to: frozenset[str] = frozenset()
     authz_url: str = ""
     authz_token: str = ""
 
@@ -99,7 +102,15 @@ def load(env: dict[str, str]) -> Settings:
         raise SettingsError("STRIPE_WEBHOOK_SECRET is the webhook's signing secret: it starts with whsec_")
     if stripe_return and not stripe_return.startswith(("https://", "http://localhost", "http://127.0.0.1")):
         raise SettingsError("STRIPE_RETURN_URL is a page's https address")
+    open_to = frozenset(part.strip().lower() for part in get("NUMBERS_OPEN_TO").split(",") if part.strip())
+    for org in open_to - {"all"}:
+        try:
+            if str(UUID(org)) != org:
+                raise ValueError
+        except ValueError as error:
+            raise SettingsError("NUMBERS_OPEN_TO is agencies' ids with commas between, or all") from error
     return Settings(
+        numbers_open_to=open_to,
         port=port,
         database_url=database_url,
         tokens=parse_tokens(token_list(get)),

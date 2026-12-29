@@ -258,6 +258,7 @@
         "STRIPE_WEBHOOK_SECRET": "Secret signing key (whsec_) of Stripe's webhook endpoint /api/v1/billing/webhook/stripe.",
         "STRIPE_RETURN_URL": "The page Stripe sends people back to after paying or managing their plan, an https address.",
         "STRIPE_AUTOMATIC_TAX": "true: Stripe Tax works out the tax at checkout. Keep false until the tax registrations are added in Stripe; without them it collects nothing.",
+        "NUMBERS_OPEN_TO": "Who can pay for phone numbers past their plan's (D442): agencies' ids with commas between, or all. Empty: nobody. Without a payment provider for numbers it changes nothing.",
         "AUTHZ_URL": "The authorization service's private address, like http://authz:8104, told of every standing change. Set with AUTHZ_TOKEN.",
         "AUTHZ_TOKEN": "Secret: the same value as authz's AUTHZ_TOKEN_BILLING. Set with AUTHZ_URL."
       }

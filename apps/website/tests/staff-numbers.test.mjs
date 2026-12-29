@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { numberState, numbersIncluded, orderTotal, phoneWords } from "../src/staff-numbers.ts";
+import { dueWords, eventWords, numberState, numbersIncluded, numbersLeft, numbersToBuy, orderEnded, orderTotal, paidWords, phoneWords, usedBy, usedByAsk } from "../src/staff-numbers.ts";
 import { PLANS } from "../src/pricing/plans.ts";
 
 test("each plan comes with the numbers the pricing page promises, and Team with two a person", () => {
@@ -26,4 +26,55 @@ test("a number says what is wrong with it", () => {
   assert.equal(numberState({ ...number, calls_today: 100 }).look, true);
   assert.equal(numberState({ ...number, health: "watch" }).look, true);
   assert.equal(numberState({ ...number, health: "watch", resting: true }).look, false);
+});
+
+test("a lock is said before a hold, with its reason, and who uses a number survives its menu", () => {
+  const number = { phone_number: "+15125550100", assigned_to: null, team_id: null, calls_today: 0, daily_limit: 100, health: "good", held: true, locked: true, lock_reason: "Spam complaints" };
+  assert.deepEqual(numberState(number), { words: "Locked by Caller Whale: Spam complaints", look: true });
+  assert.equal(numberState({ ...number, locked: false }).words, "On hold");
+  for (const [assigned_to, team_id] of [["p1", ""], ["", "t1"], ["", ""]]) assert.deepEqual(usedByAsk(usedBy({ ...number, assigned_to, team_id })), { assigned_to, team_id });
+  assert.equal(eventWords({ at: "", phone_number: "+15125550100", action: "locked", staff: "Caller Whale", note: "Spam complaints" }), "(512) 555-0100 locked by Caller Whale: Spam complaints");
+});
+
+test("an agency can take what is left of its plan, nothing when staff stopped it or the plan is not known", () => {
+  assert.equal(numbersLeft({ included: 5 }, 2), 3);
+  assert.equal(numbersLeft({ included: 5 }, 9), 0);
+  for (const none of [undefined, { unavailable: true }, { stopped: true, reason: "Spam", included: 5 }]) assert.equal(numbersLeft(none, 0), 0);
+});
+
+test("an order that missed some says which, and one that got all says nothing", () => {
+  const order = { id: "o", state: "done", phone_numbers: ["+15125550100", "+15125550101"], missed: [], expires_at: null };
+  assert.equal(orderEnded(order), "");
+  assert.equal(orderEnded(null), "");
+  assert.match(orderEnded({ ...order, missed: ["+15125550101"] }), /^\(512\) 555-0101 was gone/);
+  assert.match(orderEnded({ ...order, state: "failed", missed: order.phone_numbers }), /Nothing was taken/);
+  assert.equal(orderEnded({ ...order, state: "buying" }), "");
+});
+
+test("numbers past the plan can be bought only while a provider is open and nothing is unfinished", () => {
+  const paid = { open: true, price_minor: 300, currency: "USD", places: 2, most: 25, status: "active", order: null };
+  assert.equal(numbersToBuy({ included: 5, paid }), 23);
+  assert.equal(numbersToBuy({ included: 5 }), 0);
+  assert.equal(numbersToBuy({ stopped: true, paid }), 0);
+  assert.equal(numbersToBuy({ paid: { ...paid, open: false } }), 0);
+  assert.equal(numbersToBuy({ paid: { ...paid, status: "past_due" } }), 0);
+  assert.equal(numbersToBuy({ paid: { ...paid, order: { state: "choosing" } } }), 0);
+  assert.equal(numbersToBuy({ paid: { ...paid, order: { state: "refunded" } } }), 23);
+  assert.equal(numbersLeft({ included: 5, free: 7, paid }, 6), 1);
+  assert.match(paidWords({ ...paid, order: { state: "choosing", unused: 1, choose_until: null } }), /^1 number you paid for was gone.*Pick another at no extra cost, or the money/);
+  assert.match(paidWords({ ...paid, order: { state: "refunded", refund_minor: 330 } }), /^\$3\.30 went back/);
+  assert.equal(paidWords(paid), "");
+});
+
+test("the owner is told when numbers stop, when they leave, and that a month was not paid", () => {
+  const due = { how_many: 2, stops_at: "2027-01-05T12:00:00Z", leaves_at: "2027-02-04T12:00:00Z", pay_for: 2, now_minor: 600 };
+  assert.equal(dueWords(undefined), "");
+  assert.equal(dueWords({ included: 5, paid: { status: "active" } }), "");
+  assert.match(dueWords({ paid: { status: "past_due" } }), /did not go through\.$/);
+  assert.match(dueWords({ not_covered: due }, Date.parse("2027-01-01")), /^2 of your numbers will stop on January 5: .* cover them/);
+  assert.match(dueWords({ paid: { status: "past_due" }, not_covered: { ...due, how_many: 1 } }, Date.parse("2027-01-06")), /did not go through\. 1 of your numbers stopped.* After February 4 it leaves/);
+  const number = { phone_number: "+15125550100", calls_today: 0, daily_limit: 100 };
+  assert.deepEqual(numberState({ ...number, unpaid: true, held: true }), { words: "Stopped: not paid for", look: true });
+  assert.match(numberState({ ...number, held: true, ends_at: "2027-01-05T12:00:00Z" }).words, /^On hold\. Given back: leaves on January 5$/);
+  assert.match(eventWords({ phone_number: "+15125550100", action: "unpaid", staff: "Caller Whale" }), /not paid for by Caller Whale$/);
 });
