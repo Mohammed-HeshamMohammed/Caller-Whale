@@ -57,8 +57,7 @@ export function NewNumbers({ auth, orgId, buying, order, has, reload }: { auth: 
   const extraPicked = Math.max(picked.length - left, 0);
   return <div className="new-numbers">
     <h3>Get new numbers</h3>
-    {buying?.closed ? <p className="muted">Caller Whale gives your agency its numbers. If you need more, write to us under Support.</p>
-      : buying?.stopped ? <p className="notice bad">Caller Whale stopped new phone numbers for your agency: {buying.reason}</p>
+    {buying?.stopped ? <p className="notice bad">Caller Whale stopped new phone numbers for your agency: {buying.reason}</p>
       : buying?.unavailable || !buying ? <p className="muted">We can't check your plan right now, so new numbers can't be taken. Try again in a moment.</p>
         : toBuy > 0 || paid?.places ? <p className="muted">{buying.included ? `Your plan comes with ${count(buying.included)}. ` : ""}{paid?.places ? `You pay for ${paid.places} more${paid.next_places != null && paid.period_end ? `, and from ${dayWords(paid.period_end)} for ${paid.next_places || "none"}` : ""}. ` : ""}{left ? `You can take ${left} more at no extra cost. ` : ""}{toBuy > 0 && paid ? `Each ${left || paid.places ? "one after that" : "extra number"} is ${money(paid.price_minor, paid.currency)} a month.` : ""}</p>
         : <p className="muted">{buying.included ? `Your plan comes with ${count(buying.included)}. ` : "Your plan does not come with phone numbers. Write to us under Support. "}{buying.included ? left ? `You can take ${left} more at no extra cost.` : "You have them all." : ""}</p>}
@@ -67,7 +66,7 @@ export function NewNumbers({ auth, orgId, buying, order, has, reload }: { auth: 
     {ended && !message && <p className="notice bad" role="status">{ended}</p>}
     {second.prompt}
     {order?.state === "buying" ? <p className="notice" role="status">Getting {order.phone_numbers.map(phoneWords).join(", ")} from the phone company. This can take a few minutes; you can leave this page.</p>
-      : order?.state === "reserved" && !buying?.stopped && !buying?.closed ? <div className="phone-add held-numbers">
+      : order?.state === "reserved" && !buying?.stopped ? <div className="phone-add held-numbers">
         <div><strong>{order.phone_numbers.map(phoneWords).join(", ")}</strong><small className="muted">Held for you until {new Date(order.expires_at || "").toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}</small>
           {paying ? <small role="status">Waiting for your payment. We get the numbers as soon as it arrives.</small>
             : buying?.to_pay && paid && <small>{buying.to_pay.quantity < order.phone_numbers.length ? `${order.phone_numbers.length - buying.to_pay.quantity} at no extra cost, ${buying.to_pay.quantity} paid: ` : ""}{money(buying.to_pay.now_minor, paid.currency)} today, then {money(buying.to_pay.quantity * paid.price_minor, paid.currency)} more a month{buying.to_pay.now_minor < buying.to_pay.quantity * paid.price_minor ? ". Today's part is for the days left of this month" : ""}. Tax may be added.</small>}</div>

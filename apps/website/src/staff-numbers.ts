@@ -35,7 +35,7 @@ export const HISTORY_WORDS: Record<string, string> = { bought: "bought", given: 
 export const eventWords = (event: NumberEvent) => `${phoneWords(event.phone_number)} ${HISTORY_WORDS[event.action] || event.action} by ${event.staff}${event.note ? `: ${event.note}` : ""}`;
 
 /** What an agency is told about taking numbers its plan comes with (D440). */
-export type Buying = { closed?: boolean; included?: number; stopped?: boolean; reason?: string; unavailable?: boolean; free?: number; to_pay?: { quantity: number; now_minor: number }; not_covered?: NotCovered; paid?: PaidNumbers };
+export type Buying = { included?: number; stopped?: boolean; reason?: string; unavailable?: boolean; free?: number; to_pay?: { quantity: number; now_minor: number }; not_covered?: NotCovered; paid?: PaidNumbers };
 /** Numbers the agency took that its plan and payments no longer cover (D442). pay_for: how many one payment covers. */
 export type NotCovered = { how_many: number; stops_at: string; leaves_at: string; pay_for: number; now_minor: number };
 /** Numbers past the plan's, paid by the month (D441). open: there is a payment provider, so more can be bought. */
@@ -44,12 +44,12 @@ export type PaidOrder = { id: string; state: "awaiting_payment" | "paid" | "choo
 export type NumberOrder = { id: string; state: "reserved" | "buying" | "done" | "failed" | "released"; phone_numbers: string[]; missed: string[]; expires_at: string | null };
 
 /** How many more numbers the agency can take without paying. */
-export const numbersLeft = (buying: Buying | undefined, has: number) => (!buying || buying.closed || buying.stopped ? 0 : Math.max((buying.free ?? buying.included ?? 0) - has, 0));
+export const numbersLeft = (buying: Buying | undefined, has: number) => (!buying || buying.stopped ? 0 : Math.max((buying.free ?? buying.included ?? 0) - has, 0));
 
 /** How many more it can pay for now. None while an order is open or a month is unpaid. */
 export function numbersToBuy(buying: Buying | undefined): number {
   const paid = buying?.paid;
-  if (!paid?.open || buying?.closed || buying?.stopped || paid.status === "past_due" || (paid.order && paid.order.state !== "refunded")) return 0;
+  if (!paid?.open || buying?.stopped || paid.status === "past_due" || (paid.order && paid.order.state !== "refunded")) return 0;
   return Math.max(paid.most - paid.places, 0);
 }
 

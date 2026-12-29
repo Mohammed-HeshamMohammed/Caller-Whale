@@ -344,7 +344,6 @@
         "DIALER_URL": "Optional. A calls and texts container's private address, like http://telnyx-phone-api:8113, so the staff dashboard's settings check covers the dialer too (CRM-48). Asked with DIALER_TOKEN. Empty: the dialer's settings are not checked.",
         "ASSISTANT_URL": "The assistant service's private address, like http://assistant:8109, for the in-app assistant (step 26). Empty turns the in-app assistant off.",
         "ASSISTANT_TOKEN": "Secret: the same value as the assistant's AGENT_TOKEN, 32+ characters.",
-        "TAKING_NUMBERS_OPEN_TO": "Which agencies' owners can take new phone numbers themselves (D443): agencies' ids with commas between, or all. Empty: nobody, and staff give the numbers. Those an agency has go on working either way.",
         "BILLING_URL": "Billing's private address, like http://billing:8103, to charge the in-app assistant's use (step 26). Empty: not charged or capped.",
         "BILLING_TOKEN": "Secret: the same value as the billing's BILLING_TOKEN_CRM_CORE, 32+ characters.",
         "GOOGLE_CLIENT_ID": "Google Cloud OAuth client id (web application) asking only calendar.freebusy and calendar.app.created (step 28). Empty turns Google Calendar off.",
