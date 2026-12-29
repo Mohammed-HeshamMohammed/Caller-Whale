@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { FORMATS, MAX_ZOOM, cropRect, dragCrop, fitsAvatar, outputSide, shrinkSteps, type Crop } from "./avatar-image.ts";
+import { FORMATS, MAX_ZOOM, cropRect, dragCrop, fitsAvatar, outputSide, pictureProblem, shrinkSteps, type Crop } from "./avatar-image.ts";
 
 const VIEW = 280; // the cropping window, in pixels
 
@@ -15,9 +15,13 @@ export function AvatarCropper({ file, onCancel, onDone, confirmLabel = "Save pic
   useEffect(() => {
     let active = true;
     let opened: ImageBitmap | null = null;
-    createImageBitmap(file, { imageOrientation: "from-image" }).then(bitmap => {
+    const open = async () => {
+      const problem = await pictureProblem(file);
+      if (problem) { if (active) setError(problem); return; }
+      const bitmap = await createImageBitmap(file, { imageOrientation: "from-image" });
       if (active) { opened = bitmap; setImage(bitmap); } else bitmap.close();
-    }).catch(() => { if (active) setError("This image could not be opened. Try a PNG, JPEG, WebP or GIF."); });
+    };
+    open().catch(() => { if (active) setError("This image could not be opened. Try a PNG, JPEG, WebP or GIF."); });
     return () => { active = false; opened?.close(); };
   }, [file]);
 

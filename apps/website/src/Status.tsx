@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link } from "./nav.tsx";
 import { PageHead } from "./ui.tsx";
+import { steadyFetch } from "@callerwhale/auth-client/steady-fetch.js";
 
 // The public status page and the outage banner (D235). Both read GET /v1/status from the auth service.
 
@@ -11,7 +12,7 @@ type Status = { maintenance?: Maintenance[]; parts: Part[]; open: Incident[]; pa
 
 let loading: Promise<Status | null> | null = null;
 export const loadStatus = (authBase: string, fresh = false) => {
-  if (fresh || !loading) loading = fetch(`${authBase}/v1/status`).then(res => (res.ok ? (res.json() as Promise<Status>) : null), () => null);
+  if (fresh || !loading) loading = steadyFetch(`${authBase}/v1/status`).then(res => (res.ok ? (res.json() as Promise<Status>) : null), () => null);
   return loading;
 };
 
@@ -86,7 +87,7 @@ export function NotMe({ authBase }: { authBase: string }) {
   const [message, setMessage] = useState("Signing that device out…");
   useEffect(() => {
     const token = new URLSearchParams(window.location.search).get("token") || "";
-    fetch(`${authBase}/v1/sessions/not-me`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ token }) })
+    steadyFetch(`${authBase}/v1/sessions/not-me`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ token }) })
       .then(res => res.json().then(body => ({ ok: res.ok, body })))
       .then(({ ok, body }) => setMessage(ok ? body.message : (typeof body.error === "string" ? body.error : body.error?.message) || "This link was used or has expired."),
         () => setMessage("We could not reach Caller Whale. Try the link again in a moment."));

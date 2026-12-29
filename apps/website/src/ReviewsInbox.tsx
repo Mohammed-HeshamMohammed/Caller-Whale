@@ -3,6 +3,8 @@ import type { Auth } from "@callerwhale/auth-client";
 import type { Api } from "./OwnerViews.tsx";
 import { ApiError, needsSecondStep, useSecondStep } from "./SecondStep.tsx";
 import { SharedNumbers } from "./SharedNumbers.tsx";
+import { Loading } from "./ui.tsx";
+import { steadyFetch } from "@callerwhale/auth-client/steady-fetch.js";
 
 const gateway = (import.meta.env.VITE_CALLERWHALE_GATEWAY_URL || "https://gate.callerwhale.com").replace(/\/$/, "");
 const when = (seconds?: number | null) => (seconds ? new Date(seconds * 1000).toLocaleString([], { dateStyle: "medium", timeStyle: "short" }) : "—");
@@ -14,7 +16,7 @@ const PARTS = [["sign_in", "Sign-in"], ["crm", "CRM"], ["calls", "Calls"], ["tex
 export async function gatewayCall(auth: Auth, method: string, path: string, body?: object, org?: string) {
   const token = await auth.accessToken();
   if (!token) throw new Error("Sign in again to continue.");
-  const response = await fetch(`${gateway}${path}`, { method, headers: { Authorization: `Bearer ${token}`, ...(org ? { "x-callerwhale-org": org } : {}), ...(body ? { "Content-Type": "application/json" } : {}) }, body: body ? JSON.stringify(body) : undefined });
+  const response = await steadyFetch(`${gateway}${path}`, { method, headers: { Authorization: `Bearer ${token}`, ...(org ? { "x-callerwhale-org": org } : {}), ...(body ? { "Content-Type": "application/json" } : {}) }, body: body ? JSON.stringify(body) : undefined });
   const result = await response.json().catch(() => null);
   if (!response.ok) throw new ApiError(result?.error?.message || result?.error || "The request could not be completed.", result?.error?.code);
   return result;
@@ -88,7 +90,7 @@ export function ReviewsInbox({ request, auth, canManage, canAct }: { request: Ap
     {second.prompt}
     {message && <p className="notice" role="status">{message}</p>}
 
-    {tab === "approvals" && (approvals === null ? <p className="muted" role="status">Loading…</p> : approvals.length === 0 ? <p className="muted">Nothing waits for approval. When a system admin pauses an agency, sends breach notices or makes a new system admin, it waits here for the owner or cofounder. What the owner and cofounder do themselves never waits.</p> : <div className="admin-table-wrap"><table className="admin-table"><thead><tr><th>What</th><th>Asked by</th><th>Asked</th><th>Decision</th></tr></thead><tbody>
+    {tab === "approvals" && (approvals === null ? <Loading kind="table" /> : approvals.length === 0 ? <p className="muted">Nothing waits for approval. When a system admin pauses an agency, sends breach notices or makes a new system admin, it waits here for the owner or cofounder. What the owner and cofounder do themselves never waits.</p> : <div className="admin-table-wrap"><table className="admin-table"><thead><tr><th>What</th><th>Asked by</th><th>Asked</th><th>Decision</th></tr></thead><tbody>
       {approvals.map(item => <tr key={item.id}><td className="reviews-text">{item.summary}<ApprovalDetail item={item} /></td><td>{item.asked_name || "—"}</td><td>{when(item.asked_at)}</td><td>{item.decided_at ? <>{item.decision === "approved" ? "Approved" : item.decision === "failed" ? "Approved, but it failed" : "Refused"} by {item.decided_name || "—"}<small className="admin-member-email">{item.failure || when(item.decided_at)}</small></> : <span className="invitation-row-actions">
         {item.can_approve && <button type="button" className="staff-text-button is-main" disabled={busy} onClick={() => { if (confirm(`Approve this? ${item.summary}. It happens at once.`)) void act(() => request("POST", `/v1/admin/approvals/${item.id}/approve`), "Approved and done."); }}>Approve</button>}
         {item.can_refuse && <button type="button" className="staff-text-button" disabled={busy} onClick={() => { if (confirm(`${item.can_approve ? "Refuse this" : "Take this back"}? ${item.summary}.`)) void act(() => request("POST", `/v1/admin/approvals/${item.id}/refuse`), item.can_approve ? "Refused." : "Taken back."); }}>{item.can_approve ? "Refuse" : "Take back"}</button>}
@@ -97,18 +99,18 @@ export function ReviewsInbox({ request, auth, canManage, canAct }: { request: Ap
       </span>}</td></tr>)}
     </tbody></table></div>)}
 
-    {tab === "resets" && (resets === null ? <p className="muted" role="status">Loading…</p> : resets.length === 0 ? <p className="muted">No one asked for an account reset.</p> : <div className="admin-table-wrap"><table className="admin-table"><thead><tr><th>Account</th><th>What they said</th><th>Asked</th><th>Can be approved</th><th>Decision</th></tr></thead><tbody>
+    {tab === "resets" && (resets === null ? <Loading kind="table" /> : resets.length === 0 ? <p className="muted">No one asked for an account reset.</p> : <div className="admin-table-wrap"><table className="admin-table"><thead><tr><th>Account</th><th>What they said</th><th>Asked</th><th>Can be approved</th><th>Decision</th></tr></thead><tbody>
       {resets.map(item => <tr key={item.id}><td>{item.email}</td><td className="reviews-text">{item.reason}</td><td>{when(item.created_at)}</td><td>{when(item.ready_at)}</td><td>{item.decided_at ? `${item.decision === "approve" ? "Approved" : "Refused"} ${when(item.decided_at)}` : canManage ? <span className="invitation-row-actions">
         <button type="button" className="staff-text-button" disabled={busy || Date.now() / 1000 < item.ready_at} title={Date.now() / 1000 < item.ready_at ? "The 7-day wait is not over" : ""} onClick={() => { if (confirm(`Approve the reset for ${item.email}? Their authenticator and recovery codes are removed, they are signed out everywhere and get a reset email.`)) void act(() => request("POST", `/v1/admin/reset-requests/${item.id}/approve`), "Reset approved and emailed."); }}>Approve</button>
         <button type="button" className="staff-text-button" disabled={busy} onClick={() => { if (confirm(`Refuse the reset for ${item.email}?`)) void act(() => request("POST", `/v1/admin/reset-requests/${item.id}/refuse`), "Reset refused."); }}>Refuse</button>
       </span> : "Waiting"}</td></tr>)}
     </tbody></table></div>)}
 
-    {tab === "reports" && (reports === null ? <p className="muted" role="status">Loading…</p> : reports.length === 0 ? <p className="muted">No invitation was reported.</p> : <div className="admin-table-wrap"><table className="admin-table"><thead><tr><th>Agency</th><th>Sent by</th><th>Why it was reported</th><th>Reported</th><th>Done</th></tr></thead><tbody>
+    {tab === "reports" && (reports === null ? <Loading kind="table" /> : reports.length === 0 ? <p className="muted">No invitation was reported.</p> : <div className="admin-table-wrap"><table className="admin-table"><thead><tr><th>Agency</th><th>Sent by</th><th>Why it was reported</th><th>Reported</th><th>Done</th></tr></thead><tbody>
       {reports.map(item => <tr key={item.invitation_id + item.reporter_id}><td>{item.org_name || "Management"}<small className="admin-member-email">{item.owner_name}</small></td><td>{item.inviter_name || "—"}</td><td className="reviews-text">{item.reason || "No reason given"}</td><td>{when(item.reported_at)}</td><td>{item.handled_at ? <span title={item.handled_note}>Closed {when(item.handled_at)}</span> : <button type="button" className="staff-text-button" disabled={busy || !canAct} onClick={() => { const note = ask("What was done? (looked and found nothing, warned the agency, ...)"); if (note) void act(() => request("POST", `/v1/admin/invitation-reports/${item.invitation_id}/${item.reporter_id}/handled`, { note }), "Report closed."); }}>Close</button>}</td></tr>)}
     </tbody></table></div>)}
 
-    {tab === "dnc" && (dnc === null ? <p className="muted" role="status">Loading…</p> : dnc.error ? <p role="alert">The shared do-not-call database cannot be reached right now.</p> : <>
+    {tab === "dnc" && (dnc === null ? <Loading kind="table" /> : dnc.error ? <p role="alert">The shared do-not-call database cannot be reached right now.</p> : <>
       <h3>Numbers waiting to be confirmed</h3>
       {(dnc.waiting || []).length === 0 ? <p className="muted">None.</p> : <div className="admin-table-wrap"><table className="admin-table"><thead><tr><th>Number</th><th>Kind</th><th>Marked by</th><th>Since</th><th>Decision</th></tr></thead><tbody>
         {(dnc.waiting || []).map((item: any) => <tr key={item.id}><td>{phoneWords(item.phone_key)}</td><td>{item.kind === "complainer" ? "Known complainer" : "No calls from anyone"}</td><td>{(item.marks || []).length} {(item.marks || []).length === 1 ? "agency" : "agencies"}{(item.marks || [])[0]?.note ? <small className="admin-member-email">“{item.marks[0].note}”</small> : null}</td><td>{whenIso(item.created_at)}</td><td><span className="invitation-row-actions">
@@ -158,7 +160,7 @@ function StatusIncidents({ request, status, busy, act }: { request: Api; status:
     void act(() => request("POST", "/v1/admin/status/incidents", { components: parts, severity, title: title.trim(), message: text.trim() }), "Incident posted on the status page. People who chose status emails were told.")
       .then(() => { setTitle(""); setText(""); setParts([]); });
   };
-  if (!status) return <p className="muted" role="status">Loading…</p>;
+  if (!status) return <Loading />;
   return <>
     <h3>Open incidents</h3>
     {(status.open || []).length === 0 ? <p className="muted">Nothing is open. Everything shows as working.</p> : <ul className="reviews-incidents">{(status.open || []).map((item: any) => <li key={item.id}>
@@ -202,7 +204,7 @@ function BreachNotices({ request, notices, busy, act, canManage }: { request: Ap
     void act(() => request("POST", "/v1/admin/breach-notices", { org_ids: ids, discovered_at: Math.floor(new Date(discovered).getTime() / 1000), what: what.trim(), to_do: toDo.trim() }), "Notices sent. Check the list for any that failed.")
       .then(() => { setOrgs(""); setWhat(""); setToDo(""); });
   };
-  if (notices === null) return <p className="muted" role="status">Loading…</p>;
+  if (notices === null) return <Loading kind="table" />;
   return <>
     <p className="muted">When agency data was exposed, each agency's owner must be told within 72 hours of Caller Whale knowing. The lawyer sets the wording.</p>
     {notices.length === 0 ? <p className="muted">No notice was ever sent.</p> : <div className="admin-table-wrap"><table className="admin-table"><thead><tr><th>Agency</th><th>Known since</th><th>Sent to</th><th>Sent</th><th>Within 72 hours</th></tr></thead><tbody>
@@ -210,7 +212,7 @@ function BreachNotices({ request, notices, busy, act, canManage }: { request: Ap
     </tbody></table></div>}
     {canManage && <form className="staff-form" onSubmit={send}>
       <h3>Send a breach notice</h3>
-      <label>Agency ids (one per line or comma)<textarea required rows={2} value={orgs} onChange={event => setOrgs(event.target.value)} /></label>
+      <label>Agency ids (one per line or comma)<textarea maxLength={20000} required rows={2} value={orgs} onChange={event => setOrgs(event.target.value)} /></label>
       <label>When Caller Whale knew<input required type="datetime-local" value={discovered} onChange={event => setDiscovered(event.target.value)} /></label>
       <label>What happened<textarea required rows={3} maxLength={5000} value={what} onChange={event => setWhat(event.target.value)} /></label>
       <label>What they should do<textarea required rows={3} maxLength={5000} value={toDo} onChange={event => setToDo(event.target.value)} /></label>

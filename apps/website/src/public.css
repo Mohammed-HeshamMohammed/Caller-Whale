@@ -378,6 +378,12 @@ label.admin-sidebar-note { display: grid; gap: 6px; font-size: 13px; }
 .phone-numbers .admin-table td { padding: 11px 10px; }
 .phone-number { font-weight: 550; white-space: nowrap; }
 .phone-number small { display: block; width: fit-content; margin-top: 2px; padding: 1px 8px; border-radius: 999px; background: var(--accent-soft); color: var(--accent-ink); font-weight: 600; }
+.phone-number .staff-text-button { display: block; margin-top: 2px; font-weight: 400; }
+.number-calls { display: grid; gap: 10px; justify-items: start; padding: 14px 16px; border-radius: 14px; background: var(--well); }
+.number-calls p { margin: 0; }
+.number-calls ol { width: 100%; max-height: 420px; margin: 0; padding: 0; overflow-y: auto; list-style: none; }
+.number-calls li { display: grid; grid-template-columns: 1.4fr 1fr 1.2fr 1.4fr; gap: 4px 14px; padding: 8px 0; border-top: 1px solid var(--line); }
+.admin-manage .admin-table .total-row > td { font-weight: 650; background: var(--well); }
 .phone-limit { display: inline-flex; align-items: center; gap: 8px; white-space: nowrap; }
 .phone-numbers .phone-limit input { width: 64px; padding: 0 6px; text-align: center; appearance: textfield; }
 .phone-limit input::-webkit-inner-spin-button { display: none; }
@@ -402,6 +408,7 @@ label.admin-sidebar-note { display: grid; gap: 6px; font-size: 13px; }
   .admin-manage .phone-numbers .admin-table td:first-child { grid-area: 1 / 1; }
   .admin-manage .phone-numbers .admin-table td.phone-change { grid-area: 1 / 2; justify-self: end; }
   .phone-numbers .phone-answered::before { content: "Answered: "; color: var(--muted); }
+  .number-calls li { grid-template-columns: 1fr 1fr; }
   .phone-numbers .admin-table select { width: 100%; }
   .admin-manage .phone-numbers .admin-table td:has(> select), .admin-manage.phone-numbers .admin-table td:has(> select), .phone-numbers .admin-table td.phone-state, .phone-numbers .admin-table .row-edit > td { grid-column: 1 / -1; }
   .phone-numbers .phone-add label { flex: 1 1 180px; }
@@ -711,6 +718,21 @@ label.admin-sidebar-note { display: grid; gap: 6px; font-size: 13px; }
 .spinner { display: inline-block; width: 14px; height: 14px; margin-right: 8px; vertical-align: -2px; border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%; animation: spin .7s linear infinite; }
 @keyframes spin { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) { .spinner { animation-duration: 2s; } }
+/* ---- The shape of what is loading (ui.tsx, Loading): it comes in only when the wait is long enough to notice ---- */
+.loading { width: 100%; opacity: 0; animation: loading-in .2s .15s forwards; }
+.loading > div { display: grid; gap: 14px; padding: 6px 0; }
+.loading i, .loading b { display: block; border-radius: 99px; background: #0a0f2614; animation: loading-wait 1.1s ease-in-out infinite alternate; }
+.loading i { height: 12px; }
+.loading b { width: 30%; height: 24px; }
+.loading-row { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 24px; }
+.loading-lines .loading-row { max-width: 460px; }
+.loading-table > div, .loading-page > div { gap: 0; }
+.loading-table .loading-row, .loading-page .loading-row { padding: 16px 4px; border-top: 1px solid var(--line); }
+.loading-figures { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; margin: 18px 0; }
+.loading-figures i { height: 92px; border-radius: 16px; }
+@keyframes loading-in { to { opacity: 1; } }
+@keyframes loading-wait { to { opacity: .45; } }
+@media (prefers-reduced-motion: reduce) { .loading i, .loading b { animation: none; } }
 .profile-picture-actions .text-button { padding: 0 8px; border: 0; background: transparent; color: inherit; font: inherit; text-decoration: underline; cursor: pointer; }
 .check { display: flex; align-items: flex-start; gap: 10px; font-weight: 500; line-height: 1.4; }
 .check input { flex: 0 0 auto; width: 18px; height: 18px; margin-top: 2px; }

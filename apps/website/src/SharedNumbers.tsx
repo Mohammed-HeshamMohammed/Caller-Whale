@@ -2,6 +2,7 @@ import { useEffect, useState, type FormEvent } from "react";
 import type { Auth } from "@callerwhale/auth-client";
 import { gatewayCall } from "./ReviewsInbox.tsx";
 import { downloadCsv } from "./staff-health.ts";
+import { Loading } from "./ui.tsx";
 
 const PATH = "/api/v1/platform/do-not-call/numbers";
 const words = (key: string) => (key.length === 10 ? `(${key.slice(0, 3)}) ${key.slice(3, 6)}-${key.slice(6)}` : key);
@@ -68,10 +69,10 @@ export function SharedNumbers({ auth, canAct }: { auth: Auth; canAct: boolean })
     <p className="muted">Every agency is checked against these. Leads with a blocked number stay in their lists, marked do not call.</p>
     {message && <p className="notice" role="status">{message}</p>}
     <div className="invitation-row-actions">
-      <input type="search" value={search} onChange={event => setSearch(event.target.value)} placeholder="Search by number" aria-label="Search by number" />
+      <input maxLength={40} type="search" value={search} onChange={event => setSearch(event.target.value)} placeholder="Search by number" aria-label="Search by number" />
       <button type="button" className="staff-text-button" disabled={busy} onClick={() => void download()}>Download all (CSV)</button>
     </div>
-    {page === null ? <p className="muted" role="status">Loading…</p> : page.numbers.length === 0 ? <p className="muted">{search ? "No number matches." : "No numbers yet."}</p> : <div className="admin-table-wrap"><table className="admin-table"><thead><tr><th>Number</th><th>Kind</th><th>Status</th><th>Agencies</th><th>Note</th></tr></thead><tbody>
+    {page === null ? <Loading kind="table" /> : page.numbers.length === 0 ? <p className="muted">{search ? "No number matches." : "No numbers yet."}</p> : <div className="admin-table-wrap"><table className="admin-table"><thead><tr><th>Number</th><th>Kind</th><th>Status</th><th>Agencies</th><th>Note</th></tr></thead><tbody>
       {page.numbers.map(item => <tr key={item.id}><td>{words(item.phone_key)}</td><td>{kindWords(item.kind)}</td><td>{statusWords(item)}</td><td>{item.agencies} {item.agencies === 1 ? "agency" : "agencies"}</td><td className="reviews-text">{item.note || "—"}</td></tr>)}
     </tbody></table></div>}
     {page?.next && <button type="button" className="staff-text-button" disabled={busy} onClick={() => void work(async () => { const more = await ask(page.next); setPage({ numbers: [...page.numbers, ...more.numbers], next: more.next }); })}>Show more</button>}
@@ -79,8 +80,8 @@ export function SharedNumbers({ auth, canAct }: { auth: Auth; canAct: boolean })
       <h3>Add numbers</h3>
       <p className="notice subtle">Never add numbers from the National Do Not Call Registry: each agency must use its own registry access.</p>
       <div className="invite-grid">
-        <label>Numbers, one on each line<textarea rows={4} value={text} onChange={event => setText(event.target.value)} /></label>
-        <label>Or a .txt or .csv file of numbers<input type="file" accept=".txt,.csv" onChange={event => { const file = event.target.files?.[0]; if (file) void file.text().then(setText); }} /></label>
+        <label>Numbers, one on each line<textarea maxLength={500000} rows={4} value={text} onChange={event => setText(event.target.value)} /></label>
+        <label>Or a .txt or .csv file of numbers<input type="file" accept=".txt,.csv" onChange={event => { const file = event.target.files?.[0]; if (!file) return; if (file.size > 5 * 1048576) setMessage("That file is over 5 MB. Split it and add each part."); else void file.text().then(words => words.includes("\0") ? setMessage("That file is not a text list.") : setText(words)); }} /></label>
       </div>
       <div className="invite-grid">
         <label>Kind<select value={kind} onChange={event => setKind(event.target.value)}><option value="complainer">Known complainer</option><option value="anyone">No calls from anyone</option></select></label>

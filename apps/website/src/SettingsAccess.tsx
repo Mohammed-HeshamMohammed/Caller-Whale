@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useState } from "react";
 import type { Auth } from "@callerwhale/auth-client";
 import { workspaceRoleName } from "./roles.ts";
+import { Loading } from "./ui.tsx";
+import { steadyFetch } from "@callerwhale/auth-client/steady-fetch.js";
 
 type Agency = { org_id: string; name: string; roles: string[]; teams: { id: string; name: string; lead: boolean; deputy: boolean }[]; owner: boolean };
 type Session = { id: string; kind: string; created_at: number; last_seen_at: number; current: boolean };
@@ -20,7 +22,7 @@ export function SettingsAccess({ auth, authBase }: { auth: Auth; authBase: strin
   const request = useCallback(async (path: string, method = "GET", body?: unknown) => {
     const token = await auth.accessToken();
     if (!token) throw new Error("Sign in again.");
-    const response = await fetch(`${authBase}${path}`, { method, headers: { Authorization: `Bearer ${token}`, ...(body === undefined ? {} : { "Content-Type": "application/json" }) }, body: body === undefined ? undefined : JSON.stringify(body) });
+    const response = await steadyFetch(`${authBase}${path}`, { method, headers: { Authorization: `Bearer ${token}`, ...(body === undefined ? {} : { "Content-Type": "application/json" }) }, body: body === undefined ? undefined : JSON.stringify(body) });
     if (!response.ok) {
       const result = await response.json().catch(() => ({}));
       throw new Error(result.error || "That did not work. Try again in a moment.");
@@ -67,7 +69,7 @@ export function SettingsAccess({ auth, authBase }: { auth: Auth; authBase: strin
       {error && <p role="alert" className="notice bad">{error}</p>}
       <section className="card profile-card" aria-labelledby="agencies-title">
         <div className="profile-card-head"><h2 id="agencies-title">Your agencies</h2></div>
-        {agencies === null ? <p className="muted">Loading…</p> : agencies.length === 0 ? <p className="muted">You are not in any agency yet.</p> : (
+        {agencies === null ? <Loading /> : agencies.length === 0 ? <p className="muted">You are not in any agency yet.</p> : (
           <ul className="access-list">
             {agencies.map(agency => (
               <li key={agency.org_id}>
@@ -85,7 +87,7 @@ export function SettingsAccess({ auth, authBase }: { auth: Auth; authBase: strin
       </section>
       <section className="card profile-card" aria-labelledby="devices-title">
         <div className="profile-card-head"><h2 id="devices-title">Signed-in devices</h2>{sessions && sessions.length > 1 && <button type="button" className="button" disabled={Boolean(busy)} onClick={signOutOthers}>Sign out everywhere else</button>}</div>
-        {sessions === null ? <p className="muted">Loading…</p> : (
+        {sessions === null ? <Loading /> : (
           <ul className="access-list">
             {sessions.map(session => (
               <li key={session.id}>

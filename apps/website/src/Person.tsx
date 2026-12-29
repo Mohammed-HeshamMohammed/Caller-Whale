@@ -4,6 +4,7 @@ import type { Api } from "./OwnerViews.tsx";
 import { describeEntry, type HistoryEntry } from "./AccessHistory.tsx";
 import { platformRoleName, workspaceRoleName } from "./roles.ts";
 import { needsSecondStep, useSecondStep } from "./SecondStep.tsx";
+import { Loading } from "./ui.tsx";
 
 const when = (seconds?: number | null) => (seconds ? new Date(seconds * 1000).toLocaleString([], { dateStyle: "medium", timeStyle: "short" }) : "—");
 const factorNames: Record<string, string> = { totp: "Authenticator app", email: "Code by email", telegram: "Code by Telegram", push: "Approval on another device" };
@@ -42,7 +43,7 @@ export function Person({ request, auth, role = "", canManage, user, onAgency, on
     <button type="button" className="staff-text-button" onClick={onBack}>← Members</button>
     {second.prompt}
     {message && <p className="notice" role="status">{message}</p>}
-    {error ? <p role="alert">{error}</p> : !data ? <p className="muted" role="status">Loading…</p> : <>
+    {error ? <p role="alert">{error}</p> : !data ? <Loading /> : <>
       <div><span className="eyebrow">{data.platform_role ? platformRoleName(data.platform_role) : "Person"}</span><h2>{data.name || data.email}</h2><p className="muted">{data.email}{data.tag ? ` · #${data.tag}` : ""} · joined {when(data.joined_at)}</p></div>
       {data.disabled_at && <p className="notice bad" role="alert"><strong>Disabled</strong> {when(data.disabled_at)}{data.disabled_by ? ` by ${data.disabled_by}` : ""}: {data.disabled_reason}</p>}
       <div className="agency-facts">

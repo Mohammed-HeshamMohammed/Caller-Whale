@@ -4,6 +4,7 @@ import type { Api } from "./OwnerViews.tsx";
 import { gatewayCall } from "./ReviewsInbox.tsx";
 import { SavedViews } from "./StaffTools.tsx";
 import { WORK_KINDS, dueWords, kindOfWork, stepName, type WorkKind } from "./staff-work.ts";
+import { Loading } from "./ui.tsx";
 
 type Work = { id: string; kind: string; org_id: string; org_name?: string; title: string; body: string; status: string; closed: boolean; fields: Record<string, string>; assignee_id: string; assignee_name: string; due_at: number; created_name: string; created_at: number; updated_at: number };
 type Person = { user_id?: string; name: string; email?: string };
@@ -66,7 +67,7 @@ export function WorkList({ request, kind, org = "", canAct, canManage, onAgency,
   };
   return <>
     <div className="access-history-tools">
-      <label>Search<input type="search" value={query} onChange={event => setQuery(event.target.value)} /></label>
+      <label>Search<input maxLength={200} type="search" value={query} onChange={event => setQuery(event.target.value)} /></label>
       <label>State<select value={closed ? "closed" : "open"} onChange={event => setClosed(event.target.value === "closed")}><option value="open">Open</option><option value="closed">Finished</option></select></label>
       {onView && <SavedViews name="work" value={{ tab: kind?.key || "today", query, state: closed ? "closed" : "open" }} onPick={onView} />}
       {canAct && addable.map(item => <button key={item.key} type="button" className="button raised" onClick={() => setAdding(item.key)}>{item.add}</button>)}
@@ -79,7 +80,7 @@ export function WorkList({ request, kind, org = "", canAct, canManage, onAgency,
       <BulkDate onSet={due => void changeAll({ due_at: due })} />
       <button type="button" className="staff-text-button" onClick={() => setChosen([])}>Untick</button>
     </div>}
-    {!list ? <p className="muted" role="status">Loading…</p> : shown.length === 0 ? <p className="muted">{list.length ? "Nothing matches." : closed ? "Nothing finished yet." : "Nothing open."}</p> : <div className="admin-table-wrap"><table className="admin-table"><thead><tr>{canAct && <th><input type="checkbox" aria-label="Tick all" checked={ticked.length > 0 && ticked.length === Math.min(shown.length, 200)} onChange={event => setChosen(event.target.checked ? shown.slice(0, 200).map(item => item.id) : [])} /></th>}<th>What</th>{!org && <th>Agency</th>}<th>Step</th><th>With</th><th>Due</th></tr></thead><tbody>
+    {!list ? <Loading kind="table" /> : shown.length === 0 ? <p className="muted">{list.length ? "Nothing matches." : closed ? "Nothing finished yet." : "Nothing open."}</p> : <div className="admin-table-wrap"><table className="admin-table"><thead><tr>{canAct && <th><input type="checkbox" aria-label="Tick all" checked={ticked.length > 0 && ticked.length === Math.min(shown.length, 200)} onChange={event => setChosen(event.target.checked ? shown.slice(0, 200).map(item => item.id) : [])} /></th>}<th>What</th>{!org && <th>Agency</th>}<th>Step</th><th>With</th><th>Due</th></tr></thead><tbody>
       {shown.map(item => { const due = dueWords(item.due_at); return <tr key={item.id}>
         {canAct && <td><input type="checkbox" aria-label={`Tick ${item.title}`} checked={chosen.includes(item.id)} onChange={event => setChosen(event.target.checked ? [...chosen, item.id] : chosen.filter(id => id !== item.id))} /></td>}
         <td><button type="button" className="staff-text-button" onClick={() => setOpen(item)}>{item.title}</button>{!kind && <small className="admin-member-email">{kindOfWork(item.kind)?.name || item.kind}</small>}</td>
@@ -135,7 +136,7 @@ function WorkForm({ request, kind, record, org = "", staff, agencies, canAct, on
     {record && <>
       <p className="muted">Added {when(record.created_at)}{record.created_name ? ` by ${record.created_name}` : ""}.{record.org_id && onAgency ? <> About <button type="button" className="staff-text-button" onClick={() => onAgency(record.org_id)}>{record.org_name || "an agency"}</button>.</> : null}</p>
       <h3>Notes</h3>
-      {notes === null ? <p className="muted" role="status">Loading…</p> : notes.length === 0 ? <p className="muted">None yet.</p> : <ol className="access-history-list">{notes.map((item, index) => <li key={index}><time>{when(item.at)}</time><span>{item.by ? `${item.by}: ` : ""}{item.note}</span></li>)}</ol>}
+      {notes === null ? <Loading /> : notes.length === 0 ? <p className="muted">None yet.</p> : <ol className="access-history-list">{notes.map((item, index) => <li key={index}><time>{when(item.at)}</time><span>{item.by ? `${item.by}: ` : ""}{item.note}</span></li>)}</ol>}
       {canAct && <div className="access-history-tools"><label>Add a note<textarea rows={2} maxLength={4000} value={note} onChange={event => setNote(event.target.value)} /></label><button type="button" className="button raised" disabled={busy || !note.trim()} onClick={() => void say()}>Add</button></div>}
     </>}
   </form>;
@@ -154,7 +155,7 @@ function Traceback({ auth, onAgency }: { auth: Auth; onAgency: (org: string) => 
   };
   return <form className="staff-form" onSubmit={look}>
     <h3>Look a call up</h3>
-    <div className="staff-fields"><label>Number called<input required value={phone} onChange={event => setPhone(event.target.value)} placeholder="(512) 555-0100" /></label><label>Around<input required type="datetime-local" value={at} onChange={event => setAt(event.target.value)} /></label><button className="button raised">Look up</button></div>
+    <div className="staff-fields"><label>Number called<input maxLength={40} required value={phone} onChange={event => setPhone(event.target.value)} placeholder="(512) 555-0100" /></label><label>Around<input required type="datetime-local" value={at} onChange={event => setAt(event.target.value)} /></label><button className="button raised">Look up</button></div>
     {message && <p className="notice bad" role="alert">{message}</p>}
     {found && (found.length === 0 ? <p className="muted">No call to that number within a day of then.</p> : <div className="admin-table-wrap"><table className="admin-table"><thead><tr><th>When</th><th>Agency</th><th>Caller</th><th>Outcome</th><th>How it was made</th></tr></thead><tbody>{found.map((call, index) => <tr key={index}><td>{new Date(call.at).toLocaleString()}</td><td><button type="button" className="staff-text-button" onClick={() => onAgency(call.org_id)}>{call.agency || call.org_id}</button></td><td>{call.caller || "—"}</td><td>{call.outcome}</td><td>{call.source}</td></tr>)}</tbody></table></div>)}
     <p className="muted">Each search is recorded.</p>

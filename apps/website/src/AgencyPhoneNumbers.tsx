@@ -3,7 +3,8 @@ import type { Auth } from "@callerwhale/auth-client";
 import { gatewayCall } from "./ReviewsInbox.tsx";
 import { NumberBuying } from "./NumberBuying.tsx";
 import { NumberSearchForm, NumbersFound, type ForSale, type Found } from "./NumberSearch.tsx";
-import { eventWords, moveWords, numberPrice, numbersIncluded, numberState, orderTotal, phoneWords, searchQuery, usedBy, usedByAsk, type NumberEvent, type NumberSearch, type StaffNumber } from "@callerwhale/phone-numbers";
+import { callsDone, callWords, eventWords, moveWords, numberPrice, numbersIncluded, numberState, orderTotal, phoneWords, searchQuery, usedBy, usedByAsk, type NumberCalls, type NumberEvent, type NumberSearch, type StaffNumber } from "@callerwhale/phone-numbers";
+import { Loading } from "./ui.tsx";
 
 type Sale = ForSale & { upfront_cost: string; monthly_cost: string };
 type Held = { numbers: StaffNumber[]; free: string[]; free_unavailable?: boolean; free_resting?: number; simulated: boolean; health_days: number; history: NumberEvent[] };
@@ -14,6 +15,37 @@ const placeMenu = (event: MouseEvent<HTMLButtonElement>) => {
   menu.style.top = `${button.bottom + window.scrollY + 6}px`;
   menu.style.right = `${document.documentElement.clientWidth - button.right}px`;
 };
+
+/** What a number did in a month and its calls, the newest first. No lead is named, and the other side is its last four digits. */
+function CallsOfNumber({ auth, path, personName }: { auth: Auth; path: string; personName: (id: string) => string }) {
+  const [found, setFound] = useState<NumberCalls | null>(null);
+  const [problem, setProblem] = useState("");
+  const [busy, setBusy] = useState(false);
+  useEffect(() => {
+    let live = true;
+    gatewayCall(auth, "GET", path).then(answer => live && setFound(answer), reason => live && setProblem(reason.message));
+    return () => { live = false; };
+  }, [auth, path]);
+  const older = async () => {
+    setBusy(true); setProblem("");
+    try { const next: NumberCalls = await gatewayCall(auth, "GET", `${path}?after=${found!.calls[found!.calls.length - 1].id}`); setFound({ ...found!, calls: [...found!.calls, ...next.calls], more: next.more }); }
+    catch (reason) { setProblem(reason instanceof Error ? reason.message : "The older calls could not be loaded."); }
+    setBusy(false);
+  };
+  return <div className="number-calls">
+    {problem && <p role="alert">{problem}</p>}
+    {!found ? !problem && <Loading rows={3}>Loading its calls…</Loading> : <>
+      <p><strong>{callsDone(found)}</strong></p>
+      {found.calls.length > 0 && <ol>{found.calls.map(call => <li key={call.id}>
+        <time dateTime={call.at}>{new Date(call.at).toLocaleString([], { dateStyle: "medium", timeStyle: "short" })}</time>
+        <span>{call.direction === "incoming" ? "From" : "To"} {call.other}</span>
+        <span>{call.user_id ? personName(call.user_id) : "Nobody"}</span>
+        <span className={call.result === "refused" ? "reviews-bad" : ""}>{callWords(call)}</span>
+      </li>)}</ol>}
+      {found.more && <button type="button" className="staff-text-button" disabled={busy} onClick={() => void older()}>{busy ? "Loading…" : "Show older calls"}</button>}
+    </>}
+  </div>;
+}
 
 /** An agency's phone numbers (D436): Caller Whale's staff buy them, say who uses each, and take them back. */
 export function AgencyPhoneNumbers({ auth, org, canManage, owner, people, teams, plan, seats, agencies }: { auth: Auth; org: string; canManage: boolean; owner: string; people: any[]; teams: any[]; plan?: string; seats?: number; agencies: () => Promise<{ org_id: string; name: string; owner_name?: string; owner_email?: string }[]> }) {
@@ -28,6 +60,7 @@ export function AgencyPhoneNumbers({ auth, org, canManage, owner, people, teams,
   const [locking, setLocking] = useState("");
   const [reason, setReason] = useState("");
   const [moving, setMoving] = useState("");
+  const [open, setOpen] = useState(""); // the number whose calls are shown
   const [others, setOthers] = useState<Awaited<ReturnType<typeof agencies>> | null>(null);
   const [target, setTarget] = useState("");
   const [allowed, setAllowed] = useState<number | null>(null); // what billing and staff say; else what the plan is known for
@@ -76,13 +109,13 @@ export function AgencyPhoneNumbers({ auth, org, canManage, owner, people, teams,
     <p className="muted">Calls are spread over the agency's numbers: a lead keeps the number they know, and a new one is called from a number near them that made the fewest calls today.</p>
     {held?.simulated && <p className="notice subtle">The phone service is in practice mode: nothing is really bought, and these numbers are not real.</p>}
     {message && <p className="notice" role="status">{message}</p>}
-    {!held ? !message && <p className="muted" role="status">Loading the numbers…</p> : <>
+    {!held ? !message && <Loading kind="table">Loading the numbers…</Loading> : <>
       <p><strong>{held.numbers.length}</strong>{included !== null ? ` of the ${included} it can have` : held.numbers.length === 1 ? " number" : " numbers"}{missing > 0 && <span className="muted"> · {missing} left for you to give or its owner to take</span>}</p>
       {held.numbers.length > 0 && <div className="admin-table-wrap"><table className="admin-table"><thead><tr><th>Number</th><th>Who calls from it</th><th>Last 24 hours</th><th>Answered, {held.health_days} days</th><th>Standing</th>{canManage && <th><span className="sr-only">Change</span></th>}</tr></thead><tbody>
         {held.numbers.map(number => {
           const state = numberState(number), value = usedBy(number);
           return <Fragment key={number.phone_number}><tr>
-            <td className="phone-number">{phoneWords(number.phone_number)}{number.default && <small>Default</small>}</td>
+            <td className="phone-number">{phoneWords(number.phone_number)}{number.default && <small>Default</small>}<button type="button" className="staff-text-button" aria-expanded={open === number.phone_number} aria-label={`Calls of ${phoneWords(number.phone_number)}`} onClick={() => setOpen(open === number.phone_number ? "" : number.phone_number)}>{open === number.phone_number ? "Hide calls" : "Calls"}</button></td>
             <td>{canManage ? <select aria-label={`Who calls from ${phoneWords(number.phone_number)}`} value={value} disabled={busy} onChange={event => use(number, event.target.value)}>
               <option value="all">Everyone</option>
               {teams.map(team => <option key={team.team_id} value={`team:${team.team_id}`}>Team: {team.name}</option>)}
@@ -105,6 +138,7 @@ export function AgencyPhoneNumbers({ auth, org, canManage, owner, people, teams,
               <button type="button" className="phone-action danger" disabled={busy} onClick={() => { if (confirm(`Take ${phoneWords(number.phone_number)} back? The agency's leads who know it can no longer reach the agency on it. Caller Whale keeps paying for it.`)) void work(() => gatewayCall(auth, "DELETE", `${path}/${encodeURIComponent(number.phone_number)}`), `${phoneWords(number.phone_number)} was taken back.`); }}>Take back</button>
             </div></td>}
           </tr>
+          {open === number.phone_number && <tr className="row-edit"><td colSpan={6}><CallsOfNumber auth={auth} path={`${path}/${encodeURIComponent(number.phone_number)}/calls`} personName={personName} /></td></tr>}
           {locking === number.phone_number && <tr className="row-edit"><td colSpan={6}><form className="row-edit-form phone-lock" onSubmit={event => { event.preventDefault(); void lock(number.phone_number, true); }}>
             <label><span>Why is {phoneWords(number.phone_number)} locked? The owner reads this.</span><input value={reason} onChange={event => setReason(event.target.value)} maxLength={300} required autoFocus /></label>
             <button type="submit" className="button primary" disabled={busy || !reason.trim()}>Lock it</button><button type="button" className="staff-text-button" onClick={() => setLocking("")}>Cancel</button>

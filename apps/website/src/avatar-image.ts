@@ -1,5 +1,15 @@
 // The maths of the profile picture cropper, kept apart from the page so it can be tested: which square of the chosen image is
-// shown, and how the result is saved. Any image the browser can open is accepted; what is saved is always a small square JPEG.
+// shown, and how the result is saved. A photo is accepted (pictureProblem); what is saved is always a small square JPEG.
+
+/** What the picker offers. Never SVG: that is a page that can carry a script, not a photo. */
+export const PICTURES = "image/png,image/jpeg,image/webp,image/gif";
+
+/** Why a file cannot be a profile picture, or "" when it can: it goes by how the file begins, not by its name. */
+export async function pictureProblem(file: Blob): Promise<string> {
+  if (file.size > 20 * 1024 * 1024) return "That picture is over 20 MB. Choose a smaller one.";
+  const top = Array.from(new Uint8Array(await file.slice(0, 16).arrayBuffer()), byte => String.fromCharCode(byte)).join("");
+  return /^(?:\x89PNG\r\n\x1a\n|\xff\xd8\xff|GIF8[79]a|RIFF[^]{4}WEBP)/.test(top) ? "" : "Choose a PNG, JPEG, WebP or GIF picture.";
+}
 
 /** The largest side sent, in pixels (the picture is shown at 150 px at most, so this is twice that and a little more; auth keeps
  *  the same), and the longest data address the auth service accepts (668000 characters, about 500 KB of image; it keeps far less). */

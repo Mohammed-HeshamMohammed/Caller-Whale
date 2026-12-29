@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import type { Auth } from "@callerwhale/auth-client";
 import { ApiError, needsSecondStep, refuseWaiting, useSecondStep } from "./SecondStep.tsx";
+import { steadyFetch } from "@callerwhale/auth-client/steady-fetch.js";
 
 // Handing an agency to a new owner (D28, D70, D199, D200), and an agency whose owner is gone (D27, D201).
 
@@ -14,7 +15,7 @@ function useRequest(auth: Auth, authBase: string) {
   return useCallback(async (path: string, method = "GET", body?: unknown) => {
     const token = await auth.accessToken();
     if (!token) throw new Error("Sign in again.");
-    const response = await fetch(`${authBase}${path}`, { method, headers: { Authorization: `Bearer ${token}`, ...(body === undefined ? {} : { "Content-Type": "application/json" }) }, body: body === undefined ? undefined : JSON.stringify(body) });
+    const response = await steadyFetch(`${authBase}${path}`, { method, headers: { Authorization: `Bearer ${token}`, ...(body === undefined ? {} : { "Content-Type": "application/json" }) }, body: body === undefined ? undefined : JSON.stringify(body) });
     const result = await response.json().catch(() => ({}));
     if (!response.ok) throw new ApiError(result.error || "That did not work. Try again in a moment.", result.code);
     return refuseWaiting(response.status, result);
@@ -104,7 +105,7 @@ export function HandOver({ auth, authBase, orgId }: { auth: Auth; authBase: stri
 export async function askTakeover(auth: Auth, authBase: string, orgId: string) {
   if (!confirm("Ask Caller Whale to make you the owner of this agency? This is for an agency whose owner cannot be reached; Caller Whale checks before anything changes.")) return;
   const token = await auth.accessToken();
-  const response = await fetch(`${authBase}/v1/orgs/${orgId}/takeover`, { method: "POST", headers: token ? { Authorization: `Bearer ${token}` } : {} });
+  const response = await steadyFetch(`${authBase}/v1/orgs/${orgId}/takeover`, { method: "POST", headers: token ? { Authorization: `Bearer ${token}` } : {} });
   const result = await response.json().catch(() => ({}));
   alert(response.ok ? "Asked. Caller Whale checks the request; it can be approved once the agency has been paused for 14 days." : result.error || "The request could not be sent.");
 }

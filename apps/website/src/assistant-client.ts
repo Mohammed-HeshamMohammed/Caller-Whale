@@ -4,6 +4,7 @@
 import type { Audience } from "./dashboard-link.ts";
 import { routeFor } from "./routes.ts";
 import { capabilities, surfacesFrom, VERSION, type Action } from "./a2ui/a2ui.ts";
+import { readAnswer } from "./streamed.ts";
 
 export type Link = { label: string; to: string };
 export type Turn = { role: "user" | "assistant"; content: string; suggestions?: string[]; link?: Link; a2ui?: unknown[] };
@@ -101,15 +102,16 @@ export function nextSize(size: Size, step: 1 | -1, narrow: boolean): Size | null
 }
 
 /** Sends the conversation, what this page can draw, what kind of person is looking (never who), and the button that was pressed when
- *  `action` is given. The address of a person's own page is their username, so it goes as "/account". */
-export async function ask(turns: Turn[], page: string, signal?: AbortSignal, base = assistantBase, fetcher: typeof fetch = fetch, action?: Action, audience: Audience = "visitor"): Promise<Turn> {
+ *  `action` is given. The address of a person's own page is their username, so it goes as "/account". `onText` hears the AI's words so far
+ *  while it writes; the turn that comes back is the answer. */
+export async function ask(turns: Turn[], page: string, signal?: AbortSignal, base = assistantBase, fetcher: typeof fetch = fetch, action?: Action, audience: Audience = "visitor", onText: (soFar: string) => void = () => {}): Promise<Turn> {
   const response = await fetcher(`${base}/v1/chat`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ messages: outgoing(turns), page: routeFor(page).key === "notfound" ? "/account" : page, a2ui: { audience, capabilities, ...(action ? { message: { version: VERSION, action } } : {}) } }),
+    body: JSON.stringify({ stream: true, messages: outgoing(turns), page: routeFor(page).key === "notfound" ? "/account" : page, a2ui: { audience, capabilities, ...(action ? { message: { version: VERSION, action } } : {}) } }),
     signal,
   });
   if (response.status === 429) throw new Error("That is a lot of messages at once. Give me a moment, then try again.");
   if (!response.ok) throw new Error("The assistant is not available right now.");
-  return turnFrom((await response.json()) as Reply);
+  return turnFrom(await readAnswer<Reply>(response, onText));
 }

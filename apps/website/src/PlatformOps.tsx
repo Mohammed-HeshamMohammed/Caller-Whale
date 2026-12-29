@@ -4,6 +4,7 @@ import type { Api } from "./OwnerViews.tsx";
 import { gatewayCall } from "./ReviewsInbox.tsx";
 import { CallingRules, Practice } from "./StaffTools.tsx";
 import { needsSecondStep, useSecondStep } from "./SecondStep.tsx";
+import { Loading } from "./ui.tsx";
 
 const when = (value?: string | null) => (value ? new Date(value).toLocaleString([], { dateStyle: "medium", timeStyle: "short" }) : "—");
 const percent = (value?: number | null) => (value == null ? "—" : `${(Number(value) * 100).toFixed(2)}%`);
@@ -72,7 +73,7 @@ function Choices({ auth }: { auth: Auth }) {
   const [again, setAgain] = useState(0);
   const { data, error } = useCrm(auth, "/api/v1/platform/choices", again);
   if (error) return <p role="alert">{error}</p>;
-  if (!data) return <p className="muted" role="status">Loading…</p>;
+  if (!data) return <Loading />;
   return <><p className="muted">One choice for every agency, from the next call on.{!data.can_change && " Only Caller Whale's owner changes it."}</p>
     {CHOICES.filter(choice => data.choices[choice.name]).map(choice => <OneChoice key={choice.name} auth={auth} choice={choice} now={data.choices[choice.name]} canChange={data.can_change} reload={() => setAgain(n => n + 1)} />)}</>;
 }
@@ -99,7 +100,7 @@ function EmailStanding({ auth, canManage, onAgency }: { auth: Auth; canManage: b
   const { data, error } = useCrm(auth, "/api/v1/platform/email", again);
   const { act, busy, note } = useAct(auth, () => setAgain(n => n + 1));
   if (error) return <p role="alert">{error}</p>;
-  if (!data) return <p className="muted" role="status">Loading…</p>;
+  if (!data) return <Loading kind="table" />;
   return <>{note}<p className="muted">Counted over 30 days, or since staff last cleared the agency. A permanent bounce or a complaint stops email to that address; the rates move the agency through warned, limited and suspended, and the owner is told at each step.</p>
     {data.agencies.length === 0 ? <p className="muted">No agency has sent email yet.</p> : <div className="admin-table-wrap"><table className="admin-table"><thead><tr><th>Agency</th><th>Standing</th><th>Sent</th><th>Bounces</th><th>Complaints</th><th>Their appeal</th><th>Review</th></tr></thead><tbody>
     {data.agencies.map((a: any) => <tr key={a.org_id}><td><button type="button" className="staff-text-button" onClick={() => onAgency(a.org_id)}>{a.agency || "Unnamed agency"}</button></td>
@@ -115,7 +116,7 @@ function Carrier({ auth, canManage, onAgency }: { auth: Auth; canManage: boolean
   const { data, error } = useCrm(auth, "/api/v1/platform/carrier", again);
   const { act, busy, note } = useAct(auth, () => setAgain(n => n + 1));
   if (error) return <p role="alert">{error}</p>;
-  if (!data) return <p className="muted" role="status">Loading…</p>;
+  if (!data) return <Loading kind="table" />;
   return <>{note}{data.agencies.length === 0 ? <p className="muted">No agency has registered with the carriers yet.</p> : <div className="admin-table-wrap"><table className="admin-table"><thead><tr><th>Agency</th><th>Registration</th><th>Texting</th><th>Opt-outs</th><th>Complaints</th><th>Their appeal</th><th>Review</th></tr></thead><tbody>
     {data.agencies.map((a: any) => <tr key={a.org_id}><td><button type="button" className="staff-text-button" onClick={() => onAgency(a.org_id)}>{a.agency || "Unnamed agency"}</button></td>
       <td>{a.state || "—"}<small className="admin-member-email">{a.may_call ? "may call" : "may not call"} · {a.may_text ? "may text" : "may not text"}</small></td>
@@ -127,7 +128,7 @@ function Carrier({ auth, canManage, onAgency }: { auth: Auth; canManage: boolean
 function AllLimits({ auth, onAgency }: { auth: Auth; onAgency: (org: string) => void }) {
   const { data, error } = useCrm(auth, "/api/v1/platform/limits");
   if (error) return <p role="alert">{error}</p>;
-  if (!data) return <p className="muted" role="status">Loading…</p>;
+  if (!data) return <Loading kind="table" />;
   if (!data.agencies.length) return <p className="muted">No agency is stopped, capped or under a legal hold. Set one from the agency's page.</p>;
   return <div className="admin-table-wrap"><table className="admin-table"><thead><tr><th>Agency</th><th>Stopped</th><th>Caps</th><th>Legal hold</th><th>Changed</th></tr></thead><tbody>
     {data.agencies.map((a: any) => <tr key={a.org_id}><td><button type="button" className="staff-text-button" onClick={() => onAgency(a.org_id)}>{a.agency || "Unnamed agency"}</button></td>
@@ -145,7 +146,7 @@ export function AgencyLimits({ auth, org, canManage }: { auth: Auth; org: string
   const [why, setWhy] = useState("");
   useEffect(() => { if (data) { setForm(data.limits); setWhy(""); } }, [data]);
   if (error) return <><h3>Stops and limits</h3><p role="alert">{error}</p></>;
-  if (!form) return <><h3>Stops and limits</h3><p className="muted" role="status">Loading…</p></>;
+  if (!form) return <><h3>Stops and limits</h3><Loading /></>;
   const set = (change: Partial<Limits>) => setForm({ ...form, ...change });
   const save = (event: FormEvent) => { event.preventDefault(); void act(() => gatewayCall(auth, "PUT", `/api/v1/platform/agencies/${org}/limits`, { ...form, why: why.trim() }), "Saved. It works from the next call or text."); };
   return <form className="staff-form" onSubmit={save}>
@@ -183,7 +184,7 @@ function Deletions({ request, canManage, onAgency }: { request: Api; canManage: 
     setBusy(false);
   };
   if (error) return <p role="alert">{error}</p>;
-  if (!data) return <p className="muted" role="status">Loading…</p>;
+  if (!data) return <Loading kind="table" />;
   return <>{message && <p className="notice" role="status">{message}</p>}
     <div className={data.on ? "notice bad" : "notice"} role="note"><strong>Deleting is {data.on ? "on" : "off"}.</strong> {data.on ? "Closed agencies past their 30 days to reopen are deleted once a day." : "Closed agencies past their 30 days are counted, and nothing is deleted."}{data.changed_by && <small className="admin-member-email"> Turned {data.on ? "on" : "off"} by {data.changed_by}, {day(data.changed_at)}.</small>}
       {canManage && <> <button type="button" className="staff-text-button" disabled={busy} onClick={() => void flip(!data.on)}>{data.on ? "Turn off" : "Turn on"}</button></>}</div>
@@ -204,14 +205,14 @@ function Restores({ auth, canManage, onAgency }: { auth: Auth; canManage: boolea
   const [day, setDay] = useState("");
   const [reason, setReason] = useState("");
   if (error) return <p role="alert">{error}</p>;
-  if (!data) return <p className="muted" role="status">Loading…</p>;
+  if (!data) return <Loading kind="table" />;
   const ask = (event: FormEvent) => { event.preventDefault(); void act(() => gatewayCall(auth, "POST", "/api/v1/platform/restores", { org_id: org.trim(), backup_date: day, reason: reason.trim() }), "Asked. The owner must agree before it can run.").then(() => { setOrg(""); setReason(""); }); };
   return <>{note}
     {data.restores.length === 0 ? <p className="muted">No restore was ever asked for.</p> : <div className="admin-table-wrap"><table className="admin-table"><thead><tr><th>Agency</th><th>Backup of</th><th>Why</th><th>State</th><th>Action</th></tr></thead><tbody>
       {data.restores.map((r: any) => <tr key={r.id}><td><button type="button" className="staff-text-button" onClick={() => onAgency(r.org_id)}>{r.agency || "Unnamed agency"}</button></td><td>{r.backup_date}</td><td className="reviews-text">{r.reason}</td><td>{restoreWords[r.status] || r.status}<small className="admin-member-email">{r.report?.error || when(r.ran_at || r.confirmed_at || r.requested_at)}</small></td>
         <td>{canManage ? <span className="invitation-row-actions">{r.status === "confirmed" && <button type="button" className="staff-text-button" disabled={busy} onClick={() => { if (confirm(`Replace everything ${r.agency || "this agency"} has now with the backup of ${r.backup_date}? This cannot be undone. The backup must already be restored into the copy database.`)) void act(() => gatewayCall(auth, "POST", `/api/v1/platform/restores/${r.id}/run`), "Restored."); }}>Run</button>}{["waiting_owner", "confirmed"].includes(r.status) && <button type="button" className="staff-text-button" disabled={busy} onClick={() => void act(() => gatewayCall(auth, "POST", `/api/v1/platform/restores/${r.id}/cancel`), "Cancelled.")}>Cancel</button>}</span> : "—"}</td></tr>)}
     </tbody></table></div>}
-    {canManage && <form className="staff-form" onSubmit={ask}><h3>Ask an owner to agree to a restore</h3><div className="staff-fields"><label>Agency id<input required value={org} onChange={event => setOrg(event.target.value)} /></label><label>Day of the backup<input type="date" required value={day} onChange={event => setDay(event.target.value)} /></label></div><label>Why (the owner reads this)<textarea required minLength={5} maxLength={1000} rows={2} value={reason} onChange={event => setReason(event.target.value)} /></label><button className="button primary" disabled={busy}>Ask the owner</button></form>}
+    {canManage && <form className="staff-form" onSubmit={ask}><h3>Ask an owner to agree to a restore</h3><div className="staff-fields"><label>Agency id<input maxLength={40} required value={org} onChange={event => setOrg(event.target.value)} /></label><label>Day of the backup<input type="date" required value={day} onChange={event => setDay(event.target.value)} /></label></div><label>Why (the owner reads this)<textarea required minLength={5} maxLength={1000} rows={2} value={reason} onChange={event => setReason(event.target.value)} /></label><button className="button primary" disabled={busy}>Ask the owner</button></form>}
   </>;
 }
 
@@ -220,7 +221,7 @@ function Learning({ auth, canManage, onAgency }: { auth: Auth; canManage: boolea
   const { data, error } = useCrm(auth, "/api/v1/platform/learning", again);
   const { act, busy, note } = useAct(auth, () => setAgain(n => n + 1));
   if (error) return <p role="alert">{error}</p>;
-  if (!data) return <p className="muted" role="status">Loading…</p>;
+  if (!data) return <Loading kind="table" />;
   const answer = (a: any, ok: boolean) => { const text = prompt(ok ? "What was checked? (with the lawyer's guidance)" : "What must the agency change? The owner reads this.", ""); if (text?.trim()) void act(() => gatewayCall(auth, "POST", `/api/v1/platform/learning/${a.org_id}/notice-checked`, { ok, note: text.trim() }), ok ? "Marked as covered." : "The owner was told."); };
   return <>{note}{data.agreements.length === 0 ? <p className="muted">No agency agreed to shared learning.</p> : <div className="admin-table-wrap"><table className="admin-table"><thead><tr><th>Agency</th><th>Agreed</th><th>Their notice to leads</th><th>Last run</th><th>Check</th></tr></thead><tbody>
     {data.agreements.map((a: any) => <tr key={a.org_id}><td><button type="button" className="staff-text-button" onClick={() => onAgency(a.org_id)}>{a.agency || "Unnamed agency"}</button></td><td>{when(a.signed_at)}<small className="admin-member-email">version {a.version}{a.withdrawn_at ? ` · withdrawn ${when(a.withdrawn_at)}` : ""}</small></td>

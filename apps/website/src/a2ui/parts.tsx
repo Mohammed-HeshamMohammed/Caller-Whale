@@ -9,9 +9,10 @@ import { COMPARE, CREDIT_USES, EXTRAS, PLANS, type Period } from "../pricing/pla
 import { RoleBadges } from "../RoleBadges.tsx";
 import { workspaceRoleName } from "../roles.ts";
 import { loadStatus, STATE_WORDS } from "../Status.tsx";
-import { StatusBadge } from "../ui.tsx";
+import { Loading, StatusBadge } from "../ui.tsx";
 import { authCall, isWorking, loadActivity, percent, planWords, takesSeat, type Members, type Plan } from "../workspace-data.ts";
 import type { Room } from "./a2ui.ts";
+import { steadyFetch } from "@callerwhale/auth-client/steady-fetch.js";
 
 // The parts of a surface that hold something of this page's: prices, features, help, and the signed-in person's own account. The
 // assistant names the part; the page fills it in, so none of it is sent to the assistant. Each shows more when there is more room.
@@ -42,7 +43,7 @@ function useLoaded<T>(key: string, load: () => Promise<T>) {
   return state;
 }
 
-const Waiting = ({ error, children = "Loading…" }: { error?: string; children?: string }) => <p className="fine" role={error ? "alert" : "status"}>{error || children}</p>;
+const Waiting = ({ error, children = "Loading…" }: { error?: string; children?: string }) => (error ? <p className="fine" role="alert">{error}</p> : <Loading rows={2}>{children}</Loading>);
 const SignedOut = () => <p className="fine">Sign in to see this. <Link to="/signin">Sign in</Link></p>;
 
 export function PlanCard({ id, pay, compact }: { id: unknown; pay: string; compact: boolean }) {
@@ -105,7 +106,7 @@ export function HelpResults({ query }: { query: string }) {
   const [articles, setArticles] = useState<HelpArticle[]>(helpArticles);
   useEffect(() => {
     let live = true;
-    fetch(`${authBase}/v1/help-articles`).then(response => (response.ok ? response.json() : null)).then(result => { if (live && result?.articles) setArticles(withWritten(result.articles)); }, () => undefined);
+    steadyFetch(`${authBase}/v1/help-articles`).then(response => (response.ok ? response.json() : null)).then(result => { if (live && result?.articles) setArticles(withWritten(result.articles)); }, () => undefined);
     return () => { live = false; };
   }, [authBase]);
   const found = searchHelp(query, articles);

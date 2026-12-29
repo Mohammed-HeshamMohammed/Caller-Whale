@@ -34,6 +34,7 @@ export function Assistant({ me, access, auth, authBase, path }: Viewer & { auth:
   const [turns, setTurns] = useState<Turn[]>([]);
   const [text, setText] = useState("");
   const [busy, setBusy] = useState(false);
+  const [writing, setWriting] = useState(""); // the AI's words so far
   const [error, setError] = useState("");
   const [hint, setHint] = useState<"hello" | { text: string; ask: string } | null>(null);
   const log = useRef<HTMLDivElement>(null);
@@ -73,7 +74,7 @@ export function Assistant({ me, access, auth, authBase, path }: Viewer & { auth:
     // An answer with a form or cards can be taller than the chat: show it from its first line, not its last.
     const tall = turns.at(-1)?.a2ui && !busy ? box?.querySelector<HTMLElement>(".bubble:last-of-type") : null;
     box?.scrollTo({ top: tall ? tall.offsetTop - box.offsetTop - 14 : box.scrollHeight });
-  }, [turns, busy, open, room]);
+  }, [turns, busy, open, room, writing]);
   useEffect(() => {
     if (open) field.current?.focus();
     else if (wasOpen.current) button.current?.focus();
@@ -114,12 +115,13 @@ export function Assistant({ me, access, auth, authBase, path }: Viewer & { auth:
     setError("");
     setBusy(true);
     try {
-      const reply = await ask(next, path, undefined, undefined, undefined, action, audience);
+      const reply = await ask(next, path, undefined, undefined, undefined, action, audience, setWriting);
       setTurns(current => [...current, reply]);
     } catch (reason) {
       setError((reason as Error).message || "The assistant is not available right now.");
     } finally {
       setBusy(false);
+      setWriting("");
     }
   };
 
@@ -146,7 +148,7 @@ export function Assistant({ me, access, auth, authBase, path }: Viewer & { auth:
             </div>
           </header>
           <ChatContext value={{ me, access, auth, authBase, room, canGrow: !narrow && bigger !== null, grow: resize }}>
-          <div className="assistant-log" ref={log} role="log" aria-live="polite">
+          <div className="assistant-log" ref={log} role="log" aria-live="polite" aria-busy={busy}>
             {shown.map((turn, i) => (
               <div key={i} className={`bubble ${turn.role === "user" ? "me" : "bot"}${turn.a2ui ? " has-a2ui" : ""}`}>
                 {turn.content}
@@ -154,7 +156,8 @@ export function Assistant({ me, access, auth, authBase, path }: Viewer & { auth:
                 {turn.a2ui && <A2ui messages={turn.a2ui} busy={busy} onAction={action => void send(action.userMessage || "Go on", action)} onWent={went} />}
               </div>
             ))}
-            {busy && <div className="bubble bot typing" role="status" aria-label="The assistant is typing"><span /><span /><span /></div>}
+            {busy && writing && <div className="bubble bot">{writing}</div>}
+            {busy && !writing && <div className="bubble bot typing" role="status" aria-label="The assistant is typing"><span /><span /><span /></div>}
             {error && <p className="notice bad" role="alert">{error} <Link to="/contact" onClick={() => setOpen(false)}>Contact the team</Link></p>}
           </div>
           </ChatContext>

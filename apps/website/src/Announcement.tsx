@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import type { Auth } from "@callerwhale/auth-client";
 import { Link } from "./nav.tsx";
+import { steadyFetch } from "@callerwhale/auth-client/steady-fetch.js";
 
 export type Announcement = { enabled: boolean; message: string; link_label: string; link_url: string; tone: "info" | "promo" | "warning"; updated_at: number; tab_enabled: boolean; tab_text: string; tab_url: string;
   /** For some agencies only, and the reader is in one. */ targeted?: boolean;
@@ -10,13 +11,13 @@ const dismissKey = (a: Announcement) => `cw-announcement-${a.updated_at}`;
 
 let loading: Promise<Announcement | null> | null = null;
 /** One request per page load, shared by the banner and the hero tab. */
-const loadAnnouncement = (authBase: string) => (loading ??= fetch(`${authBase}/v1/announcement`).then(res => (res.ok ? (res.json() as Promise<Announcement>) : null), () => null));
+const loadAnnouncement = (authBase: string) => (loading ??= steadyFetch(`${authBase}/v1/announcement`).then(res => (res.ok ? (res.json() as Promise<Announcement>) : null), () => null));
 
 /** The same for a signed-in person, whose agencies decide what they get. */
 const loadMine = async (authBase: string, auth: Auth): Promise<Announcement | null> => {
   const token = await auth.accessToken().catch(() => null);
   if (!token) return loadAnnouncement(authBase);
-  return fetch(`${authBase}/v1/announcement`, { headers: { Authorization: `Bearer ${token}` } }).then(res => (res.ok ? (res.json() as Promise<Announcement>) : null), () => null);
+  return steadyFetch(`${authBase}/v1/announcement`, { headers: { Authorization: `Bearer ${token}` } }).then(res => (res.ok ? (res.json() as Promise<Announcement>) : null), () => null);
 };
 
 /** The vertical tab on the hero's right edge. Text, link and on/off come from the same staff-edited settings; the usual tab shows if they cannot be loaded. */

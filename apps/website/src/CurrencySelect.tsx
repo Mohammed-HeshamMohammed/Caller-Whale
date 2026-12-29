@@ -23,7 +23,7 @@ export function CurrencySelect({ value, onChange, label, required = false, codes
     else if (event.key === "Escape") { setOpen(false); setQuery(""); }
   };
   return <label className="currency-select">{label}
-    <input ref={input} role="combobox" aria-expanded={open} aria-controls={`${id}-list`} aria-autocomplete="list" aria-activedescendant={open && shown[active] ? `${id}-${shown[active]}` : undefined}
+    <input maxLength={60} ref={input} role="combobox" aria-expanded={open} aria-controls={`${id}-list`} aria-autocomplete="list" aria-activedescendant={open && shown[active] ? `${id}-${shown[active]}` : undefined}
       autoComplete="off" spellCheck={false} required={required}
       value={open ? query : value ? `${value} — ${currencyName(value)}` : ""} placeholder="Search currencies"
       onFocus={event => { setOpen(true); setActive(Math.max(0, all.indexOf(value))); event.currentTarget.select(); }}

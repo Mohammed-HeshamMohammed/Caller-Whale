@@ -4,6 +4,7 @@ import { ApiError, needsSecondStep, useSecondStep } from "./SecondStep.tsx";
 import { Link } from "./nav.tsx";
 import type { Plan } from "./workspace-data.ts";
 import { cameBack, minutesWords, order, priceWords, seatWarning, startPeople, upgrades, whoFor, type Billing } from "./pay.ts";
+import { steadyFetch } from "@callerwhale/auth-client/steady-fetch.js";
 
 // Paying for the agency's plan. Its owner chooses a plan here, or a bigger one later, and pays on Stripe's own page; no card is ever typed
 // on this site. The plan changes when Stripe tells the billing service, not when the person comes back.
@@ -23,7 +24,7 @@ export function usePayment(auth: Auth, authBase: string, orgId: string, owner: b
   const ask = useCallback(async (path: string, body?: object) => {
     const token = await auth.accessToken();
     if (!token) throw new Error("Sign in again to continue.");
-    const response = await fetch(`${authBase}/v1/orgs/${orgId}/${path}`, { method: body ? "POST" : "GET", headers: { Authorization: `Bearer ${token}`, ...(body ? { "Content-Type": "application/json" } : {}) }, body: body && JSON.stringify(body) });
+    const response = await steadyFetch(`${authBase}/v1/orgs/${orgId}/${path}`, { method: body ? "POST" : "GET", headers: { Authorization: `Bearer ${token}`, ...(body ? { "Content-Type": "application/json" } : {}) }, body: body && JSON.stringify(body) });
     const result = await response.json().catch(() => null);
     if (!response.ok) throw new ApiError(result?.error || "That did not work. Try again in a moment.", result?.code || "");
     return result;
@@ -123,7 +124,7 @@ export function ChoosePlan({ payment, plan, calling, asked }: { payment: Payment
         </label>)}
       </fieldset>
       {chosen.per_person && <label className="pay-people">How many people make calls?
-        <input type="number" inputMode="numeric" min={chosen.people} step={1} required value={people} aria-invalid={Boolean(sum.problem)} aria-describedby="pay-people-note" onChange={event => setTyped(event.target.value)} />
+        <input max={10000} type="number" inputMode="numeric" min={chosen.people} step={1} required value={people} aria-invalid={Boolean(sum.problem)} aria-describedby="pay-people-note" onChange={event => setTyped(event.target.value)} />
         <small id="pay-people-note" className={sum.problem ? "pay-problem" : "muted"} role={sum.problem ? "alert" : undefined}>{sum.problem || (has ? `You pay for ${has.people.toLocaleString()} now.` : "You can add more later.")}</small>
       </label>}
       {warning && <p className="notice">{warning}</p>}

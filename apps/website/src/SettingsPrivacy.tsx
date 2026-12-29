@@ -1,5 +1,6 @@
 import { useEffect, useState, type FormEvent } from "react";
 import type { Auth, Me } from "@callerwhale/auth-client";
+import { steadyFetch } from "@callerwhale/auth-client/steady-fetch.js";
 
 const problem = (error: unknown, fallback: string) => error instanceof Error && error.message ? error.message : fallback;
 
@@ -32,7 +33,7 @@ export function SettingsPrivacy({ me, auth, authBase, onSaved }: { me: Me; auth:
   const send = async (path: string, method: string, body?: unknown) => {
     const token = await auth.accessToken();
     if (!token) throw new Error("Sign in again to save this.");
-    const response = await fetch(`${authBase}${path}`, { method, headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" }, body: body === undefined ? undefined : JSON.stringify(body) });
+    const response = await steadyFetch(`${authBase}${path}`, { method, headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" }, body: body === undefined ? undefined : JSON.stringify(body) });
     const result = await response.json().catch(() => ({}));
     if (!response.ok) throw new Error(result.error || "That could not be saved.");
     return result;

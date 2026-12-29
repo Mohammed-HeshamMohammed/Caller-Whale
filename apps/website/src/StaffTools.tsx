@@ -5,6 +5,8 @@ import type { Api } from "./OwnerViews.tsx";
 import { gatewayCall } from "./ReviewsInbox.tsx";
 import { helpArticles, type WrittenArticle } from "./content/help.ts";
 import { areaCodes, parseViews, toClock, toMinutes, withView, type SavedView } from "./staff-tools.ts";
+import { Loading } from "./ui.tsx";
+import { steadyFetch } from "@callerwhale/auth-client/steady-fetch.js";
 
 const errorText = (reason: unknown, other: string) => (reason instanceof Error ? reason.message : other);
 
@@ -29,7 +31,7 @@ export function HelpEditor({ request, canAct }: { request: (path: string, method
   const [message, setMessage] = useState("");
   const load = () => request("/v1/admin/help-articles").catch(() => request("/v1/help-articles")).then(result => setWritten(result.articles || []), reason => { setWritten([]); setMessage(errorText(reason, "The articles could not be loaded.")); });
   useEffect(() => { void load(); }, [request]);
-  if (!written) return <p className="muted" role="status">Loading…</p>;
+  if (!written) return <Loading />;
   const own = new Map(written.map(article => [article.slug, article]));
   const all = [...written, ...helpArticles.filter(article => !own.has(article.slug)).map(article => ({ slug: article.slug, topic: article.topic, title: article.title, body: article.body.join("\n\n"), hidden: false }))].sort((a, b) => a.topic.localeCompare(b.topic) || a.title.localeCompare(b.title));
   const builtIn = (slug: string) => helpArticles.some(article => article.slug === slug);
@@ -41,7 +43,7 @@ export function HelpEditor({ request, canAct }: { request: (path: string, method
       <div className="staff-fields">
         <label>Topic<input required maxLength={60} value={form.topic} onChange={event => setForm({ ...form, topic: event.target.value })} /></label>
         <label>Title<input required maxLength={150} value={form.title} onChange={event => setForm({ ...form, title: event.target.value })} /></label>
-        <label>Address (/help#…)<input required pattern="[a-z0-9][a-z0-9-]{1,59}" title="Small letters, digits and dashes" disabled={!form.fresh} value={form.slug} onChange={event => setForm({ ...form, slug: event.target.value })} /></label>
+        <label>Address (/help#…)<input maxLength={60} required pattern="[a-z0-9][a-z0-9-]{1,59}" title="Small letters, digits and dashes" disabled={!form.fresh} value={form.slug} onChange={event => setForm({ ...form, slug: event.target.value })} /></label>
       </div>
       <label>Text (an empty line starts a new paragraph)<textarea required rows={8} maxLength={10000} value={form.body} onChange={event => setForm({ ...form, body: event.target.value })} /></label>
       <label className="invite-approval"><input type="checkbox" checked={form.hidden} onChange={event => setForm({ ...form, hidden: event.target.checked })} /> Hidden from the help page</label>
@@ -68,7 +70,7 @@ export function CallingRules({ auth, canManage }: { auth: Auth; canManage: boole
   const [busy, setBusy] = useState(false);
   const load = () => gatewayCall(auth, "GET", "/api/v1/platform/calling-rules").then(result => setList(result.rules || []), reason => { setList([]); setMessage(errorText(reason, "The CRM cannot be reached.")); });
   useEffect(() => { void load(); }, [auth]);
-  if (!list) return <p className="muted" role="status">Loading…</p>;
+  if (!list) return <Loading />;
   const open = (rule: Rule) => { setForm(rule); setCodes(rule.area_codes.join(" ")); setMessage(""); };
   const run = async (work: () => Promise<unknown>, done: string) => { setBusy(true); setMessage(""); try { await work(); setForm(null); setMessage(done); await load(); } catch (reason) { setMessage(errorText(reason, "That could not be saved.")); } setBusy(false); };
   const save = (event: FormEvent) => { event.preventDefault(); if (form) void run(() => gatewayCall(auth, form.id ? "PUT" : "POST", `/api/v1/platform/calling-rules${form.id ? `/${form.id}` : ""}`, { ...form, area_codes: areaCodes(codes) }), "Saved. It works from the next call."); };
@@ -84,7 +86,7 @@ export function CallingRules({ auth, canManage }: { auth: Auth; canManage: boole
           <label>Until<input type="time" required value={toClock(form.until_min)} onChange={event => event.target.value && setForm({ ...form, until_min: toMinutes(event.target.value) })} /></label>
           <label>Calls to one number in 24 hours (0: no cap)<input type="number" min={0} max={1000} value={form.per_day} onChange={event => setForm({ ...form, per_day: Number(event.target.value) })} /></label>
         </div>
-        <label>Area codes<textarea required rows={2} value={codes} onChange={event => setCodes(event.target.value)} placeholder="305 786 954" /></label>
+        <label>Area codes<textarea maxLength={4000} required rows={2} value={codes} onChange={event => setCodes(event.target.value)} placeholder="305 786 954" /></label>
         <div role="group" aria-label="Days calls are allowed" className="rule-checks"><strong>Days</strong>{DAYS.map((name, index) => <label key={name} className="invite-approval"><input type="checkbox" checked={form.days.includes(index)} onChange={() => setForm({ ...form, days: toggle(form.days, index) })} /> {name}</label>)}</div>
         <div role="group" aria-label="Time zones" className="rule-checks"><strong>Time zones (a call must fit in all of them)</strong>{[...new Set([...US_ZONES, ...form.zones])].map(zone => <label key={zone} className="invite-approval"><input type="checkbox" checked={form.zones.includes(zone)} onChange={() => setForm({ ...form, zones: toggle(form.zones, zone) })} /> {zone}</label>)}</div>
         <label className="invite-approval"><input type="checkbox" checked={form.texts} onChange={event => setForm({ ...form, texts: event.target.checked })} /> The hours and days count for texts too</label>
@@ -112,7 +114,7 @@ export function Practice({ request, auth, canManage, onAgency }: { request: Api;
   const [busy, setBusy] = useState(false);
   const load = () => gatewayCall(auth, "GET", "/api/v1/platform/practice").then(result => setList(result.agencies || []), reason => { setList([]); setMessage(errorText(reason, "The CRM cannot be reached.")); });
   useEffect(() => { void load(); request("GET", "/v1/admin/agencies").then(result => setAgencies(result.agencies || []), () => setAgencies([])); }, [auth]);
-  if (!list) return <p className="muted" role="status">Loading…</p>;
+  if (!list) return <Loading />;
   const set = async (id: string, on: boolean) => { setBusy(true); setMessage(""); try { await gatewayCall(auth, "PUT", `/api/v1/platform/agencies/${id}/practice`, { on }); setOrg(""); setMessage(on ? "It has made-up leads now, and cannot call or text." : "The made-up leads are gone. Its calls and texts stay stopped until you lift that on its page."); await load(); } catch (reason) { setMessage(errorText(reason, "That could not be done.")); } setBusy(false); };
   return <>
     <p className="muted">For showing and learning the CRM. Choose an agency without leads of its own: it gets 24 made-up leads, and its calls and texts are stopped.</p>
@@ -131,7 +133,7 @@ export function SettingsCheck({ request }: { request: Api }) {
   const [error, setError] = useState("");
   useEffect(() => { request("GET", "/v1/admin/settings-check").then(result => setList(result.services || [{ service: "auth", settings: result.settings || [] }]), reason => setError(errorText(reason, "The settings could not be checked."))); }, []);
   if (error) return <p role="alert">{error}</p>;
-  if (!list) return <p className="muted" role="status">Loading…</p>;
+  if (!list) return <Loading />;
   const open = list.map(item => ({ ...item, missing: (item.settings || []).filter(setting => !setting.set && !setting.by_choice) })).filter(item => item.error || item.missing.length > 0);
   const byChoice = list.flatMap(item => (item.settings || []).filter(setting => !setting.set && setting.by_choice));
   return <>{open.map(item => <div key={item.service}>
@@ -151,7 +153,7 @@ export function SurveyCard({ auth, authBase, orgId }: { auth: Auth; authBase: st
   const call = async (method: string, body?: object) => {
     const token = await auth.accessToken();
     if (!token) throw new Error("Sign in again.");
-    const response = await fetch(`${authBase}/v1/orgs/${orgId}/survey`, { method, headers: { Authorization: `Bearer ${token}`, ...(body ? { "Content-Type": "application/json" } : {}) }, body: body ? JSON.stringify(body) : undefined });
+    const response = await steadyFetch(`${authBase}/v1/orgs/${orgId}/survey`, { method, headers: { Authorization: `Bearer ${token}`, ...(body ? { "Content-Type": "application/json" } : {}) }, body: body ? JSON.stringify(body) : undefined });
     const result = await response.json().catch(() => ({}));
     if (!response.ok) throw new Error(result.error || "That did not send. Try again in a moment.");
     return result;

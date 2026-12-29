@@ -9,6 +9,7 @@ import { gatewayCall } from "./ReviewsInbox.tsx";
 import { SavedViews } from "./StaffTools.tsx";
 import { WorkList } from "./StaffWork.tsx";
 import { needsSecondStep, useSecondStep } from "./SecondStep.tsx";
+import { Loading } from "./ui.tsx";
 
 type Agency = { org_id: string; owner_id: string; name: string; features: string[]; members: number; paused: boolean; unpaid_since: number | null; closed_at: number | null;
   owner_name: string; owner_email: string; owner_last_active: number; plan: string; plan_status: string; period_end: number; created_at: number };
@@ -66,7 +67,7 @@ export function Agencies({ request, auth, canManage, canAct, openOrg, onOpen, on
     <div><h2 className="sr-only">Every agency</h2><p className="muted">{list ? `${list.length} agencies. ${risky} may need a call from you.` : "Loading…"}</p></div>
     {error && <p role="alert">{error}</p>}
     <div className="access-history-tools">
-      <label>Search<input type="search" value={query} onChange={event => setQuery(event.target.value)} placeholder="Agency, owner or email" /></label>
+      <label>Search<input maxLength={200} type="search" value={query} onChange={event => setQuery(event.target.value)} placeholder="Agency, owner or email" /></label>
       <label>Show<select value={filter} onChange={event => setFilter(event.target.value as typeof filter)}><option value="all">Every agency</option><option value="risk">May need a call</option><option value="trial">On a trial</option><option value="paused">Paused</option></select></label>
       <SavedViews name="agencies" value={{ query, filter }} onPick={view => { setQuery(view.query || ""); setFilter((["risk", "trial", "paused"].includes(view.filter) ? view.filter : "all") as typeof filter); }} />
     </div>
@@ -111,7 +112,7 @@ function AgencyPage({ request, auth, canManage, canAct, org, onBack, onPerson }:
   const teamName = (id: string) => (data?.teams || []).find((team: any) => team.team_id === id)?.name || "";
   return <section className="admin-manage card agency-page" aria-label="Agency">
     <button type="button" className="staff-text-button" onClick={onBack}>← Every agency</button>
-    {error ? <p role="alert">{error}</p> : !data ? <p className="muted" role="status">Loading the agency…</p> : <>
+    {error ? <p role="alert">{error}</p> : !data ? <Loading>Loading the agency…</Loading> : <>
       <div><h2>{data.name || "Unnamed agency"}</h2><p className="muted">Owner: {data.owner?.name || "—"} · {data.owner?.email} · <code>{data.org_id}</code></p></div>
       {second.prompt}
       {message && <p className="notice" role="status">{message}</p>}

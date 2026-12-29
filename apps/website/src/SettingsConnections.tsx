@@ -2,6 +2,8 @@ import { useCallback, useEffect, useState } from "react";
 import type { Auth } from "@callerwhale/auth-client";
 import { mcpUrl } from "./crm-url.ts";
 import { hasCrmAccess } from "./crm-access.ts";
+import { Loading } from "./ui.tsx";
+import { steadyFetch } from "@callerwhale/auth-client/steady-fetch.js";
 
 // Settings, Connections. AI assistants connect FROM the assistant (it is given the address below and sends the person back here to
 // allow it), so this page shows that address, how to add it, and what is connected, with an End button. The tools (ClickUp, Google
@@ -34,7 +36,7 @@ export function SettingsConnections({ auth, authBase }: { auth: Auth; authBase: 
   const call = useCallback(async (method: string, path: string) => {
     const token = await auth.accessToken();
     if (!token) throw new Error("Sign in again to continue.");
-    const response = await fetch(`${authBase}${path}`, { method, headers: { Authorization: `Bearer ${token}` } });
+    const response = await steadyFetch(`${authBase}${path}`, { method, headers: { Authorization: `Bearer ${token}` } });
     const body = await response.json();
     if (!response.ok) throw new Error(body.error || "That did not work. Try again.");
     return body;
@@ -81,7 +83,7 @@ export function SettingsConnections({ auth, authBase }: { auth: Auth; authBase: 
       <section className="card profile-card" aria-labelledby="connected-title">
         <h2 id="connected-title">Connected now</h2>
         {error && <p className="notice bad" role="alert">{error} <button type="button" className="text-button" onClick={load}>Try again</button></p>}
-        {!error && list === null && <p className="muted" role="status"><span className="spinner" aria-hidden="true" />Loading…</p>}
+        {!error && list === null && <Loading />}
         {list && list.length === 0 && <p className="muted">Nothing is connected yet.</p>}
         {list && list.length > 0 && (
           <ul className="settings-list">

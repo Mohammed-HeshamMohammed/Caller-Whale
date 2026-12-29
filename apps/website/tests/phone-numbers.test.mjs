@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { canSearch, changeSearch, dueWords, eventWords, foundWords, movedWords, moveWords, NO_SEARCH, numbersIncluded, numbersLeft, numberState, numbersToBuy, orderEnded, numberPrice, orderTotal, paidWords, phoneWords, searchQuery, searchWords, tidyMoveCode, US_STATES, usedBy, usedByAsk } from "@callerwhale/phone-numbers";
+import { callsDone, callWords, canSearch, changeSearch, dueWords, eventWords, foundWords, movedWords, moveWords, NO_SEARCH, numbersIncluded, numbersLeft, numberState, numbersToBuy, orderEnded, numberPrice, orderTotal, paidWords, phoneWords, searchQuery, searchWords, tidyMoveCode, US_STATES, usedBy, usedByAsk } from "@callerwhale/phone-numbers";
 import { PLANS } from "../src/pricing/plans.ts";
 
 test("each plan comes with the numbers the pricing page promises, and Team with two a person", () => {
@@ -91,6 +91,16 @@ test("a number that moves to another agency says so, and so do both histories", 
   assert.match(movedWords({ ...moved, arrived: false }), /on its way from Oak Homes.*by itself\.$/);
   for (const [action, words] of [["moving", "given a code to move to another agency"], ["not_moving", "kept here after all"], ["moved_out", "moved to another agency"], ["moved_in", "moved here from another agency"]])
     assert.equal(eventWords({ phone_number: "+15125550100", action, staff: "Sara" }), `(512) 555-0100 ${words} by Sara`);
+});
+
+test("a number's calls are said in words", () => {
+  const call = { id: "1", at: "2026-12-29T10:00:00Z", direction: "outgoing", user_id: "u", other: "••• 0001", result: "answered", seconds: 125 };
+  assert.equal(callWords(call), "Answered · 2:05");
+  assert.equal(callWords({ ...call, result: "missed", seconds: 0 }), "Missed");
+  assert.equal(callWords({ ...call, result: "live", seconds: 0 }), "On now");
+  const done = { days: 30, out: 1204, in: 1, answered: 300, minutes: 1, calls: [], more: false };
+  assert.equal(callsDone(done), "Last 30 days: 1,204 calls made, 1 came in, 300 answered, 1 minute talked.");
+  assert.equal(callsDone({ ...done, out: 0, in: 0 }), "No calls in the last 30 days.");
 });
 
 test("a moving code can be typed or pasted in any way", () => {
