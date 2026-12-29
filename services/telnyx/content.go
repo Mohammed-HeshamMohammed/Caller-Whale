@@ -5,9 +5,11 @@ package telnyx
 // is paid by whoever owns the carrier account).
 
 import (
+	"log"
 	"regexp"
 	"slices"
 	"strings"
+	"unicode"
 )
 
 // publicShorteners hide where a link goes; carriers treat them as phishing.
@@ -47,7 +49,7 @@ var premium = map[string]bool{"900": true, "976": true}
 const maxPrefix = 8
 
 // numberAllowed is whether a number may be dialled or texted: the prefixes the server allows (the United States and Canada unless
-// TELNYX_ALLOWED_PREFIXES says otherwise; a longer prefix such as +1876 opens one place). An entry of 8 digits or more is one whole
+// TELNYX_ALLOWED_PREFIXES (readPrefixes) says otherwise; a longer prefix such as +1876 opens one place). An entry of 8 digits or more is one whole
 // number, and opens nothing else.
 func numberAllowed(to string, prefixes []string) bool {
 	if len(prefixes) == 0 {
@@ -70,4 +72,27 @@ func numberAllowed(to string, prefixes []string) bool {
 		}
 	}
 	return false
+}
+
+var prefixEntry = regexp.MustCompile(`^\+[1-9][0-9]{0,14}$`)
+
+// readPrefixes reads TELNYX_ALLOWED_PREFIXES. A number copied from a phone or a chat brings spaces, dashes and marks nobody sees
+// (U+200E before the +): they are dropped. An entry that still is not a number stays closed and is named in the log, because a slip in
+// one of them must not stop everyone's calls.
+func readPrefixes(given string) []string {
+	open := []string{}
+	for _, entry := range strings.Split(given, ",") {
+		p := strings.Map(func(r rune) rune {
+			if unicode.IsSpace(r) || unicode.Is(unicode.Cf, r) || strings.ContainsRune("-().", r) {
+				return -1
+			}
+			return r
+		}, entry)
+		if prefixEntry.MatchString(p) {
+			open = append(open, p)
+		} else if p != "" {
+			log.Printf("WARN TELNYX_ALLOWED_PREFIXES: %q is left out; an entry is like +44 or a whole number like +442079460958", entry)
+		}
+	}
+	return open
 }

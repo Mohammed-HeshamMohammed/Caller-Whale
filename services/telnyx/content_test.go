@@ -41,7 +41,11 @@ func TestNumbersOutsideTheCountriesAllowed(t *testing.T) {
 func TestTheAllowedNumbersSetting(t *testing.T) {
 	env := map[string]string{"DATABASE_URL": "postgres://x", "AUTH_JWKS_URL": "http://auth/jwks", "AUTHZ_URL": "http://authz", "CRM_URL": "http://crm",
 		"AUTHZ_TOKEN": strings.Repeat("a", 32), "CRM_TOKEN": strings.Repeat("b", 32)}
-	for given, want := range map[string]string{"": "+1", "+1, +442079460958": "+1 +442079460958", "+1,+1876": "+1 +1876", "02079460958": "refused", "+1,+44 2079460958": "refused", "+1234567890123456": "refused"} {
+	for given, want := range map[string]string{"": "+1", "+1, +442079460958": "+1 +442079460958", "+1,+1876": "+1 +1876",
+		// Copied from a phone or a chat, with spaces and marks nobody sees.
+		"+1,+44 20 7946-0958": "+1 +442079460958", "+1,\u200e+442079460958,\u202a+442079460959\u202c": "+1 +442079460958 +442079460959", "+1,+44,": "+1 +44",
+		// One that is not a number stays closed; the others open, and the service starts. Without any it is as if nothing was set.
+		"+1,02079460958,+44": "+1 +44", "+1 +44": "+1", "02079460958": "+1", "+1234567890123456": "+1"} {
 		env["TELNYX_ALLOWED_PREFIXES"] = given
 		c, err := loadConfig(func(k string) string { return env[k] })
 		got := strings.Join(c.allowedPrefixes, " ")
