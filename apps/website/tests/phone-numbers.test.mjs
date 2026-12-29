@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { canSearch, changeSearch, dueWords, eventWords, foundWords, movedWords, moveWords, NO_SEARCH, numbersIncluded, numbersLeft, numberState, numbersToBuy, orderEnded, orderTotal, paidWords, phoneWords, searchQuery, searchWords, tidyMoveCode, US_STATES, usedBy, usedByAsk } from "@callerwhale/phone-numbers";
+import { canSearch, changeSearch, dueWords, eventWords, foundWords, movedWords, moveWords, NO_SEARCH, numbersIncluded, numbersLeft, numberState, numbersToBuy, orderEnded, numberPrice, orderTotal, paidWords, phoneWords, searchQuery, searchWords, tidyMoveCode, US_STATES, usedBy, usedByAsk } from "@callerwhale/phone-numbers";
 import { PLANS } from "../src/pricing/plans.ts";
 
 test("each plan comes with the numbers the pricing page promises, and Team with two a person", () => {
@@ -16,6 +16,7 @@ test("each plan comes with the numbers the pricing page promises, and Team with 
 
 test("buying says what it costs, and a number is written as people read it", () => {
   assert.equal(orderTotal([{ upfront_cost: "1.00", monthly_cost: "1.00" }, { upfront_cost: "1.00", monthly_cost: "1.10" }]), "$2.00 now and $2.10 a month");
+  assert.equal(numberPrice({ upfront_cost: "1.00000", monthly_cost: "2.00000" }), "$1.00 once, $2.00 a month");
   assert.equal(phoneWords("+15125550100"), "(512) 555-0100");
   assert.equal(phoneWords("+447700900123"), "+447700900123");
 });

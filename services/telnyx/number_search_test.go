@@ -1,6 +1,7 @@
 package telnyx
 
 import (
+	"fmt"
 	"net/url"
 	"strings"
 	"testing"
@@ -44,6 +45,10 @@ func TestNumbersAreFoundLikeAtTheCarrier(t *testing.T) {
 				t.Errorf("%s: %s", name, p)
 			}
 		}
+	}
+	// Telnyx writes "NEW YORK CITY ZONE 01".
+	if _, out := e.staff("GET", "/for-sale?area_code=212", nil); !strings.Contains(fmt.Sprint(out["numbers"]), "New York City, NY") {
+		t.Errorf("the place: %v", out["numbers"])
 	}
 	// Nothing fits: what comes close, without the one that cannot text and the toll-free one.
 	if status, phones, near := look(url.Values{"digits": {"777"}, "state": {"TX"}}); status != 200 || !near || len(phones) != 1 || phones[0] != "+15125550190" {

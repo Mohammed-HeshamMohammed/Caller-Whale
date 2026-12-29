@@ -199,7 +199,7 @@ func (s *simulator) sellNumbers(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	ask := func(name string) string { return r.URL.Query().Get("filter[" + name + "]") }
-	places := []simPlace{{"512", "Austin", "TX"}, {"737", "Austin", "TX"}, {"214", "Dallas", "TX"}, {"305", "Miami", "FL"}, {"212", "New York", "NY"}}
+	places := []simPlace{{"512", "Austin", "TX"}, {"737", "Austin", "TX"}, {"214", "Dallas", "TX"}, {"305", "Miami", "FL"}, {"212", "New York City", "NY"}}
 	area := ask("national_destination_code")
 	if area != "" && !slices.ContainsFunc(places, func(p simPlace) bool { return p.area == area }) {
 		places = append(places, simPlace{area, "SIMULATED", ""})
@@ -211,7 +211,7 @@ func (s *simulator) sellNumbers(w http.ResponseWriter, r *http.Request) {
 			can = append(can, map[string]any{"name": f})
 		}
 		out = append(out, map[string]any{"phone_number": phone, "features": can, "reservable": true,
-			"region_information": []map[string]any{{"region_type": "country_code", "region_name": "US"}, {"region_type": "rate_center", "region_name": at.city}, {"region_type": "state", "region_name": at.state}},
+			"region_information": []map[string]any{{"region_type": "country_code", "region_name": "US"}, {"region_type": "rate_center", "region_name": strings.ToUpper(at.city) + " ZONE 01"}, {"region_type": "state", "region_name": at.state}},
 			"cost_information":   map[string]any{"upfront_cost": cmp.Or(s.price, "1.00"), "monthly_cost": "1.00", "currency": "USD"}})
 	}
 	for _, at := range places {
