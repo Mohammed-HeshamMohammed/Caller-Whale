@@ -56,6 +56,12 @@ export type CaptionsSettings = { language: string; translate_to: string; languag
  * manages callers, who they are on for: `teams` and `leads` are team ids, those it is on for and those the person leads. */
 export type DialPad = { on: boolean; can_change: boolean; can_change_everyone?: boolean; everyone?: boolean; me?: boolean; teams?: string[]; leads?: string[] };
 
+/** What the owner or an admin chose for the agency's calls and texts (phoneSettings in services/telnyx/live.go). `keep_days` null: kept for good. */
+export type PhoneSettings = {
+  record: boolean; record_team_ids: string[]; keep_days: number | null; wait_minutes: number; contact_from: number; contact_until: number; local_presence: boolean; practice: boolean;
+};
+export type AgencyNumber = { phone_number: string; user_id: string | null; calls: boolean; texts: boolean };
+
 /** The agency's registration for texts with the phone carriers (GET /api/v1/carrier in services/telnyx/carrier.go). */
 export type CarrierBusiness = {
   entity_type: string; legal_name: string; display_name: string; ein: string; first_name: string; last_name: string;
@@ -109,6 +115,12 @@ export function dialerClient(send: Send = request, base: () => string = dialerBa
     tryCaptions: (language = ""): Promise<CaptionsTry> => call("POST", "/api/v1/calls/captions-try", { language }),
     setCaptionsLanguage: (language: string): Promise<unknown> => call("PUT", "/api/v1/calls/captions-language", { language }),
     setCaptionsTranslation: (to: string): Promise<unknown> => call("PUT", "/api/v1/calls/captions-translation", { to }),
+    /** The agency's call and text settings, and its phone numbers (Settings, Communication). */
+    phoneSettings: (): Promise<PhoneSettings> => call("GET", "/api/v1/calls/settings"),
+    numbers: (): Promise<AgencyNumber[]> => call("GET", "/api/v1/numbers").then(answer => answer.numbers || []),
+    setRecording: (on: boolean, teamId = ""): Promise<unknown> => call("PUT", "/api/v1/recording", { team_id: teamId, on }),
+    setCallKeep: (days: number | null): Promise<unknown> => call("PUT", "/api/v1/calls/keep", { days }),
+    saveTextSettings: (body: { wait_minutes?: number; contact_from?: number; contact_until?: number; local_presence?: boolean }): Promise<unknown> => call("PUT", "/api/v1/sms/settings", body),
     carrier: (): Promise<Carrier> => call("GET", "/api/v1/carrier"),
     submitCarrier: (details: { business?: CarrierBusiness; campaign: CarrierWords }): Promise<Carrier> => call("POST", "/api/v1/carrier/submit", details),
     confirmCarrierCode: (code: string): Promise<Carrier> => call("POST", "/api/v1/carrier/code", { code }),

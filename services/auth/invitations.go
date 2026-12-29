@@ -9,6 +9,7 @@ import (
 	"io"
 	"log"
 	"net/http"
+	"regexp"
 	"slices"
 	"strings"
 	"time"
@@ -1142,12 +1143,74 @@ func (s *server) workspaceRoles(w http.ResponseWriter, r *http.Request) error {
 // workspaceRole is one role of the authorization service's catalog: its key, the words people read, whether it is a standard role
 // or this workspace's own, and whether it can be given to someone (the agency owner's role cannot).
 type workspaceRole struct {
-	Key        string `json:"key"`
-	Name       string `json:"name"`
-	Source     string `json:"source"`
-	Scope      string `json:"scope"`
-	SecondStep bool   `json:"second_step"`
-	Assignable bool   `json:"assignable"`
+	Key    string `json:"key"`
+	Name   string `json:"name"`
+	Source string `json:"source"`
+	// Capabilities are what someone with this role may do, in the authorization service's words.
+	Capabilities []string `json:"capabilities"`
+	Scope        string   `json:"scope"`
+	SecondStep   bool     `json:"second_step"`
+	Assignable   bool     `json:"assignable"`
+}
+
+var roleKeyPattern = regexp.MustCompile(`^[a-z][a-z0-9_]{0,39}$`)
+
+// saveWorkspaceRole is PUT /v1/orgs/{org}/roles/{key} {capabilities, scope, second_step}: the owner or an admin makes a role of the
+// agency's own, or changes one. The authorization service holds the rules: no standard role's name, and never "admin".
+func (s *server) saveWorkspaceRole(w http.ResponseWriter, r *http.Request) error {
+	org, key := r.PathValue("org"), r.PathValue("key")
+	c, err := s.workspaceActor(r, org)
+	if err != nil {
+		return err
+	}
+	if !roleKeyPattern.MatchString(key) {
+		return bad("Name the role with English letters and numbers, starting with a letter (up to 40).")
+	}
+	var body struct {
+		Capabilities []string `json:"capabilities"`
+		Scope        string   `json:"scope"`
+		SecondStep   bool     `json:"second_step"`
+	}
+	if err := readJSON(w, r, &body); err != nil {
+		return err
+	}
+	if len(body.Capabilities) == 0 {
+		return bad("Choose at least one thing this role may do.")
+	}
+	var saved struct {
+		Role workspaceRole `json:"role"`
+	}
+	if _, err := s.authzCall(r, http.MethodPut, "/v1/orgs/"+org+"/roles/"+key, map[string]any{"actor_id": c.Sub, "actor_second_step": c.MFA,
+		"capabilities": body.Capabilities, "scope": body.Scope, "second_step": body.SecondStep}, &saved); err != nil {
+		return err
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"ok": true})
+	return nil
+}
+
+// removeWorkspaceRole is DELETE /v1/orgs/{org}/roles/{key}: a role nobody has, and that no waiting invitation gives.
+func (s *server) removeWorkspaceRole(w http.ResponseWriter, r *http.Request) error {
+	org, key := r.PathValue("org"), r.PathValue("key")
+	c, err := s.workspaceActor(r, org)
+	if err != nil {
+		return err
+	}
+	if !roleKeyPattern.MatchString(key) {
+		return bad("Choose one of the agency's own roles.")
+	}
+	var invited bool
+	if err := s.db.QueryRow(r.Context(), `SELECT EXISTS (SELECT 1 FROM access_invitations WHERE accepted_at IS NULL AND revoked_at IS NULL AND expires_at > $3
+		AND ((scope = 'workspace' AND org_id = $1 AND $2 = ANY(roles)) OR (join_org_id = $1 AND $2 = ANY(join_roles))))`, org, key, now()).Scan(&invited); err != nil {
+		return err
+	}
+	if invited {
+		return newError(http.StatusConflict, "conflict", "An invitation that is still waiting gives this role. Cancel it first.")
+	}
+	if _, err := s.authzCall(r, http.MethodDelete, "/v1/orgs/"+org+"/roles/"+key, map[string]any{"actor_id": c.Sub, "actor_second_step": c.MFA}, nil); err != nil {
+		return err
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"ok": true})
+	return nil
 }
 
 // roleCatalog is every role there is, with nothing twice: the standard workspace roles, and the platform staff roles in their own

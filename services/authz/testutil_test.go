@@ -197,6 +197,20 @@ func (m *memEngine) setRole(_ context.Context, org string, r role) error {
 	return nil
 }
 
+func (m *memEngine) removeRole(_ context.Context, org, key string) (bool, int, error) {
+	holders := 0
+	for _, p := range m.people[org] {
+		if slices.Contains(p.Roles, key) {
+			holders++
+		}
+	}
+	_, there := m.roleDefs[org][key]
+	if holders == 0 {
+		delete(m.roleDefs[org], key)
+	}
+	return there && holders == 0, holders, m.down()
+}
+
 func (m *memEngine) openWorkspace(ctx context.Context, org, owner, ownerRole string) error {
 	if err := m.down(); err != nil {
 		return err

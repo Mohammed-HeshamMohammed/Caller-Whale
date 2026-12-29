@@ -17,7 +17,7 @@ export function remoteReducer(state, action) {
         teamFilter: action.team || "",
         personal: { ...state.personal, [action.remote.user.id]: action.preferences || {} },
         online: true,
-        settings: { ...state.settings, workspace: action.remote.organization || state.settings.workspace, timezone: action.remote.timezone || state.settings.timezone },
+        settings: { ...state.settings, workspace: action.remote.organization || state.settings.workspace, timezone: action.remote.timezone || state.settings.timezone, missedCallDays: action.remote.missedCallDays },
         remoteLoading: true,
         overview: null,
         overviewChanges: 0,
@@ -46,6 +46,13 @@ export function remoteReducer(state, action) {
     case "CHAT_THREADS":
       // Team chats and groups from the messaging service (remote/messaging.ts); kept apart from the synced records, which each sync replaces.
       return state.remote ? { ...state, chat: action.threads, chatOn: true } : state;
+    case "REMOTE_WORKSPACE": {
+      // What the owner or an admin just saved in Settings: the header, the clock and the next tries follow at once.
+      if (!state.remote) return state;
+      const { workspace = state.settings.workspace, timezone = state.settings.timezone, missedCallDays = state.settings.missedCallDays } = action.settings;
+      const organizations = (state.remote.organizations || []).map(item => (item.id === state.remote.organizationId ? { ...item, name: workspace, timezone, missed_call_days: missedCallDays } : item));
+      return { ...state, settings: { ...state.settings, workspace, timezone, missedCallDays }, remote: { ...state.remote, organization: workspace, timezone, missedCallDays, organizations } };
+    }
     case "REMOTE_PROFILE":
       return state.remote ? { ...state, remote: { ...state.remote, user: mergeAuthProfile(state.remote.user, action.profile) } } : state;
     case "REMOTE_END":
@@ -94,6 +101,7 @@ export function syncAction(snapshot, person) {
 /** Actions that only change this device's view and never reach the server. (CHECK is sent per lead: App.jsx, checkOperations.) */
 export const LOCAL_ONLY = new Set([
   "SET_TEAM",
+  "REMOTE_WORKSPACE",
   "LOCATE",
   "PERSONAL",
   "MARK_READ",

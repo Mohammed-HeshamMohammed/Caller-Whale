@@ -387,6 +387,7 @@ func (s *server) handler() http.Handler {
 		}
 		return err
 	}))
+	mux.Handle("GET /api/v1/calls/settings", s.member(s.phoneSettings))
 	mux.Handle("PUT /api/v1/calls/keep", s.member(func(q *req) error {
 		var ask struct {
 			Days *int `json:"days"`

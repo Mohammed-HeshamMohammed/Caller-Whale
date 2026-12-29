@@ -52,6 +52,8 @@ type engine interface {
 	// setClient links a member to one of the agency's clients ("" unlinks); found is false when they are not a member.
 	setClient(ctx context.Context, org, user, client string, main bool) (found bool, err error)
 	setRole(ctx context.Context, org string, r role) error
+	// removeRole takes away a role nobody holds; holders is how many people do, and then it stays.
+	removeRole(ctx context.Context, org, key string) (removed bool, holders int, err error)
 	openWorkspace(ctx context.Context, org, owner, ownerRole string) error
 	// setOwner records a new owner of an open workspace (a handover); their roles are set with setMembership.
 	setOwner(ctx context.Context, org, owner string) error

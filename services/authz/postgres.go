@@ -183,6 +183,23 @@ func (p *postgres) setRole(ctx context.Context, org string, r role) error {
 	return err
 }
 
+func (p *postgres) removeRole(ctx context.Context, org, key string) (bool, int, error) {
+	tx, err := p.db.Begin(ctx)
+	if err != nil {
+		return false, 0, err
+	}
+	defer tx.Rollback(ctx)
+	tag, err := tx.Exec(ctx, `DELETE FROM authz_roles WHERE org_id=$1 AND role_key=$2`, org, key)
+	if err != nil {
+		return false, 0, err
+	}
+	var holders int
+	if err := tx.QueryRow(ctx, `SELECT count(*) FROM authz_members WHERE org_id=$1 AND $2 = ANY(roles)`, org, key).Scan(&holders); err != nil || holders > 0 {
+		return false, holders, err
+	}
+	return tag.RowsAffected() > 0, 0, tx.Commit(ctx)
+}
+
 func (p *postgres) openWorkspace(ctx context.Context, org, owner, ownerRole string) error {
 	tx, err := p.db.Begin(ctx)
 	if err != nil {

@@ -50,7 +50,7 @@ func (s *server) me(q *req) error {
 		}
 	}
 	orgs := []map[string]any{}
-	rows, err := s.st.db.Query(ctx, `SELECT id::text, name, timezone FROM orgs WHERE id = ANY($1::uuid[]) ORDER BY name`, orgIDs(ppl.Workspaces))
+	rows, err := s.st.db.Query(ctx, `SELECT id::text, name, timezone, missed_call_days FROM orgs WHERE id = ANY($1::uuid[]) ORDER BY name`, orgIDs(ppl.Workspaces))
 	if err != nil {
 		return err
 	}
@@ -58,10 +58,11 @@ func (s *server) me(q *req) error {
 	owned := map[string]string{} // the agencies this person owns, by name, for invitations to name them
 	for rows.Next() {
 		var id, name, timezone string
-		if err = rows.Scan(&id, &name, &timezone); err != nil {
+		var missedCallDays int
+		if err = rows.Scan(&id, &name, &timezone, &missedCallDays); err != nil {
 			return err
 		}
-		orgs = append(orgs, map[string]any{"id": id, "name": name, "timezone": timezone})
+		orgs = append(orgs, map[string]any{"id": id, "name": name, "timezone": timezone, "missed_call_days": missedCallDays})
 		for _, w := range ppl.Workspaces {
 			if w.OrgID == id && w.BusinessOwner {
 				owned[id] = name
@@ -504,25 +505,63 @@ func busyOrErr(err error) error {
 	return err
 }
 
-func (s *server) renameOrg(q *req) error {
+// changeOrg is PATCH /api/v1/organization {name, timezone}: what is left out stays. The time zone is where the agency's days, weeks and
+// months start: its goals, reports, attendance and shifts.
+func (s *server) changeOrg(q *req) error {
 	if !q.sc.can("admin") {
-		return forbidden("Only an administrator renames the workspace.")
+		return forbidden("Only an administrator changes the workspace's details.")
 	}
 	var body struct {
-		Name string `json:"name"`
+		Name     *string `json:"name"`
+		Timezone *string `json:"timezone"`
 	}
 	if err := readJSON(q.w, q.r, &body); err != nil {
 		return err
 	}
-	name := strings.TrimSpace(body.Name)
-	if name == "" || len(name) > 200 || strings.ContainsAny(name, "\r\n") {
-		return bad("Name the workspace (up to 200 characters, on one line).")
+	if body.Name == nil && body.Timezone == nil {
+		return bad("Send a name or a timezone.")
 	}
-	if _, err := s.st.db.Exec(q.r.Context(), `UPDATE orgs SET name = $2 WHERE id = $1`, q.sc.orgID, name); err != nil {
+	ctx := q.r.Context()
+	if body.Name != nil {
+		name := strings.TrimSpace(*body.Name)
+		if name == "" || len(name) > 200 || strings.ContainsAny(name, "\r\n") {
+			return bad("Name the workspace (up to 200 characters, on one line).")
+		}
+		body.Name = &name
+	}
+	if body.Timezone != nil {
+		// Both this program and the database work out days in it. "Local" is Go's word for the server's own zone.
+		_, err := time.LoadLocation(*body.Timezone)
+		known := err == nil && *body.Timezone != "" && *body.Timezone != "Local"
+		if known {
+			if err := s.st.db.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM pg_timezone_names WHERE name = $1)`, *body.Timezone).Scan(&known); err != nil {
+				return err
+			}
+		}
+		if !known {
+			return bad("Choose a time zone from the list.")
+		}
+	}
+	tx, err := s.st.begin(ctx, q.sc)
+	if err != nil {
 		return err
 	}
-	s.shareOrgName(q.r.Context(), q.sc.orgID, name)
-	writeJSON(q.w, 200, map[string]any{"id": q.sc.orgID, "name": name})
+	defer tx.Rollback(ctx)
+	var name, timezone, before string
+	if err := tx.QueryRow(ctx, `UPDATE orgs o SET name = coalesce($1, o.name), timezone = coalesce($2, o.timezone)
+		FROM (SELECT id, timezone FROM orgs WHERE id = cw_org() FOR UPDATE) was WHERE o.id = was.id RETURNING o.name, o.timezone, was.timezone`, body.Name, body.Timezone).Scan(&name, &timezone, &before); err != nil {
+		return err
+	}
+	if timezone != before {
+		if err := s.moveReports(ctx, tx); err != nil {
+			return err
+		}
+	}
+	if err := tx.Commit(ctx); err != nil {
+		return err
+	}
+	s.shareOrgName(ctx, q.sc.orgID, name)
+	writeJSON(q.w, 200, map[string]any{"id": q.sc.orgID, "name": name, "timezone": timezone})
 	return nil
 }
 

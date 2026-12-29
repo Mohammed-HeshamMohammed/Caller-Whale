@@ -63,7 +63,7 @@ var (
 
 type outcome struct {
 	label, code, meaning string
-	recallDays           int // days until the next try; 0 for none
+	recallDays           int // days until the next try; 0 for none. A missed call's are the agency's own (followups.go)
 }
 
 var outcomes = []outcome{
@@ -495,7 +495,14 @@ func (r *run) record(c change) error {
 		c.entity, c.id, lead, verb).Scan(&seq); err != nil {
 		return err
 	}
-	return r.exec(`SELECT pg_notify('cw_events', jsonb_build_object('org_id', cw_org(), 'kind', $1::text, 'entity', $2::text, 'seq', $3::bigint)::text)`, c.kind, c.entity, seq)
+	if err := r.exec(`SELECT pg_notify('cw_events', jsonb_build_object('org_id', cw_org(), 'kind', $1::text, 'entity', $2::text, 'seq', $3::bigint)::text)`, c.kind, c.entity, seq); err != nil {
+		return err
+	}
+	// Every way a lead's stage changes comes through here.
+	if slices.Contains([]string{"lead.updated", "lead.stage_changed", "lead.assigned"}, c.kind) {
+		return r.qualified(c)
+	}
+	return nil
 }
 
 // accessChanged tells every device in the workspace to start over from a fresh snapshot.
@@ -1143,6 +1150,15 @@ func (r *run) callRecord(p map[string]any) (any, error) {
 			return nil, reject("A callback needs a time")
 		}
 		scheduled = callback
+	case out.meaning == "voicemail" || out.meaning == "no_answer":
+		rules, err := readFollowUpRules(r.ctx, r.tx)
+		if err != nil {
+			return nil, err
+		}
+		if rules.MissedCallDays > 0 {
+			t := occurred.AddDate(0, 0, rules.MissedCallDays)
+			scheduled = &t
+		}
 	case out.recallDays > 0:
 		t := occurred.AddDate(0, 0, out.recallDays)
 		scheduled = &t
@@ -1587,6 +1603,9 @@ func (r *run) handoffRequest(p map[string]any) (any, error) {
 	if handoff == nil {
 		return nil, reject("This lead already has an open handoff")
 	}
+	if err = r.exec(`INSERT INTO handoff_waits (handoff_id, org_id) VALUES ($1, cw_org())`, asString(handoff["id"])); err != nil {
+		return nil, err
+	}
 	return handoff, r.record(change{entity: "handoff", kind: "handoff.requested", id: asString(handoff["id"]), leadID: leadID, after: handoff})
 }
 
@@ -1643,6 +1662,9 @@ func (r *run) handoffDecide(p map[string]any) (any, error) {
 	leadID, to := asString(h["lead_id"]), asString(h["to_user"])
 	updated, err := r.one(`UPDATE handoffs SET status = $2, decided_at = now(), version = version + 1 WHERE id = $1 RETURNING to_jsonb(handoffs.*)`, id, status)
 	if err != nil {
+		return nil, err
+	}
+	if err = r.handoffDecided(id, leadID); err != nil {
 		return nil, err
 	}
 	if status == "Accepted" {
