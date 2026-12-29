@@ -66,6 +66,9 @@ type crm interface {
 	findLead(ctx context.Context, org, user, phone string) (leadInfo, error)
 	// leadsSeen answers which of these leads the person may see, as the CRM shows them to them.
 	leadsSeen(ctx context.Context, org, user string, leads []string) ([]seenLead, error)
+	// strangers says which numbers are leads of the agency; strangerLead makes one a lead, a new one by name or one there is (strangers.go).
+	strangers(ctx context.Context, org, user string, phones []string) (strangersReply, error)
+	strangerLead(ctx context.Context, org, user, operationID, phone, lead, name string) (opAnswer, error)
 	recordCall(ctx context.Context, org, user, operationID string, payload map[string]any) (opAnswer, error)
 	addRecording(ctx context.Context, org, user, operationID string, payload map[string]any) (opAnswer, error)
 	// block puts a number on the agency's block list after the lead's own opt-out reply, or lifts that block on START.

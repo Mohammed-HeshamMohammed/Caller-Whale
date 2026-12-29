@@ -84,6 +84,8 @@ export type Carrier = {
 export type MayWrite = { allowed: boolean; code: string; message: string; opens_at?: string };
 /** One line of the Inbox (textConversation in services/telnyx/inbox.go): the lead as this person may see them, and the latest text. */
 export type TextConversation = {
+  /** Instead of lead_id: a number that is no lead of the agency's yet (services/telnyx/strangers.go). */
+  stranger_id?: string;
   lead_id: string; name: string; address: string; phone: string; direction: "incoming" | "outgoing" | ""; body: string; status: string; user_id: string | null; at: string;
   sender_id: string; waiting_since: string | null; unread: boolean; archived: boolean;
 };
@@ -94,6 +96,8 @@ export type LeadText = {
 export type TextThread = {
   messages: LeadText[]; texting: MayWrite; sender_id: string; may_send: boolean; may_take_over: boolean; may_hand_back: boolean; may_ask_back: boolean;
   control: { holder_id: string | null; back_asked_at: string | null };
+  /** For a number that is no lead yet: whether this person may add it as one, or give it to a lead there is. */
+  may_add?: boolean; may_link?: boolean;
 };
 
 type Send = (method: string, path: string, body?: unknown, options?: { base?: string; timeout?: number }) => Promise<any>;
@@ -138,10 +142,13 @@ export function dialerClient(send: Send = request, base: () => string = dialerBa
     setCallKeep: (days: number | null): Promise<unknown> => call("PUT", "/api/v1/calls/keep", { days }),
     saveTextSettings: (body: { wait_minutes?: number; contact_from?: number; contact_until?: number; local_presence?: boolean }): Promise<unknown> => call("PUT", "/api/v1/sms/settings", body),
     /** The text conversations of the leads the person sees, newest first; with `since`, only those that changed. `at` is what to ask from next. */
-    textThreads: (since = ""): Promise<{ at: string; conversations: TextConversation[]; more: boolean }> => call("GET", "/api/v1/sms/threads" + (since ? "?since=" + encodeURIComponent(since) : "")),
+    textThreads: (since = ""): Promise<{ at: string; conversations: TextConversation[]; linked?: Record<string, string>; more: boolean }> => call("GET", "/api/v1/sms/threads" + (since ? "?since=" + encodeURIComponent(since) : "")),
     textThread: (leadId: string): Promise<TextThread> => call("GET", `/api/v1/sms/threads/${encodeURIComponent(leadId)}`),
     /** read, archive and unarchive are this person's own; takeover, handback and ask-back say who answers the lead. */
     textAction: (leadId: string, action: "read" | "archive" | "unarchive" | "takeover" | "handback" | "ask-back"): Promise<TextThread> => call("POST", `/api/v1/sms/threads/${encodeURIComponent(leadId)}/${action}`, {}),
+    /** A number that is no lead yet becomes one: a new lead by that name, or a lead there is, whose number it then is. */
+    strangerLead: (id: string, made: { name?: string; leadId?: string }): Promise<{ lead_id: string }> =>
+      call("POST", `/api/v1/sms/threads/${encodeURIComponent(id)}/${made.leadId ? "link-lead" : "add-lead"}`, made.leadId ? { lead_id: made.leadId } : { name: made.name }),
     /** Texts the lead from the agency's number. `sendAt` (a moment) waits for it, and for the lead's hours. */
     sendText: (leadId: string, text: string, sendAt = ""): Promise<LeadText> => call("POST", "/api/v1/sms", { lead_id: leadId, text, ...(sendAt ? { send_at: sendAt } : {}) }),
     /** The lead agreed to texts, on a form or on a call. */

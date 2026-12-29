@@ -132,8 +132,17 @@ func (t threadRow) mustBeSender(me string) error {
 // threadView is GET /api/v1/sms/threads/{lead}: the texts, the notes, who sends and who may take over, and whether a text may go to the
 // lead now (texting).
 func (s *server) threadView(ctx context.Context, sc scope, lead string) (map[string]any, error) {
+	if st, err := s.stranger(ctx, sc, lead); err != nil {
+		return nil, err
+	} else if st != nil {
+		return s.strangerView(ctx, sc, *st)
+	}
 	info, t, err := s.leadThread(ctx, sc, lead)
 	if err != nil {
+		return nil, err
+	}
+	// What they wrote before they were a lead is part of the conversation (strangers.go).
+	if err := s.linkTexts(ctx, sc.orgID, e164(info.Phone), lead); err != nil {
 		return nil, err
 	}
 	rows, err := s.st.db.Query(ctx, `SELECT * FROM sms_messages WHERE org_id = $1 AND lead_id = $2 ORDER BY created_at, id`, sc.orgID, lead)
@@ -181,8 +190,20 @@ func (s *server) notes(ctx context.Context, org, lead string) ([]map[string]any,
 	return out, rows.Err()
 }
 
+// threadAsk is what an action on a conversation carries: a note, or the lead an unknown number becomes.
+type threadAsk struct {
+	Body   string `json:"body"`
+	Name   string `json:"name"`
+	LeadID string `json:"lead_id"`
+}
+
 // threadAction is POST /api/v1/sms/threads/{lead}/{takeover|handback|ask-back|notes|read|archive|unarchive}.
-func (s *server) threadAction(ctx context.Context, sc scope, lead, action, note string) (map[string]any, error) {
+func (s *server) threadAction(ctx context.Context, sc scope, lead, action string, ask threadAsk) (map[string]any, error) {
+	if st, err := s.stranger(ctx, sc, lead); err != nil {
+		return nil, err
+	} else if st != nil {
+		return s.strangerAction(ctx, sc, *st, action, ask.Name, ask.LeadID)
+	}
 	info, t, err := s.leadThread(ctx, sc, lead)
 	if err != nil {
 		return nil, err
@@ -212,7 +233,7 @@ func (s *server) threadAction(ctx context.Context, sc scope, lead, action, note 
 	case "read", "archive", "unarchive":
 		err = s.markThread(ctx, sc, lead, action)
 	case "notes":
-		note = strings.TrimSpace(note)
+		note := strings.TrimSpace(ask.Body)
 		if note == "" || len([]rune(note)) > 4000 {
 			return nil, bad("Write a note of up to 4,000 characters.")
 		}

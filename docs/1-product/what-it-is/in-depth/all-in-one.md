@@ -467,6 +467,7 @@ had been logged by hand: stage, next step, callback task, do-not-call, the team'
 | **Scheduled and bulk texts** | Send later, or one text to many leads (team leads and up). | Built, simulator, to review |
 | **Opt-out** | "STOP", "leave me alone" or "stop texting me" blocks at once. "Stop" inside a sentence waits for a person. | Built, simulator, to review |
 | **Texts in the Inbox** | Read and answered beside the team's chats and beside a call, with the reason when a text may not go. | Built, simulator, to review |
+| **Texts from unknown numbers** | Shown in the Inbox to whoever answers that number and those above them, and made a lead there before anyone texts back ([CRM](crm.md)). | Built, simulator, to review |
 
 ### Calling rules
 
@@ -643,6 +644,7 @@ flowchart TB
 | **Tasks** | Callbacks, follow-ups and appointments, with dates. |
 | **Calendar** | Tasks and appointments by day. |
 | **Inbox** | Texts with leads, and the team's chats and groups, newest first. A lead's texts are one conversation, answered by one person; a team lead, an admin or the owner can take it over and hand it back. When a text may not go, the conversation says why where the message box would be, with what helps: see [when a text or an email cannot go](#when-a-text-or-an-email-cannot-go). The **SMS** button beside a call opens the same conversation without leaving the call. See [team chat and inbox](team-chat-and-inbox.md). |
+| **A number that is not a lead** | A text from one shows in the Inbox as "Not a lead yet", to whoever answers unknown people on the number it was sent to, their team lead, the owner and admins. **Add as a lead** asks for a name; **It is one of my leads** gives a lead there is this number. The texts move to that lead, and only then can anyone text back. Callers see the last four digits and cannot change a lead's number ([D447](../../../2-work/plans/in-depth/people-teams-chats-clients/README.md)). |
 | **Mail** | Email with leads: one conversation per lead and subject, with Inbox, Sent, Drafts and Archived. New email goes to a lead with an email address, from the agency's own domain. |
 | **Source lists** | The lists that were imported, and their imports. See [lists and importing](lists-and-importing.md). |
 | **Skip Tracing** | Checking a list's numbers. See [skip tracing](skip-tracing.md). |
@@ -658,6 +660,7 @@ There is never a dead button: the reason is on the page in plain words, with a b
 | --- | --- |
 | The phone carriers have not approved the agency yet | The owner opens **Carrier registration**; everyone else reads that the owner does it |
 | The lead never agreed to texts | "They agreed on a call" or "They agreed on a form" |
+| The number is not a lead | "Add as a lead" or "It is one of my leads" |
 | Nobody was in contact for 6 months | Call, and ask again |
 | The lead asked for no more texts | Nothing, until they text START |
 | Their last text may mean "stop" | Answer whether it does |

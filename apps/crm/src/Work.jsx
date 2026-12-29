@@ -61,6 +61,7 @@ import {
   Card,
   Empty,
   Field,
+  formatPhone,
   LeadLink,
   Modal,
   PageHeader,
@@ -1959,7 +1960,9 @@ export function Inbox() {
   // One conversation stays open until the person opens another: not another when a newer text moves its own to the top, or when reading or
   // archiving takes this one out of the list. Otherwise someone writing would find their words under another lead.
   const named = Boolean(requestedThread || requested || selected);
-  const wanted = all.find(item => item.id === selected) || (requestedThread && all.find(item => item.id === requestedThread)) || (requested && all.find(item => item.leadId === requested && item.channel === "SMS")) || (requested && all.find(item => item.leadId === requested));
+  // An unknown number that became a lead is still the conversation that was open (`was`).
+  const byId = id => all.find(item => item.id === id) || all.find(item => item.was?.includes(id));
+  const wanted = byId(selected) || (requestedThread && byId(requestedThread)) || (requested && all.find(item => item.leadId === requested && item.channel === "SMS")) || (requested && all.find(item => item.leadId === requested));
   const thread = wanted || (named && state.remote ? undefined : threads[0]);
   const openThread = thread?.id;
   useEffect(() => setSelected(""), [route]);
@@ -2086,7 +2089,7 @@ export function Inbox() {
                   </span>
                   <span className="thread-preview">{item.preview}</span>
                   <span className="thread-meta">
-                    {item.channel} · {item.channel === "Group" ? item.members.length + " members" : item.chat ? "Direct chat" : person?.address || item.address || "Phone number"}
+                    {item.channel} · {item.channel === "Group" ? item.members.length + " members" : item.chat ? "Direct chat" : item.stranger ? "Not a lead yet" : person?.address || item.address || "Phone number"}
                   </span>
                 </span>
                 {item.unread && <span className="unread-dot" aria-label="Unread" />}
@@ -2125,8 +2128,8 @@ export function Inbox() {
                   <h2>{thread.title || lead?.name || thread.phone}</h2>
                   <small>
                     <Badge>{thread.channel}</Badge>
-                    {thread.channel === "SMS" && (lead?.phone || thread.phone) ? <span>{lead?.phone || thread.phone}</span> : null}
-                    <span>{thread.channel === "Group" ? thread.members.join(", ") : thread.chat ? "Direct chat" : lead?.address || thread.address || "Phone number"}</span>
+                    {thread.channel === "SMS" && !thread.stranger && (lead?.phone || thread.phone) ? <span>{formatPhone(lead?.phone || thread.phone)}</span> : null}
+                    <span>{thread.channel === "Group" ? thread.members.join(", ") : thread.chat ? "Direct chat" : thread.stranger ? "Not a lead yet" : lead?.address || thread.address || "Phone number"}</span>
                     {thread.answeredBy && !thread.mine && <span>{thread.answeredBy} answers</span>}
                     {thread.handBack && (
                       <span>
@@ -2154,7 +2157,7 @@ export function Inbox() {
                     label={thread.archived ? "Unarchive conversation" : "Archive conversation"}
                     onClick={() => dispatch({ type: "ARCHIVE", id: thread.id, archived: !thread.archived })}
                   />
-                  {(lead || thread.talk) && <RoundButton label="Open conversation lead" onClick={() => navigate("work/leads/" + thread.leadId)} />}
+                  {(lead || (thread.talk && !thread.stranger)) && <RoundButton label="Open conversation lead" onClick={() => navigate("work/leads/" + thread.leadId)} />}
                 </div>
               </header>
               {thread.talk && <TextConversation thread={thread} />}

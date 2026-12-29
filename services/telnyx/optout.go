@@ -224,12 +224,18 @@ func (s *server) chooseOptOut(ctx context.Context, sc scope, id string, optOut b
 	if err != nil {
 		return notFound("No reply waits for a choice under that id.")
 	}
-	_, thread, err := s.leadThread(ctx, sc, lead)
-	if err != nil {
-		return err
-	}
-	if err := thread.mustBeSender(sc.userID); err != nil {
-		return err
+	if lead == "" { // an unknown number's: whoever sees it answers (strangers.go)
+		if err := s.maySeeStranger(ctx, sc, from); err != nil {
+			return err
+		}
+	} else {
+		_, thread, err := s.leadThread(ctx, sc, lead)
+		if err != nil {
+			return err
+		}
+		if err := thread.mustBeSender(sc.userID); err != nil {
+			return err
+		}
 	}
 	answer := "not_opt_out"
 	if optOut {

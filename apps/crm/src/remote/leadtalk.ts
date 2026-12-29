@@ -3,6 +3,7 @@
 // write to whom and when. This keeps a copy for the screen, asks for what changed every few seconds, and passes on why a text or an
 // email may not go, so the page can say it and offer what helps.
 
+import { phoneWords } from "@callerwhale/phone-numbers";
 import { api, type EmailConversation, type LeadEmail } from "./api.ts";
 import { dialer, dialerBase, type LeadText, type MayWrite, type TextConversation, type TextThread } from "./dialer.ts";
 import { messageTime } from "./messaging.ts";
@@ -16,6 +17,8 @@ export type Answer = { ok: true; id?: string } | { ok: false; error: string; cod
 const NO_PHONE: MayWrite = { allowed: false, code: "no_phone_service", message: "This app is not connected to the phone service, so it cannot text." };
 const lower = (id: string | null) => String(id || "").toLowerCase();
 export const textId = (leadId: string) => "sms:" + leadId;
+/** What a conversation by text is kept under: its lead, or the id of a number that is no lead yet. */
+const keyOf = (item: TextConversation) => item.lead_id || item.stranger_id || "";
 export const emailId = (conversation: string) => "email:" + conversation;
 
 /** "14:05" for today, "Nov 12, 14:05" for another day. */
@@ -64,11 +67,14 @@ export function toText(text: LeadText, lead: string, { nameOf, now, me }: Names)
 }
 
 /** A lead's texts as an Inbox conversation. Until it is opened it holds the latest text only. */
-export function textThread(item: TextConversation, view: TextThread | undefined, names: Names) {
-  const latest = item.at ? [{ id: "latest", from: item.direction === "incoming" ? item.name : names.nameOf(item.user_id) || AUTOMATIC, incoming: item.direction === "incoming", text: item.body, at: exactTime(item.at, names.now), delivery: deliveryOf(item, names.now) }] : [];
-  const messages = view ? view.messages.map(text => toText(text, item.name, names)) : latest;
+export function textThread(item: TextConversation, view: TextThread | undefined, names: Names, was: string[] = []) {
+  const stranger = !item.lead_id, title = stranger ? phoneWords(item.phone) : item.name;
+  const latest = item.at ? [{ id: "latest", from: item.direction === "incoming" ? title : names.nameOf(item.user_id) || AUTOMATIC, incoming: item.direction === "incoming", text: item.body, at: exactTime(item.at, names.now), delivery: deliveryOf(item, names.now) }] : [];
+  const messages = view ? view.messages.map(text => toText(text, title, names)) : latest;
   return {
-    id: textId(item.lead_id), talk: true, loaded: Boolean(view), channel: "SMS", leadId: item.lead_id, title: item.name, phone: item.phone, address: item.address,
+    id: textId(keyOf(item)), talk: true, loaded: Boolean(view), channel: "SMS", leadId: item.lead_id, title, phone: item.phone, address: item.address,
+    // A number that is no lead yet, and what this person may make of it; `was` are the conversations this lead's texts were in before.
+    stranger, mayAdd: Boolean(view?.may_add), mayLink: Boolean(view?.may_link), was,
     shared: false, unread: item.unread, archived: item.archived, latestAt: item.at, when: item.at ? messageTime(item.at, names.now) : "",
     preview: item.body || "New conversation", messages, writing: view?.texting || null,
     answeredBy: view ? names.nameOf(view.sender_id) : "", mine: Boolean(view?.may_send), takeOver: Boolean(view?.may_take_over), handBack: Boolean(view?.may_hand_back),
@@ -97,8 +103,9 @@ export function emailThread(item: EmailConversation, view: { emails: LeadEmail[]
 
 /** What the page offers beside the reason (codes: services/telnyx/sms.go and services/crm-core/email_inbox.go). `managed`: this person
  * opens the agency's settings. */
-export function helpFor(may: MayWrite | null, thread: { takeOver?: boolean; askBack?: boolean; askedBack?: boolean }, managed: boolean) {
+export function helpFor(may: MayWrite | null, thread: { takeOver?: boolean; askBack?: boolean; askedBack?: boolean; mayAdd?: boolean; mayLink?: boolean }, managed: boolean) {
   switch (may?.code) {
+    case "not_a_lead": return [...(thread.mayAdd ? [{ label: "Add as a lead", become: "new" }] : []), ...(thread.mayLink ? [{ label: "It is one of my leads", become: "known" }] : [])];
     case "carrier_check":
     case "texting_suspended":
     case "texting_limited": return managed ? [{ label: "Carrier registration", path: "settings/carrier" }] : [];
@@ -117,8 +124,9 @@ export function helpFor(may: MayWrite | null, thread: { takeOver?: boolean; askB
 }
 
 /** The reason in the page's words where the server's own would not help the person reading it. */
-export function reasonFor(may: MayWrite | null, thread: { answeredBy?: string; askedBack?: boolean }, managed: boolean) {
+export function reasonFor(may: MayWrite | null, thread: { answeredBy?: string; askedBack?: boolean; mayAdd?: boolean }, managed: boolean) {
   switch (may?.code) {
+    case "not_a_lead": return thread.mayAdd ? "This number is not one of your leads. Add it as a lead to text back." : "This number is not a lead. Someone who may add leads has to add it before anyone can text back.";
     case "carrier_check":
       return managed ? "Texting opens once the phone carriers approve your agency's registration." : "Texting opens once the phone carriers approve your agency. The owner registers it in Settings.";
     case "email_off": return "Caller Whale has not opened email to leads yet. You can still call them.";
@@ -137,7 +145,7 @@ export function reasonFor(may: MayWrite | null, thread: { answeredBy?: string; a
   }
 }
 
-type Phone = Pick<typeof dialer, "textThreads" | "textThread" | "textAction" | "sendText" | "textConsent" | "answerOptOut">;
+type Phone = Pick<typeof dialer, "textThreads" | "textThread" | "textAction" | "strangerLead" | "sendText" | "textConsent" | "answerOptOut">;
 type Post = Pick<typeof api, "emails" | "leadEmails" | "sendLeadEmail" | "markEmails">;
 type Options = {
   me: string; people: Person[]; onChange: (threads: any[], status: TalkStatus) => void; leadOf?: (id: string) => Lead | undefined; onRecords?: (records: any) => void;
@@ -153,7 +161,8 @@ export class LeadTalk {
   private phone: Phone | null;
   private post: Post;
   private names = new Map<string, string>();
-  private texts = new Map<string, TextConversation>(); // by lead
+  private texts = new Map<string, TextConversation>(); // by lead, or by the id of a number that is no lead yet
+  private became = new Map<string, string>(); // such an id, and the lead it is now
   private emails = new Map<string, EmailConversation>(); // by conversation
   private textViews = new Map<string, TextThread>(); // by lead, opened here
   private emailViews = new Map<string, { emails: LeadEmail[]; sending: MayWrite }>(); // by lead
@@ -233,12 +242,22 @@ export class LeadTalk {
     // Everything: a conversation the server no longer lists is out of this person's reach, except one just started here.
     if (all && !answer.more) for (const [lead, held] of this.texts) if (held.at) this.texts.delete(lead);
     let changed = first || all;
+    for (const [id, lead] of Object.entries<string>(answer.linked || {})) changed = this.isNow(id, lead) || changed;
     for (const item of answer.conversations) {
-      changed ||= JSON.stringify(this.texts.get(item.lead_id)) !== JSON.stringify(item);
-      this.texts.set(item.lead_id, item);
-      if (this.current === textId(item.lead_id) && !all) await this.load(this.current).catch(() => {});
+      const key = keyOf(item);
+      changed ||= JSON.stringify(this.texts.get(key)) !== JSON.stringify(item);
+      this.texts.set(key, item);
+      if (this.current === textId(key) && !all) await this.load(this.current).catch(() => {});
     }
     if (changed) this.emit();
+  }
+
+  /** An unknown number is a lead now: its conversation is the lead's, also for whoever has it open. Answers whether it was listed here. */
+  private isNow(id: string, lead: string) {
+    this.became.set(id, lead);
+    if (this.current === textId(id)) this.current = textId(lead);
+    this.textViews.delete(id);
+    return this.texts.delete(id);
   }
 
   private async askEmails() {
@@ -264,7 +283,7 @@ export class LeadTalk {
     if (this.stopped) return;
     const names: Names = { nameOf: id => (id ? this.names.get(lower(id)) || "Former member" : ""), now: new Date(), me: lower(this.options.me) };
     const threads: any[] = [
-      ...[...this.texts.values()].map(item => textThread(item, this.textViews.get(item.lead_id), names)),
+      ...[...this.texts].map(([key, item]) => textThread(item, this.textViews.get(key), names, [...this.became].filter(([, lead]) => lead === key).map(([id]) => textId(id)))),
       ...[...this.emails.values()].map(item => emailThread(item, this.emailViews.get(item.lead_id), this.options.leadOf?.(item.lead_id), names, this.drafts.get(emailId(item.id)))),
     ].map(thread => {
       const made = this.flagged.has(thread.id) ? { ...thread, unread: true } : thread;
@@ -383,6 +402,20 @@ export class LeadTalk {
       await this.phone.textConsent(id.slice(4), source);
       await this.load(id);
     });
+  }
+
+  /** An unknown number becomes a lead: a new one by name, or one there is. Answers the lead's conversation. */
+  async becomeLead(id: string, made: { name?: string; leadId?: string }): Promise<Answer> {
+    const answer = await this.attempt(async () => {
+      const { lead_id } = await this.phone.strangerLead(id.slice(4), { ...made, name: made.name?.trim() });
+      this.isNow(id.slice(4), lead_id);
+      return textId(lead_id);
+    });
+    if (answer.ok) {
+      await this.askTexts().catch(() => {});
+      this.emit();
+    }
+    return unsure(answer);
   }
 
   /** Whether the lead's last text means "stop". */

@@ -199,6 +199,60 @@ test("consent, an unclear opt-out and who answers are settled in the conversatio
   assert.equal(text().handBack, true);
 });
 
+test("a number that is no lead is listed as one, and becomes the lead's conversation where it is open", async t => {
+  const { talk, phone, seen, of } = await started(t);
+  const UNKNOWN = "66666666-6666-4666-8666-666666666666", LATER = "77777777-7777-4777-8777-777777777777";
+  const stranger = (id, number) => ({ stranger_id: id, lead_id: "", name: "", address: "", phone: number, direction: "incoming", body: "Is this about my house?", status: "received", user_id: null, at: "2026-12-29T09:00:00Z", sender_id: "", waiting_since: null, unread: true, archived: false });
+  const list = phone.textThreads, read = phone.textThread;
+  let found = [stranger(UNKNOWN, "+18135550199"), stranger(LATER, "••• 7777")], linked = {};
+  phone.textThreads = async since => {
+    const answer = await list(since);
+    return { ...answer, linked, conversations: [...answer.conversations, ...(since ? [] : found)] };
+  };
+  phone.textThread = async id => (id === UNKNOWN ? { ...(await read(ROSA)), texting: { allowed: false, code: "not_a_lead", message: "From the server." }, may_send: false, may_add: true, may_link: false } : read(id));
+  const made = [];
+  phone.strangerLead = async (id, as) => {
+    made.push([id, as]);
+    if (phone.refuse) throw phone.refuse;
+    phone.changed.push(OMAR);
+    phone.leads[OMAR].push({ ...phone.leads[ROSA][0], id: "t9", body: "Is this about my house?" });
+    linked = { [UNKNOWN]: OMAR };
+    return { lead_id: OMAR };
+  };
+  talk.stop();
+  const again = await (async () => {
+    const next = new LeadTalk({ me: ME, people, phone, post: mailService(), interval: 1_000_000, onChange: (threads, status) => Object.assign(seen, { threads, status }) });
+    t.after(() => next.stop());
+    await next.start();
+    return next;
+  })();
+  const unknown = of(textId(UNKNOWN));
+  assert.deepEqual([unknown.title, unknown.stranger, unknown.leadId, unknown.unread, unknown.messages[0].from], ["(813) 555-0199", true, "", true, "(813) 555-0199"]);
+  assert.equal(of(textId(LATER)).title, "••• 7777", "as the server shows it to them");
+  assert.equal(of(textId(ROSA)).stranger, false);
+  await again.open(textId(UNKNOWN));
+  const { writing, ...open } = of(textId(UNKNOWN));
+  assert.deepEqual(helpFor(writing, open, false), [{ label: "Add as a lead", become: "new" }], "a caller may not change a lead's number");
+  assert.match(reasonFor(writing, open, false), /Add it as a lead to text back/);
+  assert.deepEqual(helpFor(writing, { ...open, mayLink: true }, false).map(help => help.become), ["new", "known"]);
+  assert.match(reasonFor(writing, {}, false), /Someone who may add leads/);
+
+  phone.refuse = refusal("conflict", "Your role does not allow this (edit)");
+  assert.deepEqual(await again.becomeLead(textId(UNKNOWN), { name: "Omar Diaz" }), { ok: false, code: "conflict", error: "Your role does not allow this (edit)" });
+  assert.equal(of(textId(UNKNOWN)).stranger, true, "a refusal changes nothing");
+  phone.refuse = null;
+  assert.deepEqual(await again.becomeLead(textId(UNKNOWN), { name: " Omar Diaz " }), { ok: true, id: textId(OMAR) });
+  assert.deepEqual(made.at(-1), [UNKNOWN, { name: "Omar Diaz" }]);
+  assert.equal(of(textId(UNKNOWN)), undefined);
+  assert.deepEqual([of(textId(OMAR)).was, of(textId(OMAR)).loaded, of(textId(OMAR)).stranger], [[textId(UNKNOWN)], true, false], "the page finds it by what was open");
+
+  // Somebody else did it: the next answer says what became of it.
+  linked = { [LATER]: ROSA };
+  await again.sendText(textId(ROSA), "Hello");
+  assert.equal(of(textId(LATER)), undefined);
+  assert.deepEqual(of(textId(ROSA)).was, [textId(LATER)]);
+});
+
 test("an email goes to the lead and opens the conversation it is in; a refusal keeps nothing", async t => {
   const { talk, post, email } = await started(t);
   talk.draft(emailId(BAYWOOD), { mode: "reply", text: " " });
@@ -270,6 +324,8 @@ test("the phone service is asked at the addresses it answers", async () => {
   await phone.sendText(ROSA, "Hello", "2026-12-29T14:00:00Z");
   await phone.textConsent(ROSA, "form");
   await phone.answerOptOut("t1", false);
+  await phone.strangerLead("s1", { name: "Rosa Vega" });
+  await phone.strangerLead("s1", { leadId: ROSA });
   assert.deepEqual(sent.map(([method, path, body]) => [method, path, body]), [
     ["GET", "/api/v1/sms/threads?since=2026-12-29T10%3A00%3A00Z", undefined],
     ["GET", "/api/v1/sms/threads/" + ROSA, undefined],
@@ -277,5 +333,7 @@ test("the phone service is asked at the addresses it answers", async () => {
     ["POST", "/api/v1/sms", { lead_id: ROSA, text: "Hello", send_at: "2026-12-29T14:00:00Z" }],
     ["POST", "/api/v1/sms/consent", { lead_id: ROSA, source: "form" }],
     ["POST", "/api/v1/sms/t1/opt-out", { opt_out: false }],
+    ["POST", "/api/v1/sms/threads/s1/add-lead", { name: "Rosa Vega" }],
+    ["POST", "/api/v1/sms/threads/s1/link-lead", { lead_id: ROSA }],
   ]);
 });

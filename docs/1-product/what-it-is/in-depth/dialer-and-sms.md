@@ -194,6 +194,7 @@ had been logged by hand: stage, next step, callback task, do-not-call, the team'
 | **Scheduled and bulk texts** | Send later, or one text to many leads (team leads and up). | Built, simulator, to review |
 | **Opt-out** | "STOP", "leave me alone" or "stop texting me" blocks at once. "Stop" inside a sentence waits for a person. | Built, simulator, to review |
 | **Texts in the Inbox** | Read and answered beside the team's chats and beside a call, with the reason when a text may not go. | Built, simulator, to review |
+| **Texts from unknown numbers** | Shown in the Inbox to whoever answers that number and those above them, and made a lead there before anyone texts back ([CRM](crm.md)). | Built, simulator, to review |
 
 ## Calling rules
 

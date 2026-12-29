@@ -92,6 +92,7 @@ Blocks belong to a number (its last ten digits), never to a lead's other numbers
 - **Consent for a list**: `POST /api/v1/projects/{id}/text-consent {confirm}` (whoever imports) records that the agency holds consent to text the list, for its client only.
 - The dialer's `/internal/v1/dialer/lead` answer carries `blocked_calls`, `blocked_texts`, `block_reason` and `list_consent`; `/internal/v1/dialer/block` takes a lead's opt-out reply (`{calls, texts, note}`) or START (`{lift: true}`, which lifts only a block a reply made), and `{asked_on_call: true, kind}` when the person asked on a call: marked by that caller, like a "Do not call" call.
 - `POST /internal/v1/dialer/number {phone}` answers for a number typed on the dial pad (D402): refused while blocked; the lead's id when it is a lead this person may call, a refusal when it is somebody else's; otherwise the area rules (US and Canadian numbers only) and the staff's daily limits.
+- `POST /internal/v1/dialer/strangers {user_id, phones}` (D447) says which numbers that texted are a lead of the agency's by now, whoever's it is, whether this person sees numbers masked and whether they may add leads. `POST /internal/v1/dialer/stranger-lead` makes the lead (`{name}`) or gives a lead there is the number (`{lead_id}`), as the person, through the same operations as the app (`strangers.go`).
 
 ## Scripts, call review and the AI's switches (build step 26, part A)
 
