@@ -1910,6 +1910,10 @@ textarea {
   background: #e0e7f1;
   color: #52647b;
 }
+.notice.bad {
+  background: #fbe7ec;
+  color: var(--danger-ink);
+}
 .offline-banner {
   display: flex;
   align-items: center;
@@ -9021,6 +9025,70 @@ html:has(.crm-window) {
   display: grid;
   gap: 14px;
   max-width: 560px;
+}
+
+/* Settings: the forms and lists of a real workspace's pages */
+.card a.button { text-decoration: none; }
+.settings-form { display: grid; gap: 14px; justify-items: stretch; }
+.settings-form > .notice, .settings-form > p, .settings-form .field { margin: 0; }
+.settings-actions { margin-top: 14px; }
+.settings-label { display: block; margin-bottom: 4px; }
+.settings-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.settings-inline { display: flex; align-items: end; gap: 10px; flex-wrap: wrap; }
+.settings-inline .field { flex: 1 1 200px; }
+.settings-form .muted { font-size: 12px; }
+.communication > .card { align-self: start; margin: 0; }
+.rule-number { display: flex; align-items: center; gap: 8px; font-size: 12px; white-space: nowrap; }
+.rule-number input { width: 78px; }
+.role-abilities { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 34px; }
+.role-abilities li { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 11px 0; border-bottom: 1px solid var(--line); font-size: 13px; }
+.role-abilities .is-off > span:first-child { color: var(--muted); }
+.role-form-abilities { display: grid; gap: 10px; }
+.dns-records { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 8px; }
+.dns-records li { display: grid; grid-template-columns: 62px minmax(0, 1fr); gap: 4px 10px; align-items: start; justify-items: start; }
+.dns-records code { grid-column: 2; font-size: 12px; overflow-wrap: anywhere; }
+.storage-used strong { font-size: 22px; }
+@media (max-width: 720px) {
+  .role-abilities { grid-template-columns: 1fr; }
+  .rule-number { flex-basis: auto; }
+}
+
+/* Settings → Phone numbers */
+.agency-numbers { display: grid; gap: 17px; }
+.agency-numbers > .notice, .agency-numbers .card { margin: 0; }
+.agency-numbers .field { margin: 0; }
+.agency-numbers .settings-inline { margin-top: 14px; }
+.number-search { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px 10px; align-items: end; margin: 14px 0; }
+.number-search .select, .number-search .select-trigger { width: 100%; }
+.number-search > small { grid-column: 1 / -1; font-size: 12px; }
+@media (max-width: 720px) {
+  .number-search { grid-template-columns: 1fr 1fr; }
+  .number-search > :nth-child(n + 5) { grid-column: 1 / -1; }
+}
+.number-rows { display: grid; margin: 0; padding: 0; list-style: none; }
+.number-rows > li { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(170px, 1fr) minmax(150px, 0.8fr) auto; gap: 8px 18px; align-items: center; padding: 14px 0; border-top: 1px solid var(--line); }
+.number-rows > li:first-child { border-top: 0; }
+.number-rows .select, .number-rows .select-trigger { width: 100%; }
+.number-row-main { display: grid; gap: 3px; }
+.number-row-main strong { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; font-variant-numeric: tabular-nums; }
+.number-rows small, .number-sale small, .number-held small { font-size: 12px; }
+.number-look { color: var(--danger-ink); }
+.number-sale { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 8px; margin: 14px 0 0; padding: 0; border: 0; }
+.number-sale legend { margin-bottom: 8px; font-weight: 600; }
+.number-sale label { display: flex; gap: 10px; align-items: center; padding: 10px 12px; border-radius: 14px; background: var(--raised); cursor: pointer; }
+.number-sale label > span, .number-held > div:first-child { display: grid; gap: 2px; }
+.number-sale .button { grid-column: 1 / -1; justify-self: start; margin-top: 4px; }
+.number-held { display: grid; gap: 12px; padding: 14px; border-radius: 14px; background: var(--raised); }
+.number-held .row { flex-wrap: wrap; }
+.move-code { display: block; padding: 18px; border-radius: 14px; background: var(--raised); font: 600 26px/1.2 ui-monospace, Consolas, monospace; letter-spacing: 0.08em; text-align: center; user-select: all; }
+.number-history { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; font-size: 13px; }
+.number-history li { display: grid; grid-template-columns: 170px minmax(0, 1fr); gap: 4px 14px; }
+@media (max-width: 720px) {
+  .number-rows > li { grid-template-columns: minmax(0, 1fr) auto; }
+  .number-row-main { grid-area: 1 / 1; }
+  .number-rows .more-menu { grid-area: 1 / 2; }
+  .number-rows > li > .select, .number-row-calls { grid-column: 1 / -1; }
+  .number-history li { grid-template-columns: 1fr; }
 }
 
 /* Settings → Carrier registration */

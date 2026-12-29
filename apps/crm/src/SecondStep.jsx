@@ -1,7 +1,8 @@
 import { useEffect, useState } from "react";
 import { DeviceMobile, EnvelopeSimple, PaperPlaneTilt, ShieldCheck, TelegramLogo } from "@phosphor-icons/react";
-import { needsCode } from "@callerwhale/auth-client/sign-in-flow.jsx";
-import { Button, Field } from "./ui.jsx";
+import { needsCode, useSignInFlow } from "@callerwhale/auth-client/sign-in-flow.jsx";
+import { auth } from "./remote/api.ts";
+import { Button, Field, Modal } from "./ui.jsx";
 
 // The second step after the password, drawn the CRM's way. The steps themselves (which way,
 // sending, answering, waiting for an approval, coming back after a refresh) are shared with the website: the `flow` from
@@ -66,6 +67,45 @@ export function SecondStep({ state, flow, onBack }) {
         </div>
       </form>
     </div>
+  );
+}
+
+/**
+ * For an action that needs a second step from the last few minutes: `guard(action)` runs it, and when the server asks for a code
+ * (step_up_required), `prompt` is the window for it. Once the code is accepted the same action runs again. Any other error is the action's.
+ */
+export function useFreshCode() {
+  const [pending, setPending] = useState(null);
+  const guard = async action => {
+    try {
+      await action();
+    } catch (error) {
+      if (error?.code !== "step_up_required") throw error;
+      setPending(() => action);
+    }
+  };
+  const done = () => {
+    setPending(null);
+    void guard(pending);
+  };
+  return { guard, prompt: pending ? <FreshCode onDone={done} onClose={() => setPending(null)} /> : null };
+}
+
+function FreshCode({ onDone, onClose }) {
+  const [state, flow] = useSignInFlow({ auth, storage: null, onSignedIn: onDone });
+  const [refused, setRefused] = useState("");
+  useEffect(() => {
+    let live = true;
+    auth.startStepUp().then(second => live && flow.begin(second), reason => live && setRefused(reason?.message || "The check could not start. Try again."));
+    return () => {
+      live = false;
+    };
+  }, [flow]);
+  const error = refused || (state.step !== "second" && state.error);
+  return (
+    <Modal title="One more check" onClose={onClose}>
+      {error ? <p className="notice bad" role="alert">{error}</p> : state.step === "second" ? <SecondStep state={state} flow={flow} onBack={onClose} /> : <p className="muted" role="status">One moment…</p>}
+    </Modal>
   );
 }
 

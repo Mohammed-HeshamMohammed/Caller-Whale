@@ -51,6 +51,15 @@ export function setApiBase(url) {
 let callInProgress = () => false;
 export const setCallCheck = (check: () => boolean) => { callInProgress = check; };
 
+/** Where the auth service is, for the settings it keeps. Its paths name the organization themselves. */
+const onAuth = () => ({ base: (remembered("callerwhale.auth.url") || AUTH_SERVER).replace(/\/$/, ""), includeOrganization: false });
+
+export type FollowUpRules = { missed_call_days: number; handoff_wait_hours: number; qualified_task: boolean; can_change: boolean };
+export type ReportSchedule = { id: string; frequency: "weekly" | "monthly"; team_id: string | null; client_id: string | null; to_client: boolean; created_by: string; next_at: string; last_sent_at: string | null };
+export type EmailSettings = { postal_address: string; wait_minutes: number; set_up: boolean };
+export type EmailDomain = { id: string; domain: string; from_local: string; status: "pending" | "verified" | "failed"; client_id: string | null; records: { type: string; name: string; value: string }[] };
+export type WorkspaceRole = { key: string; name: string; source: string; capabilities: string[] | null; scope: string; second_step: boolean; assignable: boolean };
+
 /** The signed-in person, through the auth service. Each refresh says how long the app was idle and whether a call is on. */
 export const auth = createAuth({ base: remembered("callerwhale.auth.url") || AUTH_SERVER, oneBrowser: !inDesktopApp(), onCall: () => callInProgress() });
 
@@ -93,7 +102,7 @@ export async function request(method: string, path: string, body?: unknown, { ba
   } catch {
     data = text;
   }
-  if (!response.ok) throw new ApiError(response.status, data?.error?.code || "error", data?.error?.message || "The server refused the request");
+  if (!response.ok) throw new ApiError(response.status, data?.error?.code || data?.code || "error", data?.error?.message || (typeof data?.error === "string" && data.error) || "The server refused the request");
   return data;
 }
 
@@ -140,6 +149,16 @@ export const api = {
       (await sendFile("POST", `/api/v1/leads/${encodeURIComponent(leadId)}/files?name=${encodeURIComponent(file.name)}&visibility=${encodeURIComponent(visibility)}`, file, fileType(file))).json(),
     download: async (id: string): Promise<Blob> => (await sendFile("GET", `/api/v1/files/${encodeURIComponent(id)}`)).blob(),
     remove: (id: string): Promise<any> => request("DELETE", `/api/v1/files/${encodeURIComponent(id)}`),
+  },
+  /** The agency's phone numbers (crm-core agency_phone_numbers.go, number_buying.go, number_moves.go). `part` of a number: "" (who calls from it), "/hold", "/give-back" or "/move". */
+  phoneNumbers: {
+    list: (): Promise<any> => request("GET", "/api/v1/phone-numbers"),
+    change: (phone: string, part: string, ask: object): Promise<any> => request("PUT", `/api/v1/phone-numbers/${encodeURIComponent(phone)}${part}`, ask, { timeout: 60000 }),
+    forSale: (query: string): Promise<any> => request("GET", `/api/v1/phone-numbers/for-sale?${query}`, undefined, { timeout: 60000 }),
+    hold: (phones: string[]): Promise<any> => request("POST", "/api/v1/phone-numbers/orders", { phone_numbers: phones }, { timeout: 60000 }),
+    take: (id: string): Promise<any> => request("POST", `/api/v1/phone-numbers/orders/${encodeURIComponent(id)}/buy`, {}, { timeout: 60000 }),
+    letGo: (id: string): Promise<any> => request("DELETE", `/api/v1/phone-numbers/orders/${encodeURIComponent(id)}`),
+    receive: (code: string): Promise<any> => request("POST", "/api/v1/phone-numbers/receive", { code }, { timeout: 60000 }),
   },
   /** The learning copy of imported lists: whether it is on for this workspace, and the administrator's choice. */
   learningStatus: (): Promise<any> => request("GET", "/api/v1/learning"),
@@ -199,7 +218,31 @@ export const api = {
   memberActivity: (user: string, before = 0): Promise<any> => request("GET", `/api/v1/stats/members/${encodeURIComponent(user)}/activity${before ? `?before=${before}` : ""}`),
   projects: () => request("GET", "/api/v1/projects"),
   deleteProject: (id: string): Promise<any> => request("DELETE", `/api/v1/projects/${id}`, undefined, { timeout: 120000 }),
-  settings: () => request("GET", "/api/v1/settings"),
+  /** The workspace's name and time zone (crm-core identity.go changeOrg); what is left out stays. */
+  changeWorkspace: (body: { name?: string; timezone?: string }): Promise<{ id: string; name: string; timezone: string }> => request("PATCH", "/api/v1/organization", body),
+  /** What happens by itself after a missed call, a waiting handoff and a qualified lead (crm-core followups.go). */
+  followUpRules: (): Promise<FollowUpRules> => request("GET", "/api/v1/follow-up-rules"),
+  saveFollowUpRules: (rules: Partial<FollowUpRules>): Promise<FollowUpRules> => request("PUT", "/api/v1/follow-up-rules", rules),
+  /** The reports emailed each week or month (crm-core overview.go): the person's own, or all of them for the owner and admins. */
+  reportSchedules: (): Promise<ReportSchedule[]> => request("GET", "/api/v1/reports/schedules").then(answer => answer.schedules || []),
+  addReportSchedule: (body: { frequency: string; team_id?: string; client_id?: string; to_client?: boolean }): Promise<{ id: string; next_at: string }> => request("POST", "/api/v1/reports/schedules", body),
+  removeReportSchedule: (id: string): Promise<unknown> => request("DELETE", `/api/v1/reports/schedules/${encodeURIComponent(id)}`),
+  clients: (): Promise<{ id: string; name: string; own_business?: boolean; ended_at?: string | null; team_ids?: string[] }[]> => request("GET", "/api/v1/clients").then(answer => answer.clients || []),
+  /** The agency's email to leads: its postal address, how long a reply may wait, and the domains it sends from (crm-core email.go). */
+  emailSettings: (): Promise<EmailSettings> => request("GET", "/api/v1/email/settings"),
+  saveEmailSettings: (body: { postal_address?: string; wait_minutes?: number }): Promise<EmailSettings> => request("PUT", "/api/v1/email/settings", body),
+  emailDomains: (): Promise<EmailDomain[]> => request("GET", "/api/v1/email/domains").then(answer => answer.domains || []),
+  addEmailDomain: (body: { domain: string; from_local?: string }): Promise<EmailDomain> => request("POST", "/api/v1/email/domains", body),
+  checkEmailDomain: (id: string): Promise<EmailDomain> => request("POST", `/api/v1/email/domains/${encodeURIComponent(id)}/check`, {}),
+  /** How much of the plan's file storage the agency uses; no limit is null. */
+  storage: (): Promise<{ used_bytes: number; limit_bytes: number | null }> => request("GET", "/api/v1/files/storage"),
+  /** Whether each part of Caller Whale works right now: the public status page's own answer, from the auth service. */
+  serviceStatus: (): Promise<{ parts: { id: string; name: string; state: string; since: number | null }[] }> => request("GET", "/v1/status", undefined, onAuth()),
+  /** The agency's roles, standard and its own, with what each may do (auth invitations.go). */
+  roles: (): Promise<WorkspaceRole[]> => request("GET", `/v1/orgs/${encodeURIComponent(organization())}/roles`, undefined, onAuth()).then(answer => answer.catalog || []),
+  saveRole: (key: string, body: { capabilities: string[]; scope: string; second_step?: boolean }): Promise<unknown> =>
+    request("PUT", `/v1/orgs/${encodeURIComponent(organization())}/roles/${encodeURIComponent(key)}`, body, onAuth()),
+  removeRole: (key: string): Promise<unknown> => request("DELETE", `/v1/orgs/${encodeURIComponent(organization())}/roles/${encodeURIComponent(key)}`, undefined, onAuth()),
   /** What the Overview shows this person, counted by the server over every lead they see, with the records it names. */
   overview: ({ team = "", rows = 0 }: { team?: string; rows?: number } = {}): Promise<any> => {
     const query = new URLSearchParams();
@@ -227,8 +270,6 @@ export const api = {
   pull: (cursor, accessRevision) => request("GET", `/sync/pull?cursor=${cursor}&access_revision=${accessRevision}`),
   push: (operations, accessRevision) => request("POST", "/sync/push", { operations, access_revision: accessRevision }, { timeout: 60000 }),
   op: operation => request("POST", "/api/v1/ops", operation),
-  rules: () => request("GET", "/api/v1/rules"),
-  saveRule: (id, rule) => request("PUT", "/api/v1/rules/" + id, rule),
   /** List uploads. The pieces themselves go through remote/imports.ts. */
   imports: {
     start: (body): Promise<any> => request("POST", "/api/v1/imports", body),

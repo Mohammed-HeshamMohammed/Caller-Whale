@@ -1,0 +1,10 @@
+{
+  "name": "@callerwhale/phone-numbers",
+  "version": "1.0.0",
+  "private": true,
+  "description": "What the website and the CRM say about an agency's phone numbers: their state, how many it can take, and their history.",
+  "type": "module",
+  "exports": {
+    ".": "./phone-numbers.ts"
+  }
+}
