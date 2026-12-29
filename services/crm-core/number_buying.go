@@ -16,20 +16,11 @@ import (
 	"log"
 	"net/http"
 	"net/url"
-	"regexp"
-	"slices"
 	"strings"
 	"time"
 
 	"github.com/jackc/pgx/v5"
 )
-
-var agencyID = regexp.MustCompile(`^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$`)
-
-// takingOpen is the lock over all agencies (D443): closed until Caller Whale opens it for one, or for all. It stops only new numbers.
-func (s *server) takingOpen(org string) bool {
-	return slices.Contains(s.cfg.numbersOpenTo, "all") || slices.Contains(s.cfg.numbersOpenTo, strings.ToLower(org))
-}
 
 // noLimitIs how many numbers an agency gets when staff gave its membership no limit on them.
 const noLimitIs = 25
@@ -109,9 +100,6 @@ func (s *server) numbersIncluded(ctx context.Context, org string, b numberBuying
 func (s *server) mayTakeNumbers(q *req) (int, error) {
 	if !manages(q.sc) || !isOwner(q.sc) {
 		return 0, forbidden("Only the agency's owner takes new phone numbers.")
-	}
-	if !s.takingOpen(q.sc.orgID) {
-		return 0, forbidden("Taking numbers yourself is not open yet. Write to us under Support and we give you yours.")
 	}
 	b, err := s.numberBuyingOf(q.r.Context(), q.sc.orgID)
 	if err != nil {
@@ -208,9 +196,6 @@ func (s *server) buyingWords(ctx context.Context, org string, answer json.RawMes
 		return map[string]any{"unavailable": true}
 	}
 	words := map[string]any{}
-	if !s.takingOpen(org) {
-		words["closed"] = true
-	}
 	if b.Stopped {
 		words["stopped"], words["reason"] = true, b.Reason
 	}
@@ -281,7 +266,7 @@ func (s *server) answerNumberBuying(q *req, org string) error {
 	if err != nil {
 		return err
 	}
-	out := map[string]any{"buying": b, "plan_included": nil, "open": s.takingOpen(org)}
+	out := map[string]any{"buying": b, "plan_included": nil}
 	if n, err := s.planNumbers(q.r.Context(), org); err == nil {
 		out["plan_included"] = n
 	}
