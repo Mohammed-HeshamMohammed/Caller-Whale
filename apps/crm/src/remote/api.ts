@@ -154,7 +154,7 @@ export const api = {
   phoneNumbers: {
     list: (): Promise<any> => request("GET", "/api/v1/phone-numbers"),
     change: (phone: string, part: string, ask: object): Promise<any> => request("PUT", `/api/v1/phone-numbers/${encodeURIComponent(phone)}${part}`, ask, { timeout: 60000 }),
-    forSale: (area: string): Promise<any> => request("GET", `/api/v1/phone-numbers/for-sale?area_code=${encodeURIComponent(area)}`, undefined, { timeout: 60000 }),
+    forSale: (query: string): Promise<any> => request("GET", `/api/v1/phone-numbers/for-sale?${query}`, undefined, { timeout: 60000 }),
     hold: (phones: string[]): Promise<any> => request("POST", "/api/v1/phone-numbers/orders", { phone_numbers: phones }, { timeout: 60000 }),
     take: (id: string): Promise<any> => request("POST", `/api/v1/phone-numbers/orders/${encodeURIComponent(id)}/buy`, {}, { timeout: 60000 }),
     letGo: (id: string): Promise<any> => request("DELETE", `/api/v1/phone-numbers/orders/${encodeURIComponent(id)}`),

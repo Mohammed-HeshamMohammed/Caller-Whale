@@ -41,7 +41,7 @@ sequenceDiagram
     participant G as Payment provider
     participant P as Phone service
     participant T as Telnyx
-    O->>C: Search by area code, hold these numbers
+    O->>C: Search by area code, city, state or digits, then hold these numbers
     C->>P: Hold them
     P->>T: Check our balance, reserve for 30 minutes
     O->>C: Take them, or pay
@@ -216,7 +216,7 @@ when to when, is kept for good, also after it is removed.
 | Request | Asked by | Does |
 | --- | --- | --- |
 | `GET /api/v1/phone-numbers` (built) | Owner, admin → CRM service | The agency's numbers and their history; how many are included; the open order |
-| `GET /api/v1/phone-numbers/for-sale?area_code=` (built) | Owner → CRM service | What Telnyx sells there at the normal price |
+| `GET /api/v1/phone-numbers/for-sale?area_code=&city=&state=&digits=&where=starts\|contains\|ends` (built, D445) | Owner → CRM service | What Telnyx sells at the normal price, by any mix of these; `close` says nothing fitted exactly and these come close |
 | `POST /api/v1/phone-numbers/orders`, `DELETE …/orders/{id}` (built) | Owner → CRM service | Holds included numbers for 30 minutes, or lets them go |
 | `POST /api/v1/phone-numbers/orders/{id}/buy` (built) | Owner → CRM service, with a code | Takes them, at no cost |
 | `PUT /api/v1/phone-numbers/{phone}` (built) | Owner, admin → CRM service | Who uses it, default; calls a day comes later |

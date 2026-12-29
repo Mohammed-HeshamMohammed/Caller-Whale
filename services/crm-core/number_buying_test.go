@@ -47,6 +47,9 @@ func TestOnlyTheOwnerTakesNumbersWithinWhatStaffAllow(t *testing.T) {
 	if status, _ := e.call(alice, orgA, "GET", mine+"/for-sale?area_code=737%26org=x", nil); status != 200 || path != "GET /internal/v1/numbers/for-agency?area_code=737%26org%3Dx&org="+orgA {
 		t.Fatalf("searching: %d %s", status, path)
 	}
+	if status, _ := e.call(alice, orgA, "GET", mine+"/for-sale?city=Austin&state=TX&org=x", nil); status != 200 || path != "GET /internal/v1/numbers/for-agency?city=Austin&org="+orgA+"&state=TX" {
+		t.Fatalf("searching in a city: %d %s", status, path)
+	}
 	if status, _ := e.call(alice, orgA, "POST", mine+"/orders", forged); status != 200 || path != "POST /internal/v1/numbers/reserve" ||
 		body["org_id"] != orgA || body["included"] != 5.0 || body["user_id"] != alice || body["staff"] == "Somebody else" {
 		t.Fatalf("holding: %d %s %v", status, path, body)

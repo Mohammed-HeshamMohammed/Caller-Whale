@@ -110,3 +110,42 @@ export function usedByAsk(value: string): { assigned_to: string; team_id: string
   const [kind, id] = value.split(":");
   return { assigned_to: kind === "person" ? id : "", team_id: kind === "team" ? id : "" };
 }
+
+// ---- finding a number to take or buy (D445) ----
+
+export type NumberSearch = { area: string; city: string; state: string; digits: string; where: "contains" | "starts" | "ends" };
+export const NO_SEARCH: NumberSearch = { area: "", city: "", state: "", digits: "", where: "contains" };
+
+export const US_STATES: [string, string][] = "AL Alabama,AK Alaska,AZ Arizona,AR Arkansas,CA California,CO Colorado,CT Connecticut,DE Delaware,DC District of Columbia,FL Florida,GA Georgia,HI Hawaii,ID Idaho,IL Illinois,IN Indiana,IA Iowa,KS Kansas,KY Kentucky,LA Louisiana,ME Maine,MD Maryland,MA Massachusetts,MI Michigan,MN Minnesota,MS Mississippi,MO Missouri,MT Montana,NE Nebraska,NV Nevada,NH New Hampshire,NJ New Jersey,NM New Mexico,NY New York,NC North Carolina,ND North Dakota,OH Ohio,OK Oklahoma,OR Oregon,PA Pennsylvania,RI Rhode Island,SC South Carolina,SD South Dakota,TN Tennessee,TX Texas,UT Utah,VT Vermont,VA Virginia,WA Washington,WV West Virginia,WI Wisconsin,WY Wyoming"
+  .split(",").map(state => [state.slice(0, 2), state.slice(3)]);
+
+/** One part of the search changed, kept to what can be looked for. After an area code there are 7 digits left; a whole number has 10. */
+export function changeSearch(search: NumberSearch, change: Partial<NumberSearch>): NumberSearch {
+  const next = { ...search, ...change };
+  next.area = next.area.replace(/\D/g, "").slice(0, 3);
+  next.digits = next.digits.replace(/\D/g, "").slice(0, next.area ? 7 : 10);
+  return next;
+}
+
+/** Whether there is something to look for, and nothing half typed. */
+export const canSearch = (search: NumberSearch) =>
+  Boolean(search.area || search.city.trim() || search.state || search.digits) && [0, 3].includes(search.area.length) && search.digits.length !== 1 && search.city.trim().length !== 1;
+
+export function searchQuery(search: NumberSearch): string {
+  const query = new URLSearchParams();
+  for (const [name, value] of [["area_code", search.area], ["city", search.city.trim()], ["state", search.state], ["digits", search.digits], ["where", search.digits && search.where]]) if (value) query.set(name, value);
+  return query.toString();
+}
+
+/** What was looked for: "in Austin, TX with area code 512, ending in 77". */
+export function searchWords(search: NumberSearch): string {
+  const place = [search.city.trim(), search.city.trim() ? search.state : US_STATES.find(([code]) => code === search.state)?.[1]].filter(Boolean).join(", ");
+  const digits = search.digits && `${{ contains: "with", starts: search.area ? "then" : "starting with", ends: "ending in" }[search.where]} ${search.digits}`;
+  return [[place && `in ${place}`, search.area && `with area code ${search.area}`].filter(Boolean).join(" "), digits].filter(Boolean).join(", ");
+}
+
+/** What to say above or instead of the numbers found. */
+export const foundWords = (search: NumberSearch, count: number, close?: boolean) =>
+  !count ? `No numbers ${searchWords(search)} right now, and nothing close. Ask for less, or try another place.`
+    : close ? `No numbers ${searchWords(search)} right now. These come close:`
+      : "";

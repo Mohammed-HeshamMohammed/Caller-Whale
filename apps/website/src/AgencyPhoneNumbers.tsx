@@ -2,9 +2,10 @@ import { Fragment, useEffect, useState, type FormEvent, type MouseEvent } from "
 import type { Auth } from "@callerwhale/auth-client";
 import { gatewayCall } from "./ReviewsInbox.tsx";
 import { NumberBuying } from "./NumberBuying.tsx";
-import { eventWords, moveWords, numbersIncluded, numberState, orderTotal, phoneWords, usedBy, usedByAsk, type NumberEvent, type StaffNumber } from "@callerwhale/phone-numbers";
+import { NumberSearchForm, NumbersFound, type ForSale, type Found } from "./NumberSearch.tsx";
+import { eventWords, moveWords, numbersIncluded, numberState, orderTotal, phoneWords, searchQuery, usedBy, usedByAsk, type NumberEvent, type NumberSearch, type StaffNumber } from "@callerwhale/phone-numbers";
 
-type Sale = { phone_number: string; place: string; upfront_cost: string; monthly_cost: string };
+type Sale = ForSale & { upfront_cost: string; monthly_cost: string };
 type Held = { numbers: StaffNumber[]; free: string[]; free_unavailable?: boolean; free_resting?: number; simulated: boolean; health_days: number; history: NumberEvent[] };
 
 /** Puts a row's menu under its button, right edges level; it stays with the page when that scrolls. */
@@ -21,8 +22,7 @@ export function AgencyPhoneNumbers({ auth, org, canManage, owner, people, teams,
   const [again, setAgain] = useState(0);
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
-  const [area, setArea] = useState("");
-  const [sale, setSale] = useState<Sale[] | null>(null);
+  const [sale, setSale] = useState<Found | null>(null);
   const [picked, setPicked] = useState<string[]>([]);
   const [free, setFree] = useState("");
   const [locking, setLocking] = useState("");
@@ -57,11 +57,8 @@ export function AgencyPhoneNumbers({ auth, org, canManage, owner, people, teams,
     setMoving("");
     return moved.arrived ? `${phoneWords(phone)} moved to ${name}. Both owners were told.` : `${phoneWords(phone)} is on its way to ${name}, and both owners were told. The phone companies first take it off this agency's texting; then it moves by itself.`;
   });
-  const find = (event: FormEvent) => {
-    event.preventDefault();
-    void work(async () => { setPicked([]); setSale(null); setSale((await gatewayCall(auth, "GET", `/api/v1/platform/phone-numbers/for-sale?area_code=${area}`)).numbers); });
-  };
-  const chosen = (sale || []).filter(number => picked.includes(number.phone_number));
+  const find = (search: NumberSearch) => void work(async () => { setPicked([]); setSale(null); setSale({ search, ...await gatewayCall(auth, "GET", `/api/v1/platform/phone-numbers/for-sale?${searchQuery(search)}`) }); });
+  const chosen = ((sale?.numbers || []) as Sale[]).filter(number => picked.includes(number.phone_number));
   const buy = () => {
     if (!confirm(`Buy ${chosen.length} ${chosen.length === 1 ? "number" : "numbers"} for this agency? Caller Whale pays ${orderTotal(chosen)}.`)) return;
     void work(async () => {
@@ -126,15 +123,11 @@ export function AgencyPhoneNumbers({ auth, org, canManage, owner, people, teams,
           <button type="submit" className="button raised" disabled={busy || !free}>Give it</button>
         </form>}
         {Boolean(held.free_resting) && <p className="muted">{held.free_resting === 1 ? "1 more number rests" : `${held.free_resting} more numbers rest`}: another agency had {held.free_resting === 1 ? "it" : "them"} in the last 90 days.</p>}
-        <form className="phone-add" onSubmit={find}>
-          <label><span>Buy new numbers in area code</span><input value={area} onChange={event => setArea(event.target.value.replace(/\D/g, "").slice(0, 3))} inputMode="numeric" placeholder="512" size={5} required minLength={3} /></label>
-          <button type="submit" className="button raised" disabled={busy || area.length !== 3}>Find numbers</button>
-        </form>
-        {sale && (sale.length === 0 ? <p className="muted">Nothing is for sale in {area}. Try an area code near it.</p> : <fieldset className="numbers-for-sale" disabled={busy}>
-          <legend>For sale: pick the ones to buy</legend>
-          {sale.map(number => <label key={number.phone_number}><input type="checkbox" checked={picked.includes(number.phone_number)} onChange={event => setPicked(event.target.checked ? [...picked, number.phone_number] : picked.filter(phone => phone !== number.phone_number))} /> <span>{phoneWords(number.phone_number)}<small>{number.place ? `${number.place} · ` : ""}${number.upfront_cost} once, ${number.monthly_cost} a month</small></span></label>)}
+        <h3 className="number-search-title">Buy new numbers</h3>
+        <NumberSearchForm busy={busy} onFind={find} />
+        {sale && <NumbersFound found={sale} busy={busy} legend="For sale: pick the ones to buy" picked={picked} setPicked={setPicked} about={number => `${number.place ? `${number.place} · ` : ""}$${number.upfront_cost} once, $${number.monthly_cost} a month`}>
           <button type="button" className="button primary" disabled={!picked.length} onClick={buy}>{picked.length ? `Buy ${picked.length}: ${orderTotal(chosen)}` : "Buy"}</button>
-        </fieldset>)}
+        </NumbersFound>}
       </>}
       <NumberBuying auth={auth} org={org} canManage={canManage} onIncluded={setAllowed} />
       {held.history.length > 0 && <details><summary>What was done with its numbers</summary><ol className="access-history-list">{held.history.map((entry, at) => <li key={at}><time>{new Date(entry.at).toLocaleString()}</time><span>{eventWords(entry)}</span></li>)}</ol></details>}

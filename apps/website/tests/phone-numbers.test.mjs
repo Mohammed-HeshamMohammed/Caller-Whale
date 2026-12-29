@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { dueWords, eventWords, movedWords, moveWords, numberState, numbersIncluded, numbersLeft, numbersToBuy, orderEnded, orderTotal, paidWords, phoneWords, tidyMoveCode, usedBy, usedByAsk } from "@callerwhale/phone-numbers";
+import { canSearch, changeSearch, dueWords, eventWords, foundWords, movedWords, moveWords, NO_SEARCH, numbersIncluded, numbersLeft, numberState, numbersToBuy, orderEnded, orderTotal, paidWords, phoneWords, searchQuery, searchWords, tidyMoveCode, US_STATES, usedBy, usedByAsk } from "@callerwhale/phone-numbers";
 import { PLANS } from "../src/pricing/plans.ts";
 
 test("each plan comes with the numbers the pricing page promises, and Team with two a person", () => {
@@ -96,4 +96,28 @@ test("a moving code can be typed or pasted in any way", () => {
   for (const typed of ["abcde23456", "ABCDE-23456", " abcde 23456 ", "ABCDE–23456", "ABCDE-23456-7"]) assert.equal(tidyMoveCode(typed), "ABCDE-23456");
   assert.equal(tidyMoveCode("abc"), "ABC");
   assert.equal(tidyMoveCode("abcde-"), "ABCDE");
+});
+
+test("a search asks for what was typed, and only when it can be answered", () => {
+  const search = change => changeSearch(NO_SEARCH, change);
+  for (const [change, can] of [[{}, false], [{ where: "ends" }, false], [{ area: "51" }, false], [{ area: "512" }, true], [{ city: "A" }, false], [{ city: "Austin" }, true], [{ state: "TX" }, true], [{ digits: "7" }, false], [{ digits: "77" }, true], [{ city: "Austin", area: "5" }, false]])
+    assert.equal(canSearch(search(change)), can, JSON.stringify(change));
+  assert.equal(searchQuery(search({ area: "(512)", city: " New York ", state: "NY", digits: "7-7", where: "ends" })), "area_code=512&city=New+York&state=NY&digits=77&where=ends");
+  assert.equal(searchQuery(search({ state: "TX", where: "ends" })), "state=TX", "where means nothing without digits");
+  assert.equal(search({ digits: "512 555 0100 99" }).digits, "5125550100");
+  assert.equal(changeSearch(search({ digits: "5125550100" }), { area: "512" }).digits, "5125550", "7 digits come after an area code");
+});
+
+test("what was looked for is said in words", () => {
+  const words = change => searchWords(changeSearch(NO_SEARCH, change));
+  assert.equal(words({ area: "512" }), "with area code 512");
+  assert.equal(words({ city: "Austin", state: "TX", area: "512", digits: "77", where: "ends" }), "in Austin, TX with area code 512, ending in 77");
+  assert.equal(words({ state: "TX", digits: "77" }), "in Texas, with 77");
+  assert.equal(words({ digits: "77", where: "starts" }), "starting with 77");
+  assert.equal(words({ area: "512", digits: "77", where: "starts" }), "with area code 512, then 77");
+  assert.equal(foundWords({ ...NO_SEARCH, area: "512" }, 3, false), "");
+  assert.match(foundWords({ ...NO_SEARCH, area: "512" }, 3, true), /^No numbers with area code 512 right now\. These come close:$/);
+  assert.match(foundWords({ ...NO_SEARCH, area: "512" }, 0, false), /nothing close/);
+  assert.equal(US_STATES.length, 51);
+  assert.ok(US_STATES.every(([code, name]) => /^[A-Z]{2}$/.test(code) && name.length > 3));
 });

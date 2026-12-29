@@ -64,6 +64,9 @@ func TestOnlyStaffHandlePhoneNumbers(t *testing.T) {
 	if got, _ := e.call(admin, "", "GET", "/api/v1/platform/phone-numbers/for-sale?area_code=512", nil); got != 200 || last.path != "/internal/v1/numbers/for-sale?area_code=512" {
 		t.Errorf("for sale: %d %s", got, last.path)
 	}
+	if got, _ := e.call(admin, "", "GET", "/api/v1/platform/phone-numbers/for-sale?city=New+York&state=NY&digits=77&where=ends&org=x", nil); got != 200 || last.path != "/internal/v1/numbers/for-sale?city=New+York&digits=77&state=NY&where=ends" {
+		t.Errorf("for sale in a city: %d %s", got, last.path)
+	}
 	if got, _ := e.call(admin, "", "GET", "/api/v1/platform/agencies/x/phone-numbers", nil); got != 400 {
 		t.Errorf("not an id: %d", got)
 	}
