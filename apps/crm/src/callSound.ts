@@ -138,8 +138,9 @@ export function loudness(wave: ArrayLike<number>): number {
   return Math.min(1, Math.max(0, (decibels + 60) / 50));
 }
 
-// Nobody sees a call and declines it sooner than this after it was placed: the network, or the phone by itself, answered.
-const TOO_SOON_TO_DECLINE = 4;
+// Telnyx says "busy" (486) for a busy phone and also when its own network could not deliver the call: its call records then say Q.850
+// 34 or 41 instead of 17. On 29 December 2026 those took 2 to 6 seconds, and calls people really declined took 11 or more.
+const TOO_SOON_TO_DECLINE = 8;
 
 /** What a call that was never answered came to, from the carrier's reason (hangup_cause in services/telnyx/calls.go) and how many seconds it took. */
 export function unansweredReason(cause: string, sipCode = "", seconds = Infinity): string {
@@ -149,8 +150,8 @@ export function unansweredReason(cause: string, sipCode = "", seconds = Infinity
     case "user_busy":
     case "busy":
       return seconds < TOO_SOON_TO_DECLINE
-        ? "Their phone network said \"busy\" at once, too soon for them to have declined. They may be on another call, or their phone or network blocks your number."
-        : "Their phone network said \"busy\". They may be on another call, have declined, or block your number.";
+        ? "The call ended at once. They may be on another call, or the phone company could not reach their phone. If it happens every time, the phone company has a problem with this number."
+        : "Their line was busy, or they declined the call.";
     case "call_rejected":
     case "rejected":
       return "The call was declined, by them or by their phone or network.";
