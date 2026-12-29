@@ -81,8 +81,8 @@ test("the bar is empty in silence and full when someone talks close", () => {
 });
 
 test("the carrier's reasons for a call nobody answered are said in words", () => {
-  assert.match(unansweredReason("user_busy", "486", 6.1), /said "busy"\. They may be on another call, have declined, or block your number/);
-  assert.match(unansweredReason("user_busy", "486", 2.4), /at once, too soon for them to have declined/);
+  assert.equal(unansweredReason("user_busy", "480", 10.9), "Their line was busy, or they declined the call.");
+  for (const seconds of [2.4, 6.3]) assert.match(unansweredReason("user_busy", "486", seconds), /ended at once.*the phone company could not reach their phone/);
   assert.equal(unansweredReason("user_busy", "486", NaN), unansweredReason("user_busy"), "a call without times says nothing about how soon");
   assert.equal(unansweredReason("timeout"), "Nobody answered.");
   assert.equal(unansweredReason("unallocated_number"), "This number is not in service.");
