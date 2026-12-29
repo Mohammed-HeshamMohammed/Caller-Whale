@@ -101,6 +101,9 @@ Put in the image by the Dockerfile's `models` stage, under `/models`:
   P&C, int8 (CC-BY-4.0). A README beside each names the model, NVIDIA and the licence; NVIDIA does not endorse Caller Whale.
 - `vad/silero_vad.onnx`: Silero VAD (MIT), which tells when someone starts and stops talking.
 
+They are downloaded by name, and their publisher sometimes replaces a file under the same name. The image's build ends with
+`speech-engine -check`, which opens every model as the user the engine runs as, so one that cannot be opened stops the build.
+
 ### Real-estate words
 
 Parakeet hears ordinary English well but mishears the trade's words: on 20 call lines full of them (`tools/eval/lines_re.txt`,
