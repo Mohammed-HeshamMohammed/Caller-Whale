@@ -66,6 +66,7 @@ mindmap
       Email with leads, needs SES
       Texts in the Inbox, need registration
       Announcements on the server
+      Conversation with a client
     Planned
       Search, attachments
       Notifications when closed
@@ -84,6 +85,7 @@ every few seconds, so a missed message is only a short delay.
 | Replies, mentions, reactions, edits, deletes | In progress |
 | Polls | In progress |
 | Unread counts | In progress |
+| One conversation between each client and the agency | Built, to review: sent, received and shown on both sides, and the owner and admins choose who is in it ([D448](../../../2-work/plans/in-depth/people-teams-chats-clients/README.md)) |
 | Announcements | Built on the server, to review; screens planned |
 | Search | Planned |
 | Attachments | Planned |

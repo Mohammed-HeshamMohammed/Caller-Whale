@@ -4,7 +4,8 @@ Conversations between the people of a workspace: direct chats and groups, with r
 and unread counts. Later it also holds text threads with leads; the `sms` service will only carry them.
 
 **Status (2026-11-14):** the service, its tables and its tests are written and pass against a local PostgreSQL. It has not been run in
-a container, against the real authorization service, or against a real Centrifugo. The CRM's Inbox does not use it yet.
+a container, against the real authorization service, or against a real Centrifugo. The CRM's Inbox reads and writes its direct
+chats, groups and client conversations (`apps/crm/src/remote/messaging.ts`).
 
 ## How it works
 
@@ -80,11 +81,17 @@ and in conversations of more than 30 people is for the owner, admins and team le
 authz's roster (kept as long as a grant) and writes only when it changed since it last did, or a minute passed.
 
 **Client conversations (CRM-06, D137).** Each client someone is signed in for has one conversation with the agency (`kind: "client"`,
-`client_id`, titled "Client" until the apps show the client's name). It always holds the owner, admins and the client's own people
+`client_id`, titled "Client": the CRM shows the agency the client's name, and the client the agency's). It always holds the owner, admins and the client's own people
 (client-role members linked to that client in authz); the owner and admins add the managers and agents they choose, who may leave or
 be taken out. A client's people use only this conversation: they see no other, start none, and lose it when they are unlinked from
 the client. It is opened and kept in step by the agency's own requests, so it appears once someone in the agency has used
 conversations after the client's first person joined.
+
+**Names in a client conversation (D448).** The CRM's directory shows a client's people nobody, so they could not tell who writes to
+them. While an agency has a client signed in, this service keeps the name in each person's sign-in token (`names`, migration 0008,
+looked at once a minute), and a client conversation carries `names`: user id to name, for everyone who is or was in it. Row
+security gives a client's person no other name, and not who happened to open the conversation. Whoever leaves the agency loses
+theirs. Someone who has not opened the CRM since has none yet: the apps then say "Someone at" the agency.
 
 Live updates carry `type` (`conversation`, `message`, `message_changed`, `read`), `org_id`, `conversation_id` and, for messages, the message.
 
@@ -183,6 +190,6 @@ ordinary login) and are skipped without them. The personal chats tests also need
 ## Not done yet
 
 - Attachments, and notifications when the app is closed (an important announcement breaking through quiet hours comes with them, step 14).
-- The CRM's screens for team chats, announcements, group mentions and search.
+- The CRM's own screens for team chats, announcements (who may post, important ones), group mentions and search. Until then both show in the Inbox as groups with their own name.
 - Text threads with leads (`kind = 'lead'`, team notes): the columns exist, the requests do not. Texts with leads stay in the phone service (`services/telnyx`), and the CRM's Inbox shows both (D446).
 - The Centrifugo settings in `services/live/config.json` (the live server's own folder) and `deploy/compose.yml` are written from its documentation; the container has not been built or run locally (no Docker on the build machine).

@@ -73,6 +73,7 @@ type server struct {
 	now      func() time.Time
 
 	synced sync.Map // workspace id → syncedAt: when its team chats were last brought in step, and with what roster
+	named  sync.Map // workspace id|person → syncedAt: the name last kept for them (remember)
 }
 
 // req is one signed-in request. sc and st are filled for chat requests: the workspace (none in Personal) and the database the route
@@ -184,6 +185,9 @@ func (s *server) member(h handler) http.Handler {
 		}
 		if err == nil && !q.sc.external() {
 			err = s.follow(r.Context(), q.sc) // team, announcement and client chats follow the roster before anything is read or sent
+		}
+		if err == nil {
+			err = s.remember(r.Context(), q)
 		}
 		if err == nil {
 			err = h(q)

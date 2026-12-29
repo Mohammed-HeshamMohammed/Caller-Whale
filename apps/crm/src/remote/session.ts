@@ -23,6 +23,7 @@ export function remoteReducer(state, action) {
         overviewChanges: 0,
         pages: {},
         chat: [],
+        chatStatus: "",
         talk: null,
         leads: [],
         tasks: [],
@@ -47,7 +48,7 @@ export function remoteReducer(state, action) {
       return state.remote ? { ...state, teamFilter: action.team || "" } : state;
     case "CHAT_THREADS":
       // Team chats and groups from the messaging service (remote/messaging.ts); kept apart from the synced records, which each sync replaces.
-      return state.remote ? { ...state, chat: action.threads, chatOn: true } : state;
+      return state.remote ? { ...state, chat: action.threads, chatStatus: action.status, chatOn: state.chatOn || action.status === "ready" } : state;
     case "LEAD_THREADS":
       // Texts and emails with leads (remote/leadtalk.ts), kept apart from the synced records in the same way. `client` is what sends them.
       return state.remote ? { ...state, talk: { threads: action.threads, status: action.status, client: action.client } } : state;

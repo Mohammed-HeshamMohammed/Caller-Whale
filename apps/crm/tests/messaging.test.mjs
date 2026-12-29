@@ -1,7 +1,10 @@
 // Team chats from the messaging service, shaped for the Inbox: who said what, replies, reactions, polls, and what the person sends.
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { Messaging, mentionedIds, toThread } from "../src/remote/messaging.ts";
+import { capability, navCounts, noteSeenBy, visibleThreads } from "../src/model.ts";
+import { ROLES, seedState } from "../src/data.ts";
+import { isTeam, Messaging, mentionedIds, toThread } from "../src/remote/messaging.ts";
+import { remoteReducer } from "../src/remote/session.ts";
 
 const ME = "11111111-1111-4111-8111-111111111111";
 const MAYA = "22222222-2222-4222-8222-222222222222";
@@ -142,4 +145,110 @@ test("marking unread is this device's reminder until the conversation is opened 
   assert.equal(chat.has("c1"), true);
   assert.equal(chat.has("other"), false);
   chat.stop();
+});
+
+test("a team's chat and the announcements carry their own name, never a teammate's", () => {
+  for (const [kind, title] of [["team", "Tampa"], ["announcements", "Announcements"]]) {
+    const thread = toThread(conversation({ kind, title }), [], people, ME, NOW);
+    assert.deepEqual([thread.channel, thread.title, thread.preview], ["Group", title, "No messages yet"]);
+  }
+});
+
+const TAYLOR = "44444444-4444-4444-8444-444444444444", ACME = "55555555-5555-4555-8555-555555555555";
+const withClient = (more = {}) => conversation({
+  id: "k1", kind: "client", title: "Client", client_id: ACME, last_seq: 2, unread: 1, names: { [MAYA]: "Maya Chen", [TAYLOR]: "Taylor Reed", [ALEX]: "Alex Rivera" },
+  members: [{ user_id: MAYA, role: "member" }, { user_id: TAYLOR, role: "member" }], ...more,
+});
+const said = [message(1, ALEX, "Your calls start Monday", { conversation_id: "k1" }), message(2, TAYLOR, "Thank you", { conversation_id: "k1" })];
+
+test("a client's conversation has the client's name for the agency and the agency's for the client", () => {
+  const forAgency = toThread(withClient(), said, [...people, { id: TAYLOR, name: "Taylor Reed", roles: ["client"] }], MAYA, NOW, { clientName: "Acme Homes" });
+  assert.deepEqual([forAgency.channel, forAgency.title, forAgency.members], ["Partner", "Acme Homes", ["Maya Chen", "Taylor Reed"]]);
+  assert.equal(toThread(withClient(), said, [], MAYA, NOW).title, "Client", "until the clients' names are known");
+  const forClient = toThread(withClient(), said, [{ id: TAYLOR, name: "Taylor Reed" }], TAYLOR, NOW, { agency: "Harbor Homes" });
+  assert.deepEqual([forClient.title, forClient.members], ["Harbor Homes", ["Maya Chen", "Taylor Reed"]]);
+  assert.deepEqual(forClient.messages.map(item => [item.from, item.incoming]), [["Alex Rivera", true], ["Taylor Reed", false]], "someone taken out keeps their name beside what they wrote");
+  const unnamed = toThread(withClient({ names: {} }), said, [{ id: TAYLOR, name: "Taylor Reed" }], TAYLOR, NOW, { agency: "Harbor Homes" });
+  assert.equal(unnamed.messages[0].from, "Someone at Harbor Homes");
+  const added = toThread(withClient({ names: { [MAYA]: "Maya Chen" } }), [message(1, MAYA, "", { conversation_id: "k1", kind: "system", body: "added", mentions: [ALEX] })], [], TAYLOR, NOW, { agency: "Harbor Homes" });
+  assert.match(JSON.stringify(added.messages[0]), /Maya Chen added someone at Harbor Homes/);
+});
+
+/** The service as one side of a client's conversation sees it: `answer` is what GET /conversations does. */
+function partner(answer, options = {}) {
+  const calls = [], seen = [];
+  const ask = async (method, path, body) => {
+    calls.push([method, path.replace("/api/v1/messaging", ""), body]);
+    if (path.endsWith("/conversations")) return answer();
+    if (path.endsWith("/members") && options.refuse) throw new Error(options.refuse);
+    if (path.includes("/messages") && method === "GET") return { messages: said };
+    return {};
+  };
+  const chat = new Messaging({ base: "http://messaging", me: TAYLOR, people: [{ id: TAYLOR, name: "Taylor Reed" }], ask, live: false, interval: 3_600_000, onThreads: (threads, status) => seen.push({ threads, status }), ...options });
+  return { chat, calls, seen, last: () => seen.at(-1) };
+}
+
+test("a client's person has their one conversation, and writes in it", async t => {
+  const { chat, calls, last } = partner(async () => ({ conversations: [withClient()] }), { agency: "Harbor Homes" });
+  t.after(() => chat.stop());
+  await chat.start();
+  assert.deepEqual([last().status, last().threads.map(thread => [thread.title, thread.unread])], ["ready", [["Harbor Homes", true]]]);
+  await chat.send("k1", "When do we talk?");
+  assert.deepEqual(calls.find(([method, path]) => method === "POST" && path === "/conversations/k1/messages")[2].body, "When do we talk?");
+
+  // In the app: it is in their Inbox and counted, they may write, and nothing of the sample's is beside it.
+  let state = remoteReducer(seedState(), { type: "REMOTE_START", role: "client", remote: { user: { id: TAYLOR, name: "Taylor Reed" }, people: [], organization: "Harbor Homes", organizationId: "o1", capabilities: ["publicComment"] } });
+  assert.deepEqual([visibleThreads(state), state.chatStatus], [[], ""]);
+  state = remoteReducer(state, { type: "CHAT_THREADS", ...last() });
+  assert.deepEqual([visibleThreads(state).map(thread => thread.id), state.chatStatus, navCounts(state, ROLES.client).inbox], [["k1"], "ready", 1]);
+  assert.deepEqual([capability(state, "publicComment"), capability(state, "message")], [true, false]);
+});
+
+test("without a conversation the page knows why: not opened yet, not for this person, or no answer", async t => {
+  const none = partner(async () => ({ conversations: [] }));
+  await none.chat.start();
+  none.chat.stop();
+  assert.deepEqual(none.seen.map(item => item.status), ["loading", "ready"]);
+
+  let asked = 0;
+  const refused = partner(async () => { asked++; throw Object.assign(new Error("Your role cannot use conversations in this workspace."), { status: 403 }); }, { interval: 2 });
+  t.after(() => refused.chat.stop());
+  await refused.chat.start();
+  await new Promise(resolve => setTimeout(resolve, 20));
+  assert.deepEqual([refused.last().status, asked], ["refused", 1], "a partner is not asked for again and again");
+
+  let up = false;
+  const late = partner(async () => { if (!up) throw Object.assign(new Error("down"), { status: 0 }); return { conversations: [withClient()] }; }, { interval: 2 });
+  t.after(() => late.chat.stop());
+  await late.chat.start();
+  assert.equal(late.last().status, "error");
+  let state = remoteReducer(seedState(), { type: "REMOTE_START", role: "caller", remote: { user: { id: TAYLOR, name: "Taylor Reed" }, people: [], organizationId: "o1" } });
+  state = remoteReducer(state, { type: "CHAT_THREADS", ...late.last() });
+  assert.equal(Boolean(state.chatOn), false, "no direct chats or groups are offered while the service does not answer");
+  up = true;
+  for (let i = 0; i < 100 && late.last().status !== "ready"; i++) await new Promise(resolve => setTimeout(resolve, 2));
+  assert.deepEqual([late.last().status, late.last().threads.length], ["ready", 1], "it comes by itself once the service answers");
+});
+
+test("the agency reads which client it is, and the owner chooses who takes part", async t => {
+  let asked = 0;
+  const { chat, calls, last } = partner(async () => ({ conversations: [withClient()] }), { me: MAYA, people, clients: async () => (asked++, [{ id: ACME, name: "Acme Homes" }]) });
+  t.after(() => chat.stop());
+  await chat.start();
+  await chat.refresh();
+  assert.deepEqual([last().threads[0].title, last().threads[0].memberIds, asked], ["Acme Homes", [MAYA, TAYLOR], 1]);
+  assert.equal(await chat.setMembers("k1", [ALEX], []), "");
+  assert.deepEqual(calls.find(([, path]) => path.endsWith("/members"))[2], { add: [ALEX], remove: [] });
+  const no = partner(async () => ({ conversations: [withClient()] }), { refuse: "Only the owner and admins choose who is in a client's conversation." });
+  t.after(() => no.chat.stop());
+  await no.chat.start();
+  assert.match(await no.chat.setMembers("k1", [ALEX], []), /Only the owner and admins/);
+
+  assert.deepEqual([{ roles: ["client"] }, { roles: ["caller"] }, { roles: ["client", "caller"] }, {}].map(isTeam), [false, true, true, true], "a client's people are not offered for direct chats and groups");
+});
+
+test("a note says who outside the agency reads it: the client and the partners have a thread each (D255)", () => {
+  const agency = { remote: {}, role: "owner" };
+  assert.deepEqual(["shared", "partner", "internal", undefined].map(seen => noteSeenBy(agency, seen)), ["Shared with the client", "Shared with partners", "Internal", "Internal"]);
+  assert.deepEqual([noteSeenBy({ ...agency, role: "client" }, "partner"), noteSeenBy({ role: "caller" }, "shared")], ["Shared", "Shared with partner"]);
 });

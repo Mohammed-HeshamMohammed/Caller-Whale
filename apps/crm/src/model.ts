@@ -109,6 +109,14 @@ export function visibleTasks(state) {
   }
   return found;
 }
+/** Who outside the agency reads a note. Signed in, a property has two threads: the client's ("shared") and the partners' ("partner", D255). */
+export function noteSeenBy(state, visibility) {
+  if (!["shared", "partner"].includes(visibility)) return "Internal";
+  if (!state.remote) return "Shared with partner";
+  if (state.role === "client") return "Shared";
+  return visibility === "partner" ? "Shared with partners" : "Shared with the client";
+}
+
 /** Open counts per page that need the person's attention; the sidebar, top tabs and bell all read from here. */
 const navScopes = new WeakMap();
 export function navCounts(state, role) {
