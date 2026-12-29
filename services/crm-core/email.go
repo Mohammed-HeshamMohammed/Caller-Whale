@@ -107,6 +107,8 @@ func (s *server) emailRoutes(mux *http.ServeMux) {
 	mux.Handle("POST /api/v1/email/domains/{id}/check", s.member(s.checkDomain))
 	mux.Handle("GET /api/v1/leads/{id}/emails", s.member(s.leadEmails))
 	mux.Handle("POST /api/v1/leads/{id}/emails", s.member(s.sendLeadEmail))
+	mux.Handle("GET /api/v1/emails", s.member(s.myEmails))
+	mux.Handle("POST /api/v1/leads/{id}/emails/{conversation}/{action}", s.member(s.markEmails))
 	mux.HandleFunc("GET /api/v1/public/email/l/{token}", s.emailClick)
 	mux.HandleFunc("GET /api/v1/public/email/u/{token}", s.unsubscribePage)
 	mux.HandleFunc("POST /api/v1/public/email/u/{token}", s.unsubscribe)
@@ -186,7 +188,7 @@ func (s *server) emailSettings(q *req) error {
 	if err := tx.Commit(ctx); err != nil {
 		return err
 	}
-	writeJSON(q.w, 200, map[string]any{"postal_address": addr, "wait_minutes": wait, "set_up": s.mail != nil})
+	writeJSON(q.w, 200, map[string]any{"postal_address": addr, "wait_minutes": wait, "set_up": s.emailSetUp()})
 	return nil
 }
 
@@ -315,25 +317,32 @@ func (s *server) leadEmails(q *req) error {
 	}
 	defer tx.Rollback(ctx)
 	r := &run{s: s, ctx: ctx, sc: q.sc, tx: tx}
-	if l, err := r.lead(q.r.PathValue("id"), false); err != nil || l == nil || q.sc.external() {
+	l, err := r.lead(q.r.PathValue("id"), false)
+	if err != nil || l == nil || q.sc.external() {
 		return notFound("No such lead.")
+	}
+	_, refused := s.emailTo(ctx, tx, q.sc, l)
+	may, err := emailing(refused)
+	if err != nil {
+		return err
 	}
 	rows, err := queryJSON(ctx, tx, `SELECT jsonb_build_object('id', e.id, 'direction', e.direction, 'user_id', e.user_id, 'from', e.from_addr, 'to', e.to_addr,
 		'subject', e.subject, 'body', e.body, 'status', e.status, 'waiting', e.waiting, 'created_at', e.created_at,
+		'conversation', email_conversation(e.lead_id, e.subject),
 		'clicks', (SELECT coalesce(jsonb_agg(jsonb_build_object('url', k.url, 'clicks', k.clicks, 'last_click_at', k.last_click_at)) FILTER (WHERE k.clicks > 0), '[]')
 			FROM email_links k WHERE k.email_id = e.id))
 		FROM lead_emails e WHERE e.lead_id = $1 ORDER BY e.created_at`, q.r.PathValue("id"))
 	if err != nil {
 		return err
 	}
-	writeJSON(q.w, 200, map[string]any{"emails": rows})
+	writeJSON(q.w, 200, map[string]any{"emails": rows, "sending": may})
 	return nil
 }
 
 // sendLeadEmail is POST /api/v1/leads/{id}/emails {subject, body}: someone who works the lead writes to them from the client's or the
 // agency's verified domain, with the agency's address and an unsubscribe link at the end, and replies coming back here.
 func (s *server) sendLeadEmail(q *req) error {
-	if s.mail == nil || s.cfg.emailReplyDomain == "" || s.cfg.emailPublicURL == "" {
+	if !s.emailSetUp() {
 		return s.emailOff()
 	}
 	var body struct {
@@ -361,40 +370,11 @@ func (s *server) sendLeadEmail(q *req) error {
 	if err != nil {
 		return err
 	}
-	if lead == nil || !canEditLead(q.sc, lead) {
-		return notFound("The lead was not found, or is not one you work.")
-	}
-	to, err := mail.ParseAddress(asString(lead["email"]))
-	if err != nil {
-		return conflictErr("The lead has no email address that can receive mail.")
-	}
-	var unsubscribed bool
-	if err := tx.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM email_unsubscribes WHERE address = lower($1))`, to.Address).Scan(&unsubscribed); err != nil {
-		return err
-	}
-	if unsubscribed {
-		return conflictErr("This address unsubscribed from the agency's emails, bounced or complained.")
-	}
-	if err := emailAllowed(ctx, tx); err != nil {
-		return err
-	}
-	var agency, postal string
-	if err := tx.QueryRow(ctx, `SELECT name, postal_address FROM orgs WHERE id = cw_org()`).Scan(&agency, &postal); err != nil {
-		return err
-	}
-	if postal == "" {
-		return conflictErr("Set the agency's postal address first: every email carries it.")
-	}
-	// The lead's client's domain, else the agency's (D161, D319); only a verified one.
-	var domain, local string
-	err = tx.QueryRow(ctx, `SELECT domain, from_local FROM sending_domains WHERE status = 'verified' AND (client_id = $1::uuid OR client_id IS NULL)
-		ORDER BY client_id NULLS LAST LIMIT 1`, nullID(asString(lead["client_id"]))).Scan(&domain, &local)
-	if errors.Is(err, pgx.ErrNoRows) {
-		return conflictErr("This agency (or the lead's client) has no verified sending domain yet.")
-	}
+	route, err := s.emailTo(ctx, tx, q.sc, lead)
 	if err != nil {
 		return err
 	}
+	to, agency, postal, domain, local := route.to, route.agency, route.postal, route.domain, route.local
 	id, token := newUUIDString(), orgToken(q.sc.orgID)
 	// Links become tracked links (D316); opens are never tracked.
 	var links [][2]string

@@ -70,6 +70,17 @@ func (s *server) fullNumberTeams(ctx context.Context, sc scope) ([]string, error
 	return out, rows.Err()
 }
 
+// shownTo is a person's scope with how lead numbers are shown to them, for a service that asks for them.
+func (s *server) shownTo(ctx context.Context, sc scope) (scope, error) {
+	if seesFullNumbers(sc, grantReply{ManagedTeamIDs: sc.managed, DeputyTeamIDs: sc.deputyOf}) {
+		return sc, nil
+	}
+	var err error
+	sc.maskPhones = true
+	sc.fullTeams, err = s.fullNumberTeams(ctx, sc)
+	return sc, err
+}
+
 // maskPhone keeps a number's last four digits.
 func maskPhone(phone string) string {
 	d := nonDigits.ReplaceAllString(phone, "")

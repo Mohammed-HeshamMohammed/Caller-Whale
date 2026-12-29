@@ -124,12 +124,13 @@ export function AttachMenu({ thread, lead, leads, onAttach, onPoll }) {
   );
 }
 
-/** Emoji and GIFs in one panel. GIFs come from GIPHY and need VITE_GIPHY_API_KEY and a connection. */
+/** Emoji and GIFs in one panel, or emoji alone without `onGif`. GIFs come from GIPHY and need VITE_GIPHY_API_KEY and a connection. */
 export function ExpressionPanel({ online, onEmoji, onGif }) {
   const { open, setOpen, root } = usePopover();
   const [tab, setTab] = useState("Emoji");
   const [query, setQuery] = useState("");
   const [gifs, setGifs] = useState({ status: "idle", items: [], error: "" });
+  const name = onGif ? "Emoji and GIFs" : "Emoji";
   useEffect(() => {
     if (!open || tab !== "GIFs" || !GIPHY_KEY || !online) return undefined;
     const controller = new AbortController();
@@ -157,18 +158,20 @@ export function ExpressionPanel({ online, onEmoji, onGif }) {
   }, [open, tab, query, online]);
   return (
     <div className="chat-tool" ref={root}>
-      <button type="button" className="chat-tool-button" aria-label="Emoji and GIFs" title="Emoji and GIFs" aria-expanded={open} onClick={() => setOpen(!open)}>
+      <button type="button" className="chat-tool-button" aria-label={name} title={name} aria-expanded={open} onClick={() => setOpen(!open)}>
         <Smiley size={20} />
       </button>
       {open && (
-        <div className="chat-popover expression-panel" role="dialog" aria-label="Emoji and GIFs">
-          <div className="expression-tabs" role="tablist">
-            {["Emoji", "GIFs"].map(name => (
-              <button key={name} type="button" role="tab" aria-selected={tab === name} onClick={() => setTab(name)}>
-                {name}
-              </button>
-            ))}
-          </div>
+        <div className="chat-popover expression-panel" role="dialog" aria-label={name}>
+          {onGif && (
+            <div className="expression-tabs" role="tablist">
+              {["Emoji", "GIFs"].map(name => (
+                <button key={name} type="button" role="tab" aria-selected={tab === name} onClick={() => setTab(name)}>
+                  {name}
+                </button>
+              ))}
+            </div>
+          )}
           {tab === "Emoji" ? (
             <div className="emoji-groups">
               {EMOJI.map(([name, list]) => (
@@ -301,7 +304,7 @@ export function ChatMessage({ message, index, thread, me, canAct, onReply, onRea
   const quoted = Number.isInteger(message.replyTo) ? thread.messages[message.replyTo] : null;
   const votes = message.kind === "poll" ? message.poll.options.reduce((sum, option) => sum + option.votes.length, 0) : 0;
   // Like any messenger: your own messages carry no name; others' do only where several people talk.
-  const showName = message.incoming && ["Team", "Group", "Partner"].includes(thread.channel);
+  const showName = (message.incoming && ["Team", "Group", "Partner"].includes(thread.channel)) || message.byOther;
   return (
     <div id={"message-" + thread.id + "-" + index} className={"message " + (message.incoming ? "incoming" : "outgoing") + (message.kind ? " kind-" + message.kind : "")}>
       {showName && <small className="message-from">{message.from}</small>}
@@ -372,7 +375,9 @@ export function ChatMessage({ message, index, thread, me, canAct, onReply, onRea
       <span className="message-time">
         {String(message.at).replace(/ · Demo$/, "")}
         {message.draft && " · Not sent"}
+        {message.delivery && " · " + message.delivery}
       </span>
+      {message.problem && <small className="message-problem">{message.problem}</small>}
       {canAct && message.kind !== "system" && !message.draft && (
         <div className="message-actions">
           <button type="button" aria-label="Reply" title="Reply" onClick={() => onReply(index)}>

@@ -45,6 +45,7 @@ func (s *server) erase(ctx context.Context, e erasure) error {
 		// The conversations' threads, notes and alerts, by the leads the texts belonged to.
 		`DELETE FROM sms_notes WHERE org_id = $1 AND lead_id IN (SELECT lead_id FROM sms_messages WHERE org_id = $1 AND lead_id IS NOT NULL AND (` + match("from_number") + ` OR ` + match("to_number") + `))`,
 		`DELETE FROM sms_alerts WHERE org_id = $1 AND lead_id IN (SELECT lead_id FROM sms_messages WHERE org_id = $1 AND lead_id IS NOT NULL AND (` + match("from_number") + ` OR ` + match("to_number") + `))`,
+		`DELETE FROM sms_marks WHERE org_id = $1 AND lead_id IN (SELECT lead_id FROM sms_messages WHERE org_id = $1 AND lead_id IS NOT NULL AND (` + match("from_number") + ` OR ` + match("to_number") + `))`,
 		`DELETE FROM sms_threads WHERE org_id = $1 AND lead_id IN (SELECT lead_id FROM sms_messages WHERE org_id = $1 AND lead_id IS NOT NULL AND (` + match("from_number") + ` OR ` + match("to_number") + `))`,
 		`DELETE FROM webhook_events WHERE message_id IN (SELECT id FROM sms_messages WHERE org_id = $1 AND (` + match("from_number") + ` OR ` + match("to_number") + `))
 			OR call_id IN (SELECT id FROM calls WHERE org_id = $1 AND (` + match("from_number") + ` OR ` + match("to_number") + `))`,

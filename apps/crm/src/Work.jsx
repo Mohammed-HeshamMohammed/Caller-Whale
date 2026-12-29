@@ -1,6 +1,8 @@
 import { Fragment, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { PropertyMap } from "./PropertyMap.jsx";
 import { AttachMenu, ChatMessage, ExpressionPanel, MentionPicker, PollDialog, ReplyBar } from "./chat.jsx";
+import { LeadPicker, TalkEmpty, TextConversation, TextLead } from "./LeadTalk.jsx";
+import { textId } from "./remote/leadtalk.ts";
 import {
   Phone,
   PhoneDisconnect,
@@ -230,6 +232,7 @@ export function Calls({ target }) {
   const autoEligible = leads.filter(item => item.phone?.trim() && canEditLead(state, item.id));
   if (!capability(state, "call")) return <Empty title="Calling is outside this role">Your workspace only shows the actions available to you.</Empty>;
   if (new URLSearchParams(route.split("?")[1]).get("view") === "import" && state.remote && capability(state, "import")) return <ReadyModeImport />;
+  // The sample workspace's text: it only joins the sample Inbox. A signed-in workspace texts through TextLead.
   function sendCallSms(event) {
     event.preventDefault();
     if (!smsLead || !smsDraft.trim() || !capability(state, "message")) return;
@@ -622,7 +625,8 @@ export function Calls({ target }) {
       </div>}
       {handingOff && lead && <HandoffDialog lead={lead} onClose={() => { setHandingOff(false); setDraftSaved(value => value + 1); }} onSent={() => { setHandingOff(false); setDraftSaved(value => value + 1); }} />}
       {fillingForm && lead && <HandoffDialog fillOnly lead={lead} onClose={() => setFillingForm(false)} onSent={() => { setFillingForm(false); setDraftSaved(value => value + 1); }} />}
-      {smsLead && capability(state, "message") && (
+      {smsLead && state.remote && capability(state, "message") && <TextLead lead={smsLead} onClose={() => setSmsLeadId("")} />}
+      {smsLead && !state.remote && capability(state, "message") && (
         <Modal title="SMS" onClose={() => setSmsLeadId("")}>
           <p className="muted">To {smsLead.name} · {smsLead.phone}</p>
           <form onSubmit={sendCallSms}>
@@ -1934,6 +1938,7 @@ export function Inbox() {
   const [recipientMode, setRecipientMode] = useState("Phone number");
   const [newNumber, setNewNumber] = useState("");
   const leads = visibleLeads(state);
+  const talk = state.talk?.client;
 
   // Email lives in Mail; Inbox holds the chats.
   const all = visibleThreads(state).filter(thread => thread.channel !== "Email");
@@ -1951,8 +1956,28 @@ export function Inbox() {
   });
   const requested = new URLSearchParams(route.split("?")[1]).get("lead");
   const requestedThread = new URLSearchParams(route.split("?")[1]).get("thread");
-  const thread = threads.find(item => item.id === selected) || (requestedThread && threads.find(item => item.id === requestedThread)) || (requested && threads.find(item => item.leadId === requested)) || threads[0];
+  // One conversation stays open until the person opens another: not another when a newer text moves its own to the top, or when reading or
+  // archiving takes this one out of the list. Otherwise someone writing would find their words under another lead.
+  const named = Boolean(requestedThread || requested || selected);
+  const wanted = all.find(item => item.id === selected) || (requestedThread && all.find(item => item.id === requestedThread)) || (requested && all.find(item => item.leadId === requested && item.channel === "SMS")) || (requested && all.find(item => item.leadId === requested));
+  const thread = wanted || (named && state.remote ? undefined : threads[0]);
+  const openThread = thread?.id;
+  useEffect(() => setSelected(""), [route]);
+  useEffect(() => {
+    if (openThread && selected !== openThread) setSelected(openThread);
+  }, [openThread, selected]);
+  const showSection = name => {
+    setSection(name);
+    setSelected("");
+  };
   const lead = leads.find(item => item.id === thread?.leadId);
+  // Opened for a lead nobody has texted yet (their page, a call): their conversation opens empty, to write in.
+  const askedLead = talk && requested ? leads.find(item => item.id === requested) : null;
+  const askedId = askedLead?.id;
+  useEffect(() => {
+    if (askedId) talk.showLead({ id: askedId, name: askedLead.name, phone: askedLead.phone, address: askedLead.address });
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- once for each lead asked for, not at every change of their record
+  }, [talk, askedId]);
   const canMessage = capability(state, "message") || capability(state, "publicComment");
   const byNumber = newChannel === "SMS" && recipientMode === "Phone number" && state.role !== "client" && !state.remote;
   const me = state.remote ? state.remote.user.name : ROLES[state.role].person;
@@ -1969,15 +1994,16 @@ export function Inbox() {
   const recipient = byNumber ? smsRecipient(state, newNumber) : null;
   return (
     <>
-      <PageHeader title="Inbox" description="Email, SMS and team messages, with leads or phone numbers.">
+      <PageHeader title="Inbox" description={state.remote ? (state.role === "client" ? "Messages with your project team." : "Texts with leads, and chats with your team.") : "Email, SMS and team messages, with leads or phone numbers."}>
         {canMessage && (
           <Button
             variant="primary new-action"
             icon={Plus}
             onClick={() => {
               setNewLeadId(requested || leads[0]?.id || "");
-              setNewChannel(state.role === "client" ? "Partner" : state.chatOn ? "Direct" : "SMS");
-              if (state.chatOn && state.role !== "client") setNewLeadId(teammates[0]?.id || "");
+              setNewChannel(state.role === "client" ? "Partner" : state.chatOn && !requested ? "Direct" : "SMS");
+              if (state.chatOn && state.role !== "client" && !requested) setNewLeadId(teammates[0]?.id || "");
+              else if (talk) setNewLeadId(requested || "");
               setRecipientMode("Phone number");
               setNewNumber("");
               setGroupName("");
@@ -2012,7 +2038,7 @@ export function Inbox() {
             })}
           </div>
           {section !== "all" ? (
-            <button type="button" className="archive-entry back" onClick={() => setSection("all")}>
+            <button type="button" className="archive-entry back" onClick={() => showSection("all")}>
               <ArrowLeft size={17} />
               <strong>{section === "unread" ? "Unread" : "Archived"}</strong>
               <small>{section === "unread" ? "Conversations waiting on you" : "Conversations you set aside"}</small>
@@ -2020,14 +2046,14 @@ export function Inbox() {
           ) : (
             <>
               {unreadCount > 0 && (
-                <button type="button" className="archive-entry" onClick={() => setSection("unread")}>
+                <button type="button" className="archive-entry" onClick={() => showSection("unread")}>
                   <ChatCircleDots size={17} />
                   <strong>Unread</strong>
                   <span className="chip-count">{unreadCount}</span>
                 </button>
               )}
               {archivedCount > 0 && (
-                <button type="button" className="archive-entry" onClick={() => setSection("archived")}>
+                <button type="button" className="archive-entry" onClick={() => showSection("archived")}>
                   <Archive size={17} />
                   <strong>Archived</strong>
                   <span className="chip-count quiet">{archivedCount}</span>
@@ -2056,11 +2082,11 @@ export function Inbox() {
                 <span className="thread-body">
                   <span className="thread-top">
                     <strong>{item.title || person?.name || item.phone}</strong>
-                    <time>{item.messages.at(-1)?.at}</time>
+                    <time>{item.talk ? item.when : item.messages.at(-1)?.at}</time>
                   </span>
                   <span className="thread-preview">{item.preview}</span>
                   <span className="thread-meta">
-                    {item.channel} · {item.channel === "Group" ? item.members.length + " members" : item.chat ? "Direct chat" : person?.address || "Phone number"}
+                    {item.channel} · {item.channel === "Group" ? item.members.length + " members" : item.chat ? "Direct chat" : person?.address || item.address || "Phone number"}
                   </span>
                 </span>
                 {item.unread && <span className="unread-dot" aria-label="Unread" />}
@@ -2085,12 +2111,14 @@ export function Inbox() {
               ) : section === "archived" ? (
                 <Empty title="Nothing archived">Archive a conversation to keep it out of the way without deleting it.</Empty>
               ) : (
-                <Empty title="No conversations here">Start a conversation with a lead or phone number.</Empty>
+                <TalkEmpty of="texts">
+                  <Empty title="No conversations here">{state.remote ? "Start one with New conversation." : "Start a conversation with a lead or phone number."}</Empty>
+                </TalkEmpty>
               ))}
           </div>
         </Card>
         <Card className="conversation">
-          {thread && (lead || thread.phone || thread.channel === "Group" || thread.chat) ? (
+          {thread && (lead || thread.phone || thread.channel === "Group" || thread.chat || thread.talk) ? (
             <>
               <header>
                 <div>
@@ -2098,7 +2126,16 @@ export function Inbox() {
                   <small>
                     <Badge>{thread.channel}</Badge>
                     {thread.channel === "SMS" && (lead?.phone || thread.phone) ? <span>{lead?.phone || thread.phone}</span> : null}
-                    <span>{thread.channel === "Group" ? thread.members.join(", ") : thread.chat ? "Direct chat" : lead?.address || "Phone number"}</span>
+                    <span>{thread.channel === "Group" ? thread.members.join(", ") : thread.chat ? "Direct chat" : lead?.address || thread.address || "Phone number"}</span>
+                    {thread.answeredBy && !thread.mine && <span>{thread.answeredBy} answers</span>}
+                    {thread.handBack && (
+                      <span>
+                        You took over{" "}
+                        <button type="button" className="text-link" onClick={() => talk.answers(thread.id, "handback").then(answer => notify(answer.ok ? "Handed back" : answer.error))}>
+                          Hand back
+                        </button>
+                      </span>
+                    )}
                   </small>
                 </div>
                 <div className="conversation-actions">
@@ -2117,10 +2154,11 @@ export function Inbox() {
                     label={thread.archived ? "Unarchive conversation" : "Archive conversation"}
                     onClick={() => dispatch({ type: "ARCHIVE", id: thread.id, archived: !thread.archived })}
                   />
-                  {lead && <RoundButton label="Open conversation lead" onClick={() => navigate("work/leads/" + lead.id)} />}
+                  {(lead || thread.talk) && <RoundButton label="Open conversation lead" onClick={() => navigate("work/leads/" + thread.leadId)} />}
                 </div>
               </header>
-              <div className="message-history">
+              {thread.talk && <TextConversation thread={thread} />}
+              {!thread.talk && <div className="message-history">
                 {thread.messages.map((message, index) => (
                   <ChatMessage
                     key={message.id || index}
@@ -2146,8 +2184,8 @@ export function Inbox() {
                     onOpenLead={leadId => navigate("work/leads/" + leadId)}
                   />
                 ))}
-              </div>
-              {canMessage && (
+              </div>}
+              {canMessage && !thread.talk && (
                 <form
                   className="composer"
                   onSubmit={event => {
@@ -2177,7 +2215,7 @@ export function Inbox() {
                     </button>
                   </div>
                   <span className="composer-hint">Ctrl + Enter to send</span>
-                  <small className="demo-note">Prototype conversation · no real email or SMS is sent</small>
+                  {!thread.chat && <small className="demo-note">Prototype conversation · no real email or SMS is sent</small>}
                 </form>
               )}
               {polling && <PollDialog onSend={attach => send(attach)} onClose={() => setPolling(false)} />}
@@ -2210,6 +2248,15 @@ export function Inbox() {
                 setSelected(id);
                 setChannel("All");
                 setNewConversation(false);
+                return;
+              }
+              if (talk && newChannel === "SMS") {
+                const { id, name, phone, address } = leads.find(item => item.id === newLeadId);
+                setNewConversation(false);
+                setChannel("All");
+                setSection("all");
+                setSelected(textId(id));
+                talk.showLead({ id, name, phone, address });
                 return;
               }
               if (byNumber && recipient.error) return;
@@ -2265,7 +2312,7 @@ export function Inbox() {
             )}
             {newChannel === "Group" || newChannel === "Direct" ? null : byNumber ? <Field label="Phone number" help={newNumber ? recipient.error || (recipient.lead ? "Linked to " + recipient.lead.name : recipient.thread ? "Existing SMS conversation" : "Start an SMS conversation without creating a lead.") : "Include the country code for international numbers."}>
               <input type="tel" autoComplete="off" placeholder="e.g. +1 (813) 555-0101" value={newNumber} maxLength={28} onChange={event => setNewNumber(event.target.value)} required />
-            </Field> : <Field label="Related lead">
+            </Field> : talk ? <LeadPicker value={newLeadId} onChange={setNewLeadId} /> : <Field label="Related lead">
               <Select value={newLeadId} onChange={event => setNewLeadId(event.target.value)}>
                 {leads.map(lead => (
                   <option key={lead.id} value={lead.id}>
@@ -2280,18 +2327,18 @@ export function Inbox() {
                 onChange={event => {
                   setNewChannel(event.target.value);
                   // "Direct" chooses a teammate where the other channels choose a lead.
-                  setNewLeadId(event.target.value === "Direct" ? teammates[0]?.id || "" : requested || leads[0]?.id || "");
+                  setNewLeadId(event.target.value === "Direct" ? teammates[0]?.id || "" : talk ? requested || "" : requested || leads[0]?.id || "");
                 }}
               >
                 {state.chatOn && state.role !== "client" && <option value="Direct">Direct message</option>}
                 {state.role !== "client" && (
                   <>
                     <option>SMS</option>
-                    <option>Team</option>
+                    {!state.remote && <option>Team</option>}
                     {(!state.remote || state.chatOn) && <option>Group</option>}
                   </>
                 )}
-                <option>Partner</option>
+                {(!state.remote || state.role === "client") && <option>Partner</option>}
               </Select>
             </Field>
             <button type="submit" className="button primary" disabled={newChannel === "Group" ? !groupName.trim() || !groupMembers.length : byNumber ? Boolean(recipient.error) : !newLeadId}>

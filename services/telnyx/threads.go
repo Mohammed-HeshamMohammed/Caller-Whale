@@ -129,7 +129,8 @@ func (t threadRow) mustBeSender(me string) error {
 	return nil
 }
 
-// threadView is GET /api/v1/sms/threads/{lead}: the texts, the notes, and who sends and who may take over.
+// threadView is GET /api/v1/sms/threads/{lead}: the texts, the notes, who sends and who may take over, and whether a text may go to the
+// lead now (texting).
 func (s *server) threadView(ctx context.Context, sc scope, lead string) (map[string]any, error) {
 	info, t, err := s.leadThread(ctx, sc, lead)
 	if err != nil {
@@ -143,12 +144,19 @@ func (s *server) threadView(ctx context.Context, sc scope, lead string) (map[str
 	if err != nil {
 		return nil, err
 	}
+	for i := range msgs {
+		msgs[i] = info.shown(msgs[i])
+	}
 	notes, err := s.notes(ctx, sc.orgID, lead)
 	if err != nil {
 		return nil, err
 	}
+	may, err := s.texting(ctx, sc, info, t, lead)
+	if err != nil {
+		return nil, err
+	}
 	return map[string]any{
-		"messages": msgs, "notes": notes, "control": t, "sender_id": t.sender(), "your_rank": info.Rank,
+		"messages": msgs, "notes": notes, "texting": may, "control": t, "sender_id": t.sender(), "your_rank": info.Rank,
 		"may_send": t.sender() == "" || t.sender() == sc.userID, "may_take_over": t.mayTakeOver(info.Rank, sc.userID),
 		"may_hand_back": t.HolderID != nil && *t.HolderID == sc.userID,
 		"may_ask_back":  t.HolderID != nil && t.AssigneeID != nil && *t.AssigneeID == sc.userID,
@@ -173,7 +181,7 @@ func (s *server) notes(ctx context.Context, org, lead string) ([]map[string]any,
 	return out, rows.Err()
 }
 
-// threadAction is POST /api/v1/sms/threads/{lead}/{takeover|handback|ask-back|notes}.
+// threadAction is POST /api/v1/sms/threads/{lead}/{takeover|handback|ask-back|notes|read|archive|unarchive}.
 func (s *server) threadAction(ctx context.Context, sc scope, lead, action, note string) (map[string]any, error) {
 	info, t, err := s.leadThread(ctx, sc, lead)
 	if err != nil {
@@ -201,6 +209,8 @@ func (s *server) threadAction(ctx context.Context, sc scope, lead, action, note 
 			return nil, forbidden("Only the lead's agent asks for a taken-over conversation back.")
 		}
 		_, err = s.st.db.Exec(ctx, `UPDATE sms_threads SET back_asked_at = $3 WHERE org_id = $1 AND lead_id = $2`, sc.orgID, lead, s.now())
+	case "read", "archive", "unarchive":
+		err = s.markThread(ctx, sc, lead, action)
 	case "notes":
 		note = strings.TrimSpace(note)
 		if note == "" || len([]rune(note)) > 4000 {

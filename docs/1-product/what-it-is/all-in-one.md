@@ -1297,7 +1297,7 @@ had been logged by hand: stage, next step, callback task, do-not-call, the team'
 | **Templates** | Saved texts with the lead's name filled in. | Built, simulator, to review |
 | **Scheduled and bulk texts** | Send later, or one text to many leads (team leads and up). | Built, simulator, to review |
 | **Opt-out** | "STOP", "leave me alone" or "stop texting me" blocks at once. "Stop" inside a sentence waits for a person. | Built, simulator, to review |
-| **Texts in the Inbox** | Texts kept with the team's chats. | Planned |
+| **Texts in the Inbox** | Read and answered beside the team's chats and beside a call, with the reason when a text may not go. | Built, simulator, to review |
 
 ### Calling rules
 
@@ -1473,12 +1473,33 @@ flowchart TB
 | **Handoffs** | Leads passed between people, waiting to be accepted or declined, with the handoff form's questions and answers. |
 | **Tasks** | Callbacks, follow-ups and appointments, with dates. |
 | **Calendar** | Tasks and appointments by day. |
-| **Inbox** | Team chats and groups. See [team chat and inbox](in-depth/team-chat-and-inbox.md). |
-| **Mail** | Email with leads. |
+| **Inbox** | Texts with leads, and the team's chats and groups, newest first. A lead's texts are one conversation, answered by one person; a team lead, an admin or the owner can take it over and hand it back. When a text may not go, the conversation says why where the message box would be, with what helps: see [when a text or an email cannot go](#when-a-text-or-an-email-cannot-go). The **SMS** button beside a call opens the same conversation without leaving the call. See [team chat and inbox](in-depth/team-chat-and-inbox.md). |
+| **Mail** | Email with leads: one conversation per lead and subject, with Inbox, Sent, Drafts and Archived. New email goes to a lead with an email address, from the agency's own domain. |
 | **Source lists** | The lists that were imported, and their imports. See [lists and importing](in-depth/lists-and-importing.md). |
 | **Skip Tracing** | Checking a list's numbers. See [skip tracing](in-depth/skip-tracing.md). |
 | **Team** | Five tabs: People; Activity (Live now, Results); Goals; Call quality; Time & shifts. See [the Team page](#the-team-page). |
 | **Reports** | Calls, people reached, appointments, deals won and their value, by person, team and client. |
+
+#### When a text or an email cannot go
+
+The server decides, and the page asks it before anyone writes ([D446](../../2-work/plans/in-depth/people-teams-chats-clients/README.md)).
+There is never a dead button: the reason is on the page in plain words, with a button for what helps.
+
+| Why | What the person can do |
+| --- | --- |
+| The phone carriers have not approved the agency yet | The owner opens **Carrier registration**; everyone else reads that the owner does it |
+| The lead never agreed to texts | "They agreed on a call" or "They agreed on a form" |
+| Nobody was in contact for 6 months | Call, and ask again |
+| The lead asked for no more texts | Nothing, until they text START |
+| Their last text may mean "stop" | Answer whether it does |
+| It is outside the hours the lead may be texted | Write now: it goes out when they open |
+| Someone else answers this lead | Take over, or ask for the lead back |
+| Email to leads is not set up at Caller Whale | Nothing yet: it waits for Amazon SES |
+| The agency has no postal address or sending domain | The owner opens the email settings |
+| The lead unsubscribed, or has no email address or phone number | Open the lead |
+
+Texts come in within about 5 seconds, emails within a minute. What was sent shows Sending, Sent, Delivered or Not delivered. A caller
+sees the end of a phone number only. The sample workspace keeps its made-up conversations and sends nothing.
 
 The menu under your picture has your status, goals, account and sign-out. The Caller Whale menu has the workspace: overview, lists,
 sidebar, connection, sync and settings.
@@ -1543,6 +1564,24 @@ Managers (and a solo caller, for their own part) get these tabs. Each is split i
 | **Time & shifts** | Timesheets, Shifts | Worked time, late and absent per day, and each person's shift hours. |
 
 A pace marker ("should be here by now") is not shown on Goals: there are no working hours to measure a day against.
+
+### Settings
+
+Under the whale menu, Workspace settings. The owner and admins see everything; a team lead sees the first two and cannot change them.
+Every one is kept on the server and works at once ([D443](../../2-work/plans/in-depth/people-teams-chats-clients/README.md)).
+
+| Tab | What it decides |
+| --- | --- |
+| **Workspace** | The agency's name and time zone, calls a day for each caller, who works here, the dial pad and live captions. |
+| **Follow-up rules** | In how many days a missed call is tried again, after how many hours a handoff nobody answered becomes a task for the team's lead, and whether a qualified lead gets the task "Start the deal". Each can be off. |
+| **Handoff form**, **Statuses**, **Carrier registration** | What a handoff asks, when a status changes by itself, and the registration texts need. |
+| **Phone numbers** | Who calls and texts from each number. The owner also takes new ones the plan comes with (searched by area code, city, state or digits, [D445](../../2-work/plans/in-depth/people-teams-chats-clients/README.md)), puts one on hold, gives one back, and moves one to or from another agency with a code ([D444](../../2-work/plans/in-depth/people-teams-chats-clients/README.md)). Paying for more is in the dashboard. |
+| **People & permissions** | Who sees full phone numbers; what each role may do; the agency's own roles. |
+| **Communication** | Calling and texting hours (by the lead's clock, inside 8:00 to 21:00), the nearest number, recording for everyone or by team, how long recordings are kept, how long a text or email may wait, the postal address and the sending domain. |
+| **Services & storage** | Whether each part of Caller Whale works now, and how much file storage is used. |
+
+**Reports, Scheduled reports:** totals by email every Monday or on the 1st, about the agency, a team or a client, to whoever set it or to
+the client's people. The owner and admins set any; a team lead sets their teams'.
 
 ### For managers
 
@@ -1662,11 +1701,11 @@ mindmap
       Caller Whale's own emails
     Built, to review
       Email with leads, needs SES
+      Texts in the Inbox, need registration
       Announcements on the server
     Planned
       Search, attachments
       Notifications when closed
-      Texts in the Inbox
 ```
 
 ### Team chat (Inbox)
@@ -1686,11 +1725,12 @@ every few seconds, so a missed message is only a short delay.
 | Search | Planned |
 | Attachments | Planned |
 | Notifications when the app is closed | Planned |
-| Texts with leads in the same Inbox | Planned (texts live in the dialer for now; see [dialer and SMS](in-depth/dialer-and-sms.md)) |
+| Texts with leads in the same Inbox | Built, to review: sent, received and read in the Inbox and beside a call. They stay in the dialer, and the Inbox shows both ([D446](../../2-work/plans/in-depth/people-teams-chats-clients/README.md)). Live texting waits for the carrier registration; see [dialer and SMS](in-depth/dialer-and-sms.md) |
 
 ### Email with leads (Mail)
 
-**State:** built in `services/crm-core`, needs work and review. It needs Amazon's email service (SES) set up before it sends.
+**State:** built in `services/crm-core` and connected to the CRM's Mail page, to review. It needs Amazon's email service (SES) set
+up before it sends; until then Mail says that email to leads is not open yet.
 
 - **From the agency's own domain.** The owner or an admin adds the agency's domain (or a client's) and the DNS records Caller
   Whale gives them; once checked, emails go out from it.
@@ -2037,9 +2077,9 @@ mindmap
 
 ```mermaid
 flowchart TB
-    A["The agency pays"] --> P["Paddle,<br/>the payment provider"]
+    A["The agency pays"] --> P["Paddle or Stripe,<br/>the payment provider"]
     P --> Q{"Paid?"}
-    Q -->|"Yes"| T["Paddle tells Caller Whale,<br/>in a signed message"]
+    Q -->|"Yes"| T["The provider tells Caller Whale,<br/>in a signed message"]
     T --> C["✅ The plan is on. Money never<br/>passes through Caller Whale"]
     Q -->|"No"| G["7 days of grace,<br/>owner and admins warned"]
     G -->|"paid"| T
@@ -2093,7 +2133,7 @@ flowchart TB
 | **Used and ended links** | Used invitations stay listed for a week, saying who used them; an ended link says it no longer works. |
 | **Team leads' invitations** | The owner can make them wait for an approval before they are sent. |
 | **Access that ends** | An invitation, a staff role or a place in an agency can end after 1 to 365 days. Both people are emailed two days before. It ends even if whoever set it has since left. Never the owner or a founder. |
-| **Second approval** | A management invitation that gives system admin or an agency does nothing until another founder approves it. |
+| **Second approval** | A management invitation that gives system admin or an agency does nothing until the owner or cofounder approves it. What the owner and cofounder send themselves does not wait. |
 | **Access history** | Who was invited, accepted, changed or removed, and when; kept two years. |
 | **Access check-up** | Who has not been active for 30 days or more, and testers with no end date. |
 
@@ -2120,11 +2160,29 @@ only one. Built, to review: see [the staff dashboard](in-depth/staff-dashboard.m
 
 **State:** built (`services/billing`), needs work and review, and parked until the main steps are done. Checkout is not open.
 
-- **Money never passes through Caller Whale.** The payment provider (Paddle) takes it; Caller Whale records what the provider says.
-- **Plans** are planned as Solo, Duo, Team and Pro, with a trial for a new agency. Prices are drafts: see
+- **Money never passes through Caller Whale.** The payment provider (Paddle or Stripe) takes it; Caller Whale records what the provider says.
+- **Stripe** is built beside Paddle: a payment page, a page to manage the card and invoices, and plans paid by an emailed invoice. It is
+  connected to a Stripe test account only; nothing is on sale yet.
+- **Paying:** the agency's owner chooses a plan in the dashboard on the website, enters a fresh sign-in code and pays on Stripe's own page.
+  Nobody else in the agency can open it. Built, to review.
+- **Only people who call are paid for (D432).** Callers, closers and researchers always take a seat. The owner, admins and team leads take one
+  only while they make calls; without calls they are free on every plan, in any number, and still read, assign, coach and answer texts.
+
+  | Plan | Fits |
+  | --- | --- |
+  | Solo | One person who does everything, or one caller with managers above them |
+  | Duo | Two partners who both call, or two callers with managers above them |
+  | Team | 3 or more people who call, with managers above them |
+
+- **Team is for 3 people who call, or more.** The owner says how many, and pays for each; seats, minutes and the other limits follow that number.
+- **Moving to a bigger plan (D433):** the owner presses **Upgrade** on the dashboard, chooses any bigger plan, or more people on Team, and agrees
+  on Stripe's page, which shows the difference to pay today. Moving to a smaller plan goes through staff for now. Built, to review.
+- **Plans** are planned as Solo, Duo, Team and Pro, with a trial for a new agency. The website's prices
+  are the ones to be charged (Solo $199, Duo $299, Team $139 a person; decided 2026-12-27); Pro is not sold until its price is settled. See
   [pricing and market](../pricing-and-market/README.md).
 - **Call minutes, texts and AI use** are counted against the plan and against monthly budgets per team, person or client.
-- **Seats:** when a smaller plan leaves more people than seats, the owner picks who stays.
+- **Seats:** when a smaller plan leaves more people than seats, the owner picks who keeps one. Managers not picked stop making calls; the others
+  are suspended, not removed.
 - **Usage alerts:** the founders are emailed when an agency passes 80% or all of its minutes. Built, to review.
 - **Closing an agency** (by the owner) can be undone within 30 days.
 
@@ -2181,14 +2239,13 @@ mindmap
 
 ```mermaid
 flowchart TB
-    A["A dangerous action is asked for"] --> B{"Another founder<br/>to ask?"}
-    B -->|"No, and a founder asks"| R["✅ Done at once"]
-    B -->|"No, and a system admin asks"| X["❌ Refused"]
-    B -->|"Yes"| W["Waits"]
-    W --> D{"Another founder<br/>decides"}
+    A["A dangerous action is asked for"] --> B{"Who asks?"}
+    B -->|"The owner or cofounder,<br/>with a fresh second step"| R["✅ Done at once"]
+    B -->|"A system admin"| W["Waits"]
+    W --> D{"The owner or cofounder<br/>decides"}
     D -->|"Approves"| S{"May the asker<br/>still do it?"}
     S -->|"Yes"| R2["✅ Done once, as the asker"]
-    S -->|"No"| X
+    S -->|"No"| X["❌ Refused"]
     D -->|"Refuses"| X
     W -->|"the asker takes it back,<br/>or 7 days pass"| X
     classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
@@ -2221,12 +2278,12 @@ flowchart TB
 | **People** | One page per person: account, second steps, devices, agencies, and private notes kept by staff. Disable, enable or sign out everywhere; never oneself or a founder. Support can also resend the confirmation email, send a password-reset link (to the person's own email) and sign someone out everywhere; a viewer only looks. |
 | **Members** | Every member, searched, filtered, sorted and paged on the server (50 a page), so all are reachable. Number cards that filter (agency owners, joined this month, not seen in 30 days, two-step off, email not confirmed, not in an agency, disabled), a picker for one agency, columns that can be hidden and dragged, a ⋯ menu per row and a bar for the people picked, each showing only what the signed-in role may do. An owner's row opens their team. Only the owner and cofounder give memberships or export every member; system admins keep disable and enable. Every change is logged. A card per person on a phone. |
 | **Reviews** | Account resets, reported invitations, shared do-not-call (staff search, add and download the shared numbers; a confirmed number is marked on every agency's leads within a minute), status page incidents and planned maintenance, breach notices, second approvals. |
-| **Second approval** | Pausing an agency, giving a membership, breach notices, making a system admin, and management invitations that give system admin or an agency. |
+| **Second approval** | Pausing an agency, giving a membership, breach notices, making a system admin, and management invitations that give system admin or an agency. The owner and cofounder do these at once, with a second step done just now; what other staff ask for waits for one of them. |
 | **Calling and data** | Stop an agency's calls or texts, caps, legal hold, calling rules by area code, carrier standing, restores, shared learning, practice agencies (24 made-up leads, calls and texts stopped). **Captions and voicemail:** the owner picks, for every agency, how captions trade speed for accuracy (automatic, fastest, balanced, most accurate) and who tells a voicemail from a person (the server's setting, Telnyx standard or premium, our own detector, or off). Other staff see the choice. |
 | **Work** | The sales inbox (contact form messages come in by themselves, kept 180 days), tasks, renewals, abuse, traceback, privacy requests, business checks, contracts, agencies leaving, number transfers, outage reviews, on call, partner companies, playbooks. These are records and reminders: they do not do the thing. |
 | **Customer health** | A score, the first 90 days, plans ending. |
-| **Usage and money** | Money by month (income and costs together, and what is left), usage by agency and month, profit, payments and failed payments, revenue movement, retention, CSV. |
-| **Costs and income** | Owner and cofounders only. Add a cost or other income with the day it is from, costs per customer, and a **Debts** tab: what the company owes and what is owed to it, with an owner, a cofounder, a staff member or someone outside (a bank, a lender, a customer). Each debt has a reason, amount, currency, start day, optional due day and note; payments are added as made, a debt is Paid at zero and Overdue past its due day; totals and a by-person list. Borrowing is not income and lending is not a cost: payments show on their own "Debt payments" column and leave "Left" alone. Every change goes in the access history ([D429](../../2-work/plans/in-depth/all-in-one.md)). |
+| **Usage and money** | Money by month (income and costs together, and what is left), usage by agency and month, profit, payments and failed payments, revenue movement, retention, CSV. Calls and texts are what the phone company charged, read from its records every hour; phone numbers, storage and payment fees are the prices entered under Costs per customer; the AI is what it really cost. Payments made in Stripe's test mode show as "Test, no money" and are never income ([D435](../../2-work/plans/in-depth/people-teams-chats-clients/README.md)). |
+| **Costs and income** | Owner and cofounders only. Add a cost or other income with the day it is from, costs per customer (a phone number, a GB, a payment, and a call minute for months without the phone company's own charges), and a **Debts** tab: what the company owes and what is owed to it, with an owner, a cofounder, a staff member or someone outside (a bank, a lender, a customer). Each debt has a reason, amount, currency, start day, optional due day and note; payments are added as made, a debt is Paid at zero and Overdue past its due day; totals and a by-person list. Borrowing is not income and lending is not a cost: payments show on their own "Debt payments" column and leave "Left" alone. Every change goes in the access history ([D429](../../2-work/plans/in-depth/all-in-one.md)). |
 | **Search** | The top bar, or Ctrl+K: every page, tab and setting, open work, help articles, agencies, members, staff, invitations and support conversations. |
 | **Feature switches** | Every switch, which agencies have it on, and a change log. |
 | **Announcements** | To everyone, trials, one plan or chosen agencies. |
@@ -2539,7 +2596,7 @@ pie showData
 | Recycle bin, restoring to a day the owner picks | Built, to review | |
 | Data requests (access and delete) | In progress | |
 | Legal hold | Built, to review | |
-| Billing, plans, budgets | Built, parked, to review | Checkout is not open. |
+| Billing, plans, budgets | Built, parked, to review | Checkout is not open: nothing is on sale yet. Stripe is built beside Paddle with the owner's payment buttons on the website, and connected to a test account only. |
 
 ### Looking after the agencies
 
@@ -2648,7 +2705,7 @@ mindmap
 | **Open link** | An invitation without an email address: the first person to open it and sign in gets it. |
 | **Founder** | Caller Whale's owner or cofounder. |
 | **System admin, Support, Viewer, Tester** | Caller Whale's other staff roles; see [the staff dashboard](in-depth/staff-dashboard.md#who-may-open-it). |
-| **Second approval** | Another founder's yes before a dangerous staff action runs. |
+| **Second approval** | The owner's or cofounder's yes before a dangerous action another staff member asks for runs. Their own never wait. |
 | **Legal hold** | Staff's mark on an agency: none of its leads can be deleted until it is lifted. |
 | **Traceback** | A carrier or regulator asking who made a call. |
 | **Practice agency** | An agency with made-up leads whose calls and texts stay stopped. |
@@ -4137,9 +4194,9 @@ flowchart TD
     S -->|"Yes"| W["Waits for the owner or an admin:<br/>not emailed, the link answers not found"]
     S -->|"No"| L["The link works"]
     K -->|"Into an agency,<br/>by the owner or an admin"| L
-    K -->|"Into the management, giving<br/>system admin or an agency"| F{"Another founder<br/>to ask?"}
-    F -->|"Yes"| W2["Waits for the other founder"]
-    F -->|"No"| L
+    K -->|"Into the management, giving<br/>system admin or an agency"| F{"Sent by the owner<br/>or cofounder?"}
+    F -->|"No"| W2["Waits for the owner<br/>or cofounder"]
+    F -->|"Yes"| L
     K -->|"Into the management,<br/>anything else"| L
     W -->|"Approved"| L
     W2 -->|"Approved"| L
@@ -4903,7 +4960,7 @@ flowchart LR
     CW --> As["assistant"] -->|"drafts, summaries"| AI["AI providers"]
     CW --> Notif["notifications"] -->|"Caller Whale's emails"| SMTP["Mail server"]
     CW --> Bill["billing"]
-    Paddle["Paddle"] -->|"signed messages<br/>about payments"| Bill
+    Paddle["Paddle and Stripe"] -->|"signed messages<br/>about payments"| Bill
     classDef default fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
     classDef good fill:#DCFCE7,stroke:#16A34A,color:#14532D
     classDef stop fill:#FEE2E2,stroke:#DC2626,color:#7F1D1D
@@ -4914,7 +4971,7 @@ flowchart LR
     class CW hub
 ```
 
-Paddle also sends billing signed messages about payments, through the gateway.
+Paddle and Stripe also send billing signed messages about payments, through the gateway.
 
 ### Who talks to whom inside
 
@@ -5009,6 +5066,6 @@ flowchart LR
 2. **Each part owns its data.** Its own database or schema, and its own login. No part reads another's tables.
 3. **Tokens, not calls.** Every part checks a person's token with auth's public keys, instead of asking auth each time.
 4. **One sender of Caller Whale's emails.** Only notifications holds a mail login.
-5. **Money never passes through.** Paddle takes payments; billing records what Paddle's signed messages say.
+5. **Money never passes through.** Paddle or Stripe takes payments; billing records what their signed messages say.
 6. **Separate on purpose.** Calls and texts each get their own containers when the split is finished, so a burst of texts never
    delays a call.
