@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { useCrm } from "./context.jsx";
 import { api } from "./remote/api.ts";
 import { Button, Card, Checkbox } from "./ui.jsx";
+import { SkeletonLines } from "./Skeleton.jsx";
 
 const START = { missed_call_days: 1, handoff_wait_hours: 24 };
 
@@ -51,7 +52,7 @@ export function FollowUpRules({ notify }) {
     <Card title="Follow-up rules" subtitle={rules && locked ? "What happens by itself. The owner or an admin changes these." : "What happens by itself, so no lead is forgotten."}>
       {error && <p className="notice bad" role="alert">{error}</p>}
       {!rules ? (
-        !error && <p className="muted">Loading…</p>
+        !error && <SkeletonLines />
       ) : (
         <form onSubmit={save}>
           <div className="rule-row">

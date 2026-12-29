@@ -1,53 +1,71 @@
-import { useState } from "react";
-import { ArrowUpRight, Phone } from "@phosphor-icons/react";
+import { useEffect, useState } from "react";
+import { ArrowUpRight, Phone, PhoneIncoming, PhoneOutgoing } from "@phosphor-icons/react";
 import { useCrm } from "./context.jsx";
 import { useCallSession } from "./callSession.ts";
 import { calling } from "./calling.ts";
 import { dialerTarget } from "./dialer.ts";
-import { callDuration, talkSeconds, visibleCallLog } from "./callLog.ts";
-import { Button, DataTable, Empty, Search, Segmented, Select, useTableView } from "./ui.jsx";
+import { callAgent, callDirection, callDuration, callMoment, matchingCalls, talkSeconds, visibleCallLog } from "./callLog.ts";
+import { Recording } from "./Recording.jsx";
+import { SkeletonRows } from "./Skeleton.jsx";
+import { usePeriod } from "./Period.jsx";
+import { Button, DataTable, Empty, Search, Select, downloadCsv, useTableView } from "./ui.jsx";
 import { capability } from "./model.ts";
+import { knownAs } from "./remote/names.ts";
+import { usePage } from "./usePage.js";
 
-const DAY = 86400000;
-const RANGES = [["all", "All"], ["today", "Today"], ["week", "7 days"], ["month", "30 days"]];
-const when = call => call.startedAt || new Date(call.at).getTime();
-const whenText = call => new Date(when(call)).toLocaleString("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
+const DIRECTIONS = { incoming: ["Incoming", PhoneIncoming], outgoing: ["Outgoing", PhoneOutgoing] };
+const ROWS = 200; // asked for at a time
+const MOST = 1000; // the most one answer sends
+const whenText = call => new Date(callMoment(call)).toLocaleString("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
+const directionText = call => DIRECTIONS[callDirection(call)]?.[0] || "";
 
 export function CallLog({ onCall }) {
   const { state, navigate, notify } = useCrm();
   const session = useCallSession();
   const [search, setSearch] = useState("");
-  const [range, setRange] = useState("all");
+  const [term, setTerm] = useState("");
+  const { from, to, asked: dates, chooser } = usePeriod("all");
   const [outcome, setOutcome] = useState("");
-  const [caller, setCaller] = useState("");
+  const [agent, setAgent] = useState("");
+  const [direction, setDirection] = useState("");
+  const [asked, setAsked] = useState(ROWS);
+  useEffect(() => {
+    const timer = setTimeout(() => setTerm(search.trim()), 350);
+    return () => clearTimeout(timer);
+  }, [search]);
+  useEffect(() => setAsked(ROWS), [from, to, outcome, agent, direction, term]);
+  // This device holds only some of a big workspace's leads, so the server is asked for the calls of all of them.
+  const { answer, waiting, partial } = usePage("calls", { ...dates, outcome, agent, direction, q: term, rows: asked });
   const all = visibleCallLog(state);
-  const start = range === "today" ? new Date().setHours(0, 0, 0, 0) : range === "week" ? Date.now() - 7 * DAY : range === "month" ? Date.now() - 30 * DAY : 0;
-  const entries = all.filter(call =>
-    when(call) >= start &&
-    (!outcome || call.outcome === outcome) &&
-    (!caller || call.agent === caller) &&
-    [call.name, call.phone, call.outcome, call.notes].join(" ").toLowerCase().includes(search.toLowerCase()));
-  const outcomes = [...new Set(all.map(call => call.outcome).filter(Boolean))].sort();
-  const callers = [...new Set(all.map(call => call.agent).filter(Boolean))].sort();
+  // Beyond what the server sent, the calls held here have gaps: nothing older than its oldest one is listed. (Rows are timed to the minute.)
+  const complete = partial && answer.oldest ? Math.floor(Date.parse(answer.oldest) / 60000) * 60000 : 0;
+  const matching = matchingCalls(all, { from, to, outcome, agent, direction, term: search });
+  const entries = matching.filter(call => callMoment(call) >= complete);
+  const total = partial ? Math.max(entries.length, answer.total + matching.filter(call => !call.leadId).length) : entries.length;
+  const outcomes = [...new Set([...(answer?.outcomes || []), ...all.map(call => call.outcome)].filter(Boolean))].sort();
+  const people = state.remote?.people || [];
+  const agents = new Map([
+    ...(answer?.callers || []).map(item => [item.id, knownAs(item.id, item.name) || people.find(person => person.id === item.id)?.name || "Former member"]),
+    ...all.filter(callAgent).map(call => [callAgent(call), call.agent]),
+  ]);
+  const choices = [...agents].sort((a, b) => a[1].localeCompare(b[1]));
+  const filtering = Boolean(from || to || outcome || agent || direction || search.trim());
   const busy = session.active || session.awaitingOutcome;
   const table = useTableView(
     entries,
     {
-      when: { value: when },
+      when: { value: callMoment },
       lead: { value: call => call.name || call.phone || "" },
+      direction: { value: directionText },
       outcome: { value: call => call.outcome || "" },
       talk: { value: call => talkSeconds(call) || 0 },
       caller: { value: call => call.agent || "" },
+      recording: { value: call => (call.recordingId ? 1 : 0) },
     },
     "calls-log",
   );
   const download = () => {
-    const quote = value => `"${String(value ?? "").replace(/"/g, '""')}"`;
-    const lines = [["When", "Lead", "Number", "Outcome", "Talk time", "Caller", "Notes"], ...entries.map(call => [new Date(when(call)).toISOString(), call.name || "", call.phone || "", call.outcome || "", callDuration(call), call.agent || "", call.notes || ""])];
-    const url = URL.createObjectURL(new Blob([lines.map(line => line.map(quote).join(",")).join("\r\n")], { type: "text/csv" }));
-    const link = Object.assign(document.createElement("a"), { href: url, download: "call-log.csv" });
-    link.click();
-    URL.revokeObjectURL(url);
+    downloadCsv("call-log.csv", [["When", "Lead", "Number", "Direction", "Outcome", "Talk time", "Handled by", "Notes"], ...entries.map(call => [new Date(callMoment(call)).toISOString(), call.name || "", call.phone || "", directionText(call), call.outcome || "", callDuration(call), call.agent || "", call.notes || ""])]);
   };
   const callAgain = async call => {
     const target = dialerTarget(state, call.phone || "");
@@ -61,13 +79,14 @@ export function CallLog({ onCall }) {
     {state.remote && capability(state, "import") && <div className="import-actions"><Button onClick={() => navigate("work/calls?view=import")}>Import ReadyMode history</Button></div>}
     <div className="call-log-tools">
       <Search label="Search call log" placeholder="Search calls…" value={search} onChange={setSearch} />
-      <Segmented label="Period" value={range} options={RANGES.map(([id, label]) => ({ id, label }))} onChange={setRange} />
+      {chooser}
+      <Select aria-label="Direction" value={direction} onChange={event => setDirection(event.target.value)}><option value="">Incoming and outgoing</option><option value="incoming">Incoming</option><option value="outgoing">Outgoing</option></Select>
       {outcomes.length > 1 && <Select aria-label="Outcome" value={outcome} onChange={event => setOutcome(event.target.value)}><option value="">Every outcome</option>{outcomes.map(item => <option key={item} value={item}>{item}</option>)}</Select>}
-      {callers.length > 1 && <Select aria-label="Caller" value={caller} onChange={event => setCaller(event.target.value)}><option value="">Every caller</option>{callers.map(item => <option key={item} value={item}>{item}</option>)}</Select>}
-      <Button onClick={download} disabled={!entries.length}>Download CSV</Button>
+      {choices.length > 1 && <Select aria-label="Handled by" value={agent} onChange={event => setAgent(event.target.value)}><option value="">Everyone</option>{choices.map(([id, name]) => <option key={id} value={id}>{name}</option>)}</Select>}
+      <Button onClick={download} disabled={!entries.length}>{total > entries.length ? `Download these ${entries.length.toLocaleString()} (CSV)` : "Download CSV"}</Button>
     </div>
     {entries.length === 0 ? (
-      <Empty title={all.length ? "No matching calls" : "No calls yet"}>{all.length ? "Change the search or filters." : "Calls you finish appear here, including numbers without a lead."}</Empty>
+      waiting ? <SkeletonRows rows={6} columns={7} /> : <Empty title={filtering ? "No matching calls" : "No calls yet"}>{filtering ? "Change the search or filters." : "Calls you finish appear here, including numbers without a lead."}</Empty>
     ) : (
       <DataTable
         view={table}
@@ -76,9 +95,18 @@ export function CallLog({ onCall }) {
         columns={[
           { id: "when", label: "When", cell: call => whenText(call) },
           { id: "lead", label: "Lead", cell: call => <>{call.name || call.phone}{call.name && call.phone && <small className="muted call-log-note">{call.phone}</small>}{call.notes && <small className="muted call-log-note">{call.notes}</small>}</> },
+          {
+            id: "direction",
+            label: "Direction",
+            cell: call => {
+              const [label, Icon] = DIRECTIONS[callDirection(call)] || [];
+              return label ? <span className="call-log-direction"><Icon size={15} aria-hidden="true" />{label}</span> : "—";
+            },
+          },
           { id: "outcome", label: "Outcome", cell: call => <>{call.outcome}{call.endedBy === "contact" && <small className="muted call-log-note">Contact hung up</small>}{call.source === "readymode" && <small className="muted call-log-note">ReadyMode</small>}</> },
           { id: "talk", label: "Talk time", cell: call => callDuration(call) || "—" },
-          { id: "caller", label: "Caller", cell: call => call.agent || "—" },
+          { id: "caller", label: "Handled by", cell: call => call.agent || "—" },
+          { id: "recording", label: "Recording", cell: call => (call.recordingId ? <Recording id={call.recordingId} label={call.details?.voicemail ? "Play message" : "Play"} /> : "—") },
         ]}
         trailing={{
           head: <span className="sr-only">Actions</span>,
@@ -91,6 +119,12 @@ export function CallLog({ onCall }) {
           },
         }}
       />
+    )}
+    {total > entries.length && (
+      <div className="show-more">
+        <span>Showing the latest {entries.length.toLocaleString()} of {total.toLocaleString()} calls{asked >= MOST ? ". Choose dates or a filter to see the others." : ""}</span>
+        {asked < MOST && <Button onClick={() => setAsked(asked + ROWS)}>Show more</Button>}
+      </div>
     )}
   </div>;
 }

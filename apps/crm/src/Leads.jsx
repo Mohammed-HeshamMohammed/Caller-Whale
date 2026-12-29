@@ -16,6 +16,8 @@ import { leadSource } from "./lead-source.ts";
 import { activeTeam, hasTeamSwitch } from "./team-switch.ts";
 import { STEP_TYPES, nextStepOf } from "./next-step.ts";
 import { api, request } from "./remote/api.ts";
+import { PHONE_PATTERN } from "@callerwhale/phone-numbers";
+import { LEAD_FILE_ENDINGS, leadFileProblem } from "./fileCheck.ts";
 import { phoneHistory } from "./phone-history.ts";
 import {
   Badge,
@@ -313,7 +315,7 @@ export function Leads() {
         client ? (
           <PropertyMap rows={windowLeads} title="Shared property map" />
         ) : (
-          <LeadsMap leads={windowLeads} total={state.remote ? state.leadsTotal : 0} />
+          <LeadsMap leads={windowLeads} total={state.remote ? state.leadsTotal : 0} ask={serverMode ? { q: term, stage: stage === "All stages" ? "" : stage, assignee: assigneeId, team } : null} />
         )
       ) : (
         <div className={"card table-card" + (selected.length ? " has-selection" : "")} ref={card}>
@@ -699,7 +701,7 @@ export function LeadDetail({ id }) {
                     <label className="sr-only" htmlFor="lead-note">
                       Add a lead note
                     </label>
-                    <textarea
+                    <textarea maxLength={20000}
                       id="lead-note"
                       placeholder={client ? "Ask a question about this property…" : "What should the next person know?"}
                       value={note}
@@ -736,7 +738,7 @@ export function LeadDetail({ id }) {
                             notify("Note updated");
                           }}
                         >
-                          <textarea
+                          <textarea maxLength={20000}
                             aria-label="Edit note"
                             value={editingNote.text}
                             onChange={event => setEditingNote({ ...editingNote, text: event.target.value })}
@@ -1075,25 +1077,25 @@ export function NewLead() {
         <h2>Lead details</h2>
         <div className="form-grid">
           <Field label="Property owner">
-            <input name="name" autoComplete="off" required placeholder="Full name" />
+            <input maxLength={200} name="name" autoComplete="off" required placeholder="Full name" />
           </Field>
           <Field label="Property address">
-            <input name="address" required placeholder="Street address" />
+            <input maxLength={300} name="address" required placeholder="Street address" />
           </Field>
           <Field label="City">
-            <input name="city" required defaultValue="Tampa" />
+            <input maxLength={120} name="city" required defaultValue="Tampa" />
           </Field>
           <Field label="State / region">
-            <input name="region" defaultValue="FL" />
+            <input maxLength={120} name="region" defaultValue="FL" />
           </Field>
           <Field label="Country">
-            <input name="country" defaultValue="US" />
+            <input maxLength={80} name="country" defaultValue="US" />
           </Field>
           <Field label="Unit / address line 2">
-            <input name="unit" />
+            <input maxLength={60} name="unit" />
           </Field>
           <Field label="ZIP code">
-            <input name="zip" placeholder="ZIP or postal code" />
+            <input maxLength={20} name="zip" placeholder="ZIP or postal code" />
           </Field>
           <Field label="Latitude" help="Optional · both coordinates are needed for a map pin.">
             <input name="latitude" type="number" min="-90" max="90" step="any" />
@@ -1102,10 +1104,10 @@ export function NewLead() {
             <input name="longitude" type="number" min="-180" max="180" step="any" />
           </Field>
           <Field label="Phone">
-            <input name="phone" type="tel" placeholder="+1 (813) 555-0100" />
+            <input maxLength={40} pattern={PHONE_PATTERN} title="Digits, spaces, and + ( ) - . An extension ends with ext. 12" name="phone" type="tel" placeholder="+1 (813) 555-0100" />
           </Field>
           <Field label="Email">
-            <input name="email" type="email" placeholder="owner@example.com" />
+            <input maxLength={254} name="email" type="email" placeholder="owner@example.com" />
           </Field>
           <Field label="Responsible person">
             <Select name="assignee" defaultValue={ROLES[state.role].person}>
@@ -1119,12 +1121,12 @@ export function NewLead() {
           </Field>
           {capability(state, "finance") && (
             <Field label="Estimated property value">
-              <input name="value" type="number" min="0" placeholder="250000" />
+              <input max="999999999999" name="value" type="number" min="0" placeholder="250000" />
             </Field>
           )}
         </div>
         <Field label="What do we know so far?">
-          <textarea name="context" placeholder="Seller plans, property context, or the next conversation…" />
+          <textarea maxLength={20000} name="context" placeholder="Seller plans, property context, or the next conversation…" />
         </Field>
         <div className="form-actions">
           <Button icon={ArrowLeft} onClick={() => navigate("work/leads")}>
@@ -1166,7 +1168,7 @@ function NextStepCell({ step, client }) {
 function NextStepPanel({ lead, tasks, client }) {
   const { state, dispatch, notify, navigate } = useCrm();
   const step = nextStepOf(lead, tasks);
-  const me = state.remote ? state.remote.user?.name : ROLES[state.role].person;
+  const me = ROLES[state.role].person;
   const canSchedule = !client && (capability(state, "edit") || capability(state, "review"));
   const people = capability(state, "assign") ? [...new Set([lead.assignee, me, ...assignableNames(state)].filter(name => name && name !== "Unassigned"))] : [me];
   const [form, setForm] = useState(null);
@@ -1238,7 +1240,7 @@ function NextStepPanel({ lead, tasks, client }) {
             </Select>
           </Field>
           <Field label="Note (optional)">
-            <input value={form.title} placeholder={form.type + " · " + lead.name} onChange={event => setForm({ ...form, title: event.target.value })} />
+            <input maxLength={300} value={form.title} placeholder={form.type + " · " + lead.name} onChange={event => setForm({ ...form, title: event.target.value })} />
           </Field>
           <Field label="Day">
             <DatePicker aria-label="Step day" min={today()} value={form.date} onChange={event => setForm({ ...form, date: event.target.value })} />
@@ -1276,7 +1278,7 @@ function NextStepPanel({ lead, tasks, client }) {
 const fileSize = bytes => (bytes >= 1048576 ? (bytes / 1048576).toFixed(1) + " MB" : Math.max(1, Math.round(bytes / 1024)) + " KB");
 
 /** A lead's documents: files people uploaded (contracts, photos, statements), each internal or shared with the lead's clients, with
- * who added it and when; plus the list the lead came from. Files live in the CRM's server, up to 10 MB each. */
+ * who added it and when; plus the list the lead came from. Files live in the CRM's server, up to 25 MB each. */
 function LeadDocuments({ lead, client }) {
   const { state, notify, navigate } = useCrm();
   const remote = Boolean(state.remote);
@@ -1303,11 +1305,13 @@ function LeadDocuments({ lead, client }) {
   const upload = async chosen => {
     const list = [...chosen];
     if (!list.length) return;
-    const tooBig = list.find(file => file.size > 10 * 1048576);
-    if (tooBig) return setError(tooBig.name + " is over 10 MB.");
     setBusy(true);
     setError("");
     try {
+      for (const file of list) {
+        const problem = await leadFileProblem(file);
+        if (problem) throw new Error(problem);
+      }
       for (const file of list) await api.files.upload(lead.id, file, shared ? "shared" : "internal");
       notify(list.length === 1 ? "File added" : list.length + " files added");
       await load();
@@ -1366,12 +1370,12 @@ function LeadDocuments({ lead, client }) {
       ))}
       {remote && canUpload && (
         <div className="document-upload">
-          <input ref={picker} type="file" multiple hidden accept=".pdf,.png,.jpg,.jpeg,.webp,.gif,.txt,.csv,.doc,.docx,.xls,.xlsx" onChange={event => upload(event.target.files)} />
+          <input ref={picker} type="file" multiple hidden accept={LEAD_FILE_ENDINGS} onChange={event => upload(event.target.files)} />
           <Button variant="primary" disabled={busy} onClick={() => picker.current?.click()}>
             {busy ? "Adding…" : "Add files"}
           </Button>
           <Checkbox checked={shared} onChange={event => setShared(event.target.checked)} label="Share with this lead's clients" />
-          <small className="muted">PDF, images, text, Word or Excel, up to 10 MB each.</small>
+          <small className="muted">PDF, photos, Word or Excel, up to 25 MB each. Files with macros are refused.</small>
         </div>
       )}
       {error && <p className="field-error">{error}</p>}

@@ -3,6 +3,7 @@ import { capability } from "./model.ts";
 import { useCrm } from "./context.jsx";
 import { api } from "./remote/api.ts";
 import { Button, Card, Checkbox, Empty, Field, Modal, Select } from "./ui.jsx";
+import { SkeletonLines } from "./Skeleton.jsx";
 
 /** Whether the person may have a report emailed: the owner and admins for anything, a team's lead for their teams (crm-core overview.go). */
 export const maySchedule = state => Boolean(state.remote) && (capability(state, "admin") || (state.remote.managedTeamIds || []).length > 0);
@@ -48,7 +49,7 @@ export function ReportSchedules({ adding, setAdding, notify }) {
     <>
       <Card title="Scheduled reports" subtitle="Totals by email at the start of each week or month. No names or phone numbers.">
         {error && <p className="notice bad" role="alert">{error}</p>}
-        {!schedules && !error && <p className="muted">Loading…</p>}
+        {!schedules && !error && <SkeletonLines />}
         {(schedules || []).map(item => (
           <div className="list-row" key={item.id}>
             <div>

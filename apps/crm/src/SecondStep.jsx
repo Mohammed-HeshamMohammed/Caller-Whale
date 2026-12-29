@@ -41,7 +41,7 @@ export function SecondStep({ state, flow, onBack }) {
         {(method === "email" || method === "telegram") && !sent && <p className="muted">We will send a six-digit code by {NAMES[method].toLowerCase()}.</p>}
         {asksCode && (
           <Field label="Code">
-            <input inputMode="numeric" autoComplete="one-time-code" value={code} onChange={event => setCode(event.target.value)} required autoFocus />
+            <input maxLength={40} inputMode="numeric" autoComplete="one-time-code" value={code} onChange={event => setCode(event.target.value)} required autoFocus />
           </Field>
         )}
         {error && <p className="error" role="alert">{error}</p>}

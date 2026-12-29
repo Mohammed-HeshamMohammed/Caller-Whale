@@ -79,6 +79,37 @@ test("losing access to the open agency clears its records and unsent changes fro
   engine.stop();
 });
 
+test("a first load cut short goes on from where it stopped, and says so until every lead is in", async () => {
+  const pages = { first: { ...snap(["a"]), leads_total: 3, next: "2" }, 2: { leads: [lead("b")], next: "3" }, 3: { leads: [lead("c")] } };
+  const asked = [];
+  let cut = new ApiError(0, "offline", "Caller Whale could not be reached.");
+  const api = {
+    snapshot: async ({ after = "first" }) => {
+      asked.push(after);
+      if (after === "2" && cut) throw cut;
+      return pages[after];
+    },
+    push: async () => ({ results: [] }),
+    pull: async cursor => ({ cursor, changes: [], more: false, access_revision: 4 }),
+  };
+  const engine = new SyncEngine({ vault: new MemoryVault(), api, socket: false });
+  await engine.start(extra);
+  await engine.sync();
+  assert.equal(engine.status, "offline");
+  assert.deepEqual(Object.keys(engine.store.leads), ["a"], "what came stays on screen");
+  assert.ok(engine.retryTimer, "it tries again on its own");
+  cut = new ApiError(500, "error", "Something went wrong.");
+  await engine.sync();
+  assert.equal(engine.status, "error", "not synced while leads are missing");
+  cut = null;
+  await engine.sync();
+  assert.equal(engine.status, "synced");
+  assert.deepEqual(Object.keys(engine.store.leads).sort(), ["a", "b", "c"]);
+  assert.ok(!("partial" in engine.store));
+  assert.equal(asked.filter(page => page === "first").length, 1, "the first page is not taken again");
+  engine.stop();
+});
+
 test("Reload everything takes the records again from the start, but not over unsent changes", async () => {
   let snapshots = 0;
   const api = { snapshot: async () => (snapshots++, snap(["a"])), push: async () => ({ results: [] }), pull: async cursor => ({ cursor, changes: [], more: false, access_revision: 4 }) };

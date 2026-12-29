@@ -13,6 +13,7 @@ import {
   X,
   WarningCircle,
 } from "@phosphor-icons/react";
+import { csvText } from "./csv.ts";
 import { Children, Fragment, isValidElement, useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useCrm } from "./context.jsx";
@@ -128,7 +129,7 @@ export function Search({ value, onChange, placeholder = "Search leads", label = 
   return (
     <label className="search">
       <MagnifyingGlass size={18} />
-      <input aria-label={label} value={value} onChange={event => onChange(event.target.value)} placeholder={placeholder} />
+      <input aria-label={label} value={value} maxLength={200} onChange={event => onChange(event.target.value)} placeholder={placeholder} />
       {value && (
         <button type="button" aria-label="Clear search" onClick={() => onChange("")}>
           <X size={15} />
@@ -825,8 +826,7 @@ export function MoreMenu({ items, label = "More" }) {
  * the Downloads folder and is shown in the file manager. Either way a "callerwhale-saved" event says where it went.
  */
 export function downloadCsv(filename, rows) {
-  const escape = value => '"' + String(value ?? "").replaceAll('"', '""') + '"';
-  const csv = rows.map(row => row.map(escape).join(",")).join("\r\n");
+  const csv = csvText(rows);
   const saved = detail => window.dispatchEvent(new CustomEvent("callerwhale-saved", { detail }));
   if (window.__TAURI_INTERNALS__) {
     import("@tauri-apps/api/core")

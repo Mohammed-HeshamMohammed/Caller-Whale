@@ -92,6 +92,16 @@ export function SkeletonRows({ rows = 8, columns = 5 }) {
   );
 }
 
+/** A few lines, for a card or a list that is still being filled. The words are for screen readers. */
+export function SkeletonLines({ rows = 3, children = "Loading…" }) {
+  return (
+    <div className="sk-lines" role="status">
+      <span className="sr-only">{children}</span>
+      {lines(rows, ["62%", "44%", "54%"])}
+    </div>
+  );
+}
+
 const layouts = {
   overview: ({ route }) => (
     <>

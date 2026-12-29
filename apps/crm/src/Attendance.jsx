@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { api } from "./remote/api.ts";
 import { useCrm } from "./context.jsx";
-import { Badge, Button, Card, DataTable, Modal, Segmented, Select, SubTabs, TimePicker, useTableView } from "./ui.jsx";
+import { Badge, Button, Card, DataTable, Modal, Segmented, Select, SubTabs, TimePicker, downloadCsv, useTableView } from "./ui.jsx";
 
 const RANGES = [
   { id: "week", label: "7 days", days: 7 },
@@ -213,18 +213,14 @@ export function Attendance() {
     catch (reason) { setMessage(reason?.message || "That could not be saved."); return false; }
   };
   const approve = row => act(() => api.setTimesheetDay(row.user_id, row.day, { approved: true, adjusted_minutes: row.adjusted_minutes ?? null, note: row.note || "" }), `${name(row.user_id)}'s ${row.day} is approved.`);
-  const approveMany = list => act(async () => { for (const row of list) await api.setTimesheetDay(row.user_id, row.day, { approved: true, adjusted_minutes: row.adjusted_minutes ?? null, note: row.note || "" }); }, `${dayCount(list.length, "day")} approved.`);
+  const approveMany = list => act(() => api.approveTimesheetDays(list.map(row => ({ user_id: row.user_id, day: row.day }))), `${dayCount(list.length, "day")} approved.`);
   const anyShift = Object.keys(shifts).length > 0;
   const download = () => {
-    const lines = [["Person", "Day", "Shift", "Started", "Late (min)", "Worked (min)", "Meeting (min)", "Break (min)", "Corrected (min)", "Note", "Approved"].join(",")];
+    const lines = [["Person", "Day", "Shift", "Started", "Late (min)", "Worked (min)", "Meeting (min)", "Break (min)", "Corrected (min)", "Note", "Approved"]];
     for (const row of rows) {
-      lines.push([name(row.user_id), row.day, row.shift_start ? `${row.shift_start}-${row.shift_end}` : "", row.first_available ? new Date(row.first_available).toISOString() : "", row.late_minutes, row.worked_minutes, row.meeting_minutes || 0, row.break_minutes, row.adjusted_minutes ?? "", (row.note || "").replaceAll('"', "'"), row.approved_at ? "yes" : "no"].map(value => `"${String(value)}"`).join(","));
+      lines.push([name(row.user_id), row.day, row.shift_start ? `${row.shift_start}-${row.shift_end}` : "", row.first_available ? new Date(row.first_available).toISOString() : "", row.late_minutes, row.worked_minutes, row.meeting_minutes || 0, row.break_minutes, row.adjusted_minutes ?? "", row.note || "", row.approved_at ? "yes" : "no"]);
     }
-    const link = document.createElement("a");
-    link.href = URL.createObjectURL(new Blob([lines.join("\n") + "\n"], { type: "text/csv" }));
-    link.download = `timesheets-${data?.from}-to-${data?.to}.csv`;
-    link.click();
-    setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+    downloadCsv(`timesheets-${data?.from}-to-${data?.to}.csv`, lines);
   };
   const editingPerson = managed.find(person => person.user_id === editing);
 

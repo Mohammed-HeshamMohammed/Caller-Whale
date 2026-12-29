@@ -3,6 +3,7 @@ import { PencilSimple, Plus, ShieldCheck, Trash } from "@phosphor-icons/react";
 import { api } from "./remote/api.ts";
 import { ABILITIES, REACH, reachWords, roleKeyFrom, roleMay, roleProblem } from "./workspace-settings.ts";
 import { Badge, Button, Card, Checkbox, ConfirmDialog, Field, Modal, Select } from "./ui.jsx";
+import { SkeletonLines } from "./Skeleton.jsx";
 
 const NEW = { key: "", name: "", capabilities: ["edit", "call"], scope: "own", second_step: false };
 
@@ -52,7 +53,7 @@ export function RoleSettings({ notify }) {
       }
     >
       {error && <p className="notice bad" role="alert">{error}</p>}
-      {!roles && !error && <p className="muted">Loading the roles…</p>}
+      {!roles && !error && <SkeletonLines>Loading the roles…</SkeletonLines>}
       {role && (
         <>
           <Field label="Role">

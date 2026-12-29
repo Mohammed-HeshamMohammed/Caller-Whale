@@ -6,7 +6,7 @@
 // The dialer logs its calls to leads in crm-core itself, so after a dialer call the page must not dispatch its own CALL.
 // Every page (the Calls page, the phone pad, the call log) starts and ends calls here, never with callSession.ts directly.
 
-import { beginDemoCall, beginServerCall, canBeginCall, clearCallOutcome, endDemoCall, getCallSession, markAnswered, setCallSession } from "./callSession.ts";
+import { beginDemoCall, beginServerCall, canBeginCall, clearCallOutcome, endDemoCall, getCallSession, keptCall, markAnswered, resumeServerCall, setCallSession } from "./callSession.ts";
 import { dialer as defaultDialer, dialerBase, toDialerOutcome } from "./remote/dialer.ts";
 import { realCalls } from "./realCall.ts";
 import { expectOwnCall, phoneProblem, setPhoneMuted } from "./remote/phone.ts";
@@ -139,6 +139,31 @@ export function createCalling({ dialer, hasDialer, every, real, browserPhone }: 
     }
   }
 
+  /** After a refresh: the call this tab was on goes on, or its outcome is still asked for. Whether there was one. */
+  async function resume(leadOf: (id: string) => Promise<any>, wait = 2000): Promise<boolean> {
+    const id = keptCall();
+    if (!id || !hasDialer()) return false;
+    for (let left = 5; left > 0; left -= 1) {
+      try {
+        const call = await dialer.get(id);
+        if (call.ended_at && call.report_state !== "wrapup") break; // over, and logged without us
+        const lead = call.lead_id ? await leadOf(call.lead_id) : { id: "manual-" + id, name: "Dialed number", phone: call.to, address: "", adHoc: true };
+        if (!lead || !resumeServerCall(lead, call)) break;
+        if (!call.ended_at) {
+          // Not answered yet: the lead is still to be put through to this browser.
+          if (!call.answered_at) browserPhone?.expect?.(true);
+          watch(id);
+        }
+        return true;
+      } catch (error: any) {
+        if ([403, 404].includes(error?.status)) break; // not a call of theirs any more
+        await new Promise(resolve => setTimeout(resolve, wait));
+      }
+    }
+    setCallSession({ serverCallId: getCallSession().serverCallId }); // forgets the one it was on
+    return false;
+  }
+
   /** Hangs up. A hangup the dialer refuses leaves the call on screen and followed, and says why. */
   async function end(): Promise<{ ok: boolean; error?: string }> {
     // Nothing was dialed yet.
@@ -198,7 +223,7 @@ export function createCalling({ dialer, hasDialer, every, real, browserPhone }: 
     setCallSession({ muted: on });
   }
 
-  return { modeFor, start, end, wrapUp, mute };
+  return { modeFor, start, resume, end, wrapUp, mute };
 }
 
 // Real calls happen only in a build with VITE_CALLERWHALE_REAL_CALL_NUMBERS and a login token on the device (realCall.ts).

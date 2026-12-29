@@ -12,6 +12,7 @@ import { ServerImport } from "./ServerImport.jsx";
 import { SourceRows } from "./SourceRows.jsx";
 import { PropertyMap } from "./PropertyMap.jsx";
 import { LeadsMap } from "./LeadsMap.jsx";
+import { listProblem } from "./fileCheck.ts";
 import { useEngine } from "./useEngine.js";
 import { ServerCheckFiles, ServerCheckResults, ServerCheckSave, useServerCheck } from "./ServerCheck.jsx";
 import { cancelJob, check, checkRepeats, engineConfig, engineExpected, keepDoNotCall, prepare, saveCopy } from "./engine.ts";
@@ -240,6 +241,11 @@ export function Lists({ id, importId = null }) {
       setError("This file is over 50 MB. Split it into smaller CSV files and import each one.");
       return;
     }
+    const problem = await listProblem(file);
+    if (problem) {
+      setError(problem);
+      return;
+    }
     setReading(file.name);
     // Let the "Reading…" note paint before a large file keeps the page busy.
     await new Promise(resolve => setTimeout(resolve, 30));
@@ -377,7 +383,7 @@ export function Lists({ id, importId = null }) {
           </div>)}
           <Button onClick={() => navigate("lists/activity")}>All import activity</Button>
         </Card>}
-        {listLeads.length > 0 && <LeadsMap leads={listLeads} total={listTotal} />}
+        {listLeads.length > 0 && <LeadsMap leads={listLeads} total={listTotal} ask={listTotal > listLeads.length ? { project: id } : null} />}
         <Card className="table-card">
           <DataTable
             view={table}

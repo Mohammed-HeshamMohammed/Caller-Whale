@@ -23,7 +23,7 @@ function phoneService() {
     const last = leads[lead].at(-1);
     return { lead_id: lead, name: lead === ROSA ? "Rosa Vega" : "Omar Diaz", address: "12 Elm St", phone: "••• 0199", direction: last.direction, body: last.body, status: last.status, user_id: last.user_id, at: last.created_at, sender_id: ME, waiting_since: null, unread: last.direction === "incoming", archived: false, ...more };
   };
-  const service = { asked: [], did: [], may: YES, refuse: null, changed: [], marks: {}, view: {} };
+  const service = { ids: [], asked: [], did: [], may: YES, refuse: null, changed: [], marks: {}, view: {} };
   const thread = lead => ({ messages: leads[lead], texting: service.may, sender_id: ME, may_send: true, may_take_over: false, may_hand_back: false, may_ask_back: false, control: { holder_id: null, back_asked_at: null }, ...service.view });
   Object.assign(service, {
     leads,
@@ -40,9 +40,10 @@ function phoneService() {
       if (action === "takeover") service.view = { may_hand_back: true };
       return thread(lead);
     },
-    sendText: async (lead, body, sendAt) => {
+    sendText: async (lead, body, sendAt, id) => {
+      service.ids.push(id);
       if (service.refuse) throw service.refuse;
-      const text = { id: "t" + Math.random(), user_id: ME, direction: "outgoing", body, status: sendAt ? "scheduled" : "queued", error: "", created_at: "2026-12-29T10:00:00Z", send_at: sendAt ? "2026-12-29T14:00:00Z" : null, opt_out_question: "" };
+      const text = { id, user_id: ME, direction: "outgoing", body, status: sendAt ? "scheduled" : "queued", error: "", created_at: "2026-12-29T10:00:00Z", send_at: sendAt ? "2026-12-29T14:00:00Z" : null, opt_out_question: "" };
       leads[lead].push(text);
       service.changed.push(lead);
       return text;
@@ -131,6 +132,27 @@ test("a refused text is not shown as sent, and says why", async t => {
   assert.equal(text().messages.length, 1);
   phone.refuse = refusal("offline", "The server cannot be reached", 0);
   assert.match((await talk.sendText(textId(ROSA), "Hello")).error, /Look at the conversation before you send it again/, "it may have gone");
+});
+
+test("on slow internet a text that went is not sent again, and one that may have gone keeps its id", async t => {
+  const { talk, phone, text } = await started(t);
+  await talk.open(textId(ROSA));
+  // It went, only the answer was lost: the conversation has it, so it counts as sent.
+  const send = phone.sendText;
+  phone.sendText = async (...ask) => { await send(...ask); throw refusal("offline", "The server cannot be reached", 0); };
+  assert.deepEqual(await talk.sendText(textId(ROSA), "Hello"), { ok: true });
+  assert.deepEqual(text().messages.map(message => message.text), ["Is the offer still open?", "Hello"]);
+  // Nothing is known: the same words go under the same id, which the phone service sends once.
+  phone.sendText = send;
+  phone.refuse = refusal("offline", "The server cannot be reached", 0);
+  for (const words of ["Are you home?", "Are you home?", "Or tomorrow?"]) assert.equal((await talk.sendText(textId(ROSA), words)).ok, false);
+  phone.refuse = null;
+  assert.equal((await talk.sendText(textId(ROSA), "Or tomorrow?")).ok, true);
+  assert.equal((await talk.sendText(textId(ROSA), "Or tomorrow?")).ok, true, "said again on purpose");
+  const [hello, first, again, tomorrow, resent, repeated] = phone.ids;
+  assert.equal(first, again);
+  assert.equal(tomorrow, resent);
+  assert.equal(new Set([hello, first, tomorrow, repeated]).size, 4);
 });
 
 test("outside the lead's hours a text waits for them", async t => {

@@ -17,6 +17,11 @@ export const phoneApi = {
   dial: (leadID: string): Promise<any> => request("POST", "/api/v1/calls", { lead_id: leadID }, { base: phoneBase(), timeout: 30000 }),
   call: (id: string): Promise<any> => ask("GET", `/api/v1/calls/${encodeURIComponent(id)}`),
   calls: (): Promise<any> => ask("GET", "/api/v1/calls"),
+  /** The incoming call that rings this person, or that they took, and who calls. */
+  ringing: (): Promise<any> => ask("GET", "/api/v1/calls/ringing").then(answer => answer.call),
+  /** Texts and callbacks nobody got to, for who should know. */
+  alerts: (): Promise<any> => (phoneBase() ? ask("GET", "/api/v1/sms/alerts") : Promise.resolve({ alerts: [] })),
+  alertSeen: (id: string): Promise<any> => ask("POST", `/api/v1/sms/alerts/${encodeURIComponent(id)}/seen`),
   hangup: (id: string): Promise<any> => ask("POST", `/api/v1/calls/${encodeURIComponent(id)}/hangup`),
   wrapUp: (id: string, body: Record<string, unknown>): Promise<any> => ask("POST", `/api/v1/calls/${encodeURIComponent(id)}/disposition`, body),
   join: (id: string, mode: string): Promise<any> => ask("POST", `/api/v1/calls/${encodeURIComponent(id)}/join`, { mode }),
@@ -26,7 +31,9 @@ export const phoneApi = {
 /** How a call went, the words the phone service takes (outcome.go). */
 export const DISPOSITIONS = ["Reached", "Not interested", "Callback", "Transfer", "Language barrier", "Wrong person", "Wrong number", "Do not call", "Dead call"];
 
-type PhoneCall = { id: string; leadID: string; leadName: string; state: string; startedAt: number; answered: boolean; error?: string };
+type PhoneCall = { id: string; leadID: string; leadName: string; state: string; startedAt: number; answered: boolean; incoming?: boolean; error?: string };
+/** Who calls: empty until the phone service has said. `answering`: the person picked it up and it is being put through. */
+type Caller = { id: string; leadID: string; name: string; phone: string; to: string; answering: boolean };
 type PhoneState = {
   device: "off" | "connecting" | "ready" | "simulated" | "error";
   deviceError: string;
@@ -35,7 +42,7 @@ type PhoneState = {
   statusSince?: number;
   call: PhoneCall | null;
   wrapUp: { id: string; leadName: string } | null;
-  incoming: boolean;
+  incoming: Caller | null;
   muted: boolean;
   /** The microphone of the call in progress, for the bar that shows it is heard. */
   mic: MediaStream | null;
@@ -45,7 +52,7 @@ type PhoneState = {
 /** The statuses that take no calls (D427), in words. "available" is shown as Taking calls. */
 export const NOT_CALLING: Record<string, string> = { break: "on Break", meeting: "in a Meeting", off: "Off" };
 
-let state: PhoneState = { device: "off", deviceError: "", status: "off", call: null, wrapUp: null, incoming: false, muted: false, mic: null, expectRing: 0 };
+let state: PhoneState = { device: "off", deviceError: "", status: "off", call: null, wrapUp: null, incoming: null, muted: false, mic: null, expectRing: 0 };
 // A call of our own, or one answered in the browser phone (incoming, or a team lead listening in), keeps the session from idling out.
 setCallCheck(() => Boolean(state.call || rtcCall));
 const listeners = new Set<() => void>();
@@ -53,9 +60,14 @@ const set = (change: Partial<PhoneState>) => {
   state = { ...state, ...change };
   listeners.forEach(listener => listener());
 };
+export const phoneState = () => state;
+export { set as setPhoneState };
 export function usePhone(): PhoneState {
   return useSyncExternalStore(listener => { listeners.add(listener); return () => listeners.delete(listener); }, () => state);
 }
+
+// The library's error for a call that could not be picked up again after a refresh (SESSION_NOT_REATTACHED).
+const NOT_PICKED_UP_AGAIN = 48501;
 
 // The browser phone (Telnyx WebRTC), loaded only when calling is set up.
 let client: any = null;
@@ -83,13 +95,18 @@ export async function startPhone(): Promise<void> {
     if (login.simulated) { set({ device: "simulated" }); return; }
     const { TelnyxRTC } = await import("@telnyx/webrtc");
     audio = audio || Object.assign(document.createElement("audio"), { autoplay: true });
-    const rtc: any = new TelnyxRTC({ login_token: login.token });
+    // Left to itself it hangs up as soon as the browser asks whether to leave the page, even when the person stays, and at every refresh.
+    // This way the call goes on, and a refreshed page picks it up again.
+    const rtc: any = new TelnyxRTC({ login_token: login.token, hangupOnBeforeUnload: false });
     client = rtc;
     rtc.remoteElement = audio;
     const ours = () => client === rtc; // not one that was replaced
     rtc.on("telnyx.ready", () => { if (ours()) set({ device: "ready", deviceError: "" }); });
-    rtc.on("telnyx.error", (error: any) => { if (ours()) set({ device: "error", deviceError: error?.message || "The browser phone could not connect." }); });
-    rtc.on("telnyx.socket.close", () => { if (ours()) { client = null; set({ device: "off" }); } });
+    rtc.on("telnyx.error", (event: any) => {
+      if (!ours() || event?.error?.code === NOT_PICKED_UP_AGAIN) return; // that call is over; the phone itself works
+      set({ device: "error", deviceError: event?.error?.message || event?.message || "The browser phone could not connect." });
+    });
+    rtc.on("telnyx.socket.close", () => { if (ours()) { client = null; rtcCall = null; endIncoming(); set({ device: "off", incoming: null }); } });
     rtc.on("telnyx.notification", (note: any) => {
       if (note?.type !== "callUpdate" || !note.call) return;
       const call = note.call;
@@ -97,10 +114,15 @@ export async function startPhone(): Promise<void> {
         rtcCall = call;
         // Our own call being put through, or a supervisor joining: answer by itself. Anything else rings.
         if (Date.now() < state.expectRing) pickUp(call);
-        else set({ incoming: true });
+        else if (!state.incoming) { set({ incoming: { id: "", leadID: "", name: "", phone: "", to: "", answering: false } }); void askWhoCalls(); }
       }
-      if (call.state === "active") set({ incoming: false, mic: call.localStream || null });
-      if (["hangup", "destroy"].includes(call.state)) { rtcCall = null; set({ incoming: false, muted: false, mic: null }); }
+      // The call they were on before a refresh: the library answers it again by itself.
+      if (["recovering", "active"].includes(call.state) && !rtcCall) { rtcCall = call; void backOnIncoming(); }
+      if (call.state === "active") {
+        if (state.incoming) tookIncoming();
+        set({ mic: call.localStream || null });
+      }
+      if (["hangup", "destroy"].includes(call.state)) { rtcCall = null; endIncoming(); set({ incoming: null, muted: false, mic: null }); }
     });
     rtc.connect();
   } catch (error: any) {
@@ -109,14 +131,71 @@ export async function startPhone(): Promise<void> {
   }
 }
 
+/** Signing out: the browser phone stops being this person's, so whoever signs in next in this tab never gets their calls. */
+export function stopPhone(): void {
+  const old = client;
+  client = null;
+  rtcCall = null;
+  old?.clearReconnectToken?.();
+  void Promise.resolve(old?.disconnect?.()).catch(() => undefined);
+  set({ device: "off", deviceError: "", status: "off", statusSince: undefined, call: null, wrapUp: null, incoming: null, muted: false, mic: null, expectRing: 0 });
+}
+
 export async function setStatus(status: string): Promise<void> {
   await phoneApi.setStatus(status);
   set({ status, statusSince: Date.now() });
   if (status !== "off") void startPhone();
 }
 
-export function answerIncoming() { if (rtcCall) pickUp(rtcCall); set({ incoming: false }); }
-export function declineIncoming() { rtcCall?.hangup(); rtcCall = null; set({ incoming: false }); }
+const shownName = (caller: Caller) => caller.name || caller.phone || "Unknown number";
+
+/** Asks the phone service who calls; again a moment later when it cannot say yet. The name comes in while it rings, or once they talk. */
+export async function askWhoCalls(tries = 5, wait = 1000): Promise<void> {
+  for (let left = tries; left > 0; left -= 1) {
+    const who = await phoneApi.ringing().catch(() => null);
+    const taken = state.call?.incoming && !state.call.id ? state.call : null;
+    if (!state.incoming && !taken) return; // it stopped ringing
+    if (who) {
+      const caller: Caller = { id: who.id, leadID: who.lead_id || "", name: who.name || "", phone: who.phone || "", to: who.to || "", answering: Boolean(state.incoming?.answering) };
+      if (taken) set({ call: { ...taken, id: caller.id, leadID: caller.leadID, leadName: shownName(caller) } });
+      else set({ incoming: caller });
+      return;
+    }
+    await new Promise(resolve => setTimeout(resolve, wait));
+  }
+}
+
+/** After a refresh: an incoming call they had taken is back on screen. Calls they placed come back through calling.ts. */
+export async function backOnIncoming(): Promise<void> {
+  const who = await phoneApi.ringing().catch(() => null);
+  if (!who?.answered_at || state.call || state.incoming) return;
+  const caller: Caller = { id: who.id, leadID: who.lead_id || "", name: who.name || "", phone: who.phone || "", to: who.to || "", answering: false };
+  set({ call: { id: caller.id, leadID: caller.leadID, leadName: shownName(caller), state: "talking", startedAt: Date.parse(who.answered_at), answered: true, incoming: true } });
+}
+
+/** They picked up: it is the call they are on, with its own Mute, Hang up and "how did it go", like one they placed. */
+export function tookIncoming(): void {
+  const caller = state.incoming;
+  if (!caller) return;
+  set({ incoming: null, call: { id: caller.id, leadID: caller.leadID, leadName: shownName(caller), state: "talking", startedAt: Date.now(), answered: true, incoming: true } });
+}
+/** The call they took ended, whoever hung up. */
+export function endIncoming(): void {
+  const { call } = state;
+  if (call?.incoming) set({ call: null, wrapUp: call.id ? { id: call.id, leadName: call.leadName } : null });
+}
+
+/** Picks the call up; answers why it could not when the caller would not hear them. It rings on meanwhile. */
+export async function answerIncoming(): Promise<string> {
+  if (!rtcCall || !state.incoming) return "";
+  const problem = await checkMicrophone();
+  if (problem) return problem;
+  if (!rtcCall || !state.incoming) return ""; // it stopped ringing
+  set({ incoming: { ...state.incoming, answering: true } });
+  pickUp(rtcCall);
+  return "";
+}
+export function declineIncoming() { rtcCall?.hangup(); rtcCall = null; set({ incoming: null }); }
 /** Mutes or unmutes the browser phone's call, if there is one (the Calls card's Mute). */
 export function setPhoneMuted(on: boolean) {
   if (!rtcCall) return;
@@ -139,6 +218,7 @@ const CONNECT_MS = 10000;
 
 /** Why this person could not talk on a call right now, or "": their microphone, then the browser phone. A practice call needs neither. */
 export async function phoneProblem(): Promise<string> {
+  if (state.call?.incoming) return "Finish the call you are on first.";
   if (state.device === "simulated") return "";
   const microphone = await checkMicrophone();
   if (microphone || !phoneConnected()) return microphone;
@@ -185,7 +265,7 @@ export async function dialLead(leadID: string, leadName: string): Promise<void> 
 export async function hangUp(): Promise<void> {
   const current = state.call;
   rtcCall?.hangup();
-  if (current) await phoneApi.hangup(current.id).catch(() => undefined);
+  if (current?.id) await phoneApi.hangup(current.id).catch(() => undefined);
 }
 
 export async function wrapUp(body: Record<string, unknown>): Promise<void> {

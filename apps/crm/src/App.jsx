@@ -14,9 +14,12 @@ import { LeadTalk } from "./remote/leadtalk.ts";
 import { MemoryVault, Vault } from "./remote/vault.ts";
 import { dropWork, heldCount, holdWork, screenBusy, takeWork } from "./remote/held-work.ts";
 import { LOCAL_ONLY, remoteReducer, sendCheck, syncAction } from "./remote/session.ts";
+import { phoneState, stopPhone } from "./remote/phone.ts";
+import { distinctPeople, knownAs, withKnownNames } from "./remote/names.ts";
 import { applyIdentity, labelFor, operationFor } from "./remote/translate.ts";
 import { importPath, importStatusMessage, needsImportAction } from "./remote/source-list-imports.js";
 import { saveWorkspaceChoice } from "./remote/workspace-choice.ts";
+import { loadNotices, readAllNotices, readNotice, startNotices, useNotices } from "./remote/notices.ts";
 import { loadGoals, needsGoal, openGoals, startGoals, useGoals } from "./remote/goals.ts";
 import { CrmContext } from "./context.jsx";
 import { Button, CountBadge, Empty, Modal, PageTransition, Search, money, useHeld, usePresence } from "./ui.jsx";
@@ -24,10 +27,13 @@ import { LiveCaptions } from "./LiveCaptions.jsx";
 import { PhoneDialer } from "./PhoneDialer.jsx";
 import { StatusWatch } from "./StatusWatch.jsx";
 import { getCallSession, subscribeCallLog } from "./callSession.ts";
+import { calling } from "./calling.ts";
+import { ErrorBoundary } from "./ErrorBoundary.jsx";
 import { Sidebar } from "./Sidebar.jsx";
 import { WindowStrip, windowDrag } from "./WindowStrip.jsx";
 import { CallerWhaleMenu } from "./CallerWhaleMenu.jsx";
 import { PersonalMenu, PersonalPage } from "./Personal.jsx";
+import { Opening } from "./Opening.jsx";
 import { PageSkeleton } from "./Skeleton.jsx";
 import { TeamSwitch } from "./TeamSwitch.jsx";
 import { activeTeam, rememberTeam, rememberedTeam } from "./team-switch.ts";
@@ -193,6 +199,10 @@ export function App() {
   const goalMissing = connection === "remote" && needsGoal(goals.data);
   const goalScope = connection === "remote" && state.remote?.organizationId && state.role !== "client" ? state.remote.organizationId + "." + state.remote.user.id : "";
   useEffect(() => { void startGoals(goalScope); }, [goalScope]);
+  // What this person was told while away, by the notification service and the phone.
+  const told = useNotices();
+  const toldTo = connection === "remote" && state.remote?.organizationId ? state.remote.organizationId + "." + state.remote.user.id : "";
+  useEffect(() => startNotices(toldTo), [toldTo]);
   useEffect(() => {
     if (!goalMissing) return;
     // Someone else may have set it meanwhile.
@@ -417,13 +427,15 @@ export function App() {
     firstOverview?.answer.catch(() => {});
     // My account's picture goes to the CRM first, so the team list (and everyone else's screens) carry the same face.
     if (typeof me.user.avatar === "string") await api.setPicture(me.user.avatar).catch(() => {});
-    const [directory, teams, projects, targets] = await Promise.all([api.directory(), api.teams(), api.projects(), api.assignTargets().catch(() => ({ targets: [] }))]);
+    const [everyone, teams, projects, targets] = await Promise.all([api.directory(), api.teams(), api.projects(), api.assignTargets().catch(() => ({ targets: [] }))]);
+    const directory = distinctPeople(everyone);
+    ROLES[role].person = knownAs(me.user.id, me.user.name);
     const selectedWorkspace = me.organizations.find(item => item.id === me.organization_id);
     const organization = selectedWorkspace?.name || "";
     // `people`: the workspace's members from the server, with how each signs in.
     const preferences = loadPersonalPreferences(me.user.id);
     const teamList = (Array.isArray(teams) ? teams : []).map(team => ({ id: team.id, name: team.name }));
-    apply({ type: "REMOTE_START", role, preferences, team: lastTeam, remote: { user: me.user, capabilities: me.capabilities, organization, organizationId: me.organization_id, organizations: me.organizations, roles: me.roles, people: directory, assignTargets: targets?.targets || [], timezone: selectedWorkspace?.timezone || "UTC", missedCallDays: selectedWorkspace?.missed_call_days, managedTeamIds: me.managed_team_ids || [], teamIds, teams: teamList } });
+    apply({ type: "REMOTE_START", role, preferences, team: lastTeam, remote: { user: me.user, capabilities: me.capabilities, organization, organizationId: me.organization_id, organizations: me.organizations, roles: me.roles, people: directory, assignTargets: withKnownNames(targets?.targets || []), timezone: selectedWorkspace?.timezone || "UTC", missedCallDays: selectedWorkspace?.missed_call_days, managedTeamIds: me.managed_team_ids || [], teamIds, teams: teamList } });
     setSidebarCollapsed(preferences.sidebarCollapsed);
     if (!openedWithRoute) {
       const preferred = START_PAGES.find(page => page.id === preferences.startPage && ROLES[role].pages.includes(page.id));
@@ -440,7 +452,7 @@ export function App() {
       firstPage,
       firstOverview,
       onChange: snapshot => {
-        apply(syncAction(snapshot, me.user.name));
+        apply(syncAction(snapshot, ROLES[role].person));
         // A lead's email arrives with a change in the records.
         if (snapshot.overviewChanges !== changes) leadTalk.current?.recordsChanged();
         changes = snapshot.overviewChanges;
@@ -450,6 +462,18 @@ export function App() {
     try {
       await sync.start({ directory, teams, projects, organizationId: me.organization_id });
       setConnection("remote");
+      // A call that was going on when the page was refreshed is put back on screen, with its lead.
+      if (role !== "client") void calling.resume(async id => {
+        const held = () => latest.current.leads.find(lead => lead.id === id);
+        if (!held()) await sync.leadDetails(id);
+        for (let left = 20; left > 0 && !held(); left -= 1) await new Promise(resolve => setTimeout(resolve, 50)); // until it is drawn
+        return held();
+      }).then(back => {
+        if (!back || engine.current !== sync) return;
+        const { lead, active } = getCallSession();
+        if (!lead.adHoc) setRoute("work/calls/" + lead.id);
+        notifyRef.current?.(active ? "You are still on your call with " + (lead.adHoc ? lead.phone : lead.name) : "Say how your last call went.");
+      });
       stopChat(); // two connections started together leave one set of conversations, not two that take turns on the screen
       // Team chat is its own service and the CRM works without it: if it cannot be reached, the Inbox simply has no team chats.
       // A client's person has one conversation there, with the agency (D137), and no directory: only their own name is known here.
@@ -461,6 +485,7 @@ export function App() {
           clients: role === "client" ? undefined : api.clients,
           onThreads: (threads, status) => apply({ type: "CHAT_THREADS", threads, status }),
           onError: message => notifyRef.current?.(message),
+          onNotice: () => void loadNotices(),
         });
         chat.current = talk;
         void talk.start().catch(() => {});
@@ -485,6 +510,7 @@ export function App() {
   }, []);
   const signOutRef = useRef(null);
   const signOut = useCallback(async () => {
+    stopPhone();
     stopChat();
     engine.current?.stop();
     engine.current = null;
@@ -547,12 +573,14 @@ export function App() {
     setConnection("gate");
     notify(message);
   }, [state.remoteStatus, notify]);
-  // Nothing is saved in the browser (D194): closing the tab with changes not yet sent loses them, so the browser asks first (D287).
+  // Nothing is saved in the browser (D194): closing the tab with changes not yet sent loses them, and closing or refreshing it on a call
+  // cuts the lead off for a moment or for good, so the browser asks first (D287).
   useEffect(() => {
     if (!state.remote) return;
     const unsent = state.queue.filter(item => item.status === "Pending").length + heldCount();
-    if (!unsent) return;
     const warn = event => {
+      const call = getCallSession();
+      if (!unsent && !call.active && !call.awaitingOutcome && !phoneState().call && !phoneState().wrapUp) return;
       event.preventDefault();
       event.returnValue = "";
     };
@@ -629,7 +657,7 @@ export function App() {
   const taskNoticeCount = !profile.taskReminders || !role.pages.includes("tasks") ? 0 : profile.taskNoticeScope === "due" ? openDue : openTasks;
   const handoffNotices = profile.handoffReminders && role.pages.includes("handoffs") ? waitingHandoffs : [];
   const handoffNoticeCount = profile.handoffReminders && role.pages.includes("handoffs") ? openHandoffs : 0;
-  const noticeCount = (goalMissing ? 1 : 0) + taskNoticeCount + replyNotices.length + handoffNoticeCount + importActionNotices.length;
+  const noticeCount = told.unread + (goalMissing ? 1 : 0) + taskNoticeCount + replyNotices.length + handoffNoticeCount + importActionNotices.length;
   const counts = useMemo(() => {
     const own = navCounts(state, role);
     return { ...own, ...("tasks" in own && { tasks: openTasks }), ...("handoffs" in own && { handoffs: openHandoffs }) };
@@ -714,13 +742,13 @@ export function App() {
     if (!latest.current.remote && !(await saveWorkspace(latest.current))) throw new Error("Your workspace could not be saved. Try again before installing the update.");
   }
   // A moment while the saved workspace is read, so the sample data never flashes in its place.
-  if (connection === "local" && !restored) return null;
+  if (connection === "local" && !restored) return <Opening />;
   if (connection === "gate")
     return (
       <div className="gate-window">
         {/* The desktop window has no system title bar, so the sign-in screen keeps the app's own controls. */}
         <WindowStrip title="Caller Whale" />
-        <Suspense fallback={null}>
+        <Suspense fallback={<Opening />}>
           <RemoteGate onReady={connect} onLeave={REQUIRE_SIGN_IN ? undefined : useSample} />
         </Suspense>
       </div>
@@ -803,6 +831,7 @@ export function App() {
                 <div className={"notification-panel" + (notePanel.leaving ? " leaving" : "")}>
                   <header>
                     <strong>Your notifications</strong>
+                    {told.unread > 0 && <button type="button" className="text-link" onClick={() => void readAllNotices()}>Mark all as read</button>}
                     <button aria-label="Close notifications" onClick={() => setNotifications(false)}>
                       <X size={16} />
                     </button>
@@ -813,6 +842,16 @@ export function App() {
                       <div><strong>{state.role === "solo" ? "Set your goal" : "Set your team's goal"}</strong><small>This stays here until a goal is set</small></div>
                     </button>
                   )}
+                  {told.list.slice(0, 5).map(notice => {
+                    const lead = notice.leadID && leads.find(item => item.id === notice.leadID)?.name;
+                    return (
+                      <button key={notice.id} onClick={() => { void readNotice(notice); if (notice.link) { navigate(notice.link); setNotifications(false); } }}>
+                        <Bell size={19} />
+                        <div><strong>{notice.text}</strong><small>{[lead, new Date(notice.at).toLocaleString("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })].filter(Boolean).join(" · ")}</small></div>
+                      </button>
+                    );
+                  })}
+                  {told.unread > 5 && <small className="muted">{told.unread - 5} more: these come up as you read the ones above.</small>}
                   {[...taskNotices].sort(byDue).slice(0, 4).map(task => (
                     <button
                       key={task.id}
@@ -887,15 +926,17 @@ export function App() {
               </div>
             )}
             <PageTransition key={(current === "lists" || current.startsWith("lists/")) ? "lists:" + state.role : current + ":" + state.role}>
-              <Suspense fallback={<PageSkeleton route={current} />}>{waitingForRecords ? <PageSkeleton route={current} /> : pageElement}</Suspense>
+              <ErrorBoundary>
+                <Suspense fallback={<PageSkeleton route={current} />}>{waitingForRecords ? <PageSkeleton route={current} /> : pageElement}</Suspense>
+              </ErrorBoundary>
             </PageTransition>
           </main>
         </div>
         {state.remote && state.role !== "client" && (
           <Suspense fallback={null}>
-            <PhonePanel />
-            <StatusWatch />
-            {goals.editing && <GoalPrompt solo={state.role === "solo"} notify={notify} />}
+            <ErrorBoundary quiet><PhonePanel /></ErrorBoundary>
+            <ErrorBoundary quiet><StatusWatch /></ErrorBoundary>
+            <ErrorBoundary quiet>{goals.editing && <GoalPrompt solo={state.role === "solo"} notify={notify} />}</ErrorBoundary>
           </Suspense>
         )}
         {showFooter && (
@@ -930,8 +971,8 @@ export function App() {
           </span>
         </footer>
         )}
-        <PhoneDialer />
-        <LiveCaptions />
+        <ErrorBoundary quiet><PhoneDialer /></ErrorBoundary>
+        <ErrorBoundary quiet><LiveCaptions /></ErrorBoundary>
         {toastPanel.mounted && (
           <div className={"toast" + (toastPanel.leaving ? " leaving" : "")} role="status">
             <CheckCircle size={20} />

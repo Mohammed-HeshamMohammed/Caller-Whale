@@ -3,6 +3,7 @@ import { api } from "./remote/api.ts";
 import { joinCall, phoneApi, phoneConnected } from "./remote/phone.ts";
 import { useCrm } from "./context.jsx";
 import { Badge, Button, Card, DataTable, useTableView } from "./ui.jsx";
+import { SkeletonLines } from "./Skeleton.jsx";
 
 const STATUS_WORDS = { available: "Taking calls", break: "On break", meeting: "In a meeting", off: "Off", on_call: "On a call" };
 const STATUS_TONES = { available: "good", break: "peach", meeting: "peach", off: "", on_call: "good" };
@@ -17,7 +18,7 @@ const today = () => { const d = new Date(); return `${d.getFullYear()}-${pad(d.g
 const since = value => { const seconds = Math.max(0, Math.floor((Date.now() - new Date(value).getTime()) / 1000)); return `${Math.floor(seconds / 60)}:${pad(seconds % 60)}`; };
 
 /** The live board, for those who manage callers: who is available, on a break, off or on a call right now, today's numbers, and the
- * live calls a lead can listen to, whisper into or take over. Refreshes every five seconds. */
+ * live calls a lead can listen to, whisper into or take over. Refreshes every five seconds, today's numbers every half minute. */
 export function LiveBoard() {
   const { state } = useCrm();
   const manages = Boolean(state.remote?.roles?.some(role => role === "owner" || role === "manager"));
@@ -32,7 +33,7 @@ export function LiveBoard() {
   useEffect(() => {
     if (!phoneConnected()) return;
     let live = true;
-    api.memberStats(today(), today()).then(answer => {
+    const count = () => api.memberStats(today(), today()).then(answer => {
       if (!live) return;
       setNames(Object.fromEntries((answer.people || []).map(person => [person.user_id, person.name])));
       setNumbers(Object.fromEntries((answer.totals || []).map(row => [row.user_id, row])));
@@ -42,9 +43,11 @@ export function LiveBoard() {
       setPeople(status.people || []);
       setCalls((list.calls || []).filter(call => !call.ended_at));
     }, () => live && setPeople(current => current || []));
+    void count();
     void load();
     const timer = setInterval(() => { void load(); tick(n => n + 1); }, 5000);
-    return () => { live = false; clearInterval(timer); };
+    const counting = setInterval(() => { if (!document.hidden) void count(); }, 30000); // today's numbers, which only change when a call is over
+    return () => { live = false; clearInterval(timer); clearInterval(counting); };
   }, []);
 
   const ORDER = { on_call: 0, available: 1, meeting: 2, break: 3, off: 4 };
@@ -64,7 +67,7 @@ export function LiveBoard() {
     "team-live-board",
   );
   if (!phoneConnected()) return null;
-  if (!people) return <p className="muted" role="status">Loading the live board…</p>;
+  if (!people) return <SkeletonLines>Loading the live board…</SkeletonLines>;
   if (people.length <= 1) {
     // Callers see only themselves here, so the board is a manager's; everyone is told why it is empty.
     return (

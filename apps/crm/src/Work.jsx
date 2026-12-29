@@ -42,7 +42,7 @@ import { HandoffDialog } from "./HandoffDialog.jsx";
 import { loadDraft } from "./handoff-draft.ts";
 import { CallTimer } from "./CallTimer.jsx";
 import { CallLog } from "./CallLog.jsx";
-import { typedCallEntries, visibleCallLog } from "./callLog.ts";
+import { callDirection, callMoment, callPeriod, reachedSomeone, typedCallEntries, visibleCallLog } from "./callLog.ts";
 import { ReadyModeImport } from "./ReadyModeImport.jsx";
 import { smsRecipient } from "./sms.ts";
 import { clearCallOutcome, endDemoCall, getCallSession, setCallSession, useCallSession, waitingLabel } from "./callSession.ts";
@@ -213,9 +213,14 @@ export function Calls({ target }) {
     return true;
   });
   const dueCount = leads.filter(callbackDue).length;
-  const todays = visibleCallLog(state).filter(call => new Date(call.startedAt || call.at).toDateString() === new Date().toDateString());
-  // "Reached" is the dialer's own word for a person who answered, when the caller chose no closer one.
-  const todaysReached = todays.filter(call => call.outcome === "Reached" || CALL_OUTCOMES.find(item => item.label === call.outcome)?.meaning === "reached").length;
+  const midnight = callPeriod("today").from;
+  const todays = visibleCallLog(state).filter(call => callMoment(call) >= midnight);
+  const reached = calls => calls.filter(reachedSomeone).length;
+  // The server counts today's calls to every lead; those with numbers that are not leads are the dialer's, all held here.
+  const { answer: counted } = usePage("calls", { from: new Date(midnight).toISOString(), rows: 1 });
+  const adHoc = todays.filter(call => !call.leadId);
+  const todaysCalls = counted ? counted.total + adHoc.length : todays.length;
+  const todaysReached = counted ? counted.reached + reached(adHoc) : reached(todays);
   const lead = callLocked ? visibleLeads(state).find(item => item.id === session.lead?.id) : leads.find(item => item.id === chosen) || leads[0];
   // Near the end of what is loaded, the next page comes by itself.
   const position = leads.findIndex(item => item.id === lead?.id);
@@ -355,7 +360,7 @@ export function Calls({ target }) {
   return (
     <>
       <div className="calls-heading">
-        <PageHeader title="Calls" description={`${leads.length} in your queue${dueCount ? ` · ${dueCount} due now` : ""} · ${todays.length} ${todays.length === 1 ? "call" : "calls"} today${todays.length ? ` · ${todaysReached} reached` : ""}${autoDial ? " · Auto dial is on" : ""}`} titleAside={<Segmented label="Calls view" value={callsView} options={["Call queue", "Call log"]} onChange={value => navigate(route.split("?")[0] + (value === "Call log" ? "?view=log" : ""))} />}>
+        <PageHeader title="Calls" description={`${leads.length} in your queue${dueCount ? ` · ${dueCount} due now` : ""} · ${todaysCalls} ${todaysCalls === 1 ? "call" : "calls"} today${todaysCalls ? ` · ${todaysReached} reached` : ""}${autoDial ? " · Auto dial is on" : ""}`} titleAside={<Segmented label="Calls view" value={callsView} options={["Call queue", "Call log"]} onChange={value => navigate(route.split("?")[0] + (value === "Call log" ? "?view=log" : ""))} />}>
           <Button
             icon={autoDial ? Pause : Play}
             variant="auto-dial-button"
@@ -577,7 +582,7 @@ export function Calls({ target }) {
                   </div>
                 )}
                 <Field label="Call note" help="Optional. Any notes you add are saved with the outcome.">
-                  <textarea value={callNote} onChange={event => setCallNote(event.target.value)} placeholder="The detail you don't want to forget…" />
+                  <textarea maxLength={4000} value={callNote} onChange={event => setCallNote(event.target.value)} placeholder="The detail you don't want to forget…" />
                 </Field>
                 <div className="row">
                   {awaitingOutcome && <Button
@@ -634,7 +639,7 @@ export function Calls({ target }) {
           <p className="muted">To {smsLead.name} · {smsLead.phone}</p>
           <form onSubmit={sendCallSms}>
             <Field label="Message">
-              <textarea
+              <textarea maxLength={1600}
                 value={smsDraft}
                 onChange={event => setSmsDrafts(previous => ({ ...previous, [smsLeadId]: event.target.value }))}
                 placeholder={"Write to " + smsLead.name.split(" ")[0] + "…"}
@@ -675,7 +680,7 @@ function CallHistoryList({ calls }) {
       <div>
         <strong>{item.outcome}</strong>
         <small>
-          {callTime(item.at)} · {item.agent}
+          {callDirection(item) === "incoming" ? "Incoming · " : ""}{callTime(item.at)} · {item.agent}
           {item.scheduled ? " · next call " + callTime(item.scheduled) : ""}
         </small>
         <CallHistoryDetail item={item} />
@@ -698,7 +703,7 @@ export function CallHistory({ calls }) {
           <div>
             <strong>{item.outcome}</strong>
             <small>
-              {callTime(item.at)} · {item.agent}
+              {callDirection(item) === "incoming" ? "Incoming · " : ""}{callTime(item.at)} · {item.agent}
               {item.scheduled ? " · next call " + callTime(item.scheduled) : ""}
             </small>
             <CallHistoryDetail item={item} />
@@ -890,10 +895,10 @@ export function NewDealModal({ lead, onClose }) {
             <DatePicker name="closeDate" aria-label="Target close date" min={today()} defaultValue={today()} required />
           </Field>
           <Field label="Offer amount">
-            <input name="amount" type="number" min="0" step="1000" placeholder="0" required />
+            <input max="999999999999" name="amount" type="number" min="0" step="1000" placeholder="0" required />
           </Field>
           <Field label="Expected fee">
-            <input name="fee" type="number" min="0" step="500" placeholder="0" />
+            <input max="999999999999" name="fee" type="number" min="0" step="500" placeholder="0" />
           </Field>
         </div>
         <div className="row">
@@ -931,7 +936,7 @@ function CommitNumber({ value, onCommit, ...rest }) {
     else setText(String(value));
   };
   return (
-    <input
+    <input max="999999999999"
       type="number"
       min="0"
       value={text}
@@ -980,7 +985,7 @@ function CloseDealDialog({ won, onClose, onSave }) {
           </Field>
         )}
         <Field label={won ? "Anything worth remembering? (optional)" : "Details (optional)"}>
-          <input value={note} onChange={event => setNote(event.target.value)} placeholder={won ? "Final price, who closed it…" : "What happened?"} />
+          <input maxLength={1000} value={note} onChange={event => setNote(event.target.value)} placeholder={won ? "Final price, who closed it…" : "What happened?"} />
         </Field>
         <div className="form-actions">
           <Button onClick={onClose}>Cancel</Button>
@@ -1570,7 +1575,7 @@ export function Tasks({ create = false }) {
         >
           <div className="form-grid">
             <Field label="Task">
-              <input name="title" required placeholder="What needs to happen?" />
+              <input maxLength={300} name="title" required placeholder="What needs to happen?" />
             </Field>
             <Field label="Related lead">
               <Select name="lead" defaultValue={new URLSearchParams(route.split("?")[1]).get("lead") || leads[0]?.id}>
@@ -1725,7 +1730,7 @@ export function Tasks({ create = false }) {
             }}
           >
             <Field label="Task">
-              <input name="title" defaultValue={editing.title} required />
+              <input maxLength={300} name="title" defaultValue={editing.title} required />
             </Field>
             <div className="form-grid">
               <Field label="Responsible person">
@@ -1988,7 +1993,7 @@ export function Inbox() {
   }, [talk, askedId]);
   const canMessage = capability(state, "message") || capability(state, "publicComment");
   const byNumber = newChannel === "SMS" && recipientMode === "Phone number" && state.role !== "client" && !state.remote;
-  const me = state.remote ? state.remote.user.name : ROLES[state.role].person;
+  const me = ROLES[state.role].person;
   // Connected with team chat on the server: direct chats and groups are made there, with the workspace's own people.
   const teammates = state.chatOn ? (state.remote.people || []).filter(person => person.id !== state.remote.user.id && isTeam(person)) : [];
   // Text, an attachment (with the draft as its caption), or both; a reply keeps the message it answers.
@@ -2211,7 +2216,7 @@ export function Inbox() {
                   <div className="composer-row">
                     {/* A client's conversation carries text only, so it offers nothing else. */}
                     {!(thread.chat && thread.channel === "Partner") && <AttachMenu thread={thread} lead={lead} leads={leads} onAttach={attach => send(attach)} onPoll={() => setPolling(true)} />}
-                    <textarea
+                    <textarea maxLength={8000}
                       ref={composerInput}
                       aria-label="Message text"
                       value={draft}
