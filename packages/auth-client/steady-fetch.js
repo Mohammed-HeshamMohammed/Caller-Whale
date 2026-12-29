@@ -8,7 +8,7 @@
 
 const going = new Map();
 
-/** Every byte of an answer, as something that makes a Response for each part of the page that asked. */
+/** An answer with every byte of it: each part of the page that asked gets a Response of its own made from it. */
 async function whole(url, init, quiet, fetchImpl) {
   const stop = new AbortController();
   let timer;
@@ -28,7 +28,7 @@ async function whole(url, init, quiet, fetchImpl) {
         parts.push(value);
       }
     }
-    return () => new Response(parts.length ? new Blob(parts) : null, { status: response.status, statusText: response.statusText, headers: response.headers });
+    return { body: parts.length ? new Blob(parts) : null, init: { status: response.status, statusText: response.statusText, headers: response.headers } };
   } finally {
     clearTimeout(timer);
   }
@@ -62,12 +62,12 @@ export async function steadyFetch(url, { signal, ...init } = {}, { quiet = 60000
   }
   // Whoever stops waiting only stops for themselves: another part of the page may want the same answer.
   const left = signal && new Promise((_, reject) => signal.addEventListener("abort", () => reject(signal.reason), { once: true }));
-  let make;
+  let came;
   try {
-    make = await (left ? Promise.race([answer, left]) : answer);
+    came = await (left ? Promise.race([answer, left]) : answer);
   } catch (failure) {
     if (signal?.aborted) throw failure;
     throw Object.assign(new TypeError("The server cannot be reached. Check your internet connection and try again."), { cause: failure });
   }
-  return make();
+  return new Response(came.body, came.init);
 }

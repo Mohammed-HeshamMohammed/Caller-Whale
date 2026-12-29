@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { PHONE_PATTERN } from "@callerwhale/phone-numbers";
-import { inputsWithoutALimit } from "./input-limits.mjs";
+import { inputsWithoutALimit } from "../../website/tests/input-limits.mjs"; // there: the website runs its tests while its image is built, without this folder
 
 test("everything a person can type has a limit", () => {
   assert.deepEqual(inputsWithoutALimit(new URL("../src/", import.meta.url)), []);
