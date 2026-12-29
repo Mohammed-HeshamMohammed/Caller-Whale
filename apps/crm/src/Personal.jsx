@@ -164,14 +164,12 @@ export function PersonalPage({ section = "profile" }) {
       <Breadcrumb items={[{ label: "My account", path: "personal/profile" }, { label: section === "profile" ? "Profile" : "Preferences" }]} />
       <PageHeader title={section === "profile" ? "My profile" : "Preferences"} description="Only you see these." />
       <div className="settings-tabs">
-        <button aria-current={section === "profile" ? "page" : undefined} onClick={() => navigate("personal/profile")}>
-          <UserCircle size={18} />
+        <Button icon={UserCircle} variant={section === "profile" ? "primary" : ""} aria-current={section === "profile" ? "page" : undefined} onClick={() => navigate("personal/profile")}>
           My profile
-        </button>
-        <button aria-current={section !== "profile" ? "page" : undefined} onClick={() => navigate("personal/preferences")}>
-          <SlidersHorizontal size={18} />
+        </Button>
+        <Button icon={SlidersHorizontal} variant={section !== "profile" ? "primary" : ""} aria-current={section !== "profile" ? "page" : undefined} onClick={() => navigate("personal/preferences")}>
           Preferences
-        </button>
+        </Button>
       </div>
       {section === "profile" ? (
         <div className="two-columns">
