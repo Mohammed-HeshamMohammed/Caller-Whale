@@ -3,10 +3,22 @@
 
 import { ROLES } from "../data.ts";
 
-/** The prototype role for a member's server roles; the broadest wins. */
-export function roleKey(roles = []) {
-  return ["solo", "owner", "manager", "closer", "caller", "researcher", "client", "admin"].find(key => roles.includes(key)) || "caller";
+const STANDARD_ROLES = ["solo", "owner", "manager", "closer", "caller", "researcher", "client", "admin"];
+
+/** The prototype role for a member's server roles; the broadest wins. `can` is what the person may do, for an agency's own roles. */
+export function roleKey(roles = [], can = []) {
+  const standard = STANDARD_ROLES.find(key => roles.includes(key));
+  if (standard === "admin" && can.includes("edit")) return "owner"; // the agency's admin works everyone's leads, like its owner
+  if (!roles.some(key => !STANDARD_ROLES.includes(key)) || ["solo", "owner", "manager"].includes(standard)) return standard || "caller";
+  // An agency's own role opens the pages of the standard role closest to what it may do.
+  const closest = can.includes("assign") ? "manager" : can.includes("accept") ? "closer" : can.includes("call") ? "caller" : can.includes("import") || can.includes("review") ? "researcher" : "caller";
+  return STANDARD_ROLES.find(key => key === standard || key === closest);
 }
+
+// The pages an ability needs, for the roles agencies make themselves: a caller who may also import lists gets the Lists page.
+const ABILITY_PAGES = { call: ["calls"], message: ["inbox", "mail"], handoff: ["handoffs"], accept: ["handoffs"], finance: ["deals", "reports"], export: ["reports"], import: ["lists"], review: ["skip"], rules: ["settings"] };
+const STANDARD = Object.fromEntries(Object.entries(ROLES).map(([key, role]) => [key, { pages: [...role.pages], scope: role.scope }]));
+const REACH_NAMES = { organization: "Organization records", team: "Team records", own: "My assigned leads" };
 
 const pad = value => String(value).padStart(2, "0");
 
@@ -626,9 +638,13 @@ export function labelFor(op, before) {
 
 /** Makes the prototype's role table speak for the signed-in person. */
 export function applyIdentity(me) {
-  const key = roleKey(me.roles);
+  const key = roleKey(me.roles, me.capabilities);
   const role = ROLES[key];
   role.person = me.user.name;
+  const own = (me.roles || []).some(name => !STANDARD_ROLES.includes(name));
+  const reach = own && ["organization", "team", "own"].find(name => (me.scopes || []).includes(name));
+  role.scope = REACH_NAMES[reach] || STANDARD[key].scope;
+  role.pages = own ? [...new Set([...STANDARD[key].pages, ...me.capabilities.flatMap(name => ABILITY_PAGES[name] || [])])] : [...STANDARD[key].pages];
   role.capabilities = [...me.capabilities];
   return key;
 }

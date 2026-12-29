@@ -306,6 +306,7 @@ var upkeepTasks = []upkeepTask{
 	}},
 	{"send_events", queueOutbox, 30 * time.Second, false, (*server).sendDueEvents},
 	{"email_waits", queueOutbox, time.Minute, false, (*server).checkEmailWaits},
+	{"handoff_waits", queueOutbox, 5 * time.Minute, false, (*server).checkHandoffWaits},
 	{"reports", queueOutbox, 10 * time.Minute, false, (*server).sendDueReports},
 	{"shared_learning", queueOutbox, 24 * time.Hour, true, func(s *server, ctx context.Context) error { s.contributeAll(ctx); return nil }},
 	{"learn_pending", queueUpkeep, 10 * time.Minute, true, func(s *server, ctx context.Context) error {

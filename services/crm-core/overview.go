@@ -353,6 +353,18 @@ func (s *server) deleteReportSchedule(q *req) error {
 	return nil
 }
 
+// moveReports sets the agency's scheduled reports to the start of the next week or month in its new time zone.
+func (s *server) moveReports(ctx context.Context, tx pgx.Tx) error {
+	_, _, zone := agencyDay(ctx, tx, s.now())
+	for _, frequency := range []string{"weekly", "monthly"} {
+		if _, err := tx.Exec(ctx, `WITH moved AS (UPDATE report_schedules SET next_at = $2 WHERE frequency = $1 RETURNING id)
+			UPDATE report_due d SET next_at = $2 FROM moved WHERE d.schedule_id = moved.id`, frequency, nextReport(s.now(), zone, frequency)); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
 // reportMail sends one report email through the notification service (the only service that writes email).
 type reportMail func(ctx context.Context, to string, data map[string]any) error
 

@@ -209,6 +209,23 @@ Managers (and a solo caller, for their own part) get these tabs. Each is split i
 
 A pace marker ("should be here by now") is not shown on Goals: there are no working hours to measure a day against.
 
+## Settings
+
+Under the whale menu, Workspace settings. The owner and admins see everything; a team lead sees the first two and cannot change them.
+Every one is kept on the server and works at once ([D443](../../../2-work/plans/in-depth/people-teams-chats-clients/README.md)).
+
+| Tab | What it decides |
+| --- | --- |
+| **Workspace** | The agency's name and time zone, calls a day for each caller, who works here, the dial pad and live captions. |
+| **Follow-up rules** | In how many days a missed call is tried again, after how many hours a handoff nobody answered becomes a task for the team's lead, and whether a qualified lead gets the task "Start the deal". Each can be off. |
+| **Handoff form**, **Statuses**, **Carrier registration** | What a handoff asks, when a status changes by itself, and the registration texts need. |
+| **People & permissions** | Who sees full phone numbers; what each role may do; the agency's own roles. |
+| **Communication** | Calling and texting hours (by the lead's clock, inside 8:00 to 21:00), the nearest number, recording for everyone or by team, how long recordings are kept, how long a text or email may wait, the postal address and the sending domain. |
+| **Services & storage** | Whether each part of Caller Whale works now, and how much file storage is used. |
+
+**Reports, Scheduled reports:** totals by email every Monday or on the 1st, about the agency, a team or a client, to whoever set it or to
+the client's people. The owner and admins set any; a team lead sets their teams'.
+
 ## For managers
 
 - **Statuses:** Taking calls, Break, Meeting and Off. Only Taking calls is rung or places calls. Break shows a "You're on break"

@@ -30,6 +30,7 @@ import {
   X,
 } from "@phosphor-icons/react";
 import { CALL_OUTCOMES, DEAL_STAGES, ROLES, today } from "./data.ts";
+import { outcomeHelp } from "./workspace-settings.ts";
 import { byDue, callbackLabel, canEditLead, dayLabel, capability, uid, visibleLeads, visibleTasks, visibleThreads, teamNames, assignableNames } from "./model.ts";
 import { useCrm } from "./context.jsx";
 import { CallAssistant } from "./CallAssistant.jsx";
@@ -533,7 +534,7 @@ export function Calls({ target }) {
                       {CALL_OUTCOMES.filter(item => group.labels.includes(item.label)).map(item => (
                         <Button
                           key={item.label}
-                          title={item.help + (item.quick ? " · Saves immediately; no written feedback needed" : "")}
+                          title={outcomeHelp(item, state.settings?.missedCallDays) + (item.quick ? " · Saves immediately; no written feedback needed" : "")}
                           disabled={manualDialBusy || saving}
                           variant={item.label === "Transfer" ? "peach-button" : item.label === "Do not call" ? "danger-button" : ""}
                           aria-pressed={callLocked ? selectedOutcome === item.label : undefined}

@@ -3,6 +3,8 @@ package main
 import (
 	"context"
 	"errors"
+	"fmt"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -37,8 +39,11 @@ func TestStaffDirectoryNeedsAServiceToken(t *testing.T) {
 	if code, _ := h.call(gatewayToken, "GET", "/v1/staff", nil); code != 403 {
 		t.Fatalf("gateway staff list: %d", code)
 	}
-	if code, _ := h.call(authToken, "PUT", "/v1/orgs/"+org1+"/roles/helper", map[string]any{}); code != 403 {
+	if code, _ := h.call(authToken, "PUT", "/v1/orgs/"+org1+"/name", map[string]any{}); code != 403 {
 		t.Fatalf("auth must not manage workspaces: %d", code)
+	}
+	if code, _ := h.call(gatewayToken, "PUT", "/v1/orgs/"+org1+"/roles/helper", map[string]any{}); code != 403 {
+		t.Fatalf("only sign-in and the CRM pass on a role change: %d", code)
 	}
 	if code, _ := h.call(authToken, "GET", "/v1/staff", nil); code != 200 {
 		t.Fatalf("auth staff list: %d", code)
@@ -419,6 +424,59 @@ func TestPlatformOwnerIsSetOnceAndNeverReplaced(t *testing.T) {
 	}
 	if m.staff[callerID] != "cofounder" {
 		t.Error("cofounder cannot be changed")
+	}
+}
+
+func TestAnAgencyRemovesItsOwnRole(t *testing.T) {
+	h := newHarness(t)
+	h.opened()
+	ask := func(method, key, who string, body map[string]any) (int, map[string]any) {
+		body["actor_id"], body["actor_second_step"] = who, true
+		return h.call(authToken, method, "/v1/orgs/"+org1+"/roles/"+key, body)
+	}
+	if code, _ := ask("PUT", "exporter", ownerID, map[string]any{"capabilities": []string{"export"}, "scope": "team"}); code != 200 {
+		t.Fatalf("saving one: %d", code)
+	}
+	put := func(roles ...string) {
+		t.Helper()
+		if code, out := h.call(authToken, "PUT", "/v1/orgs/"+org1+"/members/"+callerID, map[string]any{"actor_id": ownerID, "actor_second_step": true, "roles": roles, "team_ids": []string{team1}}); code != 200 {
+			t.Fatalf("the caller's roles %v: %d %v", roles, code, out)
+		}
+	}
+	put("caller", "exporter")
+	if code, out := ask("DELETE", "exporter", ownerID, map[string]any{}); code != 409 || !strings.HasPrefix(out["error"].(string), "1 person has") {
+		t.Fatalf("a role someone has: %d %v", code, out)
+	}
+	put("caller")
+	if code, _ := ask("DELETE", "exporter", callerID, map[string]any{}); code != 403 {
+		t.Fatalf("a caller removing it: %d", code)
+	}
+	if code, _ := ask("DELETE", "caller", ownerID, map[string]any{}); code != 403 {
+		t.Fatalf("a standard role: %d", code)
+	}
+	if code, out := ask("DELETE", "exporter", ownerID, map[string]any{}); code != 200 {
+		t.Fatalf("a role nobody has: %d %v", code, out)
+	}
+	if code, _ := ask("DELETE", "exporter", ownerID, map[string]any{}); code != 404 {
+		t.Fatalf("again: %d", code)
+	}
+	for i := range maxOwnRoles {
+		if code, _ := ask("PUT", fmt.Sprintf("own_%d", i), ownerID, map[string]any{"capabilities": []string{"edit"}}); code != 200 {
+			t.Fatalf("role %d: %d", i, code)
+		}
+	}
+	if code, _ := ask("PUT", "one_more", ownerID, map[string]any{"capabilities": []string{"edit"}}); code != 409 {
+		t.Fatalf("one too many: %d", code)
+	}
+	if code, _ := ask("PUT", "own_3", ownerID, map[string]any{"capabilities": []string{"edit", "call"}}); code != 200 {
+		t.Fatalf("changing one of them: %d", code)
+	}
+	var actions []string
+	for _, e := range h.mem.log[org1] {
+		actions = append(actions, e.Action)
+	}
+	if !slices.Contains(actions, "role.saved") || !slices.Contains(actions, "role.removed") {
+		t.Fatalf("the history: %v", actions)
 	}
 }
 

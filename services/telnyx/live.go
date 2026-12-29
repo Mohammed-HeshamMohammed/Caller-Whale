@@ -123,6 +123,31 @@ func (s *server) putRecording(ctx context.Context, sc scope, team string, on boo
 	return err
 }
 
+// phoneSettings is GET /api/v1/calls/settings: what the owner or an admin has chosen for the agency's calls and texts, for the CRM's
+// settings page. What was never chosen is as the database starts it.
+func (s *server) phoneSettings(q *req) error {
+	if !q.sc.runsAgency() {
+		return forbidden("The owner and admins see the agency's call and text settings.")
+	}
+	ctx := q.r.Context()
+	wait, near := 15, true
+	from, until := textFromHour, textUntilHour
+	var keep *int
+	if err := s.st.db.QueryRow(ctx, `SELECT wait_minutes, contact_from, contact_until, local_presence, call_keep_days FROM sms_settings WHERE org_id = $1`, q.sc.orgID).
+		Scan(&wait, &from, &until, &near, &keep); err != nil && !errors.Is(err, pgx.ErrNoRows) {
+		return err
+	}
+	var everyone bool
+	teams := []string{}
+	if err := s.st.db.QueryRow(ctx, `SELECT coalesce(bool_or(team_id = $2), false), coalesce(array_agg(team_id::text) FILTER (WHERE team_id <> $2), '{}') FROM call_recording WHERE org_id = $1`,
+		q.sc.orgID, nilTeam).Scan(&everyone, &teams); err != nil {
+		return err
+	}
+	writeJSON(q.w, http.StatusOK, map[string]any{"record": everyone, "record_team_ids": teams, "keep_days": keep, "wait_minutes": wait,
+		"contact_from": from, "contact_until": until, "local_presence": near, "practice": s.cfg.simulate})
+	return nil
+}
+
 // pauseRecording is POST /api/v1/calls/{id}/recording {pause}: the call's agent pauses or resumes its recording; the pauses are kept
 // so the recording shows where and how long (D277).
 func (s *server) pauseRecording(ctx context.Context, sc scope, id string, pause bool) error {

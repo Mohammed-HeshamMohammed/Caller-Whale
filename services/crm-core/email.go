@@ -33,7 +33,6 @@ import (
 	"net/mail"
 	"net/url"
 	"regexp"
-	"slices"
 	"strings"
 	"time"
 
@@ -941,39 +940,12 @@ func (s *server) tellAboutEmail(ctx context.Context, org, email string) error {
 	if err := tx.QueryRow(ctx, `SELECT e.lead_id::text, l.name, l.team_id::text, e.waiting FROM lead_emails e JOIN leads l ON l.id = e.lead_id WHERE e.id = $1`, email).Scan(&lead, &name, &team, &waiting); err != nil || !waiting {
 		return nil
 	}
-	var tell []string
-	if team != nil {
-		if teams, err := s.rules.teams(ctx, org); err == nil {
-			for _, t := range teams {
-				if t.TeamID == *team {
-					tell = append(append(tell, t.leads()...), t.DeputyIDs...)
-				}
-			}
-		}
-	}
-	if len(tell) == 0 {
-		members, err := s.rules.members(ctx, org)
-		if err != nil {
-			return err
-		}
-		for _, m := range members {
-			if slices.Contains(m.Roles, "owner") || slices.Contains(m.Roles, "solo") {
-				tell = append(tell, m.UserID)
-			}
-		}
+	tell, err := s.whoRuns(ctx, org, team)
+	if err != nil {
+		return err
 	}
 	for _, who := range tell {
-		var task string
-		if err := tx.QueryRow(ctx, `INSERT INTO tasks (org_id, lead_id, assignee_id, title, type, priority, due_at) VALUES (cw_org(), $1, $2, $3, 'Task', 'High', now()) RETURNING id::text`,
-			lead, who, "An email from "+name+" is waiting for an answer").Scan(&task); err != nil {
-			return err
-		}
-		// Caller Whale itself made the task: the devices are told, with no person as its author.
-		var seq int64
-		if err := tx.QueryRow(ctx, `INSERT INTO change_log (org_id, entity, entity_id, lead_id, op) VALUES (cw_org(), 'task', $1, $2, 'upsert') RETURNING seq`, task, lead).Scan(&seq); err != nil {
-			return err
-		}
-		if _, err := tx.Exec(ctx, `SELECT pg_notify('cw_events', jsonb_build_object('org_id', cw_org(), 'kind', 'task.created', 'entity', 'task', 'seq', $1::bigint)::text)`, seq); err != nil {
+		if _, err := ownTask(ctx, tx, lead, who, "An email from "+name+" is waiting for an answer"); err != nil {
 			return err
 		}
 	}

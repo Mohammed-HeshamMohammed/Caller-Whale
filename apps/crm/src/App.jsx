@@ -411,7 +411,7 @@ export function App() {
     // `people`: the workspace's members from the server, with how each signs in.
     const preferences = loadPersonalPreferences(me.user.id);
     const teamList = (Array.isArray(teams) ? teams : []).map(team => ({ id: team.id, name: team.name }));
-    apply({ type: "REMOTE_START", role, preferences, team: lastTeam, remote: { user: me.user, capabilities: me.capabilities, organization, organizationId: me.organization_id, organizations: me.organizations, roles: me.roles, people: directory, assignTargets: targets?.targets || [], timezone: selectedWorkspace?.timezone || "UTC", teamIds, teams: teamList } });
+    apply({ type: "REMOTE_START", role, preferences, team: lastTeam, remote: { user: me.user, capabilities: me.capabilities, organization, organizationId: me.organization_id, organizations: me.organizations, roles: me.roles, people: directory, assignTargets: targets?.targets || [], timezone: selectedWorkspace?.timezone || "UTC", missedCallDays: selectedWorkspace?.missed_call_days, managedTeamIds: me.managed_team_ids || [], teamIds, teams: teamList } });
     setSidebarCollapsed(preferences.sidebarCollapsed);
     if (!openedWithRoute) {
       const preferred = START_PAGES.find(page => page.id === preferences.startPage && ROLES[role].pages.includes(page.id));

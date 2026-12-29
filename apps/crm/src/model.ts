@@ -1,4 +1,5 @@
 import { CALL_OUTCOMES, PEOPLE, ROLES, today, seedState } from "./data.ts";
+import { recallDaysFor } from "./workspace-settings.ts";
 import { activeTeam } from "./team-switch.ts";
 
 /** The workspace's people by name: the real members when connected (clients left out), the sample team otherwise. */
@@ -243,10 +244,11 @@ function addDays(day, days) {
   return date.toISOString().slice(0, 10);
 }
 /** When the next call is due after an outcome: the time the person asked for, the dialer's recall, or none. */
-export function nextCall(lead, outcome, callbackAt) {
+export function nextCall(lead, outcome, callbackAt, missedCallDays = undefined) {
   if (outcome.label === "Callback") return callbackAt && /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(callbackAt) ? callbackAt : "";
-  if (!outcome.recallDays) return "";
-  return addDays(today(), outcome.recallDays) + "T" + (lead.callback || "10:00");
+  const days = recallDaysFor(outcome, missedCallDays);
+  if (!days) return "";
+  return addDays(today(), days) + "T" + (lead.callback || "10:00");
 }
 /** "Today" or "Oct 16": a day the way every page shows it, never "2026-10-16". */
 export function dayLabel(date) {
@@ -369,7 +371,7 @@ export function reducer(state, action) {
     case "CALL": {
       const outcome = CALL_OUTCOMES.find(item => item.label === action.outcome);
       if (!outcome || !lead || !canEditLead(state, lead.id) || !capability(state, "call") || lead.verdict === "Do not call") return state;
-      const scheduled = nextCall(lead, outcome, action.callbackAt);
+      const scheduled = nextCall(lead, outcome, action.callbackAt, state.settings?.missedCallDays);
       if (outcome.label === "Callback" && !scheduled) return state;
       const [callbackDate, callback] = scheduled ? scheduled.split("T") : ["", ""];
       const reached = outcome.meaning === "reached";

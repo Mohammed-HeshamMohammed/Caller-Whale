@@ -162,6 +162,8 @@ func (s *server) handler() http.Handler {
 	mux.Handle("POST /v1/orgs/{org}/plan-upgrade", serve(s.openUpgrade))
 	mux.Handle("POST /v1/orgs/{org}/billing-portal", serve(s.openBillingPortal))
 	mux.Handle("GET /v1/orgs/{org}/roles", serve(s.workspaceRoles))
+	mux.Handle("PUT /v1/orgs/{org}/roles/{key}", serve(s.saveWorkspaceRole))
+	mux.Handle("DELETE /v1/orgs/{org}/roles/{key}", serve(s.removeWorkspaceRole))
 	mux.Handle("PUT /v1/orgs/{org}/members/{user}", serve(s.changeWorkspaceMember))
 	mux.Handle("DELETE /v1/orgs/{org}/members/{user}", serve(s.removeWorkspaceMember))
 	mux.Handle("PUT /v1/orgs/{org}/members/{user}/calls", serve(s.setCalls))

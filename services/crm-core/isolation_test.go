@@ -15,7 +15,7 @@ import (
 // new table with an org_id column and no row security fails TestEveryAgencyTableIsUnderRowSecurity until it is listed here, with a
 // reason in its migration.
 var crossAgencyTables = []string{
-	"email_waits", "report_due", "event_due", "google_accounts", "google_events", "shared_blocks", "shared_block_marks", "shared_block_reviews",
+	"email_waits", "handoff_waits", "report_due", "event_due", "google_accounts", "google_events", "shared_blocks", "shared_block_marks", "shared_block_reviews",
 	"lead_referrals", "carrier_standing", "agency_limits", "agency_limit_changes", "number_buying", "numbers_not_covered", "practice_agencies", "agency_restores", "file_scans", "dialer_erasures", "learning_agreements", "shared_learning_runs", "email_sent", "email_standing", "email_standing_steps", "workspace_exports", "list_bin", "open_shifts", "ai_costs", "orgs", "people", "schema_migrations",
 }
 

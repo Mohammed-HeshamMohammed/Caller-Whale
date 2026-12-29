@@ -67,6 +67,9 @@ func reserved(key string) bool {
 	return key == "admin"
 }
 
+// maxOwnRoles is how many roles an agency can make: a list people can still read.
+const maxOwnRoles = 20
+
 // roleTitle turns a custom role's key into words: senior_closer becomes "Senior closer".
 func roleTitle(key string) string {
 	words := strings.ReplaceAll(key, "_", " ")

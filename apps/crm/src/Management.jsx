@@ -29,6 +29,12 @@ import { HandoffFormBuilder } from "./HandoffFormBuilder.jsx";
 import { CarrierRegistration } from "./CarrierRegistration.jsx";
 import { dialerBase } from "./remote/dialer.ts";
 import { StatusRules } from "./StatusRules.jsx";
+import { WorkspaceDetails, WorkspacePeople } from "./WorkspaceDetails.jsx";
+import { FollowUpRules } from "./FollowUpRules.jsx";
+import { RoleSettings } from "./RoleSettings.jsx";
+import { Communication } from "./Communication.jsx";
+import { ServicesStatus } from "./ServicesStatus.jsx";
+import { ReportSchedules, maySchedule } from "./ReportSchedules.jsx";
 import { PhoneNumbers } from "./PhoneNumbers.jsx";
 import { Badge, Select, Button, Card, Empty, Field, Modal, PageHeader, Person, Segmented, DataTable, Status, count, downloadCsv, money, useTableView } from "./ui.jsx";
 
@@ -46,6 +52,7 @@ export function Reports() {
   const ids = new Set(leads.map(lead => lead.id));
   const deals = state.deals.filter(item => ids.has(item.leadId));
   const finance = capability(state, "finance");
+  const sampleSchedules = finance && !state.remote;
   const client = state.role === "client";
   const sources = [...new Set(leads.map(lead => (client ? lead.city : lead.source)))];
   const rows = answer ? answer.sources.map(row => ({ ...row, count: row.leads })) : sources.map(source => {
@@ -78,7 +85,7 @@ export function Reports() {
         <Button icon={FilePdf} onClick={() => window.print()}>
           Print / save PDF
         </Button>
-        {finance && (
+        {(state.remote ? maySchedule(state) : finance) && (
           <Button variant="primary" icon={Clock} onClick={() => setSchedule(true)}>
             Schedule report
           </Button>
@@ -165,37 +172,41 @@ export function Reports() {
             ))}
           </div>
         </Card>
-        <Card
-          title={finance ? "Scheduled reports" : "What this report includes"}
-          subtitle={finance ? "Delivery schedules saved in the preview." : "Your role controls records and fields."}
-        >
-          {finance ? (
-            <>
-              {state.reportSchedules.map((item, index) => (
-                <div className="list-row" key={index}>
-                  <div>
-                    <strong>
-                      {item.frequency} · {item.email}
-                    </strong>
-                    <small>Demo schedule · no email is sent</small>
+        {maySchedule(state) ? (
+          <ReportSchedules adding={schedule} setAdding={setSchedule} notify={notify} />
+        ) : (
+          <Card
+            title={sampleSchedules ? "Scheduled reports" : "What this report includes"}
+            subtitle={sampleSchedules ? "Delivery schedules saved in the preview." : "Your role controls records and fields."}
+          >
+            {sampleSchedules ? (
+              <>
+                {state.reportSchedules.map((item, index) => (
+                  <div className="list-row" key={index}>
+                    <div>
+                      <strong>
+                        {item.frequency} · {item.email}
+                      </strong>
+                      <small>Demo schedule · no email is sent</small>
+                    </div>
+                    <Badge tone="good">Saved</Badge>
                   </div>
-                  <Badge tone="good">Saved</Badge>
-                </div>
-              ))}
-              {!state.reportSchedules.length && (
-                <Empty title="A report, right on time" action={<Button onClick={() => setSchedule(true)}>Set a schedule</Button>}>
-                  Choose a delivery cadence for your scoped report.
-                </Empty>
-              )}
-            </>
-          ) : (
-            <p className="body-copy">
-              Only the records available to this role are counted. Private deal amounts, internal notes, and unrelated projects are excluded.
-            </p>
-          )}
-        </Card>
+                ))}
+                {!state.reportSchedules.length && (
+                  <Empty title="A report, right on time" action={<Button onClick={() => setSchedule(true)}>Set a schedule</Button>}>
+                    Choose a delivery cadence for your scoped report.
+                  </Empty>
+                )}
+              </>
+            ) : (
+              <p className="body-copy">
+                Only the records available to this role are counted. Private deal amounts, internal notes, and unrelated projects are excluded.
+              </p>
+            )}
+          </Card>
+        )}
       </div>
-      {schedule && (
+      {schedule && sampleSchedules && (
         <Modal title="Keep the team in the loop." onClose={() => setSchedule(false)}>
           <form
             onSubmit={event => {
@@ -418,10 +429,16 @@ export function Settings({ section = "workspace" }) {
       {section === "handoff" && <HandoffFormBuilder notify={notify} />}
       {section === "carrier" && <CarrierRegistration notify={notify} />}
       {section === "statuses" && state.remote && <StatusRules notify={notify} />}
+      {section === "workspace" && state.remote && (
+        <div className="two-columns">
+          <WorkspaceDetails key={state.remote.organizationId} notify={notify} />
+          <WorkspacePeople />
+        </div>
+      )}
       {section === "workspace" && state.remote && capability(state, "admin") && <LearningChoice notify={notify} />}
       {section === "workspace" && state.remote && <DialPadChoice notify={notify} teams={state.remote.teams || []} />}
-      {section === "workspace" && state.remote && <CaptionsChoice notify={notify} owner={["owner", "solo"].includes(state.role)} />}
-      {section === "workspace" && (
+      {section === "workspace" && state.remote && <CaptionsChoice notify={notify} owner={["owner", "solo"].some(role => state.remote.roles?.includes(role))} />}
+      {section === "workspace" && !state.remote && (
         <div className="two-columns">
           <Card title="Workspace details">
             <form
@@ -469,7 +486,8 @@ export function Settings({ section = "workspace" }) {
           </Card>
         </div>
       )}
-      {section === "rules" && (
+      {section === "rules" && state.remote && <FollowUpRules notify={notify} />}
+      {section === "rules" && !state.remote && (
         <Card title="A small rule can save a follow-up" subtitle="Versioned rules in the preview. External automation is not executed.">
           {state.rules.map(rule => (
             <div className="rule-row" key={rule.id}>
@@ -497,7 +515,8 @@ export function Settings({ section = "workspace" }) {
       )}
       {/* Whole phone numbers or the last four digits, team by team: the agency owner's switch (D163). */}
       {section === "permissions" && state.remote && state.remote.roles?.includes("owner") && <PhoneNumbers notify={notify} />}
-      {section === "permissions" && (
+      {section === "permissions" && state.remote && <RoleSettings notify={notify} />}
+      {section === "permissions" && !state.remote && (
         <>
           <Card
             title="A role is a set of capabilities"
@@ -552,7 +571,8 @@ export function Settings({ section = "workspace" }) {
           </div>
         </>
       )}
-      {section === "integrations" && (
+      {section === "integrations" && state.remote && <Communication notify={notify} />}
+      {section === "integrations" && !state.remote && (
         <div className="integration-grid">
           {[
             ["Email", "SMTP / IMAP · Google · Microsoft", "Keep inbound and outbound conversations with the lead."],
@@ -573,7 +593,8 @@ export function Settings({ section = "workspace" }) {
           ))}
         </div>
       )}
-      {section === "services" && (
+      {section === "services" && state.remote && <ServicesStatus />}
+      {section === "services" && !state.remote && (
         <>
           <Card title="One system, clear responsibilities" subtitle="Architecture preview only. These services are planned, not running behind this prototype.">
             <div className="service-grid">

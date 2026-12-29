@@ -141,6 +141,11 @@ With `EMAIL_SES_REGION` (and the SES login), `EMAIL_PUBLIC_URL`, `EMAIL_REPLY_DO
 - `GET /api/v1/me/walkthroughs` (the person's roles still to see here), `POST {role}` (seen).
 - `POST /api/v1/material {title, url | body, team_id}` (owner, admins; a team lead for their team), `DELETE /api/v1/material/{id}`, `POST /api/v1/material/{id}/assign {user_ids, due_at}` (to people the asker manages), `POST /api/v1/material/{id}/finish`, `GET /api/v1/material` (mine, and for managers all with counts), `GET /api/v1/material/{id}/progress`.
 
+## The agency's settings (D443)
+
+- `PATCH /api/v1/organization {name, timezone}` (owner, admins; either or both) answers `{id, name, timezone}`. A new time zone moves the scheduled reports to midnight there.
+- `GET`/`PUT /api/v1/follow-up-rules {missed_call_days, handoff_wait_hours, qualified_task}` (`followups.go`; whoever has `rules` for the whole agency changes them, its team leads read them): days until a missed call is tried again (0 to 30, 1 at first), hours a handoff may wait before the team's lead gets a task (0 to 336, 24 at first), and the task "Start the deal" for a qualified lead (off at first). 0 is off. `/api/v1/me` carries `missed_call_days` for each agency, so the app plans the same day.
+
 ## Overviews and reports (build step 32)
 
 - `GET /api/v1/overview` (owner, admins): what needs them today (work to hand on, people held, overdue callbacks by team, emails waiting, access alerts today, lists the client asked to change), then today's results. `GET /api/v1/overview/teams/{id}` (the team's leads and deputies, admins, the owner): overdue callbacks, unassigned leads, emails waiting, then today's results. Who is available or on a call, and unanswered texts, come from the dialer (`GET /api/v1/status`, `GET /api/v1/sms/waiting?team_id=`). Days are the agency's time zone (`orgs.timezone`). The dashboard puts three cards together, each from the service that owns it, so one service being down empties only its card (CRM-12): this overview, the sign-in service's `GET /v1/orgs/{org}/overview-card` (seat requests, blocked invitations) and the dialer's `GET /api/v1/overview/card` (budgets running low, number health).

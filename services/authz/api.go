@@ -6,6 +6,7 @@ import (
 	"crypto/subtle"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"log"
 	"net/http"
 	"regexp"
@@ -75,7 +76,8 @@ func (s *server) handler() http.Handler {
 	mux.Handle("GET /v1/people/{user}", s.only("read", s.person))
 	mux.Handle("GET /v1/roles", s.only("read", s.catalog))
 	mux.Handle("GET /v1/orgs/{org}/roles", s.only("read", s.listRoles))
-	mux.Handle("PUT /v1/orgs/{org}/roles/{key}", s.only("manage", s.putRole))
+	mux.Handle("PUT /v1/orgs/{org}/roles/{key}", s.only("manage_members", s.putRole))
+	mux.Handle("DELETE /v1/orgs/{org}/roles/{key}", s.only("manage_members", s.deleteRole))
 	mux.Handle("GET /v1/orgs/{org}/members", s.only("read", s.listMembers))
 	mux.Handle("PUT /v1/orgs/{org}/members/{user}", s.only("manage_members", s.putMember))
 	mux.Handle("DELETE /v1/orgs/{org}/members/{user}", s.only("manage_members", s.deleteMember))
@@ -403,11 +405,56 @@ func (s *server) putRole(w http.ResponseWriter, r *http.Request) error {
 	if err := s.mayManage(r.Context(), org, body.actor); err != nil {
 		return err
 	}
+	stored, err := s.rules.roles(r.Context(), org)
+	if err != nil {
+		return store(err)
+	}
+	isKey := func(have role) bool { return have.Key == key }
+	if !slices.ContainsFunc(stored, isKey) && len(slices.DeleteFunc(stored, func(have role) bool { return reserved(have.Key) })) >= maxOwnRoles {
+		return newError(http.StatusConflict, "conflict", fmt.Sprintf("An agency can have %d roles of its own. Remove one you no longer use first.", maxOwnRoles))
+	}
 	saved := role{Key: key, Capabilities: orderCapabilities(body.Capabilities), Scope: body.Scope, SecondStep: body.SecondStep}
 	if err := store(s.rules.setRole(r.Context(), org, saved)); err != nil {
 		return err
 	}
+	s.record(r.Context(), org, body.ActorID, "", "role.saved", nil, map[string]any{"name": roleTitle(key), "capabilities": saved.Capabilities, "scope": saved.Scope})
 	writeJSON(w, http.StatusOK, map[string]any{"role": saved, "access_changed": true})
+	return nil
+}
+
+// deleteRole is DELETE /v1/orgs/{org}/roles/{key} {actor_id, actor_second_step}: an agency removes a role of its own that nobody holds.
+func (s *server) deleteRole(w http.ResponseWriter, r *http.Request) error {
+	org, err := s.workspace(r)
+	if err != nil {
+		return err
+	}
+	var body actor
+	if err := readJSON(w, r, &body); err != nil {
+		return err
+	}
+	key := r.PathValue("key")
+	if reserved(key) {
+		return forbidden(key + " is a standard role and stays.")
+	}
+	if err := s.mayManage(r.Context(), org, body); err != nil {
+		return err
+	}
+	removed, holders, err := s.rules.removeRole(r.Context(), org, key)
+	if err != nil {
+		return store(err)
+	}
+	if holders > 0 {
+		who := "1 person has"
+		if holders > 1 {
+			who = fmt.Sprintf("%d people have", holders)
+		}
+		return newError(http.StatusConflict, "conflict", who+" this role. Give them another role first.")
+	}
+	if !removed {
+		return newError(http.StatusNotFound, "not_found", "This agency has no such role.")
+	}
+	s.record(r.Context(), org, body.ActorID, "", "role.removed", nil, map[string]any{"name": roleTitle(key)})
+	writeJSON(w, http.StatusOK, map[string]any{"ok": true})
 	return nil
 }
 

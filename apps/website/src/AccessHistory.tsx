@@ -89,6 +89,8 @@ export function describeEntry(e: HistoryEntry, scope: "platform" | "workspace"):
     case "suspended": return `${actor} suspended ${target}`;
     case "restored": return `${actor} restored ${target}`;
     case "team.saved": return text(d.name) ? `${actor} saved the team ${text(d.name)}` : `${actor} saved a team`;
+    case "role.saved": return `${actor} saved the role ${text(d.name)}`;
+    case "role.removed": return `${actor} removed the role ${text(d.name)}`;
     case "team.deputies": return `${actor} changed the deputies of ${text(d.name) || "a team"}`;
     case "ownership_handed_over": return `${actor} handed the workspace over to ${target}`;
     case "upgraded_to_agency": return `${actor} turned their team into an agency`;
