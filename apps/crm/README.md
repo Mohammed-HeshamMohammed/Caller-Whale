@@ -21,7 +21,7 @@ The CRM signs in with the auth service (`services/auth`) through `@callerwhale/a
 
 ## Texts and emails with leads
 
-In a signed-in workspace they are real (D444). `src/remote/leadtalk.ts` keeps the conversations: texts from the phone service (`services/telnyx`, asked for changes every 5 seconds) and emails from the CRM's server (`services/crm-core`, every minute or when the records change). `src/LeadTalk.jsx` draws them in the Inbox, beside a call and in Mail. The servers decide who may write to whom and when; `helpFor` and `reasonFor` turn their answer into words and a button. The sample workspace never uses either file.
+In a signed-in workspace they are real (D446). `src/remote/leadtalk.ts` keeps the conversations: texts from the phone service (`services/telnyx`, asked for changes every 5 seconds) and emails from the CRM's server (`services/crm-core`, every minute or when the records change). `src/LeadTalk.jsx` draws them in the Inbox, beside a call and in Mail. The servers decide who may write to whom and when; `helpFor` and `reasonFor` turn their answer into words and a button. The sample workspace never uses either file.
 
 To try it without a carrier or a mail account, run `services/telnyx` in simulate mode (`POST /telnyx-sim/...` makes a lead text in) and leave crm-core's email settings empty: Mail then says that email to leads is not open yet.
 

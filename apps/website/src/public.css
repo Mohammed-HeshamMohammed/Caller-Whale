@@ -317,7 +317,15 @@ label.admin-sidebar-note { display: grid; gap: 6px; font-size: 13px; }
 .numbers-for-sale legend { margin-bottom: 8px; font-weight: 600; }
 .numbers-for-sale label { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 14px; background: var(--raised); }
 .numbers-for-sale small { display: block; color: var(--muted); }
-.numbers-for-sale .button { grid-column: 1 / -1; justify-self: start; }
+.numbers-for-sale .button, .numbers-for-sale .staff-text-button { grid-column: 1 / -1; justify-self: start; }
+.phone-add.number-search { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); }
+.phone-add.number-search select, .phone-add.number-search input { width: 100%; min-width: 0; }
+.number-search > small { grid-column: 1 / -1; }
+@media (max-width: 720px) {
+  .phone-add.number-search { grid-template-columns: 1fr 1fr; }
+  .number-search > :nth-child(n + 5) { grid-column: 1 / -1; }
+}
+.number-search-title { margin: 0; }
 .phone-numbers { display: grid; gap: 16px; }
 .phone-numbers > * { margin: 0; min-width: 0; }
 .phone-numbers select, .phone-numbers input:not([type="checkbox"]) { min-height: 38px; box-sizing: border-box; padding: 0 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--raised); color: var(--ink); font: inherit; font-size: 14px; transition: border-color .15s, box-shadow .15s; }
@@ -407,8 +415,14 @@ label.admin-sidebar-note { display: grid; gap: 6px; font-size: 13px; }
 .held-numbers .staff-text-button { align-self: center; }
 .number-buying .phone-add { margin-top: 10px; }
 .number-buying .phone-add small { flex-basis: 100%; }
+.phone-state small { display: block; }
+.move-code { display: grid; gap: 10px; justify-items: start; padding: 16px; border-radius: 14px; background: var(--well); }
+.move-code p { margin: 0; }
+.move-code output { font: 600 26px/1.2 ui-monospace, Consolas, monospace; letter-spacing: 0.08em; user-select: all; }
+.move-code > div { display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: center; }
 .phone-lock { display: flex; flex-wrap: wrap; gap: 10px; align-items: end; }
-.phone-lock label { display: grid; flex: 1 1 280px; gap: 6px; font-weight: 550; }
+.phone-lock label { display: grid; flex: 1 1 280px; gap: 6px; min-width: 0; font-weight: 550; }
+.phone-lock select { width: 100%; }
 .phone-lock small { flex-basis: 100%; }
 .phone-add { display: flex; flex-wrap: wrap; gap: 10px; align-items: end; padding: 14px; border-radius: 14px; background: var(--well); }
 .phone-add label { display: grid; gap: 6px; font-weight: 550; }

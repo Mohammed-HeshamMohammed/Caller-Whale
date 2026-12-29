@@ -651,7 +651,7 @@ flowchart TB
 
 #### When a text or an email cannot go
 
-The server decides, and the page asks it before anyone writes ([D444](../../../2-work/plans/in-depth/people-teams-chats-clients/README.md)).
+The server decides, and the page asks it before anyone writes ([D446](../../../2-work/plans/in-depth/people-teams-chats-clients/README.md)).
 There is never a dead button: the reason is on the page in plain words, with a button for what helps.
 
 | Why | What the person can do |
@@ -744,6 +744,7 @@ Every one is kept on the server and works at once ([D443](../../../2-work/plans/
 | **Workspace** | The agency's name and time zone, calls a day for each caller, who works here, the dial pad and live captions. |
 | **Follow-up rules** | In how many days a missed call is tried again, after how many hours a handoff nobody answered becomes a task for the team's lead, and whether a qualified lead gets the task "Start the deal". Each can be off. |
 | **Handoff form**, **Statuses**, **Carrier registration** | What a handoff asks, when a status changes by itself, and the registration texts need. |
+| **Phone numbers** | Who calls and texts from each number. The owner also takes new ones the plan comes with (searched by area code, city, state or digits, [D445](../../../2-work/plans/in-depth/people-teams-chats-clients/README.md)), puts one on hold, gives one back, and moves one to or from another agency with a code ([D444](../../../2-work/plans/in-depth/people-teams-chats-clients/README.md)). Paying for more is in the dashboard. |
 | **People & permissions** | Who sees full phone numbers; what each role may do; the agency's own roles. |
 | **Communication** | Calling and texting hours (by the lead's clock, inside 8:00 to 21:00), the nearest number, recording for everyone or by team, how long recordings are kept, how long a text or email may wait, the postal address and the sending domain. |
 | **Services & storage** | Whether each part of Caller Whale works now, and how much file storage is used. |
@@ -893,7 +894,7 @@ every few seconds, so a missed message is only a short delay.
 | Search | Planned |
 | Attachments | Planned |
 | Notifications when the app is closed | Planned |
-| Texts with leads in the same Inbox | Built, to review: sent, received and read in the Inbox and beside a call. They stay in the dialer, and the Inbox shows both ([D444](../../../2-work/plans/in-depth/people-teams-chats-clients/README.md)). Live texting waits for the carrier registration; see [dialer and SMS](dialer-and-sms.md) |
+| Texts with leads in the same Inbox | Built, to review: sent, received and read in the Inbox and beside a call. They stay in the dialer, and the Inbox shows both ([D446](../../../2-work/plans/in-depth/people-teams-chats-clients/README.md)). Live texting waits for the carrier registration; see [dialer and SMS](dialer-and-sms.md) |
 
 ### Email with leads (Mail)
 

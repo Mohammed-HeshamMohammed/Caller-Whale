@@ -156,7 +156,7 @@ func (s *server) agencyHas(ctx context.Context, org string) (agencyHas, error) {
 // freshCode is the same rule as for plans (services/auth, requireFreshSecondStep): the page turns this answer into a code box, then asks again.
 func (s *server) freshCode(q *req) error {
 	if at := s.now().Unix(); !q.c.SecondFactor || q.c.AuthTime <= 0 || at-q.c.AuthTime > 5*60 || q.c.AuthTime > at+60 {
-		return &apiError{http.StatusForbidden, "step_up_required", "Taking a number needs a code from the last 5 minutes. Enter it to continue."}
+		return &apiError{http.StatusForbidden, "step_up_required", "This needs a code from the last 5 minutes. Enter it to continue."}
 	}
 	return nil
 }

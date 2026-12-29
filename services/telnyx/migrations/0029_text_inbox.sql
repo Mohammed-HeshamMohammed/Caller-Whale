@@ -1,4 +1,4 @@
--- D444: the CRM's Inbox lists text conversations. What each person has read and put away, per conversation, so it is the same on every
+-- D446: the CRM's Inbox lists text conversations. What each person has read and put away, per conversation, so it is the same on every
 -- device they use. An alert about a conversation is seen once they open it.
 CREATE TABLE sms_marks (
   org_id uuid NOT NULL,

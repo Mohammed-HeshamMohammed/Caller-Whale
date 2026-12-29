@@ -13,6 +13,7 @@ import {
   HardDrives,
   IdentificationCard,
   LockKey,
+  Phone,
   ShieldCheck,
   WarningCircle,
 } from "@phosphor-icons/react";
@@ -24,6 +25,7 @@ import { PageSkeleton } from "./Skeleton.jsx";
 import { activeTeam } from "./team-switch.ts";
 import { LearningChoice } from "./LearningChoice.jsx";
 import { CaptionsChoice } from "./CaptionsChoice.jsx";
+import { AgencyNumbers } from "./AgencyNumbers.jsx";
 import { DialPadChoice } from "./DialPadChoice.jsx";
 import { HandoffFormBuilder } from "./HandoffFormBuilder.jsx";
 import { CarrierRegistration } from "./CarrierRegistration.jsx";
@@ -407,6 +409,7 @@ export function Settings({ section = "workspace" }) {
       ? [
           { id: "handoff", label: "Handoff form", icon: Handshake },
           ...(state.remote ? [{ id: "statuses", label: "Statuses", icon: Timer }] : []),
+          ...(state.remote && dialerBase() ? [{ id: "numbers", label: "Phone numbers", icon: Phone }] : []),
           ...(state.remote && dialerBase() ? [{ id: "carrier", label: "Carrier registration", icon: IdentificationCard }] : []),
           { id: "permissions", label: "People & permissions", icon: ShieldCheck },
           { id: "integrations", label: "Communication", icon: Envelope },
@@ -427,6 +430,7 @@ export function Settings({ section = "workspace" }) {
         ))}
       </div>
       {section === "handoff" && <HandoffFormBuilder notify={notify} />}
+      {section === "numbers" && <AgencyNumbers key={state.remote.organizationId} notify={notify} />}
       {section === "carrier" && <CarrierRegistration notify={notify} />}
       {section === "statuses" && state.remote && <StatusRules notify={notify} />}
       {section === "workspace" && state.remote && (

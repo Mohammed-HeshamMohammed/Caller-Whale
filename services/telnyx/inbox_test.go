@@ -8,7 +8,7 @@ import (
 	"time"
 )
 
-// D444: the Inbox lists the conversations of the leads each person sees, says which are new to them and whether a text may go now.
+// D446: the Inbox lists the conversations of the leads each person sees, says which are new to them and whether a text may go now.
 func TestTextInbox(t *testing.T) {
 	e := newEnv(t)
 	owner, agent, stranger := e.user, newUUID(), newUUID()

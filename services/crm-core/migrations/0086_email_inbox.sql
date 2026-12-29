@@ -1,4 +1,4 @@
--- D444: the CRM's Mail page lists emails with leads as conversations: one lead and one subject, however often it was answered.
+-- D446: the CRM's Mail page lists emails with leads as conversations: one lead and one subject, however often it was answered.
 CREATE FUNCTION crm.email_conversation(lead uuid, subject text) RETURNS uuid LANGUAGE sql IMMUTABLE AS $$
   SELECT md5(lead::text || ':' || regexp_replace(lower(btrim(subject)), '^((re|fw|fwd)[[:space:]]*:[[:space:]]*)+', ''))::uuid
 $$;

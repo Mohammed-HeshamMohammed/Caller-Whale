@@ -10,7 +10,7 @@ import (
 	"testing"
 )
 
-// D444: the Mail page lists the conversations by email of the leads each person sees, says which are new to them, and why an email may
+// D446: the Mail page lists the conversations by email of the leads each person sees, says which are new to them, and why an email may
 // not go before anyone writes one. The dialer asks which leads a person sees, and gets the numbers as they are shown to them.
 func TestEmailInbox(t *testing.T) {
 	e := newEnv(t)

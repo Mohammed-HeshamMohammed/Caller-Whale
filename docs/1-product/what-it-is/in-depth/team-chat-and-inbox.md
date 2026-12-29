@@ -88,7 +88,7 @@ every few seconds, so a missed message is only a short delay.
 | Search | Planned |
 | Attachments | Planned |
 | Notifications when the app is closed | Planned |
-| Texts with leads in the same Inbox | Built, to review: sent, received and read in the Inbox and beside a call. They stay in the dialer, and the Inbox shows both ([D444](../../../2-work/plans/in-depth/people-teams-chats-clients/README.md)). Live texting waits for the carrier registration; see [dialer and SMS](dialer-and-sms.md) |
+| Texts with leads in the same Inbox | Built, to review: sent, received and read in the Inbox and beside a call. They stay in the dialer, and the Inbox shows both ([D446](../../../2-work/plans/in-depth/people-teams-chats-clients/README.md)). Live texting waits for the carrier registration; see [dialer and SMS](dialer-and-sms.md) |
 
 ## Email with leads (Mail)
 

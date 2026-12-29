@@ -24,6 +24,7 @@ then decides who uses it. Caller Whale stays the account holder at Telnyx, so it
 | Buy, give back | Yes, with a code from the last 5 minutes | No | Yes, for an agency, as today |
 | Give it to a person, a team or everyone | Yes | Yes | Yes |
 | Hold and use again | Yes | No | No: they rest it or lock it |
+| Move it to another agency (D444) | Yes: makes a code, or types one in, each with a code from the last 5 minutes | No | Yes, without a code |
 | Lock, unlock, remove for abuse, stop an agency buying | No | No | Yes, with a reason. Removing for good, asked by a system admin, waits for a founder (as in D438). |
 
 ## 2. Buying, step by step
@@ -40,7 +41,7 @@ sequenceDiagram
     participant G as Payment provider
     participant P as Phone service
     participant T as Telnyx
-    O->>C: Search by area code, hold these numbers
+    O->>C: Search by area code, city, state or digits, then hold these numbers
     C->>P: Hold them
     P->>T: Check our balance, reserve for 30 minutes
     O->>C: Take them, or pay
@@ -161,8 +162,33 @@ stateDiagram-v2
 - When billing does not answer, or does not name a number for the plan, nothing is done.
 - **Giving back:** with the end of the paid month; an extra number taken more than 2 days into the month stays through the next one too. An included number leaves
   with the plan's month, within 30 days, and its free place opens then. The next month's price goes down by itself.
-- **Rest:** a number that leaves an agency, in any way, waits 90 days before another can have it. The agency that had it can have it again at once.
+- **Rest:** a number that leaves an agency, in any way, waits 90 days before another can have it. The agency that had it can have it again at once. One that **moves** (below) does not wait.
 - A number that left stays on Caller Whale's Telnyx account, at $1.10 a month, until staff give it to another agency or delete it in the Telnyx portal.
+
+### Moving to another agency (D444)
+
+```mermaid
+sequenceDiagram
+    actor A as Owner who has it
+    participant C as CRM service
+    participant P as Phone service
+    actor B as Other agency's owner
+    A->>C: Move this number (fresh code)
+    C->>P: Make a moving code
+    P-->>A: ABCDE-23456, shown once, for 7 days
+    A->>B: Gives it to them
+    B->>C: Types it in (fresh code)
+    C->>P: Take it, if there is room in the plan
+    P->>P: Off the first agency's texting registration, then move
+    P-->>B: Yours, or "on its way" until the carriers answer
+    C-->>A: A task: it moved to that agency
+```
+
+- Staff move one from the agency's page without a code; both owners are told.
+- Locked, not paid for or given back: it cannot move. One that staff lock on its way waits until they unlock it.
+- A paid number leaves its place behind: from the next month the agency pays for as many as it still has.
+- What was said stays with the agency that said it. A STOP to the number afterwards also counts for an agency that texted that lead from it before.
+- Only a code's hash is kept, a new one ends the one before, and an agency can try 60 an hour.
 
 ## 4. Staff: rules and abuse
 
@@ -190,7 +216,7 @@ when to when, is kept for good, also after it is removed.
 | Request | Asked by | Does |
 | --- | --- | --- |
 | `GET /api/v1/phone-numbers` (built) | Owner, admin → CRM service | The agency's numbers and their history; how many are included; the open order |
-| `GET /api/v1/phone-numbers/for-sale?area_code=` (built) | Owner → CRM service | What Telnyx sells there at the normal price |
+| `GET /api/v1/phone-numbers/for-sale?area_code=&city=&state=&digits=&where=starts\|contains\|ends` (built, D445) | Owner → CRM service | What Telnyx sells at the normal price, by any mix of these; `close` says nothing fitted exactly and these come close |
 | `POST /api/v1/phone-numbers/orders`, `DELETE …/orders/{id}` (built) | Owner → CRM service | Holds included numbers for 30 minutes, or lets them go |
 | `POST /api/v1/phone-numbers/orders/{id}/buy` (built) | Owner → CRM service, with a code | Takes them, at no cost |
 | `PUT /api/v1/phone-numbers/{phone}` (built) | Owner, admin → CRM service | Who uses it, default; calls a day comes later |
@@ -200,13 +226,16 @@ when to when, is kept for good, also after it is removed.
 | `GET /v1/orgs/{org}/numbers`, `POST …/number-orders`, `…/{id}/close`, `PUT …/{id}/outcome`, `POST /v1/number-orders/tend` (built) | CRM service → billing | What is paid for; open, close and end an order; which agencies have something left to do |
 | `POST /api/v1/billing/webhook/numbers` (built, closed at the gateway) | Provider → billing | Its signed messages |
 | `PUT /api/v1/phone-numbers/{phone}/give-back {on}` (built) | Owner → CRM service, with a code | It leaves at the end of the paid time; `on: false` keeps it after all, until then |
+| `PUT /api/v1/phone-numbers/{phone}/move {on}` (built) | Owner → CRM service, with a code | Makes the moving code, or ends it |
+| `POST /api/v1/phone-numbers/receive {code}` (built) | The other owner → CRM service, with a code | Takes the number |
+| `POST /api/v1/platform/agencies/{org}/phone-numbers/{phone}/move {to_org}` (built) | Staff → CRM service | Moves it without a code |
 | `POST /api/v1/phone-numbers/pay-to-keep` (built) | Owner → CRM service, with a code | The page to pay for numbers that are not covered |
 | `POST /api/v1/phone-numbers/payment-page` (built) | Owner → CRM service, with a code | The provider's page to pay what is due or change the card |
 | `PUT /v1/orgs/{org}/numbers/next`, `POST …/numbers/page` (built) | CRM service → billing | How many are paid for from the next month on; the provider's page |
 | `GET /internal/v1/numbers/agencies`, `PUT …/unpaid`, `PUT …/{phone}/ending` (built) | CRM service → phone service | Which agencies took numbers; which numbers are on payment hold; when one leaves |
 | `PUT /api/v1/platform/agencies/{org}/phone-numbers/{phone}/lock` (built) | Staff → CRM service | Lock or unlock, with a reason |
 | `GET`, `PUT /api/v1/platform/agencies/{org}/number-buying` (built) | Staff → CRM service | Allow or stop buying, and the limits |
-| `POST /internal/v1/numbers/reserve`, `/orders/{id}/buy`, `/orders/{id}/release` (built) | CRM service → phone service | Inside only |
+| `POST /internal/v1/numbers/reserve`, `/orders/{id}/buy`, `/orders/{id}/release`, `/receive`, `/{phone}/move`, `/{phone}/move-to` (built) | CRM service → phone service | Inside only |
 
 Removing a number for good will go through the sign-in service, where the founders' approvals are kept. The price and what is included are always worked
 out on the server; the page sends the amount it showed only so that a changed price is refused.

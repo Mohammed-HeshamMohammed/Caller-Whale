@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { dueWords, eventWords, numberState, numbersIncluded, numbersLeft, numbersToBuy, orderEnded, orderTotal, paidWords, phoneWords, usedBy, usedByAsk } from "../src/staff-numbers.ts";
+import { canSearch, changeSearch, dueWords, eventWords, foundWords, movedWords, moveWords, NO_SEARCH, numbersIncluded, numbersLeft, numberState, numbersToBuy, orderEnded, orderTotal, paidWords, phoneWords, searchQuery, searchWords, tidyMoveCode, US_STATES, usedBy, usedByAsk } from "@callerwhale/phone-numbers";
 import { PLANS } from "../src/pricing/plans.ts";
 
 test("each plan comes with the numbers the pricing page promises, and Team with two a person", () => {
@@ -77,4 +77,47 @@ test("the owner is told when numbers stop, when they leave, and that a month was
   assert.deepEqual(numberState({ ...number, unpaid: true, held: true }), { words: "Stopped: not paid for", look: true });
   assert.match(numberState({ ...number, held: true, ends_at: "2027-01-05T12:00:00Z" }).words, /^On hold\. Given back: leaves on January 5$/);
   assert.match(eventWords({ phone_number: "+15125550100", action: "unpaid", staff: "Caller Whale" }), /not paid for by Caller Whale$/);
+});
+
+test("a number that moves to another agency says so, and so do both histories", () => {
+  const number = { phone_number: "+15125550100", calls_today: 0, daily_limit: 100, move_code_until: "2027-01-05T12:00:00Z" };
+  assert.equal(moveWords(number), "Its moving code works until January 5");
+  assert.equal(moveWords({ ...number, move_code_until: null }), "");
+  assert.equal(moveWords({ ...number, moving: true }), "", "it was taken: there is no code any more");
+  assert.deepEqual(numberState({ ...number, moving: true, held: true }), { words: "On its way to another agency", look: false });
+  const moved = { phone_number: "+15125550100", from: "Oak Homes" };
+  assert.match(movedWords({ ...moved, arrived: true }), /^\(512\) 555-0100 is yours now, from Oak Homes\./);
+  assert.match(movedWords({ ...moved, arrived: false }), /on its way from Oak Homes.*by itself\.$/);
+  for (const [action, words] of [["moving", "given a code to move to another agency"], ["not_moving", "kept here after all"], ["moved_out", "moved to another agency"], ["moved_in", "moved here from another agency"]])
+    assert.equal(eventWords({ phone_number: "+15125550100", action, staff: "Sara" }), `(512) 555-0100 ${words} by Sara`);
+});
+
+test("a moving code can be typed or pasted in any way", () => {
+  for (const typed of ["abcde23456", "ABCDE-23456", " abcde 23456 ", "ABCDE–23456", "ABCDE-23456-7"]) assert.equal(tidyMoveCode(typed), "ABCDE-23456");
+  assert.equal(tidyMoveCode("abc"), "ABC");
+  assert.equal(tidyMoveCode("abcde-"), "ABCDE");
+});
+
+test("a search asks for what was typed, and only when it can be answered", () => {
+  const search = change => changeSearch(NO_SEARCH, change);
+  for (const [change, can] of [[{}, false], [{ where: "ends" }, false], [{ area: "51" }, false], [{ area: "512" }, true], [{ city: "A" }, false], [{ city: "Austin" }, true], [{ state: "TX" }, true], [{ digits: "7" }, false], [{ digits: "77" }, true], [{ city: "Austin", area: "5" }, false]])
+    assert.equal(canSearch(search(change)), can, JSON.stringify(change));
+  assert.equal(searchQuery(search({ area: "(512)", city: " New York ", state: "NY", digits: "7-7", where: "ends" })), "area_code=512&city=New+York&state=NY&digits=77&where=ends");
+  assert.equal(searchQuery(search({ state: "TX", where: "ends" })), "state=TX", "where means nothing without digits");
+  assert.equal(search({ digits: "512 555 0100 99" }).digits, "5125550100");
+  assert.equal(changeSearch(search({ digits: "5125550100" }), { area: "512" }).digits, "5125550", "7 digits come after an area code");
+});
+
+test("what was looked for is said in words", () => {
+  const words = change => searchWords(changeSearch(NO_SEARCH, change));
+  assert.equal(words({ area: "512" }), "with area code 512");
+  assert.equal(words({ city: "Austin", state: "TX", area: "512", digits: "77", where: "ends" }), "in Austin, TX with area code 512, ending in 77");
+  assert.equal(words({ state: "TX", digits: "77" }), "in Texas, with 77");
+  assert.equal(words({ digits: "77", where: "starts" }), "starting with 77");
+  assert.equal(words({ area: "512", digits: "77", where: "starts" }), "with area code 512, then 77");
+  assert.equal(foundWords({ ...NO_SEARCH, area: "512" }, 3, false), "");
+  assert.match(foundWords({ ...NO_SEARCH, area: "512" }, 3, true), /^No numbers with area code 512 right now\. These come close:$/);
+  assert.match(foundWords({ ...NO_SEARCH, area: "512" }, 0, false), /nothing close/);
+  assert.equal(US_STATES.length, 51);
+  assert.ok(US_STATES.every(([code, name]) => /^[A-Z]{2}$/.test(code) && name.length > 3));
 });

@@ -42,8 +42,8 @@ type carrier interface {
 	browserDialsOut(ctx context.Context) (bool, error)
 	// attachNumber sends a number's incoming calls and texts here (setup.go).
 	attachNumber(ctx context.Context, phone string) error
-	// What the carrier sells in an area code, buying numbers, and those the account has (staff_numbers.go).
-	numbersForSale(ctx context.Context, areaCode string, reservable bool) ([]forSale, error)
+	// What the carrier sells (number_search.go), buying numbers, and those the account has (staff_numbers.go).
+	numbersForSale(ctx context.Context, q numberSearch) ([]forSale, error)
 	reserveNumbers(ctx context.Context, phones []string, reference string) (until time.Time, gone []string, err error)
 	orderNumbers(ctx context.Context, phones []string, reference string) (numberOrder, error)
 	numberOrder(ctx context.Context, id string) (numberOrder, error)

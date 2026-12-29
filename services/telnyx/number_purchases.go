@@ -6,7 +6,7 @@ package telnyx
 //
 // An agency's owner takes the numbers the plan comes with; crm-core checks who asks and says how many those are (included):
 //
-//   GET  /internal/v1/numbers/for-agency?org=&area_code=   local numbers at the normal price, without prices
+//   GET  /internal/v1/numbers/for-agency?org=&…           local numbers at the normal price, without prices (number_search.go)
 //   POST /internal/v1/numbers/reserve                      holds the numbers picked for 30 minutes; nothing is bought
 //   POST /internal/v1/numbers/orders/{id}/buy              buys them and gives them to the agency; with paid, also past the plan and the 30 minutes
 //   POST /internal/v1/numbers/orders/{id}/release          lets them go
@@ -149,17 +149,23 @@ func (t *telnyx) credit(ctx context.Context) (float64, error) {
 // ---- finding and holding ----
 
 func (s *server) numbersForAgency(w http.ResponseWriter, r *http.Request) error {
-	org, area, ctx := r.URL.Query().Get("org"), r.URL.Query().Get("area_code"), r.Context()
+	org, ctx := r.URL.Query().Get("org"), r.Context()
 	if !validID(org) {
 		return bad("Name the agency.")
 	}
-	if !areaCode.MatchString(area) {
-		return bad("Type a US area code of three digits, like 512.")
+	q, err := readNumberSearch(r)
+	if err != nil {
+		return err
 	}
 	if !searches.allow(org, s.now()) {
 		return &apiError{http.StatusTooManyRequests, "too_many_searches", "That is a lot of searches for one hour. Try again a little later."}
 	}
-	list, err := s.carrier.numbersForSale(ctx, area, true)
+	q.reservable = true
+	list, near, err := s.findNumbers(ctx, q, func(n forSale) bool {
+		once, err1 := strconv.ParseFloat(n.Once, 64)
+		monthly, err2 := strconv.ParseFloat(n.Monthly, 64)
+		return err1 == nil && err2 == nil && once <= mostCost && monthly <= mostCost && northNumber.MatchString(n.Phone)
+	})
 	if err != nil {
 		log.Printf("WARN looking for numbers for an agency: %v", err)
 		return carrierErr(err, "The phone company did not say which numbers it has. Try again in a moment.")
@@ -172,18 +178,15 @@ func (s *server) numbersForAgency(w http.ResponseWriter, r *http.Request) error 
 	batch := &pgx.Batch{}
 	batch.Queue(`DELETE FROM numbers_offered WHERE offered_at < now() - interval '1 hour'`)
 	for _, n := range list {
-		once, err1 := strconv.ParseFloat(n.Once, 64)
-		monthly, err2 := strconv.ParseFloat(n.Monthly, 64)
-		if err1 != nil || err2 != nil || once > mostCost || monthly > mostCost || !northNumber.MatchString(n.Phone) {
-			continue
-		}
+		once, _ := strconv.ParseFloat(n.Once, 64)
+		monthly, _ := strconv.ParseFloat(n.Monthly, 64)
 		offers = append(offers, offer{n.Phone, n.Place})
 		batch.Queue(`INSERT INTO numbers_offered (org_id, phone_number, cost) VALUES ($1, $2, $3) ON CONFLICT (org_id, phone_number) DO UPDATE SET cost = EXCLUDED.cost, offered_at = now()`, org, n.Phone, once+monthly)
 	}
 	if err := s.st.db.SendBatch(ctx, batch).Close(); err != nil {
 		return err
 	}
-	writeJSON(w, http.StatusOK, map[string]any{"numbers": offers})
+	writeJSON(w, http.StatusOK, map[string]any{"numbers": offers, "close": near})
 	return nil
 }
 
@@ -617,6 +620,9 @@ func (s *server) finishPurchasesPeriodically(ctx context.Context) {
 				}
 				if err := s.endNumbers(ctx); err != nil {
 					log.Printf("WARN numbers given back: %v", err)
+				}
+				if err := s.finishMoves(ctx); err != nil {
+					log.Printf("WARN numbers moving to another agency: %v", err)
 				}
 			})
 		}

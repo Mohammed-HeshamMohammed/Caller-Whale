@@ -3,7 +3,7 @@ package crm
 // An agency's owner takes the phone numbers its plan comes with (D440), and staff say how many or stop it. The phone service finds, holds
 // and buys them; this says who may and how many, from the person's own sign-in, the plan in billing and what staff set.
 //
-//   GET    /api/v1/phone-numbers/for-sale?area_code=      the owner looks for numbers
+//   GET    /api/v1/phone-numbers/for-sale?area_code=&city=&state=&digits=&where=   the owner looks for numbers (D445)
 //   POST   /api/v1/phone-numbers/orders {phone_numbers}   holds them for 30 minutes
 //   POST   /api/v1/phone-numbers/orders/{id}/buy          takes them, with a second step from the last 5 minutes
 //   DELETE /api/v1/phone-numbers/orders/{id}              lets them go
@@ -115,7 +115,17 @@ func (s *server) findPhoneNumbers(q *req) error {
 	if _, err := s.mayTakeNumbers(q); err != nil {
 		return err
 	}
-	return s.askPhoneNumbers(q, http.MethodGet, "/for-agency?"+url.Values{"org": {q.sc.orgID}, "area_code": {q.r.URL.Query().Get("area_code")}}.Encode(), nil)
+	return s.askPhoneNumbers(q, http.MethodGet, "/for-agency?"+numberSearch(q, url.Values{"org": {q.sc.orgID}}), nil)
+}
+
+// numberSearch is what is looked for, for the phone service, which checks it.
+func numberSearch(q *req, ask url.Values) string {
+	for _, name := range []string{"area_code", "city", "state", "digits", "where"} {
+		if value := q.r.URL.Query().Get(name); value != "" {
+			ask.Set(name, value)
+		}
+	}
+	return ask.Encode()
 }
 
 func (s *server) holdPhoneNumbers(q *req) error {

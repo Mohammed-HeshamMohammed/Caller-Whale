@@ -1,6 +1,6 @@
 package telnyx
 
-// The text conversations the CRM's Inbox lists, and why a text may not go to a lead now, asked before anyone writes one (D444).
+// The text conversations the CRM's Inbox lists, and why a text may not go to a lead now, asked before anyone writes one (D446).
 
 import (
 	"context"

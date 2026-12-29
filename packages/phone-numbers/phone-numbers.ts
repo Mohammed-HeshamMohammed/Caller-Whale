@@ -1,3 +1,5 @@
+// What the website's dashboard and the CRM say about an agency's phone numbers, in one place so that they never say different things.
+
 /** How many phone numbers each plan comes with: what the pricing page promises, and on Team two for each person paid for. */
 const INCLUDED: Record<string, (people: number) => number> = { solo: () => 5, duo: () => 10, team: people => people * 2 };
 
@@ -12,13 +14,14 @@ export function orderTotal(numbers: { upfront_cost: string; monthly_cost: string
   return `$${sum("upfront_cost")} now and $${sum("monthly_cost")} a month`;
 }
 
-export type StaffNumber = { phone_number: string; user_id: string; assigned_to: string | null; team_id: string | null; default: boolean; resting: boolean; daily_limit: number; calls_today: number; calls: number; answered: number; health: string; held?: boolean; locked?: boolean; lock_reason?: string; by_agency?: boolean; unpaid?: boolean; ends_at?: string | null };
+export type StaffNumber = { phone_number: string; user_id: string; assigned_to: string | null; team_id: string | null; default: boolean; resting: boolean; daily_limit: number; calls_today: number; calls: number; answered: number; health: string; held?: boolean; locked?: boolean; lock_reason?: string; by_agency?: boolean; unpaid?: boolean; ends_at?: string | null; move_code_until?: string | null; moving?: boolean };
 export type NumberEvent = { at: string; phone_number: string; action: string; staff: string; note?: string };
 
 export const dayWords = (at: string) => new Date(at).toLocaleDateString("en-US", { month: "long", day: "numeric" });
 
 /** What is going on with a number, in a few words, and whether staff should look at it. */
 export function numberState(number: StaffNumber): { words: string; look: boolean } {
+  if (number.moving) return { words: "On its way to another agency", look: false };
   if (number.locked) return { words: `Locked by Caller Whale: ${number.lock_reason}`, look: true };
   if (number.unpaid) return { words: "Stopped: not paid for", look: true };
   if (number.ends_at) return { words: `${number.held ? "On hold. " : ""}Given back: leaves on ${dayWords(number.ends_at)}`, look: false };
@@ -29,7 +32,23 @@ export function numberState(number: StaffNumber): { words: string; look: boolean
   return { words: "In use", look: false };
 }
 
-export const HISTORY_WORDS: Record<string, string> = { bought: "bought", given: "given", changed: "changed", taken_back: "taken back", held: "put on hold", released: "used again", locked: "locked", unlocked: "unlocked", freed: "opened to everyone", unpaid: "stopped because it was not paid for", covered: "used again, now that it is covered,", giving_back: "being given back", kept: "kept after all", given_back: "given back" };
+export const HISTORY_WORDS: Record<string, string> = { moving: "given a code to move to another agency", not_moving: "kept here after all", moved_out: "moved to another agency", moved_in: "moved here from another agency", bought: "bought", given: "given", changed: "changed", taken_back: "taken back", held: "put on hold", released: "used again", locked: "locked", unlocked: "unlocked", freed: "opened to everyone", unpaid: "stopped because it was not paid for", covered: "used again, now that it is covered,", giving_back: "being given back", kept: "kept after all", given_back: "given back" };
+
+/** The code a number's owner gives the owner of another agency (D444). */
+export type MoveCode = { phone_number: string; code: string; expires_at: string };
+/** What came of a move: arrived, or still waiting for the carriers. `from`: the agency that had it. */
+export type Moved = { phone_number: string; arrived: boolean; from: string };
+
+/** Under a number's state while a code to move it still works, or "". */
+export const moveWords = (number: StaffNumber) => (number.move_code_until && !number.moving ? `Its moving code works until ${dayWords(number.move_code_until)}` : "");
+
+/** What an owner is told after typing in a code. */
+export const movedWords = (moved: Moved) => moved.arrived
+  ? `${phoneWords(moved.phone_number)} is yours now, from ${moved.from}. Everyone in your agency can call from it.`
+  : `${phoneWords(moved.phone_number)} is on its way from ${moved.from}. The phone companies first take it off that agency's texting; then it appears in your list by itself.`;
+
+/** A code as it is typed: letters and digits, in two halves. */
+export const tidyMoveCode = (typed: string) => { const code = typed.toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 10); return code.length > 5 ? `${code.slice(0, 5)}-${code.slice(5)}` : code; };
 
 /** One line of a number's history. */
 export const eventWords = (event: NumberEvent) => `${phoneWords(event.phone_number)} ${HISTORY_WORDS[event.action] || event.action} by ${event.staff}${event.note ? `: ${event.note}` : ""}`;
@@ -91,3 +110,42 @@ export function usedByAsk(value: string): { assigned_to: string; team_id: string
   const [kind, id] = value.split(":");
   return { assigned_to: kind === "person" ? id : "", team_id: kind === "team" ? id : "" };
 }
+
+// ---- finding a number to take or buy (D445) ----
+
+export type NumberSearch = { area: string; city: string; state: string; digits: string; where: "contains" | "starts" | "ends" };
+export const NO_SEARCH: NumberSearch = { area: "", city: "", state: "", digits: "", where: "contains" };
+
+export const US_STATES: [string, string][] = "AL Alabama,AK Alaska,AZ Arizona,AR Arkansas,CA California,CO Colorado,CT Connecticut,DE Delaware,DC District of Columbia,FL Florida,GA Georgia,HI Hawaii,ID Idaho,IL Illinois,IN Indiana,IA Iowa,KS Kansas,KY Kentucky,LA Louisiana,ME Maine,MD Maryland,MA Massachusetts,MI Michigan,MN Minnesota,MS Mississippi,MO Missouri,MT Montana,NE Nebraska,NV Nevada,NH New Hampshire,NJ New Jersey,NM New Mexico,NY New York,NC North Carolina,ND North Dakota,OH Ohio,OK Oklahoma,OR Oregon,PA Pennsylvania,RI Rhode Island,SC South Carolina,SD South Dakota,TN Tennessee,TX Texas,UT Utah,VT Vermont,VA Virginia,WA Washington,WV West Virginia,WI Wisconsin,WY Wyoming"
+  .split(",").map(state => [state.slice(0, 2), state.slice(3)]);
+
+/** One part of the search changed, kept to what can be looked for. After an area code there are 7 digits left; a whole number has 10. */
+export function changeSearch(search: NumberSearch, change: Partial<NumberSearch>): NumberSearch {
+  const next = { ...search, ...change };
+  next.area = next.area.replace(/\D/g, "").slice(0, 3);
+  next.digits = next.digits.replace(/\D/g, "").slice(0, next.area ? 7 : 10);
+  return next;
+}
+
+/** Whether there is something to look for, and nothing half typed. */
+export const canSearch = (search: NumberSearch) =>
+  Boolean(search.area || search.city.trim() || search.state || search.digits) && [0, 3].includes(search.area.length) && search.digits.length !== 1 && search.city.trim().length !== 1;
+
+export function searchQuery(search: NumberSearch): string {
+  const query = new URLSearchParams();
+  for (const [name, value] of [["area_code", search.area], ["city", search.city.trim()], ["state", search.state], ["digits", search.digits], ["where", search.digits && search.where]]) if (value) query.set(name, value);
+  return query.toString();
+}
+
+/** What was looked for: "in Austin, TX with area code 512, ending in 77". */
+export function searchWords(search: NumberSearch): string {
+  const place = [search.city.trim(), search.city.trim() ? search.state : US_STATES.find(([code]) => code === search.state)?.[1]].filter(Boolean).join(", ");
+  const digits = search.digits && `${{ contains: "with", starts: search.area ? "then" : "starting with", ends: "ending in" }[search.where]} ${search.digits}`;
+  return [[place && `in ${place}`, search.area && `with area code ${search.area}`].filter(Boolean).join(" "), digits].filter(Boolean).join(", ");
+}
+
+/** What to say above or instead of the numbers found. */
+export const foundWords = (search: NumberSearch, count: number, close?: boolean) =>
+  !count ? `No numbers ${searchWords(search)} right now, and nothing close. Ask for less, or try another place.`
+    : close ? `No numbers ${searchWords(search)} right now. These come close:`
+      : "";

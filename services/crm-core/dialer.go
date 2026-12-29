@@ -315,7 +315,7 @@ func threadRank(sc scope, lead map[string]any) string {
 }
 
 // dialerLeadsSeen is POST /internal/v1/dialer/leads-seen {org_id, user_id, lead_ids}: those of these leads the person may see, as they
-// are shown to them, for the list of text conversations (D444).
+// are shown to them, for the list of text conversations (D446).
 func (s *server) dialerLeadsSeen(w http.ResponseWriter, r *http.Request, ask dialerAsk, sc scope) error {
 	if len(ask.LeadIDs) > 1000 {
 		return bad("Ask about 1,000 leads at a time.")

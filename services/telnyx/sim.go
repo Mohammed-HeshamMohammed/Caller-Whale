@@ -62,6 +62,7 @@ type simulator struct {
 	sold            map[string]bool      // numbers somebody else has just bought
 	credit          string               // the account's money, when a test gave it some
 	price           string               // of a number, when a test set one
+	searchSaid      string               // why the next searches are refused, when a test says
 	campaignSaid    map[string]string    // campaign -> its status, when a test gave it one
 	numberSaid      map[string]string    // number -> its assignment's status, when a test gave it one
 }
@@ -188,16 +189,51 @@ func (s *simulator) ownedNumbers(w http.ResponseWriter, _ *http.Request) {
 	writeJSON(w, http.StatusOK, map[string]any{"data": out, "meta": map[string]any{"total_pages": 1}})
 }
 
+type simPlace struct{ area, city, state string }
+
 func (s *simulator) sellNumbers(w http.ResponseWriter, r *http.Request) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
+	if s.searchSaid != "" {
+		writeJSON(w, http.StatusBadRequest, map[string]any{"errors": []map[string]any{{"code": "1", "title": "Refused", "detail": s.searchSaid}}})
+		return
+	}
+	ask := func(name string) string { return r.URL.Query().Get("filter[" + name + "]") }
+	places := []simPlace{{"512", "Austin", "TX"}, {"737", "Austin", "TX"}, {"214", "Dallas", "TX"}, {"305", "Miami", "FL"}, {"212", "New York", "NY"}}
+	area := ask("national_destination_code")
+	if area != "" && !slices.ContainsFunc(places, func(p simPlace) bool { return p.area == area }) {
+		places = append(places, simPlace{area, "SIMULATED", ""})
+	}
 	out := []map[string]any{}
-	for i := range 100 {
-		p := fmt.Sprintf("+1%s55501%02d", r.URL.Query().Get("filter[national_destination_code]"), i)
-		if len(out) < 10 && !slices.Contains(s.numbers, p) {
-			out = append(out, map[string]any{"phone_number": p, "region_information": []map[string]any{{"region_type": "rate_center", "region_name": "SIMULATED"}},
-				"cost_information": map[string]any{"upfront_cost": cmp.Or(s.price, "1.00"), "monthly_cost": "1.00", "currency": "USD"}})
+	offer := func(phone string, at simPlace, features ...string) {
+		can := []map[string]any{}
+		for _, f := range features {
+			can = append(can, map[string]any{"name": f})
 		}
+		out = append(out, map[string]any{"phone_number": phone, "features": can, "reservable": true,
+			"region_information": []map[string]any{{"region_type": "country_code", "region_name": "US"}, {"region_type": "rate_center", "region_name": at.city}, {"region_type": "state", "region_name": at.state}},
+			"cost_information":   map[string]any{"upfront_cost": cmp.Or(s.price, "1.00"), "monthly_cost": "1.00", "currency": "USD"}})
+	}
+	for _, at := range places {
+		if area != "" && area != at.area || ask("locality") != "" && ask("locality") != at.city || ask("administrative_area") != "" && ask("administrative_area") != at.state {
+			continue
+		}
+		for i, found := 0, 0; i < 100 && found < 10; i++ {
+			p := fmt.Sprintf("+1%s55501%02d", at.area, i)
+			digits := p[2:]
+			if area != "" { // like Telnyx: the digits asked for are then those after the area code
+				digits = p[5:]
+			}
+			if !slices.Contains(s.numbers, p) && strings.HasPrefix(digits, ask("phone_number][starts_with")) && strings.Contains(digits, ask("phone_number][contains")) && strings.HasSuffix(digits, ask("phone_number][ends_with")) {
+				offer(p, at, "voice", "sms")
+				found++
+			}
+		}
+	}
+	if len(out) == 0 && ask("best_effort") == "true" { // what comes close: also a number that cannot text and a toll-free one, which nobody may be offered
+		offer("+15125550190", places[0], "voice", "sms")
+		offer("+15125550191", places[0], "voice")
+		offer("+18885550192", places[0], "voice", "sms")
 	}
 	writeJSON(w, http.StatusOK, map[string]any{"data": out})
 }

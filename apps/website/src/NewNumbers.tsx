@@ -1,17 +1,17 @@
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useState } from "react";
 import type { Auth } from "@callerwhale/auth-client";
 import { gatewayCall } from "./ReviewsInbox.tsx";
+import { NumberSearchForm, NumbersFound, type Found } from "./NumberSearch.tsx";
 import { needsSecondStep, useSecondStep } from "./SecondStep.tsx";
-import { dayWords, money, numbersLeft, numbersToBuy, orderEnded, paidWords, phoneWords, type Buying, type NumberOrder } from "./staff-numbers.ts";
+import { dayWords, money, numbersLeft, numbersToBuy, orderEnded, paidWords, phoneWords, searchQuery, type Buying, type NumberOrder, type NumberSearch } from "@callerwhale/phone-numbers";
 
 const MOST_AT_ONCE = 10;
 const count = (n: number) => `${n} ${n === 1 ? "number" : "numbers"}`;
 
-/** The owner looks in an area code, holds some numbers for 30 minutes, then takes them with a code: those the plan comes with (D440), and more
+/** The owner looks for numbers (NumberSearch.tsx), holds some numbers for 30 minutes, then takes them with a code: those the plan comes with (D440), and more
     paid by the month (D441). What they cost, and whether they are paid, is only ever what the server says. */
 export function NewNumbers({ auth, orgId, buying, order, has, reload }: { auth: Auth; orgId: string; buying?: Buying; order?: NumberOrder | null; has: number; reload: () => Promise<unknown> }) {
-  const [area, setArea] = useState("");
-  const [sale, setSale] = useState<{ area: string; numbers: { phone_number: string; place: string }[] } | null>(null);
+  const [sale, setSale] = useState<Found | null>(null);
   const [picked, setPicked] = useState<string[]>([]);
   const [message, setMessage] = useState<{ words: string; bad?: boolean } | null>(null);
   const [busy, setBusy] = useState(false);
@@ -38,10 +38,7 @@ export function NewNumbers({ auth, orgId, buying, order, has, reload }: { auth: 
     setBusy(false);
   };
   const ask = (method: string, path: string, body?: object) => gatewayCall(auth, method, `/api/v1/phone-numbers${path}`, body, orgId);
-  const find = (event: FormEvent) => {
-    event.preventDefault();
-    void work(async () => { setPicked([]); setSale(null); setSale({ area, numbers: (await ask("GET", `/for-sale?area_code=${area}`)).numbers }); });
-  };
+  const find = (search: NumberSearch) => void work(async () => { setPicked([]); setSale(null); setSale({ search, ...await ask("GET", `/for-sale?${searchQuery(search)}`) }); });
   const hold = () => work(async () => { await ask("POST", "/orders", { phone_numbers: picked }); setPicked([]); setSale(null); });
   const take = (id: string) => second.guard(() => work(async () => {
     const { order: now } = await ask("POST", `/orders/${id}/buy`);
@@ -76,16 +73,11 @@ export function NewNumbers({ auth, orgId, buying, order, has, reload }: { auth: 
         <button type="button" className="staff-text-button" disabled={busy} onClick={() => void work(() => ask("DELETE", `/orders/${order.id}`), "They were let go.")}>Let {order.phone_numbers.length === 1 ? "it" : "them"} go</button>
       </div>
         : most > 0 && <>
-          <form className="phone-add" onSubmit={find}>
-            <label><span>Area code your leads will know</span><input value={area} onChange={event => setArea(event.target.value.replace(/\D/g, "").slice(0, 3))} inputMode="numeric" placeholder="512" size={5} required minLength={3} /></label>
-            <button type="submit" className="button raised" disabled={busy || area.length !== 3}>Find numbers</button>
-          </form>
-          {sale && (sale.numbers.length === 0 ? <p className="muted">No numbers in {sale.area} right now. Try an area code near it.</p> : <fieldset className="numbers-for-sale" disabled={busy}>
-            <legend>Pick up to {most}</legend>
-            {sale.numbers.map(number => { const on = picked.includes(number.phone_number); return <label key={number.phone_number}><input type="checkbox" checked={on} disabled={!on && picked.length >= most} onChange={() => setPicked(on ? picked.filter(phone => phone !== number.phone_number) : [...picked, number.phone_number])} /> <span>{phoneWords(number.phone_number)}<small>{number.place}</small></span></label>; })}
+          <NumberSearchForm busy={busy} onFind={find} />
+          {sale && <NumbersFound found={sale} busy={busy} legend={`Pick up to ${most}`} picked={picked} setPicked={setPicked} most={most} about={number => number.place}>
             <button type="button" className="button primary" disabled={!picked.length} onClick={() => void hold()}>{picked.length ? `Hold ${count(picked.length)} for 30 minutes` : "Hold"}</button>
             {extraPicked > 0 && paid && <small className="muted">{extraPicked} of them {extraPicked === 1 ? "is" : "are"} past your plan: {money(extraPicked * paid.price_minor, paid.currency)} a month. Holding them costs nothing.</small>}
-          </fieldset>)}
+          </NumbersFound>}
         </>}
   </div>;
 }

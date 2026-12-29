@@ -2,9 +2,10 @@ import { Fragment, useEffect, useState, type FormEvent, type MouseEvent } from "
 import type { Auth } from "@callerwhale/auth-client";
 import { gatewayCall } from "./ReviewsInbox.tsx";
 import { NumberBuying } from "./NumberBuying.tsx";
-import { eventWords, numbersIncluded, numberState, orderTotal, phoneWords, usedBy, usedByAsk, type NumberEvent, type StaffNumber } from "./staff-numbers.ts";
+import { NumberSearchForm, NumbersFound, type ForSale, type Found } from "./NumberSearch.tsx";
+import { eventWords, moveWords, numbersIncluded, numberState, orderTotal, phoneWords, searchQuery, usedBy, usedByAsk, type NumberEvent, type NumberSearch, type StaffNumber } from "@callerwhale/phone-numbers";
 
-type Sale = { phone_number: string; place: string; upfront_cost: string; monthly_cost: string };
+type Sale = ForSale & { upfront_cost: string; monthly_cost: string };
 type Held = { numbers: StaffNumber[]; free: string[]; free_unavailable?: boolean; free_resting?: number; simulated: boolean; health_days: number; history: NumberEvent[] };
 
 /** Puts a row's menu under its button, right edges level; it stays with the page when that scrolls. */
@@ -15,18 +16,20 @@ const placeMenu = (event: MouseEvent<HTMLButtonElement>) => {
 };
 
 /** An agency's phone numbers (D436): Caller Whale's staff buy them, say who uses each, and take them back. */
-export function AgencyPhoneNumbers({ auth, org, canManage, owner, people, teams, plan, seats }: { auth: Auth; org: string; canManage: boolean; owner: string; people: any[]; teams: any[]; plan?: string; seats?: number }) {
+export function AgencyPhoneNumbers({ auth, org, canManage, owner, people, teams, plan, seats, agencies }: { auth: Auth; org: string; canManage: boolean; owner: string; people: any[]; teams: any[]; plan?: string; seats?: number; agencies: () => Promise<{ org_id: string; name: string; owner_name?: string; owner_email?: string }[]> }) {
   const path = `/api/v1/platform/agencies/${org}/phone-numbers`;
   const [held, setHeld] = useState<Held | null>(null);
   const [again, setAgain] = useState(0);
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
-  const [area, setArea] = useState("");
-  const [sale, setSale] = useState<Sale[] | null>(null);
+  const [sale, setSale] = useState<Found | null>(null);
   const [picked, setPicked] = useState<string[]>([]);
   const [free, setFree] = useState("");
   const [locking, setLocking] = useState("");
   const [reason, setReason] = useState("");
+  const [moving, setMoving] = useState("");
+  const [others, setOthers] = useState<Awaited<ReturnType<typeof agencies>> | null>(null);
+  const [target, setTarget] = useState("");
   const [allowed, setAllowed] = useState<number | null>(null); // what billing and staff say; else what the plan is known for
 
   useEffect(() => {
@@ -47,11 +50,15 @@ export function AgencyPhoneNumbers({ auth, org, canManage, owner, people, teams,
   const change = (number: StaffNumber, ask: Partial<StaffNumber>, done: string) => work(() => give(number.phone_number, { assigned_to: number.assigned_to || "", team_id: number.team_id || "", default: number.default, resting: number.resting, daily_limit: number.daily_limit, ...ask }), done);
   const use = (number: StaffNumber, value: string) => void change(number, usedByAsk(value), `${phoneWords(number.phone_number)} saved.`);
   const lock = (phone: string, on: boolean) => work(async () => { await gatewayCall(auth, "PUT", `${path}/${encodeURIComponent(phone)}/lock`, { on, reason: on ? reason : "" }); setLocking(""); setReason(""); }, on ? `${phoneWords(phone)} is locked. The owner was told why.` : `${phoneWords(phone)} is unlocked.`);
-  const find = (event: FormEvent) => {
-    event.preventDefault();
-    void work(async () => { setPicked([]); setSale(null); setSale((await gatewayCall(auth, "GET", `/api/v1/platform/phone-numbers/for-sale?area_code=${area}`)).numbers); });
-  };
-  const chosen = (sale || []).filter(number => picked.includes(number.phone_number));
+  const startMove = (phone: string) => { setLocking(""); setTarget(""); setMoving(phone); if (!others) void work(async () => { setOthers((await agencies()).filter(agency => agency.org_id !== org).sort((a, b) => (a.name || "").localeCompare(b.name || ""))); }); };
+  const move = (phone: string) => work(async () => {
+    const name = others?.find(agency => agency.org_id === target)?.name || "the other agency";
+    const moved = await gatewayCall(auth, "POST", `${path}/${encodeURIComponent(phone)}/move`, { to_org: target });
+    setMoving("");
+    return moved.arrived ? `${phoneWords(phone)} moved to ${name}. Both owners were told.` : `${phoneWords(phone)} is on its way to ${name}, and both owners were told. The phone companies first take it off this agency's texting; then it moves by itself.`;
+  });
+  const find = (search: NumberSearch) => void work(async () => { setPicked([]); setSale(null); setSale({ search, ...await gatewayCall(auth, "GET", `/api/v1/platform/phone-numbers/for-sale?${searchQuery(search)}`) }); });
+  const chosen = ((sale?.numbers || []) as Sale[]).filter(number => picked.includes(number.phone_number));
   const buy = () => {
     if (!confirm(`Buy ${chosen.length} ${chosen.length === 1 ? "number" : "numbers"} for this agency? Caller Whale pays ${orderTotal(chosen)}.`)) return;
     void work(async () => {
@@ -86,13 +93,15 @@ export function AgencyPhoneNumbers({ auth, org, canManage, owner, people, teams,
               onKeyDown={event => { if (event.key === "Enter") event.currentTarget.blur(); if (event.key === "Escape") { event.currentTarget.value = String(number.daily_limit); event.currentTarget.blur(); } }}
               onBlur={event => { const limit = Number(event.target.value); if (!Number.isInteger(limit) || limit < 1 || limit > 1000) event.target.value = String(number.daily_limit); else if (limit !== number.daily_limit) void change(number, { daily_limit: limit }, `The daily limit of ${phoneWords(number.phone_number)} is saved.`); }} /> : number.daily_limit}</span></td>
             <td className="phone-answered">{number.calls ? `${Math.round(number.answered / number.calls * 100)}% of ${number.calls.toLocaleString()}` : "—"}</td>
-            <td className={`phone-state${state.look ? " reviews-bad" : ""}`}>{state.words}</td>
-            {canManage && <td className="phone-change"><button type="button" className="phone-more" popoverTarget={`change-${number.phone_number}`} aria-label={`Change ${phoneWords(number.phone_number)}`} disabled={busy} onClick={placeMenu}><span aria-hidden="true">⋯</span></button>
+            <td className={`phone-state${state.look ? " reviews-bad" : ""}`}>{state.words}{moveWords(number) && <small className="muted">{moveWords(number)}</small>}</td>
+            {canManage && number.moving && <td />}
+            {canManage && !number.moving && <td className="phone-change"><button type="button" className="phone-more" popoverTarget={`change-${number.phone_number}`} aria-label={`Change ${phoneWords(number.phone_number)}`} disabled={busy} onClick={placeMenu}><span aria-hidden="true">⋯</span></button>
               <div popover="auto" id={`change-${number.phone_number}`} className="phone-menu" onClick={event => event.currentTarget.hidePopover()}>
               {!number.default && <button type="button" className="phone-action" disabled={busy} onClick={() => void change(number, { default: true }, `${phoneWords(number.phone_number)} is the default.`)}>Make default</button>}
               <button type="button" className="phone-action" disabled={busy} onClick={() => void change(number, { resting: !number.resting }, number.resting ? "The number is in use again." : "The number rests: calls go out from the others.")}>{number.resting ? "Use again" : "Rest"}</button>
               {number.locked ? <button type="button" className="phone-action" disabled={busy} onClick={() => void lock(number.phone_number, false)}>Unlock</button>
-                : <button type="button" className="phone-action danger" disabled={busy} onClick={() => { setReason(""); setLocking(number.phone_number); }}>Lock…</button>}
+                : <button type="button" className="phone-action danger" disabled={busy} onClick={() => { setMoving(""); setReason(""); setLocking(number.phone_number); }}>Lock…</button>}
+              {!number.locked && !number.unpaid && !number.ends_at && <button type="button" className="phone-action" disabled={busy} onClick={() => startMove(number.phone_number)}>Move to another agency…</button>}
               <button type="button" className="phone-action danger" disabled={busy} onClick={() => { if (confirm(`Take ${phoneWords(number.phone_number)} back? The agency's leads who know it can no longer reach the agency on it. Caller Whale keeps paying for it.`)) void work(() => gatewayCall(auth, "DELETE", `${path}/${encodeURIComponent(number.phone_number)}`), `${phoneWords(number.phone_number)} was taken back.`); }}>Take back</button>
             </div></td>}
           </tr>
@@ -100,6 +109,11 @@ export function AgencyPhoneNumbers({ auth, org, canManage, owner, people, teams,
             <label><span>Why is {phoneWords(number.phone_number)} locked? The owner reads this.</span><input value={reason} onChange={event => setReason(event.target.value)} maxLength={300} required autoFocus /></label>
             <button type="submit" className="button primary" disabled={busy || !reason.trim()}>Lock it</button><button type="button" className="staff-text-button" onClick={() => setLocking("")}>Cancel</button>
             <small className="muted">No call or text goes out from it until staff unlock it. What comes in still arrives.</small>
+          </form></td></tr>}
+          {moving === number.phone_number && others && <tr className="row-edit"><td colSpan={6}><form className="row-edit-form phone-lock" onSubmit={event => { event.preventDefault(); void move(number.phone_number); }}>
+            <label><span>Which agency gets {phoneWords(number.phone_number)}?</span><select value={target} onChange={event => setTarget(event.target.value)} required autoFocus><option value="">Choose an agency</option>{others.map(agency => <option key={agency.org_id} value={agency.org_id}>{agency.name || "Unnamed agency"}{agency.owner_name || agency.owner_email ? ` (${agency.owner_name || agency.owner_email})` : ""}</option>)}</select></label>
+            <button type="submit" className="button primary" disabled={busy || !target}>Move it</button><button type="button" className="staff-text-button" onClick={() => setMoving("")}>Cancel</button>
+            <small className="muted">Its calls and texts go to that agency from then on. The leads, calls and messages of this agency stay here.</small>
           </form></td></tr>}</Fragment>;
         })}
       </tbody></table></div>}
@@ -109,15 +123,11 @@ export function AgencyPhoneNumbers({ auth, org, canManage, owner, people, teams,
           <button type="submit" className="button raised" disabled={busy || !free}>Give it</button>
         </form>}
         {Boolean(held.free_resting) && <p className="muted">{held.free_resting === 1 ? "1 more number rests" : `${held.free_resting} more numbers rest`}: another agency had {held.free_resting === 1 ? "it" : "them"} in the last 90 days.</p>}
-        <form className="phone-add" onSubmit={find}>
-          <label><span>Buy new numbers in area code</span><input value={area} onChange={event => setArea(event.target.value.replace(/\D/g, "").slice(0, 3))} inputMode="numeric" placeholder="512" size={5} required minLength={3} /></label>
-          <button type="submit" className="button raised" disabled={busy || area.length !== 3}>Find numbers</button>
-        </form>
-        {sale && (sale.length === 0 ? <p className="muted">Nothing is for sale in {area}. Try an area code near it.</p> : <fieldset className="numbers-for-sale" disabled={busy}>
-          <legend>For sale: pick the ones to buy</legend>
-          {sale.map(number => <label key={number.phone_number}><input type="checkbox" checked={picked.includes(number.phone_number)} onChange={event => setPicked(event.target.checked ? [...picked, number.phone_number] : picked.filter(phone => phone !== number.phone_number))} /> <span>{phoneWords(number.phone_number)}<small>{number.place ? `${number.place} · ` : ""}${number.upfront_cost} once, ${number.monthly_cost} a month</small></span></label>)}
+        <h3 className="number-search-title">Buy new numbers</h3>
+        <NumberSearchForm busy={busy} onFind={find} />
+        {sale && <NumbersFound found={sale} busy={busy} legend="For sale: pick the ones to buy" picked={picked} setPicked={setPicked} about={number => `${number.place ? `${number.place} · ` : ""}$${number.upfront_cost} once, $${number.monthly_cost} a month`}>
           <button type="button" className="button primary" disabled={!picked.length} onClick={buy}>{picked.length ? `Buy ${picked.length}: ${orderTotal(chosen)}` : "Buy"}</button>
-        </fieldset>)}
+        </NumbersFound>}
       </>}
       <NumberBuying auth={auth} org={org} canManage={canManage} onIncluded={setAllowed} />
       {held.history.length > 0 && <details><summary>What was done with its numbers</summary><ol className="access-history-list">{held.history.map((entry, at) => <li key={at}><time>{new Date(entry.at).toLocaleString()}</time><span>{eventWords(entry)}</span></li>)}</ol></details>}

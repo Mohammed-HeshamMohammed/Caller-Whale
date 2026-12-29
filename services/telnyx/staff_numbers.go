@@ -4,7 +4,7 @@ package telnyx
 // staff dashboard. crm-core checks who asks and passes it on, with the secret the two share.
 //
 //   GET  /internal/v1/numbers?org=                 the agency's numbers, those nobody has, and what staff did
-//   GET  /internal/v1/numbers/for-sale?area_code=  what Telnyx sells there, with its prices
+//   GET  /internal/v1/numbers/for-sale?…           what Telnyx sells, with its prices (number_search.go)
 //   POST /internal/v1/numbers/buy                  buys the numbers picked and gives them to the agency (number_purchases.go)
 //   PUT  /internal/v1/numbers/{phone}              gives a number Caller Whale has, or changes who uses it
 //   POST /internal/v1/numbers/{phone}/take-back    the agency no longer has it; Caller Whale keeps it
@@ -19,7 +19,6 @@ import (
 	"fmt"
 	"log"
 	"net/http"
-	"net/url"
 	"regexp"
 	"slices"
 	"strings"
@@ -70,47 +69,6 @@ type forSale struct {
 	Monthly string `json:"monthly_cost"`
 }
 
-// numbersForSale is what the carrier sells in an area code, for calls and texts.
-func (t *telnyx) numbersForSale(ctx context.Context, area string, reservable bool) ([]forSale, error) {
-	q := url.Values{"filter[country_code]": {"US"}, "filter[national_destination_code]": {area}, "filter[features][]": {"voice", "sms"},
-		"filter[phone_number_type]": {"local"}, "filter[best_effort]": {"false"}, "filter[limit]": {"20"},
-		"filter[exclude_held_numbers]": {"true"}} // those an agency's owner is taking just now
-	if reservable {
-		q.Set("filter[reservable]", "true")
-	}
-	var out struct {
-		Data []struct {
-			Phone  string `json:"phone_number"`
-			Region []struct {
-				Type string `json:"region_type"`
-				Name string `json:"region_name"`
-			} `json:"region_information"`
-			Cost struct {
-				Once    string `json:"upfront_cost"`
-				Monthly string `json:"monthly_cost"`
-			} `json:"cost_information"`
-		} `json:"data"`
-	}
-	if err := t.do(ctx, http.MethodGet, "/available_phone_numbers?"+q.Encode(), nil, "", &out); err != nil {
-		return nil, err
-	}
-	list := []forSale{}
-	for _, n := range out.Data {
-		place := map[string]string{}
-		for _, r := range n.Region {
-			place[r.Type] = r.Name
-		}
-		where := []string{}
-		for _, part := range []string{place["rate_center"], place["state"]} {
-			if part != "" {
-				where = append(where, part)
-			}
-		}
-		list = append(list, forSale{n.Phone, strings.Join(where, ", "), n.Cost.Once, n.Cost.Monthly})
-	}
-	return list, nil
-}
-
 // ownNumbers is every number on the account that is this service's or nothing's: one another application uses is left alone.
 func (t *telnyx) ownNumbers(ctx context.Context) ([]string, error) {
 	list, err := t.accountNumbers(ctx, "")
@@ -145,6 +103,8 @@ type staffNumber struct {
 	ByAgency   bool       `json:"by_agency"`
 	Unpaid     bool       `json:"unpaid"`
 	EndsAt     *time.Time `json:"ends_at"`
+	CodeUntil  *time.Time `json:"move_code_until"` // it can move to another agency with a code that works until then
+	Moving     bool       `json:"moving"`          // taken by another agency: it goes once it is off this one's texting campaign
 }
 
 // numberDone is a line of the numbers' history. By is "agency" or "caller_whale".
@@ -164,7 +124,9 @@ func (s *server) numbersOf(ctx context.Context, org string) ([]staffNumber, []nu
 		return nil, nil, err
 	}
 	rows, _ := s.st.db.Query(ctx, `SELECT n.phone_number, n.user_id::text, n.assigned_to::text, n.team_id::text, n.is_default, n.resting, n.daily_limit, n.texts, n.created_at,
-			`+callsToday+`, 0, 0, '', n.held_at IS NOT NULL, n.locked_at IS NOT NULL, n.lock_reason, n.by_agency, n.unpaid_at IS NOT NULL, n.ends_at FROM numbers n WHERE n.org_id = $1 ORDER BY n.created_at, n.phone_number`, org)
+			`+callsToday+`, 0, 0, '', n.held_at IS NOT NULL, n.locked_at IS NOT NULL, n.lock_reason, n.by_agency, n.unpaid_at IS NOT NULL, n.ends_at,
+			CASE WHEN m.to_org IS NULL AND m.expires_at > $2 THEN m.expires_at END, m.to_org IS NOT NULL
+		FROM numbers n LEFT JOIN number_moves m USING (phone_number) WHERE n.org_id = $1 ORDER BY n.created_at, n.phone_number`, org, s.now())
 	numbers, err := pgx.CollectRows(rows, pgx.RowToStructByPos[staffNumber])
 	if err != nil {
 		return nil, nil, err
@@ -219,16 +181,16 @@ func (s *server) freeNumbers(ctx context.Context) ([]string, error) {
 }
 
 func (s *server) numbersForSale(w http.ResponseWriter, r *http.Request) error {
-	area := r.URL.Query().Get("area_code")
-	if !areaCode.MatchString(area) {
-		return bad("Type a US area code of three digits, like 512.")
+	q, err := readNumberSearch(r)
+	if err != nil {
+		return err
 	}
-	list, err := s.carrier.numbersForSale(r.Context(), area, false)
+	list, near, err := s.findNumbers(r.Context(), q, func(forSale) bool { return true })
 	if err != nil {
 		log.Printf("WARN looking for numbers to buy: %v", err)
 		return carrierErr(err, "The phone company did not say which numbers it sells. Try again in a moment.")
 	}
-	writeJSON(w, http.StatusOK, map[string]any{"numbers": list})
+	writeJSON(w, http.StatusOK, map[string]any{"numbers": list, "close": near})
 	return nil
 }
 
@@ -275,17 +237,22 @@ func (s *server) readNumberAsk(w http.ResponseWriter, r *http.Request) (numberAs
 	case ask.DailyLimit < 1 || ask.DailyLimit > 1000:
 		return ask, bad("The daily limit is between 1 and 1,000 calls.")
 	}
-	g, err := s.rules.grant(r.Context(), ask.UserID, ask.OrgID, false)
-	if err != nil {
-		return ask, err
+	return ask, s.worksIn(r.Context(), ask.UserID, ask.OrgID)
+}
+
+// worksIn is nil when this person is in the agency and the agency can work now.
+func (s *server) worksIn(ctx context.Context, user, org string) error {
+	if !validID(user) {
+		return bad("Choose who takes the number's incoming calls.")
 	}
-	if !g.Allowed {
-		if g.Code == "not_member" || g.Reason == "" {
-			return ask, bad("That person is not in this agency.")
-		}
-		return ask, conflictErr("The agency cannot work now: " + g.Reason)
+	g, err := s.rules.grant(ctx, user, org, false)
+	if err != nil || g.Allowed {
+		return err
 	}
-	return ask, nil
+	if g.Code == "not_member" || g.Reason == "" {
+		return bad("That person is not in this agency.")
+	}
+	return conflictErr("The agency cannot work now: " + g.Reason)
 }
 
 // oneAtATime makes buying and giving take turns, so two clicks at once never buy or give a number twice.

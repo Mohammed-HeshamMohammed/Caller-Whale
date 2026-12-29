@@ -20,7 +20,7 @@ func (s *server) staffNumberRoutes(mux *http.ServeMux) {
 		return s.phoneNumbers(q, s.staff, http.MethodGet, "?org="+url.QueryEscape(q.r.PathValue("org")))
 	}))
 	mux.Handle("GET /api/v1/platform/phone-numbers/for-sale", s.user(func(q *req) error {
-		return s.phoneNumbers(q, s.crossAgencyStaff, http.MethodGet, "/for-sale?area_code="+url.QueryEscape(q.r.URL.Query().Get("area_code")))
+		return s.phoneNumbers(q, s.crossAgencyStaff, http.MethodGet, "/for-sale?"+numberSearch(q, url.Values{}))
 	}))
 	mux.Handle("POST /api/v1/platform/agencies/{org}/phone-numbers", s.user(func(q *req) error {
 		return s.phoneNumbers(q, s.crossAgencyStaff, http.MethodPost, "/buy")
