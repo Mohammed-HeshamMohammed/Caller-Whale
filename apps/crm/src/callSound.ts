@@ -138,16 +138,22 @@ export function loudness(wave: ArrayLike<number>): number {
   return Math.min(1, Math.max(0, (decibels + 60) / 50));
 }
 
-/** What a call that was never answered came to, from the carrier's reason (hangup_cause in services/telnyx/calls.go). */
-export function unansweredReason(cause: string, sipCode = ""): string {
+// Nobody sees a call and declines it sooner than this after it was placed: the network, or the phone by itself, answered.
+const TOO_SOON_TO_DECLINE = 4;
+
+/** What a call that was never answered came to, from the carrier's reason (hangup_cause in services/telnyx/calls.go) and how many seconds it took. */
+export function unansweredReason(cause: string, sipCode = "", seconds = Infinity): string {
   // The phone company's own refusal, like too many calls at once: the lead's phone never rang (services/telnyx/account_limit.go).
   if (sipCode === "403") return "The phone company did not put the call through, so their phone did not ring. Try again in a moment.";
   switch (cause) {
     case "user_busy":
     case "busy":
+      return seconds < TOO_SOON_TO_DECLINE
+        ? "Their phone network said \"busy\" at once, too soon for them to have declined. They may be on another call, or their phone or network blocks your number."
+        : "Their phone network said \"busy\". They may be on another call, have declined, or block your number.";
     case "call_rejected":
     case "rejected":
-      return "The line was busy, or they declined the call.";
+      return "The call was declined, by them or by their phone or network.";
     case "timeout":
     case "no_answer":
     case "originator_cancel":

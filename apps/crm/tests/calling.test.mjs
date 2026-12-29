@@ -359,7 +359,7 @@ test("the caller hears it ring from when it is placed until it is answered, and 
   await clock.run();
   await clock.run();
   assert.equal(isRinging(getCallSession()), false);
-  assert.equal(getCallSession().unanswered, "The line was busy, or they declined the call.");
+  assert.match(getCallSession().unanswered, /^Their phone network said "busy"/);
   clearCallOutcome();
   const answered = createCalling({ dialer: fakeDialer([{ id: "call-1", answered_at: "2026-12-27T20:20:04Z", ended_at: null, hangup_source: "", hangup_cause: "" }]).dialer, hasDialer: () => true, every: clock.every, real: noReal });
   await answered.start(signedIn, lead);
