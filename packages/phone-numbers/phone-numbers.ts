@@ -6,9 +6,9 @@ const INCLUDED: Record<string, (people: number) => number> = { solo: () => 5, du
 /** How many numbers an agency should have; null when its plan does not say. */
 export const numbersIncluded = (plan: string | undefined, people: number | undefined): number | null => (plan && INCLUDED[plan] ? INCLUDED[plan](Math.max(plan === "team" ? 3 : 1, people || 0)) : null);
 
-/** What a phone number may be written with, for an input's `pattern`: digits, the marks people put between them, and an extension. The
- * server holds the same rule (phoneText in services/crm-core/opcheck.go). */
-export const PHONE_PATTERN = String.raw`[\p{Nd}\s\(\)\+\.,;:\/#\*\u2010-\u2015\-]*(?:(?:[Ee]xtension|[Ee]xt|x)[\.:\s]*\p{Nd}+)?`;
+/** What a phone number may be written with, for an input's `pattern`: seven digits or more, the marks people put between them, and an
+ * extension. The server holds the same rule (phoneText and wholePhone in services/crm-core/opcheck.go). */
+export const PHONE_PATTERN = String.raw`(?:(?=(?:\P{Nd}*\p{Nd}){7})[\p{Nd}\s\(\)\+\.,;:\/#\*\u2010-\u2015\-]*(?:(?:[Ee]xtension|[Ee]xt|x)[\.:\s]*\p{Nd}+)?)?`;
 
 export const phoneWords = (phone: string) => /^\+1\d{10}$/.test(phone) ? `(${phone.slice(2, 5)}) ${phone.slice(5, 8)}-${phone.slice(8)}` : phone;
 

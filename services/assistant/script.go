@@ -6,6 +6,7 @@ package main
 
 import (
 	"regexp"
+	"slices"
 	"strings"
 )
 
@@ -129,7 +130,7 @@ func matchIn(topics []topic, text string) (topic, int) {
 
 // advise turns "how many people" into a plan. It runs when the last thing the assistant asked was the team-size question.
 func advise(reply string) (answer, bool) {
-	tokens := tokenPattern.FindAllString(strings.ToLower(reply), -1)
+	tokens := tokenPattern.FindAllString(digitComma.ReplaceAllString(strings.ToLower(reply), "$1$2"), -1)
 	has := func(words ...string) bool {
 		for _, t := range tokens {
 			for _, w := range words {
@@ -141,8 +142,10 @@ func advise(reply string) (answer, bool) {
 		return false
 	}
 	n := 0
-	for _, t := range tokens {
-		n = max(n, atoi(t))
+	for i, t := range tokens {
+		if !countsThings(tokens[i+1:]) {
+			n = max(n, atoi(t))
+		}
 	}
 	switch {
 	case has("pro", "power"):
@@ -153,11 +156,34 @@ func advise(reply string) (answer, bool) {
 	case has("two", "both", "couple", "partner") || n == 2:
 		return answer{Reply: "Duo fits two partners, or a caller and a closer: both of you see everything, with nothing to set up. You can try it free for 7 days first.",
 			Suggestions: []string{"Start the free trial", "See pricing"}, Link: toSignup, show: "plan", plan: "duo"}, true
-	case n >= 3 || has("team", "more", "lots", "many"):
+	case n >= 3 || has("team") || has("more", "lots", "many") && !slices.ContainsFunc(tokens, isThing):
 		return answer{Reply: "Team fits three or more people: each person gets a role (owner, team lead, caller, closer, researcher), with assignments, handoffs and reports. Pro, with multi-line dialing, custom roles and API access, comes later.",
 			Suggestions: []string{"I need power features (Pro)", "Start the free trial", "See pricing"}, Link: toPricing, show: "plan", plan: "team"}, true
 	}
 	return answer{}, false
+}
+
+// digitComma is the comma inside a number: "5,000" is five thousand, not five.
+var digitComma = regexp.MustCompile(`(\d),(\d)`)
+
+// things are what people count besides the ones calling: "5,000 homeowners" says nothing about the size of a team.
+var things = strings.Fields(`lead leads homeowner homeowners owner owners seller sellers home homes house houses property properties address addresses door doors
+	contact contacts record records row rows number numbers phone phones call calls dial dials text texts list lists deal deals state states city cities county counties
+	minute minutes hour hours day days week weeks month months year years dollar dollars`)
+
+func isThing(word string) bool { return slices.Contains(things, word) }
+
+// countsThings says whether the number before these words counts things, not people: "5000 texas homeowners".
+func countsThings(after []string) bool {
+	for _, word := range after[:min(len(after), 3)] {
+		if atoi(word) > 0 || slices.Contains([]string{"people", "persons", "callers", "agents", "reps", "us"}, word) {
+			return false
+		}
+		if isThing(word) {
+			return true
+		}
+	}
+	return false
 }
 
 func atoi(s string) int {

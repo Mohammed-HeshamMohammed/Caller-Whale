@@ -17,6 +17,7 @@ func TestWhatAChangeMayHold(t *testing.T) {
 		"a name on two lines":         {"name": "Pat\nBcc: all@example.com"},
 		"a phone that is a script":    {"phone": "<script>alert(1)</script>"},
 		"a phone that is a formula":   {"phone": "=HYPERLINK(1)"},
+		"a phone cut short":           {"phone": "555-01"},
 		"an email with a name":        {"email": "Pat <pat@example.com>"},
 		"an email on two lines":       {"email": "pat@example.com\r\nBcc: x@example.com"},
 		"no email":                    {"email": "javascript:alert(1)"},
@@ -33,6 +34,9 @@ func TestWhatAChangeMayHold(t *testing.T) {
 	e.want(e.opWith(alice, orgA, "lead.update", map[string]any{"id": lead, "changes": map[string]any{"value_amount": 250000, "value_currency": "USD", "next_action_tz": "America/New_York", "email": "", "phone": "٠١٠٠ ١٢٣ ٤٥٦٧"}}, newID(t)), "applied")
 	e.want(e.opWith(alice, orgA, "note.add", map[string]any{"lead_id": lead, "body": "two\nlines"}, newID(t)), "applied")
 	e.want(e.opWith(alice, orgA, "note.add", map[string]any{"lead_id": lead, "body": "x", "more": strings.Repeat("a", opMax)}, newID(t)), "rejected")
+	for phone, want := range map[string]string{"123": "rejected", "+1 813": "rejected", "": "applied", "555-0100": "applied"} {
+		e.want(e.opWith(alice, orgA, "lead.create", map[string]any{"id": newID(t), "name": "Phone " + phone, "phone": phone}, newID(t)), want)
+	}
 	if res := e.opWith(alice, orgA, strings.Repeat("k", 5000), map[string]any{}, newID(t)); res["status"] != "rejected" || len(res["message"].(string)) > 100 {
 		t.Errorf("a kind without an end: %v", res)
 	}

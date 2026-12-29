@@ -1,5 +1,5 @@
 import { PutIn } from "./DashboardBars.tsx";
-import { useEffect, useMemo, useState, type FormEvent } from "react";
+import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { workspaceRoleName } from "./roles.ts";
 import { CurrencySelect } from "./CurrencySelect.tsx";
 import { convertMinor, formatMinor, type Rates } from "./currency.ts";
@@ -343,6 +343,12 @@ export function GiveMembership({ request, auth, member, onClose, onGiven }: { re
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
   const [confirming, setConfirming] = useState(false);
+  const form = useRef<HTMLElement>(null);
+  // It opens below a list that can be long: bring it to the person who asked for it.
+  useEffect(() => {
+    form.current?.scrollIntoView({ block: "start" });
+    form.current?.querySelector("select")?.focus({ preventScroll: true });
+  }, []);
   const plans = data?.plans || [];
   const chosen = plans.find(option => option.key === (plan || plans[0]?.key));
   // The limits start from the chosen plan's and are filled in again whenever another plan is chosen.
@@ -378,7 +384,7 @@ export function GiveMembership({ request, auth, member, onClose, onGiven }: { re
     <div><h2 id="give-title">Give {member.name || member.email} a plan</h2></div>
     <SecondStep auth={auth} reason="Giving a plan needs a code entered just now." onDone={() => void submit()} onCancel={onClose} />
   </section>;
-  return <section className="admin-manage card" aria-labelledby="give-title">
+  return <section ref={form} className="admin-manage card" aria-labelledby="give-title">
     <div><h2 id="give-title">Give {member.name || member.email} a plan</h2><p className="muted">This opens their own workspace (or uses the one they have) and starts the plan. Their role is the one they hold in that workspace. Everyone else on their team is invited into it afterwards.</p></div>
     {error ? <p className="notice bad" role="alert">{error}</p> : <form className="staff-form" onSubmit={submit}>
       <div className="staff-fields">
