@@ -199,7 +199,7 @@ export function messagePreview(message) {
 }
 const threadScopes = new WeakMap();
 export function visibleThreads(state) {
-  if (state.remote) return state.chat?.length ? remoteThreads(state) : state.threads;
+  if (state.remote) return state.chat?.length || state.talk?.threads.length ? remoteThreads(state) : state.threads;
   let found = threadScopes.get(state);
   if (!found) {
     found = computeVisibleThreads(state);
@@ -207,10 +207,15 @@ export function visibleThreads(state) {
   }
   return found;
 }
-// Connected: the team chats from the messaging service first, then whatever the records hold.
+// Connected: the team chats from the messaging service and the texts and emails with leads, newest first (a text about to
+// be written on top), then whatever the records hold.
 function remoteThreads(state) {
   let found = threadScopes.get(state);
-  if (!found) threadScopes.set(state, (found = [...state.chat, ...state.threads]));
+  if (!found) {
+    const at = thread => Date.parse(thread.latestAt) || (thread.talk ? Infinity : 0);
+    found = [...[...(state.chat || []), ...(state.talk?.threads || [])].sort((a, b) => (at(a) === at(b) ? 0 : at(b) - at(a))), ...state.threads];
+    threadScopes.set(state, found);
+  }
   return found;
 }
 function computeVisibleThreads(state) {

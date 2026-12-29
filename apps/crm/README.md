@@ -19,6 +19,12 @@ npm run build            # dist/client, plus the Sites build files for the demo
 
 The CRM signs in with the auth service (`services/auth`) through `@callerwhale/auth-client` (`packages/auth-client`, an npm workspace package: run `npm ci` at the repository root), and sends its token, and the chosen organization in `x-callerwhale-org`, with every request to Caller Whale's server (`src/remote/api.js`). Set `VITE_CALLERWHALE_API_URL` (default `http://localhost:8088`) and `VITE_CALLERWHALE_AUTH_URL` (default `http://localhost:8101`) when building. A person with no workspace yet starts a trial or joins an invitation from the sign-in card.
 
+## Texts and emails with leads
+
+In a signed-in workspace they are real (D446). `src/remote/leadtalk.ts` keeps the conversations: texts from the phone service (`services/telnyx`, asked for changes every 5 seconds) and emails from the CRM's server (`services/crm-core`, every minute or when the records change). `src/LeadTalk.jsx` draws them in the Inbox, beside a call and in Mail. The servers decide who may write to whom and when; `helpFor` and `reasonFor` turn their answer into words and a button. The sample workspace never uses either file.
+
+To try it without a carrier or a mail account, run `services/telnyx` in simulate mode (`POST /telnyx-sim/...` makes a lead text in) and leave crm-core's email settings empty: Mail then says that email to leads is not open yet.
+
 ## What is in this folder
 
 | Path | What |

@@ -82,6 +82,7 @@ export function toThread(conversation: ServerConversation, messages: ServerMessa
     shared: false,
     unread: conversation.unread > 0,
     archived: conversation.archived,
+    latestAt: conversation.last_message_at || "",
     preview: previewOf(last) || (conversation.kind === "group" ? "New group" : "New conversation"),
     messages: shown.length ? shown : last ? [last] : [],
   };

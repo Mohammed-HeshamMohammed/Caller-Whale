@@ -10,6 +10,7 @@ import { byDue, capability, conversationPath, countSince, loadState, navCounts, 
 import { api, apiBase, auth, setApiBase, setOrganization } from "./remote/api.ts";
 import { SNAPSHOT_PAGE, SyncEngine } from "./remote/engine.ts";
 import { Messaging, messagingBase } from "./remote/messaging.ts";
+import { LeadTalk } from "./remote/leadtalk.ts";
 import { MemoryVault, Vault } from "./remote/vault.ts";
 import { dropWork, heldCount, holdWork, screenBusy, takeWork } from "./remote/held-work.ts";
 import { LOCAL_ONLY, remoteReducer, sendCheck, syncAction } from "./remote/session.ts";
@@ -325,9 +326,12 @@ export function App() {
   const chat = useRef(null);
   const notifyRef = useRef(null);
   notifyRef.current = notify;
+  const leadTalk = useRef(null);
   const stopChat = () => {
     chat.current?.stop();
     chat.current = null;
+    leadTalk.current?.stop();
+    leadTalk.current = null;
   };
   // Connected: changes apply on screen at once and queue as operations for the server, which has the last word.
   const dispatch = useCallback(
@@ -349,6 +353,13 @@ export function App() {
         if (action.type === "VOTE") return void talk.vote(action.id, action.index, action.option);
         if (action.type === "ARCHIVE") return void talk.archive(action.id, Boolean(action.archived));
         if (action.type === "MARK_READ") return void (action.unread === true ? talk.markUnread(action.id) : talk.markRead(action.id));
+      }
+      // Texts and emails with leads live on their servers too. Sending one is asked of state.talk.client, which answers how it went.
+      const lead = leadTalk.current;
+      if (lead?.has(action.id)) {
+        if (action.type === "ARCHIVE") return void lead.archive(action.id, Boolean(action.archived));
+        if (action.type === "MARK_READ") return void (action.unread === true ? lead.markUnread(action.id) : lead.markRead(action.id));
+        if (action.type === "EMAIL_DRAFT") return void lead.draft(action.id, action.draft);
       }
       if (action.type === "SYNC") return void sync.sync();
       if (action.type === "RELOAD_ALL") return void sync.reloadEverything().then(() => notify("Everything was loaded again."), error => notify(error.message));
@@ -421,15 +432,39 @@ export function App() {
     if (vault instanceof MemoryVault) for (const op of takeWork(me.organization_id)) await vault.enqueue(op);
     // The refresh never re-reads the records while the person types, has a dialog open or is on a call.
     const isBusy = () => screenBusy(document, Boolean(getCallSession().active || getCallSession().awaitingOutcome));
-    const sync = new SyncEngine({ vault, isBusy, firstPage, firstOverview, onChange: snapshot => apply(syncAction(snapshot, me.user.name)) });
+    let changes = 0;
+    const sync = new SyncEngine({
+      vault,
+      isBusy,
+      firstPage,
+      firstOverview,
+      onChange: snapshot => {
+        apply(syncAction(snapshot, me.user.name));
+        // A lead's email arrives with a change in the records.
+        if (snapshot.overviewChanges !== changes) leadTalk.current?.recordsChanged();
+        changes = snapshot.overviewChanges;
+      },
+    });
     engine.current = sync;
     try {
       await sync.start({ directory, teams, projects, organizationId: me.organization_id });
       setConnection("remote");
+      stopChat(); // two connections started together leave one set of conversations, not two that take turns on the screen
       // Team chat is its own service and the CRM works without it: if it cannot be reached, the Inbox simply has no team chats.
       if (messagingBase() && me.capabilities.includes("message")) {
         const talk = new Messaging({ me: me.user.id, people: directory, onThreads: threads => apply({ type: "CHAT_THREADS", threads }), onError: message => notifyRef.current?.(message) });
         chat.current = talk;
+        void talk.start().catch(() => {});
+      }
+      if (role !== "client" && me.capabilities.includes("message")) {
+        const talk = new LeadTalk({
+          me: me.user.id,
+          people: directory,
+          leadOf: id => sync.store?.leads?.[id],
+          onRecords: records => sync.hold(records),
+          onChange: (threads, status) => apply({ type: "LEAD_THREADS", threads, status, client: talk }),
+        });
+        leadTalk.current = talk;
         void talk.start().catch(() => {});
       }
     } catch (error) {

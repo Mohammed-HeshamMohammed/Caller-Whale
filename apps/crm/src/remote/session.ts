@@ -22,6 +22,8 @@ export function remoteReducer(state, action) {
         overview: null,
         overviewChanges: 0,
         pages: {},
+        chat: [],
+        talk: null,
         leads: [],
         tasks: [],
         deals: [],
@@ -46,6 +48,9 @@ export function remoteReducer(state, action) {
     case "CHAT_THREADS":
       // Team chats and groups from the messaging service (remote/messaging.ts); kept apart from the synced records, which each sync replaces.
       return state.remote ? { ...state, chat: action.threads, chatOn: true } : state;
+    case "LEAD_THREADS":
+      // Texts and emails with leads (remote/leadtalk.ts), kept apart from the synced records in the same way. `client` is what sends them.
+      return state.remote ? { ...state, talk: { threads: action.threads, status: action.status, client: action.client } } : state;
     case "REMOTE_WORKSPACE": {
       // What the owner or an admin just saved in Settings: the header, the clock and the next tries follow at once.
       if (!state.remote) return state;

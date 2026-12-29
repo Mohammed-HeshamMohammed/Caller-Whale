@@ -238,7 +238,11 @@ func (s *server) scheduleText(ctx context.Context, sc scope, ask textAsk, at tim
 		id, sc.orgID, sc.userID, lead.LeadID, from, to, strings.TrimSpace(ask.Text), s.route(), at, batch); err != nil {
 		return nil, err
 	}
-	return s.loadText(ctx, `id = $1`, id)
+	m, err := s.loadText(ctx, `id = $1`, id)
+	if err == nil {
+		*m = lead.shown(*m) // the number as this person may see it, as for a text sent now
+	}
+	return m, err
 }
 
 // sendDue sends the scheduled texts whose time came, each as the person who scheduled it with their rights now. One blocked since

@@ -15,15 +15,17 @@ import (
 )
 
 type leadInfo struct {
-	Found     bool   `json:"found"`
-	LeadID    string `json:"lead_id"`
-	Name      string `json:"name"`
-	Phone     string `json:"phone"`
-	Stage     string `json:"stage"`
-	Verdict   string `json:"verdict"`
-	DoNotCall bool   `json:"do_not_call"`
-	MayCall   bool   `json:"may_call"`
-	Reason    string `json:"reason"`
+	Found  bool   `json:"found"`
+	LeadID string `json:"lead_id"`
+	Name   string `json:"name"`
+	Phone  string `json:"phone"`
+	// The number as the CRM shows it to this person: masked for a caller (D163). Phone is only ever dialled.
+	PhoneShown string `json:"phone_shown"`
+	Stage      string `json:"stage"`
+	Verdict    string `json:"verdict"`
+	DoNotCall  bool   `json:"do_not_call"`
+	MayCall    bool   `json:"may_call"`
+	Reason     string `json:"reason"`
 	// For the lead's text thread: who works it, its team's leads and deputies, and the asker's rank toward it.
 	AssigneeID      string `json:"assignee_id"`
 	TeamID          string `json:"team_id"`
@@ -62,6 +64,8 @@ type crm interface {
 	// number says whether the person may call a number typed on the dial pad; LeadID names the lead it is, if it is one of theirs.
 	number(ctx context.Context, org, user, phone string) (leadInfo, error)
 	findLead(ctx context.Context, org, user, phone string) (leadInfo, error)
+	// leadsSeen answers which of these leads the person may see, as the CRM shows them to them.
+	leadsSeen(ctx context.Context, org, user string, leads []string) ([]seenLead, error)
 	recordCall(ctx context.Context, org, user, operationID string, payload map[string]any) (opAnswer, error)
 	addRecording(ctx context.Context, org, user, operationID string, payload map[string]any) (opAnswer, error)
 	// block puts a number on the agency's block list after the lead's own opt-out reply, or lifts that block on START.
