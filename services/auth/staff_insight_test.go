@@ -4,8 +4,10 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"fmt"
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"testing"
 )
 
@@ -276,5 +278,48 @@ func TestTheAgencyListHasEachOwnerAndPlan(t *testing.T) {
 		default:
 			t.Errorf("an agency nobody owns: %v", agency)
 		}
+	}
+
+	// Once billing keeps the plans, its word counts and the memberships kept here no longer do.
+	up := true
+	billing := httptest.NewServer(http.HandlerFunc(func(rw http.ResponseWriter, r *http.Request) {
+		if !up || r.URL.Path != "/v1/admin/agency-plans" {
+			rw.WriteHeader(http.StatusServiceUnavailable)
+			return
+		}
+		rw.Header().Set("Content-Type", "application/json")
+		_, _ = fmt.Fprintf(rw, `{"plans":[{"org_id":%q,"plan":"solo","status":"active","payment":"stripe","period_start":1,"period_end":%d},{"org_id":%q,"plan":"duo","status":"canceled","payment":"","period_start":1,"period_end":%d}]}`,
+			mgmtOrg, now()+86_400, second, now()+86_400)
+	}))
+	defer billing.Close()
+	w.s.cfg.billingURL, w.s.cfg.billingToken = billing.URL, "token"
+	plans := func() map[string]any {
+		out := w.call("GET", "/v1/admin/agencies", nil, token["support@example.com"]).body
+		found := map[string]any{"missing": out["plans_missing"]}
+		for _, item := range out["agencies"].([]any) {
+			agency := item.(map[string]any)
+			found[agency["org_id"].(string)] = agency["plan"]
+		}
+		return found
+	}
+	if got := plans(); got[mgmtOrg] != "solo" || got[second] != "duo" || got["missing"] != false {
+		t.Errorf("billing's plans: %v", got)
+	}
+	one := w.call("GET", "/v1/admin/agencies/"+mgmtOrg, nil, token["support@example.com"])
+	if plan, _ := one.body["plan"].(map[string]any); plan["plan"] != "solo" || plan["payment"] != "stripe" {
+		t.Errorf("one agency: %d %v", one.status, one.body["plan"])
+	}
+	if lines, err := w.s.weekLines(context.Background()); err != nil || !strings.Contains(strings.Join(lines, " "), "Plans ending in the next 14 days: 1.") {
+		t.Errorf("the week counts what ends, not what was canceled: %v %v", lines, err)
+	}
+	up = false
+	if got := plans(); got[mgmtOrg] != "" || got["missing"] != true {
+		t.Errorf("billing away: %v", got)
+	}
+	if one = w.call("GET", "/v1/admin/agencies/"+mgmtOrg, nil, token["support@example.com"]); one.status != 200 || one.body["plan"] != nil {
+		t.Errorf("one agency, billing away: %d %v", one.status, one.body["plan"])
+	}
+	if lines, err := w.s.weekLines(context.Background()); err != nil || strings.Contains(strings.Join(lines, " "), "Plans ending") {
+		t.Errorf("the week without billing: %v %v", lines, err)
 	}
 }

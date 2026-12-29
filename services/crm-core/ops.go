@@ -691,6 +691,9 @@ func (r *run) leadCreate(p map[string]any) (any, error) {
 	if source == "" {
 		source = "Added manually"
 	}
+	if !wholePhone(str(p, "phone")) {
+		return nil, reject("That phone number is not complete: it needs at least 7 digits")
+	}
 	var created string
 	err = r.tx.QueryRow(r.ctx, `INSERT INTO leads (id, org_id, project_id, team_id, property_id, assignee_id, name, phone, email, stage, source, next_action_at, priority)
 		VALUES (coalesce(nullif($1, '')::uuid, gen_random_uuid()), cw_org(), $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, coalesce(nullif($12, ''), 'Normal')) RETURNING id::text`,
@@ -739,6 +742,8 @@ func (r *run) leadUpdate(p map[string]any) (any, error) {
 	}
 	if _, ok := changes["phone"]; ok && masksFor(r.sc, asString(before["team_id"])) {
 		return nil, reject("You see this lead's number masked, so you cannot change it")
+	} else if phone := asString(changes["phone"]); ok && phone != asString(before["phone"]) && !wholePhone(phone) {
+		return nil, reject("That phone number is not complete: it needs at least 7 digits")
 	}
 	if changes["do_not_call"] == false && before["do_not_call"] == true && !r.sc.can("assign") {
 		return nil, reject("Only a manager can lift a do-not-call")

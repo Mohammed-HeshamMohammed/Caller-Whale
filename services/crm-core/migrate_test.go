@@ -99,6 +99,12 @@ func TestLateIndexAndEarlier0022(t *testing.T) {
 		WHERE c.relname = 'properties_addr_key'`).Scan(&valid); err != nil || !valid {
 		t.Fatalf("properties_addr_key: valid=%v err=%v", valid, err)
 	}
+	for now, old := range replacedIndexes { // the wider index is there, and the one it replaces is not
+		var there, gone bool
+		if err := e.admin.QueryRow(ctx, `SELECT to_regclass('crm.' || $1) IS NOT NULL, to_regclass('crm.' || $2) IS NULL`, now, old).Scan(&there, &gone); err != nil || !there || !gone {
+			t.Errorf("%s: built %v, %s dropped %v (%v)", now, there, old, gone, err)
+		}
+	}
 	name := "migrations/0022_merge_picks_and_co_owners.sql"
 	if _, err := e.admin.Exec(ctx, `UPDATE crm.schema_migrations SET checksum = $1 WHERE name = $2`, earlierChecksum[name], name); err != nil {
 		t.Fatal(err)

@@ -36,6 +36,7 @@ export function riskOf(a: Agency): string[] {
 /** Every agency, searchable, with the ones that may need a call first; one opens on its own page. */
 export function Agencies({ request, auth, canManage, canAct, openOrg, onOpen, onPerson }: { request: Api; auth: Auth; canManage: boolean; canAct: boolean; openOrg: string; onOpen: (org: string) => void; onPerson: (user: string) => void }) {
   const [list, setList] = useState<Agency[] | null>(null);
+  const [plansMissing, setPlansMissing] = useState(false);
   const [error, setError] = useState("");
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState<"all" | "risk" | "trial" | "paused">("all");
@@ -44,7 +45,7 @@ export function Agencies({ request, auth, canManage, canAct, openOrg, onOpen, on
   const [kind, setKind] = useState("task");
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
-  useEffect(() => { request("GET", "/v1/admin/agencies").then(result => setList(result.agencies || []), reason => setError(reason instanceof Error ? reason.message : "Agencies could not be loaded.")); }, []);
+  useEffect(() => { request("GET", "/v1/admin/agencies").then(result => { setList(result.agencies || []); setPlansMissing(Boolean(result.plans_missing)); }, reason => setError(reason instanceof Error ? reason.message : "Agencies could not be loaded.")); }, []);
   const shown = useMemo(() => (list || []).filter(a => {
     const text = `${a.name} ${a.owner_name} ${a.owner_email} ${a.org_id}`.toLowerCase();
     if (query.trim() && !text.includes(query.trim().toLowerCase())) return false;
@@ -66,6 +67,7 @@ export function Agencies({ request, auth, canManage, canAct, openOrg, onOpen, on
   return <section className="admin-manage card" aria-label="Agencies">
     <div><h2 className="sr-only">Every agency</h2><p className="muted">{list ? `${list.length} agencies. ${risky} may need a call from you.` : "Loading…"}</p></div>
     {error && <p role="alert">{error}</p>}
+    {plansMissing && <p className="notice bad" role="status">Billing did not answer, so the plans are missing here. Open this page again in a moment.</p>}
     <div className="access-history-tools">
       <label>Search<input maxLength={200} type="search" value={query} onChange={event => setQuery(event.target.value)} placeholder="Agency, owner or email" /></label>
       <label>Show<select value={filter} onChange={event => setFilter(event.target.value as typeof filter)}><option value="all">Every agency</option><option value="risk">May need a call</option><option value="trial">On a trial</option><option value="paused">Paused</option></select></label>
@@ -91,12 +93,15 @@ export function Agencies({ request, auth, canManage, canAct, openOrg, onOpen, on
   </section>;
 }
 
+type AgencyCalls = { calls: number; reached: number; phone: { calls: number; answered: number; callers: number; minutes: number } | null };
+
 /** One agency on one page: owner, plan, standing, people and when they were last active, teams, support, invitations and history. */
 function AgencyPage({ request, auth, canManage, canAct, org, onBack, onPerson }: { request: Api; auth: Auth; canManage: boolean; canAct: boolean; org: string; onBack: () => void; onPerson: (user: string) => void }) {
   const [data, setData] = useState<any>(null);
   // The CRM keeps these: undefined while they load, null when the CRM cannot be reached.
-  const [numbers, setNumbers] = useState<{ calls: number; reached: number; callers: number; minutes: number } | null | undefined>();
+  const [numbers, setNumbers] = useState<AgencyCalls | null | undefined>();
   useEffect(() => { let live = true; setNumbers(undefined); gatewayCall(auth, "GET", `/api/v1/platform/agencies/${org}/numbers`).then(result => live && setNumbers(result), () => live && setNumbers(null)); return () => { live = false; }; }, [auth, org]);
+  const phone = numbers?.phone; // every call the phone service made or took; the others are the calls kept on leads
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
@@ -117,13 +122,14 @@ function AgencyPage({ request, auth, canManage, canAct, org, onBack, onPerson }:
       {second.prompt}
       {message && <p className="notice" role="status">{message}</p>}
       <div className="agency-facts">
-        <div><span className="muted">Plan</span><strong>{data.plan?.plan || "None"}</strong><small>{data.plan?.status === "trialing" ? "Trial" : data.plan?.payment || ""}{data.plan?.period_end ? ` · until ${date(data.plan.period_end)}` : ""}</small></div>
+        <div><span className="muted">Plan</span><strong>{data.plan ? data.plan.plan || "None" : "Unknown"}</strong><small>{!data.plan ? "Billing did not answer" : data.plan.status === "trialing" ? "Trial" : data.plan?.payment || ""}{data.plan?.period_end ? ` · until ${date(data.plan.period_end)}` : ""}</small></div>
         <div><span className="muted">People</span><strong>{(data.people || []).length}</strong><small>{data.seats?.seats ? `${data.seats.used ?? ""} of ${data.seats.seats} seats` : ""}</small></div>
         <div><span className="muted">Standing</span><strong>{data.standing?.paused ? "Paused" : data.standing?.stage || "Working"}</strong><small>{data.standing?.unpaid_since ? `Unpaid since ${date(data.standing.unpaid_since)}` : ""}</small></div>
         <div><span className="muted">Support access</span><strong>{data.support?.until && data.support.until * 1000 > Date.now() ? "Open" : "Closed"}</strong><small>{data.support?.until && data.support.until * 1000 > Date.now() ? `until ${new Date(data.support.until * 1000).toLocaleString()}` : "The owner grants it"}</small></div>
         <div><span className="muted">Invitations waiting</span><strong>{data.invitations_waiting}</strong></div>
-        <div><span className="muted">Calls, last 30 days</span><strong>{numbers ? numbers.calls.toLocaleString() : "—"}</strong><small>{numbers ? `${numbers.reached.toLocaleString()} reached · ${numbers.callers} ${numbers.callers === 1 ? "caller" : "callers"}` : numbers === null ? "The CRM cannot be reached" : "Loading…"}</small></div>
-        <div><span className="muted">Minutes, last 30 days</span><strong>{numbers ? numbers.minutes.toLocaleString() : "—"}</strong></div>
+        <div><span className="muted">Calls, last 30 days</span><strong>{phone ? phone.calls.toLocaleString() : "—"}</strong><small>{phone ? `${phone.answered.toLocaleString()} answered · ${phone.callers} ${phone.callers === 1 ? "caller" : "callers"}` : numbers === undefined ? "Loading…" : "The phone service cannot be reached"}</small></div>
+        <div><span className="muted">Minutes, last 30 days</span><strong>{phone ? phone.minutes.toLocaleString() : "—"}</strong></div>
+        <div><span className="muted">Calls kept on leads</span><strong>{numbers ? numbers.calls.toLocaleString() : "—"}</strong><small>{numbers ? `${numbers.reached.toLocaleString()} reached · last 30 days` : numbers === null ? "The CRM cannot be reached" : "Loading…"}</small></div>
       </div>
       {canManage && <div className="agency-actions">
         <button type="button" className="button raised" disabled={busy} onClick={() => { const on = !data.standing?.paused; if (confirm(on ? "Pause this agency? Nobody in it can work until it is unpaused." : "Unpause this agency?")) void act(() => request("PUT", `/v1/admin/workspaces/${org}/paused`, { on }), on ? "The agency is paused." : "The agency works again."); }}>{data.standing?.paused ? "Unpause" : "Pause"}</button>

@@ -231,6 +231,15 @@ class Store:
             "top_usage": top, "allowances": allowances,
         }
 
+    def agency_plans(self) -> list[dict]:
+        """Every workspace's plan, for the staff's list of agencies. payment is how it is paid for: trial, free, manual, or the provider."""
+        with self.pool.connection() as conn, conn.cursor(row_factory=dict_row) as cur:
+            cur.execute(
+                "SELECT org_id::text AS org_id, plan_key AS plan, status, CASE WHEN status = 'trialing' THEN 'trial' WHEN provider = 'comp' THEN 'free' ELSE coalesce(provider, '') END AS payment, "
+                "extract(epoch FROM period_start)::bigint AS period_start, extract(epoch FROM period_end)::bigint AS period_end FROM billing.subscriptions ORDER BY org_id"
+            )
+            return cur.fetchall()
+
     def admin_usage(self, now: datetime) -> dict:
         """Each workspace's usage by month and its payments over the last year, and the subscriptions that are past due. A payment made in
         the provider's test mode has the status `test`, so nobody counts it as money."""

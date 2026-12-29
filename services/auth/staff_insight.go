@@ -164,7 +164,7 @@ func (s *server) staffUsage(w http.ResponseWriter, r *http.Request) error {
 		return err
 	}
 	ctx := r.Context()
-	agencies, _, err := s.readAgencies(r)
+	list, err := s.readAgencies(r)
 	if err != nil {
 		return err
 	}
@@ -206,7 +206,7 @@ func (s *server) staffUsage(w http.ResponseWriter, r *http.Request) error {
 		return 0
 	}
 	names := []map[string]any{}
-	for _, a := range agencies {
+	for _, a := range list.agencies {
 		names = append(names, map[string]any{"org_id": a.OrgID, "name": a.Name, "owner_name": a.OwnerName, "plan": a.Plan, "created_at": a.CreatedAt})
 	}
 	real := s.realCostsFor(ctx)

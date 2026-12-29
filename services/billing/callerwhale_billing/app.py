@@ -332,6 +332,10 @@ def create_app(settings: Settings, store, now: Callable[[], datetime] = lambda: 
     def summary(_: str = caller("summary")):
         return store.summary(now())
 
+    @app.get("/v1/admin/agency-plans")
+    def agency_plans(_: str = caller("summary")):
+        return {"plans": store.agency_plans()}
+
     # A year of usage and payments by workspace, for the staff's usage view.
     @app.get("/v1/admin/usage")
     def admin_usage(_: str = caller("summary")):

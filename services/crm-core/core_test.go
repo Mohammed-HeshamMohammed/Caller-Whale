@@ -1094,11 +1094,40 @@ func TestLeadSearchFindsByEveryWayPeopleType(t *testing.T) {
 		}
 		return out["leads"].([]any)
 	}
-	for _, term := range []string{"tricia", "FLORES", "8135550142", "813-555-0142", "555 0142", "baywood", "pat.flores", "Tam", "336"} {
+	for _, term := range []string{"tricia", "FLORES", "8135550142", "813-555-0142", "555 0142", "0142", "baywood", "pat.flores", "Tam", "336"} {
 		leads := found(term)
 		if len(leads) != 1 || leads[0].(map[string]any)["id"] != id {
 			t.Errorf("%q found %d leads", term, len(leads))
 		}
+	}
+	// Letters outside English are found too, and a search is paged like the list, whichever order it is in.
+	e.want(e.opWith(alice, orgA, "lead.create", map[string]any{"id": newID(t), "name": "José Peña", "address": "7 Álamo Way", "city": "Austin", "zip": "78702"}, newID(t)), "applied")
+	for _, term := range []string{"Peña", "Álamo", "jos"} {
+		if leads := found(term); len(leads) != 1 || leads[0].(map[string]any)["name"] != "José Peña" {
+			t.Errorf("%q found %d leads", term, len(leads))
+		}
+	}
+	for _, order := range []string{"", "&sort=newest"} {
+		seen := map[any]bool{}
+		for _, page := range []string{"0", "1", "2"} {
+			_, out := e.call(alice, orgA, "GET", "/api/v1/leads/search?q=aus&limit=1&offset="+page+order, nil)
+			leads := out["leads"].([]any)
+			if want := map[string]int{"0": 1, "1": 1, "2": 0}[page]; out["total"] != 2.0 || out["total_capped"] != false || len(leads) != want {
+				t.Fatalf("page %s%s: %d leads of %v", page, order, len(leads), out["total"])
+			}
+			for _, l := range leads {
+				seen[l.(map[string]any)["name"]] = true
+			}
+			if _, uncounted := e.call(alice, orgA, "GET", "/api/v1/leads/search?q=aus&limit=1&count=0&offset="+page+order, nil); len(uncounted["leads"].([]any)) != len(leads) || uncounted["total"] != nil {
+				t.Errorf("page %s%s without a count: %v", page, order, uncounted)
+			}
+		}
+		if len(seen) != 2 {
+			t.Errorf("the pages%s hold %v", order, seen)
+		}
+	}
+	if status, out := e.call(alice, orgA, "GET", "/api/v1/leads/search?q=aus&offset=9223372036854775807", nil); status != 200 || len(out["leads"].([]any)) != 0 || out["total"] != 2.0 {
+		t.Errorf("a page past every number: %d %v", status, out)
 	}
 	if leads := found("555"); len(leads) != 2 {
 		t.Errorf("digits common to both phones find both: %d", len(leads))

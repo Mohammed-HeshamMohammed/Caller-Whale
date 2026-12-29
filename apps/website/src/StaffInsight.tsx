@@ -20,7 +20,7 @@ export function Health({ request, auth, canAct, onAgency }: { request: Api; auth
   const [tab, setTab] = useState<"health" | "new" | "renewals">("health");
   const [message, setMessage] = useState("");
   useEffect(() => {
-    request("GET", "/v1/admin/agencies").then(result => setAgencies((result.agencies || []).filter((a: HealthAgency) => !a.closed_at)), reason => { setAgencies([]); setProblem(errorText(reason, "Agencies could not be loaded.")); });
+    request("GET", "/v1/admin/agencies").then(result => { setAgencies((result.agencies || []).filter((a: HealthAgency) => !a.closed_at)); if (result.plans_missing) setProblem("Billing did not answer, so plans are not counted here."); }, reason => { setAgencies([]); setProblem(errorText(reason, "Agencies could not be loaded.")); });
     gatewayCall(auth, "GET", "/api/v1/platform/activity").then(result => setActivity(new Map((result.agencies || []).map((a: Activity) => [a.org_id, a]))), () => { setActivity(new Map()); setProblem("The CRM cannot be reached, so calls are not counted here."); });
   }, []);
   const rows = useMemo(() => (agencies || []).map(a => ({ a, activity: activity?.get(a.org_id), health: healthOf(a, activity?.get(a.org_id)) })).sort((x, y) => x.health.score - y.health.score || x.a.name.localeCompare(y.a.name)), [agencies, activity]);

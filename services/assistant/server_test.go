@@ -224,6 +224,13 @@ func TestEverySuggestionIsAnsweredFromTheScript(t *testing.T) {
 			t.Errorf("the team-size choice %q is not understood", text)
 		}
 	}
+	// What they call is not who calls.
+	for text, plan := range map[string]string{"5,000 homeowners": "", "I have 5000 leads": "", "lots of leads": "", "about 1,200 cold leads a month": "",
+		"3 callers and 5,000 leads": "team", "2 of us with 10,000 homeowners": "duo", "we are 4": "team", "just me, 5,000 leads": "solo", "12": "team"} {
+		if a, _ := advise(text); a.plan != plan {
+			t.Errorf("%q: advised %q, want %q", text, a.plan, plan)
+		}
+	}
 }
 
 // Step 26: the in-app assistant answers the CRM and the dialer only, with the task's rules and the facts as data.

@@ -2,6 +2,8 @@ package crm
 
 import (
 	"context"
+	"net/http"
+	"net/http/httptest"
 	"testing"
 )
 
@@ -42,6 +44,20 @@ func TestStaffSeeAnAgencysNumbers(t *testing.T) {
 	}
 	if after["calls"].(float64)-before["calls"].(float64) != 3 || after["minutes"].(float64)-before["minutes"].(float64) != 2 {
 		t.Errorf("three calls, a minute and a half of talk: %v, then %v", before, after)
+	}
+	// The phone service's own count comes with them, or null while it cannot be reached.
+	if phone, there := after["phone"]; phone != nil || !there {
+		t.Errorf("without a phone service: %v", after)
+	}
+	asked := ""
+	dialer := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		asked = r.URL.String()
+		_, _ = w.Write([]byte(`{"days":30,"calls":35,"answered":30,"callers":2,"minutes":104}`))
+	}))
+	defer dialer.Close()
+	e.s.cfg.dialerURL, e.s.cfg.dialerToken = dialer.URL, "dialer"
+	if _, out := e.call(staffer, "", "GET", path, nil); asked != "/internal/v1/numbers/agency-calls?org="+orgA || out["phone"].(map[string]any)["minutes"] != 104.0 || out["calls"] != after["calls"] {
+		t.Errorf("with a phone service: asked %s, %v", asked, out)
 	}
 	if _, out := e.call(staffer, "", "GET", "/api/v1/platform/agencies/"+orgB+"/numbers", nil); out["minutes"] != float64(0) {
 		t.Errorf("another agency: %v", out)

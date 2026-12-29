@@ -1,6 +1,9 @@
 package crm
 
-import "net/http"
+import (
+	"encoding/json"
+	"net/http"
+)
 
 // One agency's CRM numbers for Caller Whale's staff (the agency page in the staff dashboard). Agency-level counts only: no lead, number
 // or recording.
@@ -10,7 +13,8 @@ func (s *server) agencyNumberRoutes(mux *http.ServeMux) {
 }
 
 // staffAgencyNumbers is GET /api/v1/platform/agencies/{org}/numbers: calls, minutes talked, people reached and the people who called, over
-// the last 30 days. Calls logged by hand or imported without a length count as calls with no minutes.
+// the last 30 days. These are the calls kept on leads: ones logged by hand or imported without a length count as calls with no minutes.
+// phone is every call the phone service made or took for the agency, on a lead or not; null when it cannot be reached.
 func (s *server) staffAgencyNumbers(q *req) error {
 	if err := s.staff(q); err != nil {
 		return err
@@ -37,6 +41,11 @@ func (s *server) staffAgencyNumbers(q *req) error {
 	if err != nil {
 		return err
 	}
-	writeJSON(q.w, http.StatusOK, map[string]any{"days": 30, "calls": calls, "reached": reached, "callers": callers, "minutes": int(seconds/60 + 0.5)})
+	tx.Rollback(ctx) // the phone service may take a while: no connection waits for it
+	phone := json.RawMessage("null")
+	if status, out, err := s.askPhoneService(ctx, http.MethodGet, "/agency-calls?org="+org, nil); err == nil && status == http.StatusOK {
+		phone = out
+	}
+	writeJSON(q.w, http.StatusOK, map[string]any{"days": 30, "calls": calls, "reached": reached, "callers": callers, "minutes": int(seconds/60 + 0.5), "phone": phone})
 	return nil
 }

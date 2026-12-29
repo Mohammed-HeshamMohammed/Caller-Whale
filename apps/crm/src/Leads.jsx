@@ -1,4 +1,5 @@
 import { CallButton } from "./PhonePanel.jsx";
+import { phoneConnected } from "./remote/phone.ts";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { PropertyMap } from "./PropertyMap.jsx";
 import { LeadsMap } from "./LeadsMap.jsx";
@@ -67,24 +68,20 @@ export function Leads() {
   // A big workspace sends this device a window of its leads: searching asks the server for the rest.
   const heldAll = !state.remote || !(state.leadsTotal > state.leads.length);
   // A workspace bigger than this device's window of it: the list pages through the server, a page at a time.
-  // If the server cannot page (an older version), the list falls back to the window this device holds.
+  // When the server does not answer, the list falls back to the window this device holds and says so; the next ask goes to the server again.
   const [term, setTerm] = useState("");
   const [page, setPage] = useState(0);
   const [size, setSize] = useState(10);
-  const [serverFailed, setServerFailed] = useState(false);
-  const serverMode = Boolean(state.remote) && !heldAll && !serverFailed;
   // One shared source answers (and remembers) each page, so coming back here, or opening it from another screen, is instant.
   // The server filters by the person's id ("unassigned" for nobody's leads) and only within what this person may see.
   const assigneeId = assignee === "All people" ? "" : assignee === "Unassigned" ? "unassigned" : (state.remote?.people || []).find(person => person.name === assignee)?.id || "";
   // The team switch (team-switch.ts): one of the person's teams, or "" for all of them; "All my teams" marks each lead with its team.
   const team = activeTeam(state);
   const markTeams = hasTeamSwitch(state) && !team;
-  const found = useLeadPage({ term, stage: stage === "All stages" ? "" : stage, assignee: assigneeId, team, sort: "newest", offset: page * size, limit: size }, serverMode);
+  const found = useLeadPage({ term, stage: stage === "All stages" ? "" : stage, assignee: assigneeId, team, sort: "newest", offset: page * size, limit: size }, !heldAll);
+  const serverMode = !heldAll && !found.failed;
   const served = { ids: found.ids, total: found.total ?? 0 };
   const waiting = found.waiting; // the server has not answered for this page yet: not "no leads"
-  useEffect(() => {
-    if (found.failed) setServerFailed(true);
-  }, [found.failed]);
   useEffect(() => {
     const timer = setTimeout(() => setTerm(search.trim().length >= 2 ? search.trim() : ""), 350);
     return () => clearTimeout(timer);
@@ -266,6 +263,12 @@ export function Leads() {
           {dueOnly && <button type="button" className="chip" aria-pressed onClick={() => setDueOnly(false)}>Callback due ×</button>}
           <button type="button" className="text-button" onClick={() => { setSearch(""); setStage("All stages"); setAssignee("All people"); setQuality(""); setDueOnly(false); }}>Clear all</button>
         </div>
+      )}
+      {found.failed && (
+        <p className="notice bad" role="status">
+          The server did not answer, so {term ? "this searched" : "this shows"} only the {state.leads.length.toLocaleString()} leads on this device, out of {state.leadsTotal.toLocaleString()}.{" "}
+          <button type="button" className="text-button" disabled={found.loading} onClick={refresh}>{found.loading ? "Trying again…" : "Try again"}</button>
+        </p>
       )}
       {selected.length > 0 && (
         <div className={"bulk-bar"}>
@@ -536,6 +539,7 @@ export function LeadDetail({ id }) {
       </Empty>
     );
   const client = state.role === "client";
+  const dials = Boolean(state.remote) && !client && phoneConnected() && Boolean(lead.phone); // "Call" calls from here, so the queue's button has its own name
   const editable = canEditLead(state, id);
   const notes = lead.notes.filter(item => !client || ["shared", "partner"].includes(item.visibility));
   const activities = state.activities.filter(item => item.leadId === id);
@@ -558,7 +562,7 @@ export function LeadDetail({ id }) {
         </p>
       )}
       <PageHeader title={lead.name} shared="lead-title" description={lead.address + " · " + lead.city + (lead.stage ? " · " + lead.stage : "") + (lead.callback && !client ? " · Callback " + callbackLabel(lead.callbackDate, lead.callback) : "")}>
-        {state.remote && state.role !== "client" && <CallButton lead={lead} notify={notify} />}
+        {dials && <CallButton lead={lead} notify={notify} />}
         {pending && <Badge tone="peach">Pending sync</Badge>}
         {lead.archived && <Badge tone="danger">Archived</Badge>}
         {lead.archived && editable ? (
@@ -573,8 +577,8 @@ export function LeadDetail({ id }) {
           </Button>
         ) : (
           capability(state, "call") && (
-            <Button variant="primary call-action" icon={Phone} disabled={lead.verdict === "Do not call"} onClick={() => navigate("work/calls/" + id)}>
-              Call
+            <Button variant={dials ? "" : "primary call-action"} icon={Phone} disabled={lead.verdict === "Do not call"} onClick={() => navigate("work/calls/" + id)}>
+              {dials ? "Open in Calls" : "Call"}
             </Button>
           )
         )}
@@ -1104,7 +1108,7 @@ export function NewLead() {
             <input name="longitude" type="number" min="-180" max="180" step="any" />
           </Field>
           <Field label="Phone">
-            <input maxLength={40} pattern={PHONE_PATTERN} title="Digits, spaces, and + ( ) - . An extension ends with ext. 12" name="phone" type="tel" placeholder="+1 (813) 555-0100" />
+            <input maxLength={40} pattern={PHONE_PATTERN} title="At least 7 digits. Spaces and + ( ) - . are fine, and an extension ends with ext. 12" name="phone" type="tel" placeholder="+1 (813) 555-0100" />
           </Field>
           <Field label="Email">
             <input maxLength={254} name="email" type="email" placeholder="owner@example.com" />

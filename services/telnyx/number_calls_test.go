@@ -45,6 +45,13 @@ func TestStaffSeeTheCallsOfANumber(t *testing.T) {
 	if status != 200 || out["out"] != 3.0 || out["in"] != 3.0 || out["answered"] != 2.0 || out["minutes"] != 6.0 || out["more"] != false {
 		t.Fatalf("its month: %d %v", status, out)
 	}
+	// All its numbers together: one more call, answered for 5 minutes, from another of them.
+	if status, all := e.staff("GET", "/agency-calls?org="+e.org, nil); status != 200 || all["calls"] != 7.0 || all["answered"] != 3.0 || all["minutes"] != 11.0 || all["callers"] != 1.0 {
+		t.Errorf("the agency's month: %d %v", status, all)
+	}
+	if status, _ := e.staff("GET", "/agency-calls?org=x", nil); status != 400 {
+		t.Errorf("no agency: %d", status)
+	}
 	results := []string{}
 	for _, v := range out["calls"].([]any) {
 		call := v.(map[string]any)

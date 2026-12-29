@@ -577,8 +577,10 @@ func (s *server) myReport(q *req) error {
 	if err = worked.Err(); err != nil {
 		return err
 	}
-	if err = tx.QueryRow(ctx, `SELECT count(*) FROM leads l WHERE `+added.where, added.args...).Scan(&period.NewLeads); err != nil {
-		return err
+	if period.NewLeads = total; added.where != f.where { // without dates, every lead counted above
+		if err = tx.QueryRow(ctx, `SELECT count(*) FROM leads l WHERE `+added.where, added.args...).Scan(&period.NewLeads); err != nil {
+			return err
+		}
 	}
 
 	// The team does not narrow tasks: it does not on the Tasks page either.

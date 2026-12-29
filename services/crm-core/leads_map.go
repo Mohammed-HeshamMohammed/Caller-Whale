@@ -27,7 +27,7 @@ type mapBox [2][2]float64 // [[south, west], [north, east]], as the map takes it
 // are, how many have a place and how many an exact one, and the box around them. With zoom, south, west, north and east it answers what is
 // in that view: the groups, the leads standing alone (pins), and the newest `rows` leads in it.
 func (s *server) leadsMap(q *req) error {
-	where, args, _, err := leadSearch(q)
+	where, args, term, err := leadSearch(q)
 	if err != nil {
 		return err
 	}
@@ -39,6 +39,11 @@ func (s *server) leadsMap(q *req) error {
 			return err
 		}
 		defer tx.Rollback(ctx)
+		if term != "" {
+			if err = roomToSearch(ctx, tx); err != nil {
+				return err
+			}
+		}
 		var total, placed, exact int64
 		var south, west, north, east *float64
 		if err = tx.QueryRow(ctx, `SELECT count(*), count(*) FILTER (WHERE `+mapLeadPlaced+`), count(*) FILTER (WHERE `+mapLeadPlaced+` AND p.location_source <> 'approximate'),
@@ -75,6 +80,11 @@ func (s *server) leadsMap(q *req) error {
 		return err
 	}
 	defer tx.Rollback(ctx)
+	if term != "" {
+		if err = roomToSearch(ctx, tx); err != nil {
+			return err
+		}
+	}
 	n := len(args)
 	at := func(i int) string { return "$" + strconv.Itoa(n+i) }
 	inView := ` FROM leads l JOIN properties p ON p.id = l.property_id WHERE ` + where + ` AND ` + mapLeadPlaced +

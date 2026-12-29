@@ -50,6 +50,9 @@ class FakeStore:
     def summary(self, now):
         return {"subscriptions": [], "revenue_by_month": [], "usage_this_month": {}, "top_usage": [], "allowances": []}
 
+    def agency_plans(self):
+        return [{"org_id": "o", "plan": "starter", "status": "active", "payment": "stripe", "period_start": 1, "period_end": 2}]
+
     def set_credit_limit(self, user_id, monthly):
         self.limits[user_id] = monthly
 
@@ -96,6 +99,13 @@ class AppTest(unittest.TestCase):
         self.assertEqual(self.client.get(url, headers={"Authorization": f"Bearer {CORE}"}).status_code, 403)
         res = self.client.get(url, headers={"Authorization": f"Bearer {AUTH}"})
         self.assertEqual((res.status_code, res.json()["subscriptions"]), (200, []))
+
+    def test_every_agencys_plan_is_for_the_auth_service_only(self):
+        url = "/v1/admin/agency-plans"
+        self.assertEqual(self.client.get(url).status_code, 401)
+        self.assertEqual(self.client.get(url, headers={"Authorization": f"Bearer {CORE}"}).status_code, 403)
+        res = self.client.get(url, headers={"Authorization": f"Bearer {AUTH}"})
+        self.assertEqual((res.status_code, res.json()["plans"][0]["plan"]), (200, "starter"))
 
     def test_a_membership_is_given_by_the_auth_service_only(self):
         org = uuid4()

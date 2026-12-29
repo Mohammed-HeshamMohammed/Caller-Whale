@@ -1,11 +1,18 @@
 package crm
 
 import (
+	"context"
 	"encoding/json"
 	"net/http"
 	"strconv"
 	"strings"
+	"unicode"
+
+	"github.com/jackc/pgx/v5"
 )
+
+// phoneMarks are what people put between a phone number's digits (phoneText).
+const phoneMarks = "+-()./ ,;:#*\u00a0\u2010\u2011\u2012\u2013\u2014\u2015"
 
 // leadSearch is what a search of leads asks for, from the address: the rows (leads as l, their properties as p) it finds, among those the
 // person sees. The Leads page's list and map read it the same way, so both show the same leads.
@@ -17,16 +24,23 @@ func leadSearch(q *req) (where string, args []any, term string, err error) {
 	}
 	if term != "" {
 		escaped := strings.NewReplacer(`\`, `\\`, `%`, `\%`, `_`, `\_`).Replace(term)
-		args = append(args, "%"+escaped+"%", strings.ToLower(escaped)+"%")
-		phone := `x.phone ILIKE $1`
+		args = append(args, "%"+escaped+"%", escaped+"%")
+		// Letters are compared as plain ones, which is several times faster; a search with others (ñ, é) knows their capitals too.
+		plain := ` COLLATE "C"`
+		if strings.ContainsFunc(term, func(r rune) bool { return r > unicode.MaxASCII }) {
+			plain = ``
+		}
+		phone := `l.phone` + plain + ` ILIKE $1`
 		if digits := onlyDigits(term); len(digits) >= 3 && !strings.ContainsFunc(term, isNotPhone) {
 			// A phone typed any way (813 555-0100, +1 (813)...) is compared by its digits.
 			args = append(args, "%"+digits+"%")
-			phone = `regexp_replace(x.phone, '[^0-9]', '', 'g') LIKE $3`
+			phone = `translate(l.phone, '` + phoneMarks + `', '') LIKE $3`
 		}
-		where = `l.id IN (SELECT x.id FROM leads x WHERE x.deleted_at IS NULL AND (x.name ILIKE $1 OR x.email ILIKE $1 OR ` + phone + `)
-			UNION SELECT x.id FROM leads x JOIN properties a ON a.id = x.property_id WHERE x.deleted_at IS NULL
-				AND (a.address ILIKE $1 OR lower(a.city) LIKE $2 OR lower(a.postal_code) LIKE $2)) AND `
+		// Every lead of the workspace is looked at: the row rules keep an index from finding text (a rule comes before any test that could
+		// show a hidden row), so what is read is kept small instead, in the indexes leads_search and properties_search (db.go), never the
+		// leads themselves. The workspace is named here because the rules alone do not lead to its part of an index.
+		where = `l.org_id = cw_org() AND l.deleted_at IS NULL AND (l.name` + plain + ` ILIKE $1 OR (l.email <> '' AND l.email` + plain + ` ILIKE $1) OR (l.phone <> '' AND ` + phone + `)
+			OR l.property_id IN (SELECT a.id FROM properties a WHERE a.org_id = cw_org() AND (a.address` + plain + ` ILIKE $1 OR a.city` + plain + ` ILIKE $2 OR a.postal_code` + plain + ` ILIKE $2))) AND `
 	}
 	// The person's own scopes are written into the query (leadVisible): the cw_visible_lead function runs a query for every lead it is asked
 	// about, which counted a workspace of hundreds of thousands in minutes while the page showed "0 leads".
@@ -82,8 +96,7 @@ func leadSearch(q *req) (where string, args []any, term string, err error) {
 // workspace; this is how the rest is reached. Answers {"leads": [...], "total": n}: the leads as the snapshot sends them.
 // Without `q` it browses every lead the person may see (archived ones left out), optionally of one `stage`: that is how the Leads page
 // pages through a workspace of hundreds of thousands. `count=0` skips the total (the caller already knows it).
-// Search is served by trigram indexes (0020): names, emails and addresses by any part, phones by their digits whatever the format,
-// city and ZIP from their start. Each part is its own simple query on one table, so each can use its index.
+// A search finds names, emails and addresses by any part, phones by their digits whatever the format, city and ZIP from their start.
 func (s *server) searchLeads(q *req) error {
 	ctx := q.r.Context()
 	query := q.r.URL.Query()
@@ -96,33 +109,48 @@ func (s *server) searchLeads(q *req) error {
 		limit = 50
 	}
 	offset, _ := strconv.Atoi(query.Get("offset"))
-	offset = max(offset, 0)
+	offset = min(max(offset, 0), 100_000_000) // past any list, and still a number that can be added to
 	tx, err := s.st.begin(ctx, q.sc)
 	if err != nil {
 		return err
 	}
 	defer tx.Rollback(ctx)
 	body := map[string]any{}
-	if query.Get("count") != "0" {
-		var total int64
-		// A search counts up to 10,001 matches: enough to say "10,000+" without reading every match of a very common term.
-		counted := `SELECT count(*) FROM leads l LEFT JOIN properties p ON p.id = l.property_id WHERE ` + where
-		if term != "" {
-			counted = `SELECT count(*) FROM (SELECT 1 FROM leads l LEFT JOIN properties p ON p.id = l.property_id WHERE ` + where + ` LIMIT 10001) c`
-		}
-		if err = tx.QueryRow(ctx, counted, args...).Scan(&total); err != nil {
-			return err
-		}
-		body["total"] = total
-		body["total_capped"] = term != "" && total > 10000
-	}
-	paged := append(args, limit, offset)
+	count := query.Get("count") != "0"
 	// sort=newest: the most recently added first (the Leads page, so an import's leads appear at the top batch by batch); otherwise by name.
 	order := ` ORDER BY l.name, l.id`
 	if query.Get("sort") == "newest" {
 		order = ` ORDER BY l.created_at DESC, l.id DESC`
 	}
-	leads, err := queryJSON(ctx, tx, `SELECT to_jsonb(l) || jsonb_build_object('property', to_jsonb(p)) || `+readOnly(q.sc, "l")+` || `+leadTagsColumn("l")+` FROM leads l LEFT JOIN properties p ON p.id = l.property_id WHERE `+where+order+` LIMIT $`+strconv.Itoa(len(args)+1)+` OFFSET $`+strconv.Itoa(len(args)+2), paged...)
+	most, skip := limit, offset
+	if term != "" {
+		if err = roomToSearch(ctx, tx); err != nil {
+			return err
+		}
+		if count {
+			// One look through the leads gives the count and the page. It counts up to 10,001 matches: enough to say "10,000+" without
+			// finding every match of a very common term.
+			most, skip = max(offset+limit, 10001), 0
+		}
+	} else if count {
+		var total int64
+		if err = tx.QueryRow(ctx, `SELECT count(*) FROM leads l WHERE `+where, args...).Scan(&total); err != nil {
+			return err
+		}
+		body["total"], body["total_capped"] = total, false
+	}
+	// First which leads, from the indexes alone, then the whole of only those: a list of hundreds of thousands read each one with its
+	// property to show a hundred.
+	rows, _ := tx.Query(ctx, `SELECT l.id::text FROM leads l WHERE `+where+order+` LIMIT `+strconv.Itoa(most)+` OFFSET `+strconv.Itoa(skip), args...)
+	ids, err := pgx.CollectRows(rows, pgx.RowTo[string])
+	if err != nil {
+		return err
+	}
+	if term != "" && count {
+		body["total"], body["total_capped"] = min(len(ids), 10001), len(ids) > 10000
+		ids = ids[min(offset, len(ids)):min(offset+limit, len(ids))]
+	}
+	leads, err := queryJSON(ctx, tx, `SELECT to_jsonb(l) || jsonb_build_object('property', to_jsonb(p)) || `+readOnly(q.sc, "l")+` || `+leadTagsColumn("l")+` FROM leads l LEFT JOIN properties p ON p.id = l.property_id WHERE l.id = ANY($1::uuid[])`+order, ids)
 	if err != nil {
 		return err
 	}
@@ -136,6 +164,13 @@ func (s *server) searchLeads(q *req) error {
 	body["leads"] = leads
 	writeJSON(q.w, http.StatusOK, body)
 	return nil
+}
+
+// roomToSearch lets this transaction keep the properties a search finds in memory: past the server's usual few megabytes PostgreSQL
+// would look for each lead's property in a list instead.
+func roomToSearch(ctx context.Context, tx pgx.Tx) error {
+	_, err := tx.Exec(ctx, `SELECT set_config('work_mem', '64MB', true)`)
+	return err
 }
 
 // leadDetails answers what hangs off one lead: its tasks, notes, calls, handoffs and deals. A device holding only a window of a big workspace

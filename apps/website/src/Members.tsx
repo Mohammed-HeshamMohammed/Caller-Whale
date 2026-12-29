@@ -398,6 +398,6 @@ export function MembersPage({ request, auth, role, find = "", onOpen, onAgency }
         </div>
       </>}
     </Ask>}
-    {giving && <GiveMembership request={request} auth={auth} member={giving} onClose={() => setGiving(null)} onGiven={text => { setGiving(null); setMessage({ text }); setAgain(n => n + 1); }} />}
+    {giving && <GiveMembership key={giving.id} request={request} auth={auth} member={giving} onClose={() => setGiving(null)} onGiven={text => { setGiving(null); setMessage({ text }); setAgain(n => n + 1); }} />}
   </section>;
 }

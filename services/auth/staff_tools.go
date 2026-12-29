@@ -168,27 +168,36 @@ func (s *server) weeklyEmail(ctx context.Context) {
 func (s *server) weekLines(ctx context.Context) ([]string, error) {
 	at := now()
 	week := at - 7*86_400
-	var joined, active, ending, chats, prospects, late, silent, answers int
+	var joined, active, chats, prospects, late, silent, answers int
 	var score float64
 	if err := s.db.QueryRow(ctx, `SELECT
 		(SELECT count(*) FROM users WHERE created_at >= $1),
 		(SELECT count(DISTINCT user_id) FROM sessions WHERE last_seen_at >= $1),
-		(SELECT count(*) FROM workspace_memberships WHERE period_end BETWEEN $2 AND $2 + 14 * 86400),
 		(SELECT count(*) FROM support_threads WHERE status = 'open' AND waiting_on = 'staff'),
 		(SELECT count(*) FROM staff_records WHERE kind = 'lead' AND created_at >= $1),
 		(SELECT count(*) FROM staff_records WHERE NOT closed AND due_at > 0 AND due_at < $2),
 		(SELECT count(*) FROM heartbeats WHERE NOT ok OR at + every_h * 3600 < $2),
 		(SELECT count(*) FROM staff_records WHERE kind = 'survey' AND created_at >= $1 AND fields->>'score' ~ '^(10|[0-9])$'),
 		(SELECT coalesce(avg(CASE WHEN fields->>'score' ~ '^(10|[0-9])$' THEN (fields->>'score')::int END), 0)::float8 FROM staff_records WHERE kind = 'survey' AND created_at >= $1)`, week, at).
-		Scan(&joined, &active, &ending, &chats, &prospects, &late, &silent, &answers, &score); err != nil {
+		Scan(&joined, &active, &chats, &prospects, &late, &silent, &answers, &score); err != nil {
 		return nil, err
 	}
 	lines := []string{
 		fmt.Sprintf("New accounts: %d. Accounts used: %d.", joined, active),
 		fmt.Sprintf("New prospects: %d.", prospects),
-		fmt.Sprintf("Plans ending in the next 14 days: %d.", ending),
 		fmt.Sprintf("Support conversations waiting for you: %d.", chats),
 		fmt.Sprintf("Staff work that is late: %d.", late),
+	}
+	if plans, err := s.agencyPlans(ctx); err != nil {
+		log.Printf("WARN the founders' week leaves out the plans that end: %v", err)
+	} else {
+		ending := 0
+		for _, p := range plans {
+			if p.Status != "canceled" && p.PeriodEnd >= at && p.PeriodEnd <= at+14*86_400 {
+				ending++
+			}
+		}
+		lines = append(lines, fmt.Sprintf("Plans ending in the next 14 days: %d.", ending))
 	}
 	if answers > 0 {
 		lines = append(lines, fmt.Sprintf("Would they recommend Caller Whale: %.1f out of 10 (answers: %d).", score, answers))

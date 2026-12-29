@@ -79,6 +79,15 @@ class StoreTest(unittest.TestCase):
         top = {row["account_id"]: row["total"] for row in self.store.summary(NOW)["top_usage"] if row["kind"] == "minutes"}
         self.assertEqual((top[str(without_plan)], top[str(free)]), (90, 10))
 
+    def test_every_agencys_plan_says_how_it_is_paid(self):
+        trial, free = uuid4(), uuid4()
+        self.store.start_trial(trial, "trial", 14, NOW)
+        self.store.assign_membership(free, "solo", "free", 14, 12, None, NOW, {}, "staff")
+        plans = {row["org_id"]: row for row in self.store.agency_plans()}
+        self.assertEqual((plans[str(trial)]["plan"], plans[str(trial)]["payment"]), ("trial", "trial"))
+        self.assertEqual(plans[str(trial)]["period_end"], int((NOW + timedelta(days=14)).timestamp()))
+        self.assertEqual((plans[str(free)]["plan"], plans[str(free)]["payment"], plans[str(free)]["status"]), ("solo", "free", "active"))
+
     def test_a_payment_by_transfer_is_income_with_no_provider_fee(self):
         def seen():
             rows = [row for row in self.store.summary(NOW)["revenue_by_month"] if row["month"] == NOW.strftime("%Y-%m") and row["currency"] == "USD"]

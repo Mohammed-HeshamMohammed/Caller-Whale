@@ -31,6 +31,17 @@ var severalLines = map[string]bool{"note": true, "body": true, "extra": true, "r
 
 var currencyCode = regexp.MustCompile(`^[A-Z]{3}$`)
 
+// wholePhone says whether a number has enough digits to be called; none at all is a lead without a phone.
+func wholePhone(phone string) bool {
+	digits := 0
+	for _, r := range phone {
+		if unicode.IsDigit(r) {
+			digits++
+		}
+	}
+	return strings.TrimSpace(phone) == "" || digits >= 7
+}
+
 // phoneText is what a phone number may be written with: digits, the marks people put between them, the dots of a masked one, and an extension.
 var phoneText = regexp.MustCompile(`^[\p{Nd}\s()+.,;:/#*•\x{2010}-\x{2015}-]*(?i:(extension|ext|x)[.:\s]*\p{Nd}+)?$`)
 
