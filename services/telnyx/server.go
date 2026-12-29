@@ -471,15 +471,14 @@ func (s *server) handler() http.Handler {
 		return err
 	}))
 	mux.Handle("POST /api/v1/sms/threads/{lead}/{action}", s.member(func(q *req) error {
-		var body struct {
-			Body string `json:"body"`
-		}
-		if q.r.PathValue("action") == "notes" {
-			if err := readJSON(q.w, q.r, &body); err != nil {
+		var ask threadAsk
+		action := q.r.PathValue("action")
+		if action == "notes" || action == "add-lead" || action == "link-lead" {
+			if err := readJSON(q.w, q.r, &ask); err != nil {
 				return err
 			}
 		}
-		view, err := s.threadAction(q.r.Context(), q.sc, q.r.PathValue("lead"), q.r.PathValue("action"), body.Body)
+		view, err := s.threadAction(q.r.Context(), q.sc, q.r.PathValue("lead"), action, ask)
 		if err == nil {
 			writeJSON(q.w, http.StatusOK, view)
 		}

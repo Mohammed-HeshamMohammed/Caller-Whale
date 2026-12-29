@@ -470,6 +470,15 @@ func (s *server) textReceived(ctx context.Context, ev event, raw []byte) error {
 	}
 	// Which lead wrote: the thread is theirs. Done after the text is safe, so a CRM outage loses nothing.
 	lead, err := s.crm.findLead(ctx, org, user, from)
+	asker := user
+	if err != nil || !lead.Found {
+		// None the number's owner sees: it may still be a colleague's lead, whose conversation it then is. Otherwise the text is an
+		// unknown number's (strangers.go).
+		if known, kerr := s.crm.strangers(ctx, org, user, []string{from}); kerr == nil && len(known.Leads) > 0 {
+			lead, err = leadInfo{Found: true, LeadID: known.Leads[0].LeadID}, nil
+			asker = firstNonEmpty(known.Leads[0].AssigneeID, user)
+		}
+	}
 	// The agency's block list in the CRM: an opt-out blocks the number there (calls too when asked), START lifts what a reply made.
 	// It was queued with the reply; sent now, and again by the scheduled-texts loop until the CRM takes it.
 	if reading.clear || started {
@@ -481,20 +490,26 @@ func (s *server) textReceived(ctx context.Context, ev event, raw []byte) error {
 		}
 	}
 	if err == nil && lead.Found {
-		_, _ = s.st.db.Exec(ctx, `UPDATE sms_messages SET lead_id = $2, updated_at = now() WHERE id = $1`, id, lead.LeadID)
-		_, _ = s.st.db.Exec(ctx, `UPDATE sms_messages SET lead_id = $3 WHERE org_id = $1 AND to_number = $2 AND lead_id IS NULL`, org, from, lead.LeadID)
+		if err := s.linkTexts(ctx, org, from, lead.LeadID); err != nil {
+			log.Printf("WARN the texts of lead %s: %v", lead.LeadID, err)
+		}
 		// The text now waits for an answer: too long, and the team's leads are told (D21).
 		if !reading.clear {
-			// Who works the lead and leads its team, so the right people are told if it waits (asked as the number's owner).
-			if _, _, err := s.leadThread(ctx, scope{userID: user, orgID: org}, lead.LeadID); err != nil {
-				log.Printf("WARN the thread of lead %s: %v", lead.LeadID, err)
-			}
-			if err := s.textWaiting(ctx, org, lead.LeadID); err != nil {
-				log.Printf("WARN the wait of a text from lead %s: %v", lead.LeadID, err)
-			}
+			s.leadWaits(ctx, scope{userID: asker, orgID: org}, lead.LeadID)
 		}
 	}
 	return nil
+}
+
+// leadWaits starts a lead's wait for an answer. Who works the lead and leads its team is asked first, as someone who sees the lead, so
+// the right people are told if it waits too long.
+func (s *server) leadWaits(ctx context.Context, sc scope, lead string) {
+	if _, _, err := s.leadThread(ctx, sc, lead); err != nil {
+		log.Printf("WARN the thread of lead %s: %v", lead, err)
+	}
+	if err := s.textWaiting(ctx, sc.orgID, lead); err != nil {
+		log.Printf("WARN the wait of a text from lead %s: %v", lead, err)
+	}
 }
 
 func (s *server) textThread(ctx context.Context, sc scope, lead string) ([]smsRow, error) {

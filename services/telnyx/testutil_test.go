@@ -59,6 +59,8 @@ type fakeCRM struct {
 	pickedDown bool
 	gone       func([]numberPeople) []numberPeople // D439: numbers whose person or team left
 	blind      map[string]bool                     // people who see none of the leads
+	masked     map[string]bool                     // people who see numbers masked (D163)
+	findsNone  bool                                // the number's owner sees none of the leads
 	blockLog   []string                            // what the CRM took, in order: "block" or "lift" (TEL-23 review)
 }
 
@@ -230,9 +232,41 @@ func (f *fakeCRM) leadsSeen(_ context.Context, _, user string, ids []string) ([]
 	return out, nil
 }
 
+// strangers and strangerLead answer as services/crm-core/strangers.go does.
+func (f *fakeCRM) strangers(_ context.Context, _, user string, phones []string) (strangersReply, error) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	out := strangersReply{Masked: f.masked[user], MayAdd: true}
+	for _, phone := range phones {
+		for id, l := range f.leads {
+			if e164(l.Phone) == e164(phone) {
+				out.Leads = append(out.Leads, strangerIsLead{Phone: phone, LeadID: id, AssigneeID: l.AssigneeID})
+				break
+			}
+		}
+	}
+	return out, nil
+}
+
+func (f *fakeCRM) strangerLead(_ context.Context, _, user, id, phone, lead, name string) (opAnswer, error) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	if lead == "" {
+		lead = newUUID()
+		f.leads[lead] = &leadInfo{LeadID: lead, Name: name, AssigneeID: user}
+	} else if f.masked[user] {
+		return opAnswer{ID: id, Status: "rejected", Message: "You see this lead's number masked, so you cannot change it"}, nil
+	}
+	f.leads[lead].Phone = phone
+	return opAnswer{ID: id, Status: "applied", Result: map[string]any{"id": lead}}, nil
+}
+
 func (f *fakeCRM) findLead(_ context.Context, _, _, phone string) (leadInfo, error) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
+	if f.findsNone {
+		return leadInfo{}, nil
+	}
 	for _, l := range f.leads {
 		if e164(l.Phone) == e164(phone) {
 			out := *l

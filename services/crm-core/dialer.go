@@ -26,6 +26,8 @@ func (s *server) dialerRoutes(mux *http.ServeMux) {
 	mux.Handle("POST /internal/v1/dialer/leads-seen", s.dialerOnly(s.dialerLeadsSeen))
 	mux.Handle("POST /internal/v1/dialer/number", s.dialerOnly(s.dialerNumber))
 	mux.Handle("POST /internal/v1/dialer/find-lead", s.dialerOnly(s.dialerFindLead))
+	mux.Handle("POST /internal/v1/dialer/strangers", s.dialerOnly(s.dialerStrangers)) // strangers.go
+	mux.Handle("POST /internal/v1/dialer/stranger-lead", s.dialerOnly(s.dialerStrangerLead))
 	mux.Handle("POST /internal/v1/dialer/calls", s.dialerOnly(s.dialerOp("call.record")))
 	mux.Handle("POST /internal/v1/dialer/recording", s.dialerOnly(s.dialerOp("call.recording")))
 	mux.Handle("POST /internal/v1/dialer/block", s.dialerForAgency(s.dialerBlock))
@@ -38,6 +40,7 @@ type dialerAsk struct {
 	LeadID      string         `json:"lead_id"`
 	LeadIDs     []string       `json:"lead_ids"`
 	Phone       string         `json:"phone"`
+	Phones      []string       `json:"phones"`
 	OperationID string         `json:"operation_id"`
 	Payload     map[string]any `json:"payload"`
 }

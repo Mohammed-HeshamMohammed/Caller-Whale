@@ -4,7 +4,7 @@ import { ChatMessage, ExpressionPanel } from "./chat.jsx";
 import { useCrm } from "./context.jsx";
 import { capability, visibleLeads, visibleThreads } from "./model.ts";
 import { helpFor, reasonFor, textId } from "./remote/leadtalk.ts";
-import { Button, Empty, Field, Modal, Search } from "./ui.jsx";
+import { Button, Empty, Field, formatPhone, Modal, Search } from "./ui.jsx";
 
 // Texts and emails with leads in a signed-in workspace (remote/leadtalk.ts): the conversation by text in the Inbox and beside a call,
 // and a new email in Mail. Where something may not be sent, the reason takes the composer's place, with what helps beside it.
@@ -13,10 +13,12 @@ import { Button, Empty, Field, Modal, Search } from "./ui.jsx";
 export function WhyNot({ may, thread = {}, leadId, id }) {
   const { state, navigate, notify } = useCrm();
   const [busy, setBusy] = useState(false);
+  const [becoming, setBecoming] = useState("");
   const managed = capability(state, "admin");
   const talk = state.talk?.client;
   if (!may || (may.allowed && !may.message)) return null;
   const act = async help => {
+    if (help.become) return setBecoming(help.become);
     if (help.path) return navigate(help.path);
     if (help.lead) return navigate("work/leads/" + leadId);
     setBusy(true);
@@ -26,18 +28,72 @@ export function WhyNot({ may, thread = {}, leadId, id }) {
   };
   const helps = helpFor(may, thread, managed);
   return (
-    <div className="notice subtle why-not" role="status">
-      <span>{reasonFor(may, thread, managed)}</span>
-      {helps.length > 0 && (
-        <span className="why-not-help">
-          {helps.map(help => (
-            <Button key={help.label} disabled={busy} onClick={() => act(help)}>
-              {help.label}
-            </Button>
-          ))}
-        </span>
-      )}
-    </div>
+    <>
+      <div className="notice subtle why-not" role="status">
+        <span>{reasonFor(may, thread, managed)}</span>
+        {helps.length > 0 && (
+          <span className="why-not-help">
+            {helps.map(help => (
+              <Button key={help.label} disabled={busy} onClick={() => act(help)}>
+                {help.label}
+              </Button>
+            ))}
+          </span>
+        )}
+      </div>
+      {becoming && <StrangerLead thread={thread} known={becoming === "known"} onClose={() => setBecoming("")} />}
+    </>
+  );
+}
+
+/** An unknown number becomes a lead: a new one by name, or one there is, who writes from another phone. */
+function StrangerLead({ thread, known, onClose }) {
+  const { state, dispatch, notify } = useCrm();
+  const [name, setName] = useState("");
+  const [leadId, setLeadId] = useState("");
+  const [error, setError] = useState("");
+  const [saving, setSaving] = useState(false);
+  const lead = visibleLeads(state).find(item => item.id === leadId);
+  const ready = Boolean((known ? lead : name.trim()) && !saving && state.online);
+  const save = async () => {
+    if (!ready) return;
+    setSaving(true);
+    setError("");
+    const answer = await state.talk.client.becomeLead(thread.id, known ? { leadId } : { name });
+    setSaving(false);
+    if (!answer.ok) return setError(answer.error);
+    dispatch({ type: "SYNC" }); // the lead's record, for their page
+    notify(known ? lead.name + " has this number now" : name.trim() + " is a lead now");
+    onClose();
+  };
+  return (
+    <Modal title={known ? "Which lead is it?" : "Add as a lead"} onClose={onClose}>
+      <form
+        className="new-email"
+        onSubmit={event => {
+          event.preventDefault();
+          void save();
+        }}
+      >
+        <p className="muted">
+          {known ? "The lead you choose gets " + thread.title + " as their phone number, and these texts." : "The new lead gets " + thread.title + " as their phone number, and these texts."}
+        </p>
+        {known ? (
+          <>
+            <LeadPicker by="name" value={leadId} onChange={setLeadId} />
+            {lead?.phone && <p className="muted">It replaces the number they have now, {formatPhone(lead.phone)}.</p>}
+          </>
+        ) : (
+          <Field label="Name">
+            <input value={name} maxLength={200} autoComplete="off" onChange={event => setName(event.target.value)} placeholder="Rosa Vega" required />
+          </Field>
+        )}
+        {error && <p className="notice bad" role="alert">{error}</p>}
+        <button type="submit" className="button primary" disabled={!ready}>
+          {saving ? "Saving…" : known ? "Use this number" : "Add lead"}
+        </button>
+      </form>
+    </Modal>
   );
 }
 
@@ -178,7 +234,9 @@ export function TextLead({ lead, onClose }) {
 }
 
 const SHOWN = 6;
-/** Finding a lead by name, address, phone or email: those held here at once, then the ones the server finds in a big workspace. */
+const WITH = { phone: "a phone number", email: "an email address" };
+/** Finding a lead by name, address, phone or email: those held here at once, then the ones the server finds in a big workspace. Only
+ * leads that have what they are chosen `by`; everyone has a name. */
 export function LeadPicker({ value, onChange, by = "phone", label = "Lead" }) {
   const { state, dispatch } = useCrm();
   const [term, setTerm] = useState("");
@@ -201,7 +259,7 @@ export function LeadPicker({ value, onChange, by = "phone", label = "Lead" }) {
         <div className="lead-chosen">
           <span>
             <strong>{chosen.name}</strong>
-            <small>{[chosen[by], chosen.address].filter(Boolean).join(" · ") || "No " + by + " on the lead"}</small>
+            <small>{[by === "email" ? chosen.email : by === "phone" && formatPhone(chosen.phone), chosen.address].filter(Boolean).join(" · ") || (WITH[by] ? "No " + by + " on the lead" : "")}</small>
           </span>
           <Button onClick={() => onChange("")}>Change</Button>
         </div>
@@ -215,10 +273,10 @@ export function LeadPicker({ value, onChange, by = "phone", label = "Lead" }) {
         {found.map(item => (
           <button key={item.id} type="button" onClick={() => onChange(item.id)}>
             <strong>{item.name}</strong>
-            <small>{[item[by], item.address].filter(Boolean).join(" · ")}</small>
+            <small>{[by === "email" ? item.email : formatPhone(item.phone), item.address].filter(Boolean).join(" · ")}</small>
           </button>
         ))}
-        {!found.length && <small className="muted">{words ? "No lead with " + (by === "email" ? "an email address" : "a phone number") + " matches." : "No leads with " + (by === "email" ? "an email address" : "a phone number") + " yet."}</small>}
+        {!found.length && <small className="muted">{words ? "No lead " + (WITH[by] ? "with " + WITH[by] + " " : "") + "matches." : "No leads " + (WITH[by] ? "with " + WITH[by] + " " : "") + "yet."}</small>}
       </div>
     </div>
   );

@@ -6,6 +6,7 @@ import (
 	"context"
 	"errors"
 	"net/http"
+	"slices"
 	"strings"
 	"time"
 
@@ -89,6 +90,7 @@ func (l leadInfo) shown(m smsRow) smsRow {
 // textConversation is one line of the Inbox.
 type textConversation struct {
 	LeadID       string     `json:"lead_id"`
+	StrangerID   string     `json:"stranger_id,omitempty"` // instead of lead_id: a number that is no lead yet (strangers.go)
 	Name         string     `json:"name"`
 	Address      string     `json:"address"`
 	Phone        string     `json:"phone"`
@@ -103,12 +105,22 @@ type textConversation struct {
 	Archived     bool       `json:"archived"`
 }
 
-// textList is GET /api/v1/sms/threads?since=: the latest conversations of the leads the person sees, newest first, or with since only
-// those that changed after it. "at" is what to ask from next time.
+// textList is GET /api/v1/sms/threads?since=: the latest conversations of the leads the person sees, and of the unknown numbers, newest
+// first, or with since only those that changed after it. "at" is what to ask from next time; "linked" are unknown numbers that became
+// leads.
 func (s *server) textList(ctx context.Context, sc scope, since *time.Time) (map[string]any, error) {
 	// Ten seconds are asked twice: a text saved just before this may only show up just after.
 	var at time.Time
 	if err := s.st.db.QueryRow(ctx, `SELECT now() - interval '10 seconds'`).Scan(&at); err != nil {
+		return nil, err
+	}
+	// The unknown numbers first: one that is a lead by now is linked to it, and listed as the lead's.
+	list, more, err := s.strangerList(ctx, sc, since)
+	if err != nil {
+		return nil, err
+	}
+	linked, err := s.linkedSince(ctx, sc.orgID, since)
+	if err != nil {
 		return nil, err
 	}
 	seen, order := map[string]seenLead{}, []string{}
@@ -149,13 +161,8 @@ func (s *server) textList(ctx context.Context, sc scope, since *time.Time) (map[
 			break
 		}
 	}
-	more := len(order) > textListRows
-	if more {
-		order = order[:textListRows]
-	}
-	list := []textConversation{}
-	if len(order) == 0 {
-		return map[string]any{"at": at, "conversations": list, "more": false}, nil
+	if len(order) > textListRows {
+		order, more = order[:textListRows], true
 	}
 	rows, err := s.st.db.Query(ctx, `SELECT l.id::text, m.direction, left(m.body, 300), m.status, m.user_id::text, m.created_at, coalesce(t.holder_id::text, ''), t.waiting_since,
 			m.direction = 'incoming' AND m.created_at > coalesce(k.read_at, '-infinity'),
@@ -186,7 +193,8 @@ func (s *server) textList(ctx context.Context, sc scope, since *time.Time) (map[
 		c.Archived = c.Archived && !told
 		list = append(list, c)
 	}
-	return map[string]any{"at": at, "conversations": list, "more": more}, rows.Err()
+	slices.SortStableFunc(list, func(a, b textConversation) int { return b.At.Compare(a.At) })
+	return map[string]any{"at": at, "conversations": list, "linked": linked, "more": more}, rows.Err()
 }
 
 // markThread keeps that the person read the conversation, or put it away (until the lead writes again).
