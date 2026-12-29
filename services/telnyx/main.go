@@ -21,7 +21,6 @@ import (
 	"net/http"
 	"os"
 	"os/signal"
-	"regexp"
 	"slices"
 	"strconv"
 	"strings"
@@ -116,14 +115,8 @@ func loadConfigFor(r role, getenv func(string) string) (config, error) {
 		}
 	}
 	c.allowedPrefixes = []string{"+1"} // the United States and Canada
-	if given := trim("TELNYX_ALLOWED_PREFIXES"); given != "" {
-		c.allowedPrefixes = nil
-		for _, p := range strings.Split(given, ",") {
-			if p = strings.TrimSpace(p); !regexp.MustCompile(`^\+[1-9][0-9]{0,14}$`).MatchString(p) {
-				return c, fmt.Errorf("TELNYX_ALLOWED_PREFIXES is like +1,+44 or a whole number like +442079460958, not %q", p)
-			}
-			c.allowedPrefixes = append(c.allowedPrefixes, p)
-		}
+	if open := readPrefixes(trim("TELNYX_ALLOWED_PREFIXES")); len(open) > 0 {
+		c.allowedPrefixes = open
 	}
 	switch amd := strings.ToLower(trim("TELNYX_AMD")); amd {
 	case "":
