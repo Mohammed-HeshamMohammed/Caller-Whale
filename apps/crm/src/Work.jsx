@@ -1703,7 +1703,7 @@ export function Tasks({ create = false }) {
             );
           })}
         </div>
-        {!tasks.length && (waiting ? <SkeletonRows rows={6} columns={4} /> : <Empty title="Nothing waiting here">Try another status or add a next step.</Empty>)}
+        {!tasks.length && (waiting ? <SkeletonRows rows={6} columns={4} /> : <Empty title="Nothing waiting here">{state.role === "client" ? "Tasks your agency shares with you appear here." : "Try another status or add a next step."}</Empty>)}
         {total > tasks.length && (
           <div className="show-more">
             <span>
@@ -1729,6 +1729,7 @@ export function Tasks({ create = false }) {
                   date: String(data.get("date")),
                   time: String(data.get("time")),
                   priority: String(data.get("priority")),
+                  shared: Boolean(editing.shared),
                 },
               });
               setEditing(null);
@@ -1767,6 +1768,9 @@ export function Tasks({ create = false }) {
                 </Select>
               </Field>
             </div>
+            {state.remote && (editing.shared || leadById.get(editing.leadId)?.shared) && (
+              <Checkbox label="The client sees this task" checked={Boolean(editing.shared)} onChange={event => setEditing({ ...editing, shared: event.target.checked })} />
+            )}
             <div className="row confirm-actions">
               <Button
                 variant="danger-button"

@@ -96,8 +96,11 @@ func maskPhone(phone string) string {
 }
 
 // masksFor is whether this person sees a lead's numbers masked. What was chosen for the lead itself (show_number, by whoever uploaded or gave
-// it, D449) comes before its team's setting.
+// it, D449) comes before its team's setting. Both are about the agency's own people: a client's person never gets a whole number.
 func masksFor(sc scope, lead map[string]any) bool {
+	if sc.external() {
+		return sc.maskPhones
+	}
 	if show, chosen := lead["show_number"].(bool); chosen {
 		return sc.maskPhones && !show
 	}

@@ -105,10 +105,7 @@ func (s *server) saveClient(q *req) error {
 		}
 		rows, err := queryJSON(ctx, tx, `INSERT INTO clients (org_id, name, approval_required) VALUES (cw_org(), $1, coalesce($2, false)) RETURNING to_jsonb(clients.*)`, *body.Name, body.ApprovalRequired)
 		if err != nil {
-			if strings.Contains(err.Error(), "clients_org_id_name_key") {
-				return &apiError{http.StatusConflict, "exists", "A client with that name exists."}
-			}
-			return err
+			return clientNamed(err)
 		}
 		rec = []any{rows[0]}
 	} else {
@@ -119,7 +116,7 @@ func (s *server) saveClient(q *req) error {
 				ended_at = CASE WHEN $4::boolean IS NULL THEN ended_at WHEN $4 THEN coalesce(ended_at, now()) END
 			WHERE id = $1 AND org_id = cw_org() AND NOT (own_business AND $4::boolean IS TRUE) RETURNING to_jsonb(clients.*)`, id, body.Name, body.ApprovalRequired, body.Ended)
 		if err != nil {
-			return err
+			return clientNamed(err)
 		}
 		if len(rows) == 0 {
 			return notFound("No such client, or it is the agency's own business, which never ends.")
@@ -133,12 +130,19 @@ func (s *server) saveClient(q *req) error {
 	return nil
 }
 
-// clientLink is PUT or DELETE /api/v1/clients/{id}/members/{user} {main} and /api/v1/clients/{id}/teams/{team}: the owner and admins
-// say who a client's people are and which teams work for it.
+// clientNamed says so when the name is another client's.
+func clientNamed(err error) error {
+	if strings.Contains(err.Error(), "clients_org_id_name_key") {
+		return &apiError{http.StatusConflict, "exists", "A client with that name exists."}
+	}
+	return err
+}
+
 // adoptClient keeps a client's person linked to the client authz has them under (D134), each time they come in:
 //   - a link made before their membership began is dropped: they were removed and invited back, and must not see the old client's
 //     leads (CRM-06 review);
 //   - a client authz names replaces any other, and is linked if it is not yet (someone a main contact invited).
+//
 // A link authz does not know (made before authz kept clients) stays.
 func (s *server) adoptClient(ctx context.Context, sc scope, g grantReply) error {
 	tx, err := s.st.begin(ctx, sc)
@@ -163,6 +167,8 @@ func (s *server) adoptClient(ctx context.Context, sc scope, g grantReply) error 
 	return tx.Commit(ctx)
 }
 
+// clientLink is PUT or DELETE /api/v1/clients/{id}/members/{user} {main} and /api/v1/clients/{id}/teams/{team}: the owner and admins
+// say who a client's people are and which teams work for it.
 func (s *server) clientLink(kind string) handler {
 	return func(q *req) error {
 		if !q.sc.can("admin") || q.sc.external() {
@@ -236,7 +242,8 @@ func (s *server) clientLink(kind string) handler {
 }
 
 // clientSummary is GET /api/v1/clients/{id}/summary: the client's work in counts and totals, with no names or numbers (D127, D281), for
-// the agency's people who see the whole agency and for the client's own people.
+// the agency's people who see the whole agency and for the client's own people: its leads, by stage, the calls made, the deals still open
+// and those won, with their amounts. Lost deals and those of deleted leads are not counted.
 func (s *server) clientSummary(q *req) error {
 	id := q.r.PathValue("id")
 	if !validID(id) {
@@ -269,8 +276,9 @@ func (s *server) clientSummary(q *req) error {
 			'leads', count(*),
 			'by_stage', coalesce((SELECT jsonb_object_agg(stage, n) FROM (SELECT stage, count(*) n FROM crm.leads WHERE org_id = $1 AND deleted_at IS NULL AND coalesce(client_id, $3::uuid) = $2::uuid GROUP BY stage) s), '{}'::jsonb),
 			'calls', (SELECT count(*) FROM crm.call_events c JOIN crm.leads l2 ON l2.id = c.lead_id WHERE l2.org_id = $1 AND coalesce(l2.client_id, $3::uuid) = $2::uuid),
-			'deals', (SELECT count(*) FROM crm.deals d JOIN crm.leads l3 ON l3.id = d.lead_id WHERE l3.org_id = $1 AND coalesce(l3.client_id, $3::uuid) = $2::uuid),
-			'deal_value', (SELECT coalesce(sum(d.amount), 0) FROM crm.deals d JOIN crm.leads l4 ON l4.id = d.lead_id WHERE l4.org_id = $1 AND coalesce(l4.client_id, $3::uuid) = $2::uuid))
+			'deals', (SELECT jsonb_build_object('open', count(*) FILTER (WHERE d.stage NOT LIKE 'Closed%'), 'open_value', coalesce(sum(d.amount) FILTER (WHERE d.stage NOT LIKE 'Closed%'), 0),
+				'won', count(*) FILTER (WHERE d.stage = 'Closed won'), 'won_value', coalesce(sum(d.amount) FILTER (WHERE d.stage = 'Closed won'), 0))
+				FROM crm.deals d JOIN crm.leads l3 ON l3.id = d.lead_id WHERE l3.org_id = $1 AND l3.deleted_at IS NULL AND coalesce(l3.client_id, $3::uuid) = $2::uuid))
 		FROM crm.leads WHERE org_id = $1 AND deleted_at IS NULL AND coalesce(client_id, $3::uuid) = $2::uuid`, q.sc.orgID, id, own).Scan(&out)
 	if err != nil {
 		return err
@@ -282,6 +290,35 @@ func (s *server) clientSummary(q *req) error {
 	q.w.WriteHeader(200)
 	_, err = q.w.Write(out)
 	return err
+}
+
+// leadShares is GET /api/v1/leads/{id}/shares: who outside the agency sees a lead, for whoever may hand it out: its client, whether it is
+// shared with that client's people, and the people it is shared with one by one.
+func (s *server) leadShares(q *req) error {
+	id := q.r.PathValue("id")
+	if !validID(id) {
+		return notFound("That lead does not exist.")
+	}
+	if !q.sc.can("assign") || q.sc.external() {
+		return forbidden("Your role cannot share leads.")
+	}
+	ctx := q.r.Context()
+	tx, err := s.st.begin(ctx, q.sc)
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback(ctx)
+	rows, err := queryJSON(ctx, tx, `SELECT jsonb_build_object('client_id', l.client_id, 'shared_with_client', l.shared_with_client,
+			'user_ids', coalesce((SELECT jsonb_agg(s.user_id ORDER BY s.user_id) FROM lead_shares s WHERE s.lead_id = l.id), '[]'::jsonb))
+		FROM leads l WHERE l.id = $1 AND l.deleted_at IS NULL AND cw_visible_lead(l.id)`, id)
+	if err != nil {
+		return err
+	}
+	if len(rows) == 0 {
+		return notFound("That lead does not exist.")
+	}
+	writeJSON(q.w, 200, rows[0])
+	return nil
 }
 
 // leadShareClient is the lead.share_client operation {id, shared}: whoever may hand out a lead shares it with its client's people (D127).
