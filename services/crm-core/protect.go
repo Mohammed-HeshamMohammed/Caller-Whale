@@ -258,6 +258,7 @@ func formulaLike(c string) bool {
 var exportMax = 200000
 
 // exportLeads is GET /api/v1/leads/export?team_id=&kind=: a CSV of the leads the person may export, recorded with who, what and when.
+// With view=1 it takes the Leads page's own search and filters too (leadSearch), so the file holds what that page lists, every page of it.
 // kind (leads, call_list or mail_list, CRM-36) says what the exports service makes of it, and is kept with the record.
 func (s *server) exportLeads(q *req) error {
 	team := q.r.URL.Query().Get("team_id")
@@ -288,12 +289,22 @@ func (s *server) exportLeads(q *req) error {
 		case !allowed:
 			return forbidden("The owner has not allowed team leads to export.")
 		case team == "" || !slices.Contains(q.grant.ManagedTeamIDs, team):
-			return forbidden("Team leads export only a team they lead (team_id).")
+			return forbidden("Team leads export one team they lead. Choose the team first.")
 		}
 	}
 	where, args := "l.org_id = cw_org() AND l.deleted_at IS NULL AND cw_visible_lead(l.id)", []any{}
+	view := q.r.URL.Query().Get("view") == "1"
+	if view {
+		if where, args, _, err = leadSearch(q); err != nil {
+			return err
+		}
+		if err = roomToSearch(ctx, tx); err != nil {
+			return err
+		}
+	}
 	if team != "" {
-		where, args = where+" AND l.team_id = $1", append(args, team)
+		args = append(args, team)
+		where += " AND l.team_id = $" + fmt.Sprint(len(args))
 	}
 	rows, err := tx.Query(ctx, `SELECT l.name, l.phone, l.email, l.stage, l.verdict, coalesce(p.address, ''), coalesce(p.city, ''), coalesce(p.region, ''),
 		coalesce(p.postal_code, ''), l.do_not_call, l.created_at, l.next_action,
@@ -336,6 +347,14 @@ func (s *server) exportLeads(q *req) error {
 		return err
 	}
 	record := map[string]any{"team_id": nullID(team), "kind": kind}
+	if view { // which of the page's filters were on; not what was searched for, which may be somebody's name or number
+		for _, name := range []string{"stage", "assignee", "team", "project"} {
+			if v := q.r.URL.Query().Get(name); v != "" {
+				record[name] = v
+			}
+		}
+		record["searched"] = strings.TrimSpace(q.r.URL.Query().Get("q")) != ""
+	}
 	if cut {
 		record["cut_at"] = exportMax
 	}

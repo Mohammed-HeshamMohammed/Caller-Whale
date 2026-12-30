@@ -171,7 +171,8 @@ function FileKept({ report }) {
   const day = new Date(report.file_kept_until + "T00:00:00").toLocaleDateString(undefined, { year: "numeric", month: "short", day: "numeric" });
   return <p className="muted">The file you uploaded is kept until {day} and is then deleted. Only the columns you keep are stored in this list.</p>;
 }
-const megabytes = (bytes) => (bytes / 1048576 >= 10 ? Math.round(bytes / 1048576).toLocaleString() : (bytes / 1048576).toFixed(1)) + " MB";
+const megabytes = (bytes) =>
+  bytes < 104858 ? Math.max(1, Math.round(bytes / 1024)) + " KB" : (bytes / 1048576 >= 10 ? Math.round(bytes / 1048576).toLocaleString() : (bytes / 1048576).toFixed(1)) + " MB";
 
 export function ServerImport({ resume = "", initialFile = null, projectId = null, projectName = "", onClose, onFinished, onStarted }) {
   const { navigate, notify, refreshImports } = useCrm();

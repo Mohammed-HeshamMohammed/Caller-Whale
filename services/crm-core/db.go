@@ -184,6 +184,9 @@ var lateIndexes = []struct{ name, create string }{
 	{"leads_queue", `CREATE INDEX CONCURRENTLY IF NOT EXISTS leads_queue ON crm.leads (org_id, name, id)
 		INCLUDE (phone, email, stage, property_id, team_id, project_id, assignee_id, archived_at) WHERE deleted_at IS NULL`},
 	{"properties_search", `CREATE INDEX CONCURRENTLY IF NOT EXISTS properties_search ON crm.properties (org_id) INCLUDE (id, address, city, postal_code)`},
+	// The leads map (leads_map.go) reads where every lead is from this alone; the properties hold their whole source row.
+	{"properties_map", `CREATE INDEX CONCURRENTLY IF NOT EXISTS properties_map ON crm.properties (org_id) INCLUDE (id, latitude, longitude, location_source)
+		WHERE latitude IS NOT NULL AND location_source <> 'none'`},
 }
 
 // replacedIndexes are indexes of earlier migrations that a late index does the work of, in the same order: dropped once it is there.

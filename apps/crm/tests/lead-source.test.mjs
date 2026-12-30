@@ -38,6 +38,17 @@ test("the total is counted once per search, not once per page", async () => {
   assert.equal(source.knownTotal({ stage: "New" }), 120);
 });
 
+test("the same leads in another order are asked for, but not counted again", async () => {
+  const source = createLeadSource();
+  const calls = [];
+  await source.load({ stage: "New", sort: "newest", offset: 0, limit: 10 }, answers(calls));
+  const sorted = await source.load({ stage: "New", sort: "email", dir: "desc", offset: 0, limit: 10 }, answers(calls));
+  assert.deepEqual(calls.map(ask => ask.count), [true, false]);
+  assert.equal(sorted.total, 120);
+  await source.load({ stage: "Closed", sort: "email", dir: "desc", offset: 0, limit: 10 }, answers(calls));
+  assert.equal(calls[2].count, true);
+});
+
 test("different searches, stages and lists do not share answers", async () => {
   const source = createLeadSource();
   const calls = [];

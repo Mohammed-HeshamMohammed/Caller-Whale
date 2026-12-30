@@ -19,6 +19,8 @@ const (
 	mapRows       = 50   // leads of the view listed beside the map, unless more are asked for
 	mapMostRows   = 500
 	mapLeadPlaced = `p.latitude IS NOT NULL AND p.location_source <> 'none'`
+	// Leads and their places. The workspace and what a placed property is are named so that the index properties_map (db.go) answers it.
+	mapPlaces = ` JOIN properties p ON p.id = l.property_id AND p.org_id = cw_org() AND ` + mapLeadPlaced + ` WHERE `
 )
 
 type mapBox [2][2]float64 // [[south, west], [north, east]], as the map takes it
@@ -27,7 +29,7 @@ type mapBox [2][2]float64 // [[south, west], [north, east]], as the map takes it
 // are, how many have a place and how many an exact one, and the box around them. With zoom, south, west, north and east it answers what is
 // in that view: the groups, the leads standing alone (pins), and the newest `rows` leads in it.
 func (s *server) leadsMap(q *req) error {
-	where, args, term, err := leadSearch(q)
+	where, args, _, err := leadSearch(q)
 	if err != nil {
 		return err
 	}
@@ -39,15 +41,13 @@ func (s *server) leadsMap(q *req) error {
 			return err
 		}
 		defer tx.Rollback(ctx)
-		if term != "" {
-			if err = roomToSearch(ctx, tx); err != nil {
-				return err
-			}
+		if err = roomToSearch(ctx, tx); err != nil {
+			return err
 		}
 		var total, placed, exact int64
 		var south, west, north, east *float64
-		if err = tx.QueryRow(ctx, `SELECT count(*), count(*) FILTER (WHERE `+mapLeadPlaced+`), count(*) FILTER (WHERE `+mapLeadPlaced+` AND p.location_source <> 'approximate'),
-			min(p.latitude), min(p.longitude), max(p.latitude), max(p.longitude) FROM leads l LEFT JOIN properties p ON p.id = l.property_id WHERE `+where, args...).
+		if err = tx.QueryRow(ctx, `SELECT count(*), count(p.id), count(p.id) FILTER (WHERE p.location_source <> 'approximate'),
+			min(p.latitude), min(p.longitude), max(p.latitude), max(p.longitude) FROM leads l LEFT`+mapPlaces+where, args...).
 			Scan(&total, &placed, &exact, &south, &west, &north, &east); err != nil {
 			return err
 		}
@@ -80,14 +80,12 @@ func (s *server) leadsMap(q *req) error {
 		return err
 	}
 	defer tx.Rollback(ctx)
-	if term != "" {
-		if err = roomToSearch(ctx, tx); err != nil {
-			return err
-		}
+	if err = roomToSearch(ctx, tx); err != nil {
+		return err
 	}
 	n := len(args)
 	at := func(i int) string { return "$" + strconv.Itoa(n+i) }
-	inView := ` FROM leads l JOIN properties p ON p.id = l.property_id WHERE ` + where + ` AND ` + mapLeadPlaced +
+	inView := ` FROM leads l` + mapPlaces + where +
 		` AND p.latitude BETWEEN ` + at(1) + ` AND ` + at(3) + ` AND p.longitude BETWEEN ` + at(2) + ` AND ` + at(4)
 	args = append(args, edges[0], edges[1], edges[2], edges[3])
 

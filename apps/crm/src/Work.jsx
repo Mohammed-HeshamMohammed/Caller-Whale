@@ -51,6 +51,8 @@ import { dialer, dialerBase } from "./remote/dialer.ts";
 import { usePhone } from "./remote/phone.ts";
 import { PageSkeleton, SkeletonRows } from "./Skeleton.jsx";
 import { useLeadDetails } from "./useLeadPage.js";
+import { withChanges } from "./lead-history.ts";
+import { useLeadHistory } from "./useLeadHistory.js";
 import { usePage } from "./usePage.js";
 import { leadSource } from "./lead-source.ts";
 import { activeTeam } from "./team-switch.ts";
@@ -437,7 +439,7 @@ export function Calls({ target }) {
             </Button>
           )}
           {leads.length > 0 && !shownLeads.length && <p className="muted queue-none">No leads match. Change the search or filter.</p>}
-          {!leads.length && (bigWorkspace && !pulled.done ? <SkeletonRows rows={5} columns={3} /> : <Empty title="No callable leads">Blocked and closed leads are left out.</Empty>)}
+          {!leads.length && (bigWorkspace && !pulled.done ? <SkeletonRows rows={5} columns={3} /> : <Empty title="No callable leads">{state.leads.length ? "Blocked and closed leads are left out." : "Upload a list in Source lists, or add a lead, and it is ready to call here."}</Empty>)}
         </Card>
         <div className="call-main">
           {lead ? (
@@ -1046,7 +1048,9 @@ export function Deals({ id }) {
   const soon = shown.filter(item => !isClosed(item) && item.closeDate && daysTo(item.closeDate) >= 0 && daysTo(item.closeDate) <= 30).length;
   const late = shown.filter(isOverdue).length;
   // The deal's page also shows the lead's next steps and history.
-  useLeadDetails(id ? deals.find(item => item.id === id)?.leadId : "", Boolean(state.remote) && Boolean(id));
+  const dealLead = (id && deals.find(item => item.id === id)?.leadId) || "";
+  useLeadDetails(dealLead, Boolean(state.remote) && Boolean(id));
+  const changes = useLeadHistory(dealLead);
   const board = useBoardColumns(DEAL_STAGES, Object.fromEntries(totals.map(item => [item.stage, item.count])));
   const table = useTableView(
     shown.map(deal => ({ deal, lead: leadById.get(deal.leadId) })),
@@ -1120,7 +1124,7 @@ export function Deals({ id }) {
     const lead = leadById.get(deal.leadId);
     const editable = canEditLead(state, lead.id);
     const steps = visibleTasks(state).filter(task => task.leadId === lead.id && !task.done);
-    const events = state.activities.filter(item => item.leadId === lead.id);
+    const events = withChanges(state.activities.filter(item => item.leadId === lead.id), changes);
     const kinds = { "Deal changes": ["Deal"], "Calls and notes": ["Call", "Note"] };
     const listed = events.filter(item => history === "All" || (kinds[history] || []).includes(item.kind));
     const visible = allHistory ? listed : listed.slice(0, 8);

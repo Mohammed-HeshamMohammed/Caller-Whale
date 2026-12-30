@@ -68,7 +68,8 @@ func current(ctx context.Context, tx pgx.Tx, sc scope, entity, id string) (json.
 	var sql string
 	switch entity {
 	case "lead":
-		sql = `SELECT to_jsonb(l) || ` + readOnly(sc, "l") + ` || ` + leadTagsColumn("l") + ` FROM leads l WHERE l.id = $1 AND cw_seen_lead(l.id)`
+		// With its property, as the snapshot has it: a lead just imported or made by hand is new to the device, which has its address from nowhere else.
+		sql = `SELECT to_jsonb(l) || jsonb_build_object('property', to_jsonb(p)) || ` + readOnly(sc, "l") + ` || ` + leadTagsColumn("l") + ` FROM leads l LEFT JOIN properties p ON p.id = l.property_id WHERE l.id = $1 AND cw_seen_lead(l.id)`
 	case "task":
 		sql = taskVisible + ` AND t.id = $1`
 	case "note":
