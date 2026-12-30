@@ -14,7 +14,7 @@ import (
 	"github.com/jackc/pgx/v5"
 )
 
-// recordingNotice is said to the lead when a recorded call is answered. The wording each state needs is for the lawyer to confirm
+// recordingNotice is said to the lead when a recorded call is answered, and to one who calls before anyone is rung. The wording each state needs is for the lawyer to confirm
 // (D276); until then this one plays everywhere.
 const recordingNotice = "This call may be recorded."
 

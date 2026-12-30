@@ -3460,7 +3460,8 @@ flowchart TB
 | `call.initiated`, incoming | Answers it |
 | `call.answered`, outgoing, machine detection off | Puts the agent's SIP leg through |
 | `call.answered`, incoming | Rings the first available person's SIP leg, or records a voicemail (today; the standard order is in [how a caller calls](../../2-work/plans/in-depth/calls-and-texts/01-how-a-caller-calls.md#5-who-an-incoming-call-rings-d397)) |
-| `call.answered`, recording on | Plays the notice, then records |
+| `call.answered`, outgoing, recording on | Plays the notice, then records |
+| `call.answered`, incoming, recording on | Plays the notice before anyone is rung, and records once somebody takes the call |
 | Machine detection ended: a person | Puts the agent's SIP leg through |
 | Machine detection ended: a machine, no voicemail picked | Hangs up |
 | Greeting ended, voicemail picked | Plays it, then hangs up |

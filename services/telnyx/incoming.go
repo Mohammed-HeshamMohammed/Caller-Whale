@@ -69,6 +69,40 @@ func (s *server) inboundTarget(ctx context.Context, org, numberOwner string, lea
 	return "", nil
 }
 
+// takeIncoming starts a call that came in. When the owner has calls recorded (D276) the caller first hears so, before anyone is rung, and
+// is recorded once someone takes the call (react); a caller who could not be told is not recorded.
+func (s *server) takeIncoming(ctx context.Context, c *callRow) {
+	if s.recordsIncoming(ctx, c) {
+		_, err := s.st.db.Exec(ctx, `UPDATE calls SET record = true, updated_at = now() WHERE id = $1`, c.ID)
+		if err == nil {
+			if err = s.carrier.action(ctx, c.ccid(), "speak", map[string]any{"payload": recordingNotice, "voice": "female", "service_level": "basic", "language": "en-US"}); err == nil {
+				return // its end rings the first person
+			}
+			_, _ = s.st.db.Exec(ctx, `UPDATE calls SET record = false, updated_at = now() WHERE id = $1`, c.ID)
+		}
+		log.Printf("WARN call %s: it is not recorded, the caller was not told: %v", c.ID, err)
+	}
+	s.ringNext(ctx, c)
+}
+
+// recordsIncoming says whether a call that came in is recorded: the agency's calls are, or those of the team of the lead who calls.
+func (s *server) recordsIncoming(ctx context.Context, c *callRow) bool {
+	var everyone, teams bool
+	if err := s.st.db.QueryRow(ctx, `SELECT coalesce(bool_or(team_id = $2::uuid), false), count(*) > 0 FROM call_recording WHERE org_id = $1`, c.OrgID, nilTeam).Scan(&everyone, &teams); err != nil {
+		log.Printf("WARN call %s: whether it is recorded: %v", c.ID, err)
+		return false
+	}
+	if everyone || s.cfg.recordCalls || !teams {
+		return everyone || s.cfg.recordCalls
+	}
+	lead, err := s.crm.caller(ctx, c.OrgID, c.UserID, c.FromNumber)
+	if err != nil || !lead.Found {
+		return false
+	}
+	on, err := s.recordingOn(ctx, c.OrgID, lead.TeamID)
+	return err == nil && on
+}
+
 // ringNext rings the next person for a call nobody has taken yet, or asks the caller for a voicemail. The call is the person's while it
 // rings them; one nobody takes goes back to the lead's own agent, or the number's owner.
 func (s *server) ringNext(ctx context.Context, c *callRow) {
