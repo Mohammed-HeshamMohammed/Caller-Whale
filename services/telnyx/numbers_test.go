@@ -124,8 +124,22 @@ func TestTeamNumbersHoursStatusAndInboundRinging(t *testing.T) {
 	if len(statuses["people"].([]any)) != 3 {
 		t.Fatalf("the owner sees everyone's status: %v", statuses)
 	}
-	if _, mine := e.callAs(agent, "GET", "/api/v1/status", nil); len(mine["people"].([]any)) != 1 {
+	if _, mine := e.callAs(agent, "GET", "/api/v1/status", nil); len(mine["people"].([]any)) != 1 || mine["mine"].(map[string]any)["user_id"] != agent || mine["no_number"] != false {
 		t.Fatalf("an agent sees their own: %v", mine)
+	}
+	// Whoever sees several people is told which status is their own: the first of the list may be somebody else's.
+	for _, who := range []string{teamLead, other} {
+		if _, out := e.callAs(who, "GET", "/api/v1/status", nil); out["mine"].(map[string]any)["user_id"] != who {
+			t.Fatalf("%s got somebody else's status as their own: %v", who, out["mine"])
+		}
+	}
+	// With every number taken away there is nothing to call from, and the page can say so before somebody tries.
+	if _, err := e.s.st.db.Exec(t.Context(), "DELETE FROM numbers"); err != nil {
+		t.Fatal(err)
+	}
+	e.s.cfg.fromNumber = "" // nor one of Caller Whale's own for everybody
+	if _, out := e.callAs(agent, "GET", "/api/v1/status", nil); out["no_number"] != true {
+		t.Fatalf("an agency without a number: %v", out)
 	}
 }
 

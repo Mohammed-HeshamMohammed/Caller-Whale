@@ -34,15 +34,50 @@ export function greeting(): string {
 
 /**
  * When a new task is due unless its maker says otherwise: today at `usual`. Once that has passed, the next half hour that is at least
- * 30 minutes away, or tomorrow at `usual` when today has none left. By the device's clock, which a task's time is saved by.
+ * 30 minutes away, or tomorrow at `usual` when today has none left. By the workspace's clock, which a task's time is saved by.
  */
 export function firstDue(usual: string): { date: string; time: string } {
-  const now = clock(), text = (n: number) => String(n).padStart(2, "0");
-  const wall = (at: Date) => ({ date: `${at.getFullYear()}-${text(at.getMonth() + 1)}-${text(at.getDate())}`, time: `${text(at.getHours())}:${text(at.getMinutes())}` });
-  if (usual > wall(now).time) return { date: wall(now).date, time: usual };
-  const next = new Date(now.getFullYear(), now.getMonth(), now.getDate(), now.getHours(), Math.ceil((now.getMinutes() + 30) / 30) * 30);
-  if (next.getDate() === now.getDate()) return wall(next);
-  return { date: wall(new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1)).date, time: usual };
+  const [date, time] = wallParts();
+  if (usual > time) return { date, time: usual };
+  const [hours, minutes] = time.split(":").map(Number);
+  const next = hours * 60 + Math.ceil((minutes + 30) / 30) * 30;
+  if (next < 24 * 60) return { date, time: `${String(Math.floor(next / 60)).padStart(2, "0")}:${String(next % 60).padStart(2, "0")}` };
+  return { date: daysAfter(date, 1), time: usual };
+}
+
+/** The day `days` after (or before) a YYYY-MM-DD day. */
+export function daysAfter(day: string, days: number): string {
+  const [year, month, date] = day.split("-").map(Number);
+  return new Date(Date.UTC(year, month - 1, date + days)).toISOString().slice(0, 10);
+}
+
+/** What the workspace's calendar and clock read at that moment, now if none is given: ["2026-10-16", "15:12"]; empty when it is no time. */
+export function wallParts(at: Date | string | number | null = clock(), timeZone = workspaceZone): [string, string] {
+  const moment = new Date(at || NaN);
+  if (Number.isNaN(moment.getTime())) return ["", ""];
+  const read = (zone?: string): [string, string] => {
+    const part = Object.fromEntries(
+      new Intl.DateTimeFormat("en-US", { timeZone: zone, hourCycle: "h23", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit" })
+        .formatToParts(moment)
+        .map(item => [item.type, item.value]),
+    );
+    return [`${part.year}-${part.month}-${part.day}`, `${part.hour}:${part.minute}`];
+  };
+  try {
+    return read(timeZone || undefined);
+  } catch {
+    return read(); // an unknown zone name falls back to the device's clock
+  }
+}
+
+/** A moment in words, by the workspace's clock: every page tells the same time, whatever the device is set to. `options` as in toLocaleString. */
+export function shownAt(at: Date | string | number, options: Intl.DateTimeFormatOptions = {}, locale?: string): string {
+  const moment = new Date(at);
+  try {
+    return moment.toLocaleString(locale, { ...options, timeZone: workspaceZone || undefined });
+  } catch {
+    return moment.toLocaleString(locale, options);
+  }
 }
 
 /** How far the zone's clock is ahead of UTC at that instant, in milliseconds. */
@@ -96,7 +131,7 @@ export const PEOPLE = ["Maya Chen", "Alex Rivera", "Ben Carter", "Lena Brooks"];
 export const SIGN_IN = { "Maya Chen": "google", "Alex Rivera": "password", "Ben Carter": "apple", "Lena Brooks": "google" };
 export const ROLES = {
   manager: {
-    name: "Team manager",
+    name: "Team lead",
     person: "Lena Brooks",
     title: "Tampa acquisitions",
     scope: "Team records",

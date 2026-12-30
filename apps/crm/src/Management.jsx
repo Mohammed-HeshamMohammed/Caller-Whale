@@ -17,7 +17,7 @@ import {
   ShieldCheck,
   WarningCircle,
 } from "@phosphor-icons/react";
-import { ROLES } from "./data.ts";
+import { ROLES, shownAt } from "./data.ts";
 import { capability, leadCounts, visibleLeads, visibleTasks } from "./model.ts";
 import { useCrm } from "./context.jsx";
 import { usePage } from "./usePage.js";
@@ -177,7 +177,7 @@ export function Reports() {
           columns={[
             { id: "source", label: client ? "Location" : "Source", cell: row => <strong>{row.source}</strong> },
             { id: "count", label: "Visible leads", cell: row => row.count },
-            ...(!client ? [{ id: "ready", label: "Ready to call", cell: row => row.ready }] : []),
+            ...(!client ? [{ id: "ready", label: "Phone checked and ready", cell: row => row.ready }] : []),
             { id: "qualified", label: "Qualified", cell: row => row.qualified },
             ...(finance ? [{ id: "deals", label: "Deals", cell: row => row.deals }] : []),
             ...(client ? [] : [
@@ -306,7 +306,7 @@ export function Sync() {
           {state.remoteBehind
             ? "Many changes came in while you were working. Everything loads again as soon as you finish what you are typing or your call ends."
             : state.remoteCheckedAt
-              ? `Up to date as of ${new Date(state.remoteCheckedAt).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}. Records refresh on their own; nothing is kept in this browser after the tab closes.`
+              ? `Up to date as of ${shownAt(state.remoteCheckedAt, { hour: "numeric", minute: "2-digit" })}. Records refresh on their own; nothing is kept in this browser after the tab closes.`
               : "Loading this agency's records."}
         </p>
       )}

@@ -1,3 +1,4 @@
+import { today } from "./data.ts";
 import { useEffect, useState } from "react";
 import { api } from "./remote/api.ts";
 import { joinCall, phoneApi, phoneConnected } from "./remote/phone.ts";
@@ -14,7 +15,6 @@ const forHowLong = since => {
   return minutes < 60 ? `for ${minutes} min` : `for ${Math.floor(minutes / 60)} h ${minutes % 60} min`;
 };
 const pad = n => String(n).padStart(2, "0");
-const today = () => { const d = new Date(); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`; };
 const since = value => { const seconds = Math.max(0, Math.floor((Date.now() - new Date(value).getTime()) / 1000)); return `${Math.floor(seconds / 60)}:${pad(seconds % 60)}`; };
 
 /** The live board, for those who manage callers: who is available, on a break, off or on a call right now, today's numbers, and the

@@ -1,7 +1,23 @@
 import { useEffect, useState } from "react";
 import { api } from "./remote/api.ts";
-import { Card, Checkbox } from "./ui.jsx";
+import { Card, Checkbox, Field, Select } from "./ui.jsx";
 import { SkeletonLines } from "./Skeleton.jsx";
+
+/** What the choice below means to the server: whole numbers for agents, only the last four digits, or (null) nothing chosen. */
+export const showNumber = choice => (choice === "show" ? true : choice === "hide" ? false : null);
+
+/** Whoever uploads a list or gives leads says whether agents see those leads' whole numbers (D449). `unchosen` says what holds without a choice. */
+export function NumberChoice({ value, onChange, unchosen, disabled = false }) {
+  return (
+    <Field label="What agents see of the phone number" help="Calls and texts work the same either way. Team leads always see the whole number.">
+      <Select aria-label="What agents see of the phone number" value={value} disabled={disabled} onChange={event => onChange(event.target.value)}>
+        <option value="">{unchosen}</option>
+        <option value="show">The whole number</option>
+        <option value="hide">Only the last four digits</option>
+      </Select>
+    </Field>
+  );
+}
 
 /** The owner's switch, team by team: agents see a lead's whole phone number, or only its last four digits (D163). Team leads,
  * admins and the owner always see whole numbers; the dialer dials the real number either way. */
@@ -42,7 +58,7 @@ export function PhoneNumbers({ notify }) {
     }
   };
   return (
-    <Card title="Phone numbers" subtitle="Agents see only the last four digits of a lead's number unless you show their team full numbers. Team leads, admins and you always see them.">
+    <Card title="Phone numbers" subtitle="Agents see only the last four digits of a lead's number unless you show their team full numbers. Whoever uploads a list or gives leads can choose otherwise for those leads. Team leads, admins and you always see them.">
       {error && <p className="notice bad" role="alert">{error}</p>}
       {teams === null && !error && <SkeletonLines>Loading the teams…</SkeletonLines>}
       {teams?.length === 0 && <p className="muted">There are no teams yet.</p>}

@@ -1,4 +1,4 @@
-import { CALL_OUTCOMES, PEOPLE, ROLES, today, seedState } from "./data.ts";
+import { CALL_OUTCOMES, PEOPLE, ROLES, seedState, today, wallParts } from "./data.ts";
 import { recallDaysFor } from "./workspace-settings.ts";
 import { activeTeam } from "./team-switch.ts";
 
@@ -398,7 +398,7 @@ export function reducer(state, action) {
         ...(outcome.label === "Transfer" && { sentTo: "Appointments" }),
       };
       const now = new Date();
-      const at = new Date(now.getTime() - now.getTimezoneOffset() * 60000).toISOString().slice(0, 16); // local wall time, like the dialer log
+      const at = wallParts(now).join("T"); // the workspace's wall time, like the dialer log
       const timing = action.session?.lead?.id === lead.id && action.session.callId
         ? { id: action.session.callId, startedAt: action.session.startedAt, endedAt: action.session.endedAt || now.getTime(), endedBy: action.session.endedBy || "agent" }
         : { id: uid() };

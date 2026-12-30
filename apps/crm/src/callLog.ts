@@ -1,4 +1,4 @@
-import { CALL_OUTCOMES, ROLES } from "./data.ts";
+import { CALL_OUTCOMES, ROLES, daysAfter, today, wallTimeInstant } from "./data.ts";
 import { visibleLeads } from "./model.ts";
 
 export function visibleCallLog(state) {
@@ -38,7 +38,7 @@ export function typedCallEntries(calls, people = []) {
 }
 
 /** When a call was, in milliseconds. */
-export const callMoment = call => call.startedAt || new Date(call.at).getTime();
+export const callMoment = call => call.startedAt || Date.parse(wallTimeInstant(call.at) || call.at);
 
 /** "incoming", "outgoing", or "" for a call nothing says it about: one logged by hand, or from an imported history. */
 export const callDirection = (call): string => call.direction || call.details?.direction || "";
@@ -69,14 +69,13 @@ export function callDuration(call) {
   return Math.floor(seconds / 60) + ":" + String(seconds % 60).padStart(2, "0");
 }
 
-const DAY = 86400000;
-const midnight = (days = 0) => new Date(new Date().setHours(0, 0, 0, 0) + days * DAY + DAY / 2).setHours(0, 0, 0, 0); // noon first: a day may have 23 or 25 hours
+const midnight = (day: string) => Date.parse(wallTimeInstant(day + "T00:00"));
 
-/** The moments a period begins and ends (0: open), by this device's days: a week and a month are the last 7 and 30 days, today included. */
+/** The moments a period begins and ends (0: open), by the workspace's days: a week and a month are the last 7 and 30 days, today included. */
 export function callPeriod(range: string, first = "", last = ""): { from: number; to: number } {
-  const day = (value: string) => (value ? new Date(value + "T00:00").getTime() : 0);
-  if (range === "dates") return { from: day(first), to: last ? new Date(day(last) + DAY + DAY / 2).setHours(0, 0, 0, 0) : 0 };
-  return { from: range === "today" ? midnight() : range === "week" ? midnight(-6) : range === "month" ? midnight(-29) : 0, to: 0 };
+  if (range === "dates") return { from: first ? midnight(first) : 0, to: last ? midnight(daysAfter(last, 1)) : 0 };
+  const back = { today: 0, week: -6, month: -29 }[range];
+  return { from: back === undefined ? 0 : midnight(daysAfter(today(), back)), to: 0 };
 }
 
 /**

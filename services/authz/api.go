@@ -471,7 +471,13 @@ func (s *server) listMembers(w http.ResponseWriter, r *http.Request) error {
 	if err != nil {
 		return store(err)
 	}
-	writeJSON(w, http.StatusOK, map[string]any{"members": members, "teams": teams})
+	seats := 0
+	for _, m := range members {
+		if m.usesSeat() {
+			seats++
+		}
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"members": members, "teams": teams, "seats_used": seats})
 	return nil
 }
 

@@ -213,7 +213,7 @@ func (s *server) myCalls(q *req) error {
 	default:
 		return bad("direction is incoming or outgoing.")
 	}
-	const phone = `cw_phone_for(c.phone, l.team_id)` // as the person may see it: a search must not find out a number that is hidden from them
+	const phone = `cw_phone_for(c.phone, ` + joinedLead + `)` // as the person may see it: a search must not find out a number that is hidden from them
 	if term != "" {
 		found := `strpos(lower(concat_ws(' ', l.name, ` + phone + `, c.outcome, c.notes)), lower(` + f.value(term) + `)) > 0`
 		if digits := phoneDigits(term); digits != "" {
@@ -268,7 +268,7 @@ func (s *server) myCalls(q *req) error {
 			return err
 		}
 	}
-	calls, err := queryJSON(ctx, tx, `SELECT `+callAs(`l.team_id`)+from+`
+	calls, err := queryJSON(ctx, tx, `SELECT `+callAs(joinedLead)+from+`
 		ORDER BY c.occurred_at DESC, c.id LIMIT `+strconv.Itoa(queryRows(q)), f.args...)
 	if err != nil {
 		return err

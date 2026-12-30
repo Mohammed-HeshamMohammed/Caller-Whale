@@ -1,3 +1,4 @@
+import { wallTimeInstant } from "./data.ts";
 import { useEffect, useState } from "react";
 import { DISPOSITIONS, answerIncoming, declineIncoming, dialLead, hangUp, phoneConnected, skipWrapUp, startPhone, toggleMute, usePhone, wrapUp } from "./remote/phone.ts";
 import { useCrm } from "./context.jsx";
@@ -30,7 +31,7 @@ export function PhonePanel() {
     if (outcome === "Callback" && !callbackAt) { setMessage("Choose when to call back."); return; }
     setBusy(true); setMessage("");
     try {
-      await wrapUp({ outcome, notes, ...(outcome === "Callback" ? { callback_at: new Date(callbackAt).toISOString() } : {}) });
+      await wrapUp({ outcome, notes, ...(outcome === "Callback" ? { callback_at: wallTimeInstant(callbackAt) } : {}) });
       setOutcome("Reached"); setCallbackAt(""); setNotes("");
     } catch (reason) { setMessage(reason?.message || "How the call went could not be saved."); }
     setBusy(false);

@@ -119,7 +119,7 @@ func (s *server) myOverview(q *req) error {
 		"upcoming":  `SELECT to_jsonb(t) FROM tasks t LEFT JOIN leads l ON l.id = t.lead_id WHERE ` + task + ` AND t.due_at >= $3 ORDER BY t.due_at, t.id LIMIT 4`,
 		"callbacks": `SELECT jsonb_build_object('id', l.id) FROM leads l WHERE ` + callback + ` ORDER BY l.next_action_at, l.id` + limit,
 		"handoffs":  `SELECT to_jsonb(h) FROM handoffs h JOIN leads l ON l.id = h.lead_id WHERE ` + handoff + ` AND ` + mine + ` ORDER BY h.created_at, h.id` + limit,
-		"calls":     `SELECT ` + callAs(`l.team_id`) + ` FROM call_events c JOIN leads l ON l.id = c.lead_id WHERE ` + lead + ` ORDER BY c.occurred_at DESC LIMIT 4`,
+		"calls":     `SELECT ` + callAs(joinedLead) + ` FROM call_events c JOIN leads l ON l.id = c.lead_id WHERE ` + lead + ` ORDER BY c.occurred_at DESC LIMIT 4`,
 		"notes":     `SELECT to_jsonb(n) FROM notes n JOIN leads l ON l.id = n.lead_id WHERE ` + lead + ` AND cw_note_seen(n.visibility) ORDER BY n.occurred_at DESC LIMIT 4`,
 		// "A good next conversation": the earliest callback, else the person's own latest lead, else anyone's. Never one marked do not call.
 		"next": `SELECT jsonb_build_object('id', id) FROM (

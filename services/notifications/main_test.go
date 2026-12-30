@@ -237,6 +237,26 @@ func TestTeamInvitationSaysTheRoleInWordsAndHowLongItWorks(t *testing.T) {
 	}
 }
 
+// An invitation that gives no role on Caller Whale's team, only an agency of the person's own, was refused and never sent.
+func TestAnInvitationWithoutARoleSaysWhatItGives(t *testing.T) {
+	data := map[string]any{"inviter": "Mo", "agency": "", "role": "", "role_name": "an agency of <your> own", "expires": "7 days", "link": "https://callerwhale.com/dashboard?invitation=abc"}
+	m, err := Render("team_invitation", "omar@example.com", data)
+	if err != nil || !strings.Contains(m.Text, "Mo invited you to Caller Whale. You get an agency of <your> own.") || strings.Contains(m.Text, " as ") {
+		t.Fatalf("without a role: %+v %v", m, err)
+	}
+	if strings.Contains(m.HTML, "<your>") || !strings.Contains(m.HTML, "<strong>an agency of &lt;your&gt; own</strong>") {
+		t.Fatalf("what it gives is escaped in the page: %s", m.HTML)
+	}
+	delete(data, "role_name")
+	if m, err = Render("team_invitation", "omar@example.com", data); err != nil || !strings.Contains(m.Text, "Mo invited you to Caller Whale.\n") {
+		t.Fatalf("nothing said: %+v %v", m, err)
+	}
+	delete(data, "link")
+	if _, err = Render("team_invitation", "omar@example.com", data); err == nil {
+		t.Fatal("an invitation without a link")
+	}
+}
+
 func TestTeamInvitationNamesTheAgencyAndLinksToTheInvitation(t *testing.T) {
 	link := "https://callerwhale.com/dashboard?invitation=abc"
 	m, err := Render("team_invitation", "sami@example.com", map[string]any{"inviter": "Mo", "agency": "Blue <Door> Homes", "role": "caller", "role_name": "Caller", "expires": "72 hours", "link": link})

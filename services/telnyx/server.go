@@ -600,11 +600,24 @@ func (s *server) handler() http.Handler {
 		return err
 	}))
 	mux.Handle("GET /api/v1/status", s.member(func(q *req) error {
-		list, err := s.teamStatus(q.r.Context(), q.sc)
-		if err == nil {
-			writeJSON(q.w, http.StatusOK, map[string]any{"people": list})
+		ctx := q.r.Context()
+		list, err := s.teamStatus(ctx, q.sc)
+		if err != nil {
+			return err
 		}
-		return err
+		// The person's own, apart: the list is everybody they see, in no order.
+		mine, err := s.statusesOf(ctx, q.sc.orgID, []string{q.sc.userID})
+		if err != nil {
+			return err
+		}
+		var none bool // the page says so before anybody presses Start call; numberFor refuses the call itself
+		if s.cfg.fromNumber == "" {
+			if err = s.st.db.QueryRow(ctx, `SELECT NOT EXISTS (SELECT 1 FROM numbers WHERE org_id = $1 AND calls)`, q.sc.orgID).Scan(&none); err != nil {
+				return err
+			}
+		}
+		writeJSON(q.w, http.StatusOK, map[string]any{"people": list, "mine": mine[0], "no_number": none})
+		return nil
 	}))
 
 	// Unanswered texts from leads, for a team's leads (their team) or the owner and admins (D226).

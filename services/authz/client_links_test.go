@@ -40,6 +40,10 @@ func TestAClientsMainContactAddsAndRemovesTheirColleagues(t *testing.T) {
 	}
 	// The member list says which client each person belongs to.
 	_, listed := h.call(coreToken, "GET", "/v1/orgs/"+org1+"/members", nil)
+	// It also counts the seats in use, as the plan's own count does: a client's people take none.
+	if _, plan := h.call(authToken, "GET", "/v1/orgs/"+org1+"/seats", nil); listed["seats_used"] != plan["used"] || len(listed["members"].([]any)) == int(plan["used"].(float64)) {
+		t.Fatalf("seats in use: %v of the list, %v of the plan", listed["seats_used"], plan["used"])
+	}
 	found := false
 	for _, m := range listed["members"].([]any) {
 		if row := m.(map[string]any); row["user_id"] == mainContactID {

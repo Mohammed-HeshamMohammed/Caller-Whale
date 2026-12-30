@@ -147,8 +147,9 @@ func (s *server) dialerLead(w http.ResponseWriter, r *http.Request, ask dialerAs
 		return err
 	}
 	reply["phone_shown"] = lead["phone"]
-	if masksFor(shown, asString(lead["team_id"])) {
+	if masksFor(shown, lead) {
 		reply["phone_shown"] = maskPhone(asString(lead["phone"]))
+		reply["name"] = shownName(asString(lead["name"]), asString(lead["phone"]))
 	}
 	// The number's blocks: calls and texts each, with why; and whether its list carries the agency's consent to text (D355).
 	b, err := numberBlocked(ctx, tx, asString(lead["phone"]))
@@ -258,7 +259,10 @@ func (s *server) dialerCaller(w http.ResponseWriter, r *http.Request, ask dialer
 	team := asString(lead["team_id"])
 	reply := map[string]any{"found": true, "lead_id": lead["id"], "name": lead["name"], "phone": lead["phone"], "stage": lead["stage"], "verdict": lead["verdict"],
 		"do_not_call": lead["do_not_call"] == true, "assignee_id": lead["assignee_id"], "team_id": lead["team_id"], "client_id": lead["client_id"],
-		"phone_shown": shown(asString(lead["phone"]), func(person scope) bool { return masksFor(person, team) })}
+		"phone_shown": shown(asString(lead["phone"]), func(person scope) bool { return masksFor(person, lead) })}
+	if reply["phone_shown"] != lead["phone"] {
+		reply["name"] = shownName(asString(lead["name"]), asString(lead["phone"]))
+	}
 	reply["team_leads"], reply["team_deputies"], reply["team_agents"] = s.teamPeople(ctx, sc.orgID, team)
 	writeJSON(w, http.StatusOK, reply)
 	return nil
@@ -382,7 +386,7 @@ func (s *server) dialerLeadsSeen(w http.ResponseWriter, r *http.Request, ask dia
 	defer tx.Rollback(ctx)
 	f := reach(sc)
 	f.and(`l.id = ANY(` + f.value(uuidArray(ask.LeadIDs)) + `::uuid[])`)
-	rows, err := tx.Query(ctx, `SELECT l.id::text, l.name, coalesce(p.address, ''), coalesce(l.phone, ''), coalesce(l.assignee_id::text, ''), coalesce(l.team_id::text, '')
+	rows, err := tx.Query(ctx, `SELECT l.id::text, l.name, coalesce(p.address, ''), coalesce(l.phone, ''), coalesce(l.assignee_id::text, ''), coalesce(l.team_id::text, ''), l.show_number
 		FROM leads l LEFT JOIN properties p ON p.id = l.property_id WHERE `+f.where, f.args...)
 	if err != nil {
 		return err
@@ -390,11 +394,16 @@ func (s *server) dialerLeadsSeen(w http.ResponseWriter, r *http.Request, ask dia
 	defer rows.Close()
 	for rows.Next() {
 		var id, name, address, phone, assignee, team string
-		if err := rows.Scan(&id, &name, &address, &phone, &assignee, &team); err != nil {
+		var show *bool
+		if err := rows.Scan(&id, &name, &address, &phone, &assignee, &team, &show); err != nil {
 			return err
 		}
-		if masksFor(shown, team) {
-			phone = maskPhone(phone)
+		lead := map[string]any{"team_id": team}
+		if show != nil {
+			lead["show_number"] = *show
+		}
+		if masksFor(shown, lead) {
+			name, phone = shownName(name, phone), maskPhone(phone)
 		}
 		leads = append(leads, map[string]any{"lead_id": id, "name": name, "address": address, "phone": phone, "assignee_id": assignee})
 	}

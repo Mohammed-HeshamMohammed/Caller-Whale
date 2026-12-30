@@ -6,7 +6,7 @@ import { InviteManager, PendingInvitations, WorkspaceManager } from "./AccessMan
 import { AccessHistory } from "./AccessHistory.tsx";
 import { Settings } from "./Settings.tsx";
 import { chooseWorkspace, chosenWorkspace, useAsked } from "./dashboard-link.ts";
-import { authCall, isWorking, loadActivity, makesCalls, minutesWords, percent, planWords, takesSeat, type Members, type Person, type Plan, type Totals } from "./workspace-data.ts";
+import { authCall, endsSoon, isWorking, loadActivity, makesCalls, minutesWords, percent, planWords, takesSeat, type Members, type Person, type Plan, type Totals } from "./workspace-data.ts";
 import { profilePath } from "./profile-path.ts";
 import { crmUrl, openCrm } from "./crm-url.ts";
 import { SurveyCard } from "./StaffTools.tsx";
@@ -37,10 +37,10 @@ function WorkspaceOverview({ auth, authBase, orgId, owner, pays, open }: { auth:
   }, [auth, authBase, orgId, loadPlan]);
   const payment = usePayment(auth, authBase, orgId, pays, plan, loadPlan);
   const canBuy = Boolean(payment.billing?.open && payment.billing.buy);
-  // The plans open by themselves for an agency that has none, is on a trial or needs to pay; otherwise when asked for, as the bigger ones are.
-  const choosing = Boolean(plan) && plansToChoose(payment).length > 0 && (asked || (canBuy && (!plan?.plan || plan.payment_required || plan.status === "trialing")));
+  // The plans open by themselves for an agency that has none, needs to pay or has a trial about to end; otherwise when asked for.
+  const choosing = Boolean(plan) && plansToChoose(payment).length > 0 && (asked || (canBuy && (!plan?.plan || plan.payment_required || (plan.status === "trialing" && endsSoon(plan)))));
   const working = people?.members.filter(isWorking) || [];
-  const calling = working.filter(takesSeat).length;
+  const calling = people?.seats_used ?? working.filter(takesSeat).length; // a team lead's list holds only their own people
   const free = working.filter(person => !person.suspended_at && !takesSeat(person)).length;
   // A plan for one caller, held by an owner who would rather give the seat to a caller.
   const holdsSeat = pays && Boolean(plan?.seats) && calling >= (plan?.seats || 0) && Boolean(people?.members.some(person => person.roles.includes("owner") && makesCalls(person)));

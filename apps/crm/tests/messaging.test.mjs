@@ -117,7 +117,7 @@ test("a message the server refuses stays on screen marked not sent, and the pers
   await chat.send("c1", "Are you there?");
   chat.stop();
   const last = seen.at(-1)[0].messages.at(-1);
-  assert.deepEqual([last.text, last.draft, last.at], ["Are you there?", true, "Not sent"]);
+  assert.deepEqual([last.text, last.draft, last.at, last.problem], ["Are you there?", true, "", "The server cannot be reached"]);
   assert.deepEqual(errors, ["The server cannot be reached"]);
 });
 

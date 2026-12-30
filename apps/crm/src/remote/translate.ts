@@ -2,7 +2,7 @@
 // operations. Pure functions: the sync engine and the tests use them the same way.
 
 import { knownAs } from "./names.ts";
-import { NO_NAME, ROLES } from "../data.ts";
+import { NO_NAME, ROLES, shownAt, wallParts, wallTimeInstant } from "../data.ts";
 
 const STANDARD_ROLES = ["solo", "owner", "manager", "closer", "caller", "researcher", "client", "admin"];
 
@@ -21,22 +21,11 @@ const ABILITY_PAGES = { call: ["calls"], message: ["inbox", "mail"], handoff: ["
 const STANDARD = Object.fromEntries(Object.entries(ROLES).map(([key, role]) => [key, { pages: [...role.pages], scope: role.scope }]));
 const REACH_NAMES = { organization: "Organization records", team: "Team records", own: "My assigned leads" };
 
-const pad = value => String(value).padStart(2, "0");
+/** A server time on the workspace's clock: the date ("2026-10-16") and the time ("15:12"). */
+export const localParts = iso => wallParts(iso || null);
 
-/** A server time as the prototype's local callback date ("2026-10-16") and time ("15:12"). */
-export function localParts(iso) {
-  if (!iso) return ["", ""];
-  const date = new Date(iso);
-  if (Number.isNaN(date.getTime())) return ["", ""];
-  return [date.getFullYear() + "-" + pad(date.getMonth() + 1) + "-" + pad(date.getDate()), pad(date.getHours()) + ":" + pad(date.getMinutes())];
-}
-
-/** A local date and time back to an ISO instant, or null when either is missing. */
-export function isoFromLocal(date, time) {
-  if (!date || !time) return null;
-  const value = new Date(date + "T" + time);
-  return Number.isNaN(value.getTime()) ? null : value.toISOString();
-}
+/** A date and time on the workspace's clock back to an ISO instant, or null when either is missing. */
+export const isoFromLocal = (date, time) => (date && time && wallTimeInstant(date + "T" + time)) || null;
 
 function nameOf(directory, id) {
   if (!id) return "Unassigned";
@@ -124,6 +113,7 @@ export function leadFromServer(lead, { directory = [], teams = [], calls = [], n
     sharedPeople: Boolean(lead.shared_external),
     verdict: lead.do_not_call ? "Do not call" : lead.verdict || "Unverified",
     phone: lead.phone || "",
+    showNumber: lead.show_number ?? null, // whether agents see the whole number; null: as the team is set
     email: lead.email || "",
     // Beside the one name and the one phone: the owners a list named, and every other phone (with its line type) and email.
     owners: lead.contacts?.owners || [],
@@ -166,7 +156,7 @@ export function leadFromServer(lead, { directory = [], teams = [], calls = [], n
         visibility: note.visibility,
         actor: knownAs(note.author_id, note.author_label),
         authorId: note.author_id || "",
-        at: new Date(note.occurred_at).toLocaleString(),
+        at: shownAt(note.occurred_at),
         ...(note.edited_at ? { edited: true } : {}),
       })),
   };
@@ -209,7 +199,7 @@ export function handoffFromServer(handoff, directory = []) {
     note: handoff.note,
     answers: Array.isArray(handoff.answers) ? handoff.answers : [],
     status: handoff.status,
-    at: new Date(handoff.created_at).toLocaleString(),
+    at: shownAt(handoff.created_at),
     createdAt: handoff.created_at,
   };
 }
@@ -273,8 +263,8 @@ function buildCollections(store) {
   const callsOf = byLead(calls);
   const notesOf = byLead(notes);
   const activities = [
-    ...calls.map(record => translatedActivity(record, directory, call => ({ id: "call-" + call.id, leadId: call.lead_id, actor: knownAs(call.agent_id, call.agent_label || nameOf(directory, call.agent_id)), text: "Recorded call: " + (call.outcome || "Outcome not recorded"), time: call.occurred_at ? new Date(call.occurred_at).toLocaleString() : "", kind: "Call", occurredAt: call.occurred_at || "" }))),
-    ...notes.map(record => translatedActivity(record, directory, note => ({ id: "note-" + note.id, leadId: note.lead_id, actor: knownAs(note.author_id, note.author_label || "Team member"), text: "Added a note", time: note.occurred_at ? new Date(note.occurred_at).toLocaleString() : "", kind: "Note", occurredAt: note.occurred_at || "" }))),
+    ...calls.map(record => translatedActivity(record, directory, call => ({ id: "call-" + call.id, leadId: call.lead_id, actor: knownAs(call.agent_id, call.agent_label || nameOf(directory, call.agent_id)), text: "Recorded call: " + (call.outcome || "Outcome not recorded"), time: call.occurred_at ? shownAt(call.occurred_at) : "", kind: "Call", occurredAt: call.occurred_at || "" }))),
+    ...notes.map(record => translatedActivity(record, directory, note => ({ id: "note-" + note.id, leadId: note.lead_id, actor: knownAs(note.author_id, note.author_label || "Team member"), text: "Added a note", time: note.occurred_at ? shownAt(note.occurred_at) : "", kind: "Note", occurredAt: note.occurred_at || "" }))),
   ].sort(newestFirst);
   return {
     leadsTotal: Math.max(store.leadsTotal || 0, sourceLeads.length),
@@ -408,6 +398,10 @@ export function operationFor(action, before, store) {
         changes.stage = change.stage;
         edited.stage = lead.stage;
       }
+      if (change.showNumber !== undefined) {
+        changes.show_number = change.showNumber;
+        edited.show_number = lead.showNumber;
+      }
       if (change.callback !== undefined || change.callbackDate !== undefined) {
         const date = change.callbackDate ?? lead.callbackDate;
         const time = change.callback ?? lead.callback;
@@ -451,7 +445,7 @@ export function operationFor(action, before, store) {
       return {
         ...base,
         kind: "call.record",
-        payload: { lead_id: lead.id, outcome: action.outcome, callback_at: action.callbackAt ? new Date(action.callbackAt).toISOString() : null },
+        payload: { lead_id: lead.id, outcome: action.outcome, callback_at: wallTimeInstant(action.callbackAt) || null },
       };
     case "DEAL": {
       const deal = before.deals.find(item => item.id === action.id);

@@ -126,7 +126,7 @@ func TestOneLinkInvitesSomeoneIntoTheManagement(t *testing.T) {
 	w := newWorld(t, func(c *config) { c.authzURL = authz.URL; c.authzToken = "token" })
 	owner := w.stepped("owner@example.com").access()
 	admin := w.stepped("admin@example.com").access()
-	other := w.confirmed("other@example.com").access()
+	other, founder := w.confirmed("other@example.com").access(), w.confirmed("founder@example.com").access()
 	w.s.cfg.publicSignup = false // from here, new accounts only inside an invitation
 	fake.mu.Lock()
 	fake.platform[w.idOf("owner@example.com")] = "owner"
@@ -178,7 +178,7 @@ func TestOneLinkInvitesSomeoneIntoTheManagement(t *testing.T) {
 		t.Fatal("only the key's hash is kept")
 	}
 	preview := w.call("GET", "/v1/invitations/"+id+"/preview?key="+url.QueryEscape(key), nil, "")
-	if preview.status != 200 || preview.str("email") != "new@example.com" || preview.str("scope") != "platform" || preview.body["account_exists"] != false ||
+	if preview.status != 200 || preview.str("email") != "new@example.com" || preview.str("scope") != "platform" || preview.body["staff"] != true || preview.body["account_exists"] != false ||
 		!strings.Contains(preview.str("gives"), "Tester") || !strings.Contains(preview.str("gives"), "Caller in Blue Door Homes") || !strings.Contains(preview.str("gives"), "an agency of your own") {
 		t.Fatalf("preview: %d %v", preview.status, preview.body)
 	}
@@ -217,6 +217,18 @@ func TestOneLinkInvitesSomeoneIntoTheManagement(t *testing.T) {
 	}
 	if a := w.call("GET", "/v1/invitations/"+id+"/preview?key="+url.QueryEscape(key), nil, ""); a.status != 403 {
 		t.Fatalf("the link after use: %d", a.status)
+	}
+
+	// An invitation that gives only an agency of their own: no place on Caller Whale's team, and its owner tells what their business is.
+	alone := invite(owner, map[string]any{"email": "founder@example.com", "own_agency": map[string]any{"plan": "solo", "payment": "trial", "days": 14}})
+	if alone.status != 201 || alone.str("delivery_state") != "sent" {
+		t.Fatalf("an agency alone: %d %v", alone.status, alone.body)
+	}
+	if p := w.call("GET", "/v1/invitations/"+alone.str("id")+"/preview?key="+url.QueryEscape(w.linkKey()), nil, ""); p.status != 200 || p.body["staff"] != false || p.str("gives") != "an agency of your own" {
+		t.Fatalf("its preview: %d %v", p.status, p.body)
+	}
+	if me := w.call("GET", "/v1/me", nil, founder); me.status != 200 || me.body["work_profile"] != nil {
+		t.Fatalf("an owner to be is asked about their business: %v", me.body)
 	}
 
 	// Someone who already runs an agency is not given another; a system admin's tester invitation works, and ends after seven days.

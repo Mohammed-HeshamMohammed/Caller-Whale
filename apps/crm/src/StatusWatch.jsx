@@ -1,3 +1,4 @@
+import { shownAt } from "./data.ts";
 import { useEffect, useRef, useState } from "react";
 import { Coffee } from "@phosphor-icons/react";
 import { api } from "./remote/api.ts";
@@ -14,7 +15,7 @@ const RECHECK = 30 * 1000;
 const sinceWords = since => {
   if (!since) return "";
   const minutes = Math.max(0, Math.floor((Date.now() - since) / 60000));
-  const clock = new Date(since).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+  const clock = shownAt(since, { hour: "2-digit", minute: "2-digit" });
   return `Since ${clock} · ${minutes < 60 ? `${minutes} min` : `${Math.floor(minutes / 60)} h ${minutes % 60} min`}`;
 };
 

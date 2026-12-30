@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { api } from "./remote/api.ts";
 import { useCrm } from "./context.jsx";
 import { LEAD_STAGES } from "./data.ts";
+import { NumberChoice, showNumber } from "./PhoneNumbers.jsx";
 import { Button, Checkbox, Field, Modal, Select } from "./ui.jsx";
 
 const number = n => Number(n).toLocaleString();
@@ -27,6 +28,7 @@ export function AssignLeadsDialog({ state, picked = [], stage = "", onClose, not
   const [to, setTo] = useState([]);
   const [mode, setMode] = useState("give"); // give: to the people picked; pool: taken back, held by nobody
   const unassign = mode === "pool";
+  const [numbers, setNumbers] = useState(""); // what the agents who get them see of the phone numbers
   const [find, setFind] = useState("");
   const [run, setRun] = useState(null);
   const [error, setError] = useState("");
@@ -110,7 +112,7 @@ export function AssignLeadsDialog({ state, picked = [], stage = "", onClose, not
     const selection = scope === "picked" ? { ids: picked, random } : { stage: open ? "" : filterStage, open, phone, project_id: list, assignee: held === "anyone" ? "" : held, random };
     setTotal(giving ?? 0);
     try {
-      setRun(await api.startAssignment({ selection, to: unassign ? [] : to, limit: scope === "filter" ? limit : 0 }));
+      setRun(await api.startAssignment({ selection, to: unassign ? [] : to, limit: scope === "filter" ? limit : 0, show_number: unassign ? null : showNumber(numbers) }));
     } catch (cause) {
       setError(cause?.message || "The leads could not be given.");
     }
@@ -257,6 +259,7 @@ export function AssignLeadsDialog({ state, picked = [], stage = "", onClose, not
                 {find.trim() && shown.length === 0 && <p className="muted">Nobody matches "{find.trim()}".</p>}
             </div>
           </fieldset>
+          <NumberChoice value={unassign ? "" : numbers} onChange={setNumbers} unchosen="As it is on each lead now" disabled={unassign} />
           <div className="row assign-actions">
             <Button variant="primary" type="submit" disabled={Boolean(blocked) || busy}>
               {busy ? "Starting…" : unassign ? (giving ? `Take back ${leads(giving)}` : "Take them back") : giving ? `Give ${leads(giving)}` : "Give leads"}

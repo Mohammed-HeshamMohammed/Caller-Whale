@@ -1,13 +1,13 @@
+import { shownAt, today } from "./data.ts";
 import { useEffect, useState } from "react";
 import { api } from "./remote/api.ts";
 import { useCrm } from "./context.jsx";
 import { Recording } from "./Recording.jsx";
 import { Badge, Button, Card, Checkbox, DataTable, Modal, Select, SubTabs, useTableView } from "./ui.jsx";
 
-const when = value => (value ? new Date(value).toLocaleString([], { dateStyle: "medium", timeStyle: "short" }) : "—");
+const when = value => (value ? shownAt(value, { dateStyle: "medium", timeStyle: "short" }) : "—");
 const percent = (score, max) => (max ? Math.round((score / max) * 100) + "%" : "—");
 const talk = seconds => (seconds ? `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}` : "—");
-const isoToday = () => { const d = new Date(); const pad = n => String(n).padStart(2, "0"); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`; };
 
 /** The checklist of one review: each item ticked or not, with its points. */
 function ReviewItems({ items, answers }) {
@@ -148,7 +148,7 @@ export function Quality() {
   const loadReviews = () => api.qaReviews().then(setReviews, () => setReviews({ reviews: [], averages: [] }));
   useEffect(() => { void loadCards(); void loadReviews(); }, []);
   useEffect(() => {
-    api.memberStats(isoToday(), isoToday()).then(answer => setNames(Object.fromEntries((answer.people || []).map(person => [person.user_id, person.name]))), () => undefined);
+    api.memberStats(today(), today()).then(answer => setNames(Object.fromEntries((answer.people || []).map(person => [person.user_id, person.name]))), () => undefined);
   }, []);
   // eslint-disable-next-line react-hooks/exhaustive-deps -- reloads when the filter changes
   useEffect(() => { void loadCalls(); }, [onlyReached]);

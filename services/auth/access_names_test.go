@@ -8,8 +8,8 @@ import (
 	"testing"
 )
 
-func TestAccessNamesWorkspacesOnlyWhenThereAreSeveral(t *testing.T) {
-	orgs, asked := []string{"one"}, make(chan string, 10)
+func TestAccessNamesTheWorkspacesSomebodyWorksIn(t *testing.T) {
+	orgs, asked, owns := []string{"one"}, make(chan string, 10), true
 	authz := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if org, found := strings.CutPrefix(r.URL.Path, "/v1/orgs/"); found {
 			asked <- org
@@ -22,7 +22,7 @@ func TestAccessNamesWorkspacesOnlyWhenThereAreSeveral(t *testing.T) {
 		}
 		spaces := []map[string]any{}
 		for _, org := range orgs {
-			spaces = append(spaces, map[string]any{"org_id": org, "roles": []string{"manager"}, "business_owner": false})
+			spaces = append(spaces, map[string]any{"org_id": org, "roles": []string{"manager"}, "business_owner": owns})
 		}
 		_ = json.NewEncoder(w).Encode(map[string]any{"user_id": strings.TrimPrefix(r.URL.Path, "/v1/people/"), "platform_role": "", "workspaces": spaces})
 	}))
@@ -44,7 +44,11 @@ func TestAccessNamesWorkspacesOnlyWhenThereAreSeveral(t *testing.T) {
 	}
 
 	if got := names(); len(got) != 1 || got[0] != "" || len(asked) != 0 {
-		t.Fatalf("one workspace: %q, %d names asked for", got, len(asked))
+		t.Fatalf("their own workspace: %q, %d names asked for", got, len(asked))
+	}
+	owns = false
+	if got := names(); len(got) != 1 || got[0] != "Agency one" {
+		t.Fatalf("the workspace they were invited into: %q", got)
 	}
 	// A name that cannot be read is left out; the access still comes.
 	orgs = []string{"one", "broken", "two"}
