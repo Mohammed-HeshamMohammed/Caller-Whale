@@ -1,10 +1,10 @@
 # Terms of Service
 
-Version 2026-11-10. These Terms are between **Caller Whale** ("Caller Whale", "we", "us") and the person or business that creates an account or uses the service ("you"). Caller Whale is operated by [LEGAL NAME OF THE COMPANY], [ADDRESS]. If you accept these Terms for a business, you say you may bind it.
+Version 2026-12-30. These Terms are between **Caller Whale** ("Caller Whale", "we", "us") and the person or business that creates an account or uses the service ("you"). {{Caller Whale is operated by [LEGAL NAME OF THE COMPANY], [ADDRESS]. }}If you accept these Terms for a business, you say you may bind it.
 
 ## 1. The service
 
-Caller Whale is a customer relationship tool for lead and calling teams: lists of leads, calls, notes, tasks, deals, imports and reports, on the web and in a desktop app. Features marked preview may change or be withdrawn. We may update the service, and we will tell you about changes that matter.
+Caller Whale is a customer relationship tool for lead and calling teams: lists of leads, calls and texts, notes, tasks, deals, imports and reports, on the web and in a desktop app. Features marked preview may change or be withdrawn. We may update the service, and we will tell you about changes that matter.
 
 ## 2. Your account
 
@@ -24,15 +24,25 @@ You must be 18 or older. Give true information and keep your sign-in secure, inc
 
 ## 4. Fees
 
-Prices and plans are shown on the site or in your order. Paid plans renew until cancelled. Taxes are extra where they apply. Our payment provider handles card details; we do not store them. You may cancel at any time; the plan ends at the end of the paid period unless the order says otherwise. We may change prices with 30 days' notice before your next renewal.
+Prices and plans are shown on the site or agreed with you in writing. While we do not take cards on the site, you pay in the way we agree with you, we record the payment on your workspace, and nothing is ever charged by itself. If you later pay by card, a payment provider handles the card details, we do not store them, and the plan renews until you cancel it. Phone numbers, credits and other extras cost what is shown before you confirm them. Taxes are extra where they apply. You may cancel at any time; the plan ends at the end of the paid period unless your order says otherwise. We may change prices with 30 days' notice before your next period.
+
+**If a plan ends and is not paid.** Everything keeps working for 7 days. For the 30 days after that, your team can read and export, but not call, text or import. Then the workspace is closed (section 8).
 
 ## 5. Calling, texting and outreach
 
-You are responsible for every call, text and message you make or send with Caller Whale, and for following the laws that apply to them: the Telephone Consumer Protection Act, the Telemarketing Sales Rule, the National Do Not Call Registry and state do-not-call and telemarketing laws, call-recording and consent laws, calling-hour limits, caller-ID and call-labelling rules, and anti-spam laws. The [Acceptable Use and Calling Policy](/acceptable-use) lists what we expect. Caller Whale does not give legal advice and does not check whether a call is lawful.
+You are responsible for every call, text and message you make or send with Caller Whale, and for following the laws that apply to them: the Telephone Consumer Protection Act, the Telemarketing Sales Rule, the National Do Not Call Registry and state do-not-call and telemarketing laws, call-recording and consent laws, calling-hour limits, caller-ID and call-labelling rules, and anti-spam laws. The [Acceptable Use and Calling Policy](/acceptable-use) lists what we expect. Caller Whale has tools that help, such as calling hours by the lead's time zone, do-not-call marks, opt-outs and records of consent. They are aids: they can be wrong or incomplete, they are not legal advice, and they do not make a call lawful.
+
+**Recording.** Recording is your choice and your responsibility. When it is on, the other person hears "This call may be recorded." at the start. You must check that this is enough where you and they are.
+
+**No emergency calls.** Caller Whale cannot reach 911 or any other emergency number. Use another phone.
+
+**Phone numbers.** The numbers in your workspace are provided through our phone carrier, under its rules and those of the US carriers. A number may be refused, limited or taken back if those rules are broken, and texting needs your business to be registered with the carriers first.
+
+**Suggestions from AI.** Summaries, drafts and suggested outcomes are written by an AI and may be wrong. Read them before you rely on them or send them.
 
 ## 6. What you may not do
 
-You may not use the service unlawfully, or to harass, defraud or mislead anyone; to send spam; or to interfere with it or probe it for weaknesses without permission. You may not upload, without a lawful basis we have agreed to in writing: health records, bank or card account numbers, government identifiers, driver or motor-vehicle records, data about children under 18, biometric data, or data obtained in breach of someone's terms or by deceit. You may not resell the service or use it to build a competing one.
+You may not use the service unlawfully, or to harass, defraud or mislead anyone; to send spam; or to interfere with it or probe it for weaknesses without permission. You may not upload, without a lawful basis we have agreed to in writing: health records, bank or card account numbers, government identifiers, driver or motor-vehicle records, data about children under 18, biometric data, or data obtained in breach of someone's terms or by deceit. You may not resell the service, copy or scrape it, take it apart to learn how it is built, or use it to build a competing one.
 
 ## 7. Our promises about security and availability
 
@@ -40,7 +50,7 @@ We use reasonable technical and organisational measures to protect Customer Data
 
 ## 8. Ending
 
-You may stop using the service at any time and delete your workspace. We may suspend or end access if you break these Terms, put the service or others at risk, or do not pay, and we will tell you why when we can. When you ask us to close a workspace, we delete its Customer Data and its learning copy within 30 days, except what the law requires us to keep, and backups are overwritten on their normal cycle.
+You may stop using the service at any time, and the workspace's owner may close it. We may suspend or end access if you break these Terms, put the service or others at risk, or do not pay, and we will tell you why when we can. A closed workspace is kept for 30 days, so that its owner can reopen it or export the data. After that we delete its Customer Data and its learning copy within 30 more days, except what the law requires us to keep. Deleted data leaves our backups within 30 days.
 
 ## 9. Our responsibility
 
@@ -48,8 +58,8 @@ The service is provided "as is" to the extent the law allows. We are not liable 
 
 ## 10. Disputes and law
 
-These Terms are governed by the laws of [STATE] and the federal laws of the United States, without regard to conflict-of-law rules. Courts in [COUNTY, STATE] decide disputes, except that either side may go to small-claims court. [ARBITRATION AND CLASS-ACTION CLAUSE, IF ANY.]
+Tell us first, and we will try to settle it with you within 30 days. {{These Terms are governed by the laws of [STATE] and the federal laws of the United States, without regard to conflict-of-law rules. }}{{Courts in [COUNTY, STATE] decide disputes, except that either side may go to small-claims court. }}
 
 ## 11. Changes and contact
 
-We may change these Terms. If a change matters, we will ask you to accept the new version before you carry on. Questions, privacy requests and notices: [CONTACT EMAIL] or the [contact form](/contact). To remove a phone number or email from the learning copy, use [Remove my information](/remove-my-information).
+We may change these Terms. If a change matters, we will ask you to accept the new version before you carry on. Questions, privacy requests and notices: {{[CONTACT EMAIL] or }}the [contact form](/contact). To remove a phone number or email from the learning copy, use [Remove my information](/remove-my-information).

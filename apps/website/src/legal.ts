@@ -1,6 +1,23 @@
 // The legal pages are written in Markdown (./legal/*.md) and drawn by the site. parseLegal turns the text into blocks; LegalPage (PublicPages.tsx) draws them.
 // Supported: # title, ## and ### headings, paragraphs, "- " and "1. " lists, | tables |, **bold**, [text](/path or https://...), and [PLACEHOLDERS] in capitals.
 
+/** What only the company can say. Fill each in here once: the texts then say it everywhere. Empty: the words between {{ and }} that need it are left out. */
+export const COMPANY: Record<string, string> = {
+  "LEGAL NAME OF THE COMPANY": "",
+  ADDRESS: "",
+  STATE: "", // whose law applies
+  "COUNTY, STATE": "", // where a dispute is decided
+  "CONTACT EMAIL": "",
+};
+
+/** The text with the company's facts in it: "{{Write to [CONTACT EMAIL] or }}use the form" keeps the part in braces only when its facts are known. */
+export const fillIn = (source: string, facts: Record<string, string> = COMPANY) =>
+  source.replace(/\{\{(.+?)\}\}/g, (_, part: string) => {
+    let known = true;
+    const said = part.replace(/\[([A-Z][A-Z ,]+)\]/g, (_match, name: string) => facts[name] || ((known = false), ""));
+    return known ? said : "";
+  });
+
 export type Inline = { kind: "text" | "bold" | "link" | "placeholder"; text: string; href?: string };
 export type Block =
   | { kind: "h1" | "h2" | "h3" | "p"; inline: Inline[] }

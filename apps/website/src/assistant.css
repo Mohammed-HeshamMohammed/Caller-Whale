@@ -31,7 +31,15 @@
 .assistant-note { margin: 0; padding: 0 14px 10px; font-size: 12px; color: var(--muted); }
 @keyframes assistant-in { from { opacity: 0; transform: translateY(8px); } }
 @media (prefers-reduced-motion: reduce) { .assistant-hint, .assistant-panel, .assistant-log .typing span { animation: none; } .assistant-button { transition: none; } }
-@media (max-width: 520px) { .assistant { right: 12px; bottom: 12px; } .assistant-panel { height: min(560px, calc(100dvh - 90px)); } }
+@media (max-width: 520px) {
+  .assistant { right: 12px; bottom: 12px; }
+  .assistant-panel { height: min(560px, calc(100dvh - 90px)); }
+  /* On a phone the hint is as wide as the page's own buttons: it stays away from every form, and the button steps aside while something is
+     being typed. Signing in and up fill the screen, so there is no button over them at all. */
+  .page:has(main .form-wrap) > .assistant:not(.is-open) { display: none; }
+  .page:has(main form) > .assistant .assistant-hint { display: none; }
+  .page:has(main form :is(input, textarea, select):focus) > .assistant:not(.is-open) { display: none; }
+}
 
 /* Open, the chat is above the site's header (50) and below an announcement (60). Wide: a tall panel at the side. Full: the whole window. */
 .assistant.is-open { z-index: 55; --chat-wide: min(720px, calc(100vw - 28px)); --chat-top: 14px; }

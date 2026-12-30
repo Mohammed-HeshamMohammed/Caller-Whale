@@ -13,11 +13,11 @@ import (
 // version is asked again) and a few answers about their work, so Caller Whale can be set up to fit them.
 
 // termsVersion names the terms and privacy notice people agree to. Change it when they change: everyone is asked again.
-const termsVersion = "2026-11-10"
+const termsVersion = "2026-12-30"
 
 // previousTermsVersions are still taken from a page that has not been updated yet (the website and this service are deployed one after
 // the other). A person who accepts one is asked again for the current one.
-var previousTermsVersions = map[string]bool{"2026-11": true}
+var previousTermsVersions = map[string]bool{"2026-11": true, "2026-11-10": true}
 
 // Answers a person can give about their work. The website offers exactly these; anything else is refused.
 var (

@@ -1,6 +1,6 @@
 # Data Processing Addendum
 
-Version 2026-11-10. This Addendum is part of the [Terms of Service](/terms) between Caller Whale ("we", the **Provider**) and the customer ("you", the **Customer**). It applies to personal information in Customer Data: the leads, lists, notes, call records and other content you add to Caller Whale ("Customer Personal Information"). If there is a conflict between this Addendum and the Terms about that information, this Addendum wins.
+Version 2026-12-30. This Addendum is part of the [Terms of Service](/terms) between Caller Whale ("we", the **Provider**) and the customer ("you", the **Customer**). It applies to personal information in Customer Data: the leads, lists, notes, call records and other content you add to Caller Whale ("Customer Personal Information"). If there is a conflict between this Addendum and the Terms about that information, this Addendum wins.
 
 ## 1. Roles
 
@@ -32,11 +32,11 @@ People who can reach Customer Personal Information are bound to confidentiality 
 
 ## 6. Security
 
-We use measures that fit the risk, including: encryption in transit; access limited by role and by a second step for staff; separate databases for sign-in, CRM data and the learning copy; row-level security so a workspace sees only its own records; logs written so that they carry no list values; [BACKUP POLICY TO CONFIRM]; and a written breach response plan. We review these measures regularly.
+We use measures that fit the risk, including: encryption in transit; access limited by role and by a second step for staff; separate databases for sign-in, CRM data and the learning copy; row-level security so a workspace sees only its own records; logs written so that they carry no list values; files checked for viruses before they are opened; a backup of every database each night; and a written breach response plan. We review these measures regularly.
 
 ## 7. Subprocessors
 
-You allow us to use the providers listed in our [Privacy Notice](/privacy) (hosting, identity, bot protection, network protection, payments, email delivery, the website assistant and GIF search) to the extent they handle Customer Personal Information. We bind them by contract to protect it. We will tell you of a new subprocessor that handles Customer Personal Information, and you may object on reasonable grounds.
+You allow us to use the providers listed in our [Privacy Notice](/privacy) (hosting, identity, bot protection, network protection, calls and texts, email delivery, AI summaries and drafts, addresses and maps, and GIF search) to the extent they handle Customer Personal Information. We bind them by contract to protect it. We will tell you of a new subprocessor that handles Customer Personal Information, and you may object on reasonable grounds.
 
 ## 8. Requests from people
 
@@ -52,11 +52,11 @@ We give you the information you reasonably need to show we follow this Addendum,
 
 ## 11. Return and deletion
 
-When the service ends, or when you ask, we return your Customer Data in a common format and delete it and its learning copy within 30 days, except what the law requires us to keep. Backups are overwritten on their normal cycle.
+You can export your Customer Data in a common format at any time. A closed workspace is kept for 30 days, so that you can reopen it or export; then we delete the data and its learning copy within 30 more days, or sooner if you ask, except what the law requires us to keep. Deleted data leaves our backups within 30 days.
 
 ## 12. International transfers
 
-[WHERE THE SERVERS ARE, AND ANY TRANSFER MECHANISM, TO BE FILLED.] We process Customer Personal Information in the United States unless we tell you otherwise.
+We store Customer Personal Information on servers in the European Union (currently France). The subprocessors in section 7 may process it in the United States and other countries, only as far as their service needs. We will tell you before we move the servers to another country.
 
 ## 13. Liability and law
 
