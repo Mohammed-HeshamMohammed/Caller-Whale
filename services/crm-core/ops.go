@@ -483,7 +483,11 @@ func redactLead(lead map[string]any, sc scope) map[string]any {
 		}
 	}
 	if sc.external() {
-		for _, f := range []string{"qualification", "verdict", "source", "priority", "do_not_call", "team_id", "project_id", "contact_id", "show_number"} {
+		// How to reach the owner is the agency's: a client's person has no page that shows it, so it is not sent to them either.
+		if _, ok := lead["email"]; ok {
+			lead["email"] = ""
+		}
+		for _, f := range []string{"contacts", "qualification", "verdict", "source", "priority", "do_not_call", "team_id", "project_id", "contact_id", "show_number"} {
 			delete(lead, f)
 		}
 	}

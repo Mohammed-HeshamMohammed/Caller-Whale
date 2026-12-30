@@ -27,9 +27,11 @@ export const localParts = iso => wallParts(iso || null);
 /** A date and time on the workspace's clock back to an ISO instant, or null when either is missing. */
 export const isoFromLocal = (date, time) => (date && time && wallTimeInstant(date + "T" + time)) || null;
 
+/** Somebody the directory does not hold has left; but a client is told nobody's name at the agency, so to them it is the team. */
 function nameOf(directory, id) {
   if (!id) return "Unassigned";
-  return directory.find(person => person.id === id)?.name || "Former member";
+  const agency = directory.some(person => !person.roles?.length || person.roles.some(role => role !== "client"));
+  return directory.find(person => person.id === id)?.name || (agency ? "Former member" : "Your project team");
 }
 
 export function idOf(directory, name) {
@@ -187,6 +189,7 @@ export function dealFromServer(deal) {
     amount: deal.amount == null ? 0 : Number(deal.amount),
     fee: deal.fee == null ? 0 : Number(deal.fee),
     closeDate: deal.close_date || "",
+    ...(deal.shared_with_client && { shared: true }), // its figures are shown to the client who sees the lead
   };
 }
 
@@ -433,6 +436,7 @@ export function operationFor(action, before, store) {
             priority: action.task.priority,
             due_at: isoFromLocal(action.task.date, action.task.time || "09:00"),
             assignee_id: idOf(directory, action.task.assignee),
+            ...(action.task.shared && { shared_external: true }),
           },
         };
       }
@@ -517,6 +521,10 @@ export function operationFor(action, before, store) {
         changes.due_at = isoFromLocal(change.date ?? task.date, change.time ?? task.time);
         edited.due_at = isoFromLocal(task.date, task.time);
       }
+      if (typeof change.shared === "boolean" && change.shared !== Boolean(task.shared)) {
+        changes.shared_external = change.shared;
+        edited.shared_external = Boolean(task.shared);
+      }
       return Object.keys(changes).length ? { ...base, kind: "task.update", payload: { id: task.id, changes, base: edited } } : null;
     }
     case "RESTORE_TASK": {
@@ -533,6 +541,7 @@ export function operationFor(action, before, store) {
           priority: task.priority,
           due_at: isoFromLocal(task.date, task.time || "09:00"),
           assignee_id: idOf(directory, task.assignee),
+          ...(task.shared && { shared_external: true }),
         },
       };
     }

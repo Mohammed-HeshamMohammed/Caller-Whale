@@ -8,6 +8,8 @@ import { Archive, ArrowUpRight, ArrowLeft, Plus, Phone, Envelope, Handshake, Clo
 import { LEAD_STAGES, ROLES, firstDue, shownAt, today } from "./data.ts";
 import { AssignLeadsDialog } from "./AssignLeads.jsx";
 import { NumberChoice, showNumber } from "./PhoneNumbers.jsx";
+import { LeadShare, SharedDeal, usePartnersApart } from "./Clients.jsx";
+import { noLeadsYet } from "./clients.ts";
 import { archivedLeads, callbackLabel, canEditLead, capability, companyName, noteSeenBy, scopedLeads, uid, visibleLeads, teamNames, assignableNames } from "./model.ts";
 import { CallHistory, NewDealModal } from "./Work.jsx";
 import { HandoffDialog } from "./HandoffDialog.jsx";
@@ -349,7 +351,7 @@ export function Leads() {
           <DataTable
             paged
             remote={serverMode ? { total: served.total, page, onPage: setPage, onSize: setSize } : null}
-            filler={{ loading: serverMode && waiting, empty: <span className="muted">{state.leads.length || term || stage !== "All stages" || assigneeId ? "No leads match this view. Try another stage or search term." : "No leads yet. Add one with New lead, or upload a list in Source lists."}</span> }}
+            filler={{ loading: serverMode && waiting, empty: <span className="muted">{state.leads.length || term || stage !== "All stages" || assigneeId ? "No leads match this view. Try another stage or search term." : noLeadsYet({ client, imports: capability(state, "import"), edits: capability(state, "edit") })}</span> }}
             view={table}
             rowKey={lead => lead.id}
             leading={
@@ -550,6 +552,7 @@ export function LeadDetail({ id }) {
   const [tab, setTab] = useState("Overview");
   const [note, setNote] = useState("");
   const [visibility, setVisibility] = useState("internal");
+  const partnersApart = usePartnersApart(Boolean(state.remote && lead?.sharedPeople) && state.role !== "client");
   const [handoff, setHandoff] = useState(false);
   const [newDeal, setNewDeal] = useState(false);
   const [confirm, setConfirm] = useState("");
@@ -742,7 +745,7 @@ export function LeadDetail({ id }) {
                         <Select aria-label="Note visibility" value={visibility} onChange={event => setVisibility(event.target.value)}>
                           <option value="internal">Internal note</option>
                           {lead.shared && <option value="shared">{noteSeenBy(state, "shared")}</option>}
-                          {lead.sharedPeople && <option value="partner">{noteSeenBy(state, "partner")}</option>}
+                          {lead.sharedPeople && partnersApart && <option value="partner">{noteSeenBy(state, "partner")}</option>}
                         </Select>
                       )}
                       <Button variant="primary" disabled={!note.trim()} onClick={event => event.currentTarget.closest("form").requestSubmit()}>
@@ -937,6 +940,7 @@ export function LeadDetail({ id }) {
               </>
             )}
           </Card>
+          {client && state.remote && leadDeals.map(deal => <SharedDeal key={deal.id} deal={deal} />)}
           {!client && capability(state, "finance") && (
             <Card title="Deals" subtitle="Each transaction is tracked on its own.">
               {leadDeals.map(deal => (
@@ -1007,6 +1011,7 @@ export function LeadDetail({ id }) {
               <Status value={lead.verdict} />
             </Card>
           )}
+          {!client && !lead.archived && <LeadShare key={id} lead={lead} notify={notify} />}
           <Card title={client ? "Shared by your team" : "Source & ownership"}>
             <p className="body-copy">
               {client ? (
@@ -1265,7 +1270,7 @@ function NextStepPanel({ lead, tasks, client }) {
             event.preventDefault();
             dispatch({
               type: "TASK",
-              task: { title: form.title.trim() || form.type + " · " + lead.name, leadId: lead.id, assignee: form.assignee, date: form.date, time: form.time, priority: "Normal", type: form.type },
+              task: { title: form.title.trim() || form.type + " · " + lead.name, leadId: lead.id, assignee: form.assignee, date: form.date, time: form.time, priority: "Normal", type: form.type, ...(form.shared && { shared: true }) },
             });
             notify("Next step scheduled");
             setForm(null);
@@ -1296,6 +1301,7 @@ function NextStepPanel({ lead, tasks, client }) {
               </Select>
             </Field>
           )}
+          {state.remote && lead.shared && <Checkbox label="The client sees this step" checked={Boolean(form.shared)} onChange={event => setForm({ ...form, shared: event.target.checked })} />}
           <div className="row">
             <Button onClick={() => setForm(null)}>Cancel</Button>
             <Button variant="primary" type="submit" disabled={!form.date}>

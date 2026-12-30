@@ -101,7 +101,7 @@ func leadSearch(q *req) (where string, args []any, term string, err error) {
 // whole number, which they then have already.
 func searchMasked(sc scope, term, name, phone string, args []any) (string, string, []any) {
 	args = append(args, uuidArray(sc.fullTeams))
-	shown := `coalesce(l.show_number, l.team_id = ANY($` + strconv.Itoa(len(args)) + `::uuid[]), false)`
+	shown := `(NOT cw_external() AND coalesce(l.show_number, l.team_id = ANY($` + strconv.Itoa(len(args)) + `::uuid[]), false))`
 	phone = `(` + shown + ` AND ` + phone + `)`
 	digits := onlyDigits(term)
 	if len(digits) < 3 || strings.ContainsFunc(term, isNotPhone) {
@@ -286,8 +286,8 @@ func (s *server) leadDetails(q *req) error {
 			return err
 		}
 	}
-	if q.sc.can("finance") {
-		if body["deals"], err = queryJSON(ctx, tx, `SELECT to_jsonb(d) FROM deals d WHERE d.lead_id = $1 AND (NOT cw_external() OR d.shared_with_client) AND cw_visible_lead(d.lead_id)`, id); err != nil {
+	if deals := dealsFor(q.sc); deals != "" {
+		if body["deals"], err = queryJSON(ctx, tx, deals+`d.lead_id = $1 AND cw_visible_lead(d.lead_id)`, id); err != nil {
 			return err
 		}
 	}

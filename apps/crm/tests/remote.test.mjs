@@ -230,6 +230,12 @@ test("deals and task edits become server operations with what the person edited 
   const gone = operationFor({ type: "DELETE_TASK", id: "task-1" }, before, store);
   assert.deepEqual([gone.kind, gone.online, gone.payload], ["task.delete", true, { id: "task-1" }]);
   assert.equal(operationFor({ type: "UPDATE_TASK", id: "task-1", change: {} }, before, store), null);
+  // Whether the client sees a task: sent when it is chosen, and kept when a deleted one comes back.
+  const shown = operationFor({ type: "UPDATE_TASK", id: "task-1", change: { shared: true } }, before, store);
+  assert.deepEqual([shown.payload.changes, shown.payload.base], [{ shared_external: true }, { shared_external: false }]);
+  assert.equal(operationFor({ type: "UPDATE_TASK", id: "task-1", change: { shared: false } }, before, store), null);
+  assert.equal(operationFor({ type: "RESTORE_TASK", task: { ...before.tasks[0], shared: true } }, before, store).payload.shared_external, true);
+  assert.equal("shared_external" in operationFor({ type: "TASK", task: { ...before.tasks[0] , shared: false } }, before, store).payload, false);
   assert.equal(labelFor(gone, before), "Task removal");
 });
 

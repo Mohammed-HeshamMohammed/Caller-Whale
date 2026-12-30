@@ -11,8 +11,23 @@ import (
 	"github.com/jackc/pgx/v5"
 )
 
+// dealsFor selects the deals (as d) this person may have, up to a condition to add to; "" is none. The agency's people need "finance". A
+// client gets one that was shared with them (D136, D281): its stage, amount and closing date, never the agency's fee, who won it or why it
+// was lost. A partner has only the notes, so gets none.
+func dealsFor(sc scope) string {
+	switch {
+	case sc.external():
+		return `SELECT jsonb_build_object('id', d.id, 'org_id', d.org_id, 'lead_id', d.lead_id, 'stage', d.stage, 'amount', d.amount, 'currency', d.currency,
+			'close_date', d.close_date, 'version', d.version, 'shared_with_client', true) FROM deals d WHERE d.shared_with_client AND NOT cw_partner() AND `
+	case sc.can("finance"):
+		return `SELECT to_jsonb(d) FROM deals d WHERE `
+	}
+	return ""
+}
+
 // shareWithClient is the call.share_client and deal.share_client operations {id, shared}: a call's recording, or a deal's figures, are
-// for the client only when shared one by one (D136, D281). Whoever may hand out the lead may share them.
+// for the client only when shared one by one (D136, D281). Whoever may hand out the lead may share them, and a deal's figures only who
+// may see them. The lead is a client's, or is shared with somebody already: no client has to be set up (0090).
 func (r *run) shareWithClient(table, entity string, p map[string]any) (any, error) {
 	if err := r.need("assign"); err != nil {
 		return nil, err
@@ -20,6 +35,11 @@ func (r *run) shareWithClient(table, entity string, p map[string]any) (any, erro
 	id, err := uuidField(p, "id")
 	if err != nil {
 		return nil, err
+	}
+	if entity == "deal" {
+		if err = r.need("finance"); err != nil {
+			return nil, err
+		}
 	}
 	share := p["shared"] != false
 	var lead string
@@ -30,8 +50,8 @@ func (r *run) shareWithClient(table, entity string, p map[string]any) (any, erro
 	if err != nil {
 		return nil, err
 	}
-	if share && asString(got["client_id"]) == "" {
-		return nil, reject("This lead is the agency's own business: there is no client to share with")
+	if share && asString(got["client_id"]) == "" && got["shared_external"] != true {
+		return nil, reject("Share the lead with a client first")
 	}
 	if err = r.exec(`UPDATE `+table+` SET shared_with_client = $2 WHERE id = $1`, id, share); err == nil {
 		err = r.record(change{entity: entity, kind: entity + ".shared_with_client", id: id, leadID: lead, after: map[string]any{"shared_with_client": share}})

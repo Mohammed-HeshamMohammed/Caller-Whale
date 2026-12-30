@@ -2,6 +2,8 @@ package crm
 
 import (
 	"context"
+	"strconv"
+	"strings"
 	"testing"
 )
 
@@ -94,5 +96,89 @@ func TestClientSharingApprovalAndTwins(t *testing.T) {
 	}
 	if status, _ := e.call(bob, orgA, "GET", "/api/v1/leads/"+theirs+"/twins", nil); status != 403 {
 		t.Fatalf("a caller sees the marker: %d", status)
+	}
+}
+
+// A client sees a deal's figures only once that deal is shared with them (D136, D281), and never the agency's fee; the totals of their work
+// count the open and the won. No client has to be set up to share one, and a partner gets none.
+func TestADealIsSharedWithAClient(t *testing.T) {
+	e := newEnv(t)
+	e.seed()
+	cara, pete := newID(t), newID(t)
+	for _, who := range []string{cara, pete} {
+		e.rules.grants[who+"|"+orgA] = grantReply{Allowed: true, Scopes: []string{"shared"}, Capabilities: []string{"publicComment"}, Roles: []string{"client"}}
+		e.rules.roster[orgA] = append(e.rules.roster[orgA], member{UserID: who, Roles: []string{"client"}})
+	}
+	lead := newID(t)
+	e.want(e.op(alice, orgA, "lead.create", map[string]any{"id": lead, "name": "Pat Seller", "phone": "(512) 555-0199", "value_amount": 99000}), "applied")
+	deal := e.want(e.op(alice, orgA, "deal.create", map[string]any{"lead_id": lead, "amount": 210000, "fee": 17500, "close_date": "2027-02-01"}), "applied")["id"].(string)
+	share := func(on bool) map[string]any {
+		return e.op(alice, orgA, "deal.share_client", map[string]any{"id": deal, "shared": on})
+	}
+	if out := share(true); out["status"] != "rejected" {
+		t.Fatalf("a deal is shared though nobody outside sees its lead: %v", out)
+	}
+	e.want(e.op(alice, orgA, "lead.share", map[string]any{"id": lead, "user_id": cara}), "applied")
+	// The lead's page, the first copy of everything, and what changed since: all three give the same deal, or none.
+	_, snap := e.call(cara, orgA, "GET", "/sync/snapshot", nil)
+	since := "/sync/pull?cursor=" + strconv.FormatFloat(snap["cursor"].(float64), 'f', -1, 64) + "&access_revision=" + strconv.FormatFloat(snap["access_revision"].(float64), 'f', -1, 64)
+	gets := func(user string) (page, first []any) {
+		t.Helper()
+		_, details := e.call(user, orgA, "GET", "/api/v1/leads/"+lead+"/details", nil)
+		_, all := e.call(user, orgA, "GET", "/sync/snapshot", nil)
+		page, _ = details["deals"].([]any)
+		first, _ = all["deals"].([]any)
+		return page, first
+	}
+	if page, first := gets(cara); len(page)+len(first) != 0 {
+		t.Fatalf("a deal not shared reaches the client: %v %v", page, first)
+	}
+	e.want(share(true), "applied")
+	page, first := gets(cara)
+	_, changed := e.raw(cara, orgA, "GET", since, nil, nil)
+	if len(page) != 1 || len(first) != 1 || !strings.Contains(string(changed), deal) {
+		t.Fatalf("the shared deal does not reach the client: %v %v %s", page, first, changed)
+	}
+	if got := page[0].(map[string]any); got["amount"] != float64(210000) || got["stage"] != "Qualified" || got["close_date"] != "2027-02-01" {
+		t.Fatalf("the shared deal: %v", got)
+	}
+	_, whole := e.raw(cara, orgA, "GET", "/api/v1/leads/"+lead+"/details", nil, nil)
+	_, synced := e.raw(cara, orgA, "GET", "/sync/snapshot", nil, nil)
+	for _, sent := range [][]byte{whole, synced, changed} {
+		if strings.Contains(string(sent), "17500") || strings.Contains(string(sent), `"fee"`) || strings.Contains(string(sent), "99000") {
+			t.Fatalf("the client is sent the agency's fee or the lead's value: %s", sent)
+		}
+	}
+
+	// Once somebody is linked to a client, anyone else is a partner, who has only the notes.
+	_, acme := e.call(alice, orgA, "POST", "/api/v1/clients", map[string]any{"name": "Acme"})
+	acmeID := acme["id"].(string)
+	e.call(alice, orgA, "PUT", "/api/v1/clients/"+acmeID+"/members/"+cara, map[string]any{"main": true})
+	e.want(e.op(alice, orgA, "lead.share", map[string]any{"id": lead, "user_id": pete}), "applied")
+	if page, first = gets(pete); len(page)+len(first) != 0 {
+		t.Fatalf("a partner gets a deal: %v %v", page, first)
+	}
+	if page, _ = gets(cara); len(page) != 1 {
+		t.Fatalf("the client lost the deal when they were linked: %v", page)
+	}
+	e.want(share(false), "applied")
+	if page, first = gets(cara); len(page)+len(first) != 0 {
+		t.Fatalf("the client keeps a deal no longer shared: %v %v", page, first)
+	}
+
+	// The totals of a client's own work: open and won deals, not the lost, and nothing of the agency's own.
+	_, list := e.call(alice, orgA, "POST", "/api/v1/projects", map[string]any{"name": "Acme sellers", "client_id": acmeID})
+	for phone, stage := range map[string]string{"512-555-0101": "Negotiation", "512-555-0102": "Closed won", "512-555-0103": "Closed lost"} {
+		id := newID(t)
+		e.want(e.op(alice, orgA, "lead.create", map[string]any{"id": id, "name": "Seller " + phone, "phone": phone, "project_id": list["id"]}), "applied")
+		made := e.want(e.op(alice, orgA, "deal.create", map[string]any{"lead_id": id, "amount": 100000, "fee": 5000}), "applied")
+		if _, err := e.admin.Exec(context.Background(), `UPDATE crm.deals SET stage = $2 WHERE id = $1`, made["id"], stage); err != nil {
+			t.Fatal(err)
+		}
+	}
+	_, sum := e.call(cara, orgA, "GET", "/api/v1/clients/"+acmeID+"/summary", nil)
+	deals, _ := sum["deals"].(map[string]any)
+	if sum["leads"] != float64(3) || deals["open"] != float64(1) || deals["open_value"] != float64(100000) || deals["won"] != float64(1) || deals["won_value"] != float64(100000) {
+		t.Fatalf("the client's totals: %v", sum)
 	}
 }
