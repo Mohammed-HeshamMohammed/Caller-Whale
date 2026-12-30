@@ -12,6 +12,8 @@ import (
 	"sync"
 	"testing"
 	"time"
+
+	"github.com/riverqueue/river"
 )
 
 // wholeNumber finds one of this test's numbers however it is written: 555 alone is also in one random id out of a hundred.
@@ -252,4 +254,48 @@ func TestWhoeverGivesLeadsSaysWhoSeesTheNumber(t *testing.T) {
 	}
 	e.want(e.op(bob, orgA, "note.edit", map[string]any{"id": theirs["id"], "body": "Called twice"}), "applied")
 	e.want(e.op(dave, orgA, "note.edit", map[string]any{"id": theirs["id"], "body": "Called three times"}), "applied")
+}
+
+// Leads are given in bulk by crm-merge, which has no address for the notification service: the notice goes through the job queue, and
+// crm-outbox, which has it, sends it.
+func TestANoticeFromAContainerWithoutTheNotificationService(t *testing.T) {
+	ctx := context.Background()
+	e := newEnv(t)
+	e.seed()
+	merge := &server{cfg: config{}, st: e.s.st, now: time.Now}
+	if err := merge.startJobs(ctx, nil); err != nil { // adds jobs, works none
+		t.Fatal(err)
+	}
+	merge.tellGiven(ctx, scope{orgID: orgA, userID: alice}, map[string]int64{bob: 2, alice: 1}, "", "e1000000-0000-4000-8000-000000000001")
+
+	var queue string
+	var raw []byte
+	if err := e.admin.QueryRow(ctx, `SELECT queue, args FROM crm.river_job WHERE kind = 'notice'`).Scan(&queue, &raw); err != nil {
+		t.Fatalf("no notice was queued: %v", err)
+	}
+	var args noticeArgs
+	if err := json.Unmarshal(raw, &args); err != nil {
+		t.Fatal(err)
+	}
+	if queue != queueOutbox || args.Notice["text"] != "2 leads were given to you." || fmt.Sprint(args.Notice["user_ids"]) != "["+bob+"]" {
+		t.Fatalf("queued for %s: %v", queue, args.Notice)
+	}
+
+	answer, got := http.StatusOK, map[string]any{}
+	service := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path != "/v1/notices" || r.Header.Get("Authorization") != "Bearer notice-token" {
+			t.Errorf("asked %s with %q", r.URL.Path, r.Header.Get("Authorization"))
+		}
+		_ = json.NewDecoder(r.Body).Decode(&got)
+		w.WriteHeader(answer)
+	}))
+	defer service.Close()
+	outbox := &noticeWorker{s: &server{cfg: config{notifyMailURL: service.URL, notifyMailToken: "notice-token"}}}
+	if err := outbox.Work(ctx, &river.Job[noticeArgs]{Args: args}); err != nil || got["text"] != "2 leads were given to you." || got["org_id"] != orgA {
+		t.Fatalf("sent %v, %v", got, err)
+	}
+	answer = http.StatusServiceUnavailable
+	if err := outbox.Work(ctx, &river.Job[noticeArgs]{Args: args}); err == nil {
+		t.Fatal("a notice the service did not take is not tried again")
+	}
 }

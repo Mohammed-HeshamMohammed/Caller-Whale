@@ -506,8 +506,18 @@ func (s *server) tellAboutAccess(ctx context.Context, org, user string) {
 	}
 }
 
-// sendNotice adds a line to people's notification list through the notification service (POST /v1/notices, CRM-03).
+// sendNotice adds a line to people's notification list. A container without the notification service's address (crm-merge, which gives
+// leads in bulk) hands the line to the job queue, and crm-outbox, which has the address, sends it.
 func (s *server) sendNotice(ctx context.Context, notice map[string]any) error {
+	if s.cfg.notifyMailURL == "" && s.jobs != nil {
+		_, err := s.jobs.Insert(ctx, noticeArgs{Notice: notice}, nil)
+		return err
+	}
+	return s.postNotice(ctx, notice)
+}
+
+// postNotice gives the notification service one line for people's lists (POST /v1/notices, CRM-03).
+func (s *server) postNotice(ctx context.Context, notice map[string]any) error {
 	if s.cfg.notifyMailURL == "" {
 		return fmt.Errorf("NOTIFY_MAIL_URL is not set")
 	}
