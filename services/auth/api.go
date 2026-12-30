@@ -734,6 +734,9 @@ func (s *server) me(w http.ResponseWriter, r *http.Request) error {
 	if ageConfirmed == 0 || !termsAccepted || workAnswers == nil {
 		exempt = s.setupExempt(r.Context(), u.id)
 	}
+	if !exempt && workAnswers == nil && s.joinsOthers(r.Context(), u.id, u.email) {
+		workAnswers = &workProfile{Uses: []string{}} // nothing to ask: an empty answer, not a missing one
+	}
 	writeJSON(w, http.StatusOK, map[string]any{
 		"id": u.id, "email": u.email, "name": u.name, "mfa_enrolled": enrolled, "email_verified": u.emailVerified,
 		"mfa_passed": c.MFA, "session_id": c.SID,

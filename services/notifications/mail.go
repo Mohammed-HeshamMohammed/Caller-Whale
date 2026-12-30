@@ -270,12 +270,16 @@ func Render(template, to string, data map[string]any) (Message, error) {
 		return Message{To: to, Subject: inviter + " invited you to Caller Whale", Text: text, HTML: page}, nil
 	case "team_invitation":
 		inviter, role, link := str("inviter"), str("role"), str("link")
-		if inviter == "" || role == "" || !webLink(link) || !oneLine(inviter, role, str("role_name"), str("expires")) {
-			return Message{}, errors.New("team invitation needs inviter, role and link")
+		if inviter == "" || !webLink(link) || !oneLine(inviter, role, str("role_name"), str("expires")) {
+			return Message{}, errors.New("team invitation needs inviter and link")
 		}
-		// role_name is the role in words ("Team manager"); expires says how long the invitation works ("72 hours").
-		if name := str("role_name"); name != "" {
+		// role_name is the role in words ("Team lead"); expires says how long the invitation works ("72 hours"). Without a role the
+		// invitation gives something else ("an agency of your own"), which role_name then says.
+		gives := ""
+		if name := str("role_name"); name != "" && role != "" {
 			role = name
+		} else {
+			gives = name
 		}
 		expires := str("expires")
 		if expires == "" {
@@ -291,8 +295,17 @@ func Render(template, to string, data map[string]any) (Message, error) {
 			where, subject = agency+" on Caller Whale", "Join "+agency+" on Caller Whale"
 		}
 		e := html.EscapeString
-		text := inviter + " invited you to join " + where + " as " + role + ".\n\nOpen the invitation: " + link + "\n\nSign in or create an account with " + to + ", confirm your email, then accept it. This invitation expires " + expires + " after it was created.\n\nOnly this email address can accept it. If you did not expect it, you can report it from the invitation page."
-		page := `<div style="font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;font-size:15px;line-height:1.5;color:#1b1b1b;max-width:520px"><p><strong>` + e(inviter) + `</strong> invited you to join <strong>` + e(where) + `</strong> as <strong>` + e(role) + `</strong>.</p><p>Sign in or create an account with ` + e(to) + `, confirm your email, then accept it. This invitation expires ` + e(expires) + ` after it was created.</p><p><a href="` + e(link) + `" style="display:inline-block;background:#111;color:#fff;padding:10px 18px;border-radius:999px;text-decoration:none">Open the invitation</a></p><p style="color:#666;font-size:13px">Only this email address can accept it. If you did not expect it, you can report it from the invitation page.</p></div>`
+		joins := " invited you to join " + where + " as " + role + "."
+		joinsHTML := " invited you to join <strong>" + e(where) + "</strong> as <strong>" + e(role) + "</strong>."
+		if role == "" {
+			joins, joinsHTML = " invited you to "+where+".", " invited you to <strong>"+e(where)+"</strong>."
+			if gives != "" {
+				joins += " You get " + gives + "."
+				joinsHTML += " You get <strong>" + e(gives) + "</strong>."
+			}
+		}
+		text := inviter + joins + "\n\nOpen the invitation: " + link + "\n\nSign in or create an account with " + to + ", confirm your email, then accept it. This invitation expires " + expires + " after it was created.\n\nOnly this email address can accept it. If you did not expect it, you can report it from the invitation page."
+		page := `<div style="font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;font-size:15px;line-height:1.5;color:#1b1b1b;max-width:520px"><p><strong>` + e(inviter) + `</strong>` + joinsHTML + `</p><p>Sign in or create an account with ` + e(to) + `, confirm your email, then accept it. This invitation expires ` + e(expires) + ` after it was created.</p><p><a href="` + e(link) + `" style="display:inline-block;background:#111;color:#fff;padding:10px 18px;border-radius:999px;text-decoration:none">Open the invitation</a></p><p style="color:#666;font-size:13px">Only this email address can accept it. If you did not expect it, you can report it from the invitation page.</p></div>`
 		return Message{To: to, Subject: subject, Text: text, HTML: page}, nil
 	case "contact":
 		// A message from the website's contact form, sent to the team's inbox (the "to"). The writer's address is the reply address.

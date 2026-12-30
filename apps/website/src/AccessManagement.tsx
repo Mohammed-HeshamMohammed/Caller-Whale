@@ -123,7 +123,7 @@ export function InviteManager({ auth, authBase, scope, orgId = "", founder = fal
   const extras = useManagementExtras(auth, authBase, scope === "platform" && founder ? myOrgId : "", scope === "platform" && founder);
   const load = async () => { try { setItems((await call(auth, authBase, "GET", path)).invitations); setState("ready"); } catch { setState("error"); } };
   useEffect(() => { void load(); }, [auth, authBase, path]);
-  useEffect(() => { if (scope === "workspace") call(auth, authBase, "GET", `/v1/orgs/${orgId}/roles`).then(result => setRoles([...new Set<string>(result.roles)]), () => setMessage("Custom roles could not be loaded. The standard roles are available.")); }, [auth, authBase, orgId, scope]);
+  useEffect(() => { if (scope === "workspace") call(auth, authBase, "GET", `/v1/orgs/${orgId}/roles`).then(result => setRoles([...new Set<string>(result.roles)]), reason => { if (reason?.code !== "forbidden") setMessage("Custom roles could not be loaded. The standard roles are available."); }) /* a team lead gives only the standard ones */; }, [auth, authBase, orgId, scope]);
   // Platform staff invitations are for the owner and cofounders, and need a second step done just now: the code box appears here.
   const [accessDays, setAccessDays] = useState(0);
   const second = useSecondStep(auth, "Inviting platform staff needs a code entered just now.");
@@ -406,7 +406,7 @@ export function WorkspaceManager({ auth, authBase, orgId, myId = "" }: { auth: A
     } catch { setState("error"); }
   };
   useEffect(() => { void load(); }, [auth, authBase, orgId]);
-  useEffect(() => { call(auth, authBase, "GET", `/v1/orgs/${orgId}/roles`).then(result => setRoles([...new Set<string>(result.roles)]), () => setMessage("Custom roles could not be loaded. Standard roles remain available.")); }, [auth, authBase, orgId]);
+  useEffect(() => { call(auth, authBase, "GET", `/v1/orgs/${orgId}/roles`).then(result => setRoles([...new Set<string>(result.roles)]), reason => { if (reason?.code !== "forbidden") setMessage("Custom roles could not be loaded. Standard roles remain available."); }); }, [auth, authBase, orgId]);
   const runs = (personId: string) => teams.filter(team => leadsOf(team).includes(personId));
   const teamsOf = (person: Member) => (person.team_ids || []).map(teamName).filter(Boolean).join(", ");
   const teamName = (id?: string) => teams.find(team => team.team_id === id)?.name || "";

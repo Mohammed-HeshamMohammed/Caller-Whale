@@ -16,7 +16,7 @@ type workspaceAccess struct {
 	OrgID         string   `json:"org_id"`
 	Roles         []string `json:"roles"`
 	BusinessOwner bool     `json:"business_owner"`
-	Name          string   `json:"name,omitempty"` // only for someone in several workspaces, to tell them apart
+	Name          string   `json:"name,omitempty"` // for someone in several workspaces, or invited into one
 }
 
 type accessProfile struct {
@@ -73,7 +73,8 @@ func (s *server) meAccess(w http.ResponseWriter, r *http.Request) error {
 		return unavailable
 	}
 	s.settleFounderTag(r.Context(), c.Sub, profile.PlatformRole) // #Owner and #Co-Owner follow the platform role
-	if len(profile.Workspaces) > 1 {
+	// The name of the one workspace somebody was invited into: nothing else on their page says where they work.
+	if len(profile.Workspaces) > 1 || len(profile.Workspaces) == 1 && !profile.Workspaces[0].BusinessOwner {
 		s.nameWorkspaces(r, profile.Workspaces)
 	}
 	writeJSON(w, http.StatusOK, map[string]any{

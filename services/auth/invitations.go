@@ -1240,8 +1240,9 @@ func (s *server) workspaceMembers(w http.ResponseWriter, r *http.Request) error 
 		return err
 	}
 	var listed struct {
-		Members []member `json:"members"`
-		Teams   []team   `json:"teams"`
+		Members   []member `json:"members"`
+		Teams     []team   `json:"teams"`
+		SeatsUsed *int     `json:"seats_used"` // of the whole agency, whoever asks: a team lead sees only their own people below
 	}
 	if _, err := s.authzCall(r, http.MethodGet, "/v1/orgs/"+org+"/members", nil, &listed); err != nil {
 		return err
@@ -1304,7 +1305,7 @@ func (s *server) workspaceMembers(w http.ResponseWriter, r *http.Request) error 
 	if about.Features == nil {
 		about.Features = []string{}
 	}
-	writeJSON(w, http.StatusOK, map[string]any{"members": shown, "teams": listed.Teams, "features": about.Features,
+	writeJSON(w, http.StatusOK, map[string]any{"members": shown, "teams": listed.Teams, "seats_used": listed.SeatsUsed, "features": about.Features,
 		"you": map[string]bool{"owner": seat.owner, "admin": seat.admin, "manager": seat.manager, "staff": seat.staff}})
 	return nil
 }

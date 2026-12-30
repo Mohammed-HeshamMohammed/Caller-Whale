@@ -368,7 +368,9 @@ label.admin-sidebar-note { display: grid; gap: 6px; font-size: 13px; }
 .pick-many-list label:hover { background: var(--well); }
 .pick-many-list label:has(:checked) { background: var(--accent-soft); color: var(--accent-ink); font-weight: 600; }
 .pick-many-list label:has(:disabled) { opacity: .5; cursor: default; }
-.pick-many-list input { flex: 0 0 auto; width: 18px; height: 18px; margin: 0; accent-color: var(--accent); }
+/* The list opens inside the form it belongs to, whose own fields are as wide as the form: the tick stays a tick. */
+.pick-many-list label:nth-child(n) { display: flex; flex: none; }
+.pick-many-list label > input { flex: 0 0 auto; width: 18px; min-height: 0; height: 18px; margin: 0; padding: 0; accent-color: var(--accent); }
 .support-form { display: grid; gap: 16px; max-width: 680px; margin-top: 18px; }
 .support-form label, .support-reply { display: grid; gap: 6px; font-weight: 550; }
 .support-form input { width: 100%; min-height: 44px; box-sizing: border-box; padding: 10px 12px; border: 1px solid var(--line); background: var(--raised); color: var(--ink); font: inherit; }

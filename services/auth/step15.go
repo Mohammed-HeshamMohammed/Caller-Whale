@@ -42,12 +42,13 @@ func (s *server) keyedInvitationLink(ctx context.Context, id string) (string, er
 }
 
 // openInvitation is a waiting invitation whose link key matches: the address it was sent to (empty for an open link nobody has claimed),
-// who it is from, and (a management invitation) the words for what it gives.
+// who it is from, and the words for what it gives.
 type openInvitation struct {
 	id, email, orgName, ownerName, inviter, inviterID, scope, gives string
 	cardName, cardMessage, linkName                                 string // what its preview card says (invitation_card.go)
 	expiresAt                                                       int64
 	named                                                           bool // a named link: guessable, so it proves nothing about the address
+	staff                                                           bool // it gives a place on Caller Whale's own team
 }
 
 func (s *server) invitationByKey(ctx context.Context, id, key string) (*openInvitation, error) {
@@ -68,7 +69,10 @@ func (s *server) invitationByKey(ctx context.Context, id, key string) (*openInvi
 	if err == nil && inv.scope == "platform" {
 		item.Scope = "platform"
 		inv.gives = managementPlanOf(item).words(item.Role)
+	} else if err == nil {
+		inv.gives = roleWords(item.Role) // the place in the agency, so it is known before signing up
 	}
+	inv.staff = inv.scope == "platform" && item.Role != ""
 	return &inv, err
 }
 
@@ -99,7 +103,7 @@ func (s *server) invitationPreview(w http.ResponseWriter, r *http.Request) error
 		exists = existing != nil
 	}
 	writeJSON(w, http.StatusOK, map[string]any{"id": inv.id, "named": inv.named, "card_name": inv.cardName, "card_message": inv.cardMessage, "email": shown, "org_name": inv.orgName, "owner_name": inv.ownerName, "inviter_name": inv.inviter, "account_exists": exists,
-		"scope": inv.scope, "gives": inv.gives, "open": inv.email == "", "email_hidden": hidden, "expires_at": inv.expiresAt})
+		"scope": inv.scope, "staff": inv.staff, "gives": inv.gives, "open": inv.email == "", "email_hidden": hidden, "expires_at": inv.expiresAt})
 	return nil
 }
 

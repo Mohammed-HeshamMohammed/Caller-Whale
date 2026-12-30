@@ -25,6 +25,7 @@ import { Settings } from "./Settings.tsx";
 import { Profile } from "./Profile.tsx";
 import { profilePath } from "./profile-path.ts";
 import { WorkspaceDashboard } from "./WorkspaceDashboard.tsx";
+import { crmUrl, openCrm } from "./crm-url.ts";
 import { PutIn, SideBar, TopLinks, usePhone, type BarItem } from "./DashboardBars.tsx";
 import { DAILY, EVERYONE, MANAGEMENT } from "./staff-layout.ts";
 import { VIEW_TITLES } from "./staff-places.ts";
@@ -103,6 +104,11 @@ function UsageOverview({ access, auth, authBase, me }: { access: Access; auth: A
     {access.workspaces.map(space => <WhatsNew key={`news-${space.org_id}`} auth={auth} authBase={authBase} orgId={space.org_id} />)}
     {access.workspaces.map(space => <AgencyStanding key={space.org_id} auth={auth} authBase={authBase} orgId={space.org_id} />)}
     <div className="dashboard-panels">
+      {access.workspaces.length > 0 && <section className="card" aria-labelledby="dashboard-work">
+        <h2 id="dashboard-work">Work</h2>
+        <p className="muted">{access.workspaces.every(space => space.roles.every(role => role === "client")) ? "What the agency shares with you is in the CRM." : "Your leads, calls and tasks are in the CRM."}</p>
+        <a className="button primary" href={crmUrl} onClick={event => { event.preventDefault(); void openCrm(auth); }}>Open the CRM</a>
+      </section>}
       <section className="card" aria-labelledby="dashboard-account">
         <h2 id="dashboard-account">Account</h2>
         <p><strong>{me.name || me.email}</strong><br /><span className="muted">{me.email}</span></p>
@@ -113,7 +119,7 @@ function UsageOverview({ access, auth, authBase, me }: { access: Access; auth: A
         {access.workspaces.length === 0 && <p>You do not belong to a workspace yet.</p>}
         {access.workspaces.length > 0 && <ul className="membership-list">
           {access.workspaces.map((workspace, index) => <li key={workspace.org_id}>
-            <strong>Workspace {index + 1}</strong>
+            <strong>{workspace.name || `Workspace ${index + 1}`}</strong>
             <RoleBadges access={{ platform_role: "", workspaces: [workspace] }} />
             {!workspace.business_owner && <button type="button" className="staff-text-button" onClick={() => void leave(auth, authBase, workspace.org_id)}>Leave</button>}
             {workspace.roles.includes("admin") && <button type="button" className="staff-text-button" onClick={() => void askTakeover(auth, authBase, workspace.org_id)}>Owner unreachable?</button>}

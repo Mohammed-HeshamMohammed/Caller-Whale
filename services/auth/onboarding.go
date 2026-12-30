@@ -137,6 +137,26 @@ func (s *server) onboarding(r *http.Request, id string) (termsAccepted bool, pro
 	return termsAccepted, profile, nil
 }
 
+// joinsOthers is true for someone who comes to work in somebody else's agency, or was invited to: what the business is and how big its
+// team is are its owner's to answer. Someone with an agency of their own, or an invitation that gives them one, is asked as usual, and so
+// is anyone when the authorization service cannot be asked.
+func (s *server) joinsOthers(ctx context.Context, id, email string) bool {
+	if s.cfg.authzURL == "" || s.cfg.authzToken == "" {
+		return false
+	}
+	profile, err := readAccess(ctx, s.cfg.authzURL, s.cfg.authzToken, id)
+	if err != nil || slices.ContainsFunc(profile.Workspaces, func(w workspaceAccess) bool { return w.BusinessOwner }) {
+		return false
+	}
+	if len(profile.Workspaces) > 0 {
+		return true
+	}
+	var invited, own bool
+	err = s.db.QueryRow(ctx, `SELECT count(*) > 0, coalesce(bool_or(coalesce(give_agency, 'null') <> 'null'), false) FROM access_invitations
+		WHERE email = $1 AND accepted_at IS NULL AND revoked_at IS NULL AND NOT awaiting_approval AND expires_at > $2`, email, now()).Scan(&invited, &own)
+	return err == nil && invited && !own
+}
+
 // setupExempt is true for Caller Whale's own owner and cofounder: they run the company, so they are not asked for their age, the terms or
 // their work when they sign in. Anyone else, and anyone when the authorization service cannot be asked, is asked as usual.
 func (s *server) setupExempt(ctx context.Context, id string) bool {

@@ -31,6 +31,8 @@
 .assistant-note { margin: 0; padding: 0 14px 10px; font-size: 12px; color: var(--muted); }
 @keyframes assistant-in { from { opacity: 0; transform: translateY(8px); } }
 @media (prefers-reduced-motion: reduce) { .assistant-hint, .assistant-panel, .assistant-log .typing span { animation: none; } .assistant-button { transition: none; } }
+/* A page that is one card with its buttons (an invitation, signing in or up): the hint would lie over them. */
+.page:has(main :is(.invite-page, .form-wrap)) > .assistant .assistant-hint { display: none; }
 @media (max-width: 520px) {
   .assistant { right: 12px; bottom: 12px; }
   .assistant-panel { height: min(560px, calc(100dvh - 90px)); }

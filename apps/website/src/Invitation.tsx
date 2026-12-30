@@ -10,7 +10,7 @@ import { steadyFetch } from "@callerwhale/auth-client/steady-fetch.js";
 // invitation is from and what it gives, shows the steps (an account, a confirmed email, the access), and does each one it can:
 // signed in with the right account, the invitation is claimed (an open link) and accepted at once.
 
-type Preview = { id: string; named?: boolean; card_name?: string; card_message?: string; email: string; org_name: string; owner_name: string; inviter_name: string; account_exists: boolean; scope: string; gives: string; open: boolean; email_hidden?: boolean; expires_at?: number };
+type Preview = { id: string; named?: boolean; card_name?: string; card_message?: string; email: string; org_name: string; owner_name: string; inviter_name: string; account_exists: boolean; scope: string; staff?: boolean; gives: string; open: boolean; email_hidden?: boolean; expires_at?: number };
 type About = { from: string; inviter: string; gives: string[]; expiresAt: number; email: string; open: boolean; accountExists: boolean; named?: boolean; emailHidden?: boolean; cardName?: string; cardMessage?: string };
 type Phase =
   | { kind: "loading" }
@@ -33,7 +33,8 @@ async function ask(auth: Auth, base: string, method: string, path: string, body?
 }
 
 const splitGives = (words: string) => words.split(/, plus | \+ /).map(part => part.trim()).filter(Boolean).map(part => part.replace(/of their own/, "of your own")).map(part => part.charAt(0).toUpperCase() + part.slice(1));
-const fromOf = (scope: string, org: string) => scope === "platform" ? "the Caller Whale team" : org || "an agency";
+/** Where an invitation is into: Caller Whale's own team only when it gives a place on it, not when it only gives an agency. */
+const fromOf = (scope: string, org: string, staff = true) => scope === "platform" ? staff ? "the Caller Whale team" : "Caller Whale" : org || "an agency";
 function untilWords(at: number) {
   if (!at) return "";
   const hours = Math.round((at * 1000 - Date.now()) / 3_600_000);
@@ -64,7 +65,7 @@ export function InvitationPage({ me, auth, authBase }: { me: Me | null; auth: Au
       .then(async response => {
         const body: Preview = await response.json().catch(() => ({}));
         if (!response.ok) { if (!me || named) setPhase({ kind: "ended", message: (body as { error?: string }).error || "This invitation link has ended or was already used." }); return; }
-        setAbout({ from: fromOf(body.scope, body.org_name), inviter: body.inviter_name || body.owner_name, gives: splitGives(body.gives || ""), expiresAt: body.expires_at || 0, email: body.email, open: body.open, accountExists: Boolean(body.account_exists), named: Boolean(body.named), emailHidden: Boolean(body.email_hidden), cardName: body.card_name || "", cardMessage: body.card_message || "" });
+        setAbout({ from: fromOf(body.scope, body.org_name, body.staff), inviter: body.inviter_name || body.owner_name, gives: splitGives(body.gives || ""), expiresAt: body.expires_at || 0, email: body.email, open: body.open, accountExists: Boolean(body.account_exists), named: Boolean(body.named), emailHidden: Boolean(body.email_hidden), cardName: body.card_name || "", cardMessage: body.card_message || "" });
         if (body.id) setId(body.id);
         if (!me) {
           // Signing in or up comes back here, with the key for an open link (it is claimed with it).
@@ -83,7 +84,7 @@ export function InvitationPage({ me, auth, authBase }: { me: Me | null; auth: Au
       if (key) { setPhase({ kind: "working", step: "Checking your invitation…" }); await ask(auth, authBase, "POST", `/v1/me/invitations/${encodeURIComponent(id)}/claim`, { key }); }
       setPhase({ kind: "working", step: "Checking your invitation…" });
       const item: Invitation = (await ask(auth, authBase, "GET", `/v1/me/invitations/${encodeURIComponent(id)}`)).invitation;
-      setAbout(current => ({ from: fromOf(item.scope, item.org_name || ""), inviter: item.inviter_name || item.owner_name || current?.inviter || "", gives: splitGives(givesWords(item)), expiresAt: item.expires_at, email: item.email, open: Boolean(item.open_link), accountExists: true, cardName: item.card_name || current?.cardName || "", cardMessage: item.card_message || current?.cardMessage || "" }));
+      setAbout(current => ({ from: fromOf(item.scope, item.org_name || "", Boolean(item.role)), inviter: item.inviter_name || item.owner_name || current?.inviter || "", gives: splitGives(givesWords(item)), expiresAt: item.expires_at, email: item.email, open: Boolean(item.open_link), accountExists: true, cardName: item.card_name || current?.cardName || "", cardMessage: item.card_message || current?.cardMessage || "" }));
       if (item.status === "blocked") { setPhase({ kind: "ended", message: `This invitation cannot be used yet: ${item.status_reason || "the agency has to fix something first."} Ask whoever invited you.` }); return; }
       setPhase({ kind: "working", step: "Giving you access…" });
       await ask(auth, authBase, "POST", `/v1/me/invitations/${encodeURIComponent(id)}/accept`);
