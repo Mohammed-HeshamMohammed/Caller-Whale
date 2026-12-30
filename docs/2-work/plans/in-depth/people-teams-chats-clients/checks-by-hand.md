@@ -34,7 +34,7 @@ container's network alias (`http://<alias>:<port>`), as the existing settings do
   `BILLING_TOKENS` is shorter than 32 characters. core-api is retired: remove that entry (or give it a 32+ character value) and redeploy.
 - **Notifications (corrected 2026-11-20):** it is deployed and running ("Caller Whale Notifications", alias `notifications`, port 8102,
   settings PORT NOTIFY_TOKENS NOTIFY_SMTP_HOST NOTIFY_SMTP_PORT NOTIFY_SMTP_USER NOTIFY_SMTP_PASSWORD NOTIFY_MAIL_FROM). The first read missed its row.
-  There is no ClamAV.
+  There is no ClamAV (added 2026-12-30).
 - **Gateway:** `ROUTES` already sends `gate.callerwhale.com` to `http://crm-core:8107` (verified). Missing: `AUTHZ_URL` and `AUTHZ_TOKEN` (step 35).
 - **CRM Core** has only `PORT DATABASE_URL AUTH_JWKS_URL AUTHZ_URL AUTHZ_TOKEN NOTIFY_URL CORS_ORIGINS IMPORT_DIR IMPORT_DB_ROLE
   MAX_IMPORT_MB LEARNING_URL LEARNING_TOKEN DIALER_TOKEN`. Missing from its row: `APP_URL`, `BILLING_URL/TOKEN`, `ASSISTANT_URL/TOKEN`,
@@ -68,7 +68,7 @@ container's network alias (`http://<alias>:<port>`), as the existing settings do
 | Caller Whale MCP | nothing new (`MCP_AUTH_TOKEN` is auth's `AUTH_MCP_TOKEN`) | — |
 | Caller Whale Messaging | nothing new | — |
 | Caller Whale Notifications | `NOTIFY_TOKENS`: add `crm-core=<token>` (T6) | Redeploy (the report, status, breach notice and support reply emails) |
-| ClamAV (new, step 38) | A new container from the open-source `clamav/clamav` image (`stable` tag), on the same network with the alias `clamav`, no domain, `CLAMD_CONF_StreamMaxLength=30M`; it needs about 3 GB of memory and downloads its virus list on start | Then set crm-core's `CLAMD_ADDR=clamav:3310` and redeploy crm-core, billing (the storage limit) and the gateway (shared-file links) |
+| ClamAV (new, step 38) | A new container from the open-source `clamav/clamav` image (tag `1.5`; running since 2026-12-30, with one processor core at most), on the same network with the alias `clamav`, port 3310, no domain, a volume at `/var/lib/clamav`, a memory limit of 2 GB. Settings: `CLAMD_CONF_StreamMaxLength=30M`, `CLAMD_CONF_ConcurrentDatabaseReload=no` and `FRESHCLAM_CONF_TestDatabases=no` (without the last two it needs about 3 GB while it renews its virus list, which it does once a day) | Then set crm-core's `CLAMD_ADDR=clamav:3310` and redeploy crm-core, billing (the storage limit) and the gateway (shared-file links) |
 | The website (landing-web) | nothing new | Redeploy (the /status page and the outage banner) |
 
 ## Outside accounts and their settings
@@ -523,9 +523,9 @@ Use throwaway agencies and the dialer's simulator (not yet deployed: run it loca
 
 | # | Do | Expect |
 |---|---|---|
-| F1 | As a caller holding a lead, upload a PDF | It shows "clean" within seconds and opens. |
+| F1 | As a caller holding a lead, upload a PDF | Its row shows "Clean" within seconds, and it opens. |
 | F2 | Rename a .exe to .pdf and upload it; upload a 30 MB PDF | Both refused. |
-| F3 | Upload the EICAR test file (from eicar.org) saved as a .pdf that starts with `%PDF-` | It shows as harmful and can't be opened. |
+| F3 | Upload a .docx with the EICAR test text (from eicar.org) as one of the files inside it | Its row shows "Harmful" and what the scan found, with no Download. |
 | F4 | As the caller, try to share the PDF with clients; as the team's lead, share it | The caller is refused; the team lead can. The client sees it and opening it is listed in its activity with their name. |
 | F5 | As the owner, make a link for "Title Co" for 1 day; open it in a private window; withdraw it; open again | It opens and the opening shows with the network; after withdrawing it says the link was withdrawn. |
 | F6 | Give a throwaway agency a membership with "File storage on leads (MB)" of 1, then upload a 2 MB file | Refused: storage full. |

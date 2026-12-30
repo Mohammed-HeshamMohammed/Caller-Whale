@@ -343,7 +343,7 @@ export function LeadsMap({ leads: held, total = 0, ask = null }) {
             </div>
           ) : (
             <p className="muted leads-map-list-count">
-              {(server ? server.total : listed.length).toLocaleString()} {server || onlyInView ? "in this area" : "leads"}
+              {server?.waiting && !server.total ? "Counting this area…" : `${(server ? server.total : listed.length).toLocaleString()} ${server || onlyInView ? "in this area" : "leads"}`}
             </p>
           )}
           {!listed.length && !server?.waiting && <p className="muted">No leads in this part of the map. Zoom out or move the map.</p>}

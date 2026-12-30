@@ -182,6 +182,10 @@ func (s *server) reviewable(q *req) ([]string, error) {
 	return out, nil
 }
 
+// recordingID is the dialer's own id of a call c that has a recording, "" when it has none: the page asks the dialer for a link that
+// plays it, because the one kept with the call stopped working ten minutes after the call.
+const recordingID = `CASE WHEN coalesce(c.details->>'recording_url', '') <> '' THEN c.operation_id::text ELSE '' END`
+
 // callsToReview answers GET /api/v1/qa/calls?agent=&reached=1&unreviewed=1: the recent calls of the people this person manages,
 // newest first, with their recording when there is one and whether this person reviewed them.
 func (s *server) callsToReview(q *req) error {
@@ -206,7 +210,7 @@ func (s *server) callsToReview(q *req) error {
 	seen, args := leadSeen(q.sc, "l", args)
 	calls, err := queryJSON(ctx, tx, `
 		SELECT jsonb_build_object('id', c.id, 'lead_id', c.lead_id, 'lead_name', l.name, 'agent_id', c.agent_id, 'outcome', c.outcome, 'meaning', c.meaning,
-			'occurred_at', c.occurred_at, 'recording_url', coalesce(c.details->>'recording_url', ''), 'talk_seconds', c.details->'talk_seconds',
+			'occurred_at', c.occurred_at, 'recording_id', `+recordingID+`, 'talk_seconds', c.details->'talk_seconds',
 			'reviewed', EXISTS (SELECT 1 FROM qa_reviews r WHERE r.call_id = c.id AND r.reviewer_id = $2::uuid))
 		FROM call_events c JOIN leads l ON l.id = c.lead_id
 		WHERE c.org_id = cw_org() AND c.agent_id = ANY($1::uuid[]) AND c.import_job_id IS NULL
@@ -358,7 +362,7 @@ func (s *server) listReviews(q *req) error {
 			'scorecard_id', r.scorecard_id, 'scorecard_name', s.name, 'items', coalesce(r.items, s.items), 'answers', r.answers, 'score', r.score, 'max_score', r.max_score,
 			'comment', r.comment, 'created_at', r.created_at, 'seen_at', r.seen_at, 'outcome', c.outcome, 'occurred_at', c.occurred_at,
 			'lead_id', CASE WHEN `+open+` THEN c.lead_id END, 'lead_name', CASE WHEN `+open+` THEN l.name ELSE '' END,
-			'recording_url', CASE WHEN `+open+` THEN coalesce(c.details->>'recording_url', '') ELSE '' END)
+			'recording_id', CASE WHEN `+open+` THEN `+recordingID+` ELSE '' END)
 		FROM qa_reviews r JOIN qa_scorecards s ON s.id = r.scorecard_id JOIN call_events c ON c.id = r.call_id JOIN leads l ON l.id = c.lead_id
 		LEFT JOIN people p ON p.user_id = r.reviewer_id LEFT JOIN people a ON a.user_id = r.agent_id
 		WHERE (r.agent_id = ANY($1::uuid[]) OR r.reviewer_id = $2::uuid) AND ($3 = '' OR r.agent_id::text = $3)

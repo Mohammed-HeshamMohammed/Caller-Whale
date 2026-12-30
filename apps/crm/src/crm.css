@@ -3997,6 +3997,9 @@ textarea {
   .document-row {
     flex-wrap: wrap;
   }
+  .document-row > div {
+    flex-basis: calc(100% - 47px); /* beside the picture; what the row offers goes under it */
+  }
   .notification-panel {
     right: -46px;
     width: min(340px, calc(100vw - 28px));
@@ -8354,6 +8357,7 @@ tbody tr.is-clickable { cursor: pointer; }
 .qa-review-form label { display: grid; gap: 6px; }
 .qa-review-form .qa-check { display: flex; }
 .qa-review-form audio, .qa-review-body audio { width: 100%; }
+.qa-review-form > .button { justify-self: start; }
 .qa-actions { display: flex; gap: 10px; flex-wrap: wrap; }
 .qa-items { list-style: none; margin: 8px 0; padding: 0; display: grid; gap: 4px; color: var(--danger-ink); }
 .qa-items li.done { color: var(--good-ink); }

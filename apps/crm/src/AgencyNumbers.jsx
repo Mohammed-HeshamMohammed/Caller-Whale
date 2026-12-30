@@ -118,7 +118,7 @@ function NumberList({ mine, owner, busy, work, notify }) {
     <Card title="Your numbers" subtitle="Choose who calls and texts new leads from each. A lead who already knows a number keeps it.">
       {mine.simulated && <p className="notice subtle">Calling is in practice mode: these numbers are not real yet.</p>}
       {mine.numbers.length === 0 ? (
-        <p className="body-copy">Your agency has no phone number yet. {owner ? "Take one below." : "The agency's owner can take some here."}</p>
+        <p className="body-copy">Your agency has no phone number yet. {!owner ? "The agency's owner can take some here." : numbersLeft(mine.buying, 0) + numbersToBuy(mine.buying) > 0 && "Take one below."}</p>
       ) : (
         <ul className="number-rows">
           {mine.numbers.map(number => {

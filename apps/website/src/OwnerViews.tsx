@@ -1,5 +1,6 @@
 import { PutIn } from "./DashboardBars.tsx";
 import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
+import { paymentNames } from "./plan-names.ts";
 import { workspaceRoleName } from "./roles.ts";
 import { CurrencySelect } from "./CurrencySelect.tsx";
 import { convertMinor, formatMinor, type Rates } from "./currency.ts";
@@ -315,7 +316,6 @@ function RatesManager({ request, auth, main, changed }: { changed: () => void; r
 }
 
 type PlanOption = { key: string; name: string; price_minor: number; currency: string; price: string; per_person?: boolean; limits?: Record<string, number | null> };
-const paymentNames: Record<string, string> = { trial: "Trial", free: "Free", manual: "Paid manually" };
 /** The limits staff can set with a membership, in the order the form shows them. Empty means unlimited. */
 const limitFields: { key: string; label: string }[] = [
   { key: "seats", label: "Seats (people who call)" },
@@ -350,7 +350,7 @@ export function GiveMembership({ request, auth, member, onClose, onGiven }: { re
     form.current?.querySelector("select")?.focus({ preventScroll: true });
   }, []);
   const plans = data?.plans || [];
-  const chosen = plans.find(option => option.key === (plan || plans[0]?.key));
+  const chosen = plans.find(option => option.key === plan);
   // The limits start from the chosen plan's and are filled in again whenever another plan is chosen.
   const [limits, setLimits] = useState<Record<string, string>>({});
   useEffect(() => {
@@ -388,7 +388,7 @@ export function GiveMembership({ request, auth, member, onClose, onGiven }: { re
     <div><h2 id="give-title">Give {member.name || member.email} a plan</h2><p className="muted">This opens their own workspace (or uses the one they have) and starts the plan. Their role is the one they hold in that workspace. Everyone else on their team is invited into it afterwards.</p></div>
     {error ? <p className="notice bad" role="alert">{error}</p> : <form className="staff-form" onSubmit={submit}>
       <div className="staff-fields">
-        <label>Plan<select value={plan || plans[0]?.key || ""} onChange={event => setPlan(event.target.value)} required>{plans.map(option => <option key={option.key} value={option.key}>{option.name}{option.price ? ` · ${money(option.price_minor, option.currency)} a month` : ""}</option>)}</select></label>
+        <label>Plan<select value={plan} onChange={event => setPlan(event.target.value)} required><option value="" disabled>Choose a plan</option>{plans.map(option => <option key={option.key} value={option.key}>{option.name}{option.price_minor > 0 ? ` · ${money(option.price_minor, option.currency)} a month` : ""}</option>)}</select></label>
         <label>How it is paid<select value={payment} onChange={event => setPayment(event.target.value)}>{Object.entries(paymentNames).map(([key, name]) => <option key={key} value={key}>{name}</option>)}</select></label>
         <label>Their role<select value={role} onChange={event => setRole(event.target.value)}>{(roles.length ? roles : [{ key: "owner", name: "Agency owner" }, { key: "solo", name: "Solo operator" }]).map(entry => <option key={entry.key} value={entry.key}>{entry.name}</option>)}</select></label>
         {payment === "trial" ? <label>Trial length (days)<input maxLength={4} inputMode="numeric" required value={days} onChange={event => setDays(event.target.value.replace(/\D/g, ""))} /></label> : <label>For how many months<input maxLength={4} inputMode="numeric" required value={months} onChange={event => setMonths(event.target.value.replace(/\D/g, ""))} /></label>}
