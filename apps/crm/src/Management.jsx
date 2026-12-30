@@ -9,6 +9,7 @@ import {
   FilePdf,
   GearSix,
   Handshake,
+  UsersThree,
   Timer,
   HardDrives,
   IdentificationCard,
@@ -40,6 +41,7 @@ import { Communication } from "./Communication.jsx";
 import { ServicesStatus } from "./ServicesStatus.jsx";
 import { ReportSchedules, maySchedule } from "./ReportSchedules.jsx";
 import { PhoneNumbers } from "./PhoneNumbers.jsx";
+import { Clients } from "./Clients.jsx";
 import { Badge, Select, Button, Card, Empty, Field, Modal, PageHeader, Person, DataTable, Status, count, downloadCsv, money, useTableView } from "./ui.jsx";
 
 const minutes = seconds => Math.round((seconds || 0) / 60);
@@ -448,6 +450,7 @@ export function Settings({ section = "workspace" }) {
           ...(state.remote && dialerBase() ? [{ id: "numbers", label: "Phone numbers", icon: Phone }] : []),
           ...(state.remote && dialerBase() ? [{ id: "carrier", label: "Carrier registration", icon: IdentificationCard }] : []),
           { id: "permissions", label: "People & permissions", icon: ShieldCheck },
+          ...(state.remote ? [{ id: "clients", label: "Clients", icon: UsersThree }] : []),
           { id: "integrations", label: "Communication", icon: Envelope },
           { id: "services", label: "Services & storage", icon: Database },
         ]
@@ -469,6 +472,7 @@ export function Settings({ section = "workspace" }) {
       {section === "numbers" && <AgencyNumbers key={state.remote.organizationId} notify={notify} />}
       {section === "carrier" && <CarrierRegistration notify={notify} />}
       {section === "statuses" && state.remote && <StatusRules notify={notify} />}
+      {section === "clients" && <Clients key={state.remote.organizationId} notify={notify} />}
       {section === "workspace" && state.remote && (
         <div className="two-columns">
           <WorkspaceDetails key={state.remote.organizationId} notify={notify} />

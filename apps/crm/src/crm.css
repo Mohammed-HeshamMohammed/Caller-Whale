@@ -9048,6 +9048,15 @@ html:has(.crm-window) {
 .settings-form { display: grid; gap: 14px; justify-items: stretch; }
 .settings-form > .notice, .settings-form > p, .settings-form .field { margin: 0; }
 .settings-actions { margin-top: 14px; }
+.client-links { display: grid; gap: 10px; justify-items: start; }
+.client-links small { display: block; font-size: 12px; }
+.client-figures { display: grid; gap: 12px; margin: 0; }
+.client-figures div { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
+.client-figures dt { color: var(--muted); font-size: 13px; }
+.client-figures dd { margin: 0; font-size: 16px; font-weight: 600; }
+.shared-deal { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+.shared-deal strong { font-size: 20px; }
+.client-links .switch-field + small { margin: 2px 0 0 41px; }
 .settings-label { display: block; margin-bottom: 4px; }
 .settings-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 .settings-inline { display: flex; align-items: end; gap: 10px; flex-wrap: wrap; }

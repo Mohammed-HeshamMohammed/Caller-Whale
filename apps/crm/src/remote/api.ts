@@ -3,6 +3,7 @@
 
 import { withKnownNames } from "./names.ts";
 import type { MayWrite } from "./dialer.ts";
+import type { Client, ClientSummary, Shares } from "../clients.ts";
 import { createAuth } from "@callerwhale/auth-client";
 import { steadyFetch } from "@callerwhale/auth-client/steady-fetch.js";
 import { leadFileType } from "../fileCheck.ts";
@@ -220,6 +221,8 @@ export const api = {
   memberStats: (from: string, to: string): Promise<any> => request("GET", `/api/v1/stats/members?from=${from}&to=${to}`).then(named),
   memberActivity: (user: string, before = 0): Promise<any> => request("GET", `/api/v1/stats/members/${encodeURIComponent(user)}/activity${before ? `?before=${before}` : ""}`),
   projects: () => request("GET", "/api/v1/projects"),
+  /** An empty source list, for a client: its leads are the client's from the start. */
+  addClientList: (name: string, clientId: string): Promise<{ id: string }> => request("POST", "/api/v1/projects", { name, client_id: clientId }),
   deleteProject: (id: string): Promise<any> => request("DELETE", `/api/v1/projects/${id}`, undefined, { timeout: 120000 }),
   /** The workspace's name and time zone (crm-core identity.go changeOrg); what is left out stays. */
   changeWorkspace: (body: { name?: string; timezone?: string }): Promise<{ id: string; name: string; timezone: string }> => request("PATCH", "/api/v1/organization", body),
@@ -230,7 +233,26 @@ export const api = {
   reportSchedules: (): Promise<ReportSchedule[]> => request("GET", "/api/v1/reports/schedules").then(answer => answer.schedules || []),
   addReportSchedule: (body: { frequency: string; team_id?: string; client_id?: string; to_client?: boolean }): Promise<{ id: string; next_at: string }> => request("POST", "/api/v1/reports/schedules", body),
   removeReportSchedule: (id: string): Promise<unknown> => request("DELETE", `/api/v1/reports/schedules/${encodeURIComponent(id)}`),
-  clients: (): Promise<{ id: string; name: string; own_business?: boolean; ended_at?: string | null; team_ids?: string[] }[]> => request("GET", "/api/v1/clients").then(answer => answer.clients || []),
+  /** Who the agency works for, with the people who joined for each and the teams on their work; the owner and admins change them (crm-core clients.go). */
+  clients: (): Promise<Client[]> => request("GET", "/api/v1/clients").then(answer => answer.clients || []),
+  addClient: (name: string): Promise<Client> => request("POST", "/api/v1/clients", { name }),
+  renameClient: (id: string, name: string): Promise<Client> => request("PATCH", `/api/v1/clients/${encodeURIComponent(id)}`, { name }),
+  linkClient: (id: string, kind: "members" | "teams", other: string, linked: boolean): Promise<unknown> =>
+    request(linked ? "PUT" : "DELETE", `/api/v1/clients/${encodeURIComponent(id)}/${kind}/${encodeURIComponent(other)}`, linked ? {} : undefined),
+  /** Who outside the agency sees a lead, for whoever may hand it out. */
+  leadShares: (id: string): Promise<Shares> => request("GET", `/api/v1/leads/${encodeURIComponent(id)}/shares`),
+  /** Shares a lead with one person, or (no person) with everyone of its client, or stops it. Asked for at once, not queued: it says it is done only when it is. */
+  shareLead: async (id: string, userId: string, shared: boolean): Promise<void> => {
+    const answer = await request("POST", "/api/v1/ops", { id: crypto.randomUUID(), kind: userId ? "lead.share" : "lead.share_client", payload: { id, shared, ...(userId && { user_id: userId }) } });
+    if (!["applied", "duplicate"].includes(answer.status)) throw new Error(answer.message || "That could not be saved.");
+  },
+  /** Shows a deal's stage, amount and closing date to the client who sees its lead, or stops it. */
+  shareDeal: async (id: string, shared: boolean): Promise<void> => {
+    const answer = await request("POST", "/api/v1/ops", { id: crypto.randomUUID(), kind: "deal.share_client", payload: { id, shared } });
+    if (!["applied", "duplicate"].includes(answer.status)) throw new Error(answer.message || "That could not be saved.");
+  },
+  /** The totals of a client's work: for the owner and admins, and for that client's own people. */
+  clientSummary: (id: string): Promise<ClientSummary> => request("GET", `/api/v1/clients/${encodeURIComponent(id)}/summary`),
   /** The agency's email to leads: its postal address, how long a reply may wait, and the domains it sends from (crm-core email.go). */
   emailSettings: (): Promise<EmailSettings> => request("GET", "/api/v1/email/settings"),
   saveEmailSettings: (body: { postal_address?: string; wait_minutes?: number }): Promise<EmailSettings> => request("PUT", "/api/v1/email/settings", body),

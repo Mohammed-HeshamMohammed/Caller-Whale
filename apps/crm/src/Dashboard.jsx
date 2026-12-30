@@ -6,6 +6,7 @@ import { ROLES, greeting, today } from "./data.ts";
 import { callbackLabel, capability, conversationPath, dayLabel, leadCounts, personalProfile, visibleLeads, visibleTasks, visibleThreads } from "./model.ts";
 import { useCrm } from "./context.jsx";
 import { activeTeam } from "./team-switch.ts";
+import { ClientFigures } from "./Clients.jsx";
 import { needsGoal, openGoals, useGoals } from "./remote/goals.ts";
 import { Badge, Button, Card, Empty, LeadLink, RoundButton, Status, count, money, PageHeader, propertyFacts } from "./ui.jsx";
 
@@ -268,6 +269,7 @@ export function Dashboard() {
           )}
         </div>
         <div className="dashboard-right">
+          {isClient && state.remote && <ClientFigures />}
           {!isClient && (
             <Card title="Team activity" subtitle="The story behind the records.">
               {history.slice(0, 4).map(item => (

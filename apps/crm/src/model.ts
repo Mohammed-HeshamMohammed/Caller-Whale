@@ -496,6 +496,7 @@ export function reducer(state, action) {
       const change: Record<string, any> = {};
       for (const key of ["title", "date", "time", "assignee", "priority", "type"])
         if (typeof action.change[key] === "string") change[key] = action.change[key].trim();
+      if (typeof action.change.shared === "boolean") change.shared = action.change.shared;
       if ("title" in change && !change.title) return state;
       return {
         ...state,

@@ -5,6 +5,7 @@ import { importStatusMessage } from "./remote/source-list-imports.js";
 import { IMPORT_FIELDS, SOURCE_IMPORT_FIELDS, follow, mappingBody, mappingProblem, uploadFile } from "./remote/imports.ts";
 import { useCrm } from "./context.jsx";
 import { NumberChoice, showNumber } from "./PhoneNumbers.jsx";
+import { workingClients } from "./clients.ts";
 import { SourceRows } from "./SourceRows.jsx";
 import { Badge, Breadcrumb, Button, Card, Checkbox, Field, PageHeader, Select, downloadCsv } from "./ui.jsx";
 import { LiquidProgress } from "./LiquidProgress.jsx";
@@ -194,12 +195,24 @@ export function ServerImport({ resume = "", initialFile = null, projectId = null
   const [merges, setMerges] = useState(null);
   const [keepLast, setKeepLast] = useState(false);
   const [numbers, setNumbers] = useState(""); // what agents see of the new leads' phone numbers
+  const [clients, setClients] = useState([]);
+  const [client, setClient] = useState(""); // whose leads a new list holds; "" is the agency's own business
+  const clientList = useRef({}); // the list made for that client, kept for another try of the same upload
   const input = useRef(null);
   const stop = useRef(new AbortController());
   const uploading = useRef(false);
   const startedRoute = useRef(false);
   const lastStatus = useRef(null);
   useEffect(() => () => stop.current.abort(), []);
+  const asksWhose = !projectId && !resume;
+  useEffect(() => {
+    if (!asksWhose) return;
+    let live = true;
+    api.clients().then(listed => live && setClients(workingClients(listed)), () => {}); // not known: the list is the agency's own, as before
+    return () => {
+      live = false;
+    };
+  }, [asksWhose]);
 
   async function track(id) {
     try {
@@ -237,11 +250,12 @@ export function ServerImport({ resume = "", initialFile = null, projectId = null
     }
     uploading.current = true;
     try {
+      if (client && !clientList.current[client]) clientList.current[client] = (await api.addClientList(name.trim() || file.name.replace(/\.[^.]+$/, ""), client)).id;
       const queued = await uploadFile(file, {
         name: name.trim() || undefined,
         hasHeader: header,
         skipTracing,
-        projectId: projectId || undefined,
+        projectId: projectId || clientList.current[client] || undefined,
         resumeId: job?.status === "uploading" ? job.id : undefined,
         signal: stop.current.signal,
         onProgress: ({ sent: bytes, total, job: started }) => {
@@ -408,6 +422,16 @@ export function ServerImport({ resume = "", initialFile = null, projectId = null
             {!canResumeUpload && <Field label="List name">
               <input value={name} onChange={(event) => setName(event.target.value)} placeholder="Austin owners" maxLength={200} />
             </Field>}
+            {!canResumeUpload && clients.length > 0 && (
+              <Field label="Whose leads are these?" help="A client's leads are kept apart from the others. The client sees only the ones you share.">
+                <Select aria-label="Whose leads are these?" value={client} onChange={(event) => setClient(event.target.value)}>
+                  <option value="">Our own</option>
+                  {clients.map((item) => (
+                    <option key={item.id} value={item.id}>{item.name}</option>
+                  ))}
+                </Select>
+              </Field>
+            )}
             {!canResumeUpload && <Checkbox checked={header} onChange={(event) => setHeader(event.target.checked)} label="The first row names each column" />}
             {!canResumeUpload && <Checkbox checked={skipTracing} onChange={(event) => setSkipTracing(event.target.checked)} label="This list is for skip tracing: it has addresses but no phone numbers or emails yet" />}
             <div className="import-actions">
