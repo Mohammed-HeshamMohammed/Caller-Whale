@@ -3,7 +3,8 @@ import { AgencyPhoneNumbers } from "./AgencyPhoneNumbers.tsx";
 import type { Auth } from "@callerwhale/auth-client";
 import type { Api } from "./OwnerViews.tsx";
 import { describeEntry, type HistoryEntry } from "./AccessHistory.tsx";
-import { workspaceRoleName } from "./roles.ts";
+import { paymentNames, planText, usePlanNames } from "./plan-names.ts";
+import { prettyRole, workspaceRoleName } from "./roles.ts";
 import { AgencyLimits } from "./PlatformOps.tsx";
 import { gatewayCall } from "./ReviewsInbox.tsx";
 import { SavedViews } from "./StaffTools.tsx";
@@ -35,6 +36,7 @@ export function riskOf(a: Agency): string[] {
 
 /** Every agency, searchable, with the ones that may need a call first; one opens on its own page. */
 export function Agencies({ request, auth, canManage, canAct, openOrg, onOpen, onPerson }: { request: Api; auth: Auth; canManage: boolean; canAct: boolean; openOrg: string; onOpen: (org: string) => void; onPerson: (user: string) => void }) {
+  const planNames = usePlanNames(request);
   const [list, setList] = useState<Agency[] | null>(null);
   const [plansMissing, setPlansMissing] = useState(false);
   const [error, setError] = useState("");
@@ -54,7 +56,7 @@ export function Agencies({ request, auth, canManage, canAct, openOrg, onOpen, on
     if (filter === "paused") return a.paused;
     return true;
   }).sort((a, b) => riskOf(b).length - riskOf(a).length || a.name.localeCompare(b.name)), [list, query, filter]);
-  if (openOrg) return <AgencyPage request={request} auth={auth} canManage={canManage} canAct={canAct} org={openOrg} onBack={() => onOpen("")} onPerson={onPerson} />;
+  if (openOrg) return <AgencyPage request={request} auth={auth} planNames={planNames} canManage={canManage} canAct={canAct} org={openOrg} onBack={() => onOpen("")} onPerson={onPerson} />;
   // Only what is on the screen counts: a search narrows what was ticked.
   const ticked = shown.filter(a => chosen.includes(a.org_id)).map(a => a.org_id);
   const giveAll = async () => {
@@ -86,7 +88,7 @@ export function Agencies({ request, auth, canManage, canAct, openOrg, onOpen, on
         <td><button type="button" className="staff-text-button" onClick={() => onOpen(a.org_id)}>{a.name || "Unnamed agency"}</button></td>
         <td>{a.owner_name || "—"}<small className="admin-member-email">{a.owner_email}</small></td>
         <td>{a.members}</td>
-        <td>{a.plan ? `${a.plan}${a.plan_status === "trialing" ? " (trial)" : ""}` : "—"}{a.period_end ? <small className="admin-member-email">until {date(a.period_end)}</small> : null}</td>
+        <td>{planText(planNames, a.plan, a.plan_status) || "—"}{a.period_end ? <small className="admin-member-email">until {date(a.period_end)}</small> : null}</td>
         <td>{riskOf(a).length ? <ul className="agency-risks">{riskOf(a).map(why => <li key={why}>{why}</li>)}</ul> : <span className="muted">Fine</span>}</td>
       </tr>)}
     </tbody></table></div>}
@@ -96,7 +98,7 @@ export function Agencies({ request, auth, canManage, canAct, openOrg, onOpen, on
 type AgencyCalls = { calls: number; reached: number; phone: { calls: number; answered: number; callers: number; minutes: number } | null };
 
 /** One agency on one page: owner, plan, standing, people and when they were last active, teams, support, invitations and history. */
-function AgencyPage({ request, auth, canManage, canAct, org, onBack, onPerson }: { request: Api; auth: Auth; canManage: boolean; canAct: boolean; org: string; onBack: () => void; onPerson: (user: string) => void }) {
+function AgencyPage({ request, auth, planNames, canManage, canAct, org, onBack, onPerson }: { request: Api; auth: Auth; planNames: Record<string, string>; canManage: boolean; canAct: boolean; org: string; onBack: () => void; onPerson: (user: string) => void }) {
   const [data, setData] = useState<any>(null);
   // The CRM keeps these: undefined while they load, null when the CRM cannot be reached.
   const [numbers, setNumbers] = useState<AgencyCalls | null | undefined>();
@@ -122,7 +124,7 @@ function AgencyPage({ request, auth, canManage, canAct, org, onBack, onPerson }:
       {second.prompt}
       {message && <p className="notice" role="status">{message}</p>}
       <div className="agency-facts">
-        <div><span className="muted">Plan</span><strong>{data.plan ? data.plan.plan || "None" : "Unknown"}</strong><small>{!data.plan ? "Billing did not answer" : data.plan.status === "trialing" ? "Trial" : data.plan?.payment || ""}{data.plan?.period_end ? ` · until ${date(data.plan.period_end)}` : ""}</small></div>
+        <div><span className="muted">Plan</span><strong>{data.plan ? planText(planNames, data.plan.plan) || "None" : "Unknown"}</strong><small>{!data.plan ? "Billing did not answer" : data.plan.status === "trialing" ? "Trial" : paymentNames[data.plan.payment] || prettyRole(data.plan.payment || "")}{data.plan?.period_end ? ` · until ${date(data.plan.period_end)}` : ""}</small></div>
         <div><span className="muted">People</span><strong>{(data.people || []).length}</strong><small>{data.seats?.seats ? `${data.seats.used ?? ""} of ${data.seats.seats} seats` : ""}</small></div>
         <div><span className="muted">Standing</span><strong>{data.standing?.paused ? "Paused" : data.standing?.stage || "Working"}</strong><small>{data.standing?.unpaid_since ? `Unpaid since ${date(data.standing.unpaid_since)}` : ""}</small></div>
         <div><span className="muted">Support access</span><strong>{data.support?.until && data.support.until * 1000 > Date.now() ? "Open" : "Closed"}</strong><small>{data.support?.until && data.support.until * 1000 > Date.now() ? `until ${new Date(data.support.until * 1000).toLocaleString()}` : "The owner grants it"}</small></div>

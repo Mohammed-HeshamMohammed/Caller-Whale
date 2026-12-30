@@ -271,6 +271,9 @@ func TestTheAgencyListHasEachOwnerAndPlan(t *testing.T) {
 			if agency["owner_email"] != "a@example.com" || agency["plan"] != "team" || agency["plan_status"] != "trialing" {
 				t.Errorf("the agency with a plan: %v", agency)
 			}
+			if owner, _ := agency["owner_name"].(string); owner == "" || agency["name"] != owner+"'s workspace" {
+				t.Errorf("an agency without a name is called after its owner: %v", agency)
+			}
 		case second:
 			if agency["owner_email"] != "b@example.com" || agency["plan"] != "" {
 				t.Errorf("the agency without a plan: %v", agency)
@@ -306,8 +309,8 @@ func TestTheAgencyListHasEachOwnerAndPlan(t *testing.T) {
 		t.Errorf("billing's plans: %v", got)
 	}
 	one := w.call("GET", "/v1/admin/agencies/"+mgmtOrg, nil, token["support@example.com"])
-	if plan, _ := one.body["plan"].(map[string]any); plan["plan"] != "solo" || plan["payment"] != "stripe" {
-		t.Errorf("one agency: %d %v", one.status, one.body["plan"])
+	if plan, _ := one.body["plan"].(map[string]any); plan["plan"] != "solo" || plan["payment"] != "stripe" || one.body["name"] != "Blue Door Homes" {
+		t.Errorf("one agency: %d %v %v", one.status, one.body["name"], one.body["plan"])
 	}
 	if lines, err := w.s.weekLines(context.Background()); err != nil || !strings.Contains(strings.Join(lines, " "), "Plans ending in the next 14 days: 1.") {
 		t.Errorf("the week counts what ends, not what was canceled: %v %v", lines, err)
