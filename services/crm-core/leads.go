@@ -36,10 +36,14 @@ func leadSearch(q *req) (where string, args []any, term string, err error) {
 			args = append(args, "%"+digits+"%")
 			phone = `translate(l.phone, '` + phoneMarks + `', '') LIKE $3`
 		}
+		name := `l.name` + plain + ` ILIKE $1`
+		if q.sc.maskPhones {
+			name, phone, args = searchMasked(q.sc, term, name, phone, args)
+		}
 		// Every lead of the workspace is looked at: the row rules keep an index from finding text (a rule comes before any test that could
 		// show a hidden row), so what is read is kept small instead, in the indexes leads_search and properties_search (db.go), never the
 		// leads themselves. The workspace is named here because the rules alone do not lead to its part of an index.
-		where = `l.org_id = cw_org() AND l.deleted_at IS NULL AND (l.name` + plain + ` ILIKE $1 OR (l.email <> '' AND l.email` + plain + ` ILIKE $1) OR (l.phone <> '' AND ` + phone + `)
+		where = `l.org_id = cw_org() AND l.deleted_at IS NULL AND (` + name + ` OR (l.email <> '' AND l.email` + plain + ` ILIKE $1) OR (l.phone <> '' AND ` + phone + `)
 			OR l.property_id IN (SELECT a.id FROM properties a WHERE a.org_id = cw_org() AND (a.address` + plain + ` ILIKE $1 OR a.city` + plain + ` ILIKE $2 OR a.postal_code` + plain + ` ILIKE $2))) AND `
 	}
 	// The person's own scopes are written into the query (leadVisible): the cw_visible_lead function runs a query for every lead it is asked
@@ -90,6 +94,27 @@ func leadSearch(q *req) (where string, args []any, term string, err error) {
 		where += ` AND l.stage = $` + strconv.Itoa(len(args))
 	}
 	return where, args, term, nil
+}
+
+// searchMasked is a search's tests of a lead's name and phone for someone who may see its number masked: a search must not find out, digit by
+// digit, a number that is hidden from them (nor a lead's name that is its number). The last four digits they see find it, and so does the
+// whole number, which they then have already.
+func searchMasked(sc scope, term, name, phone string, args []any) (string, string, []any) {
+	args = append(args, uuidArray(sc.fullTeams))
+	shown := `coalesce(l.show_number, l.team_id = ANY($` + strconv.Itoa(len(args)) + `::uuid[]), false)`
+	phone = `(` + shown + ` AND ` + phone + `)`
+	digits := onlyDigits(term)
+	if len(digits) < 3 || strings.ContainsFunc(term, isNotPhone) {
+		return name, phone, args
+	}
+	plain := `translate(l.phone, '` + phoneMarks + `', '')`
+	if len(digits) <= 4 {
+		phone = `(` + phone + ` OR right(` + plain + `, 4) LIKE $3)`
+	} else if len(digits) >= 10 {
+		args = append(args, "%"+digits[len(digits)-10:])
+		phone = `(` + phone + ` OR ` + plain + ` LIKE $` + strconv.Itoa(len(args)) + `)`
+	}
+	return `(` + shown + ` AND ` + name + `)`, phone, args
 }
 
 // leadPlace joins a lead's property. The workspace is named so that properties_search answers it, not the properties themselves.
@@ -251,7 +276,7 @@ func (s *server) leadDetails(q *req) error {
 	for name, sql := range map[string]string{
 		"tasks":    taskVisible + ` AND t.lead_id = $1`,
 		"notes":    `SELECT to_jsonb(n) FROM notes n WHERE n.lead_id = $1 AND cw_note_seen(n.visibility)`,
-		"calls":    `SELECT ` + callAs(leadTeam) + ` FROM call_events c WHERE c.lead_id = $1 AND (NOT cw_external() OR c.shared_with_client)`,
+		"calls":    `SELECT ` + callAs(callsLead) + ` FROM call_events c WHERE c.lead_id = $1 AND (NOT cw_external() OR c.shared_with_client)`,
 		"handoffs": `SELECT to_jsonb(h) FROM handoffs h WHERE h.lead_id = $1 AND NOT cw_external()`,
 		// Co-owners: other leads at the same property under another name, each kept as its own lead (linkCoOwners).
 		"related": `SELECT jsonb_build_object('id', b.id, 'name', b.name, 'kind', k.kind) FROM lead_links k JOIN leads b ON b.id = k.related_id

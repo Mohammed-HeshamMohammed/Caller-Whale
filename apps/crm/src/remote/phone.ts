@@ -37,6 +37,8 @@ type Caller = { id: string; leadID: string; name: string; phone: string; to: str
 type PhoneState = {
   device: "off" | "connecting" | "ready" | "simulated" | "error";
   deviceError: string;
+  /** True while the agency has no number to call from. */
+  noNumber: boolean;
   status: string;
   /** When this device last saw the status change (ms), for the break screen's clock. */
   statusSince?: number;
@@ -52,7 +54,7 @@ type PhoneState = {
 /** The statuses that take no calls (D427), in words. "available" is shown as Taking calls. */
 export const NOT_CALLING: Record<string, string> = { break: "on Break", meeting: "in a Meeting", off: "Off" };
 
-let state: PhoneState = { device: "off", deviceError: "", status: "off", call: null, wrapUp: null, incoming: null, muted: false, mic: null, expectRing: 0 };
+let state: PhoneState = { device: "off", deviceError: "", noNumber: false, status: "off", call: null, wrapUp: null, incoming: null, muted: false, mic: null, expectRing: 0 };
 // A call of our own, or one answered in the browser phone (incoming, or a team lead listening in), keeps the session from idling out.
 setCallCheck(() => Boolean(state.call || rtcCall));
 const listeners = new Set<() => void>();
@@ -89,7 +91,8 @@ export async function startPhone(): Promise<void> {
   set({ device: "connecting", deviceError: "" });
   try {
     const own = await phoneApi.status();
-    const mine = (own.people || [])[0];
+    set({ noNumber: Boolean(own.no_number) });
+    const mine = own.mine || (own.people || [])[0]; // `people` is everybody the person sees, in no order
     if (mine) set({ status: mine.status === "on_call" ? "available" : mine.status });
     const login = await phoneApi.token();
     if (login.simulated) { set({ device: "simulated" }); return; }

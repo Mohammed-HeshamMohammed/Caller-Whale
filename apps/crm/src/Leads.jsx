@@ -5,8 +5,9 @@ import { PropertyMap } from "./PropertyMap.jsx";
 import { LeadsMap } from "./LeadsMap.jsx";
 import { coordinates } from "./skiptrace-fields.ts";
 import { Archive, ArrowUpRight, ArrowLeft, Plus, Phone, Envelope, Handshake, Clock, FileText, CheckCircle, Export, HouseLine } from "@phosphor-icons/react";
-import { LEAD_STAGES, ROLES, firstDue, today } from "./data.ts";
+import { LEAD_STAGES, ROLES, firstDue, shownAt, today } from "./data.ts";
 import { AssignLeadsDialog } from "./AssignLeads.jsx";
+import { NumberChoice, showNumber } from "./PhoneNumbers.jsx";
 import { archivedLeads, callbackLabel, canEditLead, capability, companyName, noteSeenBy, scopedLeads, uid, visibleLeads, teamNames, assignableNames } from "./model.ts";
 import { CallHistory, NewDealModal } from "./Work.jsx";
 import { HandoffDialog } from "./HandoffDialog.jsx";
@@ -15,7 +16,7 @@ import { SkeletonRows } from "./Skeleton.jsx";
 import { useLeadDetails, useLeadPage } from "./useLeadPage.js";
 import { leadSource } from "./lead-source.ts";
 import { activeTeam, hasTeamSwitch } from "./team-switch.ts";
-import { STEP_TYPES, nextStepOf } from "./next-step.ts";
+import { STEP_TYPES, localKey, nextStepOf } from "./next-step.ts";
 import { api, request } from "./remote/api.ts";
 import { PHONE_PATTERN } from "@callerwhale/phone-numbers";
 import { LEAD_FILE_ENDINGS, leadFileProblem } from "./fileCheck.ts";
@@ -101,7 +102,7 @@ export function Leads() {
   );
   // Newest first, so an import's leads show at the top as each batch is added (the table's own sorting still applies on top).
   const newestFirst = useMemo(() => [...windowLeads].sort((a, b) => String(b.createdAt || "").localeCompare(String(a.createdAt || ""))), [windowLeads]);
-  const nowStamp = (() => { const d = new Date(); const pad = n => String(n).padStart(2, "0"); return `${today()}T${pad(d.getHours())}:${pad(d.getMinutes())}`; })();
+  const nowStamp = localKey();
   const callbackDue = lead => Boolean(lead.callback) && `${lead.callbackDate || today()}T${lead.callback}` <= nowStamp;
   const base = serverMode ? served.ids.map(id => byId.get(id)).filter(Boolean) : newestFirst;
   // Phone quality and "callback due" filter what this device holds; on a big workspace the server pages, so they are not offered there.
@@ -199,8 +200,8 @@ export function Leads() {
   function exportRows() {
     if (serverMode) return exportFromServer();
     downloadCsv("callerwhale-visible-leads.csv", [
-      ["Owner", "Property", "City", "Stage", "Assigned to"],
-      ...leads.map(lead => [lead.name, lead.address, lead.city, lead.stage, lead.assignee]),
+      ["Owner", "Phone", "Email", "Property", "City", "Stage", "Assigned to"],
+      ...leads.map(lead => [lead.name, lead.phone, lead.email, lead.address, lead.city, lead.stage, lead.assignee]),
     ]);
     notify("Visible leads exported");
   }
@@ -259,7 +260,7 @@ export function Leads() {
         )}
         {state.remote && (
           <div className="refresh-controls">
-            <Button onClick={refresh} title={"Updated " + refreshedAt.toLocaleTimeString()}>
+            <Button onClick={refresh} title={"Updated " + shownAt(refreshedAt, { timeStyle: "medium" })}>
               Refresh
             </Button>
             <Checkbox
@@ -676,7 +677,7 @@ export function LeadDetail({ id }) {
               )}
               <div className="row">
                 <HouseLine size={17} />
-                <small>One property · linked to {state.leads.filter(item => item.name === lead.name).length} lead record</small>
+                <small>One property · {coOwners.length ? `linked to ${coOwners.length + 1} lead records` : "linked to this lead only"}</small>
               </div>
             </div>
           </div>
@@ -753,7 +754,7 @@ export function LeadDetail({ id }) {
                 {notes.map(item => {
                   // Connected: my note is one I wrote (by account), whatever my role; the demo compares the persona's name.
                   const mine = state.remote ? Boolean(item.authorId) && item.authorId === state.remote.user?.id : item.actor === ROLES[state.role].person;
-                  const manage = !client && (mine || editable);
+                  const manage = !client && (mine || (editable && capability(state, "assign"))); // somebody else's note is its author's, or a team lead's, to change
                   return (
                     <article className="note" key={item.id}>
                       {editingNote?.id === item.id ? (
@@ -992,6 +993,16 @@ export function LeadDetail({ id }) {
                 </div>
               ))}
               {(lead.owners || []).length > 1 && <p className="muted">Owners: {lead.owners.join(", ")}</p>}
+              {state.remote && lead.phone && editable && capability(state, "assign") && (
+                <NumberChoice
+                  value={lead.showNumber == null ? "" : lead.showNumber ? "show" : "hide"}
+                  unchosen="As the owner set for the team"
+                  onChange={choice => {
+                    dispatch({ type: "UPDATE_LEAD", id, change: { showNumber: showNumber(choice) } });
+                    notify("Saved what agents see of this number");
+                  }}
+                />
+              )}
               {capability(state, "message") && <Button onClick={() => navigate("work/inbox?lead=" + id)}>Open conversation</Button>}
               <Status value={lead.verdict} />
             </Card>
@@ -1397,7 +1408,7 @@ function LeadDocuments({ lead, client }) {
           <div>
             <strong>{file.name}</strong>
             <small>
-              {fileSize(file.size)} · {file.uploaded_label || "Someone"} · {new Date(file.created_at).toLocaleString()}
+              {fileSize(file.size)} · {file.uploaded_label || "Someone"} · {shownAt(file.created_at)}
             </small>
             {file.scan === "infected" && <p className="field-error">The virus scan found something harmful in this file{file.scan_note ? ` (${file.scan_note})` : ""}, so it can't be opened. Ask for a clean copy.</p>}
           </div>
@@ -1422,7 +1433,7 @@ function LeadDocuments({ lead, client }) {
         </div>
       )}
       {error && <p className="field-error">{error}</p>}
-      {!client && lead.datasetId && (
+      {!client && lead.datasetId && ROLES[state.role].pages.includes("lists") && (
         <div className="document-row">
           <FileText size={32} weight="light" />
           <div>
@@ -1472,7 +1483,7 @@ function PhoneHistory({ lead }) {
                       <>
                         {phone.last.outcome}
                         <small className="muted">
-                          {[phone.last.at ? new Date(phone.last.at).toLocaleString() : "", phone.last.agent].filter(Boolean).join(" · ")}
+                          {[phone.last.at ? shownAt(phone.last.at) : "", phone.last.agent].filter(Boolean).join(" · ")}
                         </small>
                       </>
                     ) : (

@@ -3,6 +3,7 @@
 // the server refuses), and catches up by message number. It listens on the live server when there is one, and asks again
 // every few seconds either way, so a missed live update is only a short delay.
 
+import { shownAt, wallParts } from "../data.ts";
 import { request } from "./api.ts";
 
 const remembered = key => {
@@ -39,9 +40,8 @@ const lower = (id: string) => String(id || "").toLowerCase();
 export function messageTime(iso: string, now = new Date()) {
   const at = new Date(iso);
   if (Number.isNaN(at.getTime())) return "";
-  return at.toDateString() === now.toDateString()
-    ? at.toLocaleTimeString("en-US", { hour: "2-digit", minute: "2-digit", hour12: false })
-    : at.toLocaleDateString("en-US", { month: "short", day: "numeric" });
+  const [on, clock] = wallParts(at);
+  return on === wallParts(now)[0] ? clock : shownAt(at, { month: "short", day: "numeric" }, "en-US");
 }
 
 /** One server message as the Inbox draws it. `all` is the conversation's loaded messages, to find the one a reply answers. */
@@ -87,6 +87,7 @@ export function toThread(conversation: ServerConversation, messages: ServerMessa
     id: conversation.id,
     chat: true, // lives in the messaging service, not in this device's records
     channel: kind === "direct" ? "Team" : kind === "client" ? "Partner" : "Group",
+    ...(kind === "announcements" ? { announcements: true } : {}),
     title: kind === "client" ? agency || clientName || "Client" : kind !== "direct" ? conversation.title : other ? nameOf(other.user_id) : "Direct chat",
     leadId: null,
     members,
@@ -259,9 +260,9 @@ export class Messaging {
     this.emit();
   }
 
-  private settle(id: string, messageId: string, failed: boolean) {
+  private settle(id: string, messageId: string, failed: false | string) {
     const waiting = this.unsent.get(id) || [];
-    this.unsent.set(id, failed ? waiting.map(item => (item.id === messageId ? { ...item, draft: true, at: "Not sent" } : item)) : waiting.filter(item => item.id !== messageId));
+    this.unsent.set(id, failed ? waiting.map(item => (item.id === messageId ? { ...item, draft: true, at: "", problem: failed } : item)) : waiting.filter(item => item.id !== messageId));
   }
 
   /** Sends text or a poll. It shows at once; the id is made here, so a retry after a lost reply saves it once. */
@@ -288,9 +289,10 @@ export class Messaging {
       this.settle(id, messageId, false);
       await this.refresh();
     } catch (error) {
-      this.settle(id, messageId, true);
+      const why = error?.message || "The message was not sent.";
+      this.settle(id, messageId, why);
       this.emit();
-      this.onError(error?.message || "The message was not sent.");
+      this.onError(why);
     }
   }
 

@@ -1,15 +1,16 @@
 // What was changed on a lead, its deal and its handoffs, in words. The server keeps every change (crm-core lead_history.go) and sends who, when,
 // and what it went from and to; calls and notes are records of their own, which the pages already have.
+import { shownAt } from "./data.ts";
 import { knownAs } from "./remote/names.ts";
 
 type Values = Record<string, any>;
-export type HistoryEvent = { id: number; at: string; actor_id: string | null; actor: string; entity: string; action: string; was: Values; now: Values; changed: string[] };
+export type HistoryEvent = { id: number | string; at: string; actor_id: string | null; actor: string; entity: string; action: string; was: Values; now: Values; changed: string[] };
 export type HistoryItem = { id: string; leadId: string; actor: string; text: string; kind: string; time: string; occurredAt: string };
 
 // A lead's other fields, which the server only names.
 const FIELDS: Record<string, string> = {
   name: "name", phone: "phone", email: "email", verdict: "phone quality", next_action: "next step", next_action_at: "callback", qualification: "answers",
-  sent_to: "destination", value_amount: "property value", source: "source",
+  sent_to: "destination", value_amount: "property value", source: "source", show_number: "choice of who sees the phone number",
 };
 const ONE_LINE: Record<string, string> = {
   "lead.created": "Added this lead",
@@ -40,11 +41,13 @@ const day = (value: any): string => {
 export function changeText(event: HistoryEvent, nameOf: (_id: string) => string): string {
   const { action, entity, was = {}, now = {}, changed = [] } = event;
   if (ONE_LINE[action]) return ONE_LINE[action];
+  if (action === "lead.imported") return "Added from the list " + now.list;
+  if (action === "lead.in_list") return "Also found in the list " + now.list;
   const said: string[] = [];
   if (entity === "handoff") {
     if (action === "handoff.requested") said.push("Asked " + nameOf(now.to_user) + " to take this lead");
   } else if (entity === "deal") {
-    if (action === "deal.created") return "Opened a deal: " + (now.amount == null ? "no offer yet" : amount(now.amount, now.currency)) + ", " + now.stage;
+    if (action === "deal.created") return "Opened a deal: " + (now.amount == null ? "no offer yet" : amount(now.amount, now.currency)) + (now.stage ? ", " + now.stage : "");
     const currency = now.currency || was.currency;
     if (now.stage && now.stage !== was.stage) said.push("Deal moved from " + was.stage + " to " + now.stage + (now.outcome_reason ? " (" + now.outcome_reason + ")" : ""));
     if ("amount" in now) said.push("Offer changed from " + amount(was.amount, currency) + " to " + amount(now.amount, currency));
@@ -72,7 +75,7 @@ export function historyItems(leadId: string, events: HistoryEvent[], nameOf: (_i
   return events.flatMap(event => {
     const text = changeText(event, nameOf);
     if (!text) return [];
-    return [{ id: "change-" + event.id, leadId, actor: knownAs(event.actor_id, event.actor || "Caller Whale"), text, kind: KINDS[event.entity] || "Lead", time: new Date(event.at).toLocaleString(), occurredAt: event.at }];
+    return [{ id: "change-" + event.id, leadId, actor: knownAs(event.actor_id, event.actor || "Caller Whale"), text, kind: KINDS[event.entity] || "Lead", time: shownAt(event.at), occurredAt: event.at }];
   });
 }
 

@@ -151,6 +151,12 @@ func (s *server) apply(ctx context.Context, sc scope, o op) (opResult, error) {
 	if deal, ok := answer.Result.(map[string]any); ok && answer.Status == "applied" && deal["stage"] == "Closed won" {
 		s.referralFeeReminders(ctx, sc.orgID, asString(deal["lead_id"]))
 	}
+	if given, ok := answer.Result.(map[string]any); ok && answer.Status == "applied" && o.Kind == "lead.assign" {
+		if moved, _ := given["moved"].([]string); len(moved) > 0 {
+			// Not waited for: a notification service that is slow or away holds up nobody's work.
+			go s.tellGiven(context.WithoutCancel(ctx), sc, map[string]int64{asString(o.Payload["assignee_id"]): int64(len(moved))}, moved[0], "")
+		}
+	}
 	return answer, nil
 }
 
@@ -442,15 +448,15 @@ func redactStored(result any, sc scope) any {
 		return result
 	}
 	if lead, ok := m["lead"].(map[string]any); ok {
-		team := asString(lead["team_id"])
+		masked := masksFor(sc, lead)
 		m["lead"] = redactLead(lead, sc)
-		if call, ok := m["call"].(map[string]any); ok && masksFor(sc, team) {
+		if call, ok := m["call"].(map[string]any); ok && masked {
 			m["call"] = hideCallNumbers(call)
 		}
 		return m
 	}
 	if _, ok := m["phone"]; ok {
-		if _, call := m["lead_id"]; call && masksFor(sc, "") { // a call on its own: its lead's team is not in the answer
+		if _, call := m["lead_id"]; call && masksFor(sc, nil) { // a call on its own: its lead is not in the answer
 			return hideCallNumbers(m)
 		}
 		return redactLead(m, sc)
@@ -465,8 +471,11 @@ func redactLead(lead map[string]any, sc scope) map[string]any {
 		delete(lead, "value_currency")
 	}
 	// Masked numbers for agents (D163): the dialer still dials the real one, which only the CRM gives it.
-	if masksFor(sc, asString(lead["team_id"])) {
+	if masksFor(sc, lead) {
 		if p, ok := lead["phone"].(string); ok && p != "" {
+			if name, ok := lead["name"].(string); ok {
+				lead["name"] = shownName(name, p)
+			}
 			lead["phone"] = maskPhone(p)
 		}
 		if c, ok := lead["contacts"]; ok {
@@ -474,7 +483,7 @@ func redactLead(lead map[string]any, sc scope) map[string]any {
 		}
 	}
 	if sc.external() {
-		for _, f := range []string{"qualification", "verdict", "source", "priority", "do_not_call", "team_id", "project_id", "contact_id"} {
+		for _, f := range []string{"qualification", "verdict", "source", "priority", "do_not_call", "team_id", "project_id", "contact_id", "show_number"} {
 			delete(lead, f)
 		}
 	}
@@ -607,7 +616,7 @@ func objectField(p map[string]any, name string) map[string]any {
 
 // ------------------------------------------------------------------------------------------------------- leads
 
-var leadEditable = []string{"name", "phone", "email", "stage", "verdict", "next_action", "next_action_at", "next_action_tz", "priority", "qualification", "sent_to", "value_amount", "value_currency", "do_not_call", "source"}
+var leadEditable = []string{"name", "phone", "email", "stage", "verdict", "next_action", "next_action_at", "next_action_tz", "priority", "qualification", "sent_to", "value_amount", "value_currency", "do_not_call", "source", "show_number"}
 
 func (r *run) leadCreate(p map[string]any) (any, error) {
 	if err := r.need("edit"); err != nil {
@@ -754,10 +763,19 @@ func (r *run) leadUpdate(p map[string]any) (any, error) {
 	if !canEditLead(r.sc, before) {
 		return nil, reject("You can only edit leads assigned to you")
 	}
-	if _, ok := changes["phone"]; ok && masksFor(r.sc, asString(before["team_id"])) {
+	if _, ok := changes["phone"]; ok && masksFor(r.sc, before) {
 		return nil, reject("You see this lead's number masked, so you cannot change it")
 	} else if phone := asString(changes["phone"]); ok && phone != asString(before["phone"]) && !wholePhone(phone) {
 		return nil, reject("That phone number is not complete: it needs at least 7 digits")
+	}
+	// Who sees the whole number is for whoever gives leads to people to say (D449), not for the person it is hidden from.
+	if show, ok := changes["show_number"]; ok {
+		if _, choice := show.(bool); show != nil && !choice {
+			return nil, reject("show_number is true, false or empty")
+		}
+		if !r.sc.can("assign") {
+			return nil, reject("Only someone who gives leads to people chooses who sees the whole number")
+		}
 	}
 	if changes["do_not_call"] == false && before["do_not_call"] == true && !r.sc.can("assign") {
 		return nil, reject("Only a manager can lift a do-not-call")
@@ -782,9 +800,9 @@ func (r *run) leadUpdate(p map[string]any) (any, error) {
 		return nil, reject("%s is not a lead stage", stage)
 	}
 	err = r.exec(`UPDATE leads l SET (name, phone, email, stage, verdict, next_action, next_action_at, next_action_tz, priority, qualification, sent_to,
-			value_amount, value_currency, do_not_call, source) =
+			value_amount, value_currency, do_not_call, source, show_number) =
 		(SELECT x.name, x.phone, x.email, x.stage, x.verdict, x.next_action, x.next_action_at, x.next_action_tz, x.priority, x.qualification, x.sent_to,
-			x.value_amount, x.value_currency, x.do_not_call, x.source FROM jsonb_populate_record(NULL::leads, $2::jsonb) x),
+			x.value_amount, x.value_currency, x.do_not_call, x.source, x.show_number FROM jsonb_populate_record(NULL::leads, $2::jsonb) x),
 		version = l.version + 1, updated_at = now() WHERE l.id = $1`, id, merge(before, changes))
 	if err != nil {
 		return nil, err
@@ -912,12 +930,16 @@ func (r *run) leadAssign(p map[string]any) (any, error) {
 		}
 	}
 	reason := str(p, "reason")
+	moved := []string{} // those that change hands: the ones their new holder is told of
 	for _, id := range ids {
 		before, err := r.visibleLead(id, true)
 		if err != nil {
 			return nil, err
 		}
 		from, _ := before["assignee_id"].(string)
+		if to != nil && from != *to {
+			moved = append(moved, id)
+		}
 		// A lead moves between teams only for someone who runs both, or sees the whole workspace (D108).
 		if current := asString(before["team_id"]); team != nil && current != "" && current != *team && !slices.Contains(r.sc.scopes, "organization") {
 			mine, err := r.s.rules.grant(r.ctx, r.sc.userID, r.sc.orgID, r.sc.secondStep)
@@ -954,7 +976,7 @@ func (r *run) leadAssign(p map[string]any) (any, error) {
 			return nil, err
 		}
 	}
-	return map[string]any{"assigned": len(ids), "ids": ids}, nil
+	return map[string]any{"assigned": len(ids), "ids": ids, "moved": moved}, nil
 }
 
 // leadArchive takes a lead out of everyday lists without removing anything; restoring brings it back as it was.
@@ -1075,14 +1097,10 @@ func (r *run) noteChange(p map[string]any, remove bool) (any, error) {
 	}
 	leadID := asString(before["lead_id"])
 	author := asString(before["author_id"]) == r.sc.userID
-	editor := false
-	if r.sc.can("edit") {
-		if l, err := r.visibleLead(leadID, false); err == nil {
-			editor = canEditLead(r.sc, l)
-		}
-	}
-	if !author && !editor {
-		return nil, reject("Only the note's author or someone who can edit the lead can change it")
+	// Somebody else's words are changed only by those who run the team: holding the lead is not enough, or an agent could change what
+	// their team lead wrote on it.
+	if !author && (!r.sc.can("edit") || !r.sc.can("assign")) {
+		return nil, reject("Only the note's author or a team lead can change it")
 	}
 	if remove {
 		if err = r.exec(`DELETE FROM notes WHERE id = $1`, id); err != nil {
@@ -1337,7 +1355,7 @@ func (r *run) callRecord(p map[string]any) (any, error) {
 	}
 	// The call keeps the real number, which the agent's device never had: it is shown as the lead's is (CRM-29 review).
 	shown := event
-	if masksFor(r.sc, asString(after["team_id"])) {
+	if masksFor(r.sc, after) {
 		shown = hideCallNumbers(event)
 	}
 	return map[string]any{"call": shown, "lead": redactLead(after, r.sc)}, nil

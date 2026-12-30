@@ -289,6 +289,8 @@ func (s *server) startAssignment(q *req) error {
 		Selection assignSelection `json:"selection"`
 		To        []string        `json:"to"` // empty: make the leads unassigned
 		Limit     int64           `json:"limit"`
+		// Whether the agents who get them see the whole numbers (D449); left out: as it is on each lead.
+		ShowNumber *bool `json:"show_number"`
 	}
 	if err := readJSON(q.w, q.r, &body); err != nil {
 		return err
@@ -349,8 +351,8 @@ func (s *server) startAssignment(q *req) error {
 		return err
 	}
 	defer tx.Rollback(ctx)
-	if err := tx.QueryRow(ctx, `INSERT INTO assignment_runs (org_id, actor_id, actor_scope, selection, targets, target_teams, limit_n)
-		VALUES (cw_org(), $1, $2, $3, $4::uuid[], $5::uuid[], $6) RETURNING id::text`, q.sc.userID, actor, selection, body.To, teams, limit).Scan(&id); err != nil {
+	if err := tx.QueryRow(ctx, `INSERT INTO assignment_runs (org_id, actor_id, actor_scope, selection, targets, target_teams, limit_n, show_number)
+		VALUES (cw_org(), $1, $2, $3, $4::uuid[], $5::uuid[], $6, $7) RETURNING id::text`, q.sc.userID, actor, selection, body.To, teams, limit, body.ShowNumber).Scan(&id); err != nil {
 		return err
 	}
 	if _, err := s.jobs.InsertTx(ctx, tx, assignArgs{Org: q.sc.orgID, Run: id}, nil); err != nil {
@@ -484,8 +486,49 @@ func (s *server) assignSlice(ctx context.Context, org, id string, budget time.Du
 		return false
 	}
 	s.notify(ctx, org, "assignment.done", "lead")
+	// The leads went round the targets in turn, so each one's share follows from how many were given.
+	shares := map[string]int64{}
+	for i, to := range targets {
+		if n := (assigned + int64(len(targets)-1-i)) / int64(len(targets)); n > 0 {
+			shares[to] = n
+		}
+	}
+	s.tellGiven(ctx, sc, shares, "", id)
 	return false
 }
+
+// tellGiven tells people that leads were given to them, how many each (not the one who gave them). Leads given one at a time read as one
+// line, which one lead opens; a run (its id) is a line of its own.
+func (s *server) tellGiven(ctx context.Context, sc scope, shares map[string]int64, lead, run string) {
+	send := s.noticer
+	if send == nil {
+		send = s.sendNotice
+	}
+	for to, n := range shares {
+		if to == "" || to == sc.userID {
+			continue
+		}
+		notice := map[string]any{"user_ids": []string{to}, "category": "work", "org_id": sc.orgID, "kind": "lead.assigned",
+			"text": "A lead was given to you.", "link": "work/leads"}
+		if n > 1 {
+			notice["text"] = strconv.FormatInt(n, 10) + " leads were given to you."
+		}
+		if run != "" || n > 1 {
+			notice["group"] = run
+			if run == "" {
+				notice["group"] = "given:" + lead
+			}
+		} else {
+			notice["text_many"], notice["link"], notice["link_many"] = "{n} leads were given to you.", "work/leads/"+lead, "work/leads"
+		}
+		if err := send(ctx, notice); err != nil {
+			log.Printf("WARN telling a person of the leads given to them: %v", err)
+		}
+	}
+}
+
+// bulkReason marks what a run gave in the leads' assignments; their history tells it from there (lead_history.go).
+const bulkReason = "Bulk assignment"
 
 // assignBatch gives up to n leads after the cursor, sharing them between the targets in turn (counting from `given`, so the
 // shares stay even across batches). It returns how many it gave and the cursor: the last lead's id, or for a random run the last
@@ -538,13 +581,14 @@ func (s *server) assignBatch(ctx context.Context, sc scope, id string, sel assig
 	}
 	// One statement each: the leads, their history, their open tasks, and the change feed every device pulls.
 	if _, err := tx.Exec(ctx, `UPDATE leads l SET assignee_id = nullif(t.to_user, '')::uuid,
-			team_id = CASE WHEN t.team = '' OR t.team = $4 OR NOT EXISTS (SELECT 1 FROM teams k WHERE k.id = t.team::uuid) THEN l.team_id ELSE t.team::uuid END, version = l.version + 1, updated_at = now()
-		FROM unnest($1::text[], $2::text[], $3::text[]) AS t(id, to_user, team) WHERE l.id = t.id::uuid AND l.org_id = cw_org()`, ids, to, team, noTeam); err != nil {
+			team_id = CASE WHEN t.team = '' OR t.team = $4 OR NOT EXISTS (SELECT 1 FROM teams k WHERE k.id = t.team::uuid) THEN l.team_id ELSE t.team::uuid END,
+			show_number = coalesce((SELECT show_number FROM assignment_runs WHERE id = $5), l.show_number), version = l.version + 1, updated_at = now()
+		FROM unnest($1::text[], $2::text[], $3::text[]) AS t(id, to_user, team) WHERE l.id = t.id::uuid AND l.org_id = cw_org()`, ids, to, team, noTeam, id); err != nil {
 		return 0, "", err
 	}
 	if _, err := tx.Exec(ctx, `INSERT INTO assignments (org_id, lead_id, from_user, to_user, reason, actor_id)
-		SELECT cw_org(), t.id::uuid, nullif(t.was, '')::uuid, nullif(t.to_user, '')::uuid, 'Bulk assignment', $4::uuid
-		FROM unnest($1::text[], $2::text[], $3::text[]) AS t(id, was, to_user)`, ids, from, to, sc.userID); err != nil {
+		SELECT cw_org(), t.id::uuid, nullif(t.was, '')::uuid, nullif(t.to_user, '')::uuid, $5, $4::uuid
+		FROM unnest($1::text[], $2::text[], $3::text[]) AS t(id, was, to_user)`, ids, from, to, sc.userID, bulkReason); err != nil {
 		return 0, "", err
 	}
 	if _, err := tx.Exec(ctx, `WITH moved AS (

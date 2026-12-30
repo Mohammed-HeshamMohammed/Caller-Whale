@@ -3738,8 +3738,13 @@ textarea {
     flex-wrap: wrap;
     gap: 10px;
   }
+  /* The first line is the tick, the task and its pencil; the rest goes under them. */
   .task-list-row > div {
-    min-width: 190px;
+    min-width: 0;
+    flex-basis: calc(100% - 110px);
+  }
+  .task-list-row > :not(.task-check, div, .round-button) {
+    order: 1;
   }
 }
 @media (max-width: 1080px) {
@@ -4175,7 +4180,7 @@ textarea {
   flex-wrap: wrap;
   gap: 8px;
   align-items: flex-end;
-  margin: -8px 0 16px;
+  margin: 12px 0 16px;
 }
 .callback-picker .field {
   flex: 1 1 220px;

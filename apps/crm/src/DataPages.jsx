@@ -3,7 +3,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import Papa from "papaparse";
 import { LiquidProgress } from "./LiquidProgress.jsx";
 import { ArrowRight, ArrowUpRight, CheckCircle, Phone, Cloud, DownloadSimple, FileCsv, HardDrives, ShieldCheck, Trash, UploadSimple } from "@phosphor-icons/react";
-import { LEAD_STAGES, ROLES } from "./data.ts";
+import { LEAD_STAGES, ROLES, shownAt } from "./data.ts";
 import { capability, uid, visibleLeads } from "./model.ts";
 import { useCrm } from "./context.jsx";
 import { detectSourceFields, leadFromSource, sourceEvidence, sourceValue } from "./skiptrace-fields.ts";
@@ -321,7 +321,7 @@ export function Lists({ id, importId = null }) {
           <header><strong>{group[0].name}</strong><small>{group.length} {group.length === 1 ? "attempt" : "attempts"}</small></header>
           {group.map(item => <div className="import-history-attempt" key={item.id}>
             <div><strong>{item.filename}</strong> <Badge tone={item.status === "failed" ? "danger" : needsImportAction(item) ? "peach" : undefined}>{item.status === "failed" ? "Failed" : needsImportAction(item) ? "Needs you" : item.status === "done" ? "Finished" : item.status === "cancelled" ? "Cancelled" : "In progress"}</Badge>
-              <small>{new Date(item.created_at).toLocaleString()}</small>
+              <small>{shownAt(item.created_at)}</small>
               {item.status === "failed" && <p>{item.error || "This import could not be completed."}</p>}</div>
             <div className="import-history-actions">
               <Button onClick={() => navigate(importPath(item))}>{needsImportAction(item) ? "Continue" : "View"}</Button>

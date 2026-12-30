@@ -299,7 +299,7 @@ export const api = {
     mapping: (id: string, body): Promise<any> => request("PUT", `/api/v1/imports/${id}/mapping`, body),
     duplicates: (id: string, offset = 0): Promise<any> => request("GET", `/api/v1/imports/${id}/duplicates?offset=${offset}`),
     decide: (id: string, body): Promise<any> => request("POST", `/api/v1/imports/${id}/duplicates`, body),
-    merge: (id: string): Promise<any> => request("POST", `/api/v1/imports/${id}/merge`),
+    merge: (id: string, showNumber: boolean | null = null): Promise<any> => request("POST", `/api/v1/imports/${id}/merge`, { show_number: showNumber }),
     preview: (id: string): Promise<any> => request("GET", `/api/v1/imports/${id}/preview`),
     cleared: (id: string, field: string, offset = 0): Promise<any> => request("GET", `/api/v1/imports/${id}/cleared?field=${encodeURIComponent(field)}&offset=${offset}`),
     columnsAgain: (id: string): Promise<any> => request("POST", `/api/v1/imports/${id}/columns-again`),

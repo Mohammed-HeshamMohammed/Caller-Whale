@@ -15,6 +15,7 @@ import (
 	"slices"
 	"strings"
 	"time"
+	"unicode"
 )
 
 var (
@@ -94,22 +95,30 @@ func maskPhone(phone string) string {
 	return "••• " + d
 }
 
-// masksFor is whether this person sees a lead's numbers masked.
-func masksFor(sc scope, team string) bool {
+// masksFor is whether this person sees a lead's numbers masked. What was chosen for the lead itself (show_number, by whoever uploaded or gave
+// it, D449) comes before its team's setting.
+func masksFor(sc scope, lead map[string]any) bool {
+	if show, chosen := lead["show_number"].(bool); chosen {
+		return sc.maskPhones && !show
+	}
+	team := asString(lead["team_id"])
 	return sc.maskPhones && !(team != "" && slices.Contains(sc.fullTeams, team))
 }
 
 // numbersInDetails are the call details that hold phone numbers: who called whom (the dialer), and the lead's numbers from a ReadyMode file.
 var numbersInDetails = []string{"from", "to", "phone", "phones"}
 
-// leadTeam is the team of the lead of a call "c", for callAs where the query has no lead at hand.
-const leadTeam = `(SELECT team_id FROM leads WHERE id = c.lead_id)`
+// What cw_phone_for asks of a call's lead: of the lead "l" where the query has it, else of the lead of the call "c".
+const (
+	joinedLead = `l.team_id, l.show_number`
+	callsLead  = `(SELECT team_id FROM leads WHERE id = c.lead_id), (SELECT show_number FROM leads WHERE id = c.lead_id)`
+)
 
-// callAs selects a call "c" of a lead of this team as the person may see it: a number hidden from them (D163) is not in its details either.
-// Whether it is hidden is asked with a number of its own, since a call may have none.
-func callAs(team string) string {
-	return `to_jsonb(c) || CASE WHEN cw_phone_for('0', ` + team + `) = '0' THEN '{}'::jsonb
-		ELSE jsonb_build_object('phone', cw_phone_for(c.phone, ` + team + `), 'details', c.details - ARRAY['` + strings.Join(numbersInDetails, `', '`) + `']) END`
+// callAs selects a call "c" of this lead (joinedLead or callsLead) as the person may see it: a number hidden from them (D163) is not in its
+// details either. Whether it is hidden is asked with a number of its own, since a call may have none.
+func callAs(lead string) string {
+	return `to_jsonb(c) || CASE WHEN cw_phone_for('0', ` + lead + `) = '0' THEN '{}'::jsonb
+		ELSE jsonb_build_object('phone', cw_phone_for(c.phone, ` + lead + `), 'details', c.details - ARRAY['` + strings.Join(numbersInDetails, `', '`) + `']) END`
 }
 
 // hideCallNumbers is callAs for a call already read.
@@ -128,12 +137,20 @@ func hideCallNumbers(call map[string]any) map[string]any {
 	return call
 }
 
-// maskNumbers masks every phone number in a value (a lead's other contacts included).
+// shownName is a lead's name for someone who sees its number masked: a lead from a list without names is called by its number.
+func shownName(name, phone string) string {
+	if d := nonDigits.ReplaceAllString(name, ""); len(d) >= 7 && phoneKey(name) == phoneKey(phone) && !strings.ContainsFunc(name, unicode.IsLetter) {
+		return maskPhone(name)
+	}
+	return name
+}
+
+// maskNumbers masks every phone number in a value: a lead's other contacts are {"phones": [{"number", "type"}]}.
 func maskNumbers(v any) any {
 	switch x := v.(type) {
 	case map[string]any:
 		for k, val := range x {
-			if s, ok := val.(string); ok && (k == "phone" || strings.HasSuffix(k, "_phone")) {
+			if s, ok := val.(string); ok && (k == "number" || k == "phone" || strings.HasSuffix(k, "_phone")) {
 				x[k] = maskPhone(s)
 			} else if list, ok := val.([]any); ok && (k == "phones") {
 				for i, p := range list {

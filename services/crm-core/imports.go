@@ -6,7 +6,9 @@ package crm
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
+	"io"
 	"log"
 	"net/http"
 	"slices"
@@ -431,10 +433,17 @@ func (s *server) importMerge(q *req) error {
 	if job["kind"] != "lead_list" || job["status"] != "ready" {
 		return bad("This import is not ready to be added to your leads yet.")
 	}
+	// Whether agents see the new leads' whole numbers (D449); left out, or no body at all: as their team is set.
+	var body struct {
+		ShowNumber *bool `json:"show_number"`
+	}
+	if err = json.NewDecoder(http.MaxBytesReader(q.w, q.r.Body, 4<<10)).Decode(&body); err != nil && !errors.Is(err, io.EOF) {
+		return bad("Send a valid JSON body.")
+	}
 	if err = s.roomForLeads(q.r.Context(), q.sc, id); err != nil {
 		return err
 	}
-	if _, err = s.startWork(q.r.Context(), leadMergeArgs{Job: id}, `UPDATE importing.jobs SET status = 'merging', progress = '{"phase":"merging","done":0}', updated_at = now() WHERE id = $1 AND status = 'ready'`, id); err != nil {
+	if _, err = s.startWork(q.r.Context(), leadMergeArgs{Job: id}, `UPDATE importing.jobs SET status = 'merging', show_number = $2, progress = '{"phase":"merging","done":0}', updated_at = now() WHERE id = $1 AND status = 'ready'`, id, body.ShowNumber); err != nil {
 		return err
 	}
 	return s.importReply(q, id)
@@ -690,10 +699,10 @@ func mergeBatchIn(ctx context.Context, tx pgx.Tx, sc scope, id string, project, 
 				importing.property_details(source_data)
 			FROM batch WHERE address IS NOT NULL OR zip IS NOT NULL OR city IS NOT NULL OR latitude IS NOT NULL RETURNING id
 		), ins AS (
-			INSERT INTO leads (id, org_id, project_id, team_id, property_id, assignee_id, name, phone, email, source, value_amount, stage, contacts)
+			INSERT INTO leads (id, org_id, project_id, team_id, property_id, assignee_id, name, phone, email, source, value_amount, stage, contacts, show_number)
 			-- Into a team, new leads start unassigned for the team's leads to hand out (D110); without a team they are the importer's.
 			SELECT new_lead_id, cw_org(), $3::uuid, $4::uuid, p.id, CASE WHEN $4::uuid IS NULL THEN $5::uuid END, coalesce(nullif(b.name, ''), nullif(b.phone, ''), nullif(b.email, ''), nullif(b.address, ''), 'Unnamed lead'),
-				coalesce(b.phone, ''), coalesce(b.email, ''), coalesce(nullif(b.source, ''), $6), b.value, 'New', coalesce(b.contacts, '{}')
+				coalesce(b.phone, ''), coalesce(b.email, ''), coalesce(nullif(b.source, ''), $6), b.value, 'New', coalesce(b.contacts, '{}'), (SELECT show_number FROM importing.jobs WHERE id = $1)
 			FROM batch b LEFT JOIN props p ON p.id = b.prop_id RETURNING id
 		), feed AS (
 			INSERT INTO change_log (org_id, entity, entity_id, lead_id, op) SELECT cw_org(), 'lead', id, id, 'upsert' FROM ins RETURNING 1

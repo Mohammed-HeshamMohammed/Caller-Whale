@@ -1,4 +1,6 @@
 import { Fragment, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { localKey } from "./next-step.ts";
+import { phoneShown } from "./phone.ts";
 import { PropertyMap } from "./PropertyMap.jsx";
 import { AttachMenu, ChatMessage, ExpressionPanel, MentionPicker, PollDialog, ReplyBar } from "./chat.jsx";
 import { LeadPicker, TalkEmpty, TextConversation, TextLead } from "./LeadTalk.jsx";
@@ -33,7 +35,7 @@ import {
   PencilSimple,
   X,
 } from "@phosphor-icons/react";
-import { CALL_OUTCOMES, DEAL_STAGES, ROLES, firstDue, today } from "./data.ts";
+import { CALL_OUTCOMES, DEAL_STAGES, ROLES, daysAfter, firstDue, today, wallTimeInstant } from "./data.ts";
 import { outcomeHelp } from "./workspace-settings.ts";
 import { byDue, callbackLabel, canEditLead, dayLabel, capability, uid, visibleLeads, visibleTasks, visibleThreads, teamNames, assignableNames } from "./model.ts";
 import { useCrm } from "./context.jsx";
@@ -203,7 +205,7 @@ export function Calls({ target }) {
       .sort((a, b) => (a.key < b.key ? -1 : a.key > b.key ? 1 : a.index - b.index))
       .map(entry => entry.item);
   }, [callable, activeList, lists]);
-  const nowStamp = (() => { const d = new Date(); const pad = n => String(n).padStart(2, "0"); return `${today()}T${pad(d.getHours())}:${pad(d.getMinutes())}`; })();
+  const nowStamp = localKey();
   // A callback is due once its day and time have come; it stays marked until the lead is called again.
   const callbackDue = item => Boolean(item.callback) && `${item.callbackDate || today()}T${item.callback}` <= nowStamp;
   const QUEUE_FILTERS = [["all", "All"], ["due", "Due now"], ["callbacks", "Callbacks"], ["new", "Never called"]];
@@ -448,7 +450,7 @@ export function Calls({ target }) {
                 <div className="call-person-top">
                   <div className="row">
                     <Badge tone="good" className={callMode === "demo" ? "demo-note" : ""}>
-                      {callMode === "dialer" ? (phone.device === "simulated" ? "Practice mode · no real calls" : "Real call to this lead") : callMode === "real" ? "Real call to a team phone" : state.remote ? "Call preview · no number dialed" : "Sample phone workspace"}
+                      {callMode === "dialer" ? (phone.device === "simulated" ? "Practice mode · no real calls" : phone.noNumber ? "No phone number to call from yet" : "Real call to this lead") : callMode === "real" ? "Real call to a team phone" : state.remote ? "Call preview · no number dialed" : "Sample phone workspace"}
                     </Badge>
                     <Status value={lead.stage} />
                   </div>
@@ -458,7 +460,7 @@ export function Calls({ target }) {
                   {lead.address} · {lead.city}, {lead.region}
                 </p>
                 <div className="call-dial-row">
-                  <div className="dial-number">{lead.phone}</div>
+                  <div className="dial-number">{phoneShown(lead.phone)}</div>
                   <Button
                     variant={activeCall ? "danger-button" : "primary"}
                     icon={callLocked ? PhoneDisconnect : Phone}
@@ -894,7 +896,7 @@ export function NewDealModal({ lead, onClose }) {
             </Select>
           </Field>
           <Field label="Target close date">
-            <DatePicker name="closeDate" aria-label="Target close date" min={today()} defaultValue={today()} required />
+            <DatePicker name="closeDate" aria-label="Target close date" min={today()} defaultValue={daysAfter(today(), 30)} required />
           </Field>
           <Field label="Offer amount">
             <input max="999999999999" name="amount" type="number" min="0" step="1000" placeholder="0" required />
@@ -1798,8 +1800,8 @@ export function Calendar() {
   const offset = (first.getUTCDay() + 6) % 7;
   const cells = Array.from({ length: 42 }, (_, index) => new Date(Date.UTC(year, month, index - offset + 1)));
   const iso = date => date.getUTCFullYear() + "-" + String(date.getUTCMonth() + 1).padStart(2, "0") + "-" + String(date.getUTCDate()).padStart(2, "0");
-  // The days on screen, as moments on this device's clock: the dates of tasks are read on it too.
-  const moment = date => new Date(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate()).toISOString();
+  // The days on screen, as moments on the workspace's clock: the dates of tasks are read on it too.
+  const moment = date => wallTimeInstant(iso(date) + "T00:00");
   const { answer, waiting, partial } = usePage("tasks", { from: moment(cells[0]), to: moment(new Date(Date.UTC(year, month, 43 - offset))), rows: PAGE_MAX });
   const tasks = [...visibleTasks(state)].sort(byDue);
   const slide = useRef(null);
@@ -1979,6 +1981,8 @@ export function Inbox() {
   const wanted = byId(selected) || (requestedThread && byId(requestedThread)) || (requested && all.find(item => item.leadId === requested && item.channel === "SMS")) || (requested && all.find(item => item.leadId === requested));
   const thread = wanted || (named && state.remote ? undefined : threads[0]);
   const openThread = thread?.id;
+  // The messaging service takes a post in Announcements only from those who run the agency or a team (addMessage in services/messaging/chat.go).
+  const listensOnly = Boolean(thread?.announcements) && !(state.remote?.managedTeamIds?.length || state.remote?.roles?.some(role => ["owner", "solo", "admin", "manager"].includes(role)));
   useEffect(() => setSelected(""), [route]);
   useEffect(() => {
     if (openThread && selected !== openThread) setSelected(openThread);
@@ -2207,7 +2211,8 @@ export function Inbox() {
                   />
                 ))}
               </div>}
-              {canMessage && !thread.talk && (
+              {canMessage && !thread.talk && listensOnly && <p className="muted" role="note">The owner, admins and team leads write here. You can react to what they post.</p>}
+              {canMessage && !thread.talk && !listensOnly && (
                 <form
                   className="composer"
                   onSubmit={event => {

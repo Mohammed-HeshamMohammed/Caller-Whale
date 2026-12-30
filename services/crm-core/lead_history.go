@@ -45,7 +45,7 @@ func (s *server) leadHistory(q *req) error {
 		return notFound("That lead does not exist.")
 	}
 	type event struct {
-		ID      int64          `json:"id"`
+		ID      any            `json:"id"`
 		At      time.Time      `json:"at"`
 		ActorID *string        `json:"actor_id"`
 		Actor   string         `json:"actor"`
@@ -68,9 +68,11 @@ func (s *server) leadHistory(q *req) error {
 		events, err = pgx.CollectRows(rows, func(row pgx.CollectableRow) (event, error) {
 			var e event
 			var before, after json.RawMessage
-			if err := row.Scan(&e.ID, &e.At, &e.ActorID, &e.Actor, &e.Entity, &e.Action, &before, &after); err != nil {
+			var id int64
+			if err := row.Scan(&id, &e.At, &e.ActorID, &e.Actor, &e.Entity, &e.Action, &before, &after); err != nil {
 				return e, err
 			}
+			e.ID = id
 			var was, now map[string]any
 			for raw, into := range map[*json.RawMessage]*map[string]any{&before: &was, &after: &now} {
 				if len(*raw) > 0 {
@@ -97,6 +99,32 @@ func (s *server) leadHistory(q *req) error {
 		})
 		if err != nil {
 			return err
+		}
+		// Leads given many at once (assign.go) and lists that brought or named the lead (imports.go) are kept where they are done, not one
+		// by one among the changes: a list of hundreds of thousands would fill them.
+		rows, _ = tx.Query(ctx, `SELECT 'given-' || a.id, a.at, a.actor_id::text, coalesce(p.name, ''), 'lead.assigned',
+				jsonb_build_object('assignee_id', a.from_user), jsonb_build_object('assignee_id', a.to_user)
+			FROM assignments a LEFT JOIN people p ON p.user_id = a.actor_id
+			WHERE a.lead_id = $1 AND a.reason = $2 AND a.from_user IS DISTINCT FROM a.to_user
+			UNION ALL SELECT 'list-' || j.id || '-' || r.row_no, CASE WHEN r.match_lead IS NULL THEN l.created_at ELSE j.updated_at END, j.user_id::text, coalesce(p.name, ''),
+				CASE WHEN r.match_lead IS NULL THEN 'lead.imported' ELSE 'lead.in_list' END, '{}', jsonb_build_object('list', j.name)
+			FROM importing.rows r JOIN importing.jobs j ON j.id = r.job_id AND j.org_id = cw_org() AND j.kind = 'lead_list'
+			JOIN leads l ON l.id = r.lead_id LEFT JOIN people p ON p.user_id = j.user_id
+			WHERE r.lead_id = $1 AND r.state = 'merged'
+			ORDER BY 2 DESC LIMIT $3`, id, bulkReason, historyMost)
+		many, err := pgx.CollectRows(rows, func(row pgx.CollectableRow) (event, error) {
+			e := event{Entity: "lead", Changed: []string{}}
+			var key string
+			err := row.Scan(&key, &e.At, &e.ActorID, &e.Actor, &e.Action, &e.Was, &e.Now)
+			e.ID = key
+			return e, err
+		})
+		if err != nil {
+			return err
+		}
+		if events = append(events, many...); len(many) > 0 {
+			slices.SortStableFunc(events, func(a, b event) int { return b.At.Compare(a.At) })
+			events = events[:min(len(events), historyMost)]
 		}
 	}
 	writeJSON(q.w, http.StatusOK, map[string]any{"events": events})

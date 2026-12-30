@@ -1,7 +1,7 @@
 import { flushSync } from "react-dom";
 import { Fragment, Suspense, lazy, useCallback, useEffect, useMemo, useReducer, useRef, useState } from "react";
 import { Bell, CalendarBlank, ChatCircle, CheckCircle, HouseLine, List, MagnifyingGlass, Target, WifiSlash, X } from "@phosphor-icons/react";
-import { ROLES, setWorkspaceTimeZone, today } from "./data.ts";
+import { ROLES, setWorkspaceTimeZone, shownAt, today } from "./data.ts";
 import { loadPersonalPreferences, savePersonalPreferences, START_PAGES } from "./personal-preferences.ts";
 import { loadWorkspace, saveWorkspace } from "./workspace-store.ts";
 import { setLearnedHeaders } from "./skiptrace-fields.ts";
@@ -343,6 +343,9 @@ export function App() {
     leadTalk.current?.stop();
     leadTalk.current = null;
   };
+  // A new time zone in the settings: the records on this device are read again by its clock.
+  const timezone = state.settings?.timezone;
+  useEffect(() => engine.current?.emit(), [timezone]);
   // Connected: changes apply on screen at once and queue as operations for the server, which has the last word.
   const dispatch = useCallback(
     action => {
@@ -434,6 +437,7 @@ export function App() {
     const organization = selectedWorkspace?.name || "";
     // `people`: the workspace's members from the server, with how each signs in.
     const preferences = loadPersonalPreferences(me.user.id);
+    setWorkspaceTimeZone(selectedWorkspace?.timezone); // before the records are read into it: their times are kept by the workspace's clock
     const teamList = (Array.isArray(teams) ? teams : []).map(team => ({ id: team.id, name: team.name }));
     apply({ type: "REMOTE_START", role, preferences, team: lastTeam, remote: { user: me.user, capabilities: me.capabilities, organization, organizationId: me.organization_id, organizations: me.organizations, roles: me.roles, people: directory, assignTargets: withKnownNames(targets?.targets || []), timezone: selectedWorkspace?.timezone || "UTC", missedCallDays: selectedWorkspace?.missed_call_days, managedTeamIds: me.managed_team_ids || [], teamIds, teams: teamList } });
     setSidebarCollapsed(preferences.sidebarCollapsed);
@@ -760,7 +764,7 @@ export function App() {
       <div className={"crm-window" + (profile.reduceMotion ? " reduce-motion" : "")}>
         {state.remote && (
           <Suspense fallback={null}>
-            <Approvals auth={auth} />
+            {state.remote.user?.mfa_passed && <Approvals auth={auth} />}
           </Suspense>
         )}
         <a className="skip-link" href="#main-content" onClick={event => (event.preventDefault(), main.current?.focus())}>
@@ -847,7 +851,7 @@ export function App() {
                     return (
                       <button key={notice.id} onClick={() => { void readNotice(notice); if (notice.link) { navigate(notice.link); setNotifications(false); } }}>
                         <Bell size={19} />
-                        <div><strong>{notice.text}</strong><small>{[lead, new Date(notice.at).toLocaleString("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })].filter(Boolean).join(" · ")}</small></div>
+                        <div><strong>{notice.text}</strong><small>{[lead, shownAt(notice.at, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }, "en-US")].filter(Boolean).join(" · ")}</small></div>
                       </button>
                     );
                   })}

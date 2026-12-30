@@ -1,6 +1,8 @@
+import { today } from "./data.ts";
 import { useEffect, useMemo, useState } from "react";
 import { api } from "./remote/api.ts";
 import { useCrm } from "./context.jsx";
+import { capability } from "./model.ts";
 import { Badge, Button, Card, DataTable, Modal, Segmented, Select, SubTabs, TimePicker, downloadCsv, useTableView } from "./ui.jsx";
 
 const RANGES = [
@@ -13,7 +15,7 @@ const RANGES = [
 /** The first and last day of a range: the last N days, or a week from Monday (this one up to today, or the whole last one). */
 const spanOf = id => {
   const item = RANGES.find(range => range.id === id);
-  const to = new Date();
+  const to = new Date(today() + "T12:00:00"); // the agency's day, not the device's
   const from = new Date(to);
   if (item.days) { from.setDate(to.getDate() - (item.days - 1)); return [from, to]; }
   from.setDate(to.getDate() - ((to.getDay() + 6) % 7) - (id === "last" ? 7 : 0));
@@ -41,11 +43,10 @@ const counted = row => (row.adjusted_minutes ?? row.worked_minutes);
 const dayCount = (n, one) => `${n} ${one}${n === 1 ? "" : "s"}`;
 
 const STANDARD = { mon: ["09:00", "17:00"], tue: ["09:00", "17:00"], wed: ["09:00", "17:00"], thu: ["09:00", "17:00"], fri: ["09:00", "17:00"] };
-const here = () => Intl.DateTimeFormat().resolvedOptions().timeZone || "America/New_York";
 /** Every time zone the browser knows, the one given first if it is missing from the list. */
 const zones = current => {
   let all = [];
-  try { all = Intl.supportedValuesOf("timeZone"); } catch { all = [here()]; }
+  try { all = Intl.supportedValuesOf("timeZone"); } catch { /* an old browser: the one given is all there is */ }
   return current && !all.includes(current) ? [current, ...all] : all;
 };
 /** The days and hours of a shift on two short lines: "Mon–Fri · 09:00–17:00" and "America/New_York · 10 min grace". */
@@ -77,8 +78,8 @@ function Split({ row }) {
 }
 
 /** The window that sets one person's shift: time zone, grace minutes and the hours of each day. It opens on their current shift. */
-function ShiftForm({ person, current, onSave, onRemove, onClose }) {
-  const [shift, setShift] = useState(() => ({ time_zone: current?.time_zone || here(), grace_minutes: current?.grace_minutes ?? 10, days: current?.days && Object.keys(current.days).length ? current.days : STANDARD }));
+function ShiftForm({ person, current, zone, onSave, onRemove, onClose }) {
+  const [shift, setShift] = useState(() => ({ time_zone: current?.time_zone || zone, grace_minutes: current?.grace_minutes ?? 10, days: current?.days && Object.keys(current.days).length ? current.days : STANDARD }));
   const options = useMemo(() => zones(shift.time_zone), [shift.time_zone]);
   const [busy, setBusy] = useState(false);
   const run = async work => { setBusy(true); await work(); setBusy(false); };
@@ -142,7 +143,7 @@ function CorrectForm({ row, who, onSave, onClose }) {
 /** Attendance and timesheets: worked and break time per day from each person's status, against their shift; managers set shifts,
  * correct days and approve them, and anyone can download the rows. */
 export function Attendance() {
-  const { navigate } = useCrm();
+  const { state, navigate } = useCrm();
   const [range, setRange] = useState("week");
   const [data, setData] = useState(null);
   const [shifts, setShifts] = useState({});
@@ -169,7 +170,7 @@ export function Attendance() {
   const rows = (data?.days || []).slice().sort((a, b) => (a.day === b.day ? name(a.user_id).localeCompare(name(b.user_id)) : b.day.localeCompare(a.day)));
   const manages = id => Boolean(data?.can_manage?.[id]);
   const managed = people.filter(person => manages(person.user_id));
-  const zone = data?.time_zone;
+  const zone = data?.time_zone || "America/New_York"; // the agency's, which a new shift starts with too
   const rowId = row => `${row.user_id}|${row.day}`;
   const pending = rows.filter(row => manages(row.user_id) && !row.approved_at);
   const pickedRows = rows.filter(row => picked[rowId(row)]);
@@ -246,7 +247,7 @@ export function Attendance() {
             <div className="attendance-section">
               <p className="muted attendance-rules">
                 A shift says when someone is expected. Without one, Off never happens by itself and lateness is not counted. Break after no activity, and Off at the end of a shift, are set in{" "}
-                <button type="button" className="text-link" onClick={() => navigate("settings/statuses")}>Settings · Statuses</button>.
+                {capability(state, "admin") ? <button type="button" className="text-link" onClick={() => navigate("settings/statuses")}>Settings · Statuses</button> : "Settings · Statuses, by the agency's owner"}.
               </p>
               <div className="table-scroll"><table className="shift-table">
                 <thead><tr><th scope="col">Person</th><th scope="col">Days and hours</th><th scope="col">Time zone</th><th scope="col">Grace</th><th scope="col"><span className="sr-only">Action</span></th></tr></thead>
@@ -344,11 +345,12 @@ export function Attendance() {
       )}
       {editingPerson && (
         <ShiftForm
+          zone={zone}
           person={editingPerson}
           current={shifts[editing]}
           onClose={() => setEditing("")}
           onSave={async shift => { if (await act(() => api.setShift(editing, shift), `${editingPerson.name}'s shift is saved.`)) setEditing(""); }}
-          onRemove={async () => { if (await act(() => api.setShift(editing, { time_zone: shifts[editing]?.time_zone || here(), days: {} }), "Shift removed.")) setEditing(""); }}
+          onRemove={async () => { if (await act(() => api.setShift(editing, { time_zone: shifts[editing]?.time_zone || zone, days: {} }), "Shift removed.")) setEditing(""); }}
         />
       )}
       {correcting && (
