@@ -1,0 +1,105 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Description: Caller Whale's email to leads (Amazon SES). Makes the login that sends, the address replies come to, and the reports of bounces and complaints. See README.md beside this file.
+
+Parameters:
+  ReplyDomain:
+    Type: String
+    Default: reply.callerwhale.com
+    Description: The domain replies come to. Used for nothing else, so mail to callerwhale.com itself stays where it is.
+  ApiAddress:
+    Type: String
+    Default: https://gate.callerwhale.com
+    AllowedPattern: "https://[a-z0-9.-]+"
+    Description: The CRM's public address (EMAIL_PUBLIC_URL), without a slash at the end.
+
+Resources:
+  # What crm-core and crm-outbox sign in as. Its access key is made by hand (README.md, step 3), so the secret is in no output here.
+  Sender:
+    Type: AWS::IAM::User
+    Properties:
+      UserName: callerwhale-lead-email
+      Policies:
+        - PolicyName: send-lead-email
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Effect: Allow
+                Action: ["ses:SendEmail", "ses:SendRawEmail", "ses:CreateEmailIdentity", "ses:GetEmailIdentity"]
+                Resource: "*"
+
+  # Replies, bounces and complaints all come to crm-core through this topic.
+  Topic:
+    Type: AWS::SNS::Topic
+    Properties:
+      TopicName: callerwhale-lead-email
+  TopicPolicy:
+    Type: AWS::SNS::TopicPolicy
+    Properties:
+      Topics: [!Ref Topic]
+      PolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal: { Service: ses.amazonaws.com }
+            Action: sns:Publish
+            Resource: !Ref Topic
+            Condition: { StringEquals: { "AWS:SourceAccount": !Ref "AWS::AccountId" } }
+  ToCallerWhale:
+    Type: AWS::SNS::Subscription
+    Properties:
+      TopicArn: !Ref Topic
+      Protocol: https
+      Endpoint: !Sub "${ApiAddress}/api/v1/public/email/inbound"
+
+  Reports:
+    Type: AWS::SES::ConfigurationSet
+    Properties:
+      Name: callerwhale-lead-email
+  ReportsToTopic:
+    Type: AWS::SES::ConfigurationSetEventDestination
+    DependsOn: TopicPolicy
+    Properties:
+      ConfigurationSetName: !Ref Reports
+      EventDestination:
+        Name: bounces-and-complaints
+        Enabled: true
+        MatchingEventTypes: [BOUNCE, COMPLAINT]
+        SnsDestination: { TopicARN: !Ref Topic }
+
+  ReplyAddress:
+    Type: AWS::SES::EmailIdentity
+    Properties:
+      EmailIdentity: !Ref ReplyDomain
+  Replies:
+    Type: AWS::SES::ReceiptRuleSet
+    Properties:
+      RuleSetName: callerwhale-replies
+  RepliesToTopic:
+    Type: AWS::SES::ReceiptRule
+    DependsOn: TopicPolicy
+    Properties:
+      RuleSetName: !Ref Replies
+      Rule:
+        Name: replies-to-caller-whale
+        Enabled: true
+        ScanEnabled: true
+        Recipients: [!Ref ReplyDomain]
+        Actions:
+          - SNSAction: { TopicArn: !Ref Topic, Encoding: Base64 }
+
+Outputs:
+  DnsMx:
+    Description: "Cloudflare DNS: type MX, priority 10, name = the reply domain, value ="
+    Value: !Sub "inbound-smtp.${AWS::Region}.amazonaws.com"
+  DnsCname1:
+    Description: "Cloudflare DNS: type CNAME (DNS only), name = value"
+    Value: !Sub "${ReplyAddress.DkimDNSTokenName1} = ${ReplyAddress.DkimDNSTokenValue1}"
+  DnsCname2:
+    Description: "Cloudflare DNS: type CNAME (DNS only), name = value"
+    Value: !Sub "${ReplyAddress.DkimDNSTokenName2} = ${ReplyAddress.DkimDNSTokenValue2}"
+  DnsCname3:
+    Description: "Cloudflare DNS: type CNAME (DNS only), name = value"
+    Value: !Sub "${ReplyAddress.DkimDNSTokenName3} = ${ReplyAddress.DkimDNSTokenValue3}"
+  Settings:
+    Description: "Coolify: on crm-core and on crm-outbox (the topic and the configuration set are for crm-core only)"
+    Value: !Sub "EMAIL_SES_REGION=${AWS::Region} EMAIL_PUBLIC_URL=${ApiAddress} EMAIL_REPLY_DOMAIN=${ReplyDomain} EMAIL_SNS_TOPIC_ARN=${Topic} EMAIL_SES_CONFIGURATION_SET=${Reports}"

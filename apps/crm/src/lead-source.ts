@@ -5,13 +5,15 @@
 // at once while the page asks again quietly (stale-while-revalidate), so nothing blinks back to a loading state and only the difference
 // is fetched. The leads themselves still live in one place, the store the engine fills; this holds only which ids answered which ask.
 
-export type LeadAsk = { term?: string; stage?: string; assignee?: string; team?: string; project?: string; callable?: boolean; sort?: string; offset?: number; limit?: number; count?: boolean };
+export type LeadAsk = { term?: string; stage?: string; assignee?: string; team?: string; project?: string; callable?: boolean; sort?: string; dir?: string; offset?: number; limit?: number; count?: boolean };
 export type LeadPage = { ids: string[]; total: number | null };
 type Ask = (_ask: LeadAsk) => Promise<LeadPage | undefined | null> | LeadPage | undefined | null;
 
 const MAX_ENTRIES = 300;
 // Everything that is asked for, whatever it is called, but for which page it is: a filter added later is never left out.
 const filterKey = ({ offset: _offset, limit: _limit, count: _count, ...filters }: LeadAsk) => JSON.stringify(Object.entries(filters).filter(([, value]) => value).sort());
+// The same leads in another order are as many.
+const totalKey = ({ sort: _sort, dir: _dir, ...ask }: LeadAsk) => filterKey(ask);
 const pageKey = (ask: LeadAsk) => filterKey(ask) + "|" + (ask.offset || 0) + "|" + (ask.limit || 0);
 
 export function createLeadSource() {
@@ -30,13 +32,13 @@ export function createLeadSource() {
     peek(ask: LeadAsk) {
       const entry = pages.get(pageKey(ask));
       if (!entry) return null;
-      const known = totals.get(filterKey(ask));
+      const known = totals.get(totalKey(ask));
       return { page: { ids: entry.page.ids, total: entry.page.total ?? known?.total ?? null }, stale: entry.epoch !== epoch };
     },
 
     /** The total already known for a search, so the next page need not count again. */
     knownTotal(ask: LeadAsk) {
-      return totals.get(filterKey(ask))?.total ?? null;
+      return totals.get(totalKey(ask))?.total ?? null;
     },
 
     /** Answers from what is held while it is fresh; otherwise asks once, however many screens want the same page at the same time. */
@@ -47,7 +49,7 @@ export function createLeadSource() {
       const running = inFlight.get(key);
       if (running) return running;
       const startedIn = epoch;
-      const known = totals.get(filterKey(ask));
+      const known = totals.get(totalKey(ask));
       const request = Promise.resolve(fetchPage({ ...ask, count: ask.count ?? (known == null || known.epoch !== epoch) }))
         .then(found => {
           if (!found) throw new Error("No answer");
@@ -55,7 +57,7 @@ export function createLeadSource() {
           const page = { ids: found.ids, total };
           pages.delete(key);
           pages.set(key, { page, epoch: startedIn });
-          if (total != null) totals.set(filterKey(ask), { total, epoch: startedIn });
+          if (total != null) totals.set(totalKey(ask), { total, epoch: startedIn });
           while (pages.size > MAX_ENTRIES) pages.delete(pages.keys().next().value as string);
           return page;
         })

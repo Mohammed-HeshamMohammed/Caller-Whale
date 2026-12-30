@@ -241,6 +241,7 @@ func (s *server) handler() http.Handler {
 	mux.Handle("GET /api/v1/leads/search", s.member(s.searchLeads))
 	mux.Handle("GET /api/v1/leads/map", s.member(s.leadsMap))
 	mux.Handle("GET /api/v1/leads/{id}/details", s.member(s.leadDetails))
+	mux.Handle("GET /api/v1/leads/{id}/history", s.member(s.leadHistory))
 	s.fileRoutes(mux)
 	mux.HandleFunc("POST /api/v1/public/remove-my-information", s.removeMyInformation)
 	mux.Handle("GET /api/v1/learning", s.member(s.learningStatus))

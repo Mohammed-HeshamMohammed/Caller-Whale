@@ -694,10 +694,18 @@ func (r *run) leadCreate(p map[string]any) (any, error) {
 	if !wholePhone(str(p, "phone")) {
 		return nil, reject("That phone number is not complete: it needs at least 7 digits")
 	}
+	// The property's value, kept only from someone who may see values.
+	value, err := money(p, "value_amount")
+	if err != nil {
+		return nil, err
+	}
+	if !r.sc.can("finance") {
+		value = nil
+	}
 	var created string
-	err = r.tx.QueryRow(r.ctx, `INSERT INTO leads (id, org_id, project_id, team_id, property_id, assignee_id, name, phone, email, stage, source, next_action_at, priority)
-		VALUES (coalesce(nullif($1, '')::uuid, gen_random_uuid()), cw_org(), $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, coalesce(nullif($12, ''), 'Normal')) RETURNING id::text`,
-		newID, project, team, property, assignee, name, str(p, "phone"), str(p, "email"), stage, source, next, str(p, "priority")).Scan(&created)
+	err = r.tx.QueryRow(r.ctx, `INSERT INTO leads (id, org_id, project_id, team_id, property_id, assignee_id, name, phone, email, stage, source, next_action_at, priority, value_amount)
+		VALUES (coalesce(nullif($1, '')::uuid, gen_random_uuid()), cw_org(), $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, coalesce(nullif($12, ''), 'Normal'), $13) RETURNING id::text`,
+		newID, project, team, property, assignee, name, str(p, "phone"), str(p, "email"), stage, source, next, str(p, "priority"), value).Scan(&created)
 	if err != nil {
 		return nil, err
 	}
@@ -707,6 +715,12 @@ func (r *run) leadCreate(p map[string]any) (any, error) {
 	}
 	if err = r.record(change{entity: "lead", kind: "lead.created", id: created, leadID: created, after: after}); err != nil {
 		return nil, err
+	}
+	// What is known so far, as typed on the New lead form, is the lead's first note.
+	if note := str(p, "note"); note != "" {
+		if _, err = r.noteAdd(map[string]any{"lead_id": created, "body": note}); err != nil {
+			return nil, err
+		}
 	}
 	return redactLead(after, r.sc), nil
 }

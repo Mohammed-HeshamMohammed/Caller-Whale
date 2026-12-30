@@ -575,6 +575,8 @@ export function operationFor(action, before, store) {
           longitude: created.longitude ?? null,
           assignee_id: idOf(directory, created.assignee),
           next_action_at: isoFromLocal(created.callbackDate, created.callback),
+          value_amount: created.value > 0 ? created.value : null,
+          note: created.motivation || "", // the server keeps it as the lead's first note
         },
       };
     }

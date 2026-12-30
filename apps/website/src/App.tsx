@@ -546,8 +546,9 @@ export function App({ path: first = "/" }) {
   const wasIn = useRef(false);
   const signedIn = () => {
     setNotice("");
-    setMe(undefined);
-    // keep() already notifies useMe, which restores the profile and handles a temporary failure.
+    // keep() already notifies useMe, which restores the profile and handles a temporary failure. Its answer may be here before the form is
+    // done (signing up saves the profile after the account is made): it is kept, as nothing would ask again and the page would wait for good.
+    setMe(current => current || undefined);
     let back = "";
     try { back = window.sessionStorage.getItem("cw-after-signin") || ""; window.sessionStorage.removeItem("cw-after-signin"); } catch { /* none */ }
     if (back.startsWith("/connect") || back.startsWith("/dashboard?invitation=")) go(back);
@@ -605,7 +606,8 @@ export function App({ path: first = "/" }) {
   const pages: Record<string, React.ReactNode> = {
     "/": <Home me={me} authBase={authBase} />,
     "/signin": (me === undefined && savedSession) || (quietCheck && me !== undefined && (!me || secondStepOpen)) ? pending : me && fromCrm && !secondStepOpen ? (setupStep(me) ? setup : <div className="form-wrap"><p className="muted" role="status">Opening the CRM…</p></div>) : <SignIn onDone={signedIn} notice={notice} me={me} />,
-    "/signup": <SignUp onDone={signedIn} />,
+    // The names and picture typed on the form were saved after the account was first asked for, so it is asked for once more.
+    "/signup": <SignUp onDone={() => { signedIn(); auth.me({ fresh: true }).then(setMe, () => undefined); }} />,
     "/forgot": <Forgot />,
     "/verify": <VerifyEmail me={me} onVerified={() => { auth.me({ fresh: true }).then(setMe, () => undefined); }} />,
     "/pricing": <Pricing />,

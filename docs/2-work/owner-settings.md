@@ -27,6 +27,8 @@ On the notification service set `AUTH_JWKS_URL=http://auth:8101/.well-known/jwks
 
 ## Email bounces and complaints
 
+Turning email to leads on, in one go: [deploy/lead-email](../../deploy/lead-email/README.md). It makes what is described here too.
+
 When SES is set up (INF-06), make an SES configuration set with an event destination that sends **Bounce** and **Complaint** events to the same SNS topic as replies, and set its name as `EMAIL_SES_CONFIGURATION_SET` on crm-core. Until then bounces and complaints are not counted.
 
 ## Counting closed agencies before deletion

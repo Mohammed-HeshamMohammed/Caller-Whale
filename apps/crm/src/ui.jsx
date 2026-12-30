@@ -177,10 +177,11 @@ const readOrder = id => {
 };
 /**
  * Sorting and column order for a table. `columns` maps an id to { value(row) }: numbers sort as numbers, text alphabetically.
- * The column order is remembered per `tableId`.
+ * The column order is remembered per `tableId`. `ordered` ({ sort, setSort }): the rows come from the server already in that order.
  */
-export function useTableView(rows, columns, tableId, startHidden = []) {
-  const [sort, setSort] = useState(null);
+export function useTableView(rows, columns, tableId, startHidden = [], ordered = null) {
+  const [ownSort, setOwnSort] = useState(null);
+  const { sort, setSort } = ordered || { sort: ownSort, setSort: setOwnSort };
   const [order, setOrderState] = useState(() => readOrder(tableId));
   function setOrder(next) {
     setOrderState(next);
@@ -202,7 +203,7 @@ export function useTableView(rows, columns, tableId, startHidden = []) {
     }
   }
   let shown = rows;
-  if (sort && columns[sort.id]) {
+  if (!ordered && sort && columns[sort.id]) {
     const get = columns[sort.id].value;
     const direction = sort.dir === "asc" ? 1 : -1;
     shown = [...rows].sort((a, b) => {
@@ -825,8 +826,9 @@ export function MoreMenu({ items, label = "More" }) {
  * Saves rows as a CSV file. In a browser it downloads; the desktop window has no download bar, so the file goes to
  * the Downloads folder and is shown in the file manager. Either way a "callerwhale-saved" event says where it went.
  */
-export function downloadCsv(filename, rows) {
-  const csv = csvText(rows);
+export const downloadCsv = (filename, rows) => saveCsv(filename, csvText(rows));
+/** The same for a CSV the server wrote. */
+export function saveCsv(filename, csv) {
   const saved = detail => window.dispatchEvent(new CustomEvent("callerwhale-saved", { detail }));
   if (window.__TAURI_INTERNALS__) {
     import("@tauri-apps/api/core")

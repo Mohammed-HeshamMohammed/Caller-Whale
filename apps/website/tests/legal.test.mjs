@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { parseLegal, versionOf } from "../src/legal.ts";
+import { fillIn, parseLegal, versionOf } from "../src/legal.ts";
 
 const read = name => readFileSync(new URL(`../src/legal/${name}.md`, import.meta.url), "utf8");
 
@@ -18,6 +18,23 @@ test("every legal text has a version, and they all carry the same one as the ter
   assert.ok(versions.every(version => /^\d{4}-\d{2}-\d{2}$/.test(version)) && new Set(versions).size === 1, versions.join(", "));
   const setup = readFileSync(new URL("../src/setup.ts", import.meta.url), "utf8");
   assert.ok(setup.includes(`TERMS_VERSION = "${versions[0]}"`), "setup.ts TERMS_VERSION must match the legal texts' version");
+});
+
+test("nothing a visitor reads is left to fill in, whether or not the company's own facts are known", () => {
+  const facts = { "LEGAL NAME OF THE COMPANY": "Whale Co", ADDRESS: "1 Sea St", STATE: "Ohio", "COUNTY, STATE": "Lake County, Ohio", "CONTACT EMAIL": "hi@example.com" };
+  for (const name of ["terms", "privacy", "dpa", "acceptable-use"]) {
+    for (const known of [undefined, {}, facts]) {
+      const text = fillIn(read(name), known);
+      assert.doesNotMatch(text, /\{\{|\}\}|TO CONFIRM|TO BE FILLED|\[[A-Z][A-Z ,]+\]/, name);
+      assert.doesNotMatch(text, / {2}| \.|\(\)/, name);
+    }
+  }
+  assert.match(fillIn(read("terms"), facts), /operated by Whale Co, 1 Sea St\. If you.*/);
+  assert.match(fillIn(read("terms"), facts), /laws of Ohio and the federal laws.*Courts in Lake County, Ohio decide/);
+  assert.match(fillIn(read("privacy"), facts), /Contact: hi@example\.com or the \[contact form\]/);
+  assert.match(fillIn(read("privacy"), {}), /what choices you have\. Contact: the \[contact form\]/);
+  // Half of what a sentence needs is not enough to say it.
+  assert.doesNotMatch(fillIn(read("terms"), { ...facts, ADDRESS: "" }), /operated by/);
 });
 
 test("what the texts promise about the learning copy matches the code's limits", () => {

@@ -4,7 +4,7 @@ import { Link } from "./nav.tsx";
 import { HumanCheck, humanToken } from "@callerwhale/auth-client/human-check.jsx";
 import type { Auth, Me } from "@callerwhale/auth-client";
 import { planRequest, readMeeting } from "./pricing/plans.ts";
-import { parseLegal, versionOf, type Inline } from "./legal.ts";
+import { fillIn, parseLegal, versionOf, type Inline } from "./legal.ts";
 import termsText from "./legal/terms.md?raw";
 import privacyText from "./legal/privacy.md?raw";
 import dpaText from "./legal/dpa.md?raw";
@@ -131,7 +131,7 @@ function InlineText({ parts }: { parts: Inline[] }) {
 
 /** A legal text written in Markdown (src/legal/*.md), drawn as a page. */
 function LegalPage({ source, eyebrow, lead }: { source: string; eyebrow: string; lead: string }) {
-  const blocks = parseLegal(source);
+  const blocks = parseLegal(fillIn(source));
   const title = blocks.find(block => block.kind === "h1");
   const version = versionOf(source);
   return <>

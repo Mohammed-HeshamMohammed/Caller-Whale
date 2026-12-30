@@ -92,10 +92,50 @@ func leadSearch(q *req) (where string, args []any, term string, err error) {
 	return where, args, term, nil
 }
 
+// leadPlace joins a lead's property. The workspace is named so that properties_search answers it, not the properties themselves.
+const leadPlace = ` LEFT JOIN properties p ON p.id = l.property_id AND p.org_id = cw_org()`
+
+// leadOrder is the order a list of leads comes in, and what it needs joined to the leads (l): "newest", the most recently added first (the
+// Leads page, so an import's leads appear at the top batch by batch); one of that page's column titles, down or up, a blank always last;
+// otherwise by name. Someone who may not see values cannot tell them from the order either.
+func leadOrder(sort string, desc bool, sc scope) (from, order string) {
+	way := ""
+	if desc {
+		way = " DESC"
+	}
+	by := ""
+	switch sort {
+	case "newest":
+		return "", ` ORDER BY l.created_at DESC, l.id DESC`
+	case "property":
+		from, by = leadPlace, `lower(nullif(p.address, ''))`
+	case "assignee":
+		from, by = ` LEFT JOIN people w ON w.user_id = l.assignee_id`, `lower(nullif(w.name, ''))`
+	case "phone":
+		by = `nullif(l.phone, '')`
+	case "email":
+		by = `lower(nullif(l.email, ''))`
+	case "stage":
+		by = `array_position(ARRAY['` + strings.Join(leadStages, `', '`) + `'], l.stage)`
+	case "priority":
+		by = `array_position(ARRAY['Low', 'Normal', 'High'], l.priority)`
+	case "next":
+		by = `l.next_action_at`
+	case "value":
+		if !sc.can("finance") {
+			return leadOrder("newest", false, sc)
+		}
+		by = `l.value_amount`
+	default: // the property owner
+		return "", ` ORDER BY l.name` + way + `, l.id` + way
+	}
+	return from, ` ORDER BY ` + by + way + ` NULLS LAST, l.created_at DESC, l.id DESC`
+}
+
 // searchLeads finds leads the person may see by name, phone, email or address, a page at a time. A snapshot carries only a window of a big
 // workspace; this is how the rest is reached. Answers {"leads": [...], "total": n}: the leads as the snapshot sends them.
 // Without `q` it browses every lead the person may see (archived ones left out), optionally of one `stage`: that is how the Leads page
-// pages through a workspace of hundreds of thousands. `count=0` skips the total (the caller already knows it).
+// pages through a workspace of hundreds of thousands, in the order of `sort` and `dir` (leadOrder). `count=0` skips the total (the caller already knows it).
 // A search finds names, emails and addresses by any part, phones by their digits whatever the format, city and ZIP from their start.
 func (s *server) searchLeads(q *req) error {
 	ctx := q.r.Context()
@@ -117,16 +157,14 @@ func (s *server) searchLeads(q *req) error {
 	defer tx.Rollback(ctx)
 	body := map[string]any{}
 	count := query.Get("count") != "0"
-	// sort=newest: the most recently added first (the Leads page, so an import's leads appear at the top batch by batch); otherwise by name.
-	order := ` ORDER BY l.name, l.id`
-	if query.Get("sort") == "newest" {
-		order = ` ORDER BY l.created_at DESC, l.id DESC`
-	}
+	from, order := leadOrder(query.Get("sort"), query.Get("dir") == "desc", q.sc)
 	most, skip := limit, offset
-	if term != "" {
+	if term != "" || from != "" {
 		if err = roomToSearch(ctx, tx); err != nil {
 			return err
 		}
+	}
+	if term != "" {
 		if count {
 			// One look through the leads gives the count and the page. It counts up to 10,001 matches: enough to say "10,000+" without
 			// finding every match of a very common term.
@@ -141,7 +179,7 @@ func (s *server) searchLeads(q *req) error {
 	}
 	// First which leads, from the indexes alone, then the whole of only those: a list of hundreds of thousands read each one with its
 	// property to show a hundred.
-	rows, _ := tx.Query(ctx, `SELECT l.id::text FROM leads l WHERE `+where+order+` LIMIT `+strconv.Itoa(most)+` OFFSET `+strconv.Itoa(skip), args...)
+	rows, _ := tx.Query(ctx, `SELECT l.id::text FROM leads l`+from+` WHERE `+where+order+` LIMIT `+strconv.Itoa(most)+` OFFSET `+strconv.Itoa(skip), args...)
 	ids, err := pgx.CollectRows(rows, pgx.RowTo[string])
 	if err != nil {
 		return err
@@ -150,7 +188,7 @@ func (s *server) searchLeads(q *req) error {
 		body["total"], body["total_capped"] = min(len(ids), 10001), len(ids) > 10000
 		ids = ids[min(offset, len(ids)):min(offset+limit, len(ids))]
 	}
-	leads, err := queryJSON(ctx, tx, `SELECT to_jsonb(l) || jsonb_build_object('property', to_jsonb(p)) || `+readOnly(q.sc, "l")+` || `+leadTagsColumn("l")+` FROM leads l LEFT JOIN properties p ON p.id = l.property_id WHERE l.id = ANY($1::uuid[])`+order, ids)
+	leads, err := queryJSON(ctx, tx, `SELECT to_jsonb(l) || jsonb_build_object('property', to_jsonb(p)) || `+readOnly(q.sc, "l")+` || `+leadTagsColumn("l")+` FROM leads l LEFT JOIN properties p ON p.id = l.property_id`+strings.Replace(from, leadPlace, "", 1)+` WHERE l.id = ANY($1::uuid[])`+order, ids)
 	if err != nil {
 		return err
 	}
@@ -166,7 +204,7 @@ func (s *server) searchLeads(q *req) error {
 	return nil
 }
 
-// roomToSearch lets this transaction keep the properties a search finds in memory: past the server's usual few megabytes PostgreSQL
+// roomToSearch lets this transaction keep the properties a search or the map finds in memory: past the server's usual few megabytes PostgreSQL
 // would look for each lead's property in a list instead.
 func roomToSearch(ctx context.Context, tx pgx.Tx) error {
 	_, err := tx.Exec(ctx, `SELECT set_config('work_mem', '64MB', true)`)
