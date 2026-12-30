@@ -19,22 +19,25 @@ func TestSnapshotAtScale(t *testing.T) {
 	e := newEnv(t)
 	e.seed()
 	ctx := context.Background()
+	// All the leads are one person's, as after an import by the owner: the window's other half is then empty, and must not cost anything.
 	e.call(alice, orgA, "GET", "/sync/snapshot?limit=1", nil) // the workspace is made when it is first used
 	if _, err := e.admin.Exec(ctx, fmt.Sprintf(`INSERT INTO crm.projects (id, org_id, name) VALUES ('33333333-3333-4333-8333-333333333333', '%s', 'big')`, orgA)); err != nil {
 		t.Fatal(err)
 	}
 	started := time.Now()
-	if _, err := e.admin.Exec(ctx, fmt.Sprintf(`INSERT INTO crm.leads (org_id, project_id, name, phone, email, updated_at)
-		SELECT '%s', '33333333-3333-4333-8333-333333333333', 'Lead ' || g, (2125550000 + g)::text, '', now() - g * interval '1 second' FROM generate_series(1, %d) g`, orgA, leads)); err != nil {
+	if _, err := e.admin.Exec(ctx, fmt.Sprintf(`INSERT INTO crm.leads (org_id, project_id, assignee_id, name, phone, email, updated_at)
+		SELECT '%s', '33333333-3333-4333-8333-333333333333', '%s', 'Lead ' || g, (2125550000 + g)::text, '', now() - g * interval '1 second' FROM generate_series(1, %d) g`, orgA, alice, leads)); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := e.admin.Exec(ctx, `ANALYZE crm.leads`); err != nil {
 		t.Fatal(err)
 	}
 	t.Logf("%d leads inserted in %.1fs", leads, time.Since(started).Seconds())
-	for _, path := range []string{"/sync/snapshot?limit=250", "/sync/snapshot?limit=250", "/sync/snapshot"} {
+	_, first := e.call(alice, orgA, "GET", "/sync/snapshot?limit=250", nil)
+	next, _ := first["next"].(string)
+	for _, path := range []string{"/sync/snapshot?limit=250", "/sync/snapshot?limit=250&after=" + next, "/sync/snapshot"} {
 		started = time.Now()
 		status, out := e.call(alice, orgA, "GET", path, nil)
-		t.Logf("%-28s %d  %.1fs  leads %d  total %v", path, status, time.Since(started).Seconds(), len(out["leads"].([]any)), out["leads_total"])
+		t.Logf("%-32.32s %d  %dms  leads %d  total %v", path, status, time.Since(started).Milliseconds(), len(out["leads"].([]any)), out["leads_total"])
 	}
 }

@@ -125,15 +125,17 @@ func (s *server) pull(q *req) error {
 		return err
 	}
 	defer tx.Rollback(ctx)
+	// The agency is named in every look at the change log, though row security keeps the others' changes out by itself: only a condition
+	// written here can use the index by agency. Without it the log of every agency was read back to this one's last change.
 	// Far behind (a big import landed, or the device was away): a fresh snapshot is a few thousand records; paging through the
 	// changes would be one per imported lead.
 	var behind int64
-	if err = tx.QueryRow(ctx, `SELECT count(*) FROM (SELECT 1 FROM change_log WHERE seq > $1 LIMIT $2) t`, cursor, maxPullBehind+1).Scan(&behind); err != nil {
+	if err = tx.QueryRow(ctx, `SELECT count(*) FROM (SELECT 1 FROM change_log WHERE org_id = cw_org() AND seq > $1 ORDER BY seq LIMIT $2) t`, cursor, maxPullBehind+1).Scan(&behind); err != nil {
 		return err
 	}
 	// The agency was restored from a backup since this cursor: the device starts over.
 	var restored bool
-	if err = tx.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM org_resets WHERE seq > $1)`, cursor).Scan(&restored); err != nil {
+	if err = tx.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM org_resets WHERE org_id = cw_org() AND seq > $1)`, cursor).Scan(&restored); err != nil {
 		return err
 	}
 	if behind > maxPullBehind || restored {
@@ -144,7 +146,7 @@ func (s *server) pull(q *req) error {
 		seq             int64
 		entity, id, op_ string
 	}
-	rows, err := tx.Query(ctx, `SELECT seq, entity, entity_id::text, op FROM change_log WHERE seq > $1 ORDER BY seq LIMIT $2`, cursor, limit+1)
+	rows, err := tx.Query(ctx, `SELECT seq, entity, entity_id::text, op FROM change_log WHERE org_id = cw_org() AND seq > $1 ORDER BY seq LIMIT $2`, cursor, limit+1)
 	if err != nil {
 		return err
 	}
@@ -283,6 +285,42 @@ func parseSnapshotAfter(token string) (*snapshotAfter, error) {
 	return &a, nil
 }
 
+// snapshotHalf selects the first leads of one half of the snapshot's window, newest first: the person's own, or everyone else's. A page that
+// goes on inside this half starts below the last lead of the page before. Read from an index in that order (leads_recent) and stopped
+// after `room` leads, so a workspace of hundreds of thousands costs no more than a small one.
+func snapshotHalf(sc scope, mine bool, after *snapshotAfter, room int) (string, []any) {
+	args := []any{sc.userID, room}
+	where := whoseLead(mine)
+	if after != nil && after.Mine == mine {
+		args = append(args, after.At, after.ID)
+		where += ` AND (l.updated_at, l.id) < ($3::timestamptz, $4::uuid)`
+	}
+	visible, args := leadSeen(sc, "l", args)
+	return `SELECT l.id, ` + strconv.FormatBool(mine) + ` AS mine, l.updated_at FROM leads l WHERE ` + visible + ` AND ` + where + ` ORDER BY l.updated_at DESC, l.id DESC LIMIT $2`, args
+}
+
+// snapshotGiven selects a row for each lead the pages up to `after` have given, never more than the window holds. The order is there for the
+// index it names (leads_recent): without it PostgreSQL read all the person's leads to count the few above that lead.
+func snapshotGiven(sc scope, after *snapshotAfter) (string, []any) {
+	visible, args := leadSeen(sc, "l", []any{sc.userID, snapshotLeads, after.At, after.ID})
+	half := func(where string) string {
+		return `(SELECT 1 FROM leads l WHERE ` + visible + ` AND ` + where + ` ORDER BY l.updated_at DESC, l.id DESC LIMIT $2)`
+	}
+	upTo := whoseLead(after.Mine) + ` AND (l.updated_at, l.id) >= ($3::timestamptz, $4::uuid)`
+	if after.Mine {
+		return half(upTo), args
+	}
+	return half(whoseLead(true)) + ` UNION ALL ` + half(upTo), args // everyone else's come after all the person's own
+}
+
+// whoseLead is the half of the window a lead "l" is in, with the person as $1.
+func whoseLead(mine bool) string {
+	if mine {
+		return `l.assignee_id = nullif($1, '')::uuid`
+	}
+	return `l.assignee_id IS DISTINCT FROM nullif($1, '')::uuid`
+}
+
 func (s *server) snapshot(q *req) error {
 	ctx := q.r.Context()
 	// ?limit=N gives the first N leads of the window, and "next" in the answer is the token (?after=...) for the following N: a screen can
@@ -305,13 +343,9 @@ func (s *server) snapshot(q *req) error {
 		// The token is the client's to send back, so how far into the window it is gets counted here, not read from it: a token
 		// rewritten to say "nothing taken yet" must not page on past the window through every lead (CRM-11: the window is what a
 		// device needs; going further is the search, which counts toward unusual access, D164).
-		args, before := []any{q.sc.userID, after.Mine, after.At, after.ID, snapshotLeads}, 0
-		visible, args := leadSeen(q.sc, "l", args)
-		if err := tx.QueryRow(ctx, `SELECT count(*) FROM (
-				(SELECT 1 FROM leads l WHERE `+visible+` AND l.assignee_id = nullif($1, '')::uuid AND (NOT $2::boolean OR (l.updated_at, l.id) >= ($3::timestamptz, $4::uuid)) LIMIT $5)
-				UNION ALL
-				(SELECT 1 FROM leads l WHERE `+visible+` AND l.assignee_id IS DISTINCT FROM nullif($1, '')::uuid AND NOT $2::boolean AND (l.updated_at, l.id) >= ($3::timestamptz, $4::uuid) LIMIT $5)
-			) before`, args...).Scan(&before); err != nil {
+		given, args := snapshotGiven(q.sc, after)
+		var before int
+		if err := tx.QueryRow(ctx, `SELECT count(*) FROM (`+given+`) before`, args...).Scan(&before); err != nil {
 			return err
 		}
 		taken = max(after.Taken, before)
@@ -322,37 +356,30 @@ func (s *server) snapshot(q *req) error {
 	limit = min(limit, snapshotLeads-taken)
 	// The cursor is read first: anything committed after it arrives through the next pull.
 	var cursor int64
-	if err = tx.QueryRow(ctx, `SELECT coalesce(max(seq), 0) FROM change_log`).Scan(&cursor); err != nil {
+	if err = tx.QueryRow(ctx, `SELECT coalesce(max(seq), 0) FROM change_log WHERE org_id = cw_org()`).Scan(&cursor); err != nil {
 		return err
 	}
 	// Not every lead: a workspace can hold hundreds of thousands, and a browser cannot. The window is the person's own leads first, then
 	// the most recently changed; the totals say how many there are, and /api/v1/leads/search reaches the rest.
-	var afterMine, afterAt, afterID any // all null on the first page, which `$3 IS NULL` lets through
-	if after != nil {
-		afterMine, afterAt, afterID = after.Mine, after.At, after.ID
-	}
-	// The window is the person's own leads, newest first, then everyone else's, newest first. Each half is read from an index in that order
-	// and stops after `limit` leads (leads_recent), so a workspace of hundreds of thousands costs no more than a small one; the halves are
-	// then put together. The page after another starts below the last lead of the one before in this same order.
-	winArgs := []any{q.sc.userID, limit, afterMine, afterAt, afterID}
-	visible, winArgs := leadSeen(q.sc, "l", winArgs) // the team view is in the window; the counts below are the person's own
-	if _, err = tx.Exec(ctx, `CREATE TEMP TABLE win ON COMMIT DROP AS
-		SELECT id, mine, updated_at FROM (
-			(SELECT l.id, true AS mine, l.updated_at FROM leads l
-				WHERE `+visible+` AND l.assignee_id = nullif($1, '')::uuid AND ($3::boolean IS NULL OR ($3::boolean AND (l.updated_at, l.id) < ($4::timestamptz, $5::uuid)))
-				ORDER BY l.updated_at DESC, l.id DESC LIMIT $2)
-			UNION ALL
-			(SELECT l.id, false, l.updated_at FROM leads l
-				WHERE `+visible+` AND l.assignee_id IS DISTINCT FROM nullif($1, '')::uuid AND ($3::boolean IS NULL OR $3::boolean OR (l.updated_at, l.id) < ($4::timestamptz, $5::uuid))
-				ORDER BY l.updated_at DESC, l.id DESC LIMIT $2)
-		) both_halves ORDER BY mine DESC, updated_at DESC, id DESC LIMIT $2`, winArgs...); err != nil {
+	// The page after another starts below the last lead of the one before in this same order. The two halves are two statements: everyone
+	// else's leads are looked for only when the person's own do not fill the page. In one statement both halves were always read, and in a
+	// workspace whose leads all belong to one person the empty half read every one of them, for each page.
+	// The team view is in the window; the counts below are the person's own.
+	mine := after == nil || after.Mine
+	half, winArgs := snapshotHalf(q.sc, mine, after, limit)
+	made, err := tx.Exec(ctx, `CREATE TEMP TABLE win ON COMMIT DROP AS `+half, winArgs...)
+	if err != nil {
 		return err
 	}
-	var winRows int
+	winRows := int(made.RowsAffected())
+	if mine && winRows < limit {
+		half, winArgs = snapshotHalf(q.sc, false, after, limit-winRows)
+		if made, err = tx.Exec(ctx, `INSERT INTO win `+half, winArgs...); err != nil {
+			return err
+		}
+		winRows += int(made.RowsAffected())
+	}
 	var last snapshotAfter
-	if err = tx.QueryRow(ctx, `SELECT count(*) FROM win`).Scan(&winRows); err != nil {
-		return err
-	}
 	if winRows > 0 { // the last lead of the page is the smallest in the window's order
 		if err = tx.QueryRow(ctx, `SELECT id::text, mine, updated_at FROM win ORDER BY mine, updated_at, id LIMIT 1`).Scan(&last.ID, &last.Mine, &last.At); err != nil {
 			return err

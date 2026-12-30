@@ -3,6 +3,10 @@ package crm
 import (
 	"context"
 	"fmt"
+	"os"
+	"path/filepath"
+	"regexp"
+	"strings"
 	"testing"
 )
 
@@ -117,6 +121,74 @@ func TestASnapshotPageEndingBetweenMyLeadsAndTheRestCarriesOn(t *testing.T) {
 			t.Fatalf("%s came twice: %v", name, order)
 		}
 		seen[name] = true
+	}
+}
+
+// Whoever holds the leads, the pages give each of them once, and only full pages before the last: the other half is looked for when the
+// person's own leads run out, in the middle of a page too.
+func TestSnapshotPagesWhoeverHoldsTheLeads(t *testing.T) {
+	e := newEnv(t)
+	e.seed()
+	for i := 0; i < 7; i++ {
+		e.want(e.op(alice, orgA, "lead.create", map[string]any{"name": fmt.Sprintf("Lead %d", i)}), "applied")
+	}
+	for _, held := range []int{0, 1, 3, 6, 7} {
+		if _, err := e.admin.Exec(context.Background(), `UPDATE crm.leads SET assignee_id = CASE WHEN right(name, 1)::int < $2 THEN $1::uuid END`, alice, held); err != nil {
+			t.Fatal(err)
+		}
+		for _, limit := range []int{1, 2, 3, 7, 8} {
+			seen, sizes, token := map[string]bool{}, []int{}, ""
+			for len(sizes) < 9 {
+				_, page := e.call(alice, orgA, "GET", fmt.Sprintf("/sync/snapshot?limit=%d&after=%s", limit, token), nil)
+				leads, _ := page["leads"].([]any)
+				sizes = append(sizes, len(leads))
+				for _, raw := range leads {
+					lead := raw.(map[string]any)
+					if (len(seen) < held) != (lead["assignee_id"] == alice) {
+						t.Fatalf("%d held, pages of %d: lead %d is on the wrong side", held, limit, len(seen)+1)
+					}
+					seen[lead["id"].(string)] = true
+				}
+				if token, _ = page["next"].(string); token == "" {
+					break
+				}
+				if len(leads) != limit {
+					t.Fatalf("%d held, pages of %d: a page of %d that is not the last", held, limit, len(leads))
+				}
+			}
+			if len(seen) != 7 {
+				t.Fatalf("%d held, pages of %d: %d leads over pages of %v", held, limit, len(seen), sizes)
+			}
+		}
+	}
+}
+
+// The change log holds every agency's changes, and row security alone cannot use the index by agency: a query that does not name the
+// agency reads the others' changes too. With millions of them, opening a quiet agency's CRM took over half a minute.
+func TestQueriesOnTheChangeLogNameTheAgency(t *testing.T) {
+	files, err := filepath.Glob("*.go")
+	if err != nil || len(files) == 0 {
+		t.Fatal(files, err)
+	}
+	reads := regexp.MustCompile(`FROM (crm\.)?change_log\b.*`)
+	found := 0
+	for _, file := range files {
+		if strings.HasSuffix(file, "_test.go") {
+			continue
+		}
+		source, err := os.ReadFile(file)
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, read := range reads.FindAllString(string(source), -1) {
+			found++
+			if !strings.Contains(read, "org_id = cw_org()") {
+				t.Errorf("%s: %s", file, read)
+			}
+		}
+	}
+	if found < 3 {
+		t.Fatalf("only %d queries found", found)
 	}
 }
 
