@@ -169,6 +169,10 @@ test("prototype actions become operations with the values the person edited from
   assert.deepEqual([offline.queued_offline, offline.payload.body], [true, "hi"]);
   assert.equal(operationFor({ type: "NOTE", leadId: "lead-1", text: "hi", visibility: "partner" }, before, store).payload.visibility, "partner");
   assert.equal(operationFor({ type: "PERSONAL", profile: {} }, before, store), null);
+  // The New lead form's value and what is known so far go with the lead; left empty, there is no value rather than one of 0.
+  const made = lead => operationFor({ type: "NEW_LEAD", lead: { id: "lead-9", name: "Pat", callback: "", callbackDate: "", ...lead } }, before, store).payload;
+  assert.deepEqual([made({ value: 385000, motivation: "Moving\nin June" }).value_amount, made({ value: 385000, motivation: "Moving\nin June" }).note], [385000, "Moving\nin June"]);
+  assert.deepEqual([made({ value: 0, motivation: "" }).value_amount, made({ value: 0, motivation: "" }).note], [null, ""]);
 });
 
 test("pending changes replay over each new server state until confirmed", () => {

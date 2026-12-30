@@ -2095,7 +2095,8 @@ textarea {
 .calls-heading .page-title-controls .segmented button { font-size: 12px; padding: 5px 10px; min-height: 28px; }
 @media (max-width: 720px) {
   .calls-heading .page-heading { flex-wrap: wrap; gap: 12px; }
-  .calls-heading .page-title-controls { gap: 10px; }
+  .calls-heading .page-title-controls { flex-wrap: wrap; gap: 10px; }
+  .calls-heading .page-title-controls h1 { white-space: nowrap; }
   .calls-heading .page-title-controls .segmented button { min-height: 40px; }
   .calls-heading .page-actions { margin-left: auto; }
 }

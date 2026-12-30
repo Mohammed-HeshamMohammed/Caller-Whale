@@ -20,6 +20,8 @@ import { api, request } from "./remote/api.ts";
 import { PHONE_PATTERN } from "@callerwhale/phone-numbers";
 import { LEAD_FILE_ENDINGS, leadFileProblem } from "./fileCheck.ts";
 import { phoneHistory } from "./phone-history.ts";
+import { withChanges } from "./lead-history.ts";
+import { useLeadHistory } from "./useLeadHistory.js";
 import {
   Badge,
   Select,
@@ -35,6 +37,7 @@ import {
   Segmented,
   Status,
   downloadCsv,
+  saveCsv,
   money,
   Breadcrumb,
   ConfirmDialog,
@@ -72,13 +75,14 @@ export function Leads() {
   const [term, setTerm] = useState("");
   const [page, setPage] = useState(0);
   const [size, setSize] = useState(10);
+  const [sort, setSort] = useState(null); // the column the server orders all of them by; null: the newest first
   // One shared source answers (and remembers) each page, so coming back here, or opening it from another screen, is instant.
   // The server filters by the person's id ("unassigned" for nobody's leads) and only within what this person may see.
   const assigneeId = assignee === "All people" ? "" : assignee === "Unassigned" ? "unassigned" : (state.remote?.people || []).find(person => person.name === assignee)?.id || "";
   // The team switch (team-switch.ts): one of the person's teams, or "" for all of them; "All my teams" marks each lead with its team.
   const team = activeTeam(state);
   const markTeams = hasTeamSwitch(state) && !team;
-  const found = useLeadPage({ term, stage: stage === "All stages" ? "" : stage, assignee: assigneeId, team, sort: "newest", offset: page * size, limit: size }, !heldAll);
+  const found = useLeadPage({ term, stage: stage === "All stages" ? "" : stage, assignee: assigneeId, team, sort: sort?.id || "newest", dir: sort?.dir === "desc" ? "desc" : "", offset: page * size, limit: size }, !heldAll);
   const serverMode = !heldAll && !found.failed;
   const served = { ids: found.ids, total: found.total ?? 0 };
   const waiting = found.waiting; // the server has not answered for this page yet: not "no leads"
@@ -86,7 +90,7 @@ export function Leads() {
     const timer = setTimeout(() => setTerm(search.trim().length >= 2 ? search.trim() : ""), 350);
     return () => clearTimeout(timer);
   }, [search]);
-  useEffect(() => setPage(0), [term, stage, assigneeId, team, size]);
+  useEffect(() => setPage(0), [term, stage, assigneeId, team, size, sort]);
   const byId = useMemo(() => new Map(state.leads.map(lead => [lead.id, lead])), [state.leads]);
   const archivedCount = archivedLeads(state).length;
   const windowLeads = (showArchived && archivedCount ? archivedLeads(state) : visibleLeads(state)).filter(
@@ -173,8 +177,27 @@ export function Leads() {
       next: { value: lead => (lead.callback ? (lead.callbackDate || "") + " " + lead.callback : "￿") },
     },
     "leads",
+    [],
+    serverMode ? { sort, setSort } : null,
   );
+  const [exporting, setExporting] = useState(false);
+  // On a big workspace this device holds one page of what the filters find, so the server writes the file.
+  async function exportFromServer() {
+    setExporting(true);
+    try {
+      // A team lead's file is one team's: the one the page is on, or the only one they lead.
+      const own = state.role === "manager" && state.remote?.managedTeamIds?.length === 1 ? state.remote.managedTeamIds[0] : "";
+      const { csv, cut } = await api.exportLeads({ term, stage: stage === "All stages" ? "" : stage, assignee: assigneeId, team: team || own });
+      saveCsv("callerwhale-leads.csv", csv);
+      notify(cut ? `The file holds the first ${cut.toLocaleString()} leads. Filter the list to export the rest.` : "Leads exported");
+    } catch (reason) {
+      notify(reason.message || "The leads could not be exported.");
+    } finally {
+      setExporting(false);
+    }
+  }
   function exportRows() {
+    if (serverMode) return exportFromServer();
     downloadCsv("callerwhale-visible-leads.csv", [
       ["Owner", "Property", "City", "Stage", "Assigned to"],
       ...leads.map(lead => [lead.name, lead.address, lead.city, lead.stage, lead.assignee]),
@@ -193,7 +216,7 @@ export function Leads() {
       >
         {(capability(state, "export") || editable) && (
           <>
-            {capability(state, "export") && <Button icon={Export} onClick={exportRows}>Export view</Button>}
+            {capability(state, "export") && <Button icon={Export} disabled={exporting} onClick={exportRows}>{exporting ? "Exporting…" : "Export view"}</Button>}
             {canAssign && <Button onClick={() => setAssigning(true)}>Give leads</Button>}
             {editable && <Button variant="primary new-action" icon={Plus} onClick={() => navigate("work/leads/new")}>New lead</Button>}
           </>
@@ -325,7 +348,7 @@ export function Leads() {
           <DataTable
             paged
             remote={serverMode ? { total: served.total, page, onPage: setPage, onSize: setSize } : null}
-            filler={{ loading: serverMode && waiting, empty: <span className="muted">No leads match this view. Try another stage or search term.</span> }}
+            filler={{ loading: serverMode && waiting, empty: <span className="muted">{state.leads.length || term || stage !== "All stages" || assigneeId ? "No leads match this view. Try another stage or search term." : "No leads yet. Add one with New lead, or upload a list in Source lists."}</span> }}
             view={table}
             rowKey={lead => lead.id}
             leading={
@@ -518,6 +541,7 @@ export function LeadDetail({ id }) {
     if (otherTeam && activeTeam(state) && (state.remote?.teamIds || []).includes(otherTeam)) dispatch({ type: "SET_TEAM", team: otherTeam });
   }, [otherTeam, state, dispatch]);
   const fetching = useLeadDetails(id, Boolean(state.remote), !lead && !otherTeam);
+  const changes = useLeadHistory(id);
   const [askedOnce, setAskedOnce] = useState(false);
   useEffect(() => {
     if (fetching) setAskedOnce(true);
@@ -542,7 +566,7 @@ export function LeadDetail({ id }) {
   const dials = Boolean(state.remote) && !client && phoneConnected() && Boolean(lead.phone); // "Call" calls from here, so the queue's button has its own name
   const editable = canEditLead(state, id);
   const notes = lead.notes.filter(item => !client || ["shared", "partner"].includes(item.visibility));
-  const activities = state.activities.filter(item => item.leadId === id);
+  const activities = withChanges(state.activities.filter(item => item.leadId === id), changes);
   const tasks = state.tasks.filter(item => item.leadId === id && (!client || item.shared));
   const pending = state.queue.some(item => item.leadId === id);
   const leadDeals = state.deals.filter(deal => deal.leadId === id);
@@ -647,7 +671,7 @@ export function LeadDetail({ id }) {
               {capability(state, "finance") && (
                 <div className="property-value">
                   <small>Estimated property value</small>
-                  {lead.value == null ? <strong className="muted">Not in this list</strong> : <strong>{money(lead.value)}</strong>}
+                  {lead.value ? <strong>{money(lead.value)}</strong> : <strong className="muted">Not in this list</strong>}
                 </div>
               )}
               <div className="row">
