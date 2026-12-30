@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef, useState } from "react";
 
-export type RowAction = { label: string; run: () => void; danger?: boolean };
+/** note: a few words beside the label, such as how often it can still be done or when. */
+export type RowAction = { label: string; run: () => void; danger?: boolean; note?: string; disabled?: boolean };
 
 /** A row's actions, behind ⋯. It opens over everything, so a scrolling table never cuts it, and closes on a click outside, Escape or a scroll. */
 export function RowMenu({ label, items, disabled }: { label: string; items: RowAction[]; disabled?: boolean }) {
@@ -26,7 +27,7 @@ export function RowMenu({ label, items, disabled }: { label: string; items: RowA
   return <>
     <button ref={button} type="button" className="members-menu-button" popoverTarget={id} aria-haspopup="menu" aria-expanded={open} aria-label={`Actions for ${label}`} disabled={disabled}>⋯</button>
     <div ref={list} id={id} popover="auto" className="members-menu-list" role="menu" onToggle={event => { const now = event.newState === "open"; if (now) place(); setOpen(now); }}>
-      {items.map(item => <button key={item.label} type="button" role="menuitem" className={item.danger ? "danger" : ""} onClick={() => { list.current?.hidePopover(); item.run(); }}>{item.label}</button>)}
+      {items.map(item => <button key={item.label} type="button" role="menuitem" className={item.danger ? "danger" : ""} disabled={item.disabled} onClick={() => { list.current?.hidePopover(); item.run(); }}>{item.label}{item.note && <small>{item.note}</small>}</button>)}
     </div>
   </>;
 }
