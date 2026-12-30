@@ -5,7 +5,7 @@ import { PropertyMap } from "./PropertyMap.jsx";
 import { LeadsMap } from "./LeadsMap.jsx";
 import { coordinates } from "./skiptrace-fields.ts";
 import { Archive, ArrowUpRight, ArrowLeft, Plus, Phone, Envelope, Handshake, Clock, FileText, CheckCircle, Export, HouseLine } from "@phosphor-icons/react";
-import { LEAD_STAGES, ROLES, today } from "./data.ts";
+import { LEAD_STAGES, ROLES, firstDue, today } from "./data.ts";
 import { AssignLeadsDialog } from "./AssignLeads.jsx";
 import { archivedLeads, callbackLabel, canEditLead, capability, companyName, noteSeenBy, scopedLeads, uid, visibleLeads, teamNames, assignableNames } from "./model.ts";
 import { CallHistory, NewDealModal } from "./Work.jsx";
@@ -1177,7 +1177,7 @@ function NextStepPanel({ lead, tasks, client }) {
   const people = capability(state, "assign") ? [...new Set([lead.assignee, me, ...assignableNames(state)].filter(name => name && name !== "Unassigned"))] : [me];
   const [form, setForm] = useState(null);
   const open = (type = "Call", title = "") =>
-    setForm({ type, title, date: today(), time: "10:00", assignee: lead.assignee && people.includes(lead.assignee) ? lead.assignee : me });
+    setForm({ type, title, ...firstDue("10:00"), assignee: lead.assignee && people.includes(lead.assignee) ? lead.assignee : me });
   const later = tasks.filter(task => !task.done && task.id !== (step?.kind === "task" ? step.id : ""));
   return (
     <div className="next-step-panel">
@@ -1279,10 +1279,12 @@ function NextStepPanel({ lead, tasks, client }) {
   );
 }
 
+const SCAN_AGAIN_MS = 15000;
+const fileScans = { waiting: ["Being scanned", "peach"], clean: ["Clean", "good"], infected: ["Harmful", "danger"] };
 const fileSize = bytes => (bytes >= 1048576 ? (bytes / 1048576).toFixed(1) + " MB" : Math.max(1, Math.round(bytes / 1024)) + " KB");
 
 /** A lead's documents: files people uploaded (contracts, photos, statements), each internal or shared with the lead's clients, with
- * who added it and when; plus the list the lead came from. Files live in the CRM's server, up to 25 MB each. */
+ * who added it, when, and what the virus scan found; plus the list the lead came from. Files live in the CRM's server, up to 25 MB each. */
 function LeadDocuments({ lead, client }) {
   const { state, notify, navigate } = useCrm();
   const remote = Boolean(state.remote);
@@ -1306,6 +1308,17 @@ function LeadDocuments({ lead, client }) {
     if (remote) load();
   // eslint-disable-next-line react-hooks/exhaustive-deps -- load the files when the lead changes; load is redefined each render
   }, [lead.id, remote]);
+  // The scan of a file ends on the server, so its answer is looked for until it is there.
+  const scanning = (files || []).some(file => file.scan === "waiting");
+  useEffect(() => {
+    if (!scanning) return;
+    let active = true;
+    const timer = setInterval(() => api.files.list(lead.id).then(found => active && setFiles(found.files || []), () => {}), SCAN_AGAIN_MS);
+    return () => {
+      active = false;
+      clearInterval(timer);
+    };
+  }, [scanning, lead.id]);
   const upload = async chosen => {
     const list = [...chosen];
     if (!list.length) return;
@@ -1362,9 +1375,11 @@ function LeadDocuments({ lead, client }) {
             <small>
               {fileSize(file.size)} · {file.uploaded_label || "Someone"} · {new Date(file.created_at).toLocaleString()}
             </small>
+            {file.scan === "infected" && <p className="field-error">The virus scan found something harmful in this file{file.scan_note ? ` (${file.scan_note})` : ""}, so it can't be opened. Ask for a clean copy.</p>}
           </div>
+          {!client && fileScans[file.scan] && <Badge tone={fileScans[file.scan][1]}>{fileScans[file.scan][0]}</Badge>}
           {!client && <Badge tone={file.visibility === "shared" ? "good" : ""}>{file.visibility === "shared" ? "Shared" : "Internal"}</Badge>}
-          <Button onClick={() => download(file)}>Download</Button>
+          {file.scan !== "infected" && <Button disabled={file.scan === "waiting"} onClick={() => download(file)}>Download</Button>}
           {!client && (canUpload || file.uploaded_by === me) && (
             <Button variant={removing === file.id ? "danger-button" : ""} onClick={() => remove(file)}>
               {removing === file.id ? "Remove?" : "Remove"}

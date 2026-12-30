@@ -50,6 +50,7 @@ func (s *server) eachAgency(ctx context.Context, ask func(tx pgx.Tx, org, name s
 
 // staffActivity is GET /api/v1/platform/activity: for each agency its calls in the last 30 days and the 30 before, its callers, and the
 // first and last call. Leads are only whether there is any: counting millions for a list is not worth it.
+// They are asked for in an index's order (leads_recent): for an agency with none, every agency's leads were read to find that out.
 func (s *server) staffActivity(q *req) error {
 	if err := s.staff(q); err != nil {
 		return err
@@ -60,7 +61,7 @@ func (s *server) staffActivity(q *req) error {
 	ctx := q.r.Context()
 	list, err := s.eachAgency(ctx, func(tx pgx.Tx, org, name string) ([]json.RawMessage, error) {
 		rows, err := tx.Query(ctx, `SELECT jsonb_build_object('org_id', $1::text, 'agency', $2::text,
-				'has_leads', EXISTS (SELECT 1 FROM leads WHERE org_id = cw_org()),
+				'has_leads', coalesce((SELECT true FROM leads WHERE org_id = cw_org() AND deleted_at IS NULL ORDER BY updated_at DESC, id DESC LIMIT 1), false),
 				'calls', count(*) FILTER (WHERE occurred_at > now() - interval '30 days'), 'calls_before', count(*) FILTER (WHERE occurred_at <= now() - interval '30 days'),
 				'reached', count(*) FILTER (WHERE occurred_at > now() - interval '30 days' AND meaning = 'reached'),
 				'callers', count(DISTINCT agent_id) FILTER (WHERE occurred_at > now() - interval '30 days'),

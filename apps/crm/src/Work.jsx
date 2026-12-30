@@ -33,7 +33,7 @@ import {
   PencilSimple,
   X,
 } from "@phosphor-icons/react";
-import { CALL_OUTCOMES, DEAL_STAGES, ROLES, today } from "./data.ts";
+import { CALL_OUTCOMES, DEAL_STAGES, ROLES, firstDue, today } from "./data.ts";
 import { outcomeHelp } from "./workspace-settings.ts";
 import { byDue, callbackLabel, canEditLead, dayLabel, capability, uid, visibleLeads, visibleTasks, visibleThreads, teamNames, assignableNames } from "./model.ts";
 import { useCrm } from "./context.jsx";
@@ -1601,10 +1601,10 @@ export function Tasks({ create = false }) {
               </Select>
             </Field>
             <Field label="Due date">
-              <DatePicker name="date" aria-label="Due date" defaultValue={today()} required />
+              <DatePicker name="date" aria-label="Due date" defaultValue={firstDue("10:30").date} required />
             </Field>
             <Field label="Time">
-              <TimePicker name="time" aria-label="Time" defaultValue="10:30" />
+              <TimePicker name="time" aria-label="Time" defaultValue={firstDue("10:30").time} />
             </Field>
             <Field label="Priority">
               <Select name="priority">

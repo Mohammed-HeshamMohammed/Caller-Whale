@@ -118,10 +118,11 @@ func TestQAScorecardsAndReviews(t *testing.T) {
 	}
 	e.want(e.op(bob, orgA, "call.record", map[string]any{"lead_id": other, "outcome": "Reached"}), "applied")
 	var otherCall string
+	dialed := newID(t) // the dialer's own id of it, which its recording is played by
 	if err := e.admin.QueryRow(context.Background(), `SELECT id::text FROM crm.call_events WHERE lead_id = $1`, other).Scan(&otherCall); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := e.admin.Exec(context.Background(), `UPDATE crm.call_events SET details = details || '{"recording_url": "https://rec.example/u.mp3"}' WHERE id = $1`, otherCall); err != nil {
+	if _, err := e.admin.Exec(context.Background(), `UPDATE crm.call_events SET details = details || '{"recording_url": "https://rec.example/u.mp3"}', operation_id = $2 WHERE id = $1`, otherCall, dialed); err != nil {
 		t.Fatal(err)
 	}
 	_, listed = e.call(dave, orgA, "GET", "/api/v1/qa/calls", nil)
@@ -136,6 +137,12 @@ func TestQAScorecardsAndReviews(t *testing.T) {
 	if status, _ := e.call(alice, orgA, "POST", "/api/v1/qa/reviews", map[string]any{"call_id": otherCall, "scorecard_id": cardID, "answers": map[string]bool{"i1": true}, "comment": "Good."}); status != 200 {
 		t.Fatalf("the owner scores the team U call: %d", status)
 	}
+	_, listed = e.call(alice, orgA, "GET", "/api/v1/qa/calls", nil)
+	for _, c := range listed["calls"].([]any) {
+		if call := c.(map[string]any); call["recording_url"] != nil || (call["id"] == otherCall) != (call["recording_id"] == dialed) {
+			t.Fatalf("a call's recording is named by the dialer's id, not by its first link: %v", call)
+		}
+	}
 	detailsOf := func(who string) map[string]any {
 		_, out := e.call(who, orgA, "GET", "/api/v1/qa/reviews?agent="+bob, nil)
 		for _, r := range out["reviews"].([]any) {
@@ -146,10 +153,10 @@ func TestQAScorecardsAndReviews(t *testing.T) {
 		t.Fatalf("%s does not see the review of the team U call", who)
 		return nil
 	}
-	if d := detailsOf(dave); d["lead_name"] != "" || d["recording_url"] != "" || d["lead_id"] != nil || d["comment"] != "Good." {
+	if d := detailsOf(dave); d["lead_name"] != "" || d["recording_id"] != "" || d["lead_id"] != nil || d["comment"] != "Good." {
 		t.Fatalf("dave's view of the team U call's review: %v", d)
 	}
-	if d := detailsOf(bob); d["lead_name"] != "Team U Lead" || d["recording_url"] != "https://rec.example/u.mp3" {
+	if d := detailsOf(bob); d["lead_name"] != "Team U Lead" || d["recording_id"] != dialed {
 		t.Fatalf("bob's view of his own call's review: %v", d)
 	}
 

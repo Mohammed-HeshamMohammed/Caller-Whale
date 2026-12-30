@@ -23,6 +23,28 @@ export function today(timeZone = workspaceZone): string {
   }
   return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
 }
+/** What a lead is called while the workspace has no name for them. */
+export const NO_NAME = "No name";
+
+/** "Good morning", "Good afternoon" or "Good evening", by the clock on the person's own device. */
+export function greeting(): string {
+  const hour = clock().getHours();
+  return hour >= 5 && hour < 12 ? "Good morning" : hour >= 12 && hour < 18 ? "Good afternoon" : "Good evening";
+}
+
+/**
+ * When a new task is due unless its maker says otherwise: today at `usual`. Once that has passed, the next half hour that is at least
+ * 30 minutes away, or tomorrow at `usual` when today has none left. By the device's clock, which a task's time is saved by.
+ */
+export function firstDue(usual: string): { date: string; time: string } {
+  const now = clock(), text = (n: number) => String(n).padStart(2, "0");
+  const wall = (at: Date) => ({ date: `${at.getFullYear()}-${text(at.getMonth() + 1)}-${text(at.getDate())}`, time: `${text(at.getHours())}:${text(at.getMinutes())}` });
+  if (usual > wall(now).time) return { date: wall(now).date, time: usual };
+  const next = new Date(now.getFullYear(), now.getMonth(), now.getDate(), now.getHours(), Math.ceil((now.getMinutes() + 30) / 30) * 30);
+  if (next.getDate() === now.getDate()) return wall(next);
+  return { date: wall(new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1)).date, time: usual };
+}
+
 /** How far the zone's clock is ahead of UTC at that instant, in milliseconds. */
 function zoneOffset(at: number, timeZone: string): number {
   const parts = Object.fromEntries(

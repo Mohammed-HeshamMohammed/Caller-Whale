@@ -164,17 +164,22 @@ func (s *server) agencyName(r *http.Request, org string) (string, error) {
 	if status, err := s.authzCall(r, http.MethodGet, "/v1/orgs/"+org, nil, &about); err != nil && status != http.StatusNotFound {
 		return "", err
 	}
-	if name := strings.TrimSpace(about.Name); name != "" {
+	var owner string
+	if strings.TrimSpace(about.Name) == "" && about.OwnerID != "" {
+		_ = s.db.QueryRow(r.Context(), "SELECT display_name FROM users WHERE id=$1", about.OwnerID).Scan(&owner)
+	}
+	if name := workspaceName(about.Name, owner); name != "" {
 		return name, nil
 	}
-	if about.OwnerID != "" {
-		var owner string
-		_ = s.db.QueryRow(r.Context(), "SELECT display_name FROM users WHERE id=$1", about.OwnerID).Scan(&owner)
-		if owner != "" {
-			return owner + "'s workspace", nil
-		}
-	}
 	return "Workspace", nil
+}
+
+// workspaceName is what a workspace is called: its own name, or after its owner while it has none. Empty when neither is known.
+func workspaceName(name, owner string) string {
+	if name = strings.TrimSpace(name); name == "" && owner != "" {
+		return owner + "'s workspace"
+	}
+	return name
 }
 
 // fitsAccount says, for an address that already has an account, whether the invitation can still give everything it names.

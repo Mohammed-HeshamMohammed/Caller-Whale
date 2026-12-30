@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState, type FormEvent } from "react";
 import type { Auth } from "@callerwhale/auth-client";
 import { money, MoneyByMonth, type Api } from "./OwnerViews.tsx";
 import { gatewayCall } from "./ReviewsInbox.tsx";
+import { planText, usePlanNames } from "./plan-names.ts";
 import { platformRoleName } from "./roles.ts";
 import { needsSecondStep, useSecondStep } from "./SecondStep.tsx";
 import { SettingsCheck } from "./StaffTools.tsx";
@@ -14,6 +15,7 @@ const errorText = (reason: unknown, other: string) => (reason instanceof Error ?
 
 /** How each agency is doing: health, first steps of the new ones, and whose plan ends soon. */
 export function Health({ request, auth, canAct, onAgency }: { request: Api; auth: Auth; canAct: boolean; onAgency: (org: string) => void }) {
+  const planNames = usePlanNames(request);
   const [agencies, setAgencies] = useState<HealthAgency[] | null>(null);
   const [activity, setActivity] = useState<Map<string, Activity> | null>(null);
   const [problem, setProblem] = useState("");
@@ -38,12 +40,12 @@ export function Health({ request, auth, canAct, onAgency }: { request: Api; auth
     <div className="settings-tabs" role="tablist" aria-label="Health">{([["health", "Health"], ["new", `First 90 days (${fresh.length})`], ["renewals", `Plans ending (${soon.length})`]] as const).map(([key, label]) => <button key={key} type="button" role="tab" aria-selected={tab === key} onClick={() => setTab(key)}>{label}</button>)}</div>
     {problem && <p className="notice bad" role="alert">{problem}</p>}
     {message && <p className="notice" role="status">{message}</p>}
-    {tab === "health" && <><button type="button" className="button raised" onClick={() => downloadCsv("agency-health", [["Agency", "Owner", "Email", "Score", "Why", "Calls 30 days", "Calls before", "Plan", "Plan ends"], ...rows.map(({ a, activity: c, health }) => [a.name, a.owner_name, a.owner_email, health.score, health.why.join("; "), c?.calls, c?.calls_before, a.plan, a.period_end ? new Date(a.period_end * 1000).toISOString().slice(0, 10) : ""])])}>Download CSV</button>
+    {tab === "health" && <><button type="button" className="button raised" onClick={() => downloadCsv("agency-health", [["Agency", "Owner", "Email", "Score", "Why", "Calls 30 days", "Calls before", "Plan", "Plan ends"], ...rows.map(({ a, activity: c, health }) => [a.name, a.owner_name, a.owner_email, health.score, health.why.join("; "), c?.calls, c?.calls_before, planText(planNames, a.plan, a.plan_status), a.period_end ? new Date(a.period_end * 1000).toISOString().slice(0, 10) : ""])])}>Download CSV</button>
       <div className="admin-table-wrap"><table className="admin-table"><thead><tr><th>Agency</th><th>Health</th><th>Why</th><th>Calls, 30 days</th><th>Action</th></tr></thead><tbody>
         {rows.map(({ a, activity: c, health }) => <tr key={a.org_id}><td>{name(a)}</td><td><span className={`health-dot health-${health.level}`}>{health.score}</span></td><td>{health.why.length ? <ul className="agency-risks">{health.why.map(text => <li key={text}>{text}</li>)}</ul> : <span className="muted">Fine</span>}</td><td>{c ? c.calls.toLocaleString() : "—"}<small className="admin-member-email">{c ? `${c.calls_before.toLocaleString()} before` : ""}</small></td><td>{health.why.length > 0 && canAct ? <button type="button" className="staff-text-button" onClick={() => void follow(a, health.why.join(". "))}>Follow up</button> : "—"}</td></tr>)}
       </tbody></table></div></>}
     {tab === "new" && (fresh.length === 0 ? <p className="muted">No agency is in its first 90 days.</p> : <div className="admin-table-wrap"><table className="admin-table"><thead><tr><th>Agency</th><th>Since</th>{firstSteps(fresh[0].a, undefined).map(step => <th key={step.key}>{step.name}</th>)}</tr></thead><tbody>{fresh.map(({ a, activity: c }) => <tr key={a.org_id}><td>{name(a)}</td><td>{day(a.created_at)}</td>{firstSteps(a, c).map(step => <td key={step.key} className={step.done ? "" : "muted"}>{step.done ? "Yes" : "Not yet"}</td>)}</tr>)}</tbody></table></div>)}
-    {tab === "renewals" && (soon.length === 0 ? <p className="muted">No plan ends in the next 60 days.</p> : <div className="admin-table-wrap"><table className="admin-table"><thead><tr><th>Agency</th><th>Plan</th><th>Ends</th><th>Health</th></tr></thead><tbody>{soon.map(({ a, health }) => <tr key={a.org_id}><td>{name(a)}</td><td>{a.plan}{a.plan_status === "trialing" ? " (trial)" : ""}</td><td className={a.period_end * 1000 < Date.now() ? "reviews-bad" : ""}>{day(a.period_end)}</td><td><span className={`health-dot health-${health.level}`}>{health.score}</span></td></tr>)}</tbody></table></div>)}
+    {tab === "renewals" && (soon.length === 0 ? <p className="muted">No plan ends in the next 60 days.</p> : <div className="admin-table-wrap"><table className="admin-table"><thead><tr><th>Agency</th><th>Plan</th><th>Ends</th><th>Health</th></tr></thead><tbody>{soon.map(({ a, health }) => <tr key={a.org_id}><td>{name(a)}</td><td>{planText(planNames, a.plan, a.plan_status)}</td><td className={a.period_end * 1000 < Date.now() ? "reviews-bad" : ""}>{day(a.period_end)}</td><td><span className={`health-dot health-${health.level}`}>{health.score}</span></td></tr>)}</tbody></table></div>)}
   </section>;
 }
 

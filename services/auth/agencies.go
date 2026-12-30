@@ -125,7 +125,7 @@ func (s *server) readAgencies(r *http.Request) (*agencyList, error) {
 	for i := range listed.Agencies {
 		a := &listed.Agencies[i]
 		o := ownerOf[a.OwnerID]
-		a.OwnerName, a.OwnerEmail, a.CreatedAt, a.OwnerActive = o.name, o.email, o.created, o.lastSaw
+		a.Name, a.OwnerName, a.OwnerEmail, a.CreatedAt, a.OwnerActive = workspaceName(a.Name, o.name), o.name, o.email, o.created, o.lastSaw
 		p := planOf[a.OrgID]
 		a.Plan, a.PlanStatus, a.PeriodEnd = p.Plan, p.Status, p.PeriodEnd
 		if a.Features == nil {
@@ -268,7 +268,7 @@ func (s *server) adminAgency(w http.ResponseWriter, r *http.Request) error {
 		listed.Teams = []team{}
 	}
 	s.logAccess(ctx, "platform", "", c.Sub, "", "", "staff.viewed_agency", map[string]any{"org_id": org})
-	writeJSON(w, http.StatusOK, map[string]any{"org_id": org, "name": about.Name, "owner": map[string]any{"user_id": about.OwnerID, "name": owner.Name, "email": owner.Email},
+	writeJSON(w, http.StatusOK, map[string]any{"org_id": org, "name": workspaceName(about.Name, owner.Name), "owner": map[string]any{"user_id": about.OwnerID, "name": owner.Name, "email": owner.Email},
 		"features": about.Features, "people": people, "teams": listed.Teams, "standing": standing, "support": support, "seats": seats, "plan": plan,
 		"invitations_waiting": waiting, "support_threads": threads, "history": history, "at": time.Now().Unix()})
 	return nil

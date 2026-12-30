@@ -141,6 +141,73 @@ func TestALeadsCallRingsTheNextPersonWhenTheirAgentDoesNotPickUp(t *testing.T) {
 	}
 }
 
+// With recording on, whoever calls hears so before anyone is rung, and the call is recorded from when someone takes it (D276).
+func TestACallThatComesInIsRecordedWhenTheOwnerRecordsCalls(t *testing.T) {
+	said := func(e *env, action string) (n int) {
+		e.sim.mu.Lock()
+		defer e.sim.mu.Unlock()
+		for _, a := range e.sim.actions {
+			if strings.HasSuffix(a, "|"+action) {
+				n++
+			}
+		}
+		return n
+	}
+	team, otherTeam := newUUID(), newUUID()
+	for name, c := range map[string]struct {
+		teams    []string // whose calls are recorded; nilTeam: everyone's
+		taken    bool
+		reorder  bool
+		recorded bool
+	}{
+		"everyone's":                 {[]string{nilTeam}, true, false, true},
+		"everyone's, out of order":   {[]string{nilTeam}, true, true, true},
+		"the lead's team's":          {[]string{team}, true, false, true},
+		"another team's":             {[]string{otherTeam}, true, false, false},
+		"nobody's":                   {nil, true, false, false},
+		"everyone's, nobody took it": {[]string{nilTeam}, false, false, true},
+	} {
+		t.Run(name, func(t *testing.T) {
+			e := newEnv(t)
+			e.sim.Reorder, e.sim.Dupes = c.reorder, c.reorder
+			agent := newUUID()
+			e.answers(agent, "agent-phone")
+			if !c.taken {
+				e.sim.NoPickUp = []string{"agent-phone"}
+			}
+			lead := e.addLead("+15125551234")
+			e.crm.leads[lead].AssigneeID, e.crm.leads[lead].TeamID = agent, team
+			for _, id := range c.teams {
+				if _, err := e.s.st.db.Exec(context.Background(), `INSERT INTO call_recording (org_id, team_id) VALUES ($1, $2)`, e.org, id); err != nil {
+					t.Fatal(err)
+				}
+			}
+			call := e.comesIn("+15125551234", ringingSomeone)
+			if spoke := said(e, "speak") == 1; spoke != c.recorded || call.Record != c.recorded || call.UserID != agent {
+				t.Fatalf("while it rings: told %v, %+v", spoke, call)
+			}
+			e.sim.mu.Lock()
+			early := e.sim.calls[call.ccid()].recording
+			e.sim.mu.Unlock()
+			if early {
+				t.Fatal("it is recorded before anyone took it")
+			}
+			e.sim.drain()
+			if c.taken {
+				if status, out := e.callAs(agent, "POST", "/api/v1/calls/"+call.ID+"/disposition", map[string]any{"outcome": "Not interested"}); status != 200 {
+					t.Fatalf("wrap-up: %d %v", status, out)
+				}
+			}
+			e.settle()
+			p := e.crm.logged[call.ID]
+			d, _ := p["details"].(map[string]any)
+			if d["answered"] != c.taken || d["voicemail"] != !c.taken || (d["recording_url"] != nil) != c.recorded {
+				t.Fatalf("logged %v", p)
+			}
+		})
+	}
+}
+
 func TestACallNobodyTakesIsAMissedCallWithAVoicemail(t *testing.T) {
 	for _, reorder := range []bool{false, true} {
 		e := newEnv(t)

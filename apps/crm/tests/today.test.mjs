@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { afterEach, test } from "node:test";
-import { seedState, setClock, setWorkspaceTimeZone, today, wallTimeInstant } from "../src/data.ts";
+import { NO_NAME, firstDue, greeting, seedState, setClock, setWorkspaceTimeZone, today, wallTimeInstant } from "../src/data.ts";
+import { leadFromServer } from "../src/remote/translate.ts";
 
 afterEach(() => {
   setClock();
@@ -25,6 +26,25 @@ test("an unknown time zone falls back to the device's day instead of breaking th
   setClock(() => new Date(2026, 10, 27, 12, 0));
   setWorkspaceTimeZone("Not/AZone");
   assert.equal(today(), "2026-11-27");
+});
+
+test("the greeting goes by the hour", () => {
+  const at = hour => { setClock(() => new Date(2026, 10, 27, hour, 15)); return greeting(); };
+  assert.deepEqual([4, 5, 11, 12, 17, 18, 23].map(at), ["Good evening", "Good morning", "Good morning", "Good afternoon", "Good afternoon", "Good evening", "Good evening"]);
+});
+
+test("a new task is never due in the past", () => {
+  const at = (hour, minute) => { setClock(() => new Date(2026, 11, 31, hour, minute)); const { date, time } = firstDue("10:30"); return date + " " + time; };
+  assert.equal(at(8, 0), "2026-12-31 10:30");
+  assert.equal(at(10, 30), "2026-12-31 11:00");
+  assert.equal(at(14, 1), "2026-12-31 15:00");
+  assert.equal(at(23, 0), "2026-12-31 23:30");
+  assert.equal(at(23, 20), "2027-01-01 10:30");
+});
+
+test("a lead without a name says so instead of showing nothing", () => {
+  assert.equal(leadFromServer({ id: "a", name: "" }).name, NO_NAME);
+  assert.equal(leadFromServer({ id: "a", name: "Rosa Diaz" }).name, "Rosa Diaz");
 });
 
 test("today can be asked for another zone", () => {

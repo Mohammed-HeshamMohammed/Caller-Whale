@@ -226,11 +226,7 @@ func (s *server) agencyNamesAndPlans(r *http.Request) (map[string]agencyLabel, e
 	}
 	out := make(map[string]agencyLabel, len(list.agencies))
 	for _, a := range list.agencies {
-		name := strings.TrimSpace(a.Name)
-		if name == "" && a.OwnerName != "" {
-			name = a.OwnerName + "'s workspace"
-		}
-		out[a.OrgID] = agencyLabel{name: name, plan: a.Plan, owner: a.OwnerName, people: a.Members}
+		out[a.OrgID] = agencyLabel{name: a.Name, plan: a.Plan, owner: a.OwnerName, people: a.Members}
 	}
 	return out, nil
 }

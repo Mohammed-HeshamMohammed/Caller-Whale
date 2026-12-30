@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState, type DragEvent, type ReactNode } 
 import { RowMenu } from "./RowMenu.tsx";
 import type { Auth } from "@callerwhale/auth-client";
 import { GiveMembership, type Api, type Member } from "./OwnerViews.tsx";
+import { usePlanNames } from "./plan-names.ts";
 import { workspaceRoleName } from "./roles.ts";
 import { needsSecondStep, useSecondStep } from "./SecondStep.tsx";
 import { downloadCsv } from "./staff-health.ts";
@@ -140,8 +141,7 @@ export function MembersPage({ request, auth, role, find = "", onOpen, onAgency }
   }, [request, query, again]);
   const [agencies, setAgencies] = useState<Agency[]>([]);
   useEffect(() => { request("GET", "/v1/admin/agencies").then(result => setAgencies((result?.agencies || []).map((a: any) => ({ org_id: a.org_id, name: a.name || (a.owner_name ? `${a.owner_name}'s workspace` : "Workspace"), owner_name: a.owner_name || "", members: a.members || 0 })).sort((a: Agency, b: Agency) => a.name.localeCompare(b.name))), () => undefined); }, [request]);
-  const [planNames, setPlanNames] = useState<Record<string, string>>({});
-  useEffect(() => { request("GET", "/v1/admin/plans").then(result => setPlanNames(Object.fromEntries((result?.plans || []).map((p: any) => [p.key, p.name]))), () => undefined); }, [request]);
+  const planNames = usePlanNames(request);
 
   // Columns: their order (drag a heading) and which show; kept on this computer.
   const [columns, setColumns] = useState(savedColumns);

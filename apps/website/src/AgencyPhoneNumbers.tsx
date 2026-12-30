@@ -110,7 +110,7 @@ export function AgencyPhoneNumbers({ auth, org, canManage, owner, people, teams,
     {held?.simulated && <p className="notice subtle">The phone service is in practice mode: nothing is really bought, and these numbers are not real.</p>}
     {message && <p className="notice" role="status">{message}</p>}
     {!held ? !message && <Loading kind="table">Loading the numbers…</Loading> : <>
-      <p><strong>{held.numbers.length}</strong>{included !== null ? ` of the ${included} it can have` : held.numbers.length === 1 ? " number" : " numbers"}{missing > 0 && <span className="muted"> · {missing} left for you to give or its owner to take</span>}</p>
+      <p><strong>{held.numbers.length}</strong>{included !== null && included >= held.numbers.length ? ` of the ${included} it can have` : held.numbers.length === 1 ? " number" : " numbers"}{included !== null && included < held.numbers.length && <span className="muted"> · its plan comes with {included || "none"}</span>}{missing > 0 && <span className="muted"> · {missing} left for you to give or its owner to take</span>}</p>
       {held.numbers.length > 0 && <div className="admin-table-wrap"><table className="admin-table"><thead><tr><th>Number</th><th>Who calls from it</th><th>Last 24 hours</th><th>Answered, {held.health_days} days</th><th>Standing</th>{canManage && <th><span className="sr-only">Change</span></th>}</tr></thead><tbody>
         {held.numbers.map(number => {
           const state = numberState(number), value = usedBy(number);

@@ -510,12 +510,19 @@ func (s *server) react(ctx context.Context, ev event, c *callRow) {
 	switch {
 	case ev.EventType == "call.initiated" && c.Direction == "incoming" && leg == "" && live:
 		do("answer", map[string]any{"client_state": base64.StdEncoding.EncodeToString([]byte(c.ID))})
-	case ev.EventType == "call.answered" && leg == "" && live && c.Record:
+	case ev.EventType == "call.answered" && leg == "" && live && c.Direction == "outgoing" && c.Record:
 		// The lead hears that the call is recorded before it is (D276; the wording per state is the lawyer's).
 		do("speak", map[string]any{"payload": recordingNotice, "voice": "female", "service_level": "basic", "language": "en-US"})
 		do("record_start", map[string]any{"format": "mp3", "channels": "single"})
 	case ev.EventType == "call.answered" && leg == "" && live && c.Direction == "incoming":
-		s.ringNext(ctx, c)
+		s.takeIncoming(ctx, c)
+	case ev.EventType == "call.speak.ended" && leg == "" && live && c.Direction == "incoming" && c.Record && len(c.Rung) == 0 && c.VoicemailAt == nil:
+		s.ringNext(ctx, c) // the caller has heard that the call may be recorded
+	case ev.EventType == "call.answered" && leg == "agent" && live && c.Direction == "incoming" && c.Record:
+		// From when the two of them talk, on the caller's own leg: it goes on when the call is passed to someone else.
+		if err := s.carrier.action(ctx, c.ccid(), "record_start", map[string]any{"format": "mp3", "channels": "single"}); err != nil {
+			log.Printf("WARN call %s: recording it: %v", c.ID, err)
+		}
 	case ev.EventType == "call.hangup" && leg == "agent" && live && c.Direction == "incoming" && c.AgentAnsweredAt == nil && c.VoicemailAt == nil:
 		s.ringNext(ctx, c) // they did not pick up, or declined
 	case ev.EventType == "call.speak.ended" && leg == "" && live && c.VoicemailAt != nil:
