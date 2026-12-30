@@ -7,11 +7,15 @@ import (
 	"fmt"
 	"net/http"
 	"net/http/httptest"
+	"regexp"
 	"strings"
 	"sync"
 	"testing"
 	"time"
 )
+
+// wholeNumber finds one of this test's numbers however it is written: 555 alone is also in one random id out of a hundred.
+var wholeNumber = regexp.MustCompile(`555\D{0,2}01(41|42|99)`)
 
 // Whoever uploads a list or gives leads says whether agents see the whole numbers (D449), and a number that is hidden is hidden everywhere:
 // among the lead's other phones, in a name that is the number, and from a search that tries it digit by digit. People are told of leads
@@ -127,7 +131,7 @@ func TestWhoeverGivesLeadsSaysWhoSeesTheNumber(t *testing.T) {
 		t.Helper()
 		_, snap := e.call(bob, orgA, "GET", "/sync/snapshot", nil)
 		for _, saw := range []string{page(bob, unnamed), page(bob, kim), fmt.Sprint(snap)} {
-			if strings.Contains(saw, "555") || !strings.Contains(saw, "••• 014") {
+			if wholeNumber.MatchString(saw) || !strings.Contains(saw, "••• 014") {
 				t.Fatalf("%s, the agent sees a whole number: %s", when, saw)
 			}
 		}
@@ -235,7 +239,7 @@ func TestWhoeverGivesLeadsSaysWhoSeesTheNumber(t *testing.T) {
 		said = append(said, fmt.Sprint(ev["action"], " ", ev["now"], " by ", ev["actor_id"]))
 	}
 	all := strings.Join(said, "\n")
-	if strings.Count(all, "lead.assigned map[assignee_id:"+bob+"] by "+dave) != 2 || !strings.HasSuffix(all, "lead.imported map[list:Austin owners] by "+dave) || strings.Contains(all, "555") {
+	if strings.Count(all, "lead.assigned map[assignee_id:"+bob+"] by "+dave) != 2 || !strings.HasSuffix(all, "lead.imported map[list:Austin owners] by "+dave) || wholeNumber.MatchString(all) {
 		t.Fatalf("the lead's history:\n%s", all)
 	}
 	// An agent does not change what the team lead wrote on their lead; the team lead does change theirs.
