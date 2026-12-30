@@ -2,6 +2,7 @@ package crm
 
 import (
 	"context"
+	"errors"
 	"log"
 	"log/slog"
 	"os"
@@ -96,6 +97,28 @@ func (w *assignWorker) Work(ctx context.Context, job *river.Job[assignArgs]) err
 	return again(w.s.assignSlice(ctx, job.Args.Org, job.Args.Run, sliceBudget))
 }
 
+// noticeArgs is a line for people's notification lists, from a container that cannot reach the notification service (sendNotice).
+type noticeArgs struct {
+	Notice map[string]any `json:"notice"`
+}
+
+func (noticeArgs) Kind() string { return "notice" }
+func (noticeArgs) InsertOpts() river.InsertOpts {
+	return river.InsertOpts{Queue: queueOutbox, MaxAttempts: 5}
+}
+
+type noticeWorker struct {
+	river.WorkerDefaults[noticeArgs]
+	s *server
+}
+
+func (w *noticeWorker) Work(ctx context.Context, job *river.Job[noticeArgs]) error {
+	if w.s.cfg.notifyMailURL == "" {
+		return river.JobCancel(errors.New("NOTIFY_MAIL_URL is not set")) // trying again would not help
+	}
+	return w.s.postNotice(ctx, job.Args.Notice)
+}
+
 type adoptWorker struct {
 	river.WorkerDefaults[adoptArgs]
 	s *server
@@ -144,6 +167,7 @@ func (s *server) startJobs(ctx context.Context, queues map[string]river.QueueCon
 	river.AddWorker(workers, &callMergeWorker{s: s})
 	river.AddWorker(workers, &assignWorker{s: s})
 	river.AddWorker(workers, &adoptWorker{s: s})
+	river.AddWorker(workers, &noticeWorker{s: s})
 	river.AddWorker(workers, &upkeepWorker{s: s})
 	cfg := &river.Config{Workers: workers, Logger: quietLogger(), RescueStuckJobsAfter: 30 * time.Minute, JobTimeout: jobTimeout}
 	if len(queues) > 0 {

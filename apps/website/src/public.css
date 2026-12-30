@@ -256,7 +256,7 @@ label.admin-sidebar-note { display: grid; gap: 6px; font-size: 13px; }
 .staff-role-tester { background: #efe9fb; color: #5b3fa8; }
 .admin-empty { display: grid; justify-items: start; gap: 10px; padding: 28px; border: 1px dashed var(--line); border-radius: 14px; background: var(--raised); }
 .admin-empty h3, .admin-empty p { margin: 0; }
-.admin-manage { display: grid; gap: 14px; }
+.admin-manage { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; }
 /* Role management and invitations sit side by side while each has room (about 420px), and stack on phones. */
 .admin-access-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); gap: var(--dash-gap, 12px); align-items: start; }
 .admin-manage h3 { margin: 0 0 12px; font-size: 18px; }
@@ -466,12 +466,12 @@ label.admin-sidebar-note { display: grid; gap: 6px; font-size: 13px; }
 .staff-search li strong, .staff-search li small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .staff-search li em { flex: none; font-style: normal; font-size: 12px; color: var(--muted); }
 .reviews-count { display: inline-grid; place-items: center; min-width: 20px; height: 20px; margin-left: 8px; padding: 0 6px; border-radius: 10px; background: var(--danger-ink); color: #fff; font-size: 12px; font-weight: 700; }
-/* The decisions in Reviews: small buttons, the one that says yes filled. */
-.reviews-inbox .admin-table .staff-text-button { min-height: 36px; padding: 0 16px; border: 1px solid var(--line); border-radius: 999px; background: var(--raised); color: var(--ink); font-size: 14px; font-weight: 600; text-decoration: none; white-space: nowrap; transition: background .15s, border-color .15s; }
-.reviews-inbox .admin-table .staff-text-button:hover:not(:disabled) { border-color: #5b4dff66; background: var(--accent-soft); color: var(--accent-ink); }
-.reviews-inbox .admin-table .staff-text-button.is-main { border-color: transparent; background: var(--button); color: #fff; }
-.reviews-inbox .admin-table .staff-text-button.is-main:hover:not(:disabled) { background: var(--lp-ai); color: #fff; }
-.reviews-inbox .admin-table .staff-text-button:disabled { opacity: .55; cursor: default; }
+/* The decisions in Reviews and an invitation's row: small buttons, the one that says yes filled. */
+:is(.reviews-inbox .admin-table, .row-buttons) .staff-text-button { min-height: 36px; padding: 0 16px; border: 1px solid var(--line); border-radius: 999px; background: var(--raised); color: var(--ink); font-size: 14px; font-weight: 600; text-decoration: none; white-space: nowrap; transition: background .15s, border-color .15s; }
+:is(.reviews-inbox .admin-table, .row-buttons) .staff-text-button:hover:not(:disabled) { border-color: #5b4dff66; background: var(--accent-soft); color: var(--accent-ink); }
+:is(.reviews-inbox .admin-table, .row-buttons) .staff-text-button.is-main { border-color: transparent; background: var(--button); color: #fff; }
+:is(.reviews-inbox .admin-table, .row-buttons) .staff-text-button.is-main:hover:not(:disabled) { background: var(--lp-ai); color: #fff; }
+:is(.reviews-inbox .admin-table, .row-buttons) .staff-text-button:disabled { opacity: .55; cursor: default; }
 .reviews-inbox .admin-table .invitation-row-actions { gap: 8px; }
 .reviews-inbox .admin-table .invitation-row-actions > small { flex-basis: 100%; }
 .reviews-text { max-width: 380px; white-space: pre-wrap; }
@@ -1160,6 +1160,16 @@ label.admin-sidebar-note { display: grid; gap: 6px; font-size: 13px; }
 .members-menu-list button { padding: 8px 10px; border: 0; border-radius: 8px; background: transparent; color: var(--ink); font: inherit; text-align: left; cursor: pointer; white-space: nowrap; }
 .members-menu-list button:hover, .members-menu-list button:focus-visible { background: var(--well); }
 .members-menu-list button.danger { color: #b3261e; }
+.members-menu-list button:has(small) { display: flex; align-items: baseline; justify-content: space-between; gap: 18px; }
+.members-menu-list small { color: var(--muted); font-size: 13px; }
+.members-menu-list button:disabled { opacity: .6; background: none; cursor: default; }
+/* An invitation's row: Copy link, and the rest behind its menu, in one line. */
+.invitation-row-actions.row-buttons { flex-wrap: nowrap; align-items: center; gap: 6px; }
+/* Where the table is wider than the card, the buttons stay in sight while the rest scrolls under them. */
+@media (min-width: 601px) {
+  .admin-table:has(.row-buttons) { border-collapse: separate; border-spacing: 0; } /* else the buttons' background covers the line between rows */
+  .admin-table td:has(> .row-buttons) { position: sticky; right: 0; background: linear-gradient(to right, transparent, var(--card) 14px); }
+}
 .members-pager { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: flex-end; }
 .members-pager > .muted { margin-right: auto; }
 .admin-table-wrap.is-loading { opacity: .6; transition: opacity .15s; }
