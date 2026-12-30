@@ -51,6 +51,12 @@ function drawFace(seed) {
   );
 }
 
+const NOBODY =
+  "data:image/svg+xml;utf8," +
+  encodeURIComponent(
+    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" fill="#ece4d6"/><g fill="none" stroke="#8b7f6d" stroke-width="3" stroke-dasharray="5 4"><circle cx="32" cy="25" r="10"/><path d="M13 56 Q15 40 32 40 Q49 40 51 56"/></g></svg>`,
+  );
+
 const PORTRAIT_FORMATS = ["jpg", "png", "webp"];
 
 // The people on the sample team each get their own portrait; everyone else gets one chosen from their name.
@@ -70,6 +76,7 @@ const TEAM_PORTRAITS = {
  * so nothing is ever blank while the portraits are missing.
  */
 export function avatarSources(choice, name) {
+  if (!choice && (!name || name === "Unassigned")) return [NOBODY]; // no person, so no face
   if (typeof choice === "string" && choice.startsWith("data:image/")) return [choice];
   const preset = typeof choice === "string" && choice.startsWith("preset:") ? Number(choice.slice(7)) : 0;
   const number = preset || TEAM_PORTRAITS[name] || (hash(String(name || "?")) % AVATAR_PRESETS.length) + 1;

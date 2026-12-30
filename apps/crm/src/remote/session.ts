@@ -81,7 +81,8 @@ export function syncAction(snapshot, person) {
     pending: snapshot.ops.filter(op => op.status === "Pending" && op.action).map(op => op.action),
     queue: snapshot.ops.map(op => ({
       id: op.id,
-      leadId: op.payload.lead_id || op.payload.id || null,
+      // A change to a deal, a task or a handoff names that: its lead is on the record, and waits with it.
+      leadId: op.payload.lead_id || ["deals", "tasks", "handoffs"].map(kind => store?.[kind]?.[op.payload.id]?.lead_id).find(Boolean) || op.payload.id || null,
       label: op.label || op.kind,
       kind: op.kind,
       actor: person,

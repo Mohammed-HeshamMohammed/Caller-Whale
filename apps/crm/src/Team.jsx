@@ -1,9 +1,9 @@
 import { useEffect, useMemo, useState } from "react";
 import { CheckCircle, Clock, Handshake, Phone, Pulse, Star, Target, UserPlus, UsersThree } from "@phosphor-icons/react";
-import { ROLES, SIGN_IN } from "./data.ts";
-import { capability, leadCounts, teamNames, visibleLeads, visibleTasks } from "./model.ts";
+import { ROLES, SIGN_IN, today } from "./data.ts";
+import { assignableNames, capability, leadCounts, teamNames, visibleLeads, visibleTasks } from "./model.ts";
 
-const ROLE_NAMES = { owner: "Agency owner", solo: "Solo operator", manager: "Team manager", caller: "Caller", closer: "Acquisitions / closer", client: "Client" };
+const ROLE_NAMES = { owner: "Agency owner", solo: "Solo operator", admin: "Admin", manager: "Team lead", caller: "Caller", closer: "Acquisitions / closer", researcher: "Data researcher", client: "Client" };
 // Each person's status from the phone service (D427).
 const STATUS_WORDS = { available: "Taking calls", on_call: "On a call", meeting: "In a meeting", break: "On break", off: "Off" };
 const STATUS_TONES = { available: "good", on_call: "good", meeting: "peach", break: "peach", off: "" };
@@ -18,7 +18,7 @@ function usePeopleNow(remote) {
   useEffect(() => {
     if (!remote) return undefined;
     let live = true;
-    const to = new Date();
+    const to = new Date(today() + "T12:00:00"); // the agency's day, not the device's
     const from = new Date(to);
     from.setDate(to.getDate() - 6);
     api.memberStats(isoDay(from), isoDay(to)).then(answer => live && setCalls(Object.fromEntries((answer.totals || []).map(row => [row.user_id, row.dials || 0]))), () => undefined);
@@ -54,6 +54,9 @@ function TeamActivity() {
 }
 import { LiveBoard } from "./LiveBoard.jsx";
 
+/** A count, or a dash when it is nothing only because this person's work is outside the viewer's teams. */
+const seen = (person, number) => (person.outside && !number ? <span title="Outside your teams">—</span> : number);
+
 /** Everyone on the team, in tabs: the people and what they own (the default), what they are doing now, goals, call quality, and time
  * and shifts. The owner's phone-number switch is in Settings · People & permissions. The sample workspace has only People, so it
  * shows no tabs. */
@@ -87,6 +90,9 @@ export function Team({ section = "people" }) {
     const ids = new Set(visibleLeads(state).map(lead => lead.id));
     const tasks = visibleTasks(state).filter(task => !task.done);
     const calls = visibleLeads(state).flatMap(lead => lead.calls || []);
+    // Somebody outside this person's teams (the owner, for a team lead): what they hold is not visible here, which is not the same as none.
+    const known = new Set([...assignableNames(state), state.remote?.user?.name]);
+    const partial = Boolean(state.remote?.assignTargets?.length);
     return teamNames(state).map(name => {
       const member = state.remote ? (state.remote.people || []).find(person => person.name === name) : null;
       const id = member?.id || "";
@@ -105,6 +111,7 @@ export function Team({ section = "people" }) {
         // Connected: the last 7 days from the server, as on the Activity tab. The sample workspace counts its own calls.
         calls: state.remote ? (now.calls ? now.calls[id] || 0 : null) : calls.filter(call => call.agent === name).length,
         status: now.statuses[id] || "",
+        outside: partial && !known.has(name),
         waiting: state.handoffs.filter(item => item.to === name && item.status === "Requested" && ids.has(item.leadId)).length,
         pipeline: state.deals.filter(deal => ownedIds.has(deal.leadId) && !deal.stage.startsWith("Closed")).reduce((sum, deal) => sum + deal.amount, 0),
       };
@@ -211,11 +218,11 @@ export function Team({ section = "people" }) {
             <div className="team-stats">
               <button type="button" onClick={() => navigate("work/leads?assignee=" + encodeURIComponent(person.name))}>
                 <span className="stat-label">Active leads</span>
-                <span className="stat-value">{person.leads}</span>
+                <span className="stat-value">{seen(person, person.leads)}</span>
               </button>
               <button type="button" onClick={() => navigate("work/tasks?assignee=" + encodeURIComponent(person.name))}>
                 <span className="stat-label">Open steps</span>
-                <span className="stat-value">{person.tasks}</span>
+                <span className="stat-value">{seen(person, person.tasks)}</span>
               </button>
               <div>
                 <span className="stat-label">{state.remote ? "Calls, 7 days" : "Calls logged"}</span>
@@ -223,7 +230,7 @@ export function Team({ section = "people" }) {
               </div>
               <button type="button" onClick={() => navigate("work/handoffs?to=" + encodeURIComponent(person.name))}>
                 <span className="stat-label">Handoffs waiting</span>
-                <span className="stat-value">{person.waiting}</span>
+                <span className="stat-value">{seen(person, person.waiting)}</span>
               </button>
             </div>
             {finance && (

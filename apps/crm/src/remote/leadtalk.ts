@@ -3,6 +3,7 @@
 // write to whom and when. This keeps a copy for the screen, asks for what changed every few seconds, and passes on why a text or an
 // email may not go, so the page can say it and offer what helps.
 
+import { wallParts } from "../data.ts";
 import { phoneWords } from "@callerwhale/phone-numbers";
 import { api, type EmailConversation, type LeadEmail } from "./api.ts";
 import { dialer, dialerBase, type LeadText, type MayWrite, type TextConversation, type TextThread } from "./dialer.ts";
@@ -25,8 +26,8 @@ export const emailId = (conversation: string) => "email:" + conversation;
 export function exactTime(iso: string, now = new Date()) {
   const at = new Date(iso);
   if (Number.isNaN(at.getTime())) return "";
-  const clock = at.toLocaleTimeString("en-US", { hour: "2-digit", minute: "2-digit", hour12: false });
-  return at.toDateString() === now.toDateString() ? clock : messageTime(iso, now) + ", " + clock;
+  const [on, clock] = wallParts(at);
+  return on === wallParts(now)[0] ? clock : messageTime(iso, now) + ", " + clock;
 }
 
 /** What became of something we sent, in plain words; "" for what the lead wrote. */

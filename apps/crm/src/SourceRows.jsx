@@ -1,3 +1,4 @@
+import { shownAt } from "./data.ts";
 import { useEffect, useState } from "react";
 import { api } from "./remote/api.ts";
 import { Badge, Button, Card, Field, Select, count } from "./ui.jsx";
@@ -43,14 +44,14 @@ export function SourceRows({ jobs, navigate }) {
     void load();
     const timer = window.setInterval(load, 5000);
     return () => { active = false; window.clearInterval(timer); };
-  }, [jobId, offset]);
+  }, [jobId, offset, job?.status]); // at once when the import goes on: the rows it has just added say so
   if (!jobs.length) return null;
   const rows = page?.rows || [];
   const headers = detail?.columns?.map(column => column.header) || [];
   const width = Math.max(headers.length, ...rows.map(row => row.cells?.length || 0), 0);
   return <Card title="Uploaded source rows" subtitle="Original values are kept here while their processing status changes." className="source-rows-card">
     {jobs.length > 1 && <Field label="Upload attempt"><Select value={job?.id || ""} onChange={event => { setSelectedId(event.target.value); setOffset(0); setPage(null); }}>
-      {jobs.map(item => <option key={item.id} value={item.id}>{item.filename} · {new Date(item.created_at).toLocaleString()}</option>)}
+      {jobs.map(item => <option key={item.id} value={item.id}>{item.filename} · {shownAt(item.created_at)}</option>)}
     </Select></Field>}
     {error && <p className="notice" role="alert">{error}</p>}
     {!page && !error && <SkeletonLines>Loading source rows…</SkeletonLines>}

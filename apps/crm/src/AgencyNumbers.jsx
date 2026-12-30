@@ -1,3 +1,4 @@
+import { shownAt } from "./data.ts";
 import { useCallback, useEffect, useState } from "react";
 import { ArrowsLeftRight, ArrowUpRight, Copy, HandPalm, MagnifyingGlass, Phone, Star, Trash, X } from "@phosphor-icons/react";
 import { canSearch, changeSearch, dayWords, dueWords, eventWords, foundWords, movedWords, moveWords, NO_SEARCH, numbersLeft, numbersToBuy, numberState, orderEnded, paidWords, phoneWords, searchQuery, tidyMoveCode, US_STATES, usedBy, usedByAsk } from "@callerwhale/phone-numbers";
@@ -72,7 +73,7 @@ export function AgencyNumbers({ notify }) {
           <ol className="number-history">
             {mine.history.map((entry, at) => (
               <li key={at}>
-                <time className="muted">{new Date(entry.at).toLocaleString([], { dateStyle: "medium", timeStyle: "short" })}</time>
+                <time className="muted">{shownAt(entry.at, { dateStyle: "medium", timeStyle: "short" })}</time>
                 <span>{eventWords(entry)}</span>
               </li>
             ))}
@@ -312,7 +313,7 @@ function GetNumbers({ mine, busy, work: run, notify, reload }) {
         <div className="number-held">
           <div>
             <strong>{order.phone_numbers.map(phoneWords).join(", ")}</strong>
-            <small className="muted">Held for you until {new Date(order.expires_at).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}</small>
+            <small className="muted">Held for you until {shownAt(order.expires_at, { hour: "numeric", minute: "2-digit" })}</small>
           </div>
           <div className="row">
             {buying?.to_pay ? (

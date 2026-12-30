@@ -1,3 +1,4 @@
+import { shownAt } from "./data.ts";
 import { useEffect, useState } from "react";
 import { ArrowUpRight } from "@phosphor-icons/react";
 import { api, SITE } from "./remote/api.ts";
@@ -49,7 +50,7 @@ export function ServicesStatus() {
             <div className="list-row" key={part.id}>
               <div>
                 <strong>{part.name}</strong>
-                {part.since && part.state !== "up" && <small>Since {new Date(part.since * 1000).toLocaleString("en-US", { dateStyle: "medium", timeStyle: "short" })}</small>}
+                {part.since && part.state !== "up" && <small>Since {shownAt(part.since * 1000, { dateStyle: "medium", timeStyle: "short" }, "en-US")}</small>}
               </div>
               <Badge tone={tone}>{words}</Badge>
             </div>

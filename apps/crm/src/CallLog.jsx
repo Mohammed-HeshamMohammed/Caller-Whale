@@ -1,9 +1,10 @@
+import { shownAt } from "./data.ts";
 import { useEffect, useState } from "react";
 import { ArrowUpRight, Phone, PhoneIncoming, PhoneOutgoing } from "@phosphor-icons/react";
 import { useCrm } from "./context.jsx";
 import { useCallSession } from "./callSession.ts";
 import { calling } from "./calling.ts";
-import { dialerTarget } from "./dialer.ts";
+import { callAgainTarget } from "./dialer.ts";
 import { callAgent, callDirection, callDuration, callMoment, matchingCalls, talkSeconds, visibleCallLog } from "./callLog.ts";
 import { Recording } from "./Recording.jsx";
 import { SkeletonRows } from "./Skeleton.jsx";
@@ -16,7 +17,7 @@ import { usePage } from "./usePage.js";
 const DIRECTIONS = { incoming: ["Incoming", PhoneIncoming], outgoing: ["Outgoing", PhoneOutgoing] };
 const ROWS = 200; // asked for at a time
 const MOST = 1000; // the most one answer sends
-const whenText = call => new Date(callMoment(call)).toLocaleString("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
+const whenText = call => shownAt(callMoment(call), { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }, "en-US");
 const directionText = call => DIRECTIONS[callDirection(call)]?.[0] || "";
 
 export function CallLog({ onCall }) {
@@ -68,7 +69,7 @@ export function CallLog({ onCall }) {
     downloadCsv("call-log.csv", [["When", "Lead", "Number", "Direction", "Outcome", "Talk time", "Handled by", "Notes"], ...entries.map(call => [new Date(callMoment(call)).toISOString(), call.name || "", call.phone || "", directionText(call), call.outcome || "", callDuration(call), call.agent || "", call.notes || ""])]);
   };
   const callAgain = async call => {
-    const target = dialerTarget(state, call.phone || "");
+    const target = callAgainTarget(state, call);
     // Called again the way the Calls page calls: through the dialer when this workspace has one.
     const started = await calling.start(state, target.lead);
     if (!started.ok) { notify(started.error || "The call did not start"); return; }
@@ -83,7 +84,7 @@ export function CallLog({ onCall }) {
       <Select aria-label="Direction" value={direction} onChange={event => setDirection(event.target.value)}><option value="">Incoming and outgoing</option><option value="incoming">Incoming</option><option value="outgoing">Outgoing</option></Select>
       {outcomes.length > 1 && <Select aria-label="Outcome" value={outcome} onChange={event => setOutcome(event.target.value)}><option value="">Every outcome</option>{outcomes.map(item => <option key={item} value={item}>{item}</option>)}</Select>}
       {choices.length > 1 && <Select aria-label="Handled by" value={agent} onChange={event => setAgent(event.target.value)}><option value="">Everyone</option>{choices.map(([id, name]) => <option key={id} value={id}>{name}</option>)}</Select>}
-      <Button onClick={download} disabled={!entries.length}>{total > entries.length ? `Download these ${entries.length.toLocaleString()} (CSV)` : "Download CSV"}</Button>
+      {capability(state, "export") && <Button onClick={download} disabled={!entries.length}>{total > entries.length ? `Download these ${entries.length.toLocaleString()} (CSV)` : "Download CSV"}</Button>}
     </div>
     {entries.length === 0 ? (
       waiting ? <SkeletonRows rows={6} columns={7} /> : <Empty title={filtering ? "No matching calls" : "No calls yet"}>{filtering ? "Change the search or filters." : "Calls you finish appear here, including numbers without a lead."}</Empty>
@@ -111,7 +112,7 @@ export function CallLog({ onCall }) {
         trailing={{
           head: <span className="sr-only">Actions</span>,
           cell: call => {
-            const target = dialerTarget(state, call.phone || "");
+            const target = callAgainTarget(state, call);
             return <span className="row-actions">
               <Button icon={Phone} disabled={busy || !state.online || Boolean(target.error)} title={busy ? "Finish the current call and its outcome first" : target.error} onClick={() => void callAgain(call)}>Call again</Button>
               {call.leadId && <Button icon={ArrowUpRight} aria-label="Open the lead" title="Open the lead" onClick={() => navigate("work/leads/" + call.leadId)} />}

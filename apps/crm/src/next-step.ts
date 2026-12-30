@@ -1,6 +1,8 @@
 // A lead's next step is real work: its earliest open task (a call, a text, an appointment, a follow-up), or the callback set on it.
 // A lead with neither gets a suggestion from its stage, which one click turns into a task.
 
+import { wallParts } from "./data.ts";
+
 export const STEP_TYPES = ["Call", "Text", "Appointment", "Follow-up"];
 
 const SUGGESTED: Record<string, { title: string; type: string }> = {
@@ -18,11 +20,8 @@ export type NextStep =
 type Lead = { id: string; stage?: string; verdict?: string; callbackDate?: string; callback?: string; archived?: boolean };
 type Task = { id: string; leadId?: string; done?: boolean; date?: string; time?: string; title: string; type?: string; assignee?: string };
 
-const pad = (n: number) => String(n).padStart(2, "0");
-/** The local date and time as text that sorts in time order: 2026-11-15T09:30. */
-export function localKey(now: Date): string {
-  return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}T${pad(now.getHours())}:${pad(now.getMinutes())}`;
-}
+/** The workspace's date and time as text that sorts in time order: 2026-11-15T09:30. */
+export const localKey = (now?: Date): string => wallParts(now).join("T");
 // A step with a date and no time is due by the end of that day.
 const dueKey = (date: string, time?: string) => `${date}T${time || "23:59"}`;
 

@@ -4,6 +4,7 @@ import { api } from "./remote/api.ts";
 import { importStatusMessage } from "./remote/source-list-imports.js";
 import { IMPORT_FIELDS, SOURCE_IMPORT_FIELDS, follow, mappingBody, mappingProblem, uploadFile } from "./remote/imports.ts";
 import { useCrm } from "./context.jsx";
+import { NumberChoice, showNumber } from "./PhoneNumbers.jsx";
 import { SourceRows } from "./SourceRows.jsx";
 import { Badge, Breadcrumb, Button, Card, Checkbox, Field, PageHeader, Select, downloadCsv } from "./ui.jsx";
 import { LiquidProgress } from "./LiquidProgress.jsx";
@@ -192,6 +193,7 @@ export function ServerImport({ resume = "", initialFile = null, projectId = null
   const [preview, setPreview] = useState(null);
   const [merges, setMerges] = useState(null);
   const [keepLast, setKeepLast] = useState(false);
+  const [numbers, setNumbers] = useState(""); // what agents see of the new leads' phone numbers
   const input = useRef(null);
   const stop = useRef(new AbortController());
   const uploading = useRef(false);
@@ -421,11 +423,11 @@ export function ServerImport({ resume = "", initialFile = null, projectId = null
 
         {working && (
           <div className="job-progress">
-            <h3>{sent ? `Sending your list · ${percent}%` : status === "cleaning" ? (matching ? job.progress.step : "Tidying phone numbers, emails and addresses") : working}{status === "cleaning" && percent !== null ? ` · ${percent}%` : ""}</h3>
+            <h3>{sent ? `Sending your list${percent ? ` · ${percent}%` : ""}` : status === "cleaning" ? (matching ? job.progress.step : "Tidying phone numbers, emails and addresses") : working}{status === "cleaning" && percent !== null ? ` · ${percent}%` : ""}</h3>
             <LiquidProgress value={percent} label={percent === null ? "Working" : `${percent} percent`} />
             <p>
               {sent &&
-                `${megabytes(sent.bytes)} of ${megabytes(sent.total)}. You can leave this page and resume with the same file if the connection drops.`}
+                `${sent.bytes ? `${megabytes(sent.bytes)} of ` : ""}${megabytes(sent.total)}. You can leave this page and resume with the same file if the connection drops.`}
               {!sent && status === "loading" && job.loaded_rows > 0 && `${number(job.loaded_rows)} rows read so far.`}
               {!sent && status === "cleaning" && !matching && `${number(job.progress?.done)} of ${number(job.progress?.total || job.loaded_rows)} rows tidied.`}
               {!sent && matching && job.progress.total > 0 && `${number(job.progress.done)} of ${number(job.progress.total)} rows checked.`}
@@ -621,6 +623,7 @@ export function ServerImport({ resume = "", initialFile = null, projectId = null
                 <dd>{number((report.empty_columns_removed || []).length)}</dd>
               </div>
             </dl>
+            <NumberChoice value={numbers} onChange={setNumbers} unchosen="As the owner set for each team" disabled={busy} />
             {error && (
               <p className="notice" role="alert">
                 {error}
@@ -629,7 +632,7 @@ export function ServerImport({ resume = "", initialFile = null, projectId = null
             <div className="import-actions">
               <Button onClick={cancel}>Cancel import</Button>
               <Button disabled={busy} onClick={chooseColumnsAgain}>Choose the columns again</Button>
-              <Button variant="primary" disabled={busy} onClick={() => act(() => api.imports.merge(job.id), "Adding source rows to CRM leads.")}>
+              <Button variant="primary" disabled={busy} onClick={() => act(() => api.imports.merge(job.id, showNumber(numbers)), "Adding source rows to CRM leads.")}>
                 Add to my leads
               </Button>
             </div>

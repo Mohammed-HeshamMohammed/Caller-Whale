@@ -1,3 +1,4 @@
+import { daysAfter, shownAt, today, wallParts } from "./data.ts";
 import { useEffect, useState } from "react";
 import { api } from "./remote/api.ts";
 import { Badge, Button, Card, DataTable, Segmented, downloadCsv, useTableView } from "./ui.jsx";
@@ -31,17 +32,16 @@ const day = date => {
   const pad = n => String(n).padStart(2, "0");
   return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
 };
-const when = value => (value ? new Date(value).toLocaleString([], { dateStyle: "medium", timeStyle: "short" }) : "—");
+const when = value => (value ? shownAt(value, { dateStyle: "medium", timeStyle: "short" }) : "—");
 const percent = (part, whole) => (whole ? `${Math.round((part / whole) * 100)}%` : "—");
 /** "Today 14:02", "Yesterday 09:10", or "Dec 17" for older ones. */
 const recently = value => {
   if (!value) return "—";
-  const date = new Date(value);
-  const days = Math.round((new Date().setHours(0, 0, 0, 0) - new Date(date).setHours(0, 0, 0, 0)) / 86400000);
-  const time = date.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
-  return days === 0 ? `Today ${time}` : days === 1 ? `Yesterday ${time}` : date.toLocaleDateString([], { month: "short", day: "numeric", ...(date.getFullYear() === new Date().getFullYear() ? {} : { year: "numeric" }) });
+  const [on] = wallParts(value);
+  const time = shownAt(value, { hour: "2-digit", minute: "2-digit" });
+  return on === today() ? `Today ${time}` : on === daysAfter(today(), -1) ? `Yesterday ${time}` : shownAt(value, { month: "short", day: "numeric", ...(on.slice(0, 4) === today().slice(0, 4) ? {} : { year: "numeric" }) });
 };
-const ROLE_NAMES = { owner: "Agency owner", solo: "Solo operator", manager: "Team manager", caller: "Caller", closer: "Acquisitions / closer" };
+const ROLE_NAMES = { owner: "Agency owner", solo: "Solo operator", manager: "Team lead", caller: "Caller", closer: "Acquisitions / closer" };
 
 /** What each person the viewer manages did over a range of days, from the server, with their recent activity on demand. An agency
  * owner sees everyone, a team manager the callers and closers of their own teams, anyone else themself. */
@@ -55,7 +55,7 @@ export function TeamMonitor() {
   useEffect(() => {
     let live = true;
     const days = RANGES.find(item => item.id === range).days;
-    const to = new Date();
+    const to = new Date(today() + "T12:00:00"); // the agency's day, not the device's
     const from = new Date(to);
     from.setDate(to.getDate() - (days - 1));
     setError("");

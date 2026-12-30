@@ -375,7 +375,7 @@ export function ChatMessage({ message, index, thread, me, canAct, onReply, onRea
       )}
       <span className="message-time">
         {String(message.at).replace(/ · Demo$/, "")}
-        {message.draft && " · Not sent"}
+        {message.draft && (message.at ? " · Not sent" : "Not sent")}
         {message.delivery && " · " + message.delivery}
       </span>
       {message.problem && <small className="message-problem">{message.problem}</small>}
