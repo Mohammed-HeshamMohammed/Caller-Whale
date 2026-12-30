@@ -2,7 +2,7 @@ import { ImportStrip } from "./ImportStrip.jsx";
 import { ArrowUpRight, ChatCircle, Phone, CheckCircle, Clock, Users, Handshake, ShieldCheck, Database, HardDrives, GearSix, Plus, Target } from "@phosphor-icons/react";
 import { Suspense, lazy, useEffect, useState } from "react";
 const MyReviews = lazy(() => import("./Quality.jsx").then(module => ({ default: module.MyReviews })));
-import { ROLES, today } from "./data.ts";
+import { ROLES, greeting, today } from "./data.ts";
 import { callbackLabel, capability, conversationPath, dayLabel, leadCounts, personalProfile, visibleLeads, visibleTasks, visibleThreads } from "./model.ts";
 import { useCrm } from "./context.jsx";
 import { activeTeam } from "./team-switch.ts";
@@ -121,7 +121,7 @@ export function Dashboard() {
     <>
       {!isClient && <ImportStrip />}
       <PageHeader
-        title={isClient ? "Your properties" : "Good morning, " + personalProfile(state).name.split(" ")[0]}
+        title={isClient ? "Your properties" : greeting() + ", " + personalProfile(state).name.split(" ")[0]}
         description={
           isClient ? "Your approved records, updates, and next steps in one place." : count(activeCount) + " active leads · " + count(openTasks) + " open next steps"
         }

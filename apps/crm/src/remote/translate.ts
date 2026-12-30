@@ -2,7 +2,7 @@
 // operations. Pure functions: the sync engine and the tests use them the same way.
 
 import { knownAs } from "./names.ts";
-import { ROLES } from "../data.ts";
+import { NO_NAME, ROLES } from "../data.ts";
 
 const STANDARD_ROLES = ["solo", "owner", "manager", "closer", "caller", "researcher", "client", "admin"];
 
@@ -100,7 +100,7 @@ export function leadFromServer(lead, { directory = [], teams = [], calls = [], n
   const [callbackDate, callback] = localParts(lead.next_action_at);
   return {
     id: lead.id,
-    name: lead.name,
+    name: lead.name || NO_NAME,
     address: property.address || "Address not supplied",
     unit: property.unit || "",
     city: property.city || "",

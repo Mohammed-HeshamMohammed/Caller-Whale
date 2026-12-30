@@ -4,6 +4,7 @@ import { Card, Select, Field } from "./ui.jsx";
 import { cuesFor } from "./cues.ts";
 import { useCallSession } from "./callSession.ts";
 import { useCrm } from "./context.jsx";
+import { NO_NAME } from "./data.ts";
 import { companyName } from "./model.ts";
 
 const STORAGE_KEY = "callerwhale.full-crm.ai-assist";
@@ -26,7 +27,7 @@ const OPENINGS = {
 /** The prompts a live assistant would raise, in the order a good call tends to need them, drawn from what the lead record already says. */
 function suggestionsFor(lead, script) {
   const street = lead.address?.split(",")[0] || "the property";
-  const first = lead.name?.split(" ")[0] || "them";
+  const first = (lead.name !== NO_NAME && lead.name?.split(" ")[0]) || "them";
   const called = lead.calls?.length || 0;
   const list = [
     { kind: "say", text: `Use ${first}'s name early and confirm you're speaking about ${street}.` },

@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { api } from "./remote/api.ts";
 import { useCrm } from "./context.jsx";
+import { Recording } from "./Recording.jsx";
 import { Badge, Button, Card, Checkbox, DataTable, Modal, Select, SubTabs, useTableView } from "./ui.jsx";
 
 const when = value => (value ? new Date(value).toLocaleString([], { dateStyle: "medium", timeStyle: "short" }) : "—");
@@ -43,7 +44,7 @@ export function MyReviews() {
                 <p className="muted">{review.scorecard_name} · reviewed by {review.reviewer_name || "your team lead"}</p>
                 <ReviewItems items={review.items} answers={review.answers} />
                 {review.comment && <blockquote>{review.comment}</blockquote>}
-                {review.recording_url && <audio controls preload="none" src={review.recording_url} />}
+                {review.recording_id && <Recording id={review.recording_id} label="Play the call" />}
               </div>
             )}
           </li>
@@ -175,7 +176,7 @@ export function Quality() {
       duration: { value: call => call.talk_seconds || 0 },
       lead: { value: call => call.lead_name },
       outcome: { value: call => call.outcome },
-      recording: { value: call => (call.recording_url ? 1 : 0) },
+      recording: { value: call => (call.recording_id ? 1 : 0) },
     },
     "team-qa-calls",
   );
@@ -204,7 +205,7 @@ export function Quality() {
   const reviewForm = call => (
     <form className="qa-review-form" onSubmit={submit}>
       <h3>Review: {call.lead_name} · {when(call.occurred_at)} · {call.outcome}</h3>
-      {call.recording_url ? <audio controls preload="none" src={call.recording_url} /> : <p className="muted">This call has no recording.</p>}
+      {call.recording_id ? <Recording key={call.id} id={call.recording_id} label="Play the call" /> : <p className="muted">This call has no recording.</p>}
       {scorecards.length > 1 && <label>Scorecard<Select aria-label="Scorecard" value={card?.id || ""} onChange={event => { setCardID(event.target.value); setAnswers({}); }}>{scorecards.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}</Select></label>}
       {card ? (card.items || []).map(item => (
         <label key={item.key} className="qa-check"><input type="checkbox" checked={Boolean(answers[item.key])} onChange={event => setAnswers(current => ({ ...current, [item.key]: event.target.checked }))} /> {item.label} <small className="muted">({item.points})</small></label>
@@ -250,7 +251,7 @@ export function Quality() {
                 { id: "lead", label: "Lead", cell: call => call.lead_name },
                 { id: "outcome", label: "Outcome", cell: call => call.outcome },
                 { id: "duration", label: "Talk time", cell: call => talk(call.talk_seconds) },
-                { id: "recording", label: "Recording", cell: call => (call.recording_url ? "Yes" : "—") },
+                { id: "recording", label: "Recording", cell: call => (call.recording_id ? "Yes" : "—") },
               ]}
               trailing={{
                 head: <span className="sr-only">Action</span>,
@@ -289,7 +290,7 @@ export function Quality() {
                   <p className="muted">{review.scorecard_name} · reviewed by {review.reviewer_name || "a team lead"}{review.seen_at ? " · the caller has read it" : " · not read yet"}</p>
                   <ReviewItems items={review.items} answers={review.answers} />
                   {review.comment && <blockquote>{review.comment}</blockquote>}
-                  {review.recording_url && <audio controls preload="none" src={review.recording_url} />}
+                  {review.recording_id && <Recording id={review.recording_id} label="Play the call" />}
                 </div>
               ) : null)}
               columns={[
