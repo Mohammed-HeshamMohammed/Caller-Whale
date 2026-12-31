@@ -429,9 +429,7 @@ export class SyncEngine {
   async browseLeads(params) {
     const found = await this.api.browseLeads(params);
     if (this.store) {
-      const leads = { ...this.store.leads };
-      for (const lead of found.leads || []) leads[lead.id] = lead;
-      this.store = { ...this.store, leads };
+      this.store = addSnapshotPage(this.store, found); // the queue's leads come with their calls
       this.emit();
     }
     return { ids: (found.leads || []).map(lead => lead.id), total: found.total ?? null };

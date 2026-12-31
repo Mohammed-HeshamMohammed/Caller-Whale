@@ -25,6 +25,7 @@ export function today(timeZone = workspaceZone): string {
 }
 /** What a lead is called while the workspace has no name for them. */
 export const NO_NAME = "No name";
+export const NO_ADDRESS = "Address not supplied";
 
 /** "Good morning", "Good afternoon" or "Good evening", by the clock on the person's own device. */
 export function greeting(): string {
@@ -195,7 +196,8 @@ export const ROLES = {
     person: "Maya Chen",
     title: "My workspace",
     scope: "All project records",
-    pages: ["dashboard", "leads", "calls", "deals", "handoffs", "tasks", "calendar", "inbox", "mail", "lists", "skip", "reports", "settings"],
+    // No handoffs: there is nobody else to give a lead to (handsOff in model.ts).
+    pages: ["dashboard", "leads", "calls", "deals", "tasks", "calendar", "inbox", "mail", "lists", "skip", "reports", "settings"],
     capabilities: ["edit", "assign", "handoff", "accept", "call", "message", "export", "finance", "import", "rules", "admin"],
   },
 };

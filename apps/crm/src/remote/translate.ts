@@ -2,7 +2,7 @@
 // operations. Pure functions: the sync engine and the tests use them the same way.
 
 import { knownAs } from "./names.ts";
-import { NO_NAME, ROLES, shownAt, wallParts, wallTimeInstant } from "../data.ts";
+import { NO_ADDRESS, NO_NAME, ROLES, shownAt, wallParts, wallTimeInstant } from "../data.ts";
 
 const STANDARD_ROLES = ["solo", "owner", "manager", "closer", "caller", "researcher", "client", "admin"];
 
@@ -92,7 +92,7 @@ export function leadFromServer(lead, { directory = [], teams = [], calls = [], n
   return {
     id: lead.id,
     name: lead.name || NO_NAME,
-    address: property.address || "Address not supplied",
+    address: property.address || NO_ADDRESS,
     unit: property.unit || "",
     city: property.city || "",
     region: property.region || "",
@@ -375,6 +375,13 @@ export function storeFromSnapshot(snapshot, extra = {}) {
 
 const uuid = () => crypto.randomUUID();
 
+// A lead's own details and its property's address, as the page and the server name them.
+const LEAD_DETAILS: Record<string, string> = {
+  name: "name", phone: "phone", email: "email", address: "address", unit: "unit", city: "city", region: "region", zip: "postal_code", country: "country", value: "value_amount",
+};
+/** What a form shows for one of a lead's details: nothing where the page says that nothing is known. */
+export const typedValue = (lead, field: string): string => ([NO_NAME, NO_ADDRESS].includes(lead[field]) ? "" : String(lead[field] || ""));
+
 /**
  * The API operation for a prototype action, given the state the person edited (before the action). Returns null for
  * actions that stay on this device (role preview, layout, read markers) and { online: true, ... } for changes that
@@ -405,6 +412,11 @@ export function operationFor(action, before, store) {
       if (change.showNumber !== undefined) {
         changes.show_number = change.showNumber;
         edited.show_number = lead.showNumber;
+      }
+      for (const [field, column] of Object.entries(LEAD_DETAILS)) {
+        if (change[field] === undefined) continue;
+        changes[column] = field === "value" ? change.value || null : change[field];
+        edited[column] = field === "value" ? lead.value || null : typedValue(lead, field);
       }
       if (change.callback !== undefined || change.callbackDate !== undefined) {
         const date = change.callbackDate ?? lead.callbackDate;

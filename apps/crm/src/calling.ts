@@ -13,7 +13,9 @@ import { expectOwnCall, phoneProblem, setPhoneMuted } from "./remote/phone.ts";
 import { unansweredReason } from "./callSound.ts";
 
 export type CallMode = "demo" | "dialer" | "real";
-type Started = { ok: boolean; mode: CallMode; error?: string };
+// skip: the refusal was about this lead (blocked, outside its hours, called enough), so Auto dial goes on to the next one.
+type Started = { ok: boolean; mode: CallMode; error?: string; skip?: boolean };
+const ABOUT_THE_LEAD = ["lead_refused", "outside_hours", "not_found"];
 
 type RealCalls = {
   allowed: (phone: string) => boolean;
@@ -135,7 +137,7 @@ export function createCalling({ dialer, hasDialer, every, real, browserPhone }: 
       if (mode === "dialer") browserPhone?.expect?.(false);
       // Nothing was placed, so the call this attempt put on screen comes off it.
       if (ours()) clearCallOutcome();
-      return { ok: false, mode, error: error?.message || "The call did not start." };
+      return { ok: false, mode, error: error?.message || "The call did not start.", ...(ABOUT_THE_LEAD.includes(error?.code) && { skip: true }) };
     }
   }
 

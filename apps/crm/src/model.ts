@@ -45,6 +45,8 @@ export function capability(state, name) {
   if (state.remote) return state.remote.capabilities.includes(name);
   return state.permissions[state.role]?.[name] ?? ROLES[state.role].capabilities.includes(name);
 }
+/** Whether leads are handed from one person to another here: not where one person works alone. */
+export const handsOff = (state): boolean => capability(state, "handoff") && ROLES[state.role].pages.includes("handoffs");
 /** Whether a lead made here has not reached the server yet: what is kept there about it is asked for once it has. The server dates every
  * lead it saves, so one without a date is still only on this device. */
 export const notSentYet = (state, leadId: string): boolean => state.leads.some(item => item.id === leadId && item.createdAt === undefined);
@@ -309,10 +311,12 @@ export function reducer(state, action) {
         ? lead.name + " moved to " + action.change.stage
         : action.change.assignee
           ? lead.name + " assigned to " + action.change.assignee
-          : "Updated " + lead.name + "'s follow-up";
+          : "Updated " + lead.name + ("callback" in action.change || "callbackDate" in action.change ? "'s follow-up" : "'s details");
+      // What a check said was said of the old number (crm-core leadUpdate does the same).
+      const renumbered = "phone" in action.change && lead.verdict !== "Do not call" && String(action.change.phone).replace(/\D/g, "") !== String(lead.phone).replace(/\D/g, "");
       return {
         ...state,
-        leads: state.leads.map(item => (item.id === action.id ? { ...item, ...action.change, version: item.version + 1 } : item)),
+        leads: state.leads.map(item => (item.id === action.id ? { ...item, ...(renumbered && { verdict: "Unverified" }), ...action.change, version: item.version + 1 } : item)),
         activities: [event(state, action.id, text), ...state.activities],
         queue: queued(state, action.id, text, "Lead update"),
       };

@@ -37,18 +37,20 @@ import {
 } from "@phosphor-icons/react";
 import { CALL_OUTCOMES, DEAL_STAGES, ROLES, daysAfter, firstDue, today, wallTimeInstant } from "./data.ts";
 import { outcomeHelp } from "./workspace-settings.ts";
-import { byDue, callbackLabel, canEditLead, dayLabel, capability, uid, visibleLeads, visibleTasks, visibleThreads, teamNames, assignableNames } from "./model.ts";
+import { byDue, callbackLabel, canEditLead, dayLabel, capability, handsOff, uid, visibleLeads, visibleTasks, visibleThreads, teamNames, assignableNames } from "./model.ts";
 import { useCrm } from "./context.jsx";
 import { CallAssistant } from "./CallAssistant.jsx";
 import { HandoffDialog } from "./HandoffDialog.jsx";
 import { loadDraft } from "./handoff-draft.ts";
 import { CallTimer } from "./CallTimer.jsx";
 import { CallLog } from "./CallLog.jsx";
+import { textFinds } from "./search.ts";
 import { callDirection, callMoment, callPeriod, reachedSomeone, typedCallEntries, visibleCallLog } from "./callLog.ts";
 import { ReadyModeImport } from "./ReadyModeImport.jsx";
 import { smsRecipient } from "./sms.ts";
 import { clearCallOutcome, endDemoCall, getCallSession, setCallSession, useCallSession, waitingLabel } from "./callSession.ts";
 import { calling } from "./calling.ts";
+import { QUEUE_GROUPS, autoDials, callbackDue, canBeCalled, inCallingOrder, queueGroup } from "./call-queue.ts";
 import { dialer, dialerBase } from "./remote/dialer.ts";
 import { recheckNumber, usePhone } from "./remote/phone.ts";
 import { PageSkeleton, SkeletonRows } from "./Skeleton.jsx";
@@ -99,12 +101,7 @@ const OUTCOME_GROUPS = [
   { title: "Bad data", labels: ["Wrong number", "Do not call"] },
 ];
 
-/** A lead can be called only if it has a phone number with digits in it. */
-// A caller may see only the last digits ("••• 6868", D163): the number is still there, and the dialer dials the real one.
-const hasPhone = lead => {
-  const phone = String(lead.phone || "");
-  return /\d{7}/.test(phone.replace(/\D/g, "")) || /^•+\s*\d{2,}$/.test(phone.trim());
-};
+const PASSED_OVER = 10; // leads in a row Auto dial tries before it says why none may be called
 
 export function Calls({ target }) {
   const { state, dispatch, navigate, notify, route } = useCrm();
@@ -145,15 +142,18 @@ export function Calls({ target }) {
   const [queueSearch, setQueueSearch] = useState("");
   const [queueFilter, setQueueFilter] = useState("all");
   const callsView = new URLSearchParams(route.split("?")[1]).get("view") === "log" ? "Call log" : "Call queue";
-  const autoQueue = useRef([]);
+  const autoDialed = useRef(new Set()); // who Auto dial called, or passed over, since it was turned on
+  const autoOn = useRef(false); // Auto dial as it is this moment: it may be paused, or the page left, while a call is being placed
+  const switchAutoDial = on => {
+    autoOn.current = on;
+    setAutoDial(on);
+  };
+  useEffect(() => () => { autoOn.current = false; }, []);
   // One outcome is saved at a time: the ref stops a second click at once, the state greys the buttons.
   const savingOutcome = useRef(false);
   const [saving, setSaving] = useState(false);
   useEffect(() => {
-    if (!state.online || !capability(state, "call")) {
-      autoQueue.current = [];
-      setAutoDial(false);
-    }
+    if (!state.online || !capability(state, "call")) switchAutoDial(false);
   }, [state]);
   // The queue follows a list: the one chosen above it, or the one a list page sent you here with (?list=).
   const listParam = new URLSearchParams(route.split("?")[1]).get("list") || "";
@@ -161,13 +161,13 @@ export function Calls({ target }) {
   useEffect(() => setListId(listParam), [listParam]);
   const toggleCaptions = (next = !captions) => setCallSession({ captions: next });
   const callable = useMemo(
-    // Nobody can be called without a phone number, so a lead with none is not in the queue (it stays in Leads).
-    () => visibleLeads(state).filter(item => hasPhone(item) && item.stage !== "Closed" && item.verdict !== "Do not call" && item.verdict !== "Wrong number"),
+    () => visibleLeads(state).filter(canBeCalled), // the others stay in Leads
     [state],
   );
   // A big workspace sends this device only a window of its leads: the lists and their counts are the server's, and the queue is
   // filled a page at a time from the server (see "More leads" below).
-  const bigWorkspace = Boolean(state.remote) && Boolean(state.projectCallable) && state.leadsTotal > visibleLeads(state).length;
+  // More leads than this device holds (archived ones are held too, so they do not make a small workspace look like a big one).
+  const bigWorkspace = Boolean(state.remote) && Boolean(state.projectCallable) && state.leadsTotal > state.leads.length;
   const lists = useMemo(
     () =>
       bigWorkspace
@@ -182,15 +182,18 @@ export function Calls({ target }) {
     [callable, state.datasets, bigWorkspace, state.projectCallable],
   );
   const activeList = lists.some(item => item.id === listId) ? listId : "";
-  const serverCallable = bigWorkspace ? (activeList ? (state.projectCallable[activeList] ?? 0) : Object.values(state.projectCallable).reduce((sum, n) => sum + n, 0)) : 0;
+  const listed = bigWorkspace ? (activeList ? (state.projectCallable[activeList] ?? 0) : Object.values(state.projectCallable).reduce((sum, n) => sum + n, 0)) : 0;
   const [pulled, setPulled] = useState({ key: "", next: 0, done: false, busy: false });
   const pullKey = activeList + "|" + (bigWorkspace ? "big" : "") + "|" + activeTeam(state);
   const pullMore = () => {
     if (!bigWorkspace || pulled.busy || (pulled.key === pullKey && pulled.done)) return;
     const offset = pulled.key === pullKey ? pulled.next : 0;
     setPulled({ key: pullKey, next: offset, done: false, busy: true });
-    leadSource
-      .load({ project: activeList, callable: true, team: activeTeam(state), offset, limit: 100, count: false }, ask => dispatch({ type: "BROWSE_LEADS", term: "", stage: "", ...ask }))
+    const ask = { project: activeList, callable: true, team: activeTeam(state), limit: 100, count: false };
+    const browse = page => dispatch({ type: "BROWSE_LEADS", term: "", stage: "", ...page });
+    // The callbacks whose time has come are asked for with each page: in the server's order, by name, they could be thousands of leads down.
+    leadSource.load({ ...ask, due: true, offset: 0 }, browse).catch(() => {})
+      .then(() => leadSource.load({ ...ask, offset }, browse))
       .then(found => setPulled({ key: pullKey, next: offset + 100, done: !found || found.ids.length < 100, busy: false }))
       .catch(() => setPulled({ key: pullKey, next: offset, done: true, busy: false }));
   };
@@ -198,28 +201,21 @@ export function Calls({ target }) {
     if (bigWorkspace && pulled.key !== pullKey) pullMore();
   // eslint-disable-next-line react-hooks/exhaustive-deps -- start a list once when it changes; pullMore is redefined each render
   }, [pullKey, bigWorkspace]);
-  // Within a list, callbacks that are due come first, then people who have never been called.
+  const nowStamp = localKey(); // by the minute, so a callback moves up when its time comes
   const leads = useMemo(() => {
-    const due = item => (item.callback ? (item.callbackDate || "") + item.callback : "~");
-    const order = item => String(lists.findIndex(entry => entry.id === (item.datasetId || ""))).padStart(3, "0") + due(item);
-    return callable
-      .filter(item => !activeList || (item.datasetId || "") === activeList)
-      .map((item, index) => ({ item, index, key: order(item) }))
-      .sort((a, b) => (a.key < b.key ? -1 : a.key > b.key ? 1 : a.index - b.index))
-      .map(entry => entry.item);
-  }, [callable, activeList, lists]);
-  const nowStamp = localKey();
-  // A callback is due once its day and time have come; it stays marked until the lead is called again.
-  const callbackDue = item => Boolean(item.callback) && `${item.callbackDate || today()}T${item.callback}` <= nowStamp;
+    const place = new Map(lists.map((entry, index) => [entry.id, index]));
+    return inCallingOrder(callable.filter(item => !activeList || (item.datasetId || "") === activeList), nowStamp, item => place.get(item.datasetId || "") ?? lists.length);
+  }, [callable, activeList, lists, nowStamp]);
   const QUEUE_FILTERS = [["all", "All"], ["due", "Due now"], ["callbacks", "Callbacks"], ["new", "Never called"]];
   const shownLeads = leads.filter(item => {
-    if (queueSearch && ![item.name, item.address, item.phone].join(" ").toLowerCase().includes(queueSearch.toLowerCase())) return false;
-    if (queueFilter === "due") return callbackDue(item);
+    if (!textFinds(queueSearch, [item.name, item.address], item.phone)) return false;
+    if (queueFilter === "due") return callbackDue(item, nowStamp);
     if (queueFilter === "callbacks") return Boolean(item.callback);
     if (queueFilter === "new") return !item.calls?.length;
     return true;
   });
-  const dueCount = leads.filter(callbackDue).length;
+  const inQueue = Math.max(listed, leads.length); // the server counts by list, and a lead may be in none
+  const dueCount = leads.filter(item => callbackDue(item, nowStamp)).length;
   const midnight = callPeriod("today").from;
   const todays = visibleCallLog(state).filter(call => callMoment(call) >= midnight);
   const reached = calls => calls.filter(reachedSomeone).length;
@@ -229,22 +225,32 @@ export function Calls({ target }) {
   const todaysCalls = counted ? counted.total + adHoc.length : todays.length;
   const todaysReached = counted ? counted.reached + reached(adHoc) : reached(todays);
   const lead = callLocked ? visibleLeads(state).find(item => item.id === session.lead?.id) : leads.find(item => item.id === chosen) || leads[0];
-  // Near the end of what is loaded, the next page comes by itself.
+  // Who Auto dial may call now, in the queue's order: looked at again for every call, so a lead added, called or blocked meanwhile counts.
+  const autoEligible = useMemo(() => {
+    const now = new Date();
+    return leads.filter(item => autoDials(item, now, nowStamp) && canEditLead(state, item.id));
+  }, [leads, state, nowStamp]);
+  // Near the end of what is loaded, or of who is left to call, the next page comes by itself.
   const position = leads.findIndex(item => item.id === lead?.id);
+  const leftToDial = autoDial ? autoEligible.filter(item => !autoDialed.current.has(item.id)).length : 10;
+  const dryPages = useRef(0); // pages in a row that brought Auto dial nobody to call: it stops asking after ten
   useEffect(() => {
-    if (bigWorkspace && pulled.key === pullKey && position >= leads.length - 10) pullMore();
+    if (leftToDial >= 10) dryPages.current = 0;
+    if (!bigWorkspace || pulled.key !== pullKey || pulled.busy) return;
+    if (position >= leads.length - 10 || (leftToDial < 10 && dryPages.current++ < 10)) pullMore();
   // eslint-disable-next-line react-hooks/exhaustive-deps -- ask for the next page when the position nears the end; pullMore is redefined each render
-  }, [position, leads.length, pulled.key, pulled.busy]);
+  }, [position, leads.length, leftToDial, pulled.key, pulled.busy]);
   useEffect(() => {
     setCallNote("");
     setSelectedOutcome("");
     setCallbackAt("");
     setAskingCallback(false);
   }, [lead?.id]);
+  // The lead on the page stays once somebody works on it, though a callback that comes due meanwhile goes to the top of the queue.
+  const stay = () => setChosen(current => current || lead?.id || "");
   const smsLead = visibleLeads(state).find(item => item.id === smsLeadId);
   const smsThread = visibleThreads(state).find(item => item.leadId === smsLeadId && item.channel === "SMS");
   const smsDraft = smsDrafts[smsLeadId] || "";
-  const autoEligible = leads.filter(item => item.phone?.trim() && canEditLead(state, item.id));
   if (!capability(state, "call")) return <Empty title="Calling is outside this role">Your workspace only shows the actions available to you.</Empty>;
   if (new URLSearchParams(route.split("?")[1]).get("view") === "import" && state.remote && capability(state, "import")) return <ReadyModeImport />;
   // The sample workspace's text: it only joins the sample Inbox. A signed-in workspace texts through TextLead.
@@ -258,6 +264,8 @@ export function Calls({ target }) {
     setSmsLeadId("");
     notify(state.online ? "Demo SMS added to Inbox" : "SMS draft saved offline");
   }
+  // Turned on during a call, it goes on from that call's outcome, so somebody else must be left to call.
+  const canAutoDial = state.online && (callLocked ? canEditLead(state, lead?.id) && autoEligible.some(item => item.id !== lead.id) : autoEligible.length > 0);
   // How calls are made here: through the dialer (a signed-in workspace), Option B's real call, or the demo.
   const callMode = calling.modeFor(state, lead);
   // Without a number to call from the button is not the way on, though it still answers with why; taking a number is, for the owner.
@@ -269,28 +277,38 @@ export function Calls({ target }) {
     if (!started.ok) notify(started.error || "The call did not start");
     return started;
   }
-  function pauseAutoDial() {
-    autoQueue.current = [];
-    setAutoDial(false);
+  // Auto dial's next call, `first` or whoever is next in the queue. A lead that may not be called now is passed over; anything else that
+  // keeps the call from starting (no number, no microphone) pauses Auto dial, so it never stays on with nothing happening.
+  async function dialNext(said, eligible, first) {
+    let refused = "";
+    for (let left = PASSED_OVER; left > 0; left -= 1) {
+      const next = first || eligible.find(item => !autoDialed.current.has(item.id));
+      first = null;
+      if (!next) break;
+      autoDialed.current.add(next.id);
+      setChosen(next.id);
+      notify(said + " · calling " + next.name);
+      const started = await calling.start(state, next);
+      if (started.ok || !autoOn.current) return;
+      refused = started.error || "The call did not start";
+      if (!started.skip) break;
+    }
+    switchAutoDial(false);
+    notify(refused ? "Auto dial paused. " + refused : said + " · Auto dial is done: nobody else to call now");
   }
   function toggleAutoDial() {
     if (autoDial) {
-      pauseAutoDial();
+      switchAutoDial(false);
       notify("Auto dial paused");
       return;
     }
-    if (!state.online || !autoEligible.length) return;
+    if (!canAutoDial) return;
     if (callsView === "Call log") navigate(route.split("?")[0]);
-    const position = Math.max(0, autoEligible.findIndex(item => item.id === lead?.id));
-    const ordered = [...autoEligible.slice(position), ...autoEligible.slice(0, position)];
-    const first = ordered[0];
-    autoQueue.current = ordered.slice(1).map(item => item.id);
-    setAutoDial(true);
-    if (!callLocked) {
-      setChosen(first.id);
-      void startCall(first);
-    }
-    notify(awaitingOutcome ? "Auto dial is waiting for this call's outcome" : "Auto dial started · save each outcome to continue");
+    autoDialed.current = new Set(callLocked ? [lead.id] : []);
+    switchAutoDial(true);
+    if (callLocked) notify(awaitingOutcome ? "Auto dial is waiting for this call's outcome" : "Auto dial started · save each outcome to continue");
+    // The lead picked in the queue goes first, when Auto dial may call them; then the queue from its top.
+    else void dialNext("Auto dial started", autoEligible, autoEligible.find(item => item.id === lead?.id));
   }
   async function outcome(value) {
     if (!lead || savingOutcome.current) return;
@@ -335,22 +353,11 @@ export function Calls({ target }) {
     clearCallOutcome();
     if (autoDial) {
       if (state.online && !["Transfer", "Callback"].includes(value)) {
-        let next;
-        while (autoQueue.current.length && !next) {
-          const id = autoQueue.current.shift();
-          next = autoEligible.find(item => item.id === id && item.id !== lead.id);
-        }
-        if (next) {
-          setChosen(next.id);
-          void startCall(next);
-          notify(recorded + " · calling " + next.name);
-          return;
-        }
-        pauseAutoDial();
-        notify(recorded + " · Auto dial queue complete");
+        autoDialed.current.add(lead.id);
+        void dialNext(recorded, autoEligible);
         return;
       }
-      pauseAutoDial();
+      switchAutoDial(false);
     }
     notify(state.online ? recorded : "Manual call outcome queued for sync");
     // A live conversation stays on screen for the next step; anything else moves to the next lead.
@@ -375,20 +382,20 @@ export function Calls({ target }) {
             icon={autoDial ? Pause : Play}
             variant="auto-dial-button"
             aria-pressed={autoDial}
-            disabled={manualDialBusy || (!autoDial && (!state.online || !autoEligible.length || (callLocked && !autoEligible.some(item => item.id === lead?.id))))}
-            title="Calls the next lead in the queue after you save each outcome. Callbacks and transfers pause it."
+            disabled={manualDialBusy || (!autoDial && !canAutoDial)}
+            title={autoDial || canAutoDial || !state.online ? "Calls the next lead in the queue after you save each outcome. Callbacks and transfers pause it." : "Nobody to call now: Auto dial calls the callbacks that are due and people never called."}
             onClick={toggleAutoDial}
           >
             {autoDial ? "Pause auto dial" : "Auto dial"}
           </Button>
         </PageHeader>
       </div>
-      {callsView === "Call log" ? <Card className="calls-log-card"><CallLog onCall={() => navigate(route.split("?")[0])} /></Card> : <div className="call-layout">
+      {callsView === "Call log" ? <Card className="calls-log-card"><CallLog onCall={() => navigate(route.split("?")[0])} /></Card> : <div className="call-layout" onPointerDownCapture={stay} onKeyDownCapture={stay}>
         <Card
           title="Your call queue"
           subtitle={
-            count(bigWorkspace ? serverCallable : leads.length) +
-            ((bigWorkspace ? serverCallable : leads.length) === 1 ? " lead" : " leads") +
+            count(inQueue) +
+            (inQueue === 1 ? " lead" : " leads") +
             (activeList ? " in " + (lists.find(item => item.id === activeList)?.name || "this list") : " across your lists")
           }
           className="queue-card"
@@ -413,8 +420,8 @@ export function Calls({ target }) {
           </div>
           {shownLeads.map((item, position) => (
             <Fragment key={item.id}>
-              {!activeList && lists.length > 1 && (position === 0 || (shownLeads[position - 1].datasetId || "") !== (item.datasetId || "")) && (
-                <div className="queue-group">{lists.find(entry => entry.id === (item.datasetId || ""))?.name}</div>
+              {(position === 0 || queueGroup(shownLeads[position - 1], nowStamp) !== queueGroup(item, nowStamp)) && (
+                <div className="queue-group">{QUEUE_GROUPS.find(group => group.id === queueGroup(item, nowStamp)).title}</div>
               )}
               <button
                 className={"queue-lead " + (item.id === lead?.id ? "selected" : "")}
@@ -429,13 +436,14 @@ export function Calls({ target }) {
                 <small>{item.address}</small>
                 <div>
                   <Status value={item.stage} />
-                  <span className={callbackDue(item) ? "queue-due" : ""}>{callbackDue(item) ? "Due · " : ""}{callbackLabel(item.callbackDate, item.callback) || "No time set"}</span>
+                  <span className={callbackDue(item, nowStamp) ? "queue-due" : ""}>{callbackDue(item, nowStamp) ? "Due · " : ""}{callbackLabel(item.callbackDate, item.callback) || "No time set"}</span>
                 </div>
                 <div>
                   <small className="muted">
                     {item.calls?.length
                       ? item.calls.length + (item.calls.length === 1 ? " call · " : " calls · ") + item.calls.at(-1).outcome
                       : "Not called yet"}
+                    {!activeList && lists.length > 1 && " · " + (lists.find(entry => entry.id === (item.datasetId || ""))?.name || "")}
                   </small>
                 </div>
               </button>
@@ -531,7 +539,7 @@ export function Calls({ target }) {
                     <Button icon={ChatCircle} disabled={!capability(state, "message") || !lead.phone?.trim()} onClick={() => setSmsLeadId(lead.id)}>
                       SMS
                     </Button>
-                    {!lead.adHoc && capability(state, "handoff") && canEditLead(state, lead.id) && (
+                    {!lead.adHoc && handsOff(state) && canEditLead(state, lead.id) && (
                       <Button icon={ClipboardText} onClick={() => setFillingForm(true)}>
                         {loadDraft(state.remote?.user.id || "", lead.id) ? "Handoff form · saved" : "Handoff form"}
                       </Button>
@@ -604,13 +612,22 @@ export function Calls({ target }) {
                   >
                     {autoDial && !["Transfer", "Callback"].includes(selectedOutcome) ? "Save feedback & next call" : "Save feedback"}
                   </Button>}
-                  <Button
+                  {state.role !== "solo" ? <Button
                     icon={Handshake}
                     variant={awaitingOutcome ? "" : "primary"}
-                    onClick={() => (capability(state, "handoff") && canEditLead(state, lead.id) && !lead.adHoc ? setHandingOff(true) : navigate("work/leads/" + lead.id))}
+                    onClick={() => (handsOff(state) && canEditLead(state, lead.id) && !lead.adHoc ? setHandingOff(true) : navigate("work/leads/" + lead.id))}
                   >
                     Qualify & hand off
-                  </Button>
+                  </Button> : !lead.adHoc && canEditLead(state, lead.id) && !["Qualified", "Closed"].includes(lead.stage) && <Button
+                    icon={CheckCircle}
+                    variant={awaitingOutcome ? "" : "primary"}
+                    onClick={() => {
+                      dispatch({ type: "UPDATE_LEAD", id: lead.id, change: { stage: "Qualified" } });
+                      notify(lead.name + " is qualified");
+                    }}
+                  >
+                    Mark as qualified
+                  </Button>}
                   {callMode === "demo" && <Checkbox label="Record demo session" checked={recording} onChange={event => setRecording(event.target.checked)} />}
                 </div>
                 {recording && <small className="demo-note">Recording preview enabled. This prototype does not record microphone audio.</small>}
@@ -625,7 +642,7 @@ export function Calls({ target }) {
             </>
           ) : (
             <Empty title={callLocked ? "This call is outside your current scope" : "Your queue is clear"}>
-              {callLocked ? "Return to the role that handled this call to finish its feedback." : "Choose another role or add a lead to continue."}
+              {callLocked ? "Return to the role that handled this call to finish its feedback." : state.leads.length ? "Nobody here can be called now. Leads without a working phone number, closed ones and those who asked not to be called are left out." : "Add a lead, or upload a list in Source lists, to start calling."}
             </Empty>
           )}
         </div>
