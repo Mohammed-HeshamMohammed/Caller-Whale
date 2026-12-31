@@ -26,6 +26,9 @@ func TestCallsOfAnotherTeam(t *testing.T) {
 	}
 	call := "/api/v1/calls/" + out["id"].(string)
 	acts := map[string]map[string]any{"/hangup": {}, "/transfer": {"to": "+15125550199"}, "/disposition": {"outcome": "Reached"}, "/signals/" + newUUID(): {"confirm": true}, "/summary": {}}
+	if status, out := e.callAs(client, "PUT", "/api/v1/status", map[string]any{"status": "available"}); status != 403 {
+		t.Errorf("a client's person has no work status: %d %v", status, out)
+	}
 	for name, who := range map[string]string{"another team's lead": otherLead, "a client's person": client} {
 		for _, read := range []string{"", "/captions", "/joins"} {
 			if status, out := e.callAs(who, "GET", call+read, nil); status != 404 {

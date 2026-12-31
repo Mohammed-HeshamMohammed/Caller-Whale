@@ -45,6 +45,7 @@ export function nextStepOf(lead: Lead, tasks: Task[], now: Date = new Date()): N
   if (lead.callbackDate)
     return { kind: "callback", title: "Callback", type: "Call", date: lead.callbackDate, time: lead.callback || "", overdue: dueKey(lead.callbackDate, lead.callback) < at };
   if (lead.archived || lead.stage === "Closed" || lead.verdict === "Do not call") return null;
+  if (lead.verdict === "Wrong number") return null; // there is nobody to reach on it
   const suggested = SUGGESTED[lead.stage || "New"];
   return suggested ? { kind: "suggested", ...suggested } : null;
 }

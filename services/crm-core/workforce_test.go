@@ -190,4 +190,32 @@ func TestAttendanceShiftsAndTimesheets(t *testing.T) {
 			t.Fatalf("bob two minutes into his shift, within its grace: %+v", d)
 		}
 	}
+
+	// Nobody is late or absent before they joined, nor on the day they did when it had begun; a day after that they missed is Absent.
+	joins := func(at time.Time) {
+		e.rules.mu.Lock()
+		defer e.rules.mu.Unlock()
+		for i, m := range e.rules.roster[orgA] {
+			if m.UserID == bob {
+				e.rules.roster[orgA][i].JoinedAt = at.Unix()
+			}
+		}
+	}
+	joins(at(1, 15)) // 09:15 in Manila, five minutes after the grace of his 09:00 shift
+	if d := rowOf(day); d == nil || d.LateMinutes != 0 || d.Absent || d.ShiftStart != "09:00" {
+		t.Fatalf("bob on the day he joined: %+v", d)
+	}
+	if _, err := e.admin.Exec(ctx, `DELETE FROM crm.agent_status_log`); err != nil {
+		t.Fatal(err)
+	}
+	if d := rowOf(day); d == nil || d.Absent {
+		t.Fatalf("bob joined later that day: %+v", d)
+	}
+	if d := rowOf(before.Format(time.DateOnly)); d != nil {
+		t.Fatalf("a day before bob joined: %+v", d)
+	}
+	joins(at(-30, 0))
+	if d := rowOf(day); d == nil || !d.Absent {
+		t.Fatalf("bob missed a day after he joined: %+v", d)
+	}
 }

@@ -27,6 +27,8 @@ type watched struct {
 	TeamID    string   `json:"team_id"`
 	TeamName  string   `json:"team_name"`
 	Suspended bool     `json:"suspended"`
+	NoCalls   bool     `json:"no_calls,omitempty"` // they only manage: "available" is at work, not taking calls
+	joined    int64    // when they joined the agency (Unix time); 0 when it is not known
 }
 
 // whoMayIWatch lists the people the asking person may monitor (never clients). boards are teams whose leaderboard is on (D125): their
@@ -55,7 +57,8 @@ func (s *server) whoMayIWatch(ctx context.Context, q *req, boards []string) ([]w
 		if !everyone && m.UserID != q.sc.userID && !inTeams(m, managed) && !inTeams(m, boards) {
 			continue
 		}
-		out = append(out, watched{UserID: m.UserID, Roles: m.Roles, TeamID: team, TeamName: names[team], Suspended: m.SuspendedAt != nil})
+		out = append(out, watched{UserID: m.UserID, Roles: m.Roles, TeamID: team, TeamName: names[team], Suspended: m.SuspendedAt != nil,
+			NoCalls: slices.Contains(m.Restrictions, "call"), joined: m.JoinedAt})
 	}
 	ids := make([]string, 0, len(out))
 	for _, w := range out {

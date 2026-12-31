@@ -132,7 +132,7 @@ function UsageOverview({ access, auth, authBase, me }: { access: Access; auth: A
       </section>
     </div>
     {access.workspaces.filter(space => space.business_owner).map(space => <div className="workspace-access" key={space.org_id}><h2>Workspace access</h2><p className="muted">Manage the people in your workspace.</p>{me.mfa_passed === false ? <WorkspaceSecondStep auth={auth} me={me} /> : <><WorkspaceManager auth={auth} authBase={authBase} orgId={space.org_id} /><InviteManager auth={auth} authBase={authBase} scope="workspace" orgId={space.org_id} /><SeatChoice auth={auth} authBase={authBase} orgId={space.org_id} /><HandOver auth={auth} authBase={authBase} orgId={space.org_id} /><SupportAccess auth={auth} authBase={authBase} orgId={space.org_id} /><AccessHistory auth={auth} authBase={authBase} scope="workspace" orgId={space.org_id} /></>}</div>)}
-    {access.workspaces.filter(space => !space.business_owner && space.roles.includes("manager")).map(space => <div className="workspace-access" key={space.org_id}><h2>Your team</h2><p className="muted">Track and manage the callers and closers you run.</p><WorkspaceManager auth={auth} authBase={authBase} orgId={space.org_id} /></div>)}
+    {access.workspaces.filter(space => !space.business_owner && space.roles.includes("manager")).map(space => <div className="workspace-access" key={space.org_id}><h2>Your team</h2><p className="muted">Track and manage the callers and closers you run.</p><WorkspaceManager auth={auth} authBase={authBase} orgId={space.org_id} lead /></div>)}
   </div>;
 }
 

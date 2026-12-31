@@ -197,6 +197,9 @@ func (s *server) setStatus(ctx context.Context, sc scope, status string) error {
 	if !slices.Contains([]string{"available", "break", "meeting", "off"}, status) {
 		return bad("A status is available, break, meeting or off; on a call is set by itself.")
 	}
+	if sc.external() {
+		return forbidden("A client has no work status.") // it would start counting hours for them
+	}
 	// What was heard from the CRM before is forgotten: this may be an app that does not say it is open (status_work.go).
 	now := s.now()
 	if _, err := s.st.db.Exec(ctx, `INSERT INTO agent_status (org_id, user_id, status, updated_at) VALUES ($1, $2, $3, $4)

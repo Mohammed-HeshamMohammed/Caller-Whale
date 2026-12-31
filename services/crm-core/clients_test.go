@@ -87,6 +87,12 @@ func TestClientsOwnTheirLeads(t *testing.T) {
 	_, all := e.call(alice, orgA, "GET", "/api/v1/clients", nil)
 	if items := all["clients"].([]any); len(items) != 3 || items[0].(map[string]any)["own_business"] != true {
 		t.Fatalf("the owner sees the agency's own business and every client: %v", all)
+	} else if items[0].(map[string]any)["leads"] == nil {
+		t.Fatalf("the owner sees how many leads each has: %v", all)
+	}
+	_, names := e.call(bob, orgA, "GET", "/api/v1/clients", nil)
+	if items := names["clients"].([]any); len(items) != 3 || items[0].(map[string]any)["leads"] != nil {
+		t.Fatalf("a caller sees the names, not how many leads the agency has: %v", names)
 	}
 }
 

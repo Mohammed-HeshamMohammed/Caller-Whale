@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { seedState } from "../src/data.ts";
 import { applyChanges, checkOperations, collectionsFromStore, isoFromLocal, labelFor, localParts, operationFor, roleKey, storeFromSnapshot } from "../src/remote/translate.ts";
-import { LOCAL_ONLY, remoteReducer, sendCheck, syncAction } from "../src/remote/session.ts";
+import { LOCAL_ONLY, refusedNow, remoteReducer, sendCheck, syncAction } from "../src/remote/session.ts";
 import { SyncEngine } from "../src/remote/engine.ts";
 import { MemoryVault } from "../src/remote/vault.ts";
 import { mergeAuthProfile } from "../src/remote/profile.ts";
@@ -202,6 +202,19 @@ test("pending changes replay over each new server state until confirmed", () => 
   assert.equal(remoteReducer(state, { type: "REMOTE_END" }).remote, undefined);
 });
 
+test("a change the server did not take is told once, in words", () => {
+  const told = new Set();
+  const waiting = { id: "a", kind: "deal.update", label: "Deal change · Sarah Johnson", status: "Pending" };
+  assert.equal(refusedNow([waiting], told), "");
+  const moved = { ...waiting, status: "Conflict", message: "Someone changed this since you edited it" };
+  assert.equal(refusedNow([moved], told), "Not saved: Deal change · Sarah Johnson. Someone changed it first.");
+  assert.equal(refusedNow([moved], told), ""); // already said
+  const refused = { id: "b", kind: "note.add", label: "Note · Sarah Johnson", status: "Rejected", message: "Your role does not allow this." };
+  assert.equal(refusedNow([moved, refused], told), "Not saved: Note · Sarah Johnson. Your role does not allow this.");
+  assert.equal(refusedNow([], told), "");
+  assert.equal(refusedNow([moved, refused], told), "2 changes were not saved.");
+});
+
 test("deals and task edits become server operations with what the person edited from", () => {
   const store = storeFromSnapshot(
     { ...snapshot, deals: [{ id: "deal-1", lead_id: "lead-1", stage: "Offer sent", amount: "250000.00", fee: "12000.00", close_date: "2026-11-03" }] },
@@ -217,6 +230,16 @@ test("deals and task edits become server operations with what the person edited 
     [created.kind, created.payload],
     ["deal.create", { id: "deal-2", lead_id: "lead-1", stage: "Appointment", amount: 260000, fee: 14000, close_date: "2026-12-01" }],
   );
+  // Why a deal was lost goes with the change (the server refuses a lost deal without it) and comes back with the deal.
+  const lost = operationFor({ type: "DEAL", id: "deal-1", change: { stage: "Closed lost", reason: "Sold to somebody else" } }, before, store);
+  assert.deepEqual(lost.payload, {
+    id: "deal-1",
+    changes: { stage: "Closed lost", outcome_reason: "Sold to somebody else" },
+    base: { stage: "Offer sent", outcome_reason: "" },
+  });
+  assert.equal(labelFor(lost, before), "Deal change · Sarah Johnson");
+  const back = storeFromSnapshot({ ...snapshot, deals: [{ id: "deal-1", lead_id: "lead-1", stage: "Closed lost", outcome_reason: "Sold to somebody else" }] }, { directory });
+  assert.equal(collectionsFromStore(back).deals[0].closeReason, "Sold to somebody else");
   const removal = operationFor({ type: "DELETE_DEAL", id: "deal-1" }, before, store);
   assert.deepEqual([removal.kind, removal.online, removal.payload], ["deal.delete", true, { id: "deal-1" }]);
   const edit = operationFor(

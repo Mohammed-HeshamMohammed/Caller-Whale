@@ -5,8 +5,8 @@ import { assignableNames, capability, leadCounts, teamNames, visibleLeads, visib
 
 const ROLE_NAMES = { owner: "Agency owner", solo: "Solo operator", admin: "Admin", manager: "Team lead", caller: "Caller", closer: "Acquisitions / closer", researcher: "Data researcher", client: "Client" };
 // Each person's status from the phone service (D427).
-const STATUS_WORDS = { available: "Taking calls", on_call: "On a call", meeting: "In a meeting", break: "On break", off: "Off" };
-const STATUS_TONES = { available: "good", on_call: "good", meeting: "peach", break: "peach", off: "" };
+const STATUS_WORDS = { available: "Taking calls", working: "Working", on_call: "On a call", meeting: "In a meeting", break: "On break", off: "Off" };
+const STATUS_TONES = { available: "good", working: "good", on_call: "good", meeting: "peach", break: "peach", off: "" };
 const pad = n => String(n).padStart(2, "0");
 const isoDay = date => `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
 
@@ -15,20 +15,25 @@ const isoDay = date => `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(
 function usePeopleNow(remote) {
   const [statuses, setStatuses] = useState({});
   const [calls, setCalls] = useState(null);
+  const [onlyManage, setOnlyManage] = useState(() => new Set()); // they make no calls: at work, not taking calls
   useEffect(() => {
     if (!remote) return undefined;
     let live = true;
     const to = new Date(today() + "T12:00:00"); // the agency's day, not the device's
     const from = new Date(to);
     from.setDate(to.getDate() - 6);
-    api.memberStats(isoDay(from), isoDay(to)).then(answer => live && setCalls(Object.fromEntries((answer.totals || []).map(row => [row.user_id, row.dials || 0]))), () => undefined);
+    api.memberStats(isoDay(from), isoDay(to)).then(answer => {
+      if (!live) return;
+      setCalls(Object.fromEntries((answer.totals || []).map(row => [row.user_id, row.dials || 0])));
+      setOnlyManage(new Set((answer.people || []).filter(person => person.no_calls).map(person => person.user_id)));
+    }, () => undefined);
     if (!phoneConnected()) return () => { live = false; };
     const load = () => phoneApi.status().then(answer => live && setStatuses(Object.fromEntries((answer.people || []).map(person => [person.user_id, person.status]))), () => undefined);
     void load();
     const timer = setInterval(load, 30000);
     return () => { live = false; clearInterval(timer); };
   }, [remote]);
-  return { statuses, calls };
+  return { statuses, calls, onlyManage };
 }
 import { useCrm } from "./context.jsx";
 import { SITE, api } from "./remote/api.ts";
@@ -110,7 +115,7 @@ export function Team({ section = "people" }) {
         tasks: tasks.filter(task => task.assignee === name).length,
         // Connected: the last 7 days from the server, as on the Activity tab. The sample workspace counts its own calls.
         calls: state.remote ? (now.calls ? now.calls[id] || 0 : null) : calls.filter(call => call.agent === name).length,
-        status: now.statuses[id] || "",
+        status: now.statuses[id] === "available" && now.onlyManage.has(id) ? "working" : now.statuses[id] || "",
         outside: partial && !known.has(name),
         waiting: state.handoffs.filter(item => item.to === name && item.status === "Requested" && ids.has(item.leadId)).length,
         pipeline: state.deals.filter(deal => ownedIds.has(deal.leadId) && !deal.stage.startsWith("Closed")).reduce((sum, deal) => sum + deal.amount, 0),

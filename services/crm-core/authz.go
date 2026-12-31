@@ -80,9 +80,12 @@ type member struct {
 	Roles       []string `json:"roles"`
 	TeamIDs     []string `json:"team_ids"`
 	SuspendedAt *int64   `json:"suspended_at,omitempty"`
+	// What was taken from this person, such as "call" from someone who only manages.
+	Restrictions []string `json:"restrictions"`
 	// A client's person: the client authz has them under, and whether they are its main contact (D134).
 	ClientID   string `json:"client_id,omitempty"`
 	ClientMain bool   `json:"client_main,omitempty"`
+	JoinedAt   int64  `json:"joined_at,omitempty"` // Unix time; 0 when authz does not know
 }
 
 var (

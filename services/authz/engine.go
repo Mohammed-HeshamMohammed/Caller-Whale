@@ -28,6 +28,8 @@ type membership struct {
 	// invites and removes their colleagues (D134). Set by crm-core, where the clients are kept.
 	ClientID   string `json:"client_id,omitempty"`
 	ClientMain bool   `json:"client_main,omitempty"`
+	// When this membership began (Unix time); 0 for one from before it was kept.
+	JoinedAt int64 `json:"joined_at,omitempty"`
 }
 
 type staffMember struct {

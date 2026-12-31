@@ -114,8 +114,8 @@ export function InviteManager({ auth, authBase, scope, orgId = "", founder = fal
   const [leadTeams, setLeadTeams] = useState<string[]>([]);
   // Seats team leads asked for when every seat was taken (D71); only the owner and admins see them.
   const [seatAsks, setSeatAsks] = useState<{ id: string; name: string; for_email: string; created_at: number }[]>([]);
-  const loadAsks = () => { if (scope === "workspace") call(auth, authBase, "GET", `/v1/orgs/${orgId}/seat-requests`).then(result => setSeatAsks(result.requests || []), () => setSeatAsks([])); };
-  useEffect(loadAsks, [auth, authBase, orgId, scope]);
+  const loadAsks = () => { if (scope === "workspace" && !leadId) call(auth, authBase, "GET", `/v1/orgs/${orgId}/seat-requests`).then(result => setSeatAsks(result.requests || []), () => setSeatAsks([])); };
+  useEffect(loadAsks, [auth, authBase, orgId, scope, leadId]);
   useEffect(() => { if (scope === "workspace") call(auth, authBase, "GET", `/v1/orgs/${orgId}/teams`).then(result => {
     const found: Team[] = result.teams || [], own = leadId ? found.filter(team => leadsOf(team).includes(leadId)) : found;
     setTeams(own);
@@ -129,7 +129,7 @@ export function InviteManager({ auth, authBase, scope, orgId = "", founder = fal
   const extras = useManagementExtras(auth, authBase, scope === "platform" && founder ? myOrgId : "", scope === "platform" && founder);
   const load = async () => { try { setItems((await call(auth, authBase, "GET", path)).invitations); setState("ready"); } catch { setState("error"); } };
   useEffect(() => { void load(); }, [auth, authBase, path]);
-  useEffect(() => { if (scope === "workspace") call(auth, authBase, "GET", `/v1/orgs/${orgId}/roles`).then(result => setRoles([...new Set<string>(result.roles)]), reason => { if (reason?.code !== "forbidden") setMessage("Custom roles could not be loaded. The standard roles are available."); }) /* a team lead gives only the standard ones */; }, [auth, authBase, orgId, scope]);
+  useEffect(() => { if (scope === "workspace" && !leadId) call(auth, authBase, "GET", `/v1/orgs/${orgId}/roles`).then(result => setRoles([...new Set<string>(result.roles)]), reason => { if (reason?.code !== "forbidden") setMessage("Custom roles could not be loaded. The standard roles are available."); }) /* a team lead gives only the standard ones */; }, [auth, authBase, orgId, scope, leadId]);
   // Platform staff invitations are for the owner and cofounders, and need a second step done just now: the code box appears here.
   const [accessDays, setAccessDays] = useState(0);
   const second = useSecondStep(auth, "Inviting platform staff needs a code entered just now.");
@@ -173,7 +173,7 @@ export function InviteManager({ auth, authBase, scope, orgId = "", founder = fal
   // The owner (and admins) can read these settings; team leads cannot, so this also says who is looking.
   const [ownerView, setOwnerView] = useState(false);
   const [leadsNeedApproval, setLeadsNeedApproval] = useState(false);
-  useEffect(() => { if (scope === "workspace") call(auth, authBase, "GET", `/v1/orgs/${orgId}/invitation-settings`).then(result => { setValidDays(result.valid_days || 7); setLeadsNeedApproval(Boolean(result.leads_need_approval)); setOwnerView(true); }, () => setOwnerView(false)); }, [auth, authBase, orgId, scope]);
+  useEffect(() => { if (scope === "workspace" && !leadId) call(auth, authBase, "GET", `/v1/orgs/${orgId}/invitation-settings`).then(result => { setValidDays(result.valid_days || 7); setLeadsNeedApproval(Boolean(result.leads_need_approval)); setOwnerView(true); }, () => setOwnerView(false)); }, [auth, authBase, orgId, scope, leadId]);
   const saveApproval = async (on: boolean) => {
     setBusy(true); setMessage("");
     try { setLeadsNeedApproval(Boolean((await call(auth, authBase, "PUT", `/v1/orgs/${orgId}/invitation-settings`, { leads_need_approval: on })).leads_need_approval)); setMessage(on ? "Team leads' invitations now wait for your approval before they are sent." : "Team leads' invitations are sent straight away again."); }
@@ -397,7 +397,8 @@ export function WorkspaceSecondStep({ auth, me }: { auth: Auth; me: Me }) {
 /** The people of one workspace and its teams. The agency owner (or platform staff) places people in teams, names each team's manager,
  * changes roles, suspends and removes; a team manager sees the callers and closers of their own teams and can suspend or restore
  * them. The server checks every change against the team tree; this only shows what each person may try. */
-export function WorkspaceManager({ auth, authBase, orgId, myId = "" }: { auth: Auth; authBase: string; orgId: string; myId?: string }) {
+/** `lead`: a team lead is looking, who gives only the standard roles, so the agency's own ones are not asked for. */
+export function WorkspaceManager({ auth, authBase, orgId, myId = "", lead = false }: { auth: Auth; authBase: string; orgId: string; myId?: string; lead?: boolean }) {
   const [members, setMembers] = useState<Member[]>([]);
   const [teams, setTeams] = useState<Team[]>([]);
   const [you, setYou] = useState<{ owner: boolean; manager: boolean; staff: boolean; admin?: boolean }>({ owner: false, manager: false, staff: false });
@@ -422,7 +423,7 @@ export function WorkspaceManager({ auth, authBase, orgId, myId = "" }: { auth: A
     } catch { setState("error"); }
   };
   useEffect(() => { void load(); }, [auth, authBase, orgId]);
-  useEffect(() => { call(auth, authBase, "GET", `/v1/orgs/${orgId}/roles`).then(result => setRoles([...new Set<string>(result.roles)]), reason => { if (reason?.code !== "forbidden") setMessage("Custom roles could not be loaded. Standard roles remain available."); }); }, [auth, authBase, orgId]);
+  useEffect(() => { if (!lead) call(auth, authBase, "GET", `/v1/orgs/${orgId}/roles`).then(result => setRoles([...new Set<string>(result.roles)]), reason => { if (reason?.code !== "forbidden") setMessage("Custom roles could not be loaded. Standard roles remain available."); }); }, [auth, authBase, orgId, lead]);
   const runs = (personId: string) => teams.filter(team => leadsOf(team).includes(personId));
   const teamsOf = (person: Member) => (person.team_ids || []).map(teamName).filter(Boolean).join(", ");
   const teamName = (id?: string) => teams.find(team => team.team_id === id)?.name || "";

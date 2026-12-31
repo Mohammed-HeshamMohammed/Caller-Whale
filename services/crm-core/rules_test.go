@@ -25,8 +25,15 @@ func TestEditsApplyOverTheValuesTheyWereMadeFrom(t *testing.T) {
 	if !sameValue("2026-10-16T12:00:00+02:00", "2026-10-16T10:00:00Z") || !sameValue("100.00", 100.0) || !sameValue(nil, "") {
 		t.Fatal("equivalent spellings must compare equal")
 	}
-	if sameValue("a", "b") || sameValue(1.0, 2.0) {
+	if sameValue("a", "b") || sameValue(1.0, 2.0) || sameValue(nil, 5.0) || sameValue("5", nil) {
 		t.Fatal("different values must not")
+	}
+	// The first price of a deal that has none: the page shows the empty amount as 0, and that is what it was edited from.
+	if err := checkBase(map[string]any{"amount": nil}, map[string]any{"amount": 50000.0}, map[string]any{"amount": 0.0}); err != nil {
+		t.Fatalf("the first price must apply: %v", err)
+	}
+	if err := checkBase(map[string]any{"amount": 70000.0}, map[string]any{"amount": 50000.0}, map[string]any{"amount": 0.0}); err == nil {
+		t.Fatal("a price somebody else set meanwhile is still a conflict")
 	}
 }
 
