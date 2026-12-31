@@ -1,5 +1,6 @@
 import { wallTimeInstant } from "./data.ts";
-import { useEffect, useState } from "react";
+import { useEffect, useLayoutEffect, useState } from "react";
+import { createPortal } from "react-dom";
 import { DISPOSITIONS, answerIncoming, declineIncoming, dialLead, hangUp, phoneConnected, skipWrapUp, startPhone, toggleMute, usePhone, wrapUp } from "./remote/phone.ts";
 import { useCrm } from "./context.jsx";
 import { capability } from "./model.ts";
@@ -13,6 +14,20 @@ function Elapsed({ since }) {
   return <span className="phone-elapsed">{Math.floor(seconds / 60)}:{String(seconds % 60).padStart(2, "0")}</span>;
 }
 
+/** The window open over the page while the phone rings. Everything outside it is dead to clicks, so the ringing call is drawn inside it. */
+function useOpenWindow(ringing) {
+  const [found, setFound] = useState(null);
+  useLayoutEffect(() => {
+    if (!ringing) return undefined;
+    const look = () => setFound([...document.querySelectorAll("dialog.modal[open]")].at(-1) || null);
+    look();
+    const watch = new MutationObserver(look);
+    watch.observe(document.body, { subtree: true, childList: true, attributeFilter: ["open"] });
+    return () => { watch.disconnect(); setFound(null); };
+  }, [ringing]);
+  return found;
+}
+
 /** The phone panel: the call a person is on, and how it went. It shows only then; their status is in the avatar menu (PhoneStatus). */
 export function PhonePanel() {
   const { state, navigate } = useCrm();
@@ -24,6 +39,7 @@ export function PhonePanel() {
   const [notes, setNotes] = useState("");
   const [busy, setBusy] = useState(false);
   useRing(Boolean((phone.call && !phone.call.answered) || (phone.incoming && !phone.incoming.answering)));
+  const openWindow = useOpenWindow(Boolean(phone.incoming));
   const calls = capability(state, "call");
   useEffect(() => { if (phoneConnected()) void startPhone(calls); }, [calls]);
   useEffect(() => { if (phone.call || phone.wrapUp || phone.incoming) setOpen(true); }, [phone.call, phone.wrapUp, phone.incoming]);
@@ -48,7 +64,7 @@ export function PhonePanel() {
   const caller = phone.incoming;
   const label = caller ? "Incoming call" : phone.call ? `${phone.call.state === "talking" ? "On a call" : "Calling"}: ${phone.call.leadName}` : "How did it go?";
   const openLead = id => id && state.leads.some(lead => lead.id === id) && <Button onClick={() => navigate("work/leads/" + id)}>Open lead</Button>;
-  return (
+  const panel = (
     <aside className="live-phone" aria-label="Phone">
       <button type="button" className="phone-tab" onClick={() => setOpen(value => !value)} aria-expanded={open}><span className={"phone-dot" + (phone.call ? " status-on-call" : "")} aria-hidden="true" />{label}</button>
       {open && (
@@ -86,6 +102,7 @@ export function PhonePanel() {
       )}
     </aside>
   );
+  return openWindow ? createPortal(panel, openWindow) : panel;
 }
 
 /** The Call button on a lead: the phone service dials the lead's number and puts the call through to this browser. */
