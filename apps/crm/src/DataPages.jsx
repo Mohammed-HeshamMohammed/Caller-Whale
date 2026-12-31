@@ -42,6 +42,7 @@ import {
   count,
   RoundButton,
   tidyCase,
+  placeOf,
   formatPhone,
 } from "./ui.jsx";
 
@@ -398,7 +399,7 @@ export function Lists({ id, importId = null }) {
                   <>
                     {tidyCase(lead.address)}
                     <small>
-                      {tidyCase(lead.city)}, {lead.region}
+                      {placeOf({ city: lead.city, region: lead.region })}
                     </small>
                   </>
                 ),

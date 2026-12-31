@@ -69,6 +69,20 @@ test("handoff keeps ownership until the recipient accepts, and acceptance is ide
   assert.equal(reducer(accepted, { type: "ACCEPT", id: handoff.id }), accepted);
   assert.equal(reducer({ ...closer, online: false }, { type: "ACCEPT", id: handoff.id }).handoffs[0].status, "Requested");
 });
+test("whoever asked for a handoff takes it back while it waits, and nobody else does", () => {
+  const requested = reducer(as("caller"), { type: "HANDOFF", id: "l01", to: "Alex Rivera", note: "Ready to discuss a flexible close." });
+  const handoff = requested.handoffs[0];
+  const closer = reducer(requested, { type: "ROLE", role: "closer" });
+  assert.equal(reducer(closer, { type: "HANDOFF_CANCEL", id: handoff.id }), closer);
+  assert.equal(reducer({ ...requested, online: false }, { type: "HANDOFF_CANCEL", id: handoff.id }).handoffs[0].status, "Requested");
+  const cancelled = reducer(requested, { type: "HANDOFF_CANCEL", id: handoff.id });
+  assert.equal(cancelled.handoffs[0].status, "Cancelled");
+  assert.equal(cancelled.leads.find(lead => lead.id === "l01").assignee, "Maya Chen");
+  assert.equal(reducer(cancelled, { type: "HANDOFF_CANCEL", id: handoff.id }), cancelled);
+  assert.equal(reducer(reducer(cancelled, { type: "ROLE", role: "closer" }), { type: "ACCEPT", id: handoff.id }).handoffs[0].status, "Cancelled");
+  // They may ask again.
+  assert.equal(reducer(cancelled, { type: "HANDOFF", id: "l01", to: "Alex Rivera", note: "Now." }).handoffs[0].status, "Requested");
+});
 test("offline changes persist and sync retains conflicts, drafts, and other people operations", () => {
   const state = { ...as("caller"), online: false };
   const noted = reducer(state, { type: "NOTE", id: "l01", text: "Call tomorrow", visibility: "internal" });

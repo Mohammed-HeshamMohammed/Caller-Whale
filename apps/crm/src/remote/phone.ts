@@ -7,13 +7,17 @@ import { checkMicrophone, chosenMic, chosenSpeaker } from "../callSound.ts";
 export function phoneBase(): string {
   return (import.meta.env?.VITE_CALLERWHALE_PHONE_URL || "").replace(/\/$/, "");
 }
-export const phoneConnected = () => Boolean(phoneBase());
+export const phoneConnected = () => phoneApi.connected();
 
 const ask = (method: string, path: string, body?: unknown) => request(method, path, body, { base: phoneBase() });
 
 export const phoneApi = {
+  connected: (): boolean => Boolean(phoneBase()),
   status: (): Promise<any> => ask("GET", "/api/v1/status"),
-  setStatus: (status: string): Promise<any> => ask("PUT", "/api/v1/status", { status }),
+  /** With `idleSeconds` it is the app's own switch to Break, from when the person stopped; the answer is their status and since when. */
+  setStatus: (status: string, idleSeconds?: number): Promise<any> => ask("PUT", "/api/v1/status", { status, ...(idleSeconds === undefined ? {} : { idle_seconds: idleSeconds }) }),
+  /** The CRM is open, and this long ago its person last did something in it (D451). The answer is their status and since when. */
+  seen: (idleSeconds: number): Promise<any> => ask("POST", "/api/v1/status/seen", { idle_seconds: idleSeconds }),
   dial: (leadID: string): Promise<any> => request("POST", "/api/v1/calls", { lead_id: leadID }, { base: phoneBase(), timeout: 30000 }),
   call: (id: string): Promise<any> => ask("GET", `/api/v1/calls/${encodeURIComponent(id)}`),
   calls: (): Promise<any> => ask("GET", "/api/v1/calls"),
@@ -54,6 +58,8 @@ type PhoneState = {
 /** The statuses that take no calls (D427), in words. "available" is shown as Taking calls. */
 export const NOT_CALLING: Record<string, string> = { break: "on Break", meeting: "in a Meeting", off: "Off" };
 
+// Whether the phone service has said (or been told) the person's status; until then "off" is only the value it starts with.
+let statusKnown = false;
 let state: PhoneState = { device: "off", deviceError: "", noNumber: false, status: "off", call: null, wrapUp: null, incoming: null, muted: false, mic: null, expectRing: 0 };
 // A call of our own, or one answered in the browser phone (incoming, or a team lead listening in), keeps the session from idling out.
 setCallCheck(() => Boolean(state.call || rtcCall));
@@ -83,17 +89,26 @@ function pickUp(call: any): void {
   call.answer(chosenMic() ? { micId: chosenMic() } : {});
 }
 
+let mayCall = true; // whether this person makes calls, as the page last said
+
+async function readStatus(): Promise<void> {
+  const own = await phoneApi.status();
+  set({ noNumber: Boolean(own.no_number) });
+  const mine = own.mine || (own.people || [])[0]; // `people` is everybody the person sees, in no order
+  if (mine) { statusKnown = true; set({ status: mine.status === "on_call" ? "available" : mine.status }); }
+}
+
 /** Starts the browser phone: a short-lived login from the phone service, never the account key. In simulate mode there is no audio. */
-export async function startPhone(): Promise<void> {
+export async function startPhone(calls = mayCall): Promise<void> {
+  mayCall = calls;
+  // Somebody who only manages (a team lead without a seat) has a status, for their hours, and no phone to call or be called on.
+  if (!mayCall) { if (phoneConnected()) await readStatus().catch(() => undefined); return; }
   // One that failed is started afresh.
   if (state.device === "error" && !rtcCall) { const failed = client; client = null; failed?.disconnect?.(); }
   if (!phoneConnected() || client || state.device === "connecting") return;
   set({ device: "connecting", deviceError: "" });
   try {
-    const own = await phoneApi.status();
-    set({ noNumber: Boolean(own.no_number) });
-    const mine = own.mine || (own.people || [])[0]; // `people` is everybody the person sees, in no order
-    if (mine) set({ status: mine.status === "on_call" ? "available" : mine.status });
+    await readStatus();
     const login = await phoneApi.token();
     if (login.simulated) { set({ device: "simulated" }); return; }
     const { TelnyxRTC } = await import("@telnyx/webrtc");
@@ -134,6 +149,37 @@ export async function startPhone(): Promise<void> {
   }
 }
 
+const seconds = (ms: number) => Math.floor(ms / 1000);
+
+/** Takes the status the phone service says is theirs, unless they chose another one while it was being asked. */
+function takeStatus(answer: any, asked: string): void {
+  if (!answer?.status || state.status !== asked) return;
+  const status = answer.status === "on_call" ? "available" : answer.status;
+  if (status !== asked) set({ status, statusSince: Date.parse(answer.since) || Date.now() });
+}
+
+/** Says the CRM is open. When nothing is heard from it any more (closed, asleep, no connection) the phone service sends the person Off,
+ * from when they stopped, so nothing is counted while they are gone; a page that wakes up learns it here. */
+export async function stillOpen(idleMs: number): Promise<void> {
+  const asked = state.status;
+  takeStatus(await phoneApi.seen(seconds(idleMs)), asked);
+}
+
+/** Nothing done for this long: on Break, from when they stopped. */
+export async function stopWorking(idleMs: number): Promise<void> {
+  const asked = state.status;
+  takeStatus(await phoneApi.setStatus("break", seconds(idleMs)), asked);
+}
+
+const OFF_MS = 3000;
+
+/** Signing out ends the person's working time: they go Off, as if they had chosen it, or their hours would go on while they are away.
+ * Asked before the session ends, which it needs. A phone service that does not answer never keeps anybody signed in. */
+export async function goOff(): Promise<void> {
+  if (!phoneConnected() || (statusKnown && state.status === "off")) return;
+  await Promise.race([phoneApi.setStatus("off").catch(() => undefined), new Promise(done => setTimeout(done, OFF_MS))]);
+}
+
 /** Signing out: the browser phone stops being this person's, so whoever signs in next in this tab never gets their calls. */
 export function stopPhone(): void {
   const old = client;
@@ -141,13 +187,15 @@ export function stopPhone(): void {
   rtcCall = null;
   old?.clearReconnectToken?.();
   void Promise.resolve(old?.disconnect?.()).catch(() => undefined);
+  statusKnown = false;
   set({ device: "off", deviceError: "", status: "off", statusSince: undefined, call: null, wrapUp: null, incoming: null, muted: false, mic: null, expectRing: 0 });
 }
 
 export async function setStatus(status: string): Promise<void> {
   await phoneApi.setStatus(status);
+  statusKnown = true;
   set({ status, statusSince: Date.now() });
-  if (status !== "off") void startPhone();
+  if (status !== "off" && mayCall) void startPhone();
 }
 
 const shownName = (caller: Caller) => caller.name || caller.phone || "Unknown number";

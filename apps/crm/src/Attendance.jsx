@@ -246,7 +246,7 @@ export function Attendance() {
           {section === "shifts" && managed.length > 0 && (
             <div className="attendance-section">
               <p className="muted attendance-rules">
-                A shift says when someone is expected. Without one, Off never happens by itself and lateness is not counted. Break after no activity, and Off at the end of a shift, are set in{" "}
+                A shift says when someone is expected. Without one, lateness is not counted. Time stops by itself when somebody stops working or closes the CRM. How soon, and Off at the end of a shift, are set in{" "}
                 {capability(state, "admin") ? <button type="button" className="text-link" onClick={() => navigate("settings/statuses")}>Settings · Statuses</button> : "Settings · Statuses, by the agency's owner"}.
               </p>
               <div className="table-scroll"><table className="shift-table">

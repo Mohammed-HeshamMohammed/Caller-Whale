@@ -421,6 +421,8 @@ export function operationFor(action, before, store) {
       if (!lead) return null;
       // With the agency's form, the server checks the answers and writes the note from them (crm-core handoff_form.go).
       return { ...base, kind: "handoff.request", payload: { lead_id: lead.id, to_user: idOf(directory, action.to), note: action.note, ...(action.answers ? { answers: action.answers, extra: action.extra || "" } : {}) } };
+    case "HANDOFF_CANCEL":
+      return { ...base, online: true, kind: "handoff.decide", payload: { id: action.id, decision: "cancel" } };
     case "ACCEPT":
       return { ...base, online: true, kind: "handoff.decide", payload: { id: action.id, decision: action.decline ? "decline" : "accept" } };
     case "TASK": {
@@ -654,7 +656,9 @@ export function applyIdentity(me) {
   const own = (me.roles || []).some(name => !STANDARD_ROLES.includes(name));
   const reach = own && ["organization", "team", "own"].find(name => (me.scopes || []).includes(name));
   role.scope = REACH_NAMES[reach] || STANDARD[key].scope;
-  role.pages = own ? [...new Set([...STANDARD[key].pages, ...me.capabilities.flatMap(name => ABILITY_PAGES[name] || [])])] : [...STANDARD[key].pages];
+  // Somebody who only manages (a team lead without a seat, D432) makes no calls, so Calls would only say it is outside their role.
+  role.pages = (own ? [...new Set([...STANDARD[key].pages, ...me.capabilities.flatMap(name => ABILITY_PAGES[name] || [])])] : STANDARD[key].pages)
+    .filter(page => page !== "calls" || me.capabilities.includes("call"));
   role.capabilities = [...me.capabilities];
   return key;
 }

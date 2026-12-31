@@ -42,7 +42,7 @@ import { ServicesStatus } from "./ServicesStatus.jsx";
 import { ReportSchedules, maySchedule } from "./ReportSchedules.jsx";
 import { PhoneNumbers } from "./PhoneNumbers.jsx";
 import { Clients } from "./Clients.jsx";
-import { Badge, Select, Button, Card, Empty, Field, Modal, PageHeader, Person, DataTable, Status, count, downloadCsv, money, useTableView } from "./ui.jsx";
+import { Badge, Select, Button, Card, Empty, Field, Modal, PageHeader, Person, DataTable, Status, count, downloadCsv, figure, money, useTableView } from "./ui.jsx";
 
 const minutes = seconds => Math.round((seconds || 0) / 60);
 
@@ -128,7 +128,7 @@ export function Reports() {
             ].map(([label, value, note]) => (
               <Card className="metric" key={label}>
                 <span>{label}</span>
-                <strong>{waiting ? "…" : value}</strong>
+                <strong style={figure(value)}>{waiting ? "…" : value}</strong>
                 <small>{waiting ? "Counting" : note}</small>
               </Card>
             ))}
@@ -148,7 +148,7 @@ export function Reports() {
         ].map(([label, value]) => (
           <Card className="metric" key={label}>
             <span>{label}</span>
-            <strong>{value}</strong>
+            <strong style={figure(value)}>{value}</strong>
             <small>{ROLES[state.role].scope}</small>
           </Card>
         ))}
@@ -240,7 +240,7 @@ export function Reports() {
               </>
             ) : (
               <p className="body-copy">
-                Only the records available to this role are counted. Private deal amounts, internal notes, and unrelated projects are excluded.
+                {client ? "Only the properties the agency shares with you are counted." : "Only the records available to this role are counted. Private deal amounts, internal notes, and unrelated projects are excluded."}
               </p>
             )}
           </Card>

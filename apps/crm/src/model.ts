@@ -268,6 +268,10 @@ export function dayLabel(date) {
   if (!date || date === today()) return "Today";
   return new Date(date + "T12:00:00Z").toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" });
 }
+/** When a deal is expected to close: "closes today", "closes Dec 30", or "" when no date is set. */
+export function closesLabel(date) {
+  return date ? "closes " + (date === today() ? "today" : dayLabel(date)) : "";
+}
 /** "Today, 10:30", "Oct 16, 10:30", or "" when nothing is scheduled. */
 export function callbackLabel(date, time) {
   if (!time) return "";
@@ -363,6 +367,15 @@ export function reducer(state, action) {
             ? state.deals
             : [...state.deals, { id: uid(), leadId: target.id, stage: "Qualified", amount: target.value, fee: 0, closeDate: "2026-11-15" }],
         activities: [event(state, target.id, (action.decline ? "Declined" : "Accepted") + " the handoff for " + target.name, "Handoff"), ...state.activities],
+      };
+    }
+    case "HANDOFF_CANCEL": {
+      const handoff = state.handoffs.find(item => item.id === action.id);
+      if (!state.online || !handoff || handoff.status !== "Requested" || handoff.from !== ROLES[state.role].person) return state;
+      return {
+        ...state,
+        handoffs: state.handoffs.map(item => (item.id === handoff.id ? { ...item, status: "Cancelled" } : item)),
+        activities: [event(state, handoff.leadId, "Cancelled the handoff to " + handoff.to, "Handoff"), ...state.activities],
       };
     }
     case "TASK": {

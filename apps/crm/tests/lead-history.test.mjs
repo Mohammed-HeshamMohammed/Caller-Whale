@@ -22,6 +22,8 @@ test("each change is told in words", () => {
     ["Deal moved from Negotiation to Closed lost (Price)", "deal", "deal.stage_changed", { stage: "Negotiation", outcome_reason: "" }, { stage: "Closed lost", outcome_reason: "Price" }],
     ["Offer changed from nothing to $5,000. Expected fee changed from $10 to $20", "deal", "deal.updated", { amount: null, fee: 10 }, { amount: 5000, fee: 20 }],
     ["Target close date set to Jan 31, 2027", "deal", "deal.updated", { close_date: null }, { close_date: "2027-01-31" }],
+    // Showing a deal to the client says nothing about its price, also in events written with empty fields before that was corrected.
+    ["Changed whether the client sees this deal", "deal", "deal.shared_with_client", {}, { stage: null, amount: null, fee: null, currency: null, close_date: null }],
     ["Asked Clara Closer to take this lead", "handoff", "handoff.requested", {}, { to_user: "c", from_user: "a", status: "Requested" }],
     ["Declined the handoff", "handoff", "handoff.declined", { status: "Requested" }, { status: "Declined" }],
     // Nothing a person would look for: it is left out.
