@@ -134,6 +134,11 @@ export function Dashboard() {
           </Button>
         )}
       </PageHeader>
+      {state.remote && capability(state, "admin") && state.settings.timezone === "UTC" && Intl.DateTimeFormat().resolvedOptions().timeZone !== "UTC" && (
+        <p className="notice" role="note">
+          <span>Times and days here are in UTC, where every new workspace starts. <button type="button" className="text-link" onClick={() => navigate("settings/workspace")}>Set your time zone</button></span>
+        </p>
+      )}
       {state.remote && !isClient && <Suspense fallback={null}><MyReviews /></Suspense>}
       <div className="metrics-grid">
         <Metric

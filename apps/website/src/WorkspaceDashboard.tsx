@@ -139,9 +139,9 @@ export function WorkspaceDashboard({ access, auth, authBase, me, onSaved }: { ac
       {!space ? <p className="muted">You do not run a workspace yet.</p> : <>
         {view === "overview" && <WhatsNew key={`news-${space.org_id}`} auth={auth} authBase={authBase} orgId={space.org_id} />}
         {view === "overview" && <WorkspaceOverview key={space.org_id} auth={auth} authBase={authBase} orgId={space.org_id} owner={owner} pays={Boolean(space.business_owner)} open={open} />}
-        {view === "team" && <WorkspaceManager key={space.org_id} auth={auth} authBase={authBase} orgId={space.org_id} myId={me.id} lead={!owner} />}
+        {view === "team" && <WorkspaceManager key={space.org_id} auth={auth} authBase={authBase} orgId={space.org_id} myId={me.id} lead={!owner} solo={solo} />}
         {view === "numbers" && owner && <MyPhoneNumbers key={space.org_id} auth={auth} authBase={authBase} orgId={space.org_id} owner={Boolean(space.business_owner)} />}
-        {view === "invitations" && canInvite && <InviteManager key={space.org_id} auth={auth} authBase={authBase} scope="workspace" orgId={space.org_id} leadId={owner ? "" : me.id} />}
+        {view === "invitations" && canInvite && <InviteManager key={space.org_id} auth={auth} authBase={authBase} scope="workspace" orgId={space.org_id} leadId={owner ? "" : me.id} solo={solo} />}
         {view === "invitations" && canInvite && <AccessHistory key={`history-${space.org_id}`} auth={auth} authBase={authBase} scope="workspace" orgId={space.org_id} />}
         {view === "activity" && <TeamActivity key={space.org_id} auth={auth} orgId={space.org_id} />}
         {view === "support" && owner && <SupportChats key={space.org_id} auth={auth} authBase={authBase} orgId={space.org_id} />}

@@ -97,7 +97,7 @@ func (s *server) claimInvitation(w http.ResponseWriter, r *http.Request) error {
 	if founderRole(profile.PlatformRole) {
 		return newError(http.StatusConflict, "own_link", "You run Caller Whale, so this link is not for you. Send it to the person you are inviting: opening it does not use it.")
 	}
-	if err := managementPlanOf(item).fitsAccount(item.Role, profile); err != nil {
+	if err := managementPlanOf(item).fitsOpener(item.Role, profile); err != nil {
 		return err
 	}
 	if err := s.claimOpenLink(r.Context(), id, c.Sub, mine); err != nil {

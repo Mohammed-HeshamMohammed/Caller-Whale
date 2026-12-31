@@ -6,7 +6,7 @@ import { RowMenu, type RowAction } from "./RowMenu.tsx";
 import { ApiError, needsSecondStep, useSecondStep } from "./SecondStep.tsx";
 import { useAsked } from "./dashboard-link.ts";
 import { linkSlug, noteAccepted, takeAccepted } from "./invitation-link.ts";
-import { makesCalls, onlyManages } from "./workspace-data.ts";
+import { makesCalls, onlyManages, seatlessWords } from "./workspace-data.ts";
 import { Loading } from "./ui.tsx";
 import { steadyFetch } from "@callerwhale/auth-client/steady-fetch.js";
 
@@ -49,6 +49,8 @@ const workspaceRoles = ["manager", "caller", "closer", "client"];
 const leadsInvite = ["caller", "closer"];
 /** Callers and closers sit in exactly one team, under that team's manager. */
 const agentRoles = ["caller", "closer", "researcher"];
+/** What a solo operator is told where an agency would add people: the server refuses anyone but clients there. */
+const soloWords = "Your workspace is set up for one person. To add a caller or a team lead, make it an agency in the CRM, under Workspace settings; your plan stays the same.";
 const isAgent = (role: string) => agentRoles.includes(role);
 const roleLabel = (role: string) => workspaceRoleName(role);
 /** How long access can last when it is given: no end, or a number of days (access that ends by itself, access_ends.go). */
@@ -84,9 +86,9 @@ async function call(auth: Auth, base: string, method: string, path: string, body
 /** InviteManager invites workspace members, or (scope "platform") someone into the management with one link. The owner and cofounder
  * (founder) can make that link also place the person in their own agency (myOrgId) and give them an agency of their own; a system
  * admin invites testers. */
-export function InviteManager({ auth, authBase, scope, orgId = "", founder = false, myOrgId = "", leadId = "" }: { auth: Auth; authBase: string; scope: "platform" | "workspace"; orgId?: string; founder?: boolean; myOrgId?: string; leadId?: string }) {
+export function InviteManager({ auth, authBase, scope, orgId = "", founder = false, myOrgId = "", leadId = "", solo = false }: { auth: Auth; authBase: string; scope: "platform" | "workspace"; orgId?: string; founder?: boolean; myOrgId?: string; leadId?: string; solo?: boolean }) {
   const path = scope === "platform" ? "/v1/admin/invitations" : `/v1/orgs/${orgId}/invitations`;
-  const [roles, setRoles] = useState(scope === "platform" ? (founder ? ["tester", "support", "viewer", "system_admin", ""] : ["tester"]) : leadId ? leadsInvite : workspaceRoles);
+  const [roles, setRoles] = useState(scope === "platform" ? (founder ? ["tester", "support", "viewer", "system_admin", ""] : ["tester"]) : leadId ? leadsInvite : solo ? ["client"] : workspaceRoles);
   const [items, setItems] = useState<Invitation[]>([]);
   const [email, setEmail] = useState("");
   // A management invitation's link can carry a name instead of the random one (an open link's gets ten random characters after it).
@@ -129,7 +131,7 @@ export function InviteManager({ auth, authBase, scope, orgId = "", founder = fal
   const extras = useManagementExtras(auth, authBase, scope === "platform" && founder ? myOrgId : "", scope === "platform" && founder);
   const load = async () => { try { setItems((await call(auth, authBase, "GET", path)).invitations); setState("ready"); } catch { setState("error"); } };
   useEffect(() => { void load(); }, [auth, authBase, path]);
-  useEffect(() => { if (scope === "workspace" && !leadId) call(auth, authBase, "GET", `/v1/orgs/${orgId}/roles`).then(result => setRoles([...new Set<string>(result.roles)]), reason => { if (reason?.code !== "forbidden") setMessage("Custom roles could not be loaded. The standard roles are available."); }) /* a team lead gives only the standard ones */; }, [auth, authBase, orgId, scope, leadId]);
+  useEffect(() => { if (scope === "workspace" && !leadId && !solo) call(auth, authBase, "GET", `/v1/orgs/${orgId}/roles`).then(result => setRoles([...new Set<string>(result.roles)]), reason => { if (reason?.code !== "forbidden") setMessage("Custom roles could not be loaded. The standard roles are available."); }) /* a team lead gives only the standard ones */; }, [auth, authBase, orgId, scope, leadId, solo]);
   // Platform staff invitations are for the owner and cofounders, and need a second step done just now: the code box appears here.
   const [accessDays, setAccessDays] = useState(0);
   const second = useSecondStep(auth, "Inviting platform staff needs a code entered just now.");
@@ -243,7 +245,7 @@ export function InviteManager({ auth, authBase, scope, orgId = "", founder = fal
   };
   const waitingCount = items.filter(item => !item.status || item.status === "pending" || item.status === "blocked" || item.status === "requested").length;
   return <section className="admin-manage card" aria-label={`${scope} invitations`}>
-    <div><h2>Invite {scope === "platform" ? "someone to the management" : "workspace members"}</h2><p className="muted">{scope === "platform" ? `Make a link and send it any way you like. Access starts when they open it and sign in or sign up.${founder ? "" : " System admins invite testers."}` : leadId ? "Callers and closers join the team you lead. The invitation is emailed once the agency's owner approves it, unless they let team leads send without asking. Each can be resent three times (once an hour) and extended twice." : <>Access starts as soon as they open the link and sign in, or sign up, with this email. Invitations last <select aria-label="How long invitations last" value={validDays} disabled={busy} onChange={event => void saveDays(Number(event.target.value))}>{[1, 2, 3, 5, 7, 10, 14, 21, 30].map(days => <option key={days} value={days}>{days} {days === 1 ? "day" : "days"}</option>)}</select>. Each can be resent three times (once an hour) and extended twice.</>}</p>{scope === "workspace" && ownerView && <label className="invite-approval"><input type="checkbox" checked={leadsNeedApproval} disabled={busy} onChange={event => void saveApproval(event.target.checked)} /> Team leads' invitations need my approval before they are sent</label>}</div>
+    <div><h2>Invite {scope === "platform" ? "someone to the management" : solo ? "a client" : "workspace members"}</h2><p className="muted">{scope === "platform" ? `Make a link and send it any way you like. Access starts when they open it and sign in or sign up.${founder ? "" : " System admins invite testers."}` : leadId ? "Callers and closers join the team you lead. The invitation is emailed once the agency's owner approves it, unless they let team leads send without asking. Each can be resent three times (once an hour) and extended twice." : <>Access starts as soon as they open the link and sign in, or sign up, with this email. Invitations last <select aria-label="How long invitations last" value={validDays} disabled={busy} onChange={event => void saveDays(Number(event.target.value))}>{[1, 2, 3, 5, 7, 10, 14, 21, 30].map(days => <option key={days} value={days}>{days} {days === 1 ? "day" : "days"}</option>)}</select>. Each can be resent three times (once an hour) and extended twice.</>}</p>{solo && <p className="muted">{soloWords}</p>}{scope === "workspace" && ownerView && !solo && <label className="invite-approval"><input type="checkbox" checked={leadsNeedApproval} disabled={busy} onChange={event => void saveApproval(event.target.checked)} /> Team leads' invitations need my approval before they are sent</label>}</div>
     {second.prompt}<div className={scope === "platform" ? "invite-split" : undefined}><form className="invite-form" onSubmit={invite}>
       <div className="invite-grid">
         <label className="wide"><span>Email address{scope === "platform" && <small> optional</small>}</span><input maxLength={254} type="email" required={scope !== "platform"} value={email} onChange={event => setEmail(event.target.value)} placeholder="nour@example.com" />{scope === "platform" && <small>{email.trim() ? "Only this address can use the link, once, for 7 days." : "Left empty, you get an open link: the first person to use it gets the access, once, within 24 hours. A new account confirms its email first."}</small>}</label>
@@ -397,8 +399,9 @@ export function WorkspaceSecondStep({ auth, me }: { auth: Auth; me: Me }) {
 /** The people of one workspace and its teams. The agency owner (or platform staff) places people in teams, names each team's manager,
  * changes roles, suspends and removes; a team manager sees the callers and closers of their own teams and can suspend or restore
  * them. The server checks every change against the team tree; this only shows what each person may try. */
-/** `lead`: a team lead is looking, who gives only the standard roles, so the agency's own ones are not asked for. */
-export function WorkspaceManager({ auth, authBase, orgId, myId = "", lead = false }: { auth: Auth; authBase: string; orgId: string; myId?: string; lead?: boolean }) {
+/** `lead`: a team lead is looking, who gives only the standard roles, so the agency's own ones are not asked for. `solo`: a solo
+ * operator's workspace, which has no teams and whose only other people are clients (authz tree.go). */
+export function WorkspaceManager({ auth, authBase, orgId, myId = "", lead = false, solo = false }: { auth: Auth; authBase: string; orgId: string; myId?: string; lead?: boolean; solo?: boolean }) {
   const [members, setMembers] = useState<Member[]>([]);
   const [teams, setTeams] = useState<Team[]>([]);
   const [you, setYou] = useState<{ owner: boolean; manager: boolean; staff: boolean; admin?: boolean }>({ owner: false, manager: false, staff: false });
@@ -423,7 +426,7 @@ export function WorkspaceManager({ auth, authBase, orgId, myId = "", lead = fals
     } catch { setState("error"); }
   };
   useEffect(() => { void load(); }, [auth, authBase, orgId]);
-  useEffect(() => { if (!lead) call(auth, authBase, "GET", `/v1/orgs/${orgId}/roles`).then(result => setRoles([...new Set<string>(result.roles)]), reason => { if (reason?.code !== "forbidden") setMessage("Custom roles could not be loaded. Standard roles remain available."); }); }, [auth, authBase, orgId, lead]);
+  useEffect(() => { if (!lead && !solo) call(auth, authBase, "GET", `/v1/orgs/${orgId}/roles`).then(result => setRoles([...new Set<string>(result.roles)]), reason => { if (reason?.code !== "forbidden") setMessage("Custom roles could not be loaded. Standard roles remain available."); }); }, [auth, authBase, orgId, lead, solo]);
   const runs = (personId: string) => teams.filter(team => leadsOf(team).includes(personId));
   const teamsOf = (person: Member) => (person.team_ids || []).map(teamName).filter(Boolean).join(", ");
   const teamName = (id?: string) => teams.find(team => team.team_id === id)?.name || "";
@@ -431,9 +434,9 @@ export function WorkspaceManager({ auth, authBase, orgId, myId = "", lead = fals
   const nameOf = (id: string) => { const person = members.find(entry => entry.user_id === id); return person ? person.name || person.email || "Member" : ""; };
   const choice = (person: Member) => ({ value: person.user_id, label: person.name || person.email || "Member" });
   const isOwnerRow = (person: Member) => person.roles.some(value => value === "owner" || value === "solo");
-  const act = async (work: () => Promise<unknown>, done: string) => {
+  const act = async (work: () => Promise<unknown>, done: string | ((_result: unknown) => string)) => {
     setBusy(true); setMessage("");
-    try { await work(); await load(); setMessage(done); }
+    try { const result = await work(); await load(); setMessage(typeof done === "string" ? done : done(result)); }
     catch (error) { setMessage(error instanceof Error ? error.message : "That change could not be made."); }
     setBusy(false);
   };
@@ -460,7 +463,13 @@ export function WorkspaceManager({ auth, authBase, orgId, myId = "", lead = fals
     const calls = !makesCalls(person);
     const who = person.user_id === myId ? "You" : nameOf(person.user_id);
     if (!calls && !confirm(person.user_id === myId ? "Stop making calls? Your seat is free for someone else. You keep everything else, and can start again when a seat is free." : `Stop ${who}'s calls? Their seat is free for someone else. They keep everything else.`)) return Promise.resolve();
-    return act(() => call(auth, authBase, "PUT", `/v1/orgs/${orgId}/members/${person.user_id}/calls`, { calls }), calls ? `${who} can make calls now, and ${who === "You" ? "use" : "uses"} a seat.` : `${who} no longer ${who === "You" ? "make" : "makes"} calls. That seat is free.`);
+    if (calls) return act(async () => {
+      await call(auth, authBase, "PUT", `/v1/orgs/${orgId}/members/${person.user_id}/calls`, { calls });
+      // It may have been the last seat: whoever was invited cannot come in until there is one again.
+      const sent = await call(auth, authBase, "GET", `/v1/orgs/${orgId}/invitations`).catch(() => null);
+      return seatlessWords((sent?.invitations || []) as Invitation[]);
+    }, left => `${who} can make calls now, and ${who === "You" ? "use" : "uses"} a seat.${left ? ` ${left}` : ""}`);
+    return act(() => call(auth, authBase, "PUT", `/v1/orgs/${orgId}/members/${person.user_id}/calls`, { calls }), `${who} no longer ${who === "You" ? "make" : "makes"} calls. That seat is free.`);
   };
   const remove = (person: Member) => {
     if (!confirm(`Remove ${nameOf(person.user_id)} from this workspace?`)) return Promise.resolve();
@@ -489,7 +498,7 @@ export function WorkspaceManager({ auth, authBase, orgId, myId = "", lead = fals
     const items: RowAction[] = [];
     if (decidesCalls(person)) items.push({ label: makesCalls(person) ? "Stop calls" : person.user_id === myId ? "Let me call" : "Let them call", run: () => void setCalls(person) });
     if (isOwnerRow(person)) return items;
-    if (leads) items.push({ label: "Change role or team", run: () => { setEditing(person.user_id); setRole(person.roles[0] || "caller"); setRoleList(person.roles); setTeamId(person.team_ids?.[0] || ""); setTeamList(person.team_ids || []); setMessage(""); } });
+    if (leads && !solo) items.push({ label: "Change role or team", run: () => { setEditing(person.user_id); setRole(person.roles[0] || "caller"); setRoleList(person.roles); setTeamId(person.team_ids?.[0] || ""); setTeamList(person.team_ids || []); setMessage(""); } });
     if (leads) items.push({ label: person.access_ends_at ? "Change end date" : "Set end date", run: () => void endAccess(person) });
     if (leads || (you.manager && isAgent(person.roles[0] || ""))) items.push({ label: person.suspended_at ? "Restore" : "Suspend", run: () => void suspend(person) });
     if (leads) items.push({ label: "Remove", danger: true, run: () => void remove(person) });
@@ -507,13 +516,13 @@ export function WorkspaceManager({ auth, authBase, orgId, myId = "", lead = fals
       </>}<button type="button" className="button raised" onClick={() => setEditing("")}>Cancel</button>
     </div></form>;
   return <section className="admin-manage card">
-    <div><h2 className="sr-only">{leads ? "Teams and members" : "Your team"}</h2><p className="muted">{leads ? (teamsV2 ? "A team has no lead, one, or several equal leads, and deputy leads who help them. Callers, closers and researchers can be in up to five teams. The owner role is permanent." : "Each team has one team lead. Callers and closers sit in one team, under its lead. The owner role is permanent.") : "The callers, closers and researchers of the teams you lead. You can suspend or restore them; the agency owner changes roles and teams."}</p>
+    <div><h2 className="sr-only">{solo ? "Clients" : leads ? "Teams and members" : "Your team"}</h2><p className="muted">{solo ? `The clients and partners you invite are listed here. ${soloWords}` : leads ? (teamsV2 ? "A team has no lead, one, or several equal leads, and deputy leads who help them. Callers, closers and researchers can be in up to five teams. The owner role is permanent." : "Each team has one team lead. Callers and closers sit in one team, under its lead. The owner role is permanent.") : "The callers, closers and researchers of the teams you lead. You can suspend or restore them; the agency owner changes roles and teams."}</p>
       {you.staff && <p className="notice" role="note">New team rules for this agency (staff only): <strong>{teamsV2 ? "on" : "off"}</strong>. <button type="button" className="staff-text-button" disabled={busy} onClick={() => void flip()}>{teamsV2 ? "Turn off" : "Turn on"}</button></p>}</div>
     {state === "loading" ? <Loading kind="table">Loading members…</Loading> : state === "error" ? <p role="alert">Members are unavailable. <button type="button" className="staff-text-button" onClick={() => void load()}>Retry</button></p> : <>
-      {(leads || teams.length > 0) && <div><h3>Teams</h3>{teams.length === 0 ? <p className="muted">No teams yet. Create one, then invite callers and closers into it.</p> : <div className="admin-table-wrap"><table className="admin-table"><thead><tr><th>Team</th><th>{teamsV2 ? "Team leads" : "Team lead"}</th>{teamsV2 && <th>Deputy leads</th>}<th>People</th><th><span className="sr-only">Action</span></th></tr></thead><tbody>{(leads ? teams : ownTeams).map(team => <tr key={team.team_id}><td>{team.name}</td><td data-label={teamsV2 ? "Team leads" : "Team lead"}>{leads && teamsV2 ? <PickMany label={`Team leads of ${team.name}`} empty="No team lead" none="Invite someone as Team lead first." choices={managers.map(choice)} value={leadsOf(team)} disabled={busy} onChange={ids => void setLeads(team, ids)} /> : leads ? <select aria-label={`Team lead of ${team.name}`} value={team.manager_id} disabled={busy} onChange={event => void setManager(team, event.target.value)}><option value="">No team lead</option>{managers.map(person => <option key={person.user_id} value={person.user_id}>{person.name || person.email}</option>)}</select> : leadsOf(team).map(nameOf).join(", ") || "No team lead"}</td>{teamsV2 && <td data-label="Deputy leads">{leads || you.manager ? <PickMany label={`Deputy leads of ${team.name}`} empty="No deputies" choices={workers.filter(person => !leadsOf(team).includes(person.user_id)).map(choice)} value={team.deputy_ids || []} disabled={busy} onChange={ids => void setDeputies(team, ids)} /> : (team.deputy_ids || []).map(nameOf).join(", ") || "—"}</td>}<td data-label="People">{members.filter(person => person.team_ids?.includes(team.team_id)).length}</td><td>{leads && <RowMenu label={team.name} disabled={busy} items={[{ label: "Remove team", danger: true, run: () => void removeTeam(team) }]} />}</td></tr>)}</tbody></table></div>}
+      {!solo && (leads || teams.length > 0) && <div><h3>Teams</h3>{teams.length === 0 ? <p className="muted">No teams yet. Create one, then invite callers and closers into it.</p> : <div className="admin-table-wrap"><table className="admin-table"><thead><tr><th>Team</th><th>{teamsV2 ? "Team leads" : "Team lead"}</th>{teamsV2 && <th>Deputy leads</th>}<th>People</th><th><span className="sr-only">Action</span></th></tr></thead><tbody>{(leads ? teams : ownTeams).map(team => <tr key={team.team_id}><td>{team.name}</td><td data-label={teamsV2 ? "Team leads" : "Team lead"}>{leads && teamsV2 ? <PickMany label={`Team leads of ${team.name}`} empty="No team lead" none="Invite someone as Team lead first." choices={managers.map(choice)} value={leadsOf(team)} disabled={busy} onChange={ids => void setLeads(team, ids)} /> : leads ? <select aria-label={`Team lead of ${team.name}`} value={team.manager_id} disabled={busy} onChange={event => void setManager(team, event.target.value)}><option value="">No team lead</option>{managers.map(person => <option key={person.user_id} value={person.user_id}>{person.name || person.email}</option>)}</select> : leadsOf(team).map(nameOf).join(", ") || "No team lead"}</td>{teamsV2 && <td data-label="Deputy leads">{leads || you.manager ? <PickMany label={`Deputy leads of ${team.name}`} empty="No deputies" choices={workers.filter(person => !leadsOf(team).includes(person.user_id)).map(choice)} value={team.deputy_ids || []} disabled={busy} onChange={ids => void setDeputies(team, ids)} /> : (team.deputy_ids || []).map(nameOf).join(", ") || "—"}</td>}<td data-label="People">{members.filter(person => person.team_ids?.includes(team.team_id)).length}</td><td>{leads && <RowMenu label={team.name} disabled={busy} items={[{ label: "Remove team", danger: true, run: () => void removeTeam(team) }]} />}</td></tr>)}</tbody></table></div>}
         {leads && <form className="staff-form" onSubmit={addTeam}><div className="staff-fields"><label>New team<input required maxLength={100} value={newTeam} onChange={event => setNewTeam(event.target.value)} placeholder="Tampa callers" /></label><label>Team lead<select value={newManager} onChange={event => setNewManager(event.target.value)}><option value="">Choose later</option>{managers.map(person => <option key={person.user_id} value={person.user_id}>{person.name || person.email}</option>)}</select></label><button className="button primary" disabled={busy || !newTeam.trim()}>Create team</button></div>{managers.length === 0 && <p className="muted">A team can start without a lead. Invite someone as Team lead to give it one.</p>}</form>}
       </div>}
-      <div><h3>Members</h3>{leads && idle.length > 0 && <p className="notice" role="note"><strong>Access check-up:</strong> {idle.length === 1 ? "1 person has" : `${idle.length} people have`} not been active for {idleDays} days or more ({idle.slice(0, 5).map(person => nameOf(person.user_id)).join(", ")}{idle.length > 5 ? "…" : ""}). If they no longer need access, remove them, suspend them or set an end date. <button type="button" className="staff-text-button" onClick={() => setOnlyIdle(value => !value)}>{onlyIdle ? "Show everyone" : "Show only them"}</button></p>}<div className="admin-table-wrap"><table className="admin-table"><thead><tr><th>Person</th><th>Role</th><th>Team</th><th>Status</th><th><span className="sr-only">Action</span></th></tr></thead><tbody>{(onlyIdle && leads ? idle : members).map(person => <Fragment key={person.user_id}><tr>
+      <div><h3>{solo ? "People" : "Members"}</h3>{leads && idle.length > 0 && <p className="notice" role="note"><strong>Access check-up:</strong> {idle.length === 1 ? "1 person has" : `${idle.length} people have`} not been active for {idleDays} days or more ({idle.slice(0, 5).map(person => nameOf(person.user_id)).join(", ")}{idle.length > 5 ? "…" : ""}). If they no longer need access, remove them, suspend them or set an end date. <button type="button" className="staff-text-button" onClick={() => setOnlyIdle(value => !value)}>{onlyIdle ? "Show everyone" : "Show only them"}</button></p>}<div className="admin-table-wrap"><table className="admin-table"><thead><tr><th>Person</th><th>Role</th><th>Team</th><th>Status</th><th><span className="sr-only">Action</span></th></tr></thead><tbody>{(onlyIdle && leads ? idle : members).map(person => <Fragment key={person.user_id}><tr>
         <td>{person.name || person.email || "Account"}<small className="admin-member-email">{person.email}</small></td>
         <td>{person.roles.map(roleLabel).join(", ")}{onlyManages(person.roles) && <small className="admin-member-email">{makesCalls(person) ? "Makes calls · uses a seat" : "No calls · no seat needed"}</small>}</td>
         <td>{[person.roles.includes("manager") ? (runs(person.user_id).map(team => `leads ${team.name}`).join(", ") || "Leads no team yet") : "", teamsOf(person)].filter(Boolean).join(" · ") || "—"}</td>

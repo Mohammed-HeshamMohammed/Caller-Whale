@@ -69,3 +69,11 @@ test("a seat is for someone who calls: whoever only manages is free without call
   assert.equal(takesSeat({ roles: ["client"] }), false);
   assert.equal(takesSeat({ roles: ["caller"], suspended_at: 1 }), false);
 });
+
+test("an invitation left without a seat is named when the last one is taken", async () => {
+  const { seatlessWords } = await import("../src/workspace-data.ts");
+  const full = { status: "blocked", status_reason: "Every seat on this plan is taken." };
+  assert.equal(seatlessWords([{ email: "a@x.co", status: "pending" }, { email: "b@x.co", status: "blocked", status_reason: "Every client place on this plan is taken." }]), "");
+  assert.match(seatlessWords([{ email: "a@x.co", ...full }]), /the invitation to a@x\.co: add a seat or free one before it is accepted/);
+  assert.match(seatlessWords([{ email: "a@x.co", ...full }, { email: "b@x.co", ...full }]), /2 waiting invitations: .* before they are accepted/);
+});

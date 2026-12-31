@@ -224,7 +224,7 @@ func TestOneLinkInvitesSomeoneIntoTheManagement(t *testing.T) {
 	if alone.status != 201 || alone.str("delivery_state") != "sent" {
 		t.Fatalf("an agency alone: %d %v", alone.status, alone.body)
 	}
-	if p := w.call("GET", "/v1/invitations/"+alone.str("id")+"/preview?key="+url.QueryEscape(w.linkKey()), nil, ""); p.status != 200 || p.body["staff"] != false || p.str("gives") != "an agency of your own" {
+	if p := w.call("GET", "/v1/invitations/"+alone.str("id")+"/preview?key="+url.QueryEscape(w.linkKey()), nil, ""); p.status != 200 || p.body["staff"] != false || p.str("gives") != "an agency of your own (Solo, 14-day trial)" {
 		t.Fatalf("its preview: %d %v", p.status, p.body)
 	}
 	if me := w.call("GET", "/v1/me", nil, founder); me.status != 200 || me.body["work_profile"] != nil {
@@ -298,8 +298,25 @@ func TestAnOpenLinkIsClaimedOnceByWhoeverOpensItFirst(t *testing.T) {
 	if a := claim(owner, id, key); a.status != 409 || a.str("code") != "own_link" {
 		t.Fatalf("its sender: %d %v", a.status, a.body)
 	}
-	if a := claim(admin, id, key); a.status != 409 {
+	if a := claim(admin, id, key); a.status != 409 || a.str("code") != "not_needed" || !strings.Contains(a.str("error"), "You are already on Caller Whale's team") {
 		t.Fatalf("someone with a platform role: %d %v", a.status, a.body)
+	}
+	// Someone who runs an agency opens a link that gives one: told so in words meant for them, and the link still works.
+	gift := w.call("POST", "/v1/admin/invitations", map[string]any{"own_agency": map[string]any{"plan": "solo", "payment": "free", "months": 1, "role": "solo"}}, owner)
+	if gift.status != 201 {
+		t.Fatalf("an open link for an agency: %d %v", gift.status, gift.body)
+	}
+	fake.mu.Lock()
+	fake.owns[w.idOf("member@example.com")] = "77777777-7777-4777-8777-777777777777"
+	fake.mu.Unlock()
+	if a := claim(member, gift.str("id"), keyOf(gift)); a.status != 409 || a.str("code") != "not_needed" || !strings.HasPrefix(a.str("error"), "You already run an agency") {
+		t.Fatalf("someone who runs an agency: %d %v", a.status, a.body)
+	}
+	fake.mu.Lock()
+	delete(fake.owns, w.idOf("member@example.com"))
+	fake.mu.Unlock()
+	if p := w.call("GET", "/v1/invitations/"+gift.str("id")+"/preview?key="+url.QueryEscape(keyOf(gift)), nil, ""); p.status != 200 || p.str("gives") != "an agency of your own (Solo, free for 1 month)" {
+		t.Fatalf("the link after it was not used: %d %v", p.status, p.body)
 	}
 	if a := claim(member, id, "wrong"); a.status != 403 {
 		t.Fatalf("the wrong key: %d %v", a.status, a.body)

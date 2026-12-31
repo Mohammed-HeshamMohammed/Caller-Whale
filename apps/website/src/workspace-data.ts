@@ -43,6 +43,12 @@ export const endsSoon = (plan: Pick<Plan, "period_end">, now = Date.now()) => !p
 export const isWorking = (person: { roles: string[] }) => !(person.roles.length === 1 && person.roles[0] === "client");
 /** Someone whose every role runs the workspace: the owner, an admin or a team lead. They take a seat only while they make calls. */
 export const onlyManages = (roles: string[]) => roles.some(role => role !== "client") && roles.every(role => ["owner", "admin", "manager", "client"].includes(role));
+/** What to say about the waiting invitations that have no seat left to accept into, or "". */
+export const seatlessWords = (invitations: { email: string; status?: string; status_reason?: string }[]) => {
+  const stuck = invitations.filter(item => item.status === "blocked" && /seat/i.test(item.status_reason || "")).map(item => item.email);
+  if (!stuck.length) return "";
+  return `No seat is left for ${stuck.length === 1 ? `the invitation to ${stuck[0]}` : `${stuck.length} waiting invitations`}: add a seat or free one before ${stuck.length === 1 ? "it is" : "they are"} accepted.`;
+};
 export const makesCalls = (person: { restrictions?: string[] }) => !person.restrictions?.includes("call");
 /** Whether someone uses one of the plan's seats, by the same rule as the server (services/authz/seats.go). */
 export const takesSeat = (person: { roles: string[]; restrictions?: string[]; suspended_at?: number }) => !person.suspended_at && person.roles.length > 0 && isWorking(person) && (!onlyManages(person.roles) || makesCalls(person));

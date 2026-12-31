@@ -18,6 +18,7 @@ export type NextStep =
   | { kind: "suggested"; title: string; type: string };
 
 type Lead = { id: string; stage?: string; verdict?: string; callbackDate?: string; callback?: string; archived?: boolean };
+type Deal = { leadId?: string };
 type Task = { id: string; leadId?: string; done?: boolean; date?: string; time?: string; title: string; type?: string; assignee?: string };
 
 /** The workspace's date and time as text that sorts in time order: 2026-11-15T09:30. */
@@ -25,7 +26,7 @@ export const localKey = (now?: Date): string => wallParts(now).join("T");
 // A step with a date and no time is due by the end of that day.
 const dueKey = (date: string, time?: string) => `${date}T${time || "23:59"}`;
 
-export function nextStepOf(lead: Lead, tasks: Task[], now: Date = new Date()): NextStep | null {
+export function nextStepOf(lead: Lead, tasks: Task[], now: Date = new Date(), deals: Deal[] = []): NextStep | null {
   const at = localKey(now);
   const open = tasks
     .filter(task => task.leadId === lead.id && !task.done)
@@ -46,6 +47,7 @@ export function nextStepOf(lead: Lead, tasks: Task[], now: Date = new Date()): N
     return { kind: "callback", title: "Callback", type: "Call", date: lead.callbackDate, time: lead.callback || "", overdue: dueKey(lead.callbackDate, lead.callback) < at };
   if (lead.archived || lead.stage === "Closed" || lead.verdict === "Do not call") return null;
   if (lead.verdict === "Wrong number") return null; // there is nobody to reach on it
+  if (lead.stage === "Qualified" && deals.some(deal => deal.leadId === lead.id)) return null; // it went to a closer already, whatever came of it
   const suggested = SUGGESTED[lead.stage || "New"];
   return suggested ? { kind: "suggested", ...suggested } : null;
 }

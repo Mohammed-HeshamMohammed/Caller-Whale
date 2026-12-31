@@ -20,7 +20,7 @@ type Phase =
   | { kind: "done"; gives: string[] }
   | { kind: "own" }
   | { kind: "other"; message: string }
-  | { kind: "ended"; message: string; accepted?: boolean }
+  | { kind: "ended"; message: string; accepted?: boolean; notNeeded?: boolean }
   | { kind: "offline" };
 
 async function ask(auth: Auth, base: string, method: string, path: string, body?: object) {
@@ -97,7 +97,7 @@ export function InvitationPage({ me, auth, authBase }: { me: Me | null; auth: Au
       else if (code === "email_unverified") setPhase({ kind: "confirm" });
       else if (code === "other_address") setPhase({ kind: "other", message });
       else if (code === "accepted") setPhase({ kind: "ended", message: "You already accepted this invitation, so the access is yours.", accepted: true });
-      else setPhase({ kind: "ended", message });
+      else setPhase({ kind: "ended", message, notNeeded: code === "not_needed" });
     } finally { setBusy(false); }
   };
   useEffect(() => { if (me && id && !started.current) { started.current = true; void run(); } }, [me, id]);
@@ -135,7 +135,7 @@ export function InvitationPage({ me, auth, authBase }: { me: Me | null; auth: Au
       <header className="invite-head">
         <span className="invite-mark" aria-hidden="true">✉</span>
         <span className="eyebrow">Invitation</span>
-        <h1 id="invite-title">{phase.kind === "done" ? (about?.cardName ? `You're in, ${about.cardName}` : "You're in") : about?.cardName ? `${about.cardName}, you're invited` : about ? `Join ${about.from}` : phase.kind === "ended" ? "This invitation can't be used" : phase.kind === "offline" ? "We couldn't open this invitation" : "You're invited"}</h1>
+        <h1 id="invite-title">{phase.kind === "done" ? (about?.cardName ? `You're in, ${about.cardName}` : "You're in") : phase.kind === "ended" && phase.notNeeded ? "You don't need this invitation" : about?.cardName ? `${about.cardName}, you're invited` : about ? `Join ${about.from}` : phase.kind === "ended" ? "This invitation can't be used" : phase.kind === "offline" ? "We couldn't open this invitation" : "You're invited"}</h1>
         {about?.inviter && phase.kind !== "done" && <p className="muted">{about.inviter} invited you{about.cardName ? ` to join ${about.from}` : ""}{about.email ? <> as <strong>{about.email}</strong></> : ""}.</p>}
         {about?.cardMessage && phase.kind !== "ended" && <blockquote className="invite-message">“{about.cardMessage}”{about.inviter ? <footer className="muted"> — {about.inviter}</footer> : null}</blockquote>}
       </header>
@@ -197,7 +197,7 @@ export function InvitationPage({ me, auth, authBase }: { me: Me | null; auth: Au
 
         {phase.kind === "ended" && <>
           <p>{phase.message}</p>
-          {!phase.accepted && <p className="muted">Ask whoever invited you for a new link.</p>}
+          {!phase.accepted && !phase.notNeeded && <p className="muted">Ask whoever invited you for a new link.</p>}
           <div className="invite-actions">{me ? <button type="button" className="button primary" onClick={() => window.location.assign("/dashboard")}>Open my dashboard</button> : <Link className="button primary" to="/">Go to Caller Whale</Link>}</div>
         </>}
       </div>
