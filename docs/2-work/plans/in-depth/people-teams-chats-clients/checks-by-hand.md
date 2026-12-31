@@ -318,7 +318,7 @@ Needs two-step sign-in on both accounts. Do it with a throwaway agency, not your
 
 | # | Do | Expect |
 |---|---|---|
-| U1 | With a throwaway solo workspace that has a few leads, CRM → Team → Make this an agency | "Your workspace is now an agency. N leads are in <your name>'s team." After the reload you are the agency owner, and the leads keep their history. |
+| U1 | With a throwaway solo workspace that has a few leads, CRM → Settings → Workspace → Make this an agency | "Your workspace is now an agency. N leads are in <your name>'s team." After the reload you are the agency owner, and the leads keep their history. |
 | U2 | Look at the Team page again | The button is gone; inviting callers works as in any agency. |
 
 # Step 18, part A: unpaid plans and closing an agency

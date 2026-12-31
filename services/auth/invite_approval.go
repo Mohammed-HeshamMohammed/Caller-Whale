@@ -23,9 +23,6 @@ func inviteWords(plan managementPlan, role string) string {
 	if words == "" {
 		words = roleWords(role)
 	}
-	if g := plan.gift; g != nil {
-		words += " (" + g.Plan + ", " + g.Payment + ")"
-	}
 	return words
 }
 

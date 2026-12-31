@@ -79,10 +79,39 @@ export function WorkspaceDetails({ notify }) {
   );
 }
 
-/** Who is in the workspace, with a way to the Team page. */
+/** For a solo operator who wants to add people: the same workspace becomes an agency (D59, D203). */
+function MakeAgency() {
+  const { notify } = useCrm();
+  const [upgrading, setUpgrading] = useState(false);
+  const upgrade = async () => {
+    if (!window.confirm("Make this workspace an agency? You stay its owner and also lead a first team named after you, which takes all your leads. Nothing is copied or lost, and you can then invite callers.")) return;
+    setUpgrading(true);
+    try {
+      const result = await api.upgradeToAgency();
+      notify(`Your workspace is now an agency. ${result.leads_moved} leads are in ${result.team?.name || "your first team"}.`);
+      // The new roles and the first team come with a fresh start of the workspace.
+      setTimeout(() => window.location.reload(), 1500);
+    } catch (error) {
+      notify(error.message || "The workspace could not be upgraded.");
+    } finally {
+      setUpgrading(false);
+    }
+  };
+  return (
+    <>
+      <p className="body-copy">This workspace is set up for one person. To add callers or a team lead, make it an agency; your plan stays the same.</p>
+      <div className="row settings-actions">
+        <Button disabled={upgrading} onClick={upgrade}>{upgrading ? "Upgrading…" : "Make this an agency"}</Button>
+      </div>
+    </>
+  );
+}
+
+/** Who is in the workspace, with a way to the Team page. A solo operator has no Team page (their workspace has no teams). */
 export function WorkspacePeople() {
   const { state, navigate } = useCrm();
   const [all, setAll] = useState(false);
+  const solo = Boolean(state.remote.roles?.includes("solo"));
   const people = (state.remote.people || []).filter(person => !person.roles?.every(role => role === "client") || !person.roles?.length);
   const shown = all ? people : people.slice(0, PEOPLE_SHOWN);
   useEffect(() => setAll(false), [state.remote.organizationId]);
@@ -98,8 +127,9 @@ export function WorkspacePeople() {
       </div>
       <div className="row settings-actions">
         {people.length > shown.length && <Button onClick={() => setAll(true)}>Show all {people.length}</Button>}
-        <Button onClick={() => navigate("team")}>Open Team</Button>
+        {!solo && <Button onClick={() => navigate("team")}>Open Team</Button>}
       </div>
+      {solo && <MakeAgency />}
     </Card>
   );
 }

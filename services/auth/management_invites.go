@@ -7,6 +7,7 @@ package main
 // address, confirmed, can accept it. Everything it gives is applied together when they accept.
 
 import (
+	"fmt"
 	"net/http"
 	"slices"
 	"strings"
@@ -50,7 +51,7 @@ func managementPlanOf(item invitation) managementPlan {
 func (p managementPlan) empty() bool { return len(p.roles) == 0 && p.gift == nil }
 
 // words is what the invitation gives, as its email and sign-up page say it: "Tester, plus Caller in Blue Door Homes, plus an agency
-// of your own". Empty when it gives only a role (the role's own words are used then).
+// of your own (Solo, 14-day trial)". Empty when it gives only a role (the role's own words are used then).
 func (p managementPlan) words(role string) string {
 	if p.empty() {
 		return ""
@@ -71,9 +72,24 @@ func (p managementPlan) words(role string) string {
 		parts = append(parts, strings.Join(names, " and ")+" in "+where)
 	}
 	if p.gift != nil {
-		parts = append(parts, "an agency of your own")
+		parts = append(parts, "an agency of your own ("+p.gift.words()+")")
 	}
 	return strings.Join(parts, ", plus ")
+}
+
+// words is the agency's plan and how long it costs nothing: "Solo, 14-day trial", "Team, free for 3 months".
+func (g agencyGift) words() string {
+	plan := strings.ReplaceAll(g.Plan, "_", " ")
+	if plan != "" {
+		plan = strings.ToUpper(plan[:1]) + plan[1:]
+	}
+	switch {
+	case g.Payment == "trial":
+		return fmt.Sprintf("%s, %d-day trial", plan, g.Days)
+	case g.Months == 1:
+		return plan + ", free for 1 month"
+	}
+	return fmt.Sprintf("%s, free for %d months", plan, g.Months)
 }
 
 func founderRole(platformRole string) bool {
@@ -182,20 +198,47 @@ func workspaceName(name, owner string) string {
 	return name
 }
 
-// fitsAccount says, for an address that already has an account, whether the invitation can still give everything it names.
+// fitsAccount says, for an address that already has an account, whether the invitation can still give everything it names. The words
+// are for whoever sends it.
 func (p managementPlan) fitsAccount(role string, profile accessProfile) error {
-	if role != "" && profile.PlatformRole != "" {
+	switch p.alreadyHas(role, profile) {
+	case "staff":
 		return conflict("This person already has a platform role. Change it in the staff directory.")
+	case "member":
+		return conflict("This person is already in your agency. Change their role in the member list.")
+	case "agency":
+		return conflict("This person already runs an agency, so they cannot be given another one.")
+	}
+	return nil
+}
+
+// fitsOpener is fitsAccount for the person who opened an open link themself: the words are for them, and the link is not used up.
+func (p managementPlan) fitsOpener(role string, profile accessProfile) error {
+	switch p.alreadyHas(role, profile) {
+	case "staff":
+		return newError(http.StatusConflict, "not_needed", "You are already on Caller Whale's team, so this link was not used. It still works for the person it was meant for.")
+	case "member":
+		return newError(http.StatusConflict, "not_needed", "You are already in this agency, so this link was not used. It still works for the person it was meant for.")
+	case "agency":
+		return newError(http.StatusConflict, "not_needed", "You already run an agency, and this link opens a new one, so it was not used. It still works for the person it was meant for.")
+	}
+	return nil
+}
+
+// alreadyHas names what the account has that the invitation would give again: "staff", "member", "agency", or "" for nothing.
+func (p managementPlan) alreadyHas(role string, profile accessProfile) string {
+	if role != "" && profile.PlatformRole != "" {
+		return "staff"
 	}
 	for _, space := range profile.Workspaces {
 		if p.orgID != "" && space.OrgID == p.orgID {
-			return conflict("This person is already in your agency. Change their role in the member list.")
+			return "member"
 		}
 		if p.gift != nil && space.BusinessOwner {
-			return conflict("This person already runs an agency, so they cannot be given another one.")
+			return "agency"
 		}
 	}
-	return nil
+	return ""
 }
 
 // mayHandleManagementInvite lets the owner and cofounder act on any management invitation (resend, extend, withdraw), and a system

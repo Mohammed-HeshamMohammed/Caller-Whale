@@ -45,6 +45,9 @@ export function capability(state, name) {
   if (state.remote) return state.remote.capabilities.includes(name);
   return state.permissions[state.role]?.[name] ?? ROLES[state.role].capabilities.includes(name);
 }
+/** Whether a lead made here has not reached the server yet: what is kept there about it is asked for once it has. The server dates every
+ * lead it saves, so one without a date is still only on this device. */
+export const notSentYet = (state, leadId: string): boolean => state.leads.some(item => item.id === leadId && item.createdAt === undefined);
 /** Every lead the person's role can reach, archived ones included. */
 // The person's leads are worked out once per state, with a lookup by id: pages ask for them for every row and card,
 // which with a list of tens of thousands of leads would otherwise mean hundreds of millions of comparisons.

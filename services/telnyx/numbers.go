@@ -72,7 +72,7 @@ func (s *server) noNumberFor(ctx context.Context, org, kind string) (string, err
 	case has == 0 && s.cfg.fromNumber != "":
 		return s.cfg.fromNumber, nil
 	case has == 0:
-		return "", conflictErr("Your agency has no phone number yet. Caller Whale gives agencies their numbers: write to support.")
+		return "", conflictErr("Your agency has no phone number yet. Its owner takes one under Phone numbers in their dashboard.")
 	case usable == 0:
 		return "", conflictErr("All of your agency's phone numbers are on hold or locked, or not paid for. Its owner sees why under Phone numbers in their dashboard.")
 	}

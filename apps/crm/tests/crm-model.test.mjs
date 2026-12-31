@@ -343,3 +343,11 @@ test("what a person can see is worked out once per state and shared by every pag
   assert.notEqual(visibleTasks(done), visibleTasks(state));
   assert.equal(navCounts(done, ROLES.caller).tasks, navCounts(state, ROLES.caller).tasks - 1);
 });
+
+test("a lead made here is asked about only once the server has saved it", async () => {
+  const { notSentYet } = await import("../src/model.ts");
+  const made = reducer({ ...as("manager"), online: true }, { type: "NEW_LEAD", lead: { id: "new", name: "Just made", calls: [], notes: [] } });
+  assert.equal(notSentYet(made, "new"), true); // from the first moment
+  const saved = { leads: [{ id: "new", createdAt: "2026-12-31T10:00:00Z" }, { id: "old", createdAt: "" }] };
+  assert.deepEqual(["new", "old", "not on this device"].map(id => notSentYet(saved, id)), [false, false, false]);
+});

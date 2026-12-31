@@ -98,6 +98,11 @@ async function readStatus(): Promise<void> {
   if (mine) { statusKnown = true; set({ status: mine.status === "on_call" ? "available" : mine.status }); }
 }
 
+/** Asks again whether the agency has a number to call from, while it had none: its owner may have just taken one. */
+export async function recheckNumber(): Promise<void> {
+  if (state.noNumber && phoneConnected()) await readStatus().catch(() => undefined);
+}
+
 /** Starts the browser phone: a short-lived login from the phone service, never the account key. In simulate mode there is no audio. */
 export async function startPhone(calls = mayCall): Promise<void> {
   mayCall = calls;
