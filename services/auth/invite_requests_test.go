@@ -18,8 +18,9 @@ func TestTeamLeadsInvitationsWaitForTheOwner(t *testing.T) {
 	if a := w.call("PUT", "/v1/orgs/"+flowOrg+"/invitation-settings", map[string]any{"leads_need_approval": true}, leadToken); a.status != 403 {
 		t.Fatalf("a lead turns approval on: %d", a.status)
 	}
-	if a := w.call("PUT", "/v1/orgs/"+flowOrg+"/invitation-settings", map[string]any{"leads_need_approval": true}, owner); a.status != 200 || a.body["leads_need_approval"] != true {
-		t.Fatalf("the owner turns approval on: %d %v", a.status, a.body)
+	// Nobody has to turn it on: that is how every agency starts.
+	if a := w.call("GET", "/v1/orgs/"+flowOrg+"/invitation-settings", nil, owner); a.status != 200 || a.body["leads_need_approval"] != true {
+		t.Fatalf("approval is on from the start: %d %v", a.status, a.body)
 	}
 
 	asked := w.call("POST", "/v1/orgs/"+flowOrg+"/invitations", map[string]any{"email": "caller@example.com", "roles": []string{"caller"}, "team_ids": []string{flowTeam}}, leadToken)
@@ -62,5 +63,13 @@ func TestTeamLeadsInvitationsWaitForTheOwner(t *testing.T) {
 	}
 	if w.count("SELECT count(*) FROM access_log WHERE action IN ('invitation.requested','invitation.approved','invitation.denied') AND org_id=$1", flowOrg) != 4 {
 		t.Fatal("the history misses the requests and decisions")
+	}
+
+	// The owner may turn it off: then a lead's invitation goes out at once.
+	if a := w.call("PUT", "/v1/orgs/"+flowOrg+"/invitation-settings", map[string]any{"leads_need_approval": false}, owner); a.status != 200 || a.body["leads_need_approval"] != false {
+		t.Fatalf("the owner turns approval off: %d %v", a.status, a.body)
+	}
+	if a := w.call("POST", "/v1/orgs/"+flowOrg+"/invitations", map[string]any{"email": "direct@example.com", "roles": []string{"caller"}, "team_ids": []string{flowTeam}}, leadToken); a.status != http.StatusCreated || a.str("delivery_state") == "awaiting_approval" {
+		t.Fatalf("with approval off a lead's invitation goes out: %d %v", a.status, a.body)
 	}
 }

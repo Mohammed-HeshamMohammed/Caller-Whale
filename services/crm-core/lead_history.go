@@ -83,7 +83,8 @@ func (s *server) leadHistory(q *req) error {
 			}
 			e.Was, e.Now, e.Changed = map[string]any{}, map[string]any{}, []string{}
 			for _, field := range historyFields[e.Entity] {
-				if was == nil || differs(was[field], now[field]) {
+				// A change recorded without what it went from tells only the fields it names: showing a deal to the client is no new price.
+				if _, named := now[field]; (was == nil && named) || (was != nil && differs(was[field], now[field])) {
 					e.Was[field], e.Now[field] = was[field], now[field]
 				}
 			}

@@ -43,7 +43,8 @@ export function Sidebar({ collapsed, onToggle, mobileOpen, page }) {
   const [bend, setBend] = useState(null);
   const [selection, setSelection] = useState(null);
   const role = ROLES[state.role];
-  const items = NAV.filter(item => role.pages.includes(item.id));
+  // A client's "leads" are the properties shared with them, as the page itself says.
+  const items = NAV.filter(item => role.pages.includes(item.id)).map(item => (item.id === "leads" && state.role === "client" ? { ...item, label: "Properties" } : item));
   // Same sections the top bar shows; the sidebar hides them while the top bar is visible.
   const topIds = ["dashboard", "leads", "calls", "deals", "tasks", "inbox"].filter(id => id === "dashboard" || role.pages.includes(id)).slice(0, 5);
   useLayoutEffect(() => {

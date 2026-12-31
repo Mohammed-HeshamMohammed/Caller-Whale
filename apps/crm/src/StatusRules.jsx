@@ -35,7 +35,7 @@ export function StatusRules({ notify }) {
         !error && <SkeletonLines />
       ) : (
         <form className="status-rules" onSubmit={save}>
-          <Field label="Go on Break after this many minutes with no activity (0: never)">
+          <Field label="Go on Break after this many minutes with no call, click or typing (0: never)" help="Those minutes are not counted as work: the Break starts when they stopped. With the CRM closed, nothing is counted either.">
             <input type="number" min="0" max="240" value={rules.idle_break_minutes} onChange={event => setRules({ ...rules, idle_break_minutes: event.target.value })} />
           </Field>
           <Checkbox

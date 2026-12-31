@@ -197,14 +197,17 @@ func (s *server) setStatus(ctx context.Context, sc scope, status string) error {
 	if !slices.Contains([]string{"available", "break", "meeting", "off"}, status) {
 		return bad("A status is available, break, meeting or off; on a call is set by itself.")
 	}
-	if _, err := s.st.db.Exec(ctx, `INSERT INTO agent_status (org_id, user_id, status, updated_at) VALUES ($1, $2, $3, now())
-		ON CONFLICT (org_id, user_id) DO UPDATE SET status = EXCLUDED.status, updated_at = now()`, sc.orgID, sc.userID, status); err != nil {
+	// What was heard from the CRM before is forgotten: this may be an app that does not say it is open (status_work.go).
+	now := s.now()
+	if _, err := s.st.db.Exec(ctx, `INSERT INTO agent_status (org_id, user_id, status, updated_at) VALUES ($1, $2, $3, $4)
+		ON CONFLICT (org_id, user_id) DO UPDATE SET status = EXCLUDED.status, updated_at = EXCLUDED.updated_at, seen_at = NULL, active_at = NULL`,
+		sc.orgID, sc.userID, status, now); err != nil {
 		return err
 	}
 	// The CRM keeps each change, with when it was made, for attendance and timesheets. A failure there never stops the status:
 	// the change waits and is sent again (sendStatuses) until the CRM takes it.
 	if _, err := s.st.db.Exec(ctx, `INSERT INTO waiting_statuses (org_id, user_id, status, at) VALUES ($1, $2, $3, $4)`,
-		sc.orgID, sc.userID, status, s.now()); err != nil {
+		sc.orgID, sc.userID, status, now); err != nil {
 		return err
 	}
 	if err := s.sendStatuses(ctx, sc.orgID, sc.userID); err != nil {
@@ -263,6 +266,29 @@ func (s *server) sendStatuses(ctx context.Context, org, user string) error {
 	return first
 }
 
+// teamsOf is the teams a person is in, asked once a minute: a lead's live board asks for everybody every five seconds.
+func (s *server) teamsOf(ctx context.Context, user, org string) ([]string, error) {
+	key := org + "|" + user
+	if kept, ok := s.teams.Load(key); ok && s.now().Before(kept.(keptTeams).until) {
+		return kept.(keptTeams).ids, nil
+	}
+	g, err := s.rules.grant(ctx, user, org, false)
+	if err != nil {
+		return nil, err
+	}
+	kept := keptTeams{until: s.now().Add(time.Minute)}
+	if g.Allowed {
+		kept.ids = g.TeamIDs
+	}
+	s.teams.Store(key, kept)
+	return kept.ids, nil
+}
+
+type keptTeams struct {
+	ids   []string
+	until time.Time
+}
+
 // teamStatus is GET /api/v1/status: everyone's status for the owner, admins and team leads (who see their team's at work, D152);
 // the person's own for anyone else.
 func (s *server) teamStatus(ctx context.Context, sc scope) ([]personStatus, error) {
@@ -272,9 +298,25 @@ func (s *server) teamStatus(ctx context.Context, sc scope) ([]personStatus, erro
 		if err != nil {
 			return nil, err
 		}
-		ids, err = pgx.CollectRows(rows, pgx.RowTo[string])
+		all, err := pgx.CollectRows(rows, pgx.RowTo[string])
 		if err != nil {
 			return nil, err
+		}
+		if sc.runsAgency() {
+			return s.statusesOf(ctx, sc.orgID, all)
+		}
+		// A lead's: the people of the teams they lead. Who is in a team is the authorization service's to say.
+		for _, user := range all {
+			if user == sc.userID {
+				continue
+			}
+			teams, err := s.teamsOf(ctx, user, sc.orgID)
+			if err != nil {
+				return nil, err
+			}
+			if slices.ContainsFunc(teams, sc.leadsTeam) {
+				ids = append(ids, user)
+			}
 		}
 	}
 	return s.statusesOf(ctx, sc.orgID, ids)

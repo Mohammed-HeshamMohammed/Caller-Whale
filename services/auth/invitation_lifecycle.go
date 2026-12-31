@@ -114,12 +114,12 @@ func (s *server) markBlocked(r *http.Request, items []invitation) {
 type invitationSettings struct {
 	ValidDays int `json:"valid_days"`
 	DailyCap  int `json:"daily_cap"`
-	// Team leads' invitations wait for the owner's approval (invite_requests.go).
+	// Team leads' invitations wait for the owner's approval (invite_requests.go), unless the owner turned that off.
 	LeadsNeedApproval bool `json:"leads_need_approval"`
 }
 
 func (s *server) invitationSettings(ctx context.Context, org string) (invitationSettings, error) {
-	settings := invitationSettings{ValidDays: 7, DailyCap: 50}
+	settings := invitationSettings{ValidDays: 7, DailyCap: 50, LeadsNeedApproval: true}
 	err := s.db.QueryRow(ctx, "SELECT valid_days, daily_cap, leads_need_approval FROM workspace_invitation_settings WHERE org_id=$1", org).Scan(&settings.ValidDays, &settings.DailyCap, &settings.LeadsNeedApproval)
 	if errors.Is(err, pgx.ErrNoRows) {
 		err = nil

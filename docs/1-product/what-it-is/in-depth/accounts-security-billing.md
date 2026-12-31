@@ -111,7 +111,7 @@ flowchart TB
 | **Withdrawing** | The invitation leaves the list and its link is wiped. |
 | **Copy link** | A waiting invitation's link can be copied again. A link with a random key is made anew, so the one sent before stops working. |
 | **Used and ended links** | Used invitations stay listed for a week, saying who used them; an ended link says it no longer works. |
-| **Team leads' invitations** | The owner can make them wait for an approval before they are sent. |
+| **Team leads' invitations** | They wait for the owner's approval before they are sent, unless the owner turns that off. |
 | **Access that ends** | An invitation, a staff role or a place in an agency can end after 1 to 365 days. Both people are emailed two days before. It ends even if whoever set it has since left. Never the owner or a founder. |
 | **Second approval** | A management invitation that gives system admin or an agency does nothing until the owner or cofounder approves it. What the owner and cofounder send themselves does not wait. |
 | **Access history** | Who was invited, accepted, changed or removed, and when; kept two years. |

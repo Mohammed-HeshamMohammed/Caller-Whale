@@ -2,6 +2,7 @@ package crm
 
 import (
 	"context"
+	"fmt"
 	"strconv"
 	"strings"
 	"testing"
@@ -133,6 +134,13 @@ func TestADealIsSharedWithAClient(t *testing.T) {
 	if page, first := gets(cara); len(page)+len(first) != 0 {
 		t.Fatalf("a deal not shared reaches the client: %v %v", page, first)
 	}
+	// Showing it is no change of its price or date, and the lead's history says none.
+	e.want(share(true), "applied")
+	_, told := e.call(alice, orgA, "GET", "/api/v1/leads/"+lead+"/history", nil)
+	if last := told["events"].([]any)[0].(map[string]any); fmt.Sprint(last["action"], last["was"], last["now"]) != "deal.shared_with_clientmap[] map[]" {
+		t.Fatalf("the history of a deal shown to the client: %v", last)
+	}
+	e.want(share(false), "applied")
 	e.want(share(true), "applied")
 	page, first := gets(cara)
 	_, changed := e.raw(cara, orgA, "GET", since, nil, nil)

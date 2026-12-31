@@ -133,6 +133,24 @@ func TestTeamNumbersHoursStatusAndInboundRinging(t *testing.T) {
 			t.Fatalf("%s got somebody else's status as their own: %v", who, out["mine"])
 		}
 	}
+	// A team lead sees the people of the teams they lead, and no one of another team.
+	g = rules.grants[teamLead+"|"+e.org]
+	g.ManagedTeamIDs = []string{teamA}
+	rules.grants[teamLead+"|"+e.org] = g
+	g.ManagedTeamIDs, g.TeamIDs = nil, []string{teamA}
+	rules.grants[agent+"|"+e.org] = g
+	g.TeamIDs = []string{teamB}
+	rules.grants[other+"|"+e.org] = g
+	_, seen := e.callAs(teamLead, "GET", "/api/v1/status", nil)
+	if text := fmt.Sprint(seen["people"]); len(seen["people"].([]any)) != 2 || !strings.Contains(text, agent) || !strings.Contains(text, teamLead) {
+		t.Fatalf("a team lead sees their team: %v", seen["people"])
+	}
+	// Someone moved to another team leaves the lead's list within a minute.
+	rules.grants[agent+"|"+e.org] = g
+	e.advance(time.Minute)
+	if _, seen = e.callAs(teamLead, "GET", "/api/v1/status", nil); len(seen["people"].([]any)) != 1 {
+		t.Fatalf("a team lead sees someone who left their team: %v", seen["people"])
+	}
 	// With every number taken away there is nothing to call from, and the page can say so before somebody tries.
 	if _, err := e.s.st.db.Exec(t.Context(), "DELETE FROM numbers"); err != nil {
 		t.Fatal(err)

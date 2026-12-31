@@ -45,7 +45,7 @@ func TestWhoMayActOnWhom(t *testing.T) {
 		{"a manager cannot suspend another team's agent", manager, actSuspend, otherAgent, "", false},
 		{"a manager cannot remove their agent", manager, actRemove, ownAgent, "", false},
 		{"a manager cannot move their agent", manager, actChange, ownAgent, "", false},
-		{"a manager does not invite", manager, actInvite, nil, "caller", false},
+		{"a manager does not invite outside a team", manager, actInvite, nil, "caller", false},
 		{"a manager does not manage teams", manager, actTeams, nil, "", false},
 		{"a manager cannot touch a client", manager, actSuspend, client, "", false},
 		{"a solo operator invites a client", solo, actInvite, nil, "client", true},

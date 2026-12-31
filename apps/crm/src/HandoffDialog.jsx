@@ -18,7 +18,8 @@ let knownForm = null;
 export function HandoffDialog({ lead, onClose, onSent, fillOnly = false }) {
   const { state, dispatch, notify } = useCrm();
   const people = teamNames(state).filter(name => name !== ROLES[state.role].person);
-  const [draft] = useState(() => loadDraft(lead.id));
+  const me = state.remote?.user.id || "";
+  const [draft] = useState(() => loadDraft(me, lead.id));
   const [recipient, setRecipient] = useState(people[0] || "");
   const [note, setNote] = useState(draft?.note ?? (lead.motivation || ""));
   const [extra, setExtra] = useState(draft?.extra || "");
@@ -47,7 +48,7 @@ export function HandoffDialog({ lead, onClose, onSent, fillOnly = false }) {
   const ready = Boolean(recipient) && !open && form !== null && words !== "" && missing.length === 0;
   const set = (id, value) => setAnswers(current => ({ ...current, [id]: value }));
 
-  const keep = () => saveDraft(lead.id, { answers, extra, note });
+  const keep = () => saveDraft(me, lead.id, { answers, extra, note });
 
   return (
     <Modal title={fillOnly ? "Handoff form" : "Give the next person a good start."} onClose={onClose}>
@@ -85,7 +86,7 @@ export function HandoffDialog({ lead, onClose, onSent, fillOnly = false }) {
                 }
               : {}),
           });
-          clearDraft(lead.id);
+          clearDraft(me, lead.id);
           notify("Handoff requested");
           onSent?.();
         }}

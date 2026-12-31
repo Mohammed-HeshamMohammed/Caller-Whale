@@ -2,6 +2,7 @@ import { wallTimeInstant } from "./data.ts";
 import { useEffect, useState } from "react";
 import { DISPOSITIONS, answerIncoming, declineIncoming, dialLead, hangUp, phoneConnected, skipWrapUp, startPhone, toggleMute, usePhone, wrapUp } from "./remote/phone.ts";
 import { useCrm } from "./context.jsx";
+import { capability } from "./model.ts";
 import { useRing } from "./SoundCheck.jsx";
 import { Button, Select, formatPhone } from "./ui.jsx";
 
@@ -23,7 +24,8 @@ export function PhonePanel() {
   const [notes, setNotes] = useState("");
   const [busy, setBusy] = useState(false);
   useRing(Boolean((phone.call && !phone.call.answered) || (phone.incoming && !phone.incoming.answering)));
-  useEffect(() => { if (phoneConnected()) void startPhone(); }, []);
+  const calls = capability(state, "call");
+  useEffect(() => { if (phoneConnected()) void startPhone(calls); }, [calls]);
   useEffect(() => { if (phone.call || phone.wrapUp || phone.incoming) setOpen(true); }, [phone.call, phone.wrapUp, phone.incoming]);
 
   const finish = async event => {

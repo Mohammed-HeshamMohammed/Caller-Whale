@@ -45,6 +45,8 @@ const leadsOf = (team: Team) => team.manager_ids?.length ? team.manager_ids : te
 /** Shows a row that just opened, when it opened past the edge of the screen. */
 const intoView = (row: HTMLTableRowElement | null) => row?.scrollIntoView({ block: "nearest" });
 const workspaceRoles = ["manager", "caller", "closer", "client"];
+/** Whom a team lead (`leadId`) invites, into the teams they lead. The agency's owner approves each one before it is sent, unless they turned that off. */
+const leadsInvite = ["caller", "closer"];
 /** Callers and closers sit in exactly one team, under that team's manager. */
 const agentRoles = ["caller", "closer", "researcher"];
 const isAgent = (role: string) => agentRoles.includes(role);
@@ -82,9 +84,9 @@ async function call(auth: Auth, base: string, method: string, path: string, body
 /** InviteManager invites workspace members, or (scope "platform") someone into the management with one link. The owner and cofounder
  * (founder) can make that link also place the person in their own agency (myOrgId) and give them an agency of their own; a system
  * admin invites testers. */
-export function InviteManager({ auth, authBase, scope, orgId = "", founder = false, myOrgId = "" }: { auth: Auth; authBase: string; scope: "platform" | "workspace"; orgId?: string; founder?: boolean; myOrgId?: string }) {
+export function InviteManager({ auth, authBase, scope, orgId = "", founder = false, myOrgId = "", leadId = "" }: { auth: Auth; authBase: string; scope: "platform" | "workspace"; orgId?: string; founder?: boolean; myOrgId?: string; leadId?: string }) {
   const path = scope === "platform" ? "/v1/admin/invitations" : `/v1/orgs/${orgId}/invitations`;
-  const [roles, setRoles] = useState(scope === "platform" ? (founder ? ["tester", "support", "viewer", "system_admin", ""] : ["tester"]) : workspaceRoles);
+  const [roles, setRoles] = useState(scope === "platform" ? (founder ? ["tester", "support", "viewer", "system_admin", ""] : ["tester"]) : leadId ? leadsInvite : workspaceRoles);
   const [items, setItems] = useState<Invitation[]>([]);
   const [email, setEmail] = useState("");
   // A management invitation's link can carry a name instead of the random one (an open link's gets ten random characters after it).
@@ -114,7 +116,11 @@ export function InviteManager({ auth, authBase, scope, orgId = "", founder = fal
   const [seatAsks, setSeatAsks] = useState<{ id: string; name: string; for_email: string; created_at: number }[]>([]);
   const loadAsks = () => { if (scope === "workspace") call(auth, authBase, "GET", `/v1/orgs/${orgId}/seat-requests`).then(result => setSeatAsks(result.requests || []), () => setSeatAsks([])); };
   useEffect(loadAsks, [auth, authBase, orgId, scope]);
-  useEffect(() => { if (scope === "workspace") call(auth, authBase, "GET", `/v1/orgs/${orgId}/teams`).then(result => setTeams(result.teams || []), () => setTeams([])); }, [auth, authBase, orgId, scope]);
+  useEffect(() => { if (scope === "workspace") call(auth, authBase, "GET", `/v1/orgs/${orgId}/teams`).then(result => {
+    const found: Team[] = result.teams || [], own = leadId ? found.filter(team => leadsOf(team).includes(leadId)) : found;
+    setTeams(own);
+    if (leadId && own.length === 1) setTeamId(own[0].team_id);
+  }, () => setTeams([])); }, [auth, authBase, orgId, scope, leadId]);
   const needsTeam = scope === "workspace" && isAgent(role);
   // An admin or a team lead takes a seat on the plan only when they will make calls themselves.
   const mayManage = scope === "workspace" && onlyManages([role]);
@@ -237,14 +243,14 @@ export function InviteManager({ auth, authBase, scope, orgId = "", founder = fal
   };
   const waitingCount = items.filter(item => !item.status || item.status === "pending" || item.status === "blocked" || item.status === "requested").length;
   return <section className="admin-manage card" aria-label={`${scope} invitations`}>
-    <div><h2>Invite {scope === "platform" ? "someone to the management" : "workspace members"}</h2><p className="muted">{scope === "platform" ? `Make a link and send it any way you like. Access starts when they open it and sign in or sign up.${founder ? "" : " System admins invite testers."}` : <>Access starts as soon as they open the link and sign in, or sign up, with this email. Invitations last <select aria-label="How long invitations last" value={validDays} disabled={busy} onChange={event => void saveDays(Number(event.target.value))}>{[1, 2, 3, 5, 7, 10, 14, 21, 30].map(days => <option key={days} value={days}>{days} {days === 1 ? "day" : "days"}</option>)}</select>. Each can be resent three times (once an hour) and extended twice.</>}</p>{scope === "workspace" && ownerView && <label className="invite-approval"><input type="checkbox" checked={leadsNeedApproval} disabled={busy} onChange={event => void saveApproval(event.target.checked)} /> Team leads' invitations need my approval before they are sent</label>}</div>
+    <div><h2>Invite {scope === "platform" ? "someone to the management" : "workspace members"}</h2><p className="muted">{scope === "platform" ? `Make a link and send it any way you like. Access starts when they open it and sign in or sign up.${founder ? "" : " System admins invite testers."}` : leadId ? "Callers and closers join the team you lead. The invitation is emailed once the agency's owner approves it, unless they let team leads send without asking. Each can be resent three times (once an hour) and extended twice." : <>Access starts as soon as they open the link and sign in, or sign up, with this email. Invitations last <select aria-label="How long invitations last" value={validDays} disabled={busy} onChange={event => void saveDays(Number(event.target.value))}>{[1, 2, 3, 5, 7, 10, 14, 21, 30].map(days => <option key={days} value={days}>{days} {days === 1 ? "day" : "days"}</option>)}</select>. Each can be resent three times (once an hour) and extended twice.</>}</p>{scope === "workspace" && ownerView && <label className="invite-approval"><input type="checkbox" checked={leadsNeedApproval} disabled={busy} onChange={event => void saveApproval(event.target.checked)} /> Team leads' invitations need my approval before they are sent</label>}</div>
     {second.prompt}<div className={scope === "platform" ? "invite-split" : undefined}><form className="invite-form" onSubmit={invite}>
       <div className="invite-grid">
         <label className="wide"><span>Email address{scope === "platform" && <small> optional</small>}</span><input maxLength={254} type="email" required={scope !== "platform"} value={email} onChange={event => setEmail(event.target.value)} placeholder="nour@example.com" />{scope === "platform" && <small>{email.trim() ? "Only this address can use the link, once, for 7 days." : "Left empty, you get an open link: the first person to use it gets the access, once, within 24 hours. A new account confirms its email first."}</small>}</label>
         <label><span>{scope === "platform" ? "Management role" : "Role"}</span><select value={role} onChange={event => setRole(event.target.value)}>{roles.map(value => <option key={value} value={value}>{scope === "platform" ? (value ? staffRoleLabel(value) : "No staff role") : roleLabel(value)}</option>)}</select></label>
         <label><span>Access lasts</span><select value={accessDays} onChange={event => setAccessDays(Number(event.target.value))}>{accessLengths.map(days => <option key={days} value={days}>{lengthWords(days)}</option>)}</select></label>
         {needsTeam && <label><span>Team</span><select required value={teamId} onChange={event => setTeamId(event.target.value)}><option value="">Choose a team</option>{teams.map(team => <option key={team.team_id} value={team.team_id}>{team.name}</option>)}</select></label>}
-        {needsTeam && teams.length === 0 && <p className="muted wide">Callers, closers and researchers join a team. Create a team in Teams and members first.</p>}
+        {needsTeam && teams.length === 0 && <p className="muted wide">{leadId ? "You do not lead a team yet. The agency's owner names each team's lead." : "Callers, closers and researchers join a team. Create a team in Teams and members first."}</p>}
         {scope === "workspace" && role === "manager" && teams.length > 0 && <div className="wide pick-field"><span>Teams they will lead <small>optional</small></span><PickMany label="Teams they will lead" empty="Choose later" choices={teams.map(team => ({ value: team.team_id, label: team.name }))} value={leadTeams} onChange={setLeadTeams} /></div>}
         {mayManage && <label className="wide check"><input type="checkbox" checked={willCall} onChange={event => setWillCall(event.target.checked)} /> <span>They will also make calls <small>This takes a seat. Without it, managing is free.</small></span></label>}
       </div>

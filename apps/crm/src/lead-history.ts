@@ -16,6 +16,7 @@ const ONE_LINE: Record<string, string> = {
   "lead.created": "Added this lead",
   "lead.shared": "Changed who outside the team sees this lead",
   "lead.shared_with_client": "Changed whether the client sees this lead",
+  "deal.shared_with_client": "Changed whether the client sees this deal",
   "lead.merged": "Another copy of this lead was merged into it",
   "lead.unmerged": "Took a merged copy out of this lead again",
   "lead.emailed": "Sent an email",

@@ -88,6 +88,8 @@ import {
   MoreMenu,
   usePresence,
   count,
+  counted,
+  placeOf,
 } from "./ui.jsx";
 
 /** The nine outcomes in three groups, so a caller finds the one that fits without reading all nine. */
@@ -364,7 +366,7 @@ export function Calls({ target }) {
   return (
     <>
       <div className="calls-heading">
-        <PageHeader title="Calls" description={`${leads.length} in your queue${dueCount ? ` · ${dueCount} due now` : ""} · ${todaysCalls} ${todaysCalls === 1 ? "call" : "calls"} today${todaysCalls ? ` · ${todaysReached} reached` : ""}${autoDial ? " · Auto dial is on" : ""}`} titleAside={<Segmented label="Calls view" value={callsView} options={["Call queue", "Call log"]} onChange={value => navigate(route.split("?")[0] + (value === "Call log" ? "?view=log" : ""))} />}>
+        <PageHeader title="Calls" description={`${count(leads.length)} in your queue${dueCount ? ` · ${count(dueCount)} due now` : ""} · ${todaysCalls} ${todaysCalls === 1 ? "call" : "calls"} today${todaysCalls ? ` · ${todaysReached} reached` : ""}${autoDial ? " · Auto dial is on" : ""}`} titleAside={<Segmented label="Calls view" value={callsView} options={["Call queue", "Call log"]} onChange={value => navigate(route.split("?")[0] + (value === "Call log" ? "?view=log" : ""))} />}>
           <Button
             icon={autoDial ? Pause : Play}
             variant="auto-dial-button"
@@ -381,7 +383,7 @@ export function Calls({ target }) {
         <Card
           title="Your call queue"
           subtitle={
-            (bigWorkspace ? count(serverCallable) : leads.length) +
+            count(bigWorkspace ? serverCallable : leads.length) +
             ((bigWorkspace ? serverCallable : leads.length) === 1 ? " lead" : " leads") +
             (activeList ? " in " + (lists.find(item => item.id === activeList)?.name || "this list") : " across your lists")
           }
@@ -457,7 +459,7 @@ export function Calls({ target }) {
                 </div>
                 <h2>{lead.name}</h2>
                 <p>
-                  {lead.address} · {lead.city}, {lead.region}
+                  {[lead.address, placeOf({ city: lead.city, region: lead.region })].filter(Boolean).join(" · ")}
                 </p>
                 <div className="call-dial-row">
                   <div className="dial-number">{phoneShown(lead.phone)}</div>
@@ -526,7 +528,7 @@ export function Calls({ target }) {
                     </Button>
                     {!lead.adHoc && capability(state, "handoff") && canEditLead(state, lead.id) && (
                       <Button icon={ClipboardText} onClick={() => setFillingForm(true)}>
-                        {loadDraft(lead.id) ? "Handoff form · saved" : "Handoff form"}
+                        {loadDraft(state.remote?.user.id || "", lead.id) ? "Handoff form · saved" : "Handoff form"}
                       </Button>
                     )}
                   </div>
@@ -756,11 +758,12 @@ export function Handoffs() {
             <button type="button" className="text-link" onClick={() => navigate("work/handoffs")}>Show everyone's</button>
           </span>
         )}
-        <span className="result-count">{count(forPerson ? items.length : total)} handoffs</span>
+        <span className="result-count">{counted(forPerson ? items.length : total, "handoff")}</span>
       </div>
       <div className="handoff-grid">
         {items.map(item => {
           const lead = visible.get(item.leadId);
+          const mine = item.from === ROLES[state.role].person;
           const canAccept = capability(state, "accept") && (["owner", "solo", "manager"].includes(state.role) || item.to === ROLES[state.role].person);
           return (
             <Card key={item.id} title={lead.name} subtitle={lead.address} action={<Status value={item.status} />}>
@@ -802,7 +805,7 @@ export function Handoffs() {
                     >
                       Accept handoff
                     </Button>
-                    <Button
+                    {!mine && <Button
                       disabled={!state.online}
                       onClick={() => {
                         dispatch({ type: "ACCEPT", id: item.id, decline: true });
@@ -810,8 +813,19 @@ export function Handoffs() {
                       }}
                     >
                       Decline
-                    </Button>
+                    </Button>}
                   </>
+                )}
+                {item.status === "Requested" && mine && (
+                  <Button
+                    disabled={!state.online}
+                    onClick={() => {
+                      dispatch({ type: "HANDOFF_CANCEL", id: item.id });
+                      notify("Handoff cancelled. The lead stays with you.");
+                    }}
+                  >
+                    Cancel handoff
+                  </Button>
                 )}
                 <Button onClick={() => navigate("work/leads/" + lead.id)}>
                   Open lead <ArrowUpRight size={16} />
@@ -1172,7 +1186,7 @@ export function Deals({ id }) {
                 <small>{percent}% of the offer</small>
               </li>
               <li className={isOverdue(deal) ? "is-warn" : ""}>
-                <span>{isClosed(deal) ? "Closed" : "Closes in"}</span>
+                <span>{isClosed(deal) ? "Closed" : daysTo(deal.closeDate) > 0 ? "Closes in" : "Target close"}</span>
                 <strong>{closesIn(deal)}</strong>
               </li>
             </ul>
@@ -1664,7 +1678,7 @@ export function Tasks({ create = false }) {
             {leadById.get(onlyLead)?.address || "One lead"} <X size={13} />
           </button>
         )}
-        <span className="result-count">{count(total)} tasks</span>
+        <span className="result-count">{counted(total, "task")}</span>
       </div>
       <Card className="table-card">
         <div className="task-list">
@@ -1895,7 +1909,7 @@ export function Calendar() {
                       (value === selected ? "selected " : "") +
                       (value === today() ? "today" : "")
                     }
-                    aria-label={value + ", " + found.length + " tasks"}
+                    aria-label={value + ", " + counted(found.length, "task")}
                     aria-pressed={value === selected}
                     onClick={() => setSelected(value)}
                   >

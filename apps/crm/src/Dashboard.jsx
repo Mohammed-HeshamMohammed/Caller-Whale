@@ -2,13 +2,13 @@ import { ImportStrip } from "./ImportStrip.jsx";
 import { ArrowUpRight, ChatCircle, Phone, CheckCircle, Clock, Users, Handshake, ShieldCheck, Database, HardDrives, GearSix, Plus, Target } from "@phosphor-icons/react";
 import { Suspense, lazy, useEffect, useState } from "react";
 const MyReviews = lazy(() => import("./Quality.jsx").then(module => ({ default: module.MyReviews })));
-import { ROLES, greeting, today } from "./data.ts";
-import { callbackLabel, capability, conversationPath, dayLabel, leadCounts, personalProfile, visibleLeads, visibleTasks, visibleThreads } from "./model.ts";
+import { ROLES, greeting, shownAt, today } from "./data.ts";
+import { callbackLabel, capability, closesLabel, conversationPath, dayLabel, leadCounts, personalProfile, visibleLeads, visibleTasks, visibleThreads } from "./model.ts";
 import { useCrm } from "./context.jsx";
 import { activeTeam } from "./team-switch.ts";
 import { ClientFigures } from "./Clients.jsx";
 import { needsGoal, openGoals, useGoals } from "./remote/goals.ts";
-import { Badge, Button, Card, Empty, LeadLink, RoundButton, Status, count, money, PageHeader, propertyFacts } from "./ui.jsx";
+import { Badge, Button, Card, Empty, LeadLink, RoundButton, Status, count, counted, figure, money, PageHeader, propertyFacts } from "./ui.jsx";
 
 // The chart library is the largest dependency, so the dashboard paints first and the chart follows.
 const CallActivityChart = lazy(() => import("./CallActivityChart.jsx").then(module => ({ default: module.CallActivityChart })));
@@ -124,10 +124,10 @@ export function Dashboard() {
       <PageHeader
         title={isClient ? "Your properties" : greeting() + ", " + personalProfile(state).name.split(" ")[0]}
         description={
-          isClient ? "Your approved records, updates, and next steps in one place." : count(activeCount) + " active leads · " + count(openTasks) + " open next steps"
+          isClient ? "Your approved records, updates, and next steps in one place." : counted(activeCount, "active lead") + " · " + counted(openTasks, "open next step")
         }
       >
-        <span className="date-label">{new Intl.DateTimeFormat("en-US", { weekday: "long", month: "long", day: "numeric" }).format(new Date())}</span>
+        <span className="date-label">{shownAt(new Date(), { weekday: "long", month: "long", day: "numeric" }, "en-US")}</span>
         {capability(state, "edit") && (
           <Button variant="primary new-action" icon={Plus} onClick={() => navigate("work/leads/new")}>
             New lead
@@ -333,7 +333,7 @@ export function Dashboard() {
                   <div>
                     <strong>{leadById[deal.leadId]?.address}</strong>
                     <small>
-                      {deal.stage} · {money(deal.amount)} · closes {deal.closeDate}
+                      {[deal.stage, money(deal.amount), closesLabel(deal.closeDate)].filter(Boolean).join(" · ")}
                     </small>
                   </div>
                   <Button onClick={() => navigate("work/leads/" + deal.leadId)}>
@@ -483,7 +483,7 @@ function Metric({ label, value, detail, icon: Icon, onClick }) {
         <span>{label}</span>
         <Icon size={20} weight="light" />
       </div>
-      <strong>{value}</strong>
+      <strong style={figure(value)}>{value}</strong>
       <small>{detail}</small>
     </button>
   );

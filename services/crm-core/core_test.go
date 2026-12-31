@@ -261,6 +261,12 @@ func TestAHandoffMovesTheLeadOnlyWhenAccepted(t *testing.T) {
 	if res := e.op(bob, orgA, "handoff.decide", map[string]any{"id": req["id"], "decision": "accept"}); res["status"] != "rejected" {
 		t.Fatalf("the requester accepting: %v", res)
 	}
+	// He can take it back while it waits, and ask again; once taken back it cannot be accepted.
+	e.want(e.op(bob, orgA, "handoff.decide", map[string]any{"id": req["id"], "decision": "cancel"}), "applied")
+	if res := e.op(alice, orgA, "handoff.decide", map[string]any{"id": req["id"], "decision": "accept"}); res["status"] != "rejected" {
+		t.Fatalf("accepting a cancelled handoff: %v", res)
+	}
+	req = e.want(e.op(bob, orgA, "handoff.request", map[string]any{"lead_id": lead, "to_user": alice, "note": "Ready now."}), "applied")
 	e.want(e.op(alice, orgA, "handoff.decide", map[string]any{"id": req["id"], "decision": "accept"}), "applied")
 	var assignee, stage string
 	if err := e.admin.QueryRow(context.Background(), `SELECT assignee_id::text, stage FROM crm.leads WHERE id = $1`, lead).Scan(&assignee, &stage); err != nil || assignee != alice || stage != "Qualified" {

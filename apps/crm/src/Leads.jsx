@@ -10,7 +10,7 @@ import { AssignLeadsDialog } from "./AssignLeads.jsx";
 import { NumberChoice, showNumber } from "./PhoneNumbers.jsx";
 import { LeadShare, SharedDeal, usePartnersApart } from "./Clients.jsx";
 import { noLeadsYet } from "./clients.ts";
-import { archivedLeads, callbackLabel, canEditLead, capability, companyName, noteSeenBy, scopedLeads, uid, visibleLeads, teamNames, assignableNames } from "./model.ts";
+import { archivedLeads, callbackLabel, canEditLead, capability, closesLabel, companyName, noteSeenBy, scopedLeads, uid, visibleLeads, teamNames, assignableNames } from "./model.ts";
 import { CallHistory, NewDealModal } from "./Work.jsx";
 import { HandoffDialog } from "./HandoffDialog.jsx";
 import { useCrm } from "./context.jsx";
@@ -45,6 +45,8 @@ import {
   Breadcrumb,
   ConfirmDialog,
   tidyCase,
+  count,
+  placeOf,
   formatPhone,
   propertyFacts,
   MoreMenu,
@@ -212,9 +214,8 @@ export function Leads() {
       <PageHeader
         title={client ? "Shared properties" : "Leads"}
         description={
-          (serverMode ? served.total : leads.length).toLocaleString() +
-          (serverMode ? (served.total === 1 ? " lead" : " leads") : leads.length === 1 ? " lead" : " leads") +
-          (!serverMode && !client ? ` · ${leads.filter(callbackDue).length} with a callback due · ${leads.filter(lead => !lead.calls?.length).length} never called` : "")
+          (total => total.toLocaleString() + (client ? (total === 1 ? " property" : " properties") : total === 1 ? " lead" : " leads"))(serverMode ? served.total : leads.length) +
+          (!serverMode && !client ? ` · ${count(leads.filter(callbackDue).length)} with a callback due · ${count(leads.filter(lead => !lead.calls?.length).length)} never called` : "")
         }
       >
         {(capability(state, "export") || editable) && (
@@ -399,7 +400,7 @@ export function Leads() {
                   <>
                     <span>{tidyCase(lead.address)}</span>
                     <small>
-                      {tidyCase(lead.city)}, {lead.region} {lead.zip}
+                      {placeOf(lead)}
                     </small>
                   </>
                 ),
@@ -567,7 +568,7 @@ export function LeadDetail({ id }) {
       </Empty>
     );
   const client = state.role === "client";
-  const dials = Boolean(state.remote) && !client && phoneConnected() && Boolean(lead.phone); // "Call" calls from here, so the queue's button has its own name
+  const dials = Boolean(state.remote) && !client && capability(state, "call") && phoneConnected() && Boolean(lead.phone); // "Call" calls from here, so the queue's button has its own name
   const editable = canEditLead(state, id);
   const notes = lead.notes.filter(item => !client || ["shared", "partner"].includes(item.visibility));
   const activities = withChanges(state.activities.filter(item => item.leadId === id), changes);
@@ -665,7 +666,7 @@ export function LeadDetail({ id }) {
               </div>
               <h2>{lead.address}</h2>
               <p>
-                {lead.city}, {lead.region} {lead.zip}
+                {placeOf(lead)}
               </p>
               <div className="property-facts">
                 {propertyFacts(lead).map(fact => (
@@ -731,7 +732,7 @@ export function LeadDetail({ id }) {
                     }}
                   >
                     <label className="sr-only" htmlFor="lead-note">
-                      Add a lead note
+                      {client ? "Write a note the agency sees" : "Add a lead note"}
                     </label>
                     <textarea maxLength={20000}
                       id="lead-note"
@@ -947,7 +948,7 @@ export function LeadDetail({ id }) {
                 <button type="button" className="deal-row" key={deal.id} onClick={() => navigate("work/deals/" + deal.id)}>
                   <div>
                     <strong>{money(deal.amount)}</strong>
-                    <small>Close by {deal.closeDate}</small>
+                    <small>{deal.closeDate ? closesLabel(deal.closeDate).replace(/^c/, "C") : "No target close date"}</small>
                   </div>
                   <Badge>{deal.stage}</Badge>
                 </button>
@@ -1016,8 +1017,8 @@ export function LeadDetail({ id }) {
             <p className="body-copy">
               {client ? (
                 (companyName(state) || "Your project team") + " has approved this property for your review."
-              ) : lead.datasetId && state.datasets.some(item => item.id === lead.datasetId) ? (
-                <button type="button" className="text-link" onClick={() => navigate("lists/" + lead.datasetId)}>
+ ) : lead.datasetId && state.datasets.some(item => item.id === lead.datasetId) ? (
+                !ROLES[state.role].pages.includes("lists") ? state.datasets.find(item => item.id === lead.datasetId).name : <button type="button" className="text-link" onClick={() => navigate("lists/" + lead.datasetId)}>
                   {state.datasets.find(item => item.id === lead.datasetId).name} <ArrowUpRight size={13} />
                 </button>
               ) : (

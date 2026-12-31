@@ -30,11 +30,13 @@ function WorkspaceOverview({ auth, authBase, orgId, owner, pays, open }: { auth:
   const [planError, setPlanError] = useState("");
   const [people, setPeople] = useState<Members | null>(null);
   const [asked, setAsked] = useState(false); // they asked to see the plans
+  const [toApprove, setToApprove] = useState(0); // team leads' invitations, which are sent only once the owner says yes
   const loadPlan = useCallback(() => { authCall(auth, authBase, `/v1/orgs/${orgId}/standing`).then(found => { setPlan(found); setPlanError(""); }, error => setPlanError(error.message)); }, [auth, authBase, orgId]);
   useEffect(() => {
     loadPlan();
     authCall(auth, authBase, `/v1/orgs/${orgId}/members`).then(setPeople, () => setPeople(null));
-  }, [auth, authBase, orgId, loadPlan]);
+    if (owner) authCall(auth, authBase, `/v1/orgs/${orgId}/overview-card`).then(card => setToApprove(card.invitations_waiting_approval || 0), () => setToApprove(0));
+  }, [auth, authBase, orgId, owner, loadPlan]);
   const payment = usePayment(auth, authBase, orgId, pays, plan, loadPlan);
   const canBuy = Boolean(payment.billing?.open && payment.billing.buy);
   // The plans open by themselves for an agency that has none, needs to pay or has a trial about to end; otherwise when asked for.
@@ -49,6 +51,7 @@ function WorkspaceOverview({ auth, authBase, orgId, owner, pays, open }: { auth:
   return <div className="dashboard-page">
     <PendingInvitations auth={auth} authBase={authBase} />
     <PaymentNotes payment={payment} />
+    {toApprove > 0 && <p className="notice" role="status"><strong>{toApprove === 1 ? "1 invitation waits" : `${toApprove} invitations wait`} for your approval.</strong> A team lead sent {toApprove === 1 ? "it" : "them"}; nothing is emailed before you say yes. <button type="button" className="staff-text-button" onClick={() => open("invitations")}>Review {toApprove === 1 ? "it" : "them"} →</button></p>}
     {pays && <SeatChoice key={plan?.seats} auth={auth} authBase={authBase} orgId={orgId} />}
     {choosing && <ChoosePlan payment={payment} plan={plan} calling={calling} asked={asked} />}
     {owner && <SurveyCard auth={auth} authBase={authBase} orgId={orgId} />}
@@ -138,7 +141,7 @@ export function WorkspaceDashboard({ access, auth, authBase, me, onSaved }: { ac
         {view === "overview" && <WorkspaceOverview key={space.org_id} auth={auth} authBase={authBase} orgId={space.org_id} owner={owner} pays={Boolean(space.business_owner)} open={open} />}
         {view === "team" && <WorkspaceManager key={space.org_id} auth={auth} authBase={authBase} orgId={space.org_id} myId={me.id} />}
         {view === "numbers" && owner && <MyPhoneNumbers key={space.org_id} auth={auth} authBase={authBase} orgId={space.org_id} owner={Boolean(space.business_owner)} />}
-        {view === "invitations" && canInvite && <InviteManager key={space.org_id} auth={auth} authBase={authBase} scope="workspace" orgId={space.org_id} />}
+        {view === "invitations" && canInvite && <InviteManager key={space.org_id} auth={auth} authBase={authBase} scope="workspace" orgId={space.org_id} leadId={owner ? "" : me.id} />}
         {view === "invitations" && canInvite && <AccessHistory key={`history-${space.org_id}`} auth={auth} authBase={authBase} scope="workspace" orgId={space.org_id} />}
         {view === "activity" && <TeamActivity key={space.org_id} auth={auth} orgId={space.org_id} />}
         {view === "support" && owner && <SupportChats key={space.org_id} auth={auth} authBase={authBase} orgId={space.org_id} />}

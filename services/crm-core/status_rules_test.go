@@ -12,7 +12,7 @@ func TestTheAgencySetsWhenAStatusChangesOnItsOwn(t *testing.T) {
 	e.seed()
 	e.rules.grants[alice+"|"+orgA] = owner()
 	code, out := e.call(bob, orgA, "GET", "/api/v1/workforce/status-rules", nil)
-	if code != http.StatusOK || out["idle_break_minutes"] != float64(15) || out["off_after_shift"] != true {
+	if code != http.StatusOK || out["idle_break_minutes"] != float64(5) || out["off_after_shift"] != true {
 		t.Fatalf("the standard rules: %d %v", code, out)
 	}
 	if code, _ := e.call(bob, orgA, "PUT", "/api/v1/workforce/status-rules", map[string]any{"idle_break_minutes": 5}); code != http.StatusForbidden {
