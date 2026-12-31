@@ -208,6 +208,50 @@ func TestACallThatComesInIsRecordedWhenTheOwnerRecordsCalls(t *testing.T) {
 	}
 }
 
+// Whoever is alone to take a call is rung for 30 seconds; with somebody after them, for 12.
+func TestTheOnlyPersonWhoCanTakeACallIsRungForLonger(t *testing.T) {
+	for name, c := range map[string]struct {
+		mate   string // the teammate's status; "" when there is none
+		rings  int
+		lasted time.Duration
+	}{
+		"alone":                {"", 1, 30 * time.Second},
+		"the teammate is off":  {"off", 1, 30 * time.Second},
+		"the teammate can too": {"available", 2, (12 + 20) * time.Second},
+	} {
+		t.Run(name, func(t *testing.T) {
+			e := newEnv(t)
+			e.answers(e.user, "owner-phone")
+			e.sim.NoPickUp = []string{"owner-phone", "mate-phone"}
+			lead := e.addLead("+15125551234")
+			e.crm.leads[lead].AssigneeID = e.user
+			if c.mate != "" {
+				mate := newUUID()
+				e.answers(mate, "mate-phone")
+				e.crm.leads[lead].TeamAgents = []string{mate}
+				if status, out := e.callAs(mate, "PUT", "/api/v1/status", map[string]any{"status": c.mate}); status != 200 {
+					t.Fatalf("status: %d %v", status, out)
+				}
+			}
+			call := e.comesIn("+15125551234", nil)
+			if len(call.Rung) != c.rings || call.AgentAnsweredAt != nil || call.VoicemailAt == nil {
+				t.Fatalf("whom it rang: %+v", call)
+			}
+			var lasted time.Duration
+			e.sim.mu.Lock()
+			for _, leg := range e.sim.calls {
+				if leg.parent != nil {
+					lasted += leg.t.Sub(leg.start)
+				}
+			}
+			e.sim.mu.Unlock()
+			if lasted.Round(time.Second) != c.lasted {
+				t.Fatalf("it rang for %v", lasted)
+			}
+		})
+	}
+}
+
 func TestACallNobodyTakesIsAMissedCallWithAVoicemail(t *testing.T) {
 	for _, reorder := range []bool{false, true} {
 		e := newEnv(t)

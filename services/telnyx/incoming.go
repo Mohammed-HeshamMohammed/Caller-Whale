@@ -15,8 +15,11 @@ import (
 	"github.com/jackc/pgx/v5"
 )
 
-// ringFor is how many seconds each person is rung, in turn: the caller never waits longer than these together.
+// ringFor is how many seconds each person is rung, in turn. The only one who can take the call (a Solo owner, say) is rung for ringAlone:
+// nobody comes after them.
 var ringFor = []int{12, 20}
+
+const ringAlone = 30
 
 const (
 	voicemailNotice  = "Sorry, nobody can take your call right now. Please leave a message after the beep, and we will call you back."
@@ -136,6 +139,11 @@ func (s *server) ringNext(ctx context.Context, c *callRow) {
 		}
 		seconds := ringFor[len(rung)]
 		rung = append(rung, person)
+		if len(rung) == 1 {
+			if next, err := s.inboundTarget(ctx, c.OrgID, owner, lead, rung); err == nil && next == "" {
+				seconds = ringAlone
+			}
+		}
 		// Theirs before it rings, so their screen can say who calls (ringing).
 		theirs(person, rung, nil)
 		if err = s.carrier.action(ctx, c.ccid(), "transfer", map[string]any{"to": "sip:" + s.sipUser(ctx, person) + "@sip.telnyx.com", "timeout_secs": seconds,
