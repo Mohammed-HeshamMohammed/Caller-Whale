@@ -8517,8 +8517,11 @@ tbody tr.is-clickable { cursor: pointer; }
 .phone-history .num { text-align: right; }
 
 .phone-number-teams { display: grid; gap: 10px; }
-/* Above the round dial button (.phone-dialer), never under it. */
-.live-phone { position: fixed; right: 24px; bottom: calc(116px + env(safe-area-inset-bottom)); z-index: 64; width: min(340px, calc(100vw - 36px)); display: grid; justify-items: end; gap: 8px; }
+/* Above the round dial button and its pad (.phone-dialer), never under them. */
+.live-phone { position: fixed; right: 24px; bottom: calc(116px + env(safe-area-inset-bottom)); z-index: 66; width: min(340px, calc(100vw - 36px)); display: grid; justify-items: end; gap: 8px; }
+/* While it rings it sits inside the window that is open: held still, so it stays in its corner, and not copied as the window fades out. */
+.modal:has(> .live-phone) { animation: none; }
+.modal-ghost > .live-phone { display: none; }
 .phone-tab { display: inline-flex; gap: 8px; align-items: center; padding: 10px 16px; border: 1px solid var(--line); border-radius: 999px; background: var(--raised); color: var(--ink); font: inherit; font-weight: 600; cursor: pointer; box-shadow: 0 6px 20px rgb(0 0 0 / 12%); }
 .phone-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--switch-off); }
 .phone-dot.status-available { background: var(--good-ink); }

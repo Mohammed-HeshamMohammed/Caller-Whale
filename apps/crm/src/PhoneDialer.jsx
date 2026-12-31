@@ -43,6 +43,11 @@ export function PhoneDialer() {
     setOpen(false);
     setNumber("");
   }, [state.role, allowed]);
+  // The pad is where the phone panel shows a call (PhonePanel), so it gives way when one rings.
+  const ringing = Boolean(phone.incoming);
+  useEffect(() => {
+    if (ringing) setOpen(false);
+  }, [ringing]);
   // The sound check closes its microphone with the pad, and gives way to a call.
   useEffect(() => {
     if (!open || busy) setChecking(false);
