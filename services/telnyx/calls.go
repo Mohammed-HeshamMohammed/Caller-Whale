@@ -171,14 +171,14 @@ func (s *server) placeCall(ctx context.Context, sc scope, ask dialAsk) (*callRow
 		return nil, err
 	}
 	if !lead.MayCall {
-		return nil, conflictErr(lead.Reason)
+		return nil, leadRefused(lead.Reason)
 	}
 	to := e164(lead.Phone)
 	if to == "" {
-		return nil, conflictErr("The lead's phone number is not a number that can be dialled.")
+		return nil, leadRefused("The lead's phone number is not a number that can be dialled.")
 	}
 	if !numberAllowed(to, s.cfg.allowedPrefixes) {
-		return nil, conflictErr("Calls to this country are switched off.")
+		return nil, leadRefused("Calls to this country are switched off.")
 	}
 	if err := s.withinCaps(ctx, sc, lead, to); err != nil {
 		return nil, err

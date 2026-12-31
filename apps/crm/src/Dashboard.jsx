@@ -3,7 +3,8 @@ import { ArrowUpRight, ChatCircle, Phone, CheckCircle, Clock, Users, Handshake, 
 import { Suspense, lazy, useEffect, useState } from "react";
 const MyReviews = lazy(() => import("./Quality.jsx").then(module => ({ default: module.MyReviews })));
 import { ROLES, greeting, shownAt, today } from "./data.ts";
-import { callbackLabel, capability, closesLabel, conversationPath, dayLabel, leadCounts, personalProfile, visibleLeads, visibleTasks, visibleThreads } from "./model.ts";
+import { nextToCall } from "./call-queue.ts";
+import { callbackLabel, capability, closesLabel, conversationPath, dayLabel, handsOff, leadCounts, personalProfile, visibleLeads, visibleTasks, visibleThreads } from "./model.ts";
 import { useCrm } from "./context.jsx";
 import { activeTeam } from "./team-switch.ts";
 import { ClientFigures } from "./Clients.jsx";
@@ -54,7 +55,8 @@ export function Dashboard() {
   const history = state.activities.filter(item => item.leadId && leadIds.has(item.leadId));
   const isClient = state.role === "client";
   const leadById = Object.fromEntries(leads.map(lead => [lead.id, lead]));
-  const next = (overview && leadById[overview.next_lead]) || active.find(lead => lead.callback) || active[0];
+  // The queue's own first lead. The server's pick counts too: a big workspace has callbacks due that this device does not hold.
+  const next = isClient ? active[0] : nextToCall(leads, leadById[overview?.next_lead]);
   // The server names the rows; the records are the device's, so a change made here shows at once.
   const pick = (ids, records) => ids.map(id => records.find(item => item.id === id)).filter(Boolean);
   const upcoming = overview
@@ -150,11 +152,11 @@ export function Dashboard() {
         />
         <Metric label="Next steps" value={count(openTasks)} detail="Assigned and not completed" icon={Clock} onClick={() => navigate("work/tasks")} />
         <Metric
-          label={isClient ? "Approved briefs" : state.role === "researcher" ? "Ready to call" : "Open handoffs"}
-          value={isClient ? leads.length : state.role === "researcher" ? count(verdicts("Ready to call")) : count(openHandoffs)}
-          detail={isClient ? "Shared by your team" : state.role === "researcher" ? state.remote ? "From recorded checks" : "From the sample checks" : "Waiting for acceptance"}
-          icon={Handshake}
-          onClick={() => navigate(isClient ? "work/leads" : state.role === "researcher" ? "skip" : "work/handoffs")}
+          label={isClient ? "Approved briefs" : state.role === "researcher" ? "Ready to call" : handsOff(state) ? "Open handoffs" : "Calls"}
+          value={isClient ? leads.length : state.role === "researcher" ? count(verdicts("Ready to call")) : count(handsOff(state) ? openHandoffs : recordedCalls)}
+          detail={isClient ? "Shared by your team" : state.role === "researcher" ? state.remote ? "From recorded checks" : "From the sample checks" : handsOff(state) ? "Waiting for acceptance" : "With your leads, all time"}
+          icon={isClient || state.role === "researcher" || handsOff(state) ? Handshake : Phone}
+          onClick={() => navigate(isClient ? "work/leads" : state.role === "researcher" ? "skip" : handsOff(state) ? "work/handoffs" : "work/calls?view=log")}
         />
         <Metric
           label={finance ? "Acquisition pipeline" : "Qualified leads"}
@@ -220,7 +222,7 @@ export function Dashboard() {
                 </div>
               </div>
             ) : (
-              <Empty>No active leads in this view.</Empty>
+              <Empty>{active.length ? "Nobody to call: these leads have no working phone number." : "No active leads in this view."}</Empty>
             )}
           </Card>
           {!isClient && (
@@ -405,7 +407,7 @@ function NeedsToday({ overview, all, onAll }) {
     })),
     // A callback with its own task is already listed above.
     ...leads
-      .filter(lead => lead.callback && lead.callbackDate && (named ? named.callbacks.has(lead.id) : lead.callbackDate <= today()) && lead.stage !== "Closed")
+      .filter(lead => lead.callback && lead.callbackDate && (named ? named.callbacks.has(lead.id) : lead.callbackDate <= today()) && lead.stage !== "Closed" && !["Wrong number", "Do not call"].includes(lead.verdict))
       .filter(lead => !withCallbackTask.has(lead.id))
       .map(lead => ({
         key: "call-" + lead.id,

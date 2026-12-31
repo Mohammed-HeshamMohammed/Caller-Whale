@@ -13,6 +13,7 @@ import (
 	"errors"
 	"fmt"
 	"log"
+	"maps"
 	"math"
 	"slices"
 	"strconv"
@@ -629,6 +630,9 @@ func objectField(p map[string]any, name string) map[string]any {
 
 var leadEditable = []string{"name", "phone", "email", "stage", "verdict", "next_action", "next_action_at", "next_action_tz", "priority", "qualification", "sent_to", "value_amount", "value_currency", "do_not_call", "source", "show_number"}
 
+// placeEditable are the fields of a lead's property that are changed on the lead's page, with the lead's own.
+var placeEditable = []string{"address", "unit", "city", "region", "postal_code", "country"}
+
 func (r *run) leadCreate(p map[string]any) (any, error) {
 	if err := r.need("edit"); err != nil {
 		return nil, err
@@ -750,17 +754,28 @@ func (r *run) leadUpdate(p map[string]any) (any, error) {
 	if err != nil {
 		return nil, err
 	}
-	changes, base := objectField(p, "changes"), objectField(p, "base")
+	changes, base := maps.Clone(objectField(p, "changes")), objectField(p, "base")
 	if len(changes) == 0 {
 		return nil, reject("Nothing to change")
 	}
 	if err = r.need("edit"); err != nil {
 		return nil, err
 	}
-	for field := range changes {
-		if !slices.Contains(leadEditable, field) {
+	place := map[string]any{}
+	for field, value := range changes {
+		if slices.Contains(placeEditable, field) {
+			text, ok := value.(string)
+			if !ok {
+				return nil, reject("%s is text", field)
+			}
+			place[field] = strings.TrimSpace(text)
+			delete(changes, field)
+		} else if !slices.Contains(leadEditable, field) {
 			return nil, reject("%s cannot be changed this way", field)
 		}
+	}
+	if name, ok := changes["name"]; ok && strings.TrimSpace(asString(name)) == "" {
+		return nil, reject("A lead needs a name")
 	}
 	_, hasAmount := changes["value_amount"]
 	_, hasCurrency := changes["value_currency"]
@@ -804,11 +819,31 @@ func (r *run) leadUpdate(p map[string]any) (any, error) {
 			return nil, reject("This number is on the agency's block list; the owner or an admin lifts it there, with a reason")
 		}
 	}
-	if err = checkBase(before, changes, base); err != nil {
+	was := map[string]any{}
+	if len(place) > 0 {
+		if was, err = r.placeOf(before); err != nil {
+			return nil, err
+		}
+	}
+	current := merge(before, was)
+	if masksFor(r.sc, before) { // a name that is the hidden number is shown masked, and was edited from that
+		if current["name"] = shownName(asString(before["name"]), asString(before["phone"])); current["name"] == changes["name"] {
+			delete(changes, "name")
+		}
+	}
+	if err = checkBase(current, merge(changes, place), base); err != nil {
 		return nil, err
 	}
 	if stage, ok := changes["stage"].(string); ok && !slices.Contains(leadStages, stage) {
 		return nil, reject("%s is not a lead stage", stage)
+	}
+	// What a check said was said of the old number: with a new one the lead can be called, and checked, again.
+	if phone, ok := changes["phone"]; ok && changes["verdict"] == nil && before["verdict"] != "Do not call" && onlyDigits(asString(phone)) != onlyDigits(asString(before["phone"])) {
+		changes["verdict"] = "Unverified"
+	}
+	moved, err := r.movePlace(id, before, was, place)
+	if err != nil {
+		return nil, err
 	}
 	err = r.exec(`UPDATE leads l SET (name, phone, email, stage, verdict, next_action, next_action_at, next_action_tz, priority, qualification, sent_to,
 			value_amount, value_currency, do_not_call, source, show_number) =
@@ -832,10 +867,92 @@ func (r *run) leadUpdate(p map[string]any) (any, error) {
 	if _, ok := changes["stage"]; ok && before["stage"] != after["stage"] {
 		kind = "lead.stage_changed"
 	}
-	if err = r.record(change{entity: "lead", kind: kind, id: id, leadID: id, before: before, after: after}); err != nil {
+	from, to := before, after
+	if moved { // the history names the address among what changed
+		from, to = merge(before, map[string]any{"address": placeLine(was)}), merge(after, map[string]any{"address": placeLine(merge(was, place))})
+	}
+	if err = r.record(change{entity: "lead", kind: kind, id: id, leadID: id, before: from, after: to}); err != nil {
 		return nil, err
 	}
 	return redactLead(after, r.sc), nil
+}
+
+// placeOf is the address of a lead's property, held for the change; empty texts for a lead without one.
+func (r *run) placeOf(lead map[string]any) (map[string]any, error) {
+	place := map[string]any{}
+	for _, field := range placeEditable {
+		place[field] = ""
+	}
+	if lead["property_id"] == nil {
+		return place, nil
+	}
+	found, err := r.one(`SELECT jsonb_build_object('address', address, 'unit', unit, 'city', city, 'region', region, 'postal_code', postal_code, 'country', country)
+		FROM properties WHERE id = $1 FOR UPDATE`, lead["property_id"])
+	return merge(place, found), err
+}
+
+func placeLine(place map[string]any) string {
+	parts := []string{}
+	for _, field := range placeEditable {
+		if text := asString(place[field]); text != "" {
+			parts = append(parts, text)
+		}
+	}
+	return strings.Join(parts, ", ")
+}
+
+// movePlace corrects the address of a lead's property, or gives the lead a property when it has none. Leads at one property (co-owners)
+// share it, so the address is corrected for all of them, by somebody who may change them all. Coordinates of the old address are let go:
+// crm-places finds the new one's. It answers whether anything changed.
+func (r *run) movePlace(id string, lead, was, place map[string]any) (bool, error) {
+	now, moved, onlyUnit := merge(was, place), false, true
+	for field, value := range place {
+		if value != asString(was[field]) {
+			moved = true
+			onlyUnit = onlyUnit && field == "unit"
+		}
+	}
+	if !moved {
+		return false, nil
+	}
+	if now["address"] == "" && was["address"] != "" {
+		return false, reject("A property needs its address")
+	}
+	args := []any{}
+	for _, field := range placeEditable {
+		args = append(args, now[field])
+	}
+	if lead["property_id"] == nil {
+		return true, r.exec(`WITH made AS (INSERT INTO properties (org_id, address, unit, city, region, postal_code, country) VALUES (cw_org(), $1, $2, $3, $4, $5, $6) RETURNING id)
+			UPDATE leads SET property_id = (SELECT id FROM made) WHERE id = $7`, append(args, id)...)
+	}
+	others, err := queryJSON(r.ctx, r.tx, `SELECT jsonb_build_object('assignee_id', l.assignee_id, 'seen', cw_visible_lead(l.id)) FROM leads l
+		WHERE l.property_id = $1 AND l.id <> $2 AND l.deleted_at IS NULL`, lead["property_id"], id)
+	if err != nil {
+		return false, err
+	}
+	for _, raw := range others {
+		var other map[string]any
+		if err = json.Unmarshal(raw, &other); err != nil {
+			return false, err
+		}
+		if other["seen"] != true || !canEditLead(r.sc, other) {
+			return false, reject("Another person's lead is at this address too, so the address is corrected by whoever runs the team")
+		}
+	}
+	if err = r.exec(`UPDATE properties SET address = $1, unit = $2, city = $3, region = $4, postal_code = $5, country = $6, version = version + 1,
+			latitude = CASE WHEN $8 THEN latitude END, longitude = CASE WHEN $8 THEN longitude END, location_source = CASE WHEN $8 THEN location_source ELSE 'none' END
+		WHERE id = $7`, append(args, lead["property_id"], onlyUnit)...); err != nil {
+		return false, err
+	}
+	// A lead linked as a co-owner that stays at the old address is not one any more.
+	if err = r.exec(`DELETE FROM lead_links k USING leads a, properties pa, leads b, properties pb
+		WHERE a.property_id = $1 AND pa.id = $1 AND pb.id = b.property_id AND pb.id <> pa.id AND pb.addr_key IS DISTINCT FROM pa.addr_key
+			AND ((k.lead_id = a.id AND k.related_id = b.id) OR (k.lead_id = b.id AND k.related_id = a.id))`, lead["property_id"]); err != nil {
+		return false, err
+	}
+	return true, r.exec(`INSERT INTO change_log (org_id, entity, entity_id, lead_id, op) SELECT cw_org(), 'lead', l.id, l.id, 'upsert' FROM leads l
+		WHERE l.property_id = $1 AND l.id <> $2 AND l.deleted_at IS NULL`, lead["property_id"], id)
 }
 
 // checkVerdicts are the verdicts a Skip Tracing check gives a lead (apps/crm/src/engine.ts).

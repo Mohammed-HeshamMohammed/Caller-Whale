@@ -9070,7 +9070,8 @@ html:has(.crm-window) {
 }
 
 /* Settings: the forms and lists of a real workspace's pages */
-.card a.button { text-decoration: none; }
+.card a.button,
+.modal a.button { text-decoration: none; }
 .settings-form { display: grid; gap: 14px; justify-items: stretch; }
 .settings-form > .notice, .settings-form > p, .settings-form .field { margin: 0; }
 .settings-actions { margin-top: 14px; }

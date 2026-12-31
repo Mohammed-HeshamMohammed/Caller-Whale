@@ -5,7 +5,7 @@
 // at once while the page asks again quietly (stale-while-revalidate), so nothing blinks back to a loading state and only the difference
 // is fetched. The leads themselves still live in one place, the store the engine fills; this holds only which ids answered which ask.
 
-export type LeadAsk = { term?: string; stage?: string; assignee?: string; team?: string; project?: string; callable?: boolean; sort?: string; dir?: string; offset?: number; limit?: number; count?: boolean };
+export type LeadAsk = { term?: string; stage?: string; assignee?: string; team?: string; project?: string; callable?: boolean; due?: boolean; sort?: string; dir?: string; offset?: number; limit?: number; count?: boolean };
 export type LeadPage = { ids: string[]; total: number | null };
 type Ask = (_ask: LeadAsk) => Promise<LeadPage | undefined | null> | LeadPage | undefined | null;
 

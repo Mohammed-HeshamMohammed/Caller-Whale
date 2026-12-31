@@ -4,13 +4,13 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { PropertyMap } from "./PropertyMap.jsx";
 import { LeadsMap } from "./LeadsMap.jsx";
 import { coordinates } from "./skiptrace-fields.ts";
-import { Archive, ArrowUpRight, ArrowLeft, Plus, Phone, Envelope, Handshake, Clock, FileText, CheckCircle, Export, HouseLine } from "@phosphor-icons/react";
+import { Archive, ArrowUpRight, ArrowLeft, Plus, Phone, Envelope, Handshake, Clock, FileText, CheckCircle, Export, HouseLine, PencilSimple } from "@phosphor-icons/react";
 import { LEAD_STAGES, ROLES, firstDue, shownAt, today } from "./data.ts";
 import { AssignLeadsDialog } from "./AssignLeads.jsx";
 import { NumberChoice, showNumber } from "./PhoneNumbers.jsx";
 import { LeadShare, SharedDeal, usePartnersApart } from "./Clients.jsx";
 import { noLeadsYet } from "./clients.ts";
-import { archivedLeads, callbackLabel, canEditLead, capability, closesLabel, companyName, noteSeenBy, notSentYet, scopedLeads, uid, visibleLeads, teamNames, assignableNames } from "./model.ts";
+import { archivedLeads, callbackLabel, canEditLead, capability, closesLabel, companyName, handsOff, noteSeenBy, notSentYet, scopedLeads, uid, visibleLeads, teamNames, assignableNames } from "./model.ts";
 import { CallHistory, NewDealModal } from "./Work.jsx";
 import { HandoffDialog } from "./HandoffDialog.jsx";
 import { useCrm } from "./context.jsx";
@@ -25,6 +25,8 @@ import { LEAD_FILE_ENDINGS, leadFileProblem } from "./fileCheck.ts";
 import { phoneHistory } from "./phone-history.ts";
 import { withChanges } from "./lead-history.ts";
 import { useLeadHistory } from "./useLeadHistory.js";
+import { typedValue } from "./remote/translate.ts";
+import { textFinds } from "./search.ts";
 import {
   Badge,
   Select,
@@ -49,6 +51,7 @@ import {
   placeOf,
   formatPhone,
   propertyFacts,
+  Modal,
   MoreMenu,
   DataTable,
   DatePicker,
@@ -102,7 +105,7 @@ export function Leads() {
     lead =>
       (stage === "All stages" || lead.stage === stage) &&
       (assignee === "All people" || lead.assignee === assignee) &&
-      [lead.name, lead.address, lead.city, ...(client ? [] : [lead.phone, lead.email])].join(" ").toLowerCase().includes(search.toLowerCase()),
+      textFinds(search, [lead.name, lead.address, lead.city, !client && lead.email], !client && lead.phone),
   );
   // Newest first, so an import's leads show at the top as each batch is added (the table's own sorting still applies on top).
   const newestFirst = useMemo(() => [...windowLeads].sort((a, b) => String(b.createdAt || "").localeCompare(String(a.createdAt || ""))), [windowLeads]);
@@ -416,7 +419,7 @@ export function Leads() {
                     {
                       id: "next",
                       label: "Next step",
-                      cell: lead => <NextStepCell step={nextStepOf(lead, state.tasks, undefined, state.deals)} client={client} />,
+                      cell: lead => <NextStepCell step={nextStepOf(lead, state.tasks, undefined, state.deals, state.role === "solo")} client={client} />,
                     },
                   ]
                 : []),
@@ -555,6 +558,7 @@ export function LeadDetail({ id }) {
   const [visibility, setVisibility] = useState("internal");
   const partnersApart = usePartnersApart(Boolean(state.remote && lead?.sharedPeople) && state.role !== "client");
   const [handoff, setHandoff] = useState(false);
+  const [editing, setEditing] = useState(false);
   const [newDeal, setNewDeal] = useState(false);
   const [confirm, setConfirm] = useState("");
   const [editingNote, setEditingNote] = useState(null);
@@ -619,10 +623,11 @@ export function LeadDetail({ id }) {
         {!client && (
           <MoreMenu
             items={[
+              { label: "Edit details", icon: PencilSimple, hidden: lead.archived || !editable, onClick: () => setEditing(true) },
               {
                 label: "Request handoff",
                 icon: Handshake,
-                hidden: lead.archived || !editable || !capability(state, "handoff"),
+                hidden: lead.archived || !editable || !handsOff(state),
                 onClick: () => {
                   setHandoff(true);
                 },
@@ -1040,6 +1045,7 @@ export function LeadDetail({ id }) {
           }}
         />
       )}
+      {editing && <EditLead lead={lead} onClose={() => setEditing(false)} />}
       {newDeal && <NewDealModal lead={lead} onClose={() => setNewDeal(false)} />}
       {confirm === "delete" && (
         <ConfirmDialog
@@ -1060,6 +1066,58 @@ export function LeadDetail({ id }) {
         </ConfirmDialog>
       )}
     </>
+  );
+}
+
+const PHONE_TITLE = "At least 7 digits. Spaces and + ( ) - . are fine, and an extension ends with ext. 12";
+
+/** A lead's name, number, email, address and value, corrected in one form. Only what was changed is sent. */
+function EditLead({ lead, onClose }) {
+  const { state, dispatch, notify } = useCrm();
+  const hidden = String(lead.phone).includes("•"); // only its last digits came to this person, so there is nothing to correct it from
+  const text = (name, label, most, props = {}) => (
+    <Field label={label}>
+      <input maxLength={most} name={name} autoComplete="off" defaultValue={typedValue(lead, name)} {...props} />
+    </Field>
+  );
+  return (
+    <Modal title="Edit details" onClose={onClose}>
+      <form
+        onSubmit={event => {
+          event.preventDefault();
+          const typed = Object.fromEntries([...new FormData(event.currentTarget)].map(([name, value]) => [name, String(value).trim()]));
+          const change = Object.fromEntries(Object.entries(typed).filter(([name, value]) => value !== typedValue(lead, name)));
+          if ("value" in change) change.value = Number(change.value) || 0;
+          onClose();
+          if (!Object.keys(change).length) return;
+          dispatch({ type: "UPDATE_LEAD", id: lead.id, change });
+          notify(state.online ? "Details saved" : "Details queued for sync");
+        }}
+      >
+        <div className="form-grid">
+          {text("name", "Property owner", 200, { required: true, pattern: ".*\\S.*", title: "A lead needs a name" })}
+          {hidden ? (
+            <Field label="Phone" help="Only someone who sees the whole number can change it.">
+              <input maxLength={40} value={lead.phone} disabled />
+            </Field>
+          ) : (
+            text("phone", "Phone", 40, { type: "tel", pattern: PHONE_PATTERN, title: PHONE_TITLE })
+          )}
+          {text("email", "Email", 254, { type: "email" })}
+          {capability(state, "finance") && text("value", "Estimated property value", 15, { type: "number", min: 0, max: 999999999999, step: "any" })}
+          {text("address", "Property address", 300, { required: Boolean(typedValue(lead, "address")) })}
+          {text("unit", "Unit / address line 2", 60)}
+          {text("city", "City", 120)}
+          {text("region", "State / region", 120)}
+          {text("zip", "ZIP code", 20)}
+          {text("country", "Country", 80)}
+        </div>
+        <div className="form-actions">
+          <Button onClick={onClose}>Cancel</Button>
+          <button className="button primary" type="submit">Save details</button>
+        </div>
+      </form>
+    </Modal>
   );
 }
 
@@ -1097,8 +1155,8 @@ export function NewLead() {
             email: String(form.get("email")),
             source: "Added manually",
             assignee: String(form.get("assignee") || ROLES[state.role].person),
-            team: ROLES[state.role].team || "Tampa",
-            datasetId: "d04",
+            team: ROLES[state.role].team || (state.remote ? "" : "Tampa"),
+            datasetId: state.remote ? "" : "d04",
             stage: "New",
             callback: String(form.get("callback")),
             callbackDate: form.get("callback") ? today() : "",
@@ -1110,9 +1168,6 @@ export function NewLead() {
             motivation: String(form.get("context")),
             notes: [],
             value: Number(form.get("value")) || 0,
-            beds: 3,
-            baths: 2,
-            area: 1600,
           };
           dispatch({ type: "NEW_LEAD", lead });
           notify(state.online ? "Lead created" : "Lead queued for sync");
@@ -1128,10 +1183,10 @@ export function NewLead() {
             <input maxLength={300} name="address" required placeholder="Street address" />
           </Field>
           <Field label="City">
-            <input maxLength={120} name="city" required defaultValue="Tampa" />
+            <input maxLength={120} name="city" required />
           </Field>
           <Field label="State / region">
-            <input maxLength={120} name="region" defaultValue="FL" />
+            <input maxLength={120} name="region" />
           </Field>
           <Field label="Country">
             <input maxLength={80} name="country" defaultValue="US" />
@@ -1149,7 +1204,7 @@ export function NewLead() {
             <input name="longitude" type="number" min="-180" max="180" step="any" />
           </Field>
           <Field label="Phone">
-            <input maxLength={40} pattern={PHONE_PATTERN} title="At least 7 digits. Spaces and + ( ) - . are fine, and an extension ends with ext. 12" name="phone" type="tel" placeholder="+1 (813) 555-0100" />
+            <input maxLength={40} pattern={PHONE_PATTERN} title={PHONE_TITLE} name="phone" type="tel" placeholder="+1 (813) 555-0100" />
           </Field>
           <Field label="Email">
             <input maxLength={254} name="email" type="email" placeholder="owner@example.com" />
@@ -1212,7 +1267,7 @@ function NextStepCell({ step, client }) {
  * It is a task, so it is on that person's tasks and calendar too. */
 function NextStepPanel({ lead, tasks, client }) {
   const { state, dispatch, notify, navigate } = useCrm();
-  const step = nextStepOf(lead, tasks, undefined, state.deals);
+  const step = nextStepOf(lead, tasks, undefined, state.deals, state.role === "solo");
   const me = ROLES[state.role].person;
   const canSchedule = !client && (capability(state, "edit") || capability(state, "review"));
   const people = capability(state, "assign") ? [...new Set([lead.assignee, me, ...assignableNames(state)].filter(name => name && name !== "Unassigned"))] : [me];

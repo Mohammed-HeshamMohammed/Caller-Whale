@@ -26,7 +26,7 @@ export const localKey = (now?: Date): string => wallParts(now).join("T");
 // A step with a date and no time is due by the end of that day.
 const dueKey = (date: string, time?: string) => `${date}T${time || "23:59"}`;
 
-export function nextStepOf(lead: Lead, tasks: Task[], now: Date = new Date(), deals: Deal[] = []): NextStep | null {
+export function nextStepOf(lead: Lead, tasks: Task[], now: Date = new Date(), deals: Deal[] = [], alone = false): NextStep | null {
   const at = localKey(now);
   const open = tasks
     .filter(task => task.leadId === lead.id && !task.done)
@@ -48,6 +48,6 @@ export function nextStepOf(lead: Lead, tasks: Task[], now: Date = new Date(), de
   if (lead.archived || lead.stage === "Closed" || lead.verdict === "Do not call") return null;
   if (lead.verdict === "Wrong number") return null; // there is nobody to reach on it
   if (lead.stage === "Qualified" && deals.some(deal => deal.leadId === lead.id)) return null; // it went to a closer already, whatever came of it
-  const suggested = SUGGESTED[lead.stage || "New"];
+  const suggested = alone && lead.stage === "Qualified" ? { title: "Start the deal", type: "Follow-up" } : SUGGESTED[lead.stage || "New"]; // alone, they are the closer too
   return suggested ? { kind: "suggested", ...suggested } : null;
 }

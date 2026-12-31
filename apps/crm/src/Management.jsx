@@ -19,7 +19,7 @@ import {
   WarningCircle,
 } from "@phosphor-icons/react";
 import { ROLES, shownAt } from "./data.ts";
-import { capability, leadCounts, visibleLeads, visibleTasks } from "./model.ts";
+import { capability, handsOff, leadCounts, visibleLeads, visibleTasks } from "./model.ts";
 import { useCrm } from "./context.jsx";
 import { usePage } from "./usePage.js";
 import { usePeriod } from "./Period.jsx";
@@ -447,7 +447,7 @@ export function Settings({ section = "workspace" }) {
     ...(rules ? [{ id: "rules", label: "Follow-up rules", icon: Clock }] : []),
     ...(admin
       ? [
-          { id: "handoff", label: "Handoff form", icon: Handshake },
+          ...(handsOff(state) ? [{ id: "handoff", label: "Handoff form", icon: Handshake }] : []),
           ...(state.remote ? [{ id: "statuses", label: "Statuses", icon: Timer }] : []),
           ...(state.remote && dialerBase() ? [{ id: "numbers", label: "Phone numbers", icon: Phone }] : []),
           ...(state.remote && dialerBase() ? [{ id: "carrier", label: "Carrier registration", icon: IdentificationCard }] : []),

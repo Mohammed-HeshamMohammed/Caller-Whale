@@ -42,6 +42,11 @@ func forbidden(message string) error   { return &apiError{http.StatusForbidden, 
 func notFound(message string) error    { return &apiError{http.StatusNotFound, "not_found", message} }
 func conflictErr(message string) error { return &apiError{http.StatusConflict, "refused", message} }
 
+// leadRefused is a call refused because of the lead it was for, not of the person or their phone: Auto dial goes on to the next one.
+func leadRefused(message string) error {
+	return &apiError{http.StatusConflict, "lead_refused", message}
+}
+
 // carrierErr is what a person is told when the carrier did not do something. It is a 503, not a 502: Cloudflare puts its own page in
 // place of a 502, without the headers that let the browser read it, so the CRM saw a CORS error instead of the words.
 func carrierErr(err error, message string) error {

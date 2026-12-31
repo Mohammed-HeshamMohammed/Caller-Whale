@@ -3,10 +3,10 @@ import { FloppyDisk, Handshake } from "@phosphor-icons/react";
 import { ROLES } from "./data.ts";
 import { teamNames } from "./model.ts";
 import { useCrm } from "./context.jsx";
-import { api } from "./remote/api.ts";
+import { SITE, api } from "./remote/api.ts";
 import { clearDraft, loadDraft, saveDraft } from "./handoff-draft.ts";
 import { answersInWords, missingAnswers, shownAnswers, shownQuestions } from "./handoff-form.ts";
-import { Field, Modal, Select } from "./ui.jsx";
+import { Button, Field, Modal, Select } from "./ui.jsx";
 import { SkeletonLines } from "./Skeleton.jsx";
 
 // The agency's form, kept for the session after the first handoff opens it, and read again in the background each time.
@@ -41,6 +41,7 @@ export function HandoffDialog({ lead, onClose, onSent, fillOnly = false }) {
     };
   }, [state.remote]);
 
+  const canInvite = ["owner", "admin", "manager"].some(role => state.remote?.roles?.includes(role));
   const open = state.handoffs.some(item => item.leadId === lead.id && item.status === "Requested");
   const withForm = Boolean(form && form.length);
   const missing = withForm ? missingAnswers(form, answers) : [];
@@ -49,6 +50,18 @@ export function HandoffDialog({ lead, onClose, onSent, fillOnly = false }) {
   const set = (id, value) => setAnswers(current => ({ ...current, [id]: value }));
 
   const keep = () => saveDraft(me, lead.id, { answers, extra, note });
+
+  // An agency whose owner still works alone: a form with nobody to send it to would be a dead end.
+  if (!fillOnly && !people.length)
+    return (
+      <Modal title="Nobody to hand this lead to yet" onClose={onClose}>
+        <p>You are the only one in {state.remote?.organization || "this workspace"} so far. Once a teammate has joined, you can hand {lead.name} to them here.</p>
+        <div className="row">
+          {canInvite && <a className="button primary" href={`${SITE}/dashboard#invitations`} target="_blank" rel="noopener noreferrer">Invite a teammate</a>}
+          <Button onClick={onClose}>Close</Button>
+        </div>
+      </Modal>
+    );
 
   return (
     <Modal title={fillOnly ? "Handoff form" : "Give the next person a good start."} onClose={onClose}>
