@@ -1,5 +1,6 @@
 import { CALL_OUTCOMES, ROLES, daysAfter, today, wallTimeInstant } from "./data.ts";
 import { visibleLeads } from "./model.ts";
+import { textFinds } from "./search.ts";
 
 export function visibleCallLog(state) {
   const leads = visibleLeads(state);
@@ -83,14 +84,11 @@ export function callPeriod(range: string, first = "", last = ""): { from: number
  * there are, and these are the rows shown.
  */
 export function matchingCalls(entries, { from = 0, to = 0, outcome = "", agent = "", direction = "", term = "" }) {
-  const words = term.trim().toLowerCase();
-  const digits = /^[\d+()\-. ]+$/.test(words) ? words.replace(/\D/g, "") : "";
   return entries.filter(call =>
     callMoment(call) >= from &&
     (!to || callMoment(call) < to) &&
     (!outcome || call.outcome === outcome) &&
     (!agent || callAgent(call) === agent) &&
     (!direction || callDirection(call) === direction) &&
-    (!words || [call.name, call.phone, call.outcome, call.notes].filter(Boolean).join(" ").toLowerCase().includes(words) ||
-      (digits.length > 2 && String(call.phone || "").replace(/\D/g, "").includes(digits))));
+    textFinds(term, [call.name, call.outcome, call.notes], call.phone));
 }

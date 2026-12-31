@@ -145,7 +145,8 @@ export function WorkspaceDashboard({ access, auth, authBase, me, onSaved }: { ac
         {view === "invitations" && canInvite && <AccessHistory key={`history-${space.org_id}`} auth={auth} authBase={authBase} scope="workspace" orgId={space.org_id} />}
         {view === "activity" && <TeamActivity key={space.org_id} auth={auth} orgId={space.org_id} />}
         {view === "support" && owner && <SupportChats key={space.org_id} auth={auth} authBase={authBase} orgId={space.org_id} />}
-        {view === "account" && <EarlyFeatures key={`early-${space.org_id}`} auth={auth} authBase={authBase} orgId={space.org_id} owner={Boolean(space.business_owner)} />}
+        {/* Today's only early feature is new rules for teams, which someone working alone has none of. */}
+        {view === "account" && !solo && <EarlyFeatures key={`early-${space.org_id}`} auth={auth} authBase={authBase} orgId={space.org_id} owner={Boolean(space.business_owner)} />}
         {view === "account" && <Settings embedded me={me} auth={auth} authBase={authBase} onSaved={onSaved} />}
         <FeedbackButton auth={auth} authBase={authBase} orgId={space.org_id} />
       </>}

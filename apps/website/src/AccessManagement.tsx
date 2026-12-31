@@ -328,7 +328,8 @@ const previewTitle = (name: string, slug: string) => {
 /** Who an invitation is from: Caller Whale's management, or the agency. */
 const invitationFrom = (item: Invitation) => item.scope === "platform" ? "Caller Whale management" : item.org_name || "Workspace";
 /** What accepting gave, as the dashboard says it afterwards. */
-const joinedWords = (item: Invitation) => item.scope === "platform" ? `You're in Caller Whale's management: ${givesWords(item).replaceAll("of their own", "of your own")}.` : `You're in ${item.org_name || "the workspace"} as ${roleLabel(item.role)}.`;
+const joinedWords = (item: Invitation) => item.scope === "platform" && !item.role ? `Welcome to Caller Whale. You now have ${givesWords(item).replaceAll("an agency of their own", "your own workspace")}.`
+  : item.scope === "platform" ? `You're in Caller Whale's management: ${givesWords(item).replaceAll("of their own", "of your own")}.` : `You're in ${item.org_name || "the workspace"} as ${roleLabel(item.role)}.`;
 const settled = ["blocked", "expired", "declined", "cancelled"];
 
 export function PendingInvitations({ auth, authBase }: { auth: Auth; authBase: string }) {

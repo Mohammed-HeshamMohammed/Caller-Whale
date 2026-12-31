@@ -63,10 +63,11 @@ func (s *server) myOverview(q *req) error {
 	const named = `($1::uuid IS NULL OR true) AND ($2::boolean IS NOT NULL) AND ($3::timestamptz IS NOT NULL) AND ($4::uuid IS NULL OR true)`
 	lead := named + ` AND ` + visible + ` AND l.archived_at IS NULL AND ($4::uuid IS NULL OR l.team_id = $4)`
 	open := lead + ` AND l.stage <> 'Closed'`
+	reach := open + ` AND NOT l.do_not_call AND l.phone <> '' AND l.verdict NOT IN ('Wrong number', 'Do not call')`
 	// The same reach as taskVisible, with the lead's own row tested instead of a query for each task. The team does not narrow tasks: it
 	// does not on the Tasks page either.
 	task := named + ` AND t.done_at IS NULL AND ((t.lead_id IS NULL AND (t.assignee_id = $1 OR $2)) OR (` + visible + `))`
-	callback := open + ` AND l.next_action_at < $3 AND NOT EXISTS (SELECT 1 FROM tasks d WHERE d.lead_id = l.id AND d.type = 'Callback' AND d.done_at IS NULL AND d.due_at < $3)`
+	callback := open + ` AND NOT l.do_not_call AND l.verdict NOT IN ('Wrong number', 'Do not call') AND l.next_action_at < $3 AND NOT EXISTS (SELECT 1 FROM tasks d WHERE d.lead_id = l.id AND d.type = 'Callback' AND d.done_at IS NULL AND d.due_at < $3)`
 	handoff := lead + ` AND h.status = 'Requested'`
 	// A handoff waits on whoever it was sent to and on those who run the team or the agency, if they may accept one.
 	mine := `false`
@@ -121,11 +122,18 @@ func (s *server) myOverview(q *req) error {
 		"handoffs":  `SELECT to_jsonb(h) FROM handoffs h JOIN leads l ON l.id = h.lead_id WHERE ` + handoff + ` AND ` + mine + ` ORDER BY h.created_at, h.id` + limit,
 		"calls":     `SELECT ` + callAs(joinedLead) + ` FROM call_events c JOIN leads l ON l.id = c.lead_id WHERE ` + lead + ` ORDER BY c.occurred_at DESC LIMIT 4`,
 		"notes":     `SELECT to_jsonb(n) FROM notes n JOIN leads l ON l.id = n.lead_id WHERE ` + lead + ` AND cw_note_seen(n.visibility) ORDER BY n.occurred_at DESC LIMIT 4`,
-		// "A good next conversation": the earliest callback, else the person's own latest lead, else anyone's. Never one marked do not call.
+		// "A good next conversation", in the Calls queue's order (apps/crm/src/call-queue.ts): the earliest callback whose time has come, else
+		// somebody never called, the person's own first, else their or anyone's latest lead without a date, else the first callback still to
+		// come. Only leads that can be called. Who was never called is looked for among the latest leads, not in all of them.
 		"next": `SELECT jsonb_build_object('id', id) FROM (
-			(SELECT l.id, 1 AS pick FROM leads l WHERE ` + open + ` AND NOT l.do_not_call AND l.next_action_at IS NOT NULL ORDER BY l.next_action_at, l.id LIMIT 1)
-			UNION ALL (SELECT l.id, 2 FROM leads l WHERE ` + open + ` AND NOT l.do_not_call AND l.assignee_id = $1 ORDER BY l.updated_at DESC, l.id DESC LIMIT 1)
-			UNION ALL (SELECT l.id, 3 FROM leads l WHERE ` + open + ` AND NOT l.do_not_call ORDER BY l.updated_at DESC, l.id DESC LIMIT 1)
+			(SELECT l.id, 1 AS pick FROM leads l WHERE ` + reach + ` AND l.next_action_at <= now() ORDER BY l.next_action_at, l.id LIMIT 1)
+			UNION ALL (SELECT id, 2 FROM (SELECT l.id, l.updated_at FROM leads l WHERE ` + reach + ` AND l.next_action_at IS NULL AND l.assignee_id = $1 ORDER BY l.updated_at DESC, l.id DESC LIMIT 200) o
+				WHERE NOT EXISTS (SELECT 1 FROM call_events c WHERE c.lead_id = o.id) ORDER BY o.updated_at DESC, o.id DESC LIMIT 1)
+			UNION ALL (SELECT id, 3 FROM (SELECT l.id, l.updated_at FROM leads l WHERE ` + reach + ` AND l.next_action_at IS NULL ORDER BY l.updated_at DESC, l.id DESC LIMIT 200) o
+				WHERE NOT EXISTS (SELECT 1 FROM call_events c WHERE c.lead_id = o.id) ORDER BY o.updated_at DESC, o.id DESC LIMIT 1)
+			UNION ALL (SELECT l.id, 4 FROM leads l WHERE ` + reach + ` AND l.next_action_at IS NULL AND l.assignee_id = $1 ORDER BY l.updated_at DESC, l.id DESC LIMIT 1)
+			UNION ALL (SELECT l.id, 5 FROM leads l WHERE ` + reach + ` AND l.next_action_at IS NULL ORDER BY l.updated_at DESC, l.id DESC LIMIT 1)
+			UNION ALL (SELECT l.id, 6 FROM leads l WHERE ` + reach + ` AND l.next_action_at > now() ORDER BY l.next_action_at, l.id LIMIT 1)
 		) picks ORDER BY pick LIMIT 1`,
 	} {
 		if found[name], err = queryJSON(ctx, tx, sql, args...); err != nil {

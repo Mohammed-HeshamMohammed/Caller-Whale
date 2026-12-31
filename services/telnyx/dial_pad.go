@@ -144,7 +144,7 @@ func (s *server) withinCaps(ctx context.Context, sc scope, lead leadInfo, to str
 		return conflictErr("This agency made as many calls as allowed in 24 hours.")
 	}
 	if lead.CallsLeftNumber != nil && toNumber >= *lead.CallsLeftNumber {
-		return conflictErr("This number was called as often as allowed in 24 hours.")
+		return leadRefused("This number was called as often as allowed in 24 hours.")
 	}
 	return nil
 }

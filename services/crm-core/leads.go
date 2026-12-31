@@ -31,7 +31,7 @@ func leadSearch(q *req) (where string, args []any, term string, err error) {
 			plain = ``
 		}
 		phone := `l.phone` + plain + ` ILIKE $1`
-		if digits := onlyDigits(term); len(digits) >= 3 && !strings.ContainsFunc(term, isNotPhone) {
+		if digits := searchDigits(term); len(digits) >= 3 && !strings.ContainsFunc(term, isNotPhone) {
 			// A phone typed any way (813 555-0100, +1 (813)...) is compared by its digits.
 			args = append(args, "%"+digits+"%")
 			phone = `translate(l.phone, '` + phoneMarks + `', '') LIKE $3`
@@ -73,6 +73,10 @@ func leadSearch(q *req) (where string, args []any, term string, err error) {
 	}
 	if query.Get("callable") == "1" {
 		where += ` AND l.phone <> '' AND l.stage <> 'Closed' AND l.archived_at IS NULL`
+	}
+	// The callbacks whose time has come: what the Calls queue starts with.
+	if query.Get("due") == "1" {
+		where += ` AND l.next_action_at <= now()`
 	}
 	if query.Get("email") == "1" {
 		where += ` AND l.email <> ''`
@@ -183,6 +187,9 @@ func (s *server) searchLeads(q *req) error {
 	body := map[string]any{}
 	count := query.Get("count") != "0"
 	from, order := leadOrder(query.Get("sort"), query.Get("dir") == "desc", q.sc)
+	if query.Get("due") == "1" {
+		from, order = "", ` ORDER BY l.next_action_at, l.id`
+	}
 	most, skip := limit, offset
 	if term != "" || from != "" {
 		if err = roomToSearch(ctx, tx); err != nil {
@@ -219,6 +226,12 @@ func (s *server) searchLeads(q *req) error {
 	}
 	for i, raw := range leads {
 		if leads[i], err = redactRaw(raw, q.sc); err != nil {
+			return err
+		}
+	}
+	// The queue is in the order of who was never called, and Auto dial calls nobody too often: the calls come with its leads.
+	if query.Get("callable") == "1" {
+		if body["calls"], err = queryJSON(ctx, tx, `SELECT `+callAs(callsLead)+` FROM call_events c WHERE c.lead_id = ANY($1::uuid[]) AND (NOT cw_external() OR c.shared_with_client)`, ids); err != nil {
 			return err
 		}
 	}
@@ -293,6 +306,16 @@ func (s *server) leadDetails(q *req) error {
 	}
 	writeJSON(q.w, http.StatusOK, body)
 	return nil
+}
+
+// searchDigits are the digits a phone typed into a search is looked for by. The 1 before a whole US number is its country, which many
+// lists leave out.
+func searchDigits(term string) string {
+	digits := onlyDigits(term)
+	if len(digits) == 11 && digits[0] == '1' {
+		return digits[1:]
+	}
+	return digits
 }
 
 func onlyDigits(s string) string {

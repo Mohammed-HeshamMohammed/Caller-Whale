@@ -54,7 +54,7 @@ func TestMyOverview(t *testing.T) {
 	exec(`INSERT INTO crm.deals (org_id, lead_id, stage, amount) VALUES ($1, $2, 'Offer', 1000)`, orgA, later)
 	exec(`INSERT INTO crm.deals (org_id, lead_id, stage, amount) VALUES ($1, $2, 'Closed won', 5000)`, orgA, closed)
 	e.want(e.op(bob, orgA, "call.record", map[string]any{"lead_id": missed, "outcome": "Reached"}), "applied")
-	exec(`UPDATE crm.leads SET next_action_at = now() - interval '2 days', stage = 'Contacted' WHERE id = $1`, missed)
+	exec(`UPDATE crm.leads SET next_action_at = now() - interval '2 days', stage = 'Contacted', phone = '5125550101' WHERE id = $1`, missed) // the only one with a number to call
 
 	get := func(user, query string) map[string]any {
 		t.Helper()

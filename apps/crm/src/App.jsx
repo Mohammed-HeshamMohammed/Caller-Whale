@@ -16,6 +16,7 @@ import { dropWork, heldCount, holdWork, screenBusy, takeWork } from "./remote/he
 import { LOCAL_ONLY, refusedNow, remoteReducer, sendCheck, syncAction } from "./remote/session.ts";
 import { goOff, phoneState, stopPhone } from "./remote/phone.ts";
 import { distinctPeople, knownAs, withKnownNames } from "./remote/names.ts";
+import { textFinds } from "./search.ts";
 import { applyIdentity, labelFor, operationFor } from "./remote/translate.ts";
 import { importPath, importStatusMessage, needsImportAction } from "./remote/source-list-imports.js";
 import { saveWorkspaceChoice } from "./remote/workspace-choice.ts";
@@ -235,7 +236,7 @@ export function App() {
     const needle = shownQuery.toLowerCase();
     const has = (...parts) => parts.join(" ").toLowerCase().includes(needle);
     const people = leads
-      .filter(lead => has(lead.name, lead.address, lead.city, ...(state.role === "client" ? [] : [lead.phone, lead.email])))
+      .filter(lead => (state.role === "client" ? textFinds(shownQuery, [lead.name, lead.address, lead.city]) : textFinds(shownQuery, [lead.name, lead.address, lead.city, lead.email], lead.phone)))
       .slice(0, 5)
       .map(lead => ({ key: "lead-" + lead.id, group: "Leads", icon: "lead", title: lead.name, detail: lead.address, path: "work/leads/" + lead.id }));
     const found = [...people];
@@ -583,6 +584,7 @@ export function App() {
   }, []);
   signOutRef.current = signOut;
   const signedInAs = state.remote?.user.id || "";
+  const workspace = state.remote?.organizationId || "";
   useEffect(() => captionsFor(signedInAs), [signedInAs]);
   useEffect(() => {
     if (state.remoteStatus === "signed-out") signOut();
@@ -639,8 +641,33 @@ export function App() {
   }, [route]);
   useEffect(() => {
     // Take any route an old link left in the address bar out of it.
-    if (window.location.hash && !window.location.hash.startsWith("#/captions-window")) window.history.replaceState(null, "", window.location.pathname + window.location.search);
+    if (window.location.hash && !window.location.hash.startsWith("#/captions-window")) window.history.replaceState(window.history.state, "", window.location.pathname + window.location.search);
   }, []);
+  // Every page opened is a step in the browser's history, so Back and Forward move between the CRM's pages instead of leaving it. The page
+  // is kept in the step itself and never in the address, which stays bare. A step taken in another workspace opens the Overview: its
+  // records are not here.
+  const inside = connection !== "gate";
+  const stepped = useRef(false);
+  useEffect(() => {
+    if (!inside) return;
+    const step = window.history.state?.crmPage;
+    if (stepped.current && step?.route === route && step.workspace === workspace) return;
+    const next = [{ crmPage: { route, workspace } }, ""];
+    if (stepped.current && step?.workspace === workspace) window.history.pushState(...next);
+    else window.history.replaceState(...next); // the page it opens on takes the place of the step it was opened with
+    stepped.current = true;
+  }, [inside, route, workspace]);
+  useEffect(() => {
+    const onStep = event => {
+      const step = event.state?.crmPage;
+      if (!step || !inside) return;
+      setRoute(step.workspace === workspace ? step.route : "dashboard");
+      setQuery("");
+      setMobileNav(false);
+    };
+    window.addEventListener("popstate", onStep);
+    return () => window.removeEventListener("popstate", onStep);
+  }, [inside, workspace]);
   useEffect(() => {
     // Server records are kept only in the encrypted offline copy, never in plain browser storage.
     if (state.remote || !restored) return;
@@ -730,7 +757,7 @@ export function App() {
       case "dashboard":
         return <Dashboard />;
       case "leads":
-        return last === "new" ? <NewLead /> : last ? <LeadDetail id={last} /> : <Leads />;
+        return last === "new" ? <NewLead /> : last ? <LeadDetail key={last} id={last} /> : <Leads />;
       case "calls":
         return <Calls target={last} />;
       case "deals":

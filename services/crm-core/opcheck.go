@@ -20,7 +20,7 @@ const opMax = 512 << 10
 // fieldMax is how many characters each text may have. Lists brought in may hold longer ones; those are kept as they came, and only a
 // text someone changes is held to this.
 var fieldMax = map[string]int{
-	"name": 200, "phone": 40, "email": 254, "address": 300, "unit": 60, "city": 120, "region": 120, "zip": 20, "country": 80, "source": 200,
+	"name": 200, "phone": 40, "email": 254, "address": 300, "unit": 60, "city": 120, "region": 120, "zip": 20, "postal_code": 20, "country": 80, "source": 200,
 	"stage": 60, "verdict": 60, "priority": 20, "next_action": 200, "sent_to": 200, "next_action_tz": 64, "timezone": 64, "currency": 3, "value_currency": 3,
 	"title": 300, "type": 60, "recurrence": 60, "reason": 1000, "outcome_reason": 1000, "note": 20000, "body": 20000, "extra": 5000, "outcome": 60,
 	"dnc_kind": 20, "tag": 40, "decision": 20, "visibility": 20,

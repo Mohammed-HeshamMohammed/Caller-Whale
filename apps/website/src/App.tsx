@@ -327,7 +327,6 @@ function SignUp({ onDone }: { onDone: () => void }) {
   // The password rule is checked here, on the step with the password field, not after the age step (where it could not be fixed).
   const weak = password ? passwordProblem(password) : "";
   const [triedNext, setTriedNext] = useState(false);
-  const started = Boolean(name || email || password || again);
   const birthProblem = ageProblem(birth);
   // The server says an email is taken only when the account is made, on the last step: the person is brought back to the email
   // field with the answer beside it, and it clears when they type another address.
@@ -409,8 +408,8 @@ function SignUp({ onDone }: { onDone: () => void }) {
           <Field label="Confirm password" type="password" autoComplete="new-password" minLength={8} required value={again} onChange={(e: ChangeEvent<HTMLInputElement>) => setAgain(e.target.value)} />
           {mismatch && <p className="notice bad" role="alert">The two passwords are not the same.</p>}
           <label className="check"><input type="checkbox" required checked={agreed} onChange={(e: ChangeEvent<HTMLInputElement>) => setAgreed(e.target.checked)} /> <span>I agree to the <a href="/terms" target="_blank" rel="noopener">Terms</a> and the <a href="/privacy" target="_blank" rel="noopener">Privacy Policy</a>.</span></label>
-          <button className="button primary" disabled={mismatch || !agreed || taken}>{started ? "Continue" : "Sign up"}</button>
-          {/* Only Google is sent from this step (Sign up goes on to the second step, which has its own check), so the check sits just above it. */}
+          <button className="button primary" disabled={mismatch || !agreed || taken}>Continue</button>
+          {/* Only Google is sent from this step (Continue goes on to the second step, which has its own check), so the check sits just above it. */}
           <HumanCheck getAuth={getAuth} />
           <Providers action="signup" />
           <div className="alt">

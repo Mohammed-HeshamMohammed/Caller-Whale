@@ -89,7 +89,7 @@ func (s *server) leadHistory(q *req) error {
 				}
 			}
 			if e.Entity == "lead" && was != nil && now != nil {
-				for _, field := range leadEditable {
+				for _, field := range append([]string{"address"}, leadEditable...) { // the address is the property's (movePlace)
 					hidden := (field == "value_amount" || field == "value_currency") && !q.sc.can("finance")
 					if !hidden && !slices.Contains(historyFields["lead"], field) && differs(was[field], now[field]) {
 						e.Changed = append(e.Changed, field)

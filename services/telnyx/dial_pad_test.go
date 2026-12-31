@@ -159,6 +159,21 @@ func TestATypedNumberFollowsEveryCallingRule(t *testing.T) {
 	refused("+15125550003", 409, "as many calls as allowed")
 }
 
+// A call refused because of the lead says so by its code, so Auto dial goes on to the next one; a refusal about the caller or the agency's
+// phone has another code, and stops it.
+func TestALeadsOwnRefusalIsToldApart(t *testing.T) {
+	e := newEnv(t)
+	for lead, why := range map[string]string{e.addLead("+15125550013"): "a blocked number", e.addLead("12"): "no number", e.addLead("+442079460000"): "a country not called"} {
+		if why == "a blocked number" {
+			e.crm.leads[lead].DoNotCall = true
+		}
+		status, out := e.call("POST", "/api/v1/calls", map[string]any{"lead_id": lead})
+		if said, _ := out["error"].(map[string]any); status != 409 || said["code"] != "lead_refused" {
+			t.Errorf("%s: %d %v", why, status, out)
+		}
+	}
+}
+
 // A number outside +1 that the server lists whole is called at any hour. Its neighbours in a country opened by its prefix keep the
 // agency's hours, and so does a US number listed whole.
 func TestANumberListedWholeHasNoHours(t *testing.T) {

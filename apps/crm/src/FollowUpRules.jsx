@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { useCrm } from "./context.jsx";
+import { handsOff } from "./model.ts";
 import { api } from "./remote/api.ts";
 import { Button, Card, Checkbox } from "./ui.jsx";
 import { SkeletonLines } from "./Skeleton.jsx";
@@ -8,7 +9,7 @@ const START = { missed_call_days: 1, handoff_wait_hours: 24 };
 
 /** Settings → Follow-up rules: what the CRM does by itself after a missed call, a waiting handoff and a qualified lead (crm-core followups.go). */
 export function FollowUpRules({ notify }) {
-  const { dispatch } = useCrm();
+  const { state, dispatch } = useCrm();
   const [rules, setRules] = useState(null);
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
@@ -63,14 +64,14 @@ export function FollowUpRules({ notify }) {
             {rules.missed_call_days !== 0 && number("missed_call_days", 30, "days later", "Try missed calls again")}
             {onOff("missed_call_days", "Try missed calls again")}
           </div>
-          <div className="rule-row">
+          {handsOff(state) && <div className="rule-row">
             <div>
               <strong>Remind about waiting handoffs</strong>
               <p>When nobody answers a handoff in time, the team's lead gets a task to sort it out.</p>
             </div>
             {rules.handoff_wait_hours !== 0 && number("handoff_wait_hours", 336, "hours to answer", "Remind about waiting handoffs")}
             {onOff("handoff_wait_hours", "Remind about waiting handoffs")}
-          </div>
+          </div>}
           <div className="rule-row">
             <div>
               <strong>Start the deal when a lead is qualified</strong>

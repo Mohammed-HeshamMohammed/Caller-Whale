@@ -4,6 +4,7 @@ import { ChatMessage, ExpressionPanel } from "./chat.jsx";
 import { useCrm } from "./context.jsx";
 import { capability, visibleLeads, visibleThreads } from "./model.ts";
 import { helpFor, reasonFor, textId } from "./remote/leadtalk.ts";
+import { textFinds } from "./search.ts";
 import { Button, Empty, Field, formatPhone, Modal, Search } from "./ui.jsx";
 import { SkeletonLines } from "./Skeleton.jsx";
 
@@ -250,7 +251,7 @@ export function LeadPicker({ value, onChange, by = "phone", label = "Lead" }) {
     return () => clearTimeout(timer);
   }, [words, dispatch]);
   const found = useMemo(
-    () => leads.filter(item => item[by] && !item.archived && (!words || [item.name, item.address, item.city, item.phone, item.email].join(" ").toLowerCase().includes(words))).slice(0, SHOWN),
+    () => leads.filter(item => item[by] && !item.archived && textFinds(words, [item.name, item.address, item.city, item.email], item.phone)).slice(0, SHOWN),
     [leads, by, words],
   );
   if (chosen)

@@ -9,7 +9,7 @@ export type HistoryItem = { id: string; leadId: string; actor: string; text: str
 
 // A lead's other fields, which the server only names.
 const FIELDS: Record<string, string> = {
-  name: "name", phone: "phone", email: "email", verdict: "phone quality", next_action: "next step", next_action_at: "callback", qualification: "answers",
+  name: "name", address: "address", phone: "phone", email: "email", verdict: "phone quality", next_action: "next step", next_action_at: "callback", qualification: "answers",
   sent_to: "destination", value_amount: "property value", source: "source", show_number: "choice of who sees the phone number",
 };
 const ONE_LINE: Record<string, string> = {
