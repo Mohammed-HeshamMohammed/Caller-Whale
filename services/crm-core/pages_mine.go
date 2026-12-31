@@ -524,7 +524,7 @@ func (s *server) myReport(q *req) error {
 
 	var pipeline float64
 	if q.sc.can("finance") {
-		deals, err := tx.Query(ctx, `SELECT l.source, count(*), coalesce(sum(d.amount), 0)::float8 FROM deals d JOIN leads l ON l.id = d.lead_id WHERE `+f.where+` GROUP BY 1`, f.args...)
+		deals, err := tx.Query(ctx, `SELECT l.source, count(*), coalesce(sum(d.amount) FILTER (WHERE d.stage NOT LIKE 'Closed%'), 0)::float8 FROM deals d JOIN leads l ON l.id = d.lead_id WHERE `+f.where+` GROUP BY 1`, f.args...)
 		if err != nil {
 			return err
 		}

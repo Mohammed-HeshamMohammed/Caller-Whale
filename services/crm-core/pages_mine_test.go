@@ -123,7 +123,7 @@ func TestMyPages(t *testing.T) {
 	if mail := rows[0].(map[string]any); len(rows) != 2 || mail["source"] != "Mail" || mail["leads"] != float64(2) || mail["ready"] != float64(1) || mail["qualified"] != float64(1) || mail["deals"] != float64(1) {
 		t.Fatalf("what each source brought: %v", rows)
 	}
-	if part(report, "leads")["total"] != float64(3) || report["pipeline"] != float64(6000) || part(report, "tasks")["open"] != float64(3) || part(report, "tasks")["done"] != float64(1) {
+	if part(report, "leads")["total"] != float64(3) || report["pipeline"] != float64(1000) || part(report, "tasks")["open"] != float64(3) || part(report, "tasks")["done"] != float64(1) {
 		t.Fatalf("the report's totals: %v", report)
 	}
 	// A team leader without finance: their team's lead, no money.

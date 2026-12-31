@@ -561,28 +561,35 @@ func checkBase(current, changes, base map[string]any) error {
 	return nil
 }
 
-// Numbers and times may come back from PostgreSQL spelled differently than the client sent them.
+// Numbers and times may come back from PostgreSQL spelled differently than the client sent them. An amount nobody has set is NULL
+// here and 0 on the page (a deal a handoff opened has no price yet), so the two are the same.
 func sameValue(a, b any) bool {
 	if a == nil && b == nil {
 		return true
 	}
-	if x, y := asNumber(a), asNumber(b); x != nil && y != nil {
-		return *x == *y
-	}
-	x, xs := a.(string)
-	y, ys := b.(string)
+	x, y := asNumber(a), asNumber(b)
 	switch {
-	case xs && ys:
-		if tx, err := time.Parse(time.RFC3339, x); err == nil {
-			if ty, err := time.Parse(time.RFC3339, y); err == nil {
-				return tx.Equal(ty)
+	case x != nil && y != nil:
+		return *x == *y
+	case a == nil && y != nil:
+		return *y == 0
+	case b == nil && x != nil:
+		return *x == 0
+	}
+	s, isText := a.(string)
+	u, alsoText := b.(string)
+	switch {
+	case isText && alsoText:
+		if ts, err := time.Parse(time.RFC3339, s); err == nil {
+			if tu, err := time.Parse(time.RFC3339, u); err == nil {
+				return ts.Equal(tu)
 			}
 		}
-		return x == y
-	case a == nil && ys:
-		return y == ""
-	case b == nil && xs:
-		return x == ""
+		return s == u
+	case a == nil && alsoText:
+		return u == ""
+	case b == nil && isText:
+		return s == ""
 	}
 	return false
 }

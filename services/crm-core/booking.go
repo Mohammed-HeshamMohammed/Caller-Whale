@@ -560,7 +560,10 @@ func (s *server) listAppointments(q *req) error {
 func (r *run) creditDeal(deal map[string]any, won bool) error {
 	id, lead := asString(deal["id"]), asString(deal["lead_id"])
 	if !won {
-		return r.exec(`DELETE FROM deal_credits WHERE deal_id = $1`, id)
+		if err := r.exec(`DELETE FROM deal_credits WHERE deal_id = $1`, id); err != nil {
+			return err
+		}
+		return r.reopenLead(lead)
 	}
 	if err := r.exec(`INSERT INTO deal_credits (org_id, deal_id, user_id, role, team_id, client_id)
 		SELECT cw_org(), $1, $2, 'closer', l.team_id, l.client_id FROM leads l WHERE l.id = $3
@@ -585,10 +588,37 @@ func (r *run) creditDeal(deal map[string]any, won bool) error {
 		return err
 	}
 	// The won lead leaves the calling queues; follow-ups are tasks someone creates (D283).
-	if err := r.exec(`UPDATE leads SET stage = 'Closed', verdict = 'Won', next_action = '', next_action_at = NULL, version = version + 1, updated_at = now() WHERE id = $1`, lead); err != nil {
+	before, err := r.one(`SELECT to_jsonb(l) FROM leads l WHERE l.id = $1`, lead)
+	if err != nil {
 		return err
 	}
-	return r.record(change{entity: "lead", kind: "lead.updated", id: lead, leadID: lead})
+	after, err := r.one(`UPDATE leads SET stage = 'Closed', verdict = 'Won', next_action = '', next_action_at = NULL, version = version + 1, updated_at = now()
+		WHERE id = $1 RETURNING to_jsonb(leads.*)`, lead)
+	if err != nil {
+		return err
+	}
+	return r.record(change{entity: "lead", kind: "lead.updated", id: lead, leadID: lead, before: before, after: after})
+}
+
+// reopenLead puts a lead that its won deal closed back to the stage and verdict it had, so it returns to the calling queues when that
+// deal is open again. A lead somebody changed since keeps what they chose. Its own kind of change: becoming Qualified this way is not
+// news, and starts no task (qualified).
+func (r *run) reopenLead(lead string) error {
+	before, err := r.one(`SELECT to_jsonb(l) FROM leads l WHERE l.id = $1 AND l.stage = 'Closed' AND l.verdict = 'Won'`, lead)
+	if err != nil || before == nil {
+		return err
+	}
+	after, err := r.one(`UPDATE leads l SET stage = coalesce(was.stage, CASE WHEN l.do_not_call THEN 'Closed' ELSE 'Qualified' END),
+			verdict = coalesce(was.verdict, CASE WHEN l.do_not_call THEN 'Do not call' ELSE 'Unverified' END),
+			version = l.version + 1, updated_at = now()
+		FROM (SELECT 1) one LEFT JOIN LATERAL (SELECT e.before->>'stage' AS stage, e.before->>'verdict' AS verdict FROM audit_events e
+			WHERE e.org_id = cw_org() AND e.entity = 'lead' AND e.entity_id = $1 AND e.after->>'verdict' = 'Won' AND e.before->>'verdict' <> 'Won'
+			ORDER BY e.id DESC LIMIT 1) was ON true
+		WHERE l.id = $1 RETURNING to_jsonb(l.*)`, lead)
+	if err != nil {
+		return err
+	}
+	return r.record(change{entity: "lead", kind: "lead.reopened", id: lead, leadID: lead, before: before, after: after})
 }
 
 func conflictErr(message string) error { return &apiError{http.StatusConflict, "conflict", message} }

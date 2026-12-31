@@ -115,7 +115,7 @@ func (p *postgres) setup(ctx context.Context) error {
 
 func (p *postgres) membership(ctx context.Context, org, user string) (membership, bool, error) {
 	var m membership
-	err := p.db.QueryRow(ctx, `SELECT user_id, roles, restrictions, team_ids, project_ids, suspended_at, suspended_by, suspended_reason, client_id, client_main FROM authz_members WHERE org_id=$1 AND user_id=$2`, org, user).Scan(&m.UserID, &m.Roles, &m.Restrictions, &m.TeamIDs, &m.ProjectIDs, &m.SuspendedAt, &m.SuspendedBy, &m.SuspendedReason, &m.ClientID, &m.ClientMain)
+	err := p.db.QueryRow(ctx, `SELECT user_id, roles, restrictions, team_ids, project_ids, suspended_at, suspended_by, suspended_reason, client_id, client_main, joined_at FROM authz_members WHERE org_id=$1 AND user_id=$2`, org, user).Scan(&m.UserID, &m.Roles, &m.Restrictions, &m.TeamIDs, &m.ProjectIDs, &m.SuspendedAt, &m.SuspendedBy, &m.SuspendedReason, &m.ClientID, &m.ClientMain, &m.JoinedAt)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return membership{}, false, nil
 	}
@@ -123,7 +123,7 @@ func (p *postgres) membership(ctx context.Context, org, user string) (membership
 }
 
 func (p *postgres) members(ctx context.Context, org string) ([]membership, error) {
-	rows, err := p.db.Query(ctx, `SELECT user_id, roles, restrictions, team_ids, project_ids, suspended_at, suspended_by, suspended_reason, client_id, client_main FROM authz_members WHERE org_id=$1 ORDER BY user_id`, org)
+	rows, err := p.db.Query(ctx, `SELECT user_id, roles, restrictions, team_ids, project_ids, suspended_at, suspended_by, suspended_reason, client_id, client_main, joined_at FROM authz_members WHERE org_id=$1 ORDER BY user_id`, org)
 	if err != nil {
 		return nil, err
 	}
@@ -131,7 +131,7 @@ func (p *postgres) members(ctx context.Context, org string) ([]membership, error
 	out := []membership{}
 	for rows.Next() {
 		var m membership
-		if err := rows.Scan(&m.UserID, &m.Roles, &m.Restrictions, &m.TeamIDs, &m.ProjectIDs, &m.SuspendedAt, &m.SuspendedBy, &m.SuspendedReason, &m.ClientID, &m.ClientMain); err != nil {
+		if err := rows.Scan(&m.UserID, &m.Roles, &m.Restrictions, &m.TeamIDs, &m.ProjectIDs, &m.SuspendedAt, &m.SuspendedBy, &m.SuspendedReason, &m.ClientID, &m.ClientMain, &m.JoinedAt); err != nil {
 			return nil, err
 		}
 		out = append(out, m)

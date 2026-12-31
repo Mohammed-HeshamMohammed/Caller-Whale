@@ -357,6 +357,7 @@ type attendanceDay struct {
 	FirstAvailable  string `json:"first_available,omitempty"`
 	ShiftStart      string `json:"shift_start,omitempty"`
 	ShiftEnd        string `json:"shift_end,omitempty"`
+	ShiftZone       string `json:"shift_zone,omitempty"` // the time zone of those hours, when it is not the agency's
 	LateMinutes     int    `json:"late_minutes"`
 	Absent          bool   `json:"absent"`
 	AdjustedMinutes *int   `json:"adjusted_minutes"`
@@ -376,9 +377,10 @@ func (s *server) attendance(q *req) error {
 	if err != nil {
 		return err
 	}
-	ids := []string{}
+	ids, joined := []string{}, map[string]time.Time{}
 	for _, p := range people {
 		ids = append(ids, p.UserID)
+		joined[p.UserID] = time.Unix(p.joined, 0)
 	}
 	tx, err := s.st.begin(ctx, q.sc)
 	if err != nil {
@@ -511,12 +513,16 @@ func (s *server) attendance(q *req) error {
 				row.FirstAvailable = f.UTC().Format(time.RFC3339)
 			}
 			if hasShift && shiftZone != nil {
-				if hours, ok := sh.Days[weekdays[d.Weekday()]]; ok {
+				dayStart, _ := time.ParseInLocation(time.DateOnly, name, shiftZone)
+				// No shift is expected of someone on the days before they joined the agency.
+				if hours, ok := sh.Days[weekdays[d.Weekday()]]; ok && joined[id].Before(dayStart.AddDate(0, 0, 1)) {
 					row.ShiftStart, row.ShiftEnd = hours[0], hours[1]
+					if sh.TimeZone != zone.String() {
+						row.ShiftZone = sh.TimeZone
+					}
 					// Late and absent are judged on the shift's own day, in its time zone, which need not be the workspace's: the
 					// first time the person was available that day, against the start and its grace.
 					start, _ := time.ParseInLocation("2006-01-02 15:04", name+" "+hours[0], shiftZone)
-					dayStart, _ := time.ParseInLocation(time.DateOnly, name, shiftZone)
 					due := start.Add(time.Duration(sh.GraceMinutes) * time.Minute)
 					dayEnd := dayStart.AddDate(0, 0, 1)
 					if due.After(dayEnd) { // a late start whose grace runs past midnight: arriving within the grace counts
@@ -534,11 +540,13 @@ func (s *server) attendance(q *req) error {
 							}
 						}
 					}
-					if !firstOnShiftDay.IsZero() {
+					switch {
+					case joined[id].After(due): // they joined after it began: neither late nor absent on their first day
+					case !firstOnShiftDay.IsZero():
 						if late := firstOnShiftDay.Sub(due); late > 0 {
 							row.LateMinutes = int(late.Minutes())
 						}
-					} else if due.Before(now) {
+					case due.Before(now):
 						row.Absent = true
 					}
 				}

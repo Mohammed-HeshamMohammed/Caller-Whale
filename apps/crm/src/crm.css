@@ -2485,6 +2485,9 @@ textarea {
   gap: 18px;
   margin-top: 18px;
 }
+.sync-state {
+  margin: 18px 0;
+}
 .task-list-row {
   display: flex;
   align-items: center;

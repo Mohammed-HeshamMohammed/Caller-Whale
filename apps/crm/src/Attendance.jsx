@@ -39,6 +39,11 @@ const dayWords = iso => {
   if (Number.isNaN(date.getTime())) return iso;
   return date.toLocaleDateString([], date.getFullYear() === new Date().getFullYear() ? { weekday: "short", month: "short", day: "numeric" } : { weekday: "short", month: "short", day: "numeric", year: "numeric" });
 };
+/** The day a moment was, by the agency's clock and not the device's or the server's. */
+const dayOf = (value, zone) => {
+  try { return new Date(value).toLocaleDateString("en-CA", { timeZone: zone || undefined }); }
+  catch { return isoDay(new Date(value)); }
+};
 const counted = row => (row.adjusted_minutes ?? row.worked_minutes);
 const dayCount = (n, one) => `${n} ${one}${n === 1 ? "" : "s"}`;
 
@@ -326,12 +331,12 @@ export function Attendance() {
                 columns={[
                   { id: "day", label: "Day", cell: row => dayWords(row.day) },
                   { id: "person", label: "Person", cell: row => name(row.user_id) },
-                  { id: "started", label: "Started", cell: row => <>{row.absent ? <Badge tone="danger">Absent</Badge> : clock(row.first_available, zone)}{row.late_minutes > 0 && <small className="late-flag">{row.late_minutes} min late</small>}{anyShift && row.shift_start && <small>shift {row.shift_start}–{row.shift_end}</small>}</> },
+                  { id: "started", label: "Started", cell: row => <>{row.absent ? <Badge tone="danger">Absent</Badge> : clock(row.first_available, zone)}{row.late_minutes > 0 && <small className="late-flag">{row.late_minutes} min late</small>}{anyShift && row.shift_start && <small>shift {row.shift_start}–{row.shift_end}{row.shift_zone && ` · ${row.shift_zone.split("/").pop().replaceAll("_", " ")} time`}</small>}</> },
                   { id: "worked", label: "Worked", cell: row => <>{hours(counted(row))}{row.adjusted_minutes != null && <small title={row.note}>corrected from {hours(row.worked_minutes)}</small>}</> },
                   { id: "meeting", label: "Meeting", cell: row => <>{hours(row.meeting_minutes || 0)}{row.meeting_over_limit && <small className="late-flag">over the limit</small>}</> },
                   { id: "break", label: "Break", cell: row => <>{hours(row.break_minutes)}{row.break_minutes >= LONG_BREAK && <small className="late-flag" title="Their status may have been left on Break. Correct the day if so.">long break</small>}</> },
                   { id: "split", label: "Split", cell: row => <Split row={row} /> },
-                  { id: "approved", label: "Status", cell: row => (row.approved_at ? <><Badge tone="good">Approved</Badge><small>{dayWords(row.approved_at)}</small></> : <Badge>Pending</Badge>) },
+                  { id: "approved", label: "Status", cell: row => (row.approved_at ? <><Badge tone="good">Approved</Badge><small>{dayWords(dayOf(row.approved_at, zone))}</small></> : <Badge>Pending</Badge>) },
                 ]}
                 trailing={{
                   head: <span className="sr-only">Action</span>,

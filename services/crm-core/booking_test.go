@@ -114,4 +114,48 @@ func TestPipelineBookingAndCredit(t *testing.T) {
 	if err := e.admin.QueryRow(ctx, `SELECT stage, verdict FROM crm.leads WHERE id = $1`, lead).Scan(&stage, &verdict); err != nil || stage != "Closed" || verdict != "Won" {
 		t.Fatalf("the won lead: %s %s %v", stage, verdict, err)
 	}
+
+	// Open again: nobody is credited, and the lead is back where it was, without a new "Start the deal" task.
+	if status, _ := e.call(alice, orgA, "PUT", "/api/v1/follow-up-rules", map[string]any{"missed_call_days": 1, "qualified_task": true}); status != 200 {
+		t.Fatalf("follow-up rules: %d", status)
+	}
+	at := func(what, wantStage, wantVerdict string) {
+		t.Helper()
+		if err := e.admin.QueryRow(ctx, `SELECT stage, verdict FROM crm.leads WHERE id = $1`, lead).Scan(&stage, &verdict); err != nil || stage != wantStage || verdict != wantVerdict {
+			t.Fatalf("%s: %s %s %v", what, stage, verdict, err)
+		}
+	}
+	move := func(to string) {
+		t.Helper()
+		e.want(e.op(carl, orgA, "deal.update", map[string]any{"id": deal, "changes": map[string]any{"stage": to}}), "applied")
+	}
+	if _, err := e.admin.Exec(ctx, `UPDATE crm.leads SET stage = 'Qualified', verdict = 'Verified' WHERE id = $1`, lead); err != nil {
+		t.Fatal(err)
+	}
+	move("Signed")
+	at("a lead somebody changed since", "Qualified", "Verified")
+	move("Closed won")
+	at("won again", "Closed", "Won")
+	move("Signed")
+	at("the reopened lead", "Qualified", "Verified")
+	var left int
+	if err := e.admin.QueryRow(ctx, `SELECT (SELECT count(*) FROM crm.deal_credits WHERE deal_id = $1) + (SELECT count(*) FROM crm.tasks WHERE lead_id = $2 AND title LIKE 'Start the deal%')`, deal, lead).Scan(&left); err != nil || left != 0 {
+		t.Fatalf("credits and tasks left by reopening: %d %v", left, err)
+	}
+	// Won before this was recorded: it goes back to Qualified, and a lead who wants no calls stays closed.
+	move("Closed won")
+	if _, err := e.admin.Exec(ctx, `UPDATE crm.audit_events SET before = NULL WHERE entity = 'lead' AND entity_id = $1`, lead); err != nil {
+		t.Fatal(err)
+	}
+	move("Signed")
+	at("a lead won before", "Qualified", "Unverified")
+	move("Closed won")
+	if _, err := e.admin.Exec(ctx, `UPDATE crm.leads SET do_not_call = true WHERE id = $1`, lead); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := e.admin.Exec(ctx, `UPDATE crm.audit_events SET before = NULL WHERE entity = 'lead' AND entity_id = $1`, lead); err != nil {
+		t.Fatal(err)
+	}
+	move("Signed")
+	at("a do-not-call lead", "Closed", "Do not call")
 }

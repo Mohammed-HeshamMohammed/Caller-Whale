@@ -1,6 +1,6 @@
 import { flushSync } from "react-dom";
 import { Fragment, Suspense, lazy, useCallback, useEffect, useMemo, useReducer, useRef, useState } from "react";
-import { Bell, CalendarBlank, ChatCircle, CheckCircle, HouseLine, List, MagnifyingGlass, Target, WifiSlash, X } from "@phosphor-icons/react";
+import { Bell, CalendarBlank, ChatCircle, CheckCircle, HouseLine, List, MagnifyingGlass, Target, WarningCircle, WifiSlash, X } from "@phosphor-icons/react";
 import { ROLES, setWorkspaceTimeZone, shownAt, today } from "./data.ts";
 import { loadPersonalPreferences, savePersonalPreferences, START_PAGES } from "./personal-preferences.ts";
 import { loadWorkspace, saveWorkspace } from "./workspace-store.ts";
@@ -13,7 +13,7 @@ import { Messaging, messagingBase } from "./remote/messaging.ts";
 import { LeadTalk } from "./remote/leadtalk.ts";
 import { MemoryVault, Vault } from "./remote/vault.ts";
 import { dropWork, heldCount, holdWork, screenBusy, takeWork } from "./remote/held-work.ts";
-import { LOCAL_ONLY, remoteReducer, sendCheck, syncAction } from "./remote/session.ts";
+import { LOCAL_ONLY, refusedNow, remoteReducer, sendCheck, syncAction } from "./remote/session.ts";
 import { goOff, phoneState, stopPhone } from "./remote/phone.ts";
 import { distinctPeople, knownAs, withKnownNames } from "./remote/names.ts";
 import { applyIdentity, labelFor, operationFor } from "./remote/translate.ts";
@@ -184,6 +184,7 @@ export function App() {
   const role = ROLES[state.role];
   const profile = personalProfile(state);
   const queue = state.queue.filter(item => item.actor === role.person);
+  const refusedCount = queue.filter(item => item.status === "Conflict" || item.status === "Rejected").length;
   const current = route.split("?")[0];
   const parts = current.split("/");
   const page = parts[0] === "work" ? parts[1] : parts[0];
@@ -216,6 +217,17 @@ export function App() {
   const shownQuery = useHeld(query.trim());
   const searchPanel = usePresence(Boolean(query));
   const notePanel = usePresence(notifications);
+  const bell = useRef(null);
+  useEffect(() => {
+    if (!notifications) return undefined;
+    const escape = event => {
+      if (event.key !== "Escape") return;
+      setNotifications(false);
+      bell.current?.focus();
+    };
+    document.addEventListener("keydown", escape);
+    return () => document.removeEventListener("keydown", escape);
+  }, [notifications]);
   const toastPanel = usePresence(Boolean(toast));
   const shownToast = useHeld(toast);
   const searchResults = useMemo(() => {
@@ -287,9 +299,9 @@ export function App() {
   }, [shownQuery, leads, tasks, state, role]);
   // notify("Saved") or notify("Lead archived", { undo: () => ... }): a reversible change offers Undo instead of asking first.
   const notify = useCallback((message, options = {}) => {
-    setToast({ message, undo: options.undo || null });
+    setToast({ message, undo: options.undo || null, problem: options.problem || null });
     clearTimeout(timer.current);
-    timer.current = setTimeout(() => setToast(""), options.undo ? 7000 : 4500);
+    timer.current = setTimeout(() => setToast(""), options.problem ? 12000 : options.undo ? 7000 : 4500);
   }, []);
   const refreshImports = useCallback(async () => {
     const jobs = await api.imports.list();
@@ -339,6 +351,7 @@ export function App() {
   const chat = useRef(null);
   const notifyRef = useRef(null);
   notifyRef.current = notify;
+  const navigateRef = useRef(null);
   const leadTalk = useRef(null);
   const stopChat = () => {
     chat.current?.stop();
@@ -453,6 +466,7 @@ export function App() {
     // The refresh never re-reads the records while the person types, has a dialog open or is on a call.
     const isBusy = () => screenBusy(document, Boolean(getCallSession().active || getCallSession().awaitingOutcome));
     let changes = 0;
+    const told = new Set(); // changes the server did not take, already said
     const sync = new SyncEngine({
       vault,
       isBusy,
@@ -460,6 +474,8 @@ export function App() {
       firstOverview,
       onChange: snapshot => {
         apply(syncAction(snapshot, ROLES[role].person));
+        const refused = refusedNow(snapshot.ops, told);
+        if (refused) notifyRef.current(refused, { problem: () => navigateRef.current("sync") });
         // A lead's email arrives with a change in the records.
         if (snapshot.overviewChanges !== changes) leadTalk.current?.recordsChanged();
         changes = snapshot.overviewChanges;
@@ -600,7 +616,7 @@ export function App() {
     window.addEventListener("beforeunload", warn);
     return () => window.removeEventListener("beforeunload", warn);
   }, [state.remote, state.queue]);
-  const navigate = useCallback(path => {
+  const navigate = navigateRef.current = useCallback(path => {
     const apply = () => {
       setRoute(path.replace(/^\//, ""));
       setQuery("");
@@ -836,7 +852,7 @@ export function App() {
               </div>
             </div>
             <div className="notification-anchor">
-              <button className="round-button" aria-label="Notifications" aria-expanded={notifications} onClick={() => setNotifications(!notifications)}>
+              <button className="round-button" ref={bell} aria-label="Notifications" aria-expanded={notifications} onClick={() => setNotifications(!notifications)}>
                 <Bell size={21} />
                 <CountBadge count={noticeCount} className="on-bell" />
               </button>
@@ -939,7 +955,7 @@ export function App() {
             {!state.online && (
               <div className="offline-banner">
                 <WifiSlash size={18} />
-                <span>You're viewing cached records. CRM edits will queue; local Skip Tracing stays available.</span>
+                <span>{state.remote ? "You're offline. You can keep working: your changes are sent when you reconnect." : "You're viewing cached records. CRM edits will queue; local Skip Tracing stays available."}</span>
               </div>
             )}
             <PageTransition key={(current === "lists" || current.startsWith("lists/")) ? "lists:" + state.role : current + ":" + state.role}>
@@ -960,14 +976,16 @@ export function App() {
         <footer className="app-footer">
           <span>{state.settings.workspace}</span>
           <span className="footer-status">
-            <span className={"status-dot " + (!state.online ? "amber" : "")} />
+            <span className={"status-dot " + (!state.online || refusedCount ? "amber" : "")} />
             {state.online
-              ? queue.length
-                ? queue.length + " items awaiting sync"
+              ? refusedCount
+                ? <button type="button" className="text-link" onClick={() => navigate("sync")}>{refusedCount === 1 ? "1 change was not saved" : refusedCount + " changes were not saved"}</button>
+              : queue.length
+                ? queue.length + (queue.length === 1 ? " change being saved" : " changes being saved")
                 : state.remote
                   ? "All changes saved to the server"
                   : "All changes saved locally"
-              : "Offline · " + queue.length + " pending items"}
+              : "Offline · " + queue.length + (queue.length === 1 ? " change waiting" : " changes waiting")}
           </span>
           <span>
             {state.remote ? (
@@ -992,8 +1010,20 @@ export function App() {
         <ErrorBoundary quiet><LiveCaptions /></ErrorBoundary>
         {toastPanel.mounted && (
           <div className={"toast" + (toastPanel.leaving ? " leaving" : "")} role="status">
-            <CheckCircle size={20} />
+            {shownToast?.problem ? <WarningCircle size={20} /> : <CheckCircle size={20} />}
             <span>{shownToast?.message ?? shownToast}</span>
+            {shownToast?.problem && (
+              <button
+                type="button"
+                className="toast-undo"
+                onClick={() => {
+                  shownToast.problem();
+                  setToast("");
+                }}
+              >
+                Open Sync
+              </button>
+            )}
             {shownToast?.undo && (
               <button
                 type="button"

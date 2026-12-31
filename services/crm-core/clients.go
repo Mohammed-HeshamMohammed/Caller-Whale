@@ -56,11 +56,13 @@ func (s *server) listClients(q *req) error {
 			return nil
 		}
 	}
-	rows, err := queryJSON(ctx, tx, `SELECT to_jsonb(c) || jsonb_build_object(
-			'leads', (SELECT count(*) FROM leads l WHERE l.org_id = c.org_id AND l.deleted_at IS NULL AND coalesce(l.client_id, $1::uuid) = c.id),
+	// How many leads the whole agency has of each client is for those who see them all; the agency's others need only the names.
+	counts := only != "" || slices.Contains(q.sc.scopes, "organization")
+	rows, err := queryJSON(ctx, tx, `SELECT to_jsonb(c) || CASE WHEN $3 THEN jsonb_build_object('leads',
+			(SELECT count(*) FROM leads l WHERE l.org_id = c.org_id AND l.deleted_at IS NULL AND coalesce(l.client_id, $1::uuid) = c.id)) ELSE '{}' END || jsonb_build_object(
 			'members', coalesce((SELECT jsonb_agg(jsonb_build_object('user_id', m.user_id, 'main', m.main)) FROM client_members m WHERE m.client_id = c.id), '[]'::jsonb),
 			'team_ids', coalesce((SELECT jsonb_agg(t.team_id) FROM team_clients t WHERE t.client_id = c.id), '[]'::jsonb))
-		FROM clients c WHERE c.org_id = cw_org() AND ($2 = '' OR c.id::text = $2) ORDER BY c.own_business DESC, c.name`, own, only)
+		FROM clients c WHERE c.org_id = cw_org() AND ($2 = '' OR c.id::text = $2) ORDER BY c.own_business DESC, c.name`, own, only, counts)
 	if err != nil {
 		return err
 	}

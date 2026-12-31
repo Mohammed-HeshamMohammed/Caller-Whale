@@ -143,7 +143,7 @@ export function Reports() {
           ["Open next steps", count(openTasks)],
           [
             finance ? "Recorded pipeline" : "Completed next steps",
-            finance ? money(answer ? answer.pipeline : deals.reduce((sum, item) => sum + item.amount, 0)) : count(answer ? answer.tasks.done : tasks.length - openTasks),
+            finance ? money(answer ? answer.pipeline : deals.reduce((sum, item) => sum + (item.stage.startsWith("Closed") ? 0 : item.amount), 0)) : count(answer ? answer.tasks.done : tasks.length - openTasks),
           ],
         ].map(([label, value]) => (
           <Card className="metric" key={label}>
@@ -286,7 +286,9 @@ export function Sync() {
   const { state, dispatch, notify } = useCrm();
   const queue = state.queue.filter(item => item.actor === ROLES[state.role].person);
   const [resolution, setResolution] = useState(null);
-  const pending = queue.filter(item => item.status !== "Conflict" && item.kind !== "Communication draft");
+  const pending = queue.filter(item => !["Conflict", "Rejected"].includes(item.status) && item.kind !== "Communication draft");
+  const remote = Boolean(state.remote);
+  const refused = resolution?.status === "Rejected"; // the server said no; there is nothing to choose between
   return (
     <>
       <PageHeader title="Sync" description="Changes waiting to be sent, and any that need your decision.">
@@ -296,7 +298,7 @@ export function Sync() {
           disabled={!state.online || !pending.length}
           onClick={() => {
             dispatch({ type: "SYNC" });
-            notify("Eligible demo changes synchronized. Draft messages were not sent.");
+            notify(remote ? "Sending your changes" : "Eligible demo changes synchronized. Draft messages were not sent.");
           }}
         >
           Sync pending changes
@@ -312,18 +314,18 @@ export function Sync() {
               : "Loading this agency's records."}
         </p>
       )}
-      <div className="two-columns">
+      <div className={remote ? "sync-state" : "two-columns"}>
         <Card
-          title={state.online ? "Connected · ready to sync" : "Offline · your work is still here"}
-          subtitle="Local Skip Tracing remains available without the server."
+          title={state.online ? (remote ? "Connected" : "Connected · ready to sync") : "Offline · your work is still here"}
+          subtitle={!remote ? "Local Skip Tracing remains available without the server." : state.online ? "Each change is sent as soon as you make it." : "Your changes are sent when you reconnect."}
         >
           <div className="sync-count">
             {queue.length}
-            <small>pending items on this device</small>
+            <small>{remote ? (queue.length === 1 ? "change not on the server yet" : "changes not on the server yet") : "pending items on this device"}</small>
           </div>
-          <Button onClick={() => dispatch({ type: "CONNECT", online: !state.online })}>{state.online ? "Preview offline mode" : "Reconnect preview"}</Button>
+          <Button onClick={() => dispatch({ type: "CONNECT", online: !state.online })}>{remote ? (state.online ? "Work offline" : "Reconnect") : state.online ? "Preview offline mode" : "Reconnect preview"}</Button>
         </Card>
-        <Card title="Cached by the kind of data" subtitle="Freshness and safety have different needs.">
+        {!remote && <Card title="Cached by the kind of data" subtitle="Freshness and safety have different needs.">
           <div className="definition-list">
             <div>
               <small>CRM records</small>
@@ -342,23 +344,23 @@ export function Sync() {
               <strong>Review before sending</strong>
             </div>
           </div>
-        </Card>
+        </Card>}
       </div>
       <Card
         title="Pending changes"
-        subtitle="This is a local UI simulation of the planned synchronization flow."
-        action={queue.length > 0 && <Button onClick={() => dispatch({ type: "CONFLICT" })}>Preview a conflict</Button>}
+        subtitle={remote ? "What you changed here and the server has not taken." : "This is a local UI simulation of the planned synchronization flow."}
+        action={!remote && queue.length > 0 && <Button onClick={() => dispatch({ type: "CONFLICT" })}>Preview a conflict</Button>}
       >
         {queue.map(item => (
           <div className="sync-item" key={item.id}>
-            <span>{item.status === "Conflict" ? <WarningCircle size={21} /> : <Clock size={21} />}</span>
+            <span>{["Conflict", "Rejected"].includes(item.status) ? <WarningCircle size={21} /> : <Clock size={21} />}</span>
             <div>
               <strong>{item.label}</strong>
               <small>
-                {item.kind} · {item.actor}
+                {remote ? shownAt(item.at, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }) : `${item.kind} · ${item.actor}`}
               </small>
             </div>
-            <Status value={item.status} />
+            {!remote ? <Status value={item.status} /> : item.status === "Conflict" ? <Badge tone="danger">Needs your decision</Badge> : item.status === "Rejected" ? <Badge tone="danger">Not saved</Badge> : <Badge tone="peach">Waiting</Badge>}
             {["Conflict", "Rejected"].includes(item.status) && (
               <Button onClick={() => setResolution(item)}>{item.status === "Conflict" ? "Review conflict" : "Review"}</Button>
             )}
@@ -366,10 +368,10 @@ export function Sync() {
             {item.kind === "Communication draft" && <Badge>Not sent</Badge>}
           </div>
         ))}
-        {!queue.length && <Empty title="Everything on this device is in sync">Try offline mode, add a lead note or change a stage, then return here.</Empty>}
+        {!queue.length && <Empty title="Everything on this device is in sync">{remote ? "Everything you changed is saved on the server." : "Try offline mode, add a lead note or change a stage, then return here."}</Empty>}
       </Card>
       {resolution && (
-        <Modal title="Two people changed the same record." onClose={() => setResolution(null)}>
+        <Modal title={refused ? "This change was not saved." : "Two people changed the same record."} onClose={() => setResolution(null)}>
           <p className="body-copy">{resolution.label}</p>
           {resolution.fields ? (
             <div className="conflict-fields">
@@ -388,11 +390,11 @@ export function Sync() {
             </div>
           ) : (
             <div className="conflict-options">
-              <Card title="Your pending change">
-                <p>{resolution.label}</p>
+              <Card title={refused ? "Your change" : "Your pending change"}>
+                <p>{resolution.text || resolution.label}</p>
                 <Badge>This device</Badge>
               </Card>
-              <Card title="Server version">
+              <Card title={refused ? "Why" : "Server version"}>
                 <p>{resolution.serverValue || "A teammate updated the record while you were offline."}</p>
                 <Badge>{state.remote ? "Not applied" : "Simulated conflict"}</Badge>
               </Card>
@@ -400,7 +402,7 @@ export function Sync() {
           )}
           <p className="muted">
             {state.remote
-              ? "Keeping yours applies it over the server's value. Using the server's drops your change. Nothing is replaced without your choice."
+              ? refused ? "The record keeps the value it has on the server. You can make the change again." : "Keeping yours applies it over the server's value. Using the server's drops your change. Nothing is replaced without your choice."
               : "A production sync would show both field values. Here you can review the pending operation or discard it."}
           </p>
           <div className="row">
@@ -421,11 +423,11 @@ export function Sync() {
                 dispatch({ type: "RESOLVE", id: resolution.id, discard: true });
                 setResolution(null);
                 notify(
-                  state.remote ? "Your change was dropped; the server's value stays" : "Pending operation discarded; optimistic preview values remain local",
+                  refused ? "Removed from the list" : state.remote ? "Your change was dropped; the server's value stays" : "Pending operation discarded; optimistic preview values remain local",
                 );
               }}
             >
-              {state.remote ? "Use the server's" : "Discard pending operation"}
+              {refused ? "Remove from the list" : state.remote ? "Use the server's" : "Discard pending operation"}
             </Button>
           </div>
         </Modal>

@@ -189,6 +189,7 @@ export function dealFromServer(deal) {
     amount: deal.amount == null ? 0 : Number(deal.amount),
     fee: deal.fee == null ? 0 : Number(deal.fee),
     closeDate: deal.close_date || "",
+    ...(deal.outcome_reason && { closeReason: deal.outcome_reason }),
     ...(deal.shared_with_client && { shared: true }), // its figures are shown to the client who sees the lead
   };
 }
@@ -469,6 +470,11 @@ export function operationFor(action, before, store) {
           edited[server] = deal[field];
         }
       }
+      // Why it was won or lost: the server refuses a lost deal without it.
+      if (action.change.reason !== undefined) {
+        changes.outcome_reason = action.change.reason;
+        edited.outcome_reason = deal.closeReason || "";
+      }
       return { ...base, kind: "deal.update", payload: { id: deal.id, changes, base: edited } };
     }
     case "ARCHIVE_LEAD":
@@ -620,7 +626,8 @@ export function checkOperations(action, before, visible) {
 }
 
 export function labelFor(op, before) {
-  const lead = before.leads.find(item => item.id === (op.payload.lead_id || op.payload.id || op.payload.ids?.[0]));
+  const deal = op.kind.startsWith("deal.") && before.deals?.find(item => item.id === op.payload.id); // a deal is named by its lead
+  const lead = before.leads.find(item => item.id === (op.payload.lead_id || deal?.leadId || op.payload.id || op.payload.ids?.[0]));
   const name = lead ? " · " + lead.name : "";
   const labels = {
     "lead.update": "Lead change",
