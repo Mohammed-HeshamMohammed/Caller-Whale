@@ -1457,7 +1457,7 @@ export function Deals({ id }) {
                           <div className="deal-card-amount">{money(deal.amount)}</div>
                           <small className="deal-card-fee">{money(deal.fee)} expected fee</small>
                           <small className={pastClose ? "deal-late" : ""}>
-                            <CalendarBlank size={13} /> {dayLabel(deal.closeDate)}
+                            <CalendarBlank size={13} /> {deal.closeDate ? dayLabel(deal.closeDate) : "No close date"}
                             {pastClose && <Badge tone="danger">Past close</Badge>}
                           </small>
                           <div className="deal-card-foot">
@@ -1506,7 +1506,7 @@ export function Deals({ id }) {
                     label: "Target close",
                     cell: ({ deal }) => (
                       <span className={isOverdue(deal) ? "deal-late" : ""}>
-                        {shortDate(deal.closeDate)}
+                        {deal.closeDate && shortDate(deal.closeDate)}
                         <small className="deal-in">{closesIn(deal)}</small>
                       </span>
                     ),

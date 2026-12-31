@@ -68,6 +68,18 @@ export function remoteReducer(state, action) {
   }
 }
 
+/** The changes the server did not take that the person has not been told about yet, and in what words. `told` holds the ids they were. */
+export function refusedNow(ops, told) {
+  const refused = ops.filter(op => op.status === "Conflict" || op.status === "Rejected");
+  const fresh = refused.filter(op => !told.has(op.id));
+  told.clear();
+  for (const op of refused) told.add(op.id);
+  if (!fresh.length) return "";
+  if (fresh.length > 1) return `${fresh.length} changes were not saved.`;
+  const [op] = fresh;
+  return `Not saved: ${op.label || op.kind}. ${op.status === "Conflict" ? "Someone changed it first" : String(op.message || "The server did not take it").replace(/[.]+$/, "")}.`;
+}
+
 /** The REMOTE_SYNC action for an engine snapshot. */
 export function syncAction(snapshot, person) {
   // Before the records have arrived, the few the Overview came with are enough to show it.
@@ -89,6 +101,7 @@ export function syncAction(snapshot, person) {
       role: "",
       status: op.status,
       serverValue: op.message || "",
+      text: op.payload.body || "", // a note's words, which would be lost if it is not taken
       fields: op.fields,
       at: op.claimed_at,
     })),

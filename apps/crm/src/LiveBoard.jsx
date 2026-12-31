@@ -6,8 +6,8 @@ import { useCrm } from "./context.jsx";
 import { Badge, Button, Card, DataTable, useTableView } from "./ui.jsx";
 import { SkeletonLines } from "./Skeleton.jsx";
 
-const STATUS_WORDS = { available: "Taking calls", break: "On break", meeting: "In a meeting", off: "Off", on_call: "On a call" };
-const STATUS_TONES = { available: "good", break: "peach", meeting: "peach", off: "", on_call: "good" };
+const STATUS_WORDS = { available: "Taking calls", working: "Working", break: "On break", meeting: "In a meeting", off: "Off", on_call: "On a call" };
+const STATUS_TONES = { available: "good", working: "good", break: "peach", meeting: "peach", off: "", on_call: "good" };
 /** How long someone has been in their status, from the phone service's since (D427). */
 const forHowLong = since => {
   if (!since) return "";
@@ -26,6 +26,7 @@ export function LiveBoard() {
   const [calls, setCalls] = useState([]);
   const [names, setNames] = useState({});
   const [numbers, setNumbers] = useState({});
+  const [onlyManage, setOnlyManage] = useState(() => new Set()); // they make no calls: at work, not taking calls
   const [message, setMessage] = useState("");
   const [only, setOnly] = useState("");
   const [, tick] = useState(0);
@@ -36,6 +37,7 @@ export function LiveBoard() {
     const count = () => api.memberStats(today(), today()).then(answer => {
       if (!live) return;
       setNames(Object.fromEntries((answer.people || []).map(person => [person.user_id, person.name])));
+      setOnlyManage(new Set((answer.people || []).filter(person => person.no_calls).map(person => person.user_id)));
       setNumbers(Object.fromEntries((answer.totals || []).map(row => [row.user_id, row])));
     }, () => undefined);
     const load = () => Promise.all([phoneApi.status(), phoneApi.calls()]).then(([status, list]) => {
@@ -50,9 +52,9 @@ export function LiveBoard() {
     return () => { live = false; clearInterval(timer); clearInterval(counting); };
   }, []);
 
-  const ORDER = { on_call: 0, available: 1, meeting: 2, break: 3, off: 4 };
+  const ORDER = { on_call: 0, available: 1, working: 1, meeting: 2, break: 3, off: 4 };
   // On a call first, then taking calls, a meeting, a break and off; a column click re-sorts.
-  const everyone = (people || []).map(person => ({ ...person, name: names[person.user_id] || "Member", call: calls.find(item => item.user_id === person.user_id) }))
+  const everyone = (people || []).map(person => ({ ...person, status: person.status === "available" && onlyManage.has(person.user_id) ? "working" : person.status, name: names[person.user_id] || "Member", call: calls.find(item => item.user_id === person.user_id) }))
     .sort((a, b) => (ORDER[a.status] ?? 5) - (ORDER[b.status] ?? 5) || a.name.localeCompare(b.name));
   const rows = only ? everyone.filter(row => row.status === only) : everyone;
   const table = useTableView(
@@ -83,8 +85,8 @@ export function LiveBoard() {
     try { await joinCall(call.id, mode); setMessage(mode === "listen" ? "Connecting you to listen. Your browser phone answers by itself." : mode === "whisper" ? "Connecting you: only the caller hears you." : "Connecting you: you take the call over."); }
     catch (reason) { setMessage(reason?.message || "Could not join the call."); }
   };
-  const counts = people.reduce((all, person) => ({ ...all, [person.status]: (all[person.status] || 0) + 1 }), {});
-  const chips = [["", "Everyone", people.length], ["on_call", "On a call", counts.on_call || 0], ["available", "Taking calls", counts.available || 0], ["meeting", "In a meeting", counts.meeting || 0], ["break", "On break", counts.break || 0], ["off", "Off", counts.off || 0]];
+  const counts = everyone.reduce((all, person) => ({ ...all, [person.status]: (all[person.status] || 0) + 1 }), {});
+  const chips = [["", "Everyone", people.length], ["on_call", "On a call", counts.on_call || 0], ["available", "Taking calls", counts.available || 0], ["working", "Working", counts.working || 0], ["meeting", "In a meeting", counts.meeting || 0], ["break", "On break", counts.break || 0], ["off", "Off", counts.off || 0]];
   return (
     <Card title="Live board" subtitle="Who is where right now. It refreshes every few seconds." className="table-card live-board team-live">
       <div className="chip-row" role="group" aria-label="Show">

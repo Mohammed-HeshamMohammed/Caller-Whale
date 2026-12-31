@@ -23,4 +23,5 @@ test("without a task the callback is the next step; without either, the stage su
   assert.equal(nextStepOf(lead, [], now).title, "Follow-up call");
   assert.equal(nextStepOf({ id: "a", stage: "Closed" }, [], now), null);
   assert.equal(nextStepOf({ id: "a", stage: "New", verdict: "Do not call" }, [], now), null);
+  assert.equal(nextStepOf({ id: "a", stage: "New", verdict: "Wrong number" }, [], now), null); // no "First call" to a number that is wrong
 });
