@@ -50,7 +50,7 @@ import { smsRecipient } from "./sms.ts";
 import { clearCallOutcome, endDemoCall, getCallSession, setCallSession, useCallSession, waitingLabel } from "./callSession.ts";
 import { calling } from "./calling.ts";
 import { dialer, dialerBase } from "./remote/dialer.ts";
-import { usePhone } from "./remote/phone.ts";
+import { recheckNumber, usePhone } from "./remote/phone.ts";
 import { PageSkeleton, SkeletonRows } from "./Skeleton.jsx";
 import { useLeadDetails } from "./useLeadPage.js";
 import { withChanges } from "./lead-history.ts";
@@ -116,6 +116,7 @@ export function Calls({ target }) {
   const callLocked = activeCall || awaitingOutcome;
   const callStatus = usePresence(callLocked, 320);
   const phone = usePhone();
+  useEffect(() => void recheckNumber(), []); // taken a moment ago, under Settings
   // Calls to numbers that are not leads are kept by the dialer, not the CRM: read when the page opens and after each call is closed.
   const people = state.remote?.people;
   useEffect(() => {
@@ -259,6 +260,9 @@ export function Calls({ target }) {
   }
   // How calls are made here: through the dialer (a signed-in workspace), Option B's real call, or the demo.
   const callMode = calling.modeFor(state, lead);
+  // Without a number to call from the button is not the way on, though it still answers with why; taking a number is, for the owner.
+  const noNumber = callMode === "dialer" && phone.device !== "simulated" && phone.noNumber;
+  const takesNumbers = ["owner", "solo"].some(role => state.remote?.roles?.includes(role));
   // Starts a call the way this workspace calls. A refused call says why; calling.ts has already cleaned up after it.
   async function startCall(target) {
     const started = await calling.start(state, target);
@@ -452,7 +456,7 @@ export function Calls({ target }) {
                 <div className="call-person-top">
                   <div className="row">
                     <Badge tone="good" className={callMode === "demo" ? "demo-note" : ""}>
-                      {callMode === "dialer" ? (phone.device === "simulated" ? "Practice mode · no real calls" : phone.noNumber ? "No phone number to call from yet" : "Real call to this lead") : callMode === "real" ? "Real call to a team phone" : state.remote ? "Call preview · no number dialed" : "Sample phone workspace"}
+                      {callMode === "dialer" ? (phone.device === "simulated" ? "Practice mode · no real calls" : noNumber ? "No phone number to call from yet" : "Real call to this lead") : callMode === "real" ? "Real call to a team phone" : state.remote ? "Call preview · no number dialed" : "Sample phone workspace"}
                     </Badge>
                     <Status value={lead.stage} />
                   </div>
@@ -464,7 +468,7 @@ export function Calls({ target }) {
                 <div className="call-dial-row">
                   <div className="dial-number">{phoneShown(lead.phone)}</div>
                   <Button
-                    variant={activeCall ? "danger-button" : "primary"}
+                    variant={activeCall ? "danger-button" : noNumber ? "" : "primary"}
                     icon={callLocked ? PhoneDisconnect : Phone}
                     disabled={manualDialBusy || awaitingOutcome || (!activeCall && (!state.online || !lead.phone?.trim()))}
                     title={awaitingOutcome ? "Record an outcome below before starting another call" : undefined}
@@ -482,6 +486,7 @@ export function Calls({ target }) {
                       ? activeCall ? "End demo call" : awaitingOutcome ? "Call ended" : "Start demo call"
                       : activeCall ? "End call" : awaitingOutcome ? "Call ended" : "Start call"}
                   </Button>
+                  {noNumber && takesNumbers && !callLocked && <Button variant="primary" onClick={() => navigate("settings/numbers")}>Get a phone number</Button>}
                 </div>
                 <div className={"call-status" + (callLocked ? " is-live" : "")}>
                   <div className="call-status-ready" aria-hidden={callLocked}>

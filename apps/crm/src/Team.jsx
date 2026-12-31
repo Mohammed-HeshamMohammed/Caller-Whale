@@ -66,26 +66,10 @@ const seen = (person, number) => (person.outside && !number ? <span title="Outsi
  * and shifts. The owner's phone-number switch is in Settings · People & permissions. The sample workspace has only People, so it
  * shows no tabs. */
 export function Team({ section = "people" }) {
-  const { state, navigate, notify } = useCrm();
+  const { state, navigate } = useCrm();
   const finance = capability(state, "finance");
-  // A solo operator who wants to add callers makes the same workspace an agency (D59, D203).
   const solo = Boolean(state.remote?.roles?.includes("solo"));
   const owner = Boolean(state.remote?.roles?.includes("owner"));
-  const [upgrading, setUpgrading] = useState(false);
-  const upgrade = async () => {
-    if (!window.confirm("Make this workspace an agency? You stay its owner and also lead a first team named after you, which takes all your leads. Nothing is copied or lost, and you can then invite callers.")) return;
-    setUpgrading(true);
-    try {
-      const result = await api.upgradeToAgency();
-      notify(`Your workspace is now an agency. ${result.leads_moved} leads are in ${result.team?.name || "your first team"}.`);
-      // The new roles and the first team come with a fresh start of the workspace.
-      setTimeout(() => window.location.reload(), 1500);
-    } catch (error) {
-      notify(error.message || "The workspace could not be upgraded.");
-    } finally {
-      setUpgrading(false);
-    }
-  };
 
   const manages = owner || Boolean(state.remote?.roles?.includes("manager"));
   const now = usePeopleNow(Boolean(state.remote));
@@ -150,7 +134,6 @@ export function Team({ section = "people" }) {
             <UserPlus size={17} /> Invite & manage people
           </a>
         )}
-        {solo && <Button variant="primary" disabled={upgrading} onClick={upgrade}>{upgrading ? "Upgrading…" : "Make this an agency"}</Button>}
       </PageHeader>
       {tabs.length > 1 && (
         <div className="settings-tabs team-tabs" role="tablist" aria-label="Team sections">

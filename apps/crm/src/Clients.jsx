@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { capability, closesLabel, dayLabel } from "./model.ts";
+import { capability, closesLabel, dayLabel, notSentYet } from "./model.ts";
 import { useCrm } from "./context.jsx";
 import { SITE, api } from "./remote/api.ts";
 import { clientOf, clientPeople, dealTotals, linkChanges, partnersApart, shareChoices, workingClients } from "./clients.ts";
@@ -207,8 +207,9 @@ export function LeadShare({ lead, notify }) {
   const known = Boolean(state.deals.find(item => item.leadId === lead.id)?.shared);
   useEffect(() => setDealShared(null), [known]);
   const may = Boolean(state.remote) && capability(state, "assign");
+  const waits = notSentYet(state, lead.id); // asked once the server has the lead
   useEffect(() => {
-    if (!may) return;
+    if (!may || waits) return;
     let live = true;
     Promise.all([api.leadShares(lead.id), api.clients()]).then(
       ([found, listed]) => live && (setShares(found), setClients(listed)),
@@ -217,7 +218,7 @@ export function LeadShare({ lead, notify }) {
     return () => {
       live = false;
     };
-  }, [may, lead.id]);
+  }, [may, waits, lead.id]);
   const choices = shares ? shareChoices(shares, clients, state.remote?.people || []) : [];
   // One deal to a lead. Its switch shows once a client sees the lead; a partner is never sent a deal.
   const deal = capability(state, "finance") && choices.some(choice => choice.shared && !choice.partner) ? state.deals.find(item => item.leadId === lead.id) : null;

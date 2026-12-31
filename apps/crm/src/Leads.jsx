@@ -10,7 +10,7 @@ import { AssignLeadsDialog } from "./AssignLeads.jsx";
 import { NumberChoice, showNumber } from "./PhoneNumbers.jsx";
 import { LeadShare, SharedDeal, usePartnersApart } from "./Clients.jsx";
 import { noLeadsYet } from "./clients.ts";
-import { archivedLeads, callbackLabel, canEditLead, capability, closesLabel, companyName, noteSeenBy, scopedLeads, uid, visibleLeads, teamNames, assignableNames } from "./model.ts";
+import { archivedLeads, callbackLabel, canEditLead, capability, closesLabel, companyName, noteSeenBy, notSentYet, scopedLeads, uid, visibleLeads, teamNames, assignableNames } from "./model.ts";
 import { CallHistory, NewDealModal } from "./Work.jsx";
 import { HandoffDialog } from "./HandoffDialog.jsx";
 import { useCrm } from "./context.jsx";
@@ -416,7 +416,7 @@ export function Leads() {
                     {
                       id: "next",
                       label: "Next step",
-                      cell: lead => <NextStepCell step={nextStepOf(lead, state.tasks)} client={client} />,
+                      cell: lead => <NextStepCell step={nextStepOf(lead, state.tasks, undefined, state.deals)} client={client} />,
                     },
                   ]
                 : []),
@@ -544,7 +544,7 @@ export function LeadDetail({ id }) {
   useEffect(() => {
     if (otherTeam && activeTeam(state) && (state.remote?.teamIds || []).includes(otherTeam)) dispatch({ type: "SET_TEAM", team: otherTeam });
   }, [otherTeam, state, dispatch]);
-  const fetching = useLeadDetails(id, Boolean(state.remote), !lead && !otherTeam);
+  const fetching = useLeadDetails(id, Boolean(state.remote) && !notSentYet(state, id), !lead && !otherTeam);
   const changes = useLeadHistory(id);
   const [askedOnce, setAskedOnce] = useState(false);
   useEffect(() => {
@@ -1212,7 +1212,7 @@ function NextStepCell({ step, client }) {
  * It is a task, so it is on that person's tasks and calendar too. */
 function NextStepPanel({ lead, tasks, client }) {
   const { state, dispatch, notify, navigate } = useCrm();
-  const step = nextStepOf(lead, tasks);
+  const step = nextStepOf(lead, tasks, undefined, state.deals);
   const me = ROLES[state.role].person;
   const canSchedule = !client && (capability(state, "edit") || capability(state, "review"));
   const people = capability(state, "assign") ? [...new Set([lead.assignee, me, ...assignableNames(state)].filter(name => name && name !== "Unassigned"))] : [me];
