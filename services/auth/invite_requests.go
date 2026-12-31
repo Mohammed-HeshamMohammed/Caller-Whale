@@ -1,6 +1,6 @@
 package main
 
-// Invite requests: when an agency's owner turns on "team leads' invitations need my approval", an invitation a team lead sends
+// Invite requests: unless an agency's owner turns off "team leads' invitations need my approval", an invitation a team lead sends
 // waits (awaiting_approval): it is not emailed, and the invited person cannot open or accept it. The owner approves it, which
 // sends it with its full validity from then, or denies it, which ends it. Both are in the access history.
 

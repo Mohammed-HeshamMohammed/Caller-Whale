@@ -27,6 +27,10 @@ export const tidyCase = text => {
   const value = String(text ?? "");
   return /[A-Z]/.test(value) && value === value.toUpperCase() ? value.toLowerCase().replace(/(^|[\s\-'/(])([a-z])/g, (_, edge, letter) => edge + letter.toUpperCase()) : value;
 };
+/** "Austin, TX 78701", without the commas of what is missing. */
+export const placeOf = ({ city, region, zip }) => [tidyCase(city), [region, zip].filter(Boolean).join(" ")].filter(Boolean).join(", ");
+/** A number card's figure: how long it is, so a long one is written smaller instead of breaking in two (crm.css, .metric > strong). */
+export const figure = value => ({ "--chars": String(value).length });
 /** A bare ten-digit (or +1 eleven-digit) number is shown as (832) 260-6117; anything already formatted is left alone. */
 export const formatPhone = value => {
   const text = String(value ?? "").trim();
@@ -37,6 +41,8 @@ export const formatPhone = value => {
 };
 /** A count that stays short as it grows: 9,870 stays as it is, 427,877 becomes 427.9K, 1,250,000 becomes 1.3M. */
 export const count = value => (Math.abs(value) < 10000 ? Number(value).toLocaleString("en-US") : new Intl.NumberFormat("en-US", { notation: "compact", maximumFractionDigits: 1 }).format(value));
+/** "1 task", "12 tasks". */
+export const counted = (value, word) => count(value) + " " + word + (value === 1 ? "" : "s");
 export const money = value => new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 0 }).format(value);
 /** Bedrooms, bathrooms, area, units and year built, leaving out what the source did not supply. */
 export function propertyFacts(record) {
@@ -613,7 +619,7 @@ export function LeadLink({ lead, detail = true }) {
       <strong>{tidyCase(lead.name)}</strong>
       {detail && (
         <small>
-          {tidyCase(lead.address)}, {tidyCase(lead.city)}
+          {[tidyCase(lead.address), tidyCase(lead.city)].filter(Boolean).join(", ")}
         </small>
       )}
     </button>

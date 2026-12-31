@@ -166,6 +166,13 @@ func TestTheNewTeamRules(t *testing.T) {
 		}
 	}
 
+	// Inviting agents into the team they run is not part of the switch: a lead does it in every agency, and nothing more.
+	h.call(authToken, "PUT", "/v1/orgs/"+org1+"/features/teams_v2", map[string]any{"on": false})
+	if !check(lead2ID, "caller", team1) || !check(lead2ID, "closer", team1) || check(lead2ID, "caller", team2) || check(lead2ID, "manager", "") || check(lead2ID, "client", "") {
+		t.Fatal("without the switch a lead invites callers and closers into the team they run, nothing else")
+	}
+	h.call(authToken, "PUT", "/v1/orgs/"+org1+"/features/teams_v2", map[string]any{"on": true})
+
 	// Off again: the switch takes the new abilities away at once.
 	h.call(authToken, "PUT", "/v1/orgs/"+org1+"/features/teams_v2", map[string]any{"on": false})
 	if code, _ := teamPut(ownerID, team1, map[string]any{"name": "Team one", "manager_ids": []string{lead2ID, ownerID}}); code != 400 {

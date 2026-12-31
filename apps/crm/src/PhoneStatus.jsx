@@ -1,4 +1,6 @@
 import { useState } from "react";
+import { useCrm } from "./context.jsx";
+import { capability } from "./model.ts";
 import { phoneConnected, setStatus, startPhone, usePhone } from "./remote/phone.ts";
 
 // D427: Taking calls (stored as "available"), Break, Meeting and Off. Only Taking calls is rung or places calls.
@@ -20,6 +22,8 @@ export function PhoneStatusDot() {
 
 /** The person's status (which is also their attendance), in the avatar menu. */
 export function PhoneStatus() {
+  const { state } = useCrm();
+  const calls = capability(state, "call"); // somebody who only manages has the same statuses, for their hours, and no phone
   const phone = usePhone();
   const [message, setMessage] = useState("");
   if (!phoneConnected()) return null;
@@ -30,10 +34,10 @@ export function PhoneStatus() {
   return (
     <div className="phone-status">
       <div className="phone-statuses" role="group" aria-label="Your status">
-        {STATUSES.map(([key, words]) => <button key={key} type="button" aria-pressed={phone.status === key} disabled={Boolean(phone.call)} onClick={() => void choose(key)}>{words}</button>)}
+        {STATUSES.map(([key, words]) => <button key={key} type="button" aria-pressed={phone.status === key} disabled={Boolean(phone.call)} onClick={() => void choose(key)}>{key === "available" && !calls ? "Working" : words}</button>)}
       </div>
-      <p className="phone-status-hint">{STATUS_HINTS[phone.status]}</p>
-      <p className={"phone-device" + (phone.device === "error" ? " bad" : "")}>{DEVICE_WORDS[phone.device]}{phone.deviceError ? `: ${phone.deviceError}` : ""}{phone.device === "error" && <button type="button" className="text-button" onClick={() => void startPhone()}>Try again</button>}</p>
+      <p className="phone-status-hint">{phone.status === "available" && !calls ? "At work: your time is counted." : STATUS_HINTS[phone.status]}</p>
+      {calls && <p className={"phone-device" + (phone.device === "error" ? " bad" : "")}>{DEVICE_WORDS[phone.device]}{phone.deviceError ? `: ${phone.deviceError}` : ""}{phone.device === "error" && <button type="button" className="text-button" onClick={() => void startPhone()}>Try again</button>}</p>}
       {message && <p className="notice bad" role="alert">{message}</p>}
     </div>
   );

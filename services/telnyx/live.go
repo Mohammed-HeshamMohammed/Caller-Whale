@@ -341,12 +341,19 @@ func (s *server) checkCallbacks(ctx context.Context) error {
 func (s *server) checkCallbacksPeriodically(ctx context.Context) {
 	t := time.NewTicker(time.Minute)
 	defer t.Stop()
+	began := time.Now()
 	for {
 		select {
 		case <-ctx.Done():
 			return
 		case <-t.C:
 			s.onlyOne(ctx, "callbacks", func(ctx context.Context) {
+				// After a restart everybody is given time to be heard from again: the whole server may have been down.
+				if time.Since(began) >= appGone {
+					if err := s.offWhoLeft(ctx); err != nil {
+						log.Printf("WARN people whose CRM has gone: %v", err)
+					}
+				}
 				if err := s.checkCallbacks(ctx); err != nil {
 					log.Printf("WARN callbacks due: %v", err)
 				}

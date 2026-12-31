@@ -176,8 +176,12 @@ export function HumanCheck({ getAuth, notice = true, onEnabled }) {
   }, [panel]);
   const needsNotice = status.kind === "score";
   useEffect(() => { callbacks.current.onEnabled?.(needsNotice); }, [needsNotice]);
+  // Google draws its badge once and leaves it on the page after the form is gone. The notice said what it says, so it stays hidden.
+  useEffect(() => {
+    if (!needsNotice || document.getElementById("human-badge-off")) return;
+    document.head.append(Object.assign(document.createElement("style"), { id: "human-badge-off", textContent: ".grecaptcha-badge{visibility:hidden}" }));
+  }, [needsNotice]);
   return <div className="human-check" hidden={!status.kind && !status.error}>
-    {needsNotice && <style>{".grecaptcha-badge{visibility:hidden}"}</style>}
     {needsNotice && notice && <HumanNotice />}
     {/* Always there, so the box can be drawn the moment Google's script is ready; empty until then. */}
     <div className="human-box" ref={holder} hidden={status.kind !== "checkbox"} />

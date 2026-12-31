@@ -16,7 +16,7 @@ type earlyFeature struct {
 }
 
 var earlyCatalog = []earlyFeature{
-	{teamsV2, "New team rules", "Several leads per team, deputies, and team leads who invite into their own teams. This may still change."},
+	{teamsV2, "New team rules", "Several leads per team, deputies, admins and researchers. This may still change."},
 }
 
 // earlyFeatures answers GET /v1/orgs/{org}/early-features and PUT …/{name} {on, actor_id, actor_second_step} (the owner only).

@@ -33,7 +33,7 @@ function usePeopleNow(remote) {
 import { useCrm } from "./context.jsx";
 import { SITE, api } from "./remote/api.ts";
 import { phoneApi, phoneConnected } from "./remote/phone.ts";
-import { Avatar, Badge, Button, Card, PageHeader, SubTabs, money } from "./ui.jsx";
+import { Avatar, Badge, Button, Card, PageHeader, SubTabs, figure, money } from "./ui.jsx";
 import { SignInMark } from "./SignInMarks.jsx";
 import { TeamMonitor } from "./TeamMonitor.jsx";
 import { Goals } from "./Goals.jsx";
@@ -187,7 +187,7 @@ export function Team({ section = "people" }) {
               <span>{label}</span>
               <Icon size={20} weight="light" />
             </div>
-            <strong>{value}</strong>
+            <strong style={figure(value)}>{value}</strong>
             <small>{detail}</small>
           </Card>
         ))}

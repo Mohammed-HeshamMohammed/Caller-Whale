@@ -186,7 +186,7 @@ export const ROLES = {
     name: "Client / partner",
     person: "Taylor Reed",
     title: "Partner workspace",
-    scope: "Explicitly shared records",
+    scope: "Shared with you",
     pages: ["dashboard", "leads", "tasks", "inbox", "reports"],
     capabilities: ["publicComment"],
   },

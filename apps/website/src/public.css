@@ -128,6 +128,8 @@
 .dashboard-shell { --dash-radius: 20px; --dash-inner: 12px; --dash-pad: 16px; --dash-pad-lg: 24px; }
 .dashboard-shell > .site-header { position: static; flex: none; align-self: stretch; margin: 0; }
 .dashboard-shell > .site-footer-compact { min-height: 0; padding: 10px var(--dash-pad); border-radius: var(--dash-radius); font-size: 13px; }
+/* The helper chat's button stands over the footer's right end; the links stop before it. */
+.dashboard-shell > .site-footer-compact { padding-right: 92px; }
 .dashboard-shell .admin-sidebar { padding: var(--dash-pad); border-radius: var(--dash-radius); }
 .dashboard-shell .admin-sidebar nav a { border-radius: var(--dash-inner); }
 .dashboard-shell > main .card, .dashboard-shell > main .staff-verify, .dashboard-shell > main .staff-recovery, .dashboard-shell > main .admin-monitoring, .dashboard-shell > main .admin-pending, .dashboard-shell > main .admin-feedback { border-radius: var(--dash-radius); padding: var(--dash-pad-lg); }

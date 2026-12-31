@@ -46,7 +46,9 @@ func isHeld(roles []string) bool {
 	return slices.ContainsFunc(roles, func(r string) bool { return slices.Contains(heldRoles, r) })
 }
 func onlyClient(roles []string) bool { return len(roles) == 1 && roles[0] == "client" }
-func staffBoss(staff string) bool    { return staff == "owner" || staff == "cofounder" || staff == "system_admin" }
+func staffBoss(staff string) bool {
+	return staff == "owner" || staff == "cofounder" || staff == "system_admin"
+}
 
 // team is one team of a workspace: its leads (none, one, or several equal ones; D43) and deputies. ManagerID is the first lead,
 // kept for the services and screens that know only one.
@@ -174,8 +176,9 @@ func mayAct(a place, action string, target *membership, role, teamID string) (bo
 			}
 			return false, "A team lead manages the callers, closers and researchers of their own teams only."
 		case actInvite:
-			// Under the new team rules a lead invites agents into a team they run (D15, D369).
-			if a.NewTeam && slices.Contains(agentRoles, role) && teamID != "" && slices.Contains(a.Managed, teamID) {
+			// A lead invites agents into a team they run (D15, D369), under the old team rules too. The owner approves each one
+			// before it is sent, unless they turned that off (auth, invite_requests.go).
+			if slices.Contains(agentRoles, role) && teamID != "" && slices.Contains(a.Managed, teamID) {
 				return true, ""
 			}
 			return false, "A team lead invites callers, closers and researchers into their own teams only."

@@ -86,7 +86,17 @@ flowchart TB
 | Off | No | The day is over and time stops counting |
 
 - The phone service refuses a call from someone on Break, in a Meeting or Off, with what to do.
-- **Switching on its own**, by the agency's rules (Settings → Statuses, owner or admin): Taking calls with no activity in the app for 15 minutes (0: never) becomes Break, and a person goes Off as their shift ends (after its grace minutes), once, so they can work late.
+- **Switching on its own**, by the agency's rules (Settings → Statuses, owner or admin): Taking calls with nothing done in the app for 5 minutes (0: never) becomes Break, and a person goes Off as their shift ends (after its grace minutes), once, so they can work late.
+- **Only time somebody works is counted** (D451, built 2026-12-31):
+
+| What happens | What the person gets | Counted up to |
+|---|---|---|
+| Nothing done for 5 minutes (no click, key, scroll by hand or call; moving the mouse is nothing) | Break | The last thing they did |
+| A Meeting with nothing done for an hour | Break | That hour's end |
+| The CRM is closed, asleep, offline or signed out elsewhere for 30 minutes | Off | The last thing they did; in a Meeting, when the CRM was last open |
+| A call in progress | Nothing changes | - |
+
+- Whoever comes back finds Break or Off and chooses Taking calls again; it never starts by itself.
 - The live board shows each status and for how long; timesheets show Meeting and Break apart.
 - The four are the standard: agencies do not rename them or add their own.
 

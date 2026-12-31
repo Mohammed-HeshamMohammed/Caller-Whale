@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { capability, dayLabel } from "./model.ts";
+import { capability, closesLabel, dayLabel } from "./model.ts";
 import { useCrm } from "./context.jsx";
 import { SITE, api } from "./remote/api.ts";
 import { clientOf, clientPeople, dealTotals, linkChanges, partnersApart, shareChoices, workingClients } from "./clients.ts";
@@ -8,7 +8,7 @@ import { SkeletonLines } from "./Skeleton.jsx";
 
 const counted = (number, one) => `${number} ${one}${number === 1 ? "" : "s"}`;
 
-const dealWords = deal => [deal.amount ? money(deal.amount) : "No price yet", deal.stage, ...(deal.closeDate ? ["closes " + dayLabel(deal.closeDate)] : [])].join(" · ");
+const dealWords = deal => [deal.amount ? money(deal.amount) : "No price yet", deal.stage, ...(deal.closeDate ? [closesLabel(deal.closeDate)] : [])].join(" · ");
 
 /** On a lead's page, for the client: the deal the agency shared with them. */
 export function SharedDeal({ deal }) {

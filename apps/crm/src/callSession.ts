@@ -15,8 +15,13 @@ function read(key, fallback) {
   }
 }
 
+// Whose choice about captions this is: the signed-in person's id, or "" in the sample workspace. It is theirs, not the browser's, so
+// whoever signs in next on the same computer starts with their own (captionsFor).
+let person = "";
+const captionsKey = () => CAPTIONS_KEY + (person && "." + person);
+
 let session = {
-  captions: read(CAPTIONS_KEY, "off") === "on",
+  captions: read(captionsKey(), "off") === "on",
   // "mic" while the microphone is being captioned without a call, otherwise "". It is never remembered, so the microphone only ever
   // opens when someone presses for it. A call the dialer placed always shows its own captions.
   source: "",
@@ -65,10 +70,19 @@ export function setCallSession(patch) {
       if (session.serverCallId) window.sessionStorage.setItem(CALL_KEY, session.serverCallId);
       else window.sessionStorage.removeItem(CALL_KEY);
     }
-    if ("captions" in patch) window.localStorage.setItem(CAPTIONS_KEY, session.captions ? "on" : "off");
+    if ("captions" in patch) window.localStorage.setItem(captionsKey(), session.captions ? "on" : "off");
   } catch {
     /* The choice still holds for this session. */
   }
+  listeners.forEach(listener => listener());
+}
+
+/** Somebody signed in or out: captions are as this person left them. */
+export function captionsFor(id: string): void {
+  if (id === person) return;
+  person = id;
+  // A microphone the last person had open for captions closes with them.
+  session = { ...session, captions: read(captionsKey(), "off") === "on", source: "", popout: false };
   listeners.forEach(listener => listener());
 }
 

@@ -6,7 +6,7 @@ import { loadPersonalPreferences, savePersonalPreferences, START_PAGES } from ".
 import { loadWorkspace, saveWorkspace } from "./workspace-store.ts";
 import { setLearnedHeaders } from "./skiptrace-fields.ts";
 import { usePage } from "./usePage.js";
-import { byDue, capability, conversationPath, countSince, loadState, navCounts, personalProfile, reducer, visibleLeads, visibleTasks, visibleThreads } from "./model.ts";
+import { byDue, callbackLabel, capability, conversationPath, countSince, dayLabel, loadState, navCounts, personalProfile, reducer, visibleLeads, visibleTasks, visibleThreads } from "./model.ts";
 import { api, apiBase, auth, setApiBase, setOrganization } from "./remote/api.ts";
 import { SNAPSHOT_PAGE, SyncEngine } from "./remote/engine.ts";
 import { Messaging, messagingBase } from "./remote/messaging.ts";
@@ -14,7 +14,7 @@ import { LeadTalk } from "./remote/leadtalk.ts";
 import { MemoryVault, Vault } from "./remote/vault.ts";
 import { dropWork, heldCount, holdWork, screenBusy, takeWork } from "./remote/held-work.ts";
 import { LOCAL_ONLY, remoteReducer, sendCheck, syncAction } from "./remote/session.ts";
-import { phoneState, stopPhone } from "./remote/phone.ts";
+import { goOff, phoneState, stopPhone } from "./remote/phone.ts";
 import { distinctPeople, knownAs, withKnownNames } from "./remote/names.ts";
 import { applyIdentity, labelFor, operationFor } from "./remote/translate.ts";
 import { importPath, importStatusMessage, needsImportAction } from "./remote/source-list-imports.js";
@@ -22,11 +22,12 @@ import { saveWorkspaceChoice } from "./remote/workspace-choice.ts";
 import { loadNotices, readAllNotices, readNotice, startNotices, useNotices } from "./remote/notices.ts";
 import { loadGoals, needsGoal, openGoals, startGoals, useGoals } from "./remote/goals.ts";
 import { CrmContext } from "./context.jsx";
-import { Button, CountBadge, Empty, Modal, PageTransition, Search, money, useHeld, usePresence } from "./ui.jsx";
+import { clearDrafts } from "./handoff-draft.ts";
+import { Button, CountBadge, counted, Empty, Modal, PageTransition, Search, money, useHeld, usePresence } from "./ui.jsx";
 import { LiveCaptions } from "./LiveCaptions.jsx";
 import { PhoneDialer } from "./PhoneDialer.jsx";
 import { StatusWatch } from "./StatusWatch.jsx";
-import { getCallSession, subscribeCallLog } from "./callSession.ts";
+import { captionsFor, getCallSession, subscribeCallLog } from "./callSession.ts";
 import { calling } from "./calling.ts";
 import { ErrorBoundary } from "./ErrorBoundary.jsx";
 import { Sidebar } from "./Sidebar.jsx";
@@ -68,6 +69,8 @@ const RemoteGate = lazyPage(loadGate, "RemoteGate");
 const Approvals = lazyPage(() => import("./SecondStep.jsx"), "Approvals");
 const PhonePanel = lazyPage(() => import("./PhonePanel.jsx"), "PhonePanel");
 const GoalPrompt = lazyPage(() => import("./Goals.jsx"), "GoalPrompt");
+/** What a bell section holds beyond the lines it shows, so its lines add up to the number on the bell. */
+const MoreNotices = ({ left, word, onOpen }) => (left > 0 ? <button type="button" className="notification-more" onClick={onOpen}>{counted(left, "more " + word)}</button> : null);
 const preloadPages = () => [loadLeads, loadWork, loadData, loadManagement, loadTeam, loadDashboard].forEach(load => load());
 
 // The product (the desktop app, or a build made with VITE_CALLERWHALE_REQUIRE_SIGN_IN=true) cannot be used without signing in
@@ -251,7 +254,7 @@ export function App() {
             group: "Tasks",
             icon: "task",
             title: task.title,
-            detail: task.time + " · " + task.date,
+            detail: callbackLabel(task.date, task.time),
             path: "work/leads/" + task.leadId,
           }),
         );
@@ -514,11 +517,15 @@ export function App() {
   }, []);
   const signOutRef = useRef(null);
   const signOut = useCallback(async () => {
+    // Their working time stops with them. A client has none.
+    const off = latest.current.remote && latest.current.role !== "client" ? goOff() : null;
     stopPhone();
     stopChat();
+    clearDrafts();
     engine.current?.stop();
     engine.current = null;
     Vault.clearSession();
+    await off;
     // Signing out ends the session at the auth service; the organization is chosen again at the next sign-in.
     await auth.signOut().catch(() => {});
     setOrganization("");
@@ -559,6 +566,8 @@ export function App() {
     setConnection("local");
   }, []);
   signOutRef.current = signOut;
+  const signedInAs = state.remote?.user.id || "";
+  useEffect(() => captionsFor(signedInAs), [signedInAs]);
   useEffect(() => {
     if (state.remoteStatus === "signed-out") signOut();
   }, [state.remoteStatus, signOut]);
@@ -669,7 +678,7 @@ export function App() {
   // The most used sections, also in the top bar. The sidebar keeps the full list.
   const topSections = [
     { id: "dashboard", label: "Overview", path: "dashboard" },
-    { id: "leads", label: "Leads", path: "work/leads" },
+    { id: "leads", label: state.role === "client" ? "Properties" : "Leads", path: "work/leads" },
     { id: "calls", label: "Calls", path: "work/calls" },
     { id: "deals", label: "Deals", path: "work/deals" },
     { id: "tasks", label: "Tasks", path: "work/tasks" },
@@ -868,11 +877,12 @@ export function App() {
                       <div>
                         <strong>{task.title}</strong>
                         <small>
-                          {task.time} · {task.date}
+                          {callbackLabel(task.date, task.time) || dayLabel(task.date)}
                         </small>
                       </div>
                     </button>
                   ))}
+                  <MoreNotices left={taskNoticeCount - Math.min(4, taskNotices.length)} word="open task" onOpen={() => { navigate("work/tasks"); setNotifications(false); }} />
                   {replyNotices.slice(0, 2).map(thread => (
                     <button
                       key={thread.id}
@@ -888,18 +898,21 @@ export function App() {
                       </div>
                     </button>
                   ))}
+                  <MoreNotices left={replyNotices.length - 2} word="unread conversation" onOpen={() => { navigate("work/inbox"); setNotifications(false); }} />
                   {handoffNotices.slice(0, 2).map(handoff => (
                     <button key={handoff.id} onClick={() => { navigate("work/handoffs"); setNotifications(false); }}>
                       <CheckCircle size={19} />
                       <div><strong>Handoff waiting</strong><small>{handoff.from} · {handoff.note || "Review this handoff"}</small></div>
                     </button>
                   ))}
+                  <MoreNotices left={handoffNoticeCount - Math.min(2, handoffNotices.length)} word="waiting handoff" onOpen={() => { navigate("work/handoffs"); setNotifications(false); }} />
                   {importActionNotices.slice(0, 4).map(job => (
                     <button key={job.id} onClick={() => { navigate(importPath(job)); setNotifications(false); }}>
                       <List size={19} />
                       <div><strong>{job.name}</strong><small>{importStatusMessage(job)}</small></div>
                     </button>
                   ))}
+                  <MoreNotices left={importActionNotices.length - 4} word="list" onOpen={() => { navigate("lists"); setNotifications(false); }} />
                   {!noticeCount && (
                     <p>{!profile.taskReminders && !profile.replyReminders && !profile.handoffReminders ? "Your personal notifications are paused." : "You're all caught up."}</p>
                   )}

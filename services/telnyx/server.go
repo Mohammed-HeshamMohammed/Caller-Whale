@@ -14,6 +14,7 @@ import (
 	"regexp"
 	"slices"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -103,6 +104,7 @@ type server struct {
 	budget     budgets      // billing's budgets; nil: nothing is limited
 	reg        registrar    // the carrier's 10DLC registration
 	picked     *keptChoices // owner_choices.go
+	teams      *sync.Map    // teamsOf in numbers.go
 }
 
 type req struct {
@@ -588,14 +590,46 @@ func (s *server) handler() http.Handler {
 	// Agents' status (D152).
 	mux.Handle("PUT /api/v1/status", s.member(func(q *req) error {
 		var body struct {
-			Status string `json:"status"`
+			Status      string `json:"status"`
+			IdleSeconds *int64 `json:"idle_seconds"` // the CRM's own switch to Break: this long with no activity
 		}
 		if err := readJSON(q.w, q.r, &body); err != nil {
+			return err
+		}
+		if body.IdleSeconds != nil {
+			if body.Status != "break" {
+				return bad("Only Break follows from no activity.")
+			}
+			idle, err := idleTime(*body.IdleSeconds)
+			if err != nil {
+				return err
+			}
+			mine, err := s.idleBreak(q.r.Context(), q.sc, idle)
+			if err == nil {
+				writeJSON(q.w, http.StatusOK, mine)
+			}
 			return err
 		}
 		err := s.setStatus(q.r.Context(), q.sc, body.Status)
 		if err == nil {
 			writeJSON(q.w, http.StatusOK, map[string]any{"status": body.Status})
+		}
+		return err
+	}))
+	mux.Handle("POST /api/v1/status/seen", s.member(func(q *req) error {
+		var body struct {
+			IdleSeconds int64 `json:"idle_seconds"`
+		}
+		if err := readJSON(q.w, q.r, &body); err != nil {
+			return err
+		}
+		idle, err := idleTime(body.IdleSeconds)
+		if err != nil {
+			return err
+		}
+		mine, err := s.atWork(q.r.Context(), q.sc, idle)
+		if err == nil {
+			writeJSON(q.w, http.StatusOK, mine)
 		}
 		return err
 	}))
