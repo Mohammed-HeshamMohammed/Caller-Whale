@@ -1,7 +1,7 @@
 # What the billing service needs at run time. Pinned; upgrade on purpose, then run the tests.
-fastapi==0.168.0
-uvicorn==0.56.0
+fastapi==0.170.1
+uvicorn==0.58.0
 pydantic==2.14.4
-psycopg[binary]==3.3.10
+psycopg[binary]==3.3.11
 psycopg-pool==3.3.4
 stripe==17.2.0
